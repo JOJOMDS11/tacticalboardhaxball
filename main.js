@@ -1598,6 +1598,7 @@ class HBR2BoardReplay {
                 .catch(error=>roomSetStatus('Replay local carregado, mas não compartilhado: '+error.message,true));
             }
             const pending=this.pendingRoomReplayState;
+            this.pendingRoomReplayState=null;
             this._loadingSharedReplay=false;
             if(pending)this.applyRemoteReplayState(pending);
           }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
@@ -1861,7 +1862,13 @@ class HBR2BoardReplay {
   }
   applyRemoteReplayState(state){
     if(!state)return;
-    if(state.closed){if(this.analysis)this.closeReplay({fromRoom:true});else this.pendingRoomReplayState=state;return;}
+    if(state.closed){
+      if(this.analysis){
+        this._applyingRemoteReplay=true;
+        try{this.closeReplay({fromRoom:true});}finally{this._applyingRemoteReplay=false;}
+      }else this.pendingRoomReplayState=state;
+      return;
+    }
     if(!this.analysis||!this.frames.length)return;
     this._applyingRemoteReplay=true;
     try{
