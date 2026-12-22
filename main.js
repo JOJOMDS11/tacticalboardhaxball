@@ -1552,9 +1552,10 @@ class HBR2BoardReplay {
     const size=Number.isFinite(recordedPlayerRadius)&&recordedPlayerRadius>0?Math.max(18,Math.min(34,recordedPlayerRadius*2*pxPerUnit)):(entries.length>12?22:28);
     this.replayPlayers=entries.map(entry=>{
       const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||(entry.team==='Red'?'red':(entry.team==='Blue'?'blue':teamById.get(String(entry.id))))||'spectator';
-      return {uid:entry.id,replayId:String(entry.id),name,country:entry.country||'',id:'●',team,x:.5,y:.5,size,isBall:false};
+      const number=entry.number===null||entry.number===undefined?null:Number(entry.number);
+      return {uid:entry.id,replayId:String(entry.id),name,country:entry.country||'',number:Number.isFinite(number)?number:null,id:'●',team,x:.5,y:.5,size,isBall:false};
     });
-    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,'●',p.name);});
+    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,p.number===null?'●':String(p.number),p.name);});
     const ballPhysics=this.stadium&&this.stadium.ballPhysics||{};
     const recordedBallRadius=Number(ballPhysics.radius);
     const ballSize=Number.isFinite(recordedBallRadius)&&recordedBallRadius>0?Math.max(8,Math.min(24,recordedBallRadius*2*pxPerUnit)):12;
@@ -1587,15 +1588,36 @@ class HBR2BoardReplay {
       const raw=String(value).replace(/^#/,'');
       return /^[0-9a-f]{3,8}$/i.test(raw)?'#'+raw.padStart(6,'0'):fallback;
     };
-    ctx.fillStyle='#252a31';ctx.fillRect(0,0,width,height);
     const bgRawWidth=Math.max(0,Number(bg.width)||halfX),bgRawHeight=Math.max(0,Number(bg.height)||halfY);
     const bgHalfWidth=bgRawWidth>halfX*1.4?bgRawWidth/2:bgRawWidth;
     const bgHalfHeight=bgRawHeight>halfY*1.4?bgRawHeight/2:bgRawHeight;
     const bgWidth=2*bgHalfWidth,bgHeight=2*bgHalfHeight;
-    const surface=bg.type==='grass'?color(bg.color,'#718C5A'):(bg.type==='hockey'?color(bg.color,'#e7edf2'):color(bg.color,'#30363d'));
-    ctx.fillStyle=surface;ctx.fillRect(ox-bgWidth*px/2,oy-bgHeight*px/2,bgWidth*px,bgHeight*px);
-    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;
-    ctx.strokeRect(ox-bgWidth*px/2,oy-bgHeight*px/2,bgWidth*px,bgHeight*px);
+    const left=ox-bgWidth*px/2,top=oy-bgHeight*px/2,fieldWidth=bgWidth*px,fieldHeight=bgHeight*px;
+    const bgColor=color(bg.color,'#252a31');
+    ctx.fillStyle=bgColor;ctx.fillRect(0,0,width,height);
+    const fieldSurface=bg.type==='grass'?'#5f8f50':(bg.type==='hockey'?'#e7edf2':null);
+    const fieldLine=bg.type==='hockey'?'#E9CC6E':'#C7E6BD';
+    if(fieldSurface){
+      const corner=Math.max(0,Math.min(Number(bg.cornerRadius)||0,Math.min(bgHalfWidth,bgHalfHeight)))*px;
+      ctx.beginPath();
+      if(typeof ctx.roundRect==='function')ctx.roundRect(left,top,fieldWidth,fieldHeight,corner);
+      else{
+        ctx.moveTo(left+corner,top);ctx.lineTo(left+fieldWidth-corner,top);
+        ctx.quadraticCurveTo(left+fieldWidth,top,left+fieldWidth,top+corner);
+        ctx.lineTo(left+fieldWidth,top+fieldHeight-corner);
+        ctx.quadraticCurveTo(left+fieldWidth,top+fieldHeight,left+fieldWidth-corner,top+fieldHeight);
+        ctx.lineTo(left+corner,top+fieldHeight);
+        ctx.quadraticCurveTo(left,top+fieldHeight,left,top+fieldHeight-corner);
+        ctx.lineTo(left,top+corner);ctx.quadraticCurveTo(left,top,left+corner,top);ctx.closePath();
+      }
+      ctx.fillStyle=fieldSurface;ctx.fill();
+      ctx.strokeStyle=fieldLine;ctx.lineWidth=Math.max(1,2*px);ctx.stroke();
+      ctx.beginPath();ctx.setLineDash(bg.type==='hockey'?[12*px,12*px]:[]);
+      ctx.moveTo(ox,top);ctx.lineTo(ox,top+fieldHeight);
+      const kickoffRadius=Math.max(0,Number(bg.kickOffRadius)||0)*px;
+      if(kickoffRadius>0)ctx.moveTo(ox+kickoffRadius,oy),ctx.arc(ox,oy,kickoffRadius,0,Math.PI*2);
+      ctx.stroke();ctx.setLineDash([]);
+    }
     const point=(x,y)=>[ox+(Number(x)||0)*px,oy+(Number(y)||0)*px];
     const vertices=stadium.vertexes||[];
     ctx.lineCap='round';ctx.lineJoin='round';
@@ -1605,28 +1627,32 @@ class HBR2BoardReplay {
       if(!a||!b)return;
       const [x1,y1]=point(a.x,a.y),[x2,y2]=point(b.x,b.y);
       ctx.beginPath();ctx.moveTo(x1,y1);
-      const angle=Math.max(0,Math.min(179,Math.abs(Number(segment.curve)||0)));
-      if(angle>.05){
-        const dx=x2-x1,dy=y2-y1,chord=Math.hypot(dx,dy);
-        const curveF=Number(segment.curveF);
-        const side=Number.isFinite(curveF)&&curveF<0?-1:1;
-        const sagitta=chord/2*Math.tan(angle*Math.PI/720);
-        ctx.quadraticCurveTo((x1+x2)/2-(dy/chord||0)*sagitta*2*side,(y1+y2)/2+(dx/chord||0)*sagitta*2*side,x2,y2);
+      const center=segment.center,radius=Number(segment.radius);
+      if(Array.isArray(center)&&Number.isFinite(center[0])&&Number.isFinite(center[1])&&Number.isFinite(radius)&&radius>0&&Number.isFinite(Number(segment.curveF))){
+        const [cx,cy]=point(center[0],center[1]);
+        ctx.arc(cx,cy,radius*px,Math.atan2(y1-cy,x1-cx),Math.atan2(y2-cy,x2-cx),false);
       }else ctx.lineTo(x2,y2);
-      ctx.strokeStyle=color(segment.color,'#eef2f7');ctx.lineWidth=Math.max(1.25,Math.min(3,px*1.8));ctx.stroke();
+      ctx.strokeStyle=color(segment.color,'#eef2f7');ctx.lineWidth=Math.max(1,3*px);ctx.stroke();
     });
     (stadium.goals||[]).forEach(goal=>{
       if(!Array.isArray(goal.p0)||!Array.isArray(goal.p1))return;
       const [x1,y1]=point(goal.p0[0],goal.p0[1]),[x2,y2]=point(goal.p1[0],goal.p1[1]);
       ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
-      ctx.strokeStyle=goal.team==='red'?'#ff6666':'#60a5fa';ctx.lineWidth=Math.max(3,px*3.5);ctx.stroke();
+      ctx.strokeStyle='#f8fafc';ctx.lineWidth=Math.max(2,3*px);ctx.stroke();
+    });
+    (stadium.joints||[]).forEach(joint=>{
+      const discs=stadium.discs||[],a=discs[Number(joint.d0)-1],b=discs[Number(joint.d1)-1];
+      if(!a||!b||!Array.isArray(a.pos)||!Array.isArray(b.pos)||joint.color==='transparent')return;
+      const [x1,y1]=point(a.pos[0],a.pos[1]),[x2,y2]=point(b.pos[0],b.pos[1]);
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+      ctx.strokeStyle=color(joint.color,'#fff');ctx.lineWidth=Math.max(1,2*px);ctx.stroke();
     });
     (stadium.discs||[]).forEach(disc=>{
-      if(!Array.isArray(disc.pos))return;
+      if(!Array.isArray(disc.pos)||Number(disc.radius)<0)return;
       const [x,y]=point(disc.pos[0],disc.pos[1]),radius=Math.max(1,(Number(disc.radius)||5)*px);
       ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
-      ctx.fillStyle=color(disc.color,'#d1d5db');ctx.fill();
-      ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.stroke();
+      if(disc.color!=='transparent'){ctx.fillStyle=color(disc.color,'#d1d5db');ctx.fill();}
+      ctx.strokeStyle='#000';ctx.lineWidth=Math.max(1,1.5*px);ctx.stroke();
     });
   }
   calculateScale() {
@@ -1679,7 +1705,7 @@ class HBR2BoardReplay {
           const start=(100*index/colors.length).toFixed(2),end=(100*(index+1)/colors.length).toFixed(2);
           return value+' '+start+'%, '+value+' '+end+'%';
         }).join(', ');
-        el.style.background='linear-gradient('+(Number(team.angle)||0)+'deg, '+stops+')';
+        el.style.background='linear-gradient('+(90+(Number(team.angle)||0)*180/128)+'deg, '+stops+')';
       }
       el.style.color=hex(team.textColor);
     });
