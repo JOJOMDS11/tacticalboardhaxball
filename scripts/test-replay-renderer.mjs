@@ -34,6 +34,8 @@ const app = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
 const analyzer = readFileSync(new URL('../src/replay/core/analyze.js', import.meta.url), 'utf8');
 assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
   'moving objects must use the exact same transform as the stadium canvas');
+assert.match(app, /bg\.type==='hockey'\?'#555555':'#718C5A'/,
+  'default grass and hockey surface colors must match the Replay Analyzer');
 assert.match(app, /const stroke=this\.replayColor\(segment\.color\);if\(!stroke\)return;/,
   'transparent stadium segments must stay invisible');
 assert.match(app, /board\.classList\.add\('replay-active'\)/,
