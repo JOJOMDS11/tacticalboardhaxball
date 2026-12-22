@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:replay-header": "node scripts/check-replay-header.mjs",
     "test:replay": "node scripts/test-replay-fixture.mjs",
-    "test:rooms": "node scripts/test-room-security.mjs"
+    "test:rooms": "node scripts/test-room-security.mjs",
+    "test:renderer": "node scripts/test-replay-renderer.mjs"
   },
   "repository": {
     "type": "git",
