@@ -800,9 +800,9 @@ function renderRoomChat(messages){const list=document.getElementById('roomMessag
 function roomCallbacks(){return{
  onBoardState:(s,session)=>applyRemoteRoomState(s,session),onMembers:renderRoomMembers,onDrawings:(d,session)=>renderRoomDrawings(d,session),onChat:renderRoomChat,
  onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key)return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus('Replay compartilhado está sendo carregado.');}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
- onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis)replay.applyRemoteReplayState(s);}
+ onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis||s.closed)replay.applyRemoteReplayState(s);}
 };}
-async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
+async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.analysis&&window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
 async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus('Você saiu da sala. O quadro continua disponível localmente.');}
 function setupRoomCollaboration(){
  const name=document.getElementById('roomNameInput');try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
@@ -1592,7 +1592,9 @@ class HBR2BoardReplay {
             this.activateReplay(message.data,file.name,file.size);
             this.currentFile=file;
             if(roomSession&&!options.fromRoom){
-              roomSession.publishReplayFile(file).then(()=>roomSetStatus('Replay carregado e compartilhado com a sala.'))
+              roomSession.publishReplayState({frameIndex:0,playing:false,speed:this.speed,closed:false})
+                .then(()=>roomSession.publishReplayFile(file))
+                .then(()=>roomSetStatus('Replay carregado e compartilhado com a sala.'))
                 .catch(error=>roomSetStatus('Replay local carregado, mas não compartilhado: '+error.message,true));
             }
             const pending=this.pendingRoomReplayState;
@@ -1858,7 +1860,9 @@ class HBR2BoardReplay {
     }
   }
   applyRemoteReplayState(state){
-    if(!state||!this.analysis||!this.frames.length)return;
+    if(!state)return;
+    if(state.closed){if(this.analysis)this.closeReplay({fromRoom:true});else this.pendingRoomReplayState=state;return;}
+    if(!this.analysis||!this.frames.length)return;
     this._applyingRemoteReplay=true;
     try{
       this._remotePlaybackOwner=state.updatedBy||null;
@@ -1918,8 +1922,14 @@ class HBR2BoardReplay {
       }
     });
   }
-  closeReplay() {
-    this.pause();if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
+  closeReplay(options={}) {
+    this.pause();
+    if(roomSession&&!options.fromRoom&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,closed:true})
+        .catch(error=>roomSetStatus('Replay fechado localmente, mas não foi possível sincronizar o fechamento: '+error.message,true));
+    }
+    if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
+    this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;
     this.restoreBoard();document.getElementById('replayControls').hidden=true;document.getElementById('replayAnalysis').hidden=true;
     this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
