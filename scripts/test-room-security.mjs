@@ -17,6 +17,13 @@ assert.match(room.drawings.$uid['.write'], /auth\.uid == \$uid/, 'each participa
 assert.match(room.chat.$message['.write'], /!data\.exists\(\)/, 'chat is append-only from clients');
 assert.match(room.chat.$message['.validate'], /length <= 500/, 'chat message length is bounded');
 assert.match(room.state['.write'], /members/, 'board state requires room membership');
+assert.match(room.state.config['.validate'], /hasChildren/, 'board config must have a bounded schema');
+assert.match(room.state.config.updatedBy['.validate'], /auth\.uid/, 'config updates must be attributed to the signed-in member');
+assert.match(room.state.settings.updatedBy['.validate'], /auth\.uid/, 'settings updates must be attributed to the signed-in member');
+assert.match(room.state.players.$player.x['.validate'], /<= 1/, 'player x coordinates must be normalized');
+assert.match(room.state.players.$player.y['.validate'], /<= 1/, 'player y coordinates must be normalized');
+assert.match(room.state.players.$player.team['.validate'], /spectator/, 'player teams must be restricted to supported values');
+assert.equal(room.state.players.$player['$other']['.validate'], false, 'unexpected player fields must be rejected');
 assert.match(room.replay.file['.validate'], /1800000/, 'shared replay size is bounded');
 assert.match(client, /signInAnonymously/, 'client must authenticate before database access');
 assert.match(client, /onDisconnect/, 'presence must be removed on disconnect');
