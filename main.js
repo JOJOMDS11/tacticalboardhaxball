@@ -262,11 +262,8 @@ class SimpleTracker {
       }
     } catch (err) {
       // Fallback: contador local baseado em sessionStorage
-      let localCount = parseInt(sessionStorage.getItem('localVisitorCount') || '0');
-      localCount++;
-      sessionStorage.setItem('localVisitorCount', localCount.toString());
-      counterDisplay.textContent = (1000 + localCount).toLocaleString(); // Simula contador alto
-      console.warn('Usando contador local:', err);
+      counterDisplay.textContent = '—';
+      console.warn('Contador de visitantes indisponível:', err);
     }
   }
 
@@ -430,6 +427,10 @@ let startPos = null;
 let history = [];
 const maxHistory = 10;
 let currentLang = 'pt';
+try {
+  const savedLanguage = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('haxball-language');
+  if (['pt', 'en', 'tr', 'es'].includes(savedLanguage)) currentLang = savedLanguage;
+} catch (_) { /* Prefer Portuguese when browser storage is unavailable. */ }
 let currentTeamSize = '3x3';
 let currentMapType = 'futsal';
 
@@ -658,30 +659,44 @@ function updateTexts() {
   });
   document.getElementById(`flag-${currentLang}`).classList.add('active');
 
-  // Atualizar contador de viewers
-  statsTracker.updateViewerDisplay();
+  // Traduzir também os blocos editoriais e a navegação da página.
+  document.body.dataset.language = currentLang;
+  document.documentElement.lang = currentLang === 'en' ? 'en' : (currentLang === 'es' ? 'es' : (currentLang === 'tr' ? 'tr' : 'pt-BR'));
+  document.querySelectorAll('[data-i18n-pt][data-i18n-en]').forEach(element => {
+    element.textContent = element.getAttribute(currentLang === 'en' ? 'data-i18n-en' : 'data-i18n-pt');
+  });
+  document.title = currentLang === 'en'
+    ? 'Haxball Tactical Board | JOJO Haxball'
+    : 'Quadro Tático Haxball | JOJO Haxball';
+  const yearElement = document.getElementById('siteYear');
+  if (yearElement) yearElement.textContent = new Date().getFullYear();
 
+  statsTracker.updateViewerDisplay();
   updateCurrentModeLabel();
 }
 
 // Event listeners para as bandeiras
 document.getElementById('flag-pt').addEventListener('click', () => {
   currentLang = 'pt';
+  try { localStorage.setItem('haxball-language', 'pt'); } catch (_) {}
   updateTexts();
   statsTracker.trackLanguageChange('pt');
 });
 document.getElementById('flag-en').addEventListener('click', () => {
   currentLang = 'en';
+  try { localStorage.setItem('haxball-language', 'en'); } catch (_) {}
   updateTexts();
   statsTracker.trackLanguageChange('en');
 });
 document.getElementById('flag-tr').addEventListener('click', () => {
   currentLang = 'tr';
+  try { localStorage.setItem('haxball-language', 'tr'); } catch (_) {}
   updateTexts();
   statsTracker.trackLanguageChange('tr');
 });
 document.getElementById('flag-es').addEventListener('click', () => {
   currentLang = 'es';
+  try { localStorage.setItem('haxball-language', 'es'); } catch (_) {}
   updateTexts();
   statsTracker.trackLanguageChange('es');
 });

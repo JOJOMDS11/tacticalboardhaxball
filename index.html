@@ -18,7 +18,16 @@
   <meta name="google-adsense-account" content="ca-pub-7410324895176353">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Quadro Tático Haxball - Versão Final</title>
+  <title>Quadro Tático Haxball | JOJO Haxball</title>
+  <meta name="description" content="Monte formações de Haxball, mova jogadores, desenhe jogadas, planeje rotações e exporte seu quadro tático em PNG. Ferramenta gratuita para times e comunidades.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="JOJO Haxball">
+  <meta name="theme-color" content="#1b1b1b">
+  <link rel="canonical" href="https://haxballboard.netlify.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Quadro Tático Haxball | JOJO Haxball">
+  <meta property="og:description" content="Ferramenta gratuita para planejar formações, movimentos e jogadas de Haxball.">
+  <meta property="og:url" content="https://haxballboard.netlify.app/">
   <style>
     body {
       margin: 0;
@@ -723,12 +732,35 @@
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(185, 23, 255, 0.4);
     }
+  
+    .site-intro, .editorial-content {
+      width: 100%; margin: 18px auto; padding: 22px; box-sizing: border-box;
+      background: #252525; border: 1px solid #3d3d3d; border-radius: 12px; line-height: 1.7;
+    }
+    .site-intro h2, .editorial-content h2, .editorial-content h3 { color: #f2e7ff; margin-top: 0; }
+    .site-intro p, .editorial-content p, .editorial-content li { color: #d4d4d8; line-height: 1.7; }
+    .editorial-content h3 { margin-top: 22px; }
+    .editorial-content a, .site-footer a { color: #d69aff; text-decoration: underline; text-underline-offset: 3px; }
+    .editorial-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin: 16px 0; }
+    .editorial-card { background: #1d1d1d; border: 1px solid #414141; border-radius: 9px; padding: 14px; }
+    .editorial-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .editorial-card p { margin: 0; font-size: 14px; }
+    .site-footer { width: 100%; box-sizing: border-box; margin: 24px 0 8px; padding: 20px; border-top: 1px solid #444; color: #aaa; text-align: center; line-height: 1.8; font-size: 14px; }
+    .site-footer nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 10px; }
+    .site-footer p { margin: 6px 0; }
+    body[data-language="en"] [data-lang-content="pt"] { display: none !important; }
+    body:not([data-language="en"]) [data-lang-content="en"] { display: none !important; }
+    @media (max-width: 640px) {
+      .site-intro, .editorial-content { padding: 16px; }
+      .tabs { overflow-x: auto; }
+      .tab { white-space: nowrap; padding: 10px 14px; }
+    }
   </style>
 </head>
 
 <body>
   <div class="app">
-    <h1>Quadro Tático Haxball <span id="currentModeLabel">— 3x3 Futsal</span></h1>
+    <h1><span data-i18n-pt="Quadro Tático Haxball" data-i18n-en="Haxball Tactical Board">Quadro Tático Haxball</span> <span id="currentModeLabel">— 3x3 Futsal</span></h1>
 
     <!-- Discord de Torneios -->
     <div class="discord-tournament">
@@ -740,15 +772,28 @@
     <!-- Sistema de Abas -->
     <div class="tabs-container">
       <div class="tabs">
-        <button class="tab active" data-tab="tactical">Quadro Tático</button>
-        <button class="tab" data-tab="stream">Stream</button>
-        <button class="tab" data-tab="replay">Reprodutor de Replay</button>
-        <button class="tab" data-tab="tutorials">Tutoriais/Dicas</button>
-        <button class="tab" data-tab="videos">Vídeos</button>
-        <button class="tab" data-tab="loja">Loja</button>
+        <button class="tab active" data-tab="tactical" data-i18n-pt="Quadro Tático" data-i18n-en="Tactical Board">Quadro Tático</button>
+        <button class="tab" data-tab="stream" data-i18n-pt="Stream" data-i18n-en="Live Stream">Stream</button>
+        <button class="tab" data-tab="replay" data-i18n-pt="Replay HBR2" data-i18n-en="HBR2 Replay">Replay HBR2</button>
+        <button class="tab" data-tab="tutorials" data-i18n-pt="Tutoriais e dicas" data-i18n-en="Guides & tips">Tutoriais e dicas</button>
+        <button class="tab" data-tab="videos" data-i18n-pt="Vídeos" data-i18n-en="Videos">Vídeos</button>
+        <button class="tab" data-tab="loja" data-i18n-pt="Loja" data-i18n-en="Shop">Loja</button>
       </div>
     </div>
 
+
+    <section class="site-intro">
+      <div data-lang-content="pt">
+        <h2>Planeje jogadas de Haxball com clareza</h2>
+        <p>O JOJO Haxball Tactical Board é um quadro tático gratuito que funciona direto no navegador. Escolha o tamanho do time e o mapa, arraste os jogadores para representar posições, desenhe linhas e setas para explicar movimentações e use sombras para mostrar trajetórias.</p>
+        <p>A ferramenta foi criada para ajudar jogadores, capitães e organizadores a transformar uma ideia em uma jogada visual que possa ser discutida e compartilhada com o time.</p>
+      </div>
+      <div data-lang-content="en">
+        <h2>Plan Haxball tactics with clarity</h2>
+        <p>JOJO Haxball Tactical Board is a free tactical board that runs in your browser. Choose a team size and map, drag players to show positions, draw lines and arrows to explain movement, and use shadows to illustrate player paths.</p>
+        <p>It helps players, captains and tournament organizers turn an idea into a visual play that can be discussed and shared with a team.</p>
+      </div>
+    </section>
     <!-- Aba Quadro Tático -->
     <div id="tactical-tab" class="tab-content active">
 
@@ -863,6 +908,43 @@
       </div>
     </div>
 
+
+    <section class="editorial-content">
+      <div data-lang-content="pt">
+        <h2>Como usar o quadro tático</h2>
+        <p>Comece escolhendo um formato de jogo e um campo compatível. Os marcadores representam jogadores e bola; arraste cada peça para construir a situação que deseja explicar.</p>
+        <div class="editorial-grid">
+          <article class="editorial-card"><h3>1. Monte a formação</h3><p>Escolha 3x3, 4x4, 7x7 ou 11x11 e posicione cada jogador conforme a função que deseja treinar.</p></article>
+          <article class="editorial-card"><h3>2. Mostre o movimento</h3><p>Use linhas para indicar deslocamentos, setas para indicar direção e círculos para destacar zonas importantes.</p></article>
+          <article class="editorial-card"><h3>3. Explique a sequência</h3><p>Ative as sombras e arraste um jogador para mostrar o ponto de partida e a trajetória desejada.</p></article>
+          <article class="editorial-card"><h3>4. Compartilhe</h3><p>Exporte o quadro em PNG e envie a imagem para o grupo antes do treino ou da partida.</p></article>
+        </div>
+        <h3>Exercícios táticos para praticar</h3>
+        <p><strong>Triângulo de apoio:</strong> distribua três jogadores em alturas diferentes para oferecer ao portador da bola duas linhas de passe. Evite deixar os três na mesma linha.</p>
+        <p><strong>Cobertura defensiva:</strong> posicione o primeiro defensor para atrasar a progressão e o segundo para proteger o passe por dentro. A distância entre eles deve permitir ajuda sem abrir o corredor central.</p>
+        <p><strong>Rotação:</strong> desenhe a saída de um jogador e a ocupação do espaço que ele deixou. A rotação funciona quando um companheiro entende qual zona precisa preencher.</p>
+        <h3>Guias e informações</h3>
+        <p>Leia o <a href="/guides.html">guia completo de uso e exercícios</a>, conheça <a href="/about.html">o projeto</a>, veja como entrar em <a href="/contact.html">contato</a> e consulte as páginas de <a href="/privacy.html">privacidade</a> e <a href="/terms.html">termos de uso</a>.</p>
+        <p><strong>Nota:</strong> esta é uma ferramenta independente de planejamento. Ela não controla partidas ao vivo e não é afiliada aos desenvolvedores oficiais do HaxBall.</p>
+      </div>
+      <div data-lang-content="en">
+        <h2>How to use the tactical board</h2>
+        <p>Start by choosing a game format and a compatible pitch. Player and ball markers can be dragged into the positions you want to explain.</p>
+        <div class="editorial-grid">
+          <article class="editorial-card"><h3>1. Set the formation</h3><p>Choose 3v3, 4v4, 7v7 or 11v11 and place players according to the roles you want to practise.</p></article>
+          <article class="editorial-card"><h3>2. Show movement</h3><p>Use lines for movement paths, arrows for direction and circles to highlight key areas.</p></article>
+          <article class="editorial-card"><h3>3. Explain the sequence</h3><p>Enable shadows and drag a player to show their starting point and intended route.</p></article>
+          <article class="editorial-card"><h3>4. Share the plan</h3><p>Export the board as a PNG image and send it to your team before training or a match.</p></article>
+        </div>
+        <h3>Tactical drills to practise</h3>
+        <p><strong>Passing triangle:</strong> place three players at different heights so the player on the ball has two passing options. Avoid putting all three on the same line.</p>
+        <p><strong>Defensive cover:</strong> position the first defender to slow progression and the second to protect the central passing lane.</p>
+        <p><strong>Rotation:</strong> draw one player's run and show a teammate occupying the space they leave behind.</p>
+        <h3>Guides and information</h3>
+        <p>Read the <a href="/guides.html">complete board guide and drills</a>, learn about <a href="/about.html">the project</a>, find <a href="/contact.html">contact information</a>, and review the <a href="/privacy.html">privacy policy</a> and <a href="/terms.html">terms of use</a>.</p>
+        <p><strong>Note:</strong> this is an independent planning tool. It does not control live matches and is not affiliated with the official HaxBall developers.</p>
+      </div>
+    </section>
     <!-- Aba Reprodutor de Replay -->
     <div id="replay-tab" class="tab-content">
       <div class="coming-soon-container">
@@ -911,7 +993,7 @@
     <!-- Aba Tutorials/Dicas -->
     <div id="tutorials-tab" class="tab-content">
       <div class="tutorials-container">
-        <h2>📚 Tutoriais e Dicas Haxball</h2>
+        <h2 data-i18n-pt="📚 Tutoriais e dicas de Haxball" data-i18n-en="📚 Haxball guides and tips">📚 Tutoriais e Dicas Haxball</h2><p data-i18n-pt="Aprenda a montar formações, desenhar movimentações e organizar exercícios para seu time." data-i18n-en="Learn how to set formations, draw movement paths and organize drills for your team.">Aprenda a montar formações, desenhar movimentações e organizar exercícios para seu time.</p><p><a href="/guides.html" data-i18n-pt="Abrir o guia completo" data-i18n-en="Open the complete guide">Abrir o guia completo</a></p>
 
         <div id="tutorialsPublicView">
           <div class="content-list" id="publicTutorialsList">
@@ -945,6 +1027,17 @@
     </div>
   </div>
 
+  <footer class="site-footer">
+    <nav aria-label="Links institucionais">
+      <a href="/about.html" data-i18n-pt="Sobre o projeto" data-i18n-en="About the project">Sobre o projeto</a>
+      <a href="/guides.html" data-i18n-pt="Guias e tutoriais" data-i18n-en="Guides and tutorials">Guias e tutoriais</a>
+      <a href="/contact.html" data-i18n-pt="Contato" data-i18n-en="Contact">Contato</a>
+      <a href="/privacy.html" data-i18n-pt="Privacidade" data-i18n-en="Privacy">Privacidade</a>
+      <a href="/terms.html" data-i18n-pt="Termos de uso" data-i18n-en="Terms of use">Termos de uso</a>
+    </nav>
+    <p data-i18n-pt="JOJO Haxball Tactical Board é um projeto independente e gratuito para planejamento tático." data-i18n-en="JOJO Haxball Tactical Board is an independent, free project for tactical planning.">JOJO Haxball Tactical Board é um projeto independente e gratuito para planejamento tático.</p>
+    <p>© <span id="siteYear">2026</span> JOJO Haxball. <span data-i18n-pt="Todos os direitos reservados." data-i18n-en="All rights reserved.">Todos os direitos reservados.</span></p>
+  </footer>
   <script type="module" src="/main.js"></script>
 
 </body>
