@@ -30,7 +30,8 @@ assert.ok(originalStadium.bg && Array.isArray(originalStadium.goals), 'must reta
 assert.ok(originalStadium.segments.every(segment => Object.prototype.hasOwnProperty.call(segment, 'curveF')),
   'must retain signed curve information for curved stadium segments');
 assert.ok(result.positions.some(frame => frame.ball), 'must include ball positions');
-assert.ok(result.positions.some(frame => (frame.players || []).length > 0), 'must include player positions');
+assert.ok(result.positions.some(frame => (frame.players || []).some(player => player.length >= 4)),
+  'must retain the recorded player team beside every frame position');
 console.log(JSON.stringify({
   ok: true,
   version: result.header.version,
