@@ -1,0 +1,4 @@
+# Troque rooms.example.com pelo subdomínio que aponta para a VPS.
+rooms.example.com {
+    reverse_proxy 127.0.0.1:3400
+}

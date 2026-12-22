@@ -1,4 +1,4 @@
-import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/firebase-rooms.js';
+import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/rooms.js';
 import { createReplayViewTransform, worldToNormalizedPosition, worldToCanvasPoint } from './src/replay/render/geometry.js';
 
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
@@ -386,9 +386,7 @@ async function addPost(tipo, titulo, conteudo, url) {
 // Inicialização das abas de vídeos e tutoriais
 document.addEventListener('DOMContentLoaded', () => {
   // Vídeos públicos
-  loadPublicPosts('video', 'publicVideosList');
   // Tutoriais públicos
-  loadPublicPosts('tutorial', 'publicTutorialsList');
 });
 
 // Funções para admin (chamadas nos botões)
@@ -572,16 +570,27 @@ const translations = {
 
 
 const replayTranslations = {
-  pt:{title:"🎬 Replay HBR2 no Quadro Tático",hint:"Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.",import:"⬆ Importar .hbr2",importTab:"Importar Replay",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para arrastar marcadores e desenhar no campo."},
-  en:{title:"🎬 HBR2 replay on the Tactical Board",hint:"Import an .hbr2 file to place its players and ball on this same pitch.",import:"⬆ Import .hbr2",importTab:"Import Replay",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to drag markers and draw on the pitch."},
-  tr:{title:"🎬 HBR2 tekrarı Taktik Tahtada",hint:"Oyuncuları ve topu aynı sahada görüntülemek için .hbr2 dosyası yükleyin.",import:"⬆ .hbr2 yükle",importTab:"Replay yükle",close:"Replay'i kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Oynatma, kaydedilmiş konumları kullanır. Durdurulduğunda işaretçileri sürükleyebilirsiniz."},
-  es:{title:"🎬 Replay HBR2 en el cuadro táctico",hint:"Importa un archivo .hbr2 para mostrar jugadores y balón en este mismo campo.",import:"⬆ Importar .hbr2",importTab:"Importar replay",close:"Cerrar replay",restore:"Restaurar posiciones",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"La reproducción utiliza las posiciones grabadas. Pausa para mover marcadores y dibujar."}
+ pt:{boardTab:"Quadro Tático",streamTab:"Stream",replaysTab:"Replays",newOption:"NOVA OPÇÃO",videosTab:"Vídeos",shopTab:"Loja",title:"Sala de Replays",hint:"Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para analisar e desenhar no campo.",roomTitle:"Sala compartilhada",roomHint:"Crie uma sala e convide outras pessoas pelo link ou código.",namePlaceholder:"Seu nome",codePlaceholder:"Código da sala",create:"CRIAR SALA",join:"ENTRAR",roomStatus:"Crie uma sala ou entre com um código de convite.",permissionNotice:"Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.",invite:"Convite",copy:"Copiar convite",leave:"Sair da sala",participants:"Participantes",chat:"Chat da sala",messagePlaceholder:"Escreva uma mensagem...",send:"Enviar",owner:"Dono",online:"Online",offline:"Offline",canDraw:"Pode desenhar",viewOnly:"Somente visualizar",allowDraw:"Liberar desenho",revokeDraw:"Retirar desenho",creating:"Criando sala...",joining:"Entrando na sala...",createError:"Não foi possível criar a sala: ",joinError:"Não foi possível entrar na sala: ",inviteDetected:"Convite detectado. Informe seu nome e entre na sala.",connected:"Conectado à sala ",left:"Você saiu da sala. O quadro continua disponível localmente.",copied:"Link do convite copiado.",drawBlocked:"O dono da sala ainda não liberou sua permissão para desenhar.",permissionGranted:"Permissão de desenho liberada.",permissionRevoked:"Permissão de desenho retirada.",replayLoaded:"Replay compartilhado carregado na sala.",replayShared:"Replay carregado e compartilhado com a sala.",replayNotShared:"Replay local carregado, mas não foi possível compartilhar: ",videoTitle:"Vídeos JOJO Haxball",videoText:"Os vídeos e conteúdos do JOJO Haxball estão no nosso canal oficial.",videoLink:"ABRIR CANAL NO YOUTUBE"},
+ en:{boardTab:"Tactical Board",streamTab:"Stream",replaysTab:"Replays",newOption:"NEW OPTION",videosTab:"Videos",shopTab:"Shop",title:"Replay Room",hint:"Create or join a room to chat, draw and watch HBR2 replays together.",import:"⬆ Import .hbr2",importTab:"Replays",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to analyse and draw on the pitch.",roomTitle:"Shared room",roomHint:"Create a room and invite others with its link or code.",namePlaceholder:"Your name",codePlaceholder:"Room code",create:"CREATE ROOM",join:"JOIN",roomStatus:"Create a room or join with an invite code.",permissionNotice:"View only: the room owner must grant you drawing permission.",invite:"Invite",copy:"Copy invite",leave:"Leave room",participants:"Participants",chat:"Room chat",messagePlaceholder:"Write a message...",send:"Send",owner:"Owner",online:"Online",offline:"Offline",canDraw:"Can draw",viewOnly:"View only",allowDraw:"Allow drawing",revokeDraw:"Remove drawing access",creating:"Creating room...",joining:"Joining room...",createError:"Could not create the room: ",joinError:"Could not join the room: ",inviteDetected:"Invite detected. Enter your name and join the room.",connected:"Connected to room ",left:"You left the room. The board is still available locally.",copied:"Invite link copied.",drawBlocked:"The room owner has not granted you permission to draw yet.",permissionGranted:"Drawing permission granted.",permissionRevoked:"Drawing permission removed.",replayLoaded:"Shared replay loaded in the room.",replayShared:"Replay loaded and shared with the room.",replayNotShared:"Replay loaded locally, but could not be shared: ",videoTitle:"JOJO Haxball Videos",videoText:"JOJO Haxball videos and content are published on our official channel.",videoLink:"OPEN YOUTUBE CHANNEL"},
+ tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ"},
+ es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE"}
 };
+function replayText(key) {
+  return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
+}
 function translateReplayDock() {
   const texts = replayTranslations[currentLang] || replayTranslations.pt;
   document.querySelectorAll('[data-replay-i18n]').forEach(el => {
     const key = el.getAttribute('data-replay-i18n');
     if (texts[key]) el.textContent = texts[key];
+  });
+  document.querySelectorAll('[data-replay-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-replay-placeholder');
+    if (texts[key]) el.setAttribute('placeholder', texts[key]);
+  });
+  document.querySelectorAll('[data-replay-aria]').forEach(el => {
+    const key = el.getAttribute('data-replay-aria');
+    if (texts[key]) el.setAttribute('aria-label', texts[key]);
   });
 }
 
@@ -751,10 +760,13 @@ document.getElementById('mapTypeSelect').addEventListener('change', (e) => {
 });
 
 function roomSetStatus(message,isError=false){const el=document.getElementById('roomStatus');if(!el)return;el.textContent=message;el.classList.toggle('error',Boolean(isError));}
+function roomCanDraw(){return !roomSession||Boolean(roomSession.canDraw);}
+function requireRoomDrawAccess(){if(roomCanDraw())return true;roomSetStatus(replayText('drawBlocked'),true);return false;}
+function updateRoomDrawingAccess(){const readOnly=Boolean(roomSession&&!roomSession.canDraw);document.body.classList.toggle('room-readonly',readOnly);const notice=document.getElementById('roomPermissionNotice');if(notice)notice.hidden=!readOnly;}
 function roomSnapshot(){return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:window.hbr2BoardReplay?.analysis?[]:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})),primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
-function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
-function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
-function roomPublishDrawing(){if(roomSession&&!applyingRemoteRoomState)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus('Falha ao compartilhar desenho: '+e.message,true));}
+function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
+function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
+function roomPublishDrawing(){if(roomSession&&!applyingRemoteRoomState&&roomCanDraw())roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus('Falha ao compartilhar desenho: '+e.message,true));}
 function applyRemoteRoomState(state,session=roomSession){
  if(!state||!session||window.hbr2BoardReplay?.analysis)return;
  applyingRemoteRoomState=true;let configChanged=false;
@@ -796,31 +808,99 @@ function renderRoomDrawings(drawings,session=roomSession){
  });
  for(const [uid,layer] of remoteRoomDrawingLayers)if(!active.has(uid)){layer.remove();remoteRoomDrawingLayers.delete(uid);}
 }
-function clearRoomDrawingLayers(){for(const layer of remoteRoomDrawingLayers.values())layer.remove();remoteRoomDrawingLayers.clear();latestRoomDrawings={};}
-function renderRoomMembers(members){const list=document.getElementById('roomParticipants');list.replaceChildren();(members||[]).forEach(m=>{const li=document.createElement('li');li.className=m.online?'online':'offline';li.textContent=m.name+(m.isHost?' · Host':'')+(m.online?' · Online':' · Offline');list.appendChild(li);});}
+function clearRoomDrawingLayers(){for(const layer of remoteRoomDrawingLayers.values())layer.remove();remoteRoomDrawingLayers.clear();latestRoomDrawings={};const cursorLayer=document.getElementById('roomCursorLayer');if(cursorLayer)cursorLayer.replaceChildren();}
+function renderRoomMembers(members,session=roomSession){
+ const list=document.getElementById('roomParticipants');if(!list)return;list.replaceChildren();
+ (members||[]).forEach(m=>{
+  const li=document.createElement('li');li.className='room-member-row '+(m.online?'online':'offline');
+  const identity=document.createElement('div');identity.className='room-member-identity';
+  const name=document.createElement('strong');name.textContent=m.name||'Convidado';
+  const details=document.createElement('span');
+  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.online?replayText('online'):replayText('offline'));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));
+  details.textContent=tags.join(' · ');identity.append(name,details);li.appendChild(identity);
+  if(session?.isHost&&!m.isHost){
+   const action=document.createElement('button');action.type='button';action.className='room-permission-toggle';
+   action.textContent=m.canDraw?replayText('revokeDraw'):replayText('allowDraw');
+   action.addEventListener('click',async()=>{action.disabled=true;try{await session.setDrawPermission(m.uid,!m.canDraw);roomSetStatus(m.canDraw?replayText('permissionRevoked'):replayText('permissionGranted'));}catch(error){roomSetStatus(error.message,true);}finally{action.disabled=false;}});
+   li.appendChild(action);
+  }
+  list.appendChild(li);
+ });
+ updateRoomDrawingAccess();
+}
+function renderRoomCursors(cursors,session=roomSession){
+ const layer=document.getElementById('roomCursorLayer');if(!layer)return;layer.replaceChildren();
+ Object.values(cursors||{}).forEach(cursor=>{
+  if(!cursor||cursor.uid===session?.uid)return;
+  const marker=document.createElement('div');marker.className='room-cursor';
+  marker.style.left=(Math.max(0,Math.min(1,Number(cursor.x)||0))*100)+'%';
+  marker.style.top=(Math.max(0,Math.min(1,Number(cursor.y)||0))*100)+'%';
+  marker.style.setProperty('--cursor-color',cursor.color||'#B917FF');
+  const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
+  const label=document.createElement('span');label.className='room-cursor-label';label.textContent=cursor.name||'Convidado';
+  marker.append(arrow,label);layer.appendChild(marker);
+ }); 
+}
 function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
 function roomCallbacks(){return{
- onBoardState:(s,session)=>applyRemoteRoomState(s,session),onMembers:renderRoomMembers,onDrawings:(d,session)=>renderRoomDrawings(d,session),onChat:renderRoomChat,
- onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus('Replay compartilhado está sendo carregado.');}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
- onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis||s.closed)replay.applyRemoteReplayState(s);}
+  onBoardState:(state,session)=>applyRemoteRoomState(state,session),
+  onMembers:(members,session)=>renderRoomMembers(members,session),
+  onDrawings:(drawings,session)=>renderRoomDrawings(drawings,session),
+  onChat:renderRoomChat,
+  onCursors:(cursors,session)=>renderRoomCursors(cursors,session),
+  onAccess:(canDraw)=>{updateRoomDrawingAccess();if(!canDraw){drag=null;drawing=false;roomSetStatus(replayText('drawBlocked'),true);}},
+  onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus(replayText('replayLoaded'));}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
+  onReplayState:state=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=state;if(replay.analysis||state.closed)replay.applyRemoteReplayState(state);},
+  onExpired:()=>roomSetStatus('Esta sala expirou. Crie uma nova sala para continuar.',true),
+  onError:error=>roomSetStatus('Conexão com a sala interrompida: '+error.message,true)
 };}
-async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.analysis&&window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
-async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus('Você saiu da sala. O quadro continua disponível localmente.');}
+async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;updateRoomDrawingAccess();if(session.canDraw)await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.analysis&&window.hbr2BoardReplay?.currentFile&&session.canDraw)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus(replayText('connected')+session.code);}
+async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
 function setupRoomCollaboration(){
- const name=document.getElementById('roomNameInput');try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
- name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
- const inviteCode=getRoomCodeFromUrl();if(inviteCode){document.getElementById('roomCodeInput').value=inviteCode;roomSetStatus('Link de convite detectado. Informe seu nome e clique em ENTRAR.');}
- const buttons=[document.getElementById('createRoomButton'),document.getElementById('joinRoomButton')];
- document.getElementById('createRoomButton').addEventListener('click',async()=>{buttons.forEach(b=>b.disabled=true);try{await attachRoomSession(await createRoom(name.value,roomSnapshot(),roomCallbacks()));}catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus('Não foi possível criar sala: '+e.message+'. Verifique login anônimo e regras Firebase.',true);}});
- document.getElementById('joinRoomButton').addEventListener('click',async()=>{buttons.forEach(b=>b.disabled=true);try{await attachRoomSession(await joinRoom(document.getElementById('roomCodeInput').value,name.value,roomCallbacks()));}catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus('Não foi possível entrar: '+e.message+'. Confira o código e a configuração Firebase.',true);}});
- document.getElementById('copyRoomInviteButton').addEventListener('click',async()=>{const input=document.getElementById('roomInviteLink');try{await navigator.clipboard.writeText(input.value);roomSetStatus('Link copiado.');}catch(_){input.focus();input.select();roomSetStatus('Copie o link selecionado.');}});
- document.getElementById('leaveRoomButton').addEventListener('click',()=>leaveCollaborativeRoom().catch(e=>roomSetStatus(e.message,true)));
- const send=async()=>{const input=document.getElementById('roomMessageInput');if(!roomSession||!input.value.trim())return;try{await roomSession.sendChat(input.value);input.value='';}catch(e){roomSetStatus('Falha no chat: '+e.message,true);}};
- document.getElementById('sendRoomMessageButton').addEventListener('click',send);document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
- window.addEventListener('resize',()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
+  const name=document.getElementById('roomNameInput');
+  try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
+  name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
+  const inviteCode=getRoomCodeFromUrl();
+  if(inviteCode){document.getElementById('roomCodeInput').value=inviteCode;roomSetStatus(replayText('inviteDetected'));requestAnimationFrame(()=>document.querySelector('[data-tab="replays"]')?.click());}
+  const buttons=[document.getElementById('createRoomButton'),document.getElementById('joinRoomButton')];
+  document.getElementById('createRoomButton').addEventListener('click',async()=>{
+    buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('creating'));
+    try{await attachRoomSession(await createRoom(name.value,roomSnapshot(),roomCallbacks()));}
+    catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('createError')+e.message,true);}
+  });
+  document.getElementById('joinRoomButton').addEventListener('click',async()=>{
+    buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('joining'));
+    try{await attachRoomSession(await joinRoom(document.getElementById('roomCodeInput').value,name.value,roomCallbacks()));}
+    catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('joinError')+e.message,true);}
+  });
+  document.getElementById('copyRoomInviteButton').addEventListener('click',async()=>{
+    const input=document.getElementById('roomInviteLink');
+    try{await navigator.clipboard.writeText(input.value);roomSetStatus(replayText('copied'));}
+    catch(_){input.focus();input.select();roomSetStatus(replayText('copy'));}
+  });
+  document.getElementById('leaveRoomButton').addEventListener('click',()=>leaveCollaborativeRoom().catch(e=>roomSetStatus(e.message,true)));
+  const send=async()=>{
+    const input=document.getElementById('roomMessageInput');
+    if(!roomSession||!input.value.trim())return;
+    try{await roomSession.sendChat(input.value);input.value='';}
+    catch(e){roomSetStatus('Falha no chat: '+e.message,true);}
+  };
+  document.getElementById('sendRoomMessageButton').addEventListener('click',send);
+  document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  window.addEventListener('resize',()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
+  let lastCursorAt=0;
+  board.addEventListener('pointermove',event=>{
+    if(!roomSession)return;
+    const now=Date.now();if(now-lastCursorAt<70)return;
+    const rect=board.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    lastCursorAt=now;
+    roomSession.publishCursor({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}).catch(()=>{});
+  });
+  board.addEventListener('pointerleave',()=>{if(roomSession)setTimeout(()=>roomSession?.publishCursor(null).catch(()=>{}),60);});
 }
 
 function changeGameConfig(teamSize, mapType) {
+  if(roomSession&&!roomCanDraw()&&!applyingRemoteRoomState){roomSetStatus(replayText('drawBlocked'),true);populateSelects();return;}
   currentTeamSize = teamSize;
   currentMapType = mapType;
 
@@ -966,6 +1046,7 @@ window.addEventListener("resize", placePlayers);
 // Sistema de drag e shadow
 let drag = null;
 board.addEventListener("pointerdown", e => {
+  if(!requireRoomDrawAccess())return;
   const t = e.target.closest('.player');
   if (!t) return;
 
@@ -1213,6 +1294,7 @@ function drawShape(e) {
 }
 
 function startDraw(e) {
+  if(!requireRoomDrawAccess())return;
   if (erasing) {
     drawing = true;
     last = getPos(e);
@@ -1337,6 +1419,7 @@ window.addEventListener('keydown', (e) => {
 
 // Função para toggle modo de desenho
 function toggleDrawMode() {
+  if(!requireRoomDrawAccess())return;
   if (mode !== null && !erasing) {
     // Desenho está ativo, desativar
     mode = null;
@@ -1361,6 +1444,7 @@ function toggleDrawMode() {
 
 // Função para toggle modo shadow
 function toggleShadowMode() {
+  if(!requireRoomDrawAccess())return;
   if (shadowsEnabled) {
     // Shadow está ativo, desativar
     shadowsEnabled = false;
@@ -1380,6 +1464,7 @@ function toggleShadowMode() {
 
 // Função para limpar tudo (desenhos + shadows)
 function clearEverything() {
+  if(!requireRoomDrawAccess())return;
   // Limpar desenhos
   ctx.clearRect(0, 0, draw.width, draw.height);
   history = [];
@@ -1436,62 +1521,23 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 
 // Sistema de Abas
 class TabSystem {
-  constructor() {
-    this.currentTab = 'tactical';
-    this.initTabs();
-  }
-
-  initTabs() {
-    const tabButtons = document.querySelectorAll('.tab');
-    const tabContents = document.querySelectorAll('.tab-content');
-
-    tabButtons.forEach(button => {
-      button.addEventListener('click', () => {
-        if (button.id === 'replayImportTabBtn') {
-          this.switchTab('tactical');
-          document.getElementById('hbr2FileInput')?.click();
-          return;
-        }
-        const tabName = button.dataset.tab;
-        if (tabName) this.switchTab(tabName);
-      });
+  constructor(){this.currentTab='tactical';this.initTabs();}
+  initTabs(){
+    document.querySelectorAll('.tab').forEach(button=>{
+      button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
     });
   }
-
-  switchTab(tabName) {
-    // Remover classe active de todas as abas
-    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-
-    // Adicionar classe active na aba selecionada
-    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
-    document.getElementById(`${tabName}-tab`).classList.add('active');
-
-    this.currentTab = tabName;
-
-    // Inicializar recursos específicos da aba
-    switch (tabName) {
-      case 'stream':
-        // Stream já é carregada via iframe, não precisa de inicialização especial
-        break;
-      case 'videos':
-        if (!this.videosInitialized && window.contentManager) {
-          window.contentManager.loadPublicVideos();
-          this.videosInitialized = true;
-        }
-        break;
-      case 'tutorials':
-        if (!this.tutorialsInitialized && window.contentManager) {
-          window.contentManager.loadPublicTutorials();
-          this.tutorialsInitialized = true;
-        }
-        break;
-      case 'loja':
-        // Loja é estática, não precisa de inicialização
-        break;
-    }
+  switchTab(tabName){
+    const activeButton=document.querySelector('[data-tab="' + tabName + '"]');
+    const activeContent=document.getElementById(tabName + '-tab');
+    if(!activeButton||!activeContent)return;
+    document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
+    activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
+    const mount=tabName==='replays'?document.getElementById('replayBoardMount'):tabName==='tactical'?document.getElementById('tacticalBoardMount'):null;
+    if(mount&&board.parentElement!==mount)mount.appendChild(board);
+    if(tabName==='replays'||tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }
-
 }
 
 // Sistema de Reprodutor HBR2
@@ -1620,7 +1666,7 @@ class HBR2BoardReplay {
     this.createReplayMarkers();
     this.renderEventList();this.renderStats();
     this.timeline.max=String(this.frames.length-1);this.timeline.value='0';
-    document.getElementById('replayControls').hidden=false;document.getElementById('replayAnalysis').hidden=false;
+    document.getElementById('replayControls').hidden=false;document.getElementById('replayTimelineRow').hidden=false;document.getElementById('replayAnalysis').hidden=false;
     document.getElementById('replayCloseBtn').disabled=false;
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
@@ -2098,7 +2144,7 @@ class HBR2BoardReplay {
     }
     if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
     this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;
-    this.restoreBoard();document.getElementById('replayControls').hidden=true;document.getElementById('replayAnalysis').hidden=true;
+    this.restoreBoard();document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;
     this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
   restoreBoard() {
@@ -2526,6 +2572,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Importador real HBR2 integrado ao Quadro Tático existente.
   window.hbr2BoardReplay = new HBR2BoardReplay();
   window.hbr2BoardReplay.init();
+  document.getElementById('replayTimelineMount')?.appendChild(document.getElementById('replayTimelineRow'));
+  document.getElementById('replayAnalysisMount')?.appendChild(document.getElementById('replayAnalysis'));
   setupRoomCollaboration();
 
   // Inicializar ContentManager

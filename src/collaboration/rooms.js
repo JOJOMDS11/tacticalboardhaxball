@@ -1,0 +1,241 @@
+const API_BASE = String(import.meta.env.VITE_ROOMS_API_URL || '').trim().replace(/\/+$/, '');
+
+function apiUrl(path) {
+  if (!API_BASE) {
+    throw new Error('Servidor próprio de salas não configurado. Defina VITE_ROOMS_API_URL com o endereço HTTPS da VPS.');
+  }
+  return API_BASE + path;
+}
+function cleanCode(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 12);
+}
+function cleanName(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Convidado';
+}
+function sessionStorageKey(code) {
+  return 'jojo-haxball-room:' + code;
+}
+function readSavedSession(code) {
+  try {
+    const value = JSON.parse(localStorage.getItem(sessionStorageKey(code)) || 'null');
+    return value && value.token ? value : null;
+  } catch (_) {
+    return null;
+  }
+}
+function saveSession(code, member) {
+  try {
+    localStorage.setItem(sessionStorageKey(code), JSON.stringify({ uid: member.uid, token: member.token }));
+  } catch (_) {}
+}
+async function jsonRequest(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    cache: 'no-store'
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'O servidor de salas recusou a solicitação (' + response.status + ').');
+  return data;
+}
+function toBase64(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+function fromBase64(data, name, type) {
+  const binary = atob(data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], name || 'replay.hbr2', { type: type || 'application/octet-stream' });
+}
+
+class RoomSession {
+  constructor(payload) {
+    this.code = payload.code;
+    this.uid = payload.member.uid;
+    this.name = payload.member.name;
+    this.token = payload.member.token;
+    this.isHost = Boolean(payload.member.isHost);
+    this.canDraw = Boolean(payload.member.canDraw);
+    this.meta = payload.snapshot?.meta || {};
+    this.callbacks = {};
+    this.closed = false;
+    this.abortController = null;
+    this.eventTask = null;
+  }
+  async watch(callbacks = {}) {
+    this.callbacks = callbacks;
+    this.abortController = new AbortController();
+    const response = await fetch(apiUrl('/api/rooms/' + this.code + '/events'), {
+      headers: { Authorization: 'Bearer ' + this.token, Accept: 'text/event-stream' },
+      cache: 'no-store',
+      signal: this.abortController.signal
+    });
+    if (!response.ok || !response.body) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || 'Não foi possível conectar ao fluxo em tempo real.');
+    }
+    this.eventTask = this.consumeEvents(response).catch(error => {
+      if (!this.closed && error.name !== 'AbortError') this.callbacks.onError?.(error);
+    });
+    return this;
+  }
+  async consumeEvents(response) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (!this.closed) {
+      const part = await reader.read();
+      if (part.done) break;
+      buffer += decoder.decode(part.value, { stream: true });
+      let splitAt;
+      while ((splitAt = buffer.indexOf('\n\n')) >= 0) {
+        const block = buffer.slice(0, splitAt);
+        buffer = buffer.slice(splitAt + 2);
+        let eventName = 'message';
+        let dataText = '';
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataText += line.slice(5).trim();
+        }
+        if (!dataText) continue;
+        try { this.handleEvent(eventName, JSON.parse(dataText)); }
+        catch (error) { this.callbacks.onError?.(error); }
+      }
+    }
+  }
+  handleEvent(eventName, data) {
+    if (eventName === 'snapshot') {
+      this.meta = data.meta || this.meta;
+      const self = data.member || {};
+      this.isHost = Boolean(self.isHost);
+      this.canDraw = Boolean(self.canDraw);
+      this.callbacks.onBoardState?.(data.state || null, this);
+      this.callbacks.onMembers?.(data.members || [], this);
+      this.callbacks.onDrawings?.(data.drawings || {}, this);
+      this.callbacks.onChat?.(data.chat || [], this);
+      this.callbacks.onCursors?.(data.cursors || {}, this);
+      if (data.replay?.file) this.callbacks.onReplayFile?.(data.replay.file, this);
+      if (data.replay?.state) this.callbacks.onReplayState?.(data.replay.state, this);
+      this.callbacks.onAccess?.(this.canDraw, this);
+      return;
+    }
+    if (eventName === 'members') {
+      this.callbacks.onMembers?.(data || [], this);
+      const self = (data || []).find(item => item.uid === this.uid);
+      if (self) {
+        this.isHost = Boolean(self.isHost);
+        this.canDraw = Boolean(self.canDraw);
+        this.callbacks.onAccess?.(this.canDraw, this);
+      }
+    } else if (eventName === 'board') this.callbacks.onBoardState?.(data, this);
+    else if (eventName === 'drawings') this.callbacks.onDrawings?.(data || {}, this);
+    else if (eventName === 'chat') this.callbacks.onChat?.(data || [], this);
+    else if (eventName === 'cursors') this.callbacks.onCursors?.(data || {}, this);
+    else if (eventName === 'replay-file') this.callbacks.onReplayFile?.(data, this);
+    else if (eventName === 'replay-state') this.callbacks.onReplayState?.(data, this);
+    else if (eventName === 'permission') {
+      if (data.uid === this.uid) {
+        this.canDraw = Boolean(data.canDraw);
+        this.callbacks.onAccess?.(this.canDraw, this);
+      }
+      this.callbacks.onPermission?.(data, this);
+    } else if (eventName === 'expired') {
+      this.closed = true;
+      this.callbacks.onExpired?.(this);
+    }
+  }
+  async request(type, payload = {}) {
+    if (this.closed) throw new Error('Você não está mais conectado à sala.');
+    return jsonRequest(apiUrl('/api/rooms/' + this.code + '/actions'), {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + this.token },
+      body: JSON.stringify({ type, payload })
+    });
+  }
+  async publishBoard(snapshot) {
+    return this.request('board.publish', { snapshot });
+  }
+  async publishSettings(snapshot) {
+    return this.request('settings.publish', { snapshot });
+  }
+  async publishPlayer(player) {
+    return this.request('player.publish', { player });
+  }
+  async publishDrawing(dataUrl) {
+    if (typeof dataUrl !== 'string' || dataUrl.length > 1800000) {
+      throw new Error('O desenho passou do limite de compartilhamento.');
+    }
+    return this.request('drawing.publish', { dataUrl });
+  }
+  async sendChat(value) {
+    const text = String(value || '').trim().slice(0, 500);
+    if (text) return this.request('chat.send', { text });
+  }
+  async publishReplayFile(file) {
+    if (!(file instanceof File) || !file.name.toLowerCase().endsWith('.hbr2')) {
+      throw new Error('Selecione um arquivo .hbr2 válido.');
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error('O replay ultrapassa o limite de 8 MB da sala.');
+    }
+    const data = toBase64(new Uint8Array(await file.arrayBuffer()));
+    return this.request('replay.file', {
+      record: { name: file.name, type: file.type || 'application/octet-stream', size: file.size, data }
+    });
+  }
+  fileFromRecord(record) {
+    if (!record?.data || Number(record.size) > 8 * 1024 * 1024) {
+      throw new Error('Replay compartilhado inválido ou acima do limite.');
+    }
+    return fromBase64(record.data, record.name, record.type);
+  }
+  async publishReplayState(state) {
+    if (!state) return;
+    return this.request('replay.state', { state });
+  }
+  async publishCursor(cursor) {
+    return this.request('cursor.publish', { cursor });
+  }
+  async setDrawPermission(uid, canDraw) {
+    return this.request('permission.set', { targetUid: uid, canDraw: Boolean(canDraw) });
+  }
+  async leave() {
+    if (this.closed) return;
+    try { await this.request('room.leave'); } catch (_) {}
+    this.closed = true;
+    this.abortController?.abort();
+  }
+}
+
+export async function createRoom(nameValue, initialState, callbacks) {
+  const payload = await jsonRequest(apiUrl('/api/rooms'), {
+    method: 'POST',
+    body: JSON.stringify({ name: cleanName(nameValue), initialState })
+  });
+  saveSession(payload.code, payload.member);
+  const session = new RoomSession(payload);
+  await session.watch(callbacks);
+  return session;
+}
+
+export async function joinRoom(codeValue, nameValue, callbacks) {
+  const code = cleanCode(codeValue);
+  if (code.length !== 12) throw new Error('O código precisa ter 12 caracteres.');
+  const saved = readSavedSession(code);
+  const payload = await jsonRequest(apiUrl('/api/rooms/' + code + '/join'), {
+    method: 'POST',
+    body: JSON.stringify({ name: cleanName(nameValue), resumeToken: saved?.token || '' })
+  });
+  saveSession(code, payload.member);
+  const session = new RoomSession(payload);
+  await session.watch(callbacks);
+  return session;
+}
+
+export function getRoomCodeFromUrl() {
+  return cleanCode(new URL(window.location.href).searchParams.get('room'));
+}

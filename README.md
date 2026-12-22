@@ -17,35 +17,22 @@ Haxball için ücretsiz bir taktik tahtası, stratejiler, hazır oyun planları 
 ⌨️ Undo your last move with Ctrl+Z / Desfaça sua última ação com Ctrl+Z / Son hamleni Ctrl+Z ile geri al
 
 
-## Replay HBR2 no Quadro Tático
 
-Importe um arquivo `.hbr2` diretamente no Quadro Tático. A decodificação roda em um Web Worker; os jogadores e a bola seguem as posições gravadas, com pausa, avanço e retorno de frame, velocidade variável, eventos de gol e chutes com salto para o instante. O replay pode ser fechado para restaurar os marcadores do quadro original. A análise também preserva a geometria visível do estádio, arcos circulares com seus centros e raios reais, gols, discos e juntas personalizados, cores de equipe gravadas e mudanças dessas cores, além dos nicks, país, número de camisa quando registrado e equipe de cada jogador ao longo dos frames. Quando a gravação não fornece avatar próprio, o marcador usa o número de camisa registrado (ou um símbolo neutro). As texturas originais do cliente HaxBall ainda não foram incorporadas; o campo usa a cor-base e a geometria gravadas sem copiar os recursos visuais proprietários do Replay Analyzer.
+## Replays e salas colaborativas
 
+A aba **Replays** abre a área de sala: convites por código/link, participantes, chat e reprodução HBR2 no campo. O layout usa o campo à esquerda e o chat da sala à direita, com controles e linha do tempo integrados.
 
-## Salas colaborativas em tempo real
+As salas são atendidas por um serviço Node.js próprio em `server/rooms-server.js`, sem Firebase. O servidor mantém as salas por até 24 horas, persiste os dados em disco, valida tokens de sessão e só aceita desenhos/movimentos de quem é o dono ou recebeu permissão explícita. O dono pode liberar ou retirar a permissão de desenho individualmente. Os cursores dos participantes são enviados em tempo real pelo fluxo SSE.
 
-O painel **Sala compartilhada** cria convites por link/código e utiliza Firebase Realtime Database com autenticação anônima. Os participantes compartilham configuração e posições; cada pessoa publica sua própria camada de desenho para que anotações simultâneas não substituam o canvas de outra pessoa. O chat limita cada mensagem a 500 caracteres. A presença usa `onDisconnect`.
+### Instalação do serviço na VPS
 
-### Ativação do Firebase
+1. Instale Node.js 20 ou superior na VPS e copie/clonе o repositório em `/opt/jojo-haxball-rooms`.
+2. Crie `/var/lib/jojo-haxball-rooms`, copie `deploy/jojo-haxball-rooms.service.example` para `/etc/systemd/system/jojo-haxball-rooms.service` e ajuste o domínio permitido em `ROOMS_ALLOWED_ORIGINS`.
+3. Configure Caddy com `deploy/Caddyfile.rooms.example`, trocando `rooms.example.com` pelo subdomínio com DNS apontado para a VPS. Caddy fornece HTTPS e faz proxy para `127.0.0.1:3400`.
+4. Execute `sudo systemctl daemon-reload && sudo systemctl enable --now jojo-haxball-rooms`.
+5. No Netlify, defina `VITE_ROOMS_API_URL=https://rooms.seu-dominio` e faça um novo deploy do site.
 
-1. No Firebase Console do projeto já configurado no Netlify, habilite **Authentication → Sign-in method → Anonymous**.
-2. Confirme que o Realtime Database está ativo no mesmo projeto.
-3. Revise `database.rules.json` e publique as regras com Firebase CLI:
-
-   ```bash
-   npm install -g firebase-tools
-   firebase login
-   firebase deploy --only database --project jojovius-f5de7
-   ```
-
-4. Para desenvolvimento local, copie `.env.example` para `.env.local` e preencha os valores públicos do Firebase Web. O Netlify já possui a configuração de build correspondente.
-
-As regras negam acesso à raiz, exigem autenticação e participação na sala, restringem presença e desenhos ao próprio UID e limitam o chat. A sala perde acesso após 24 horas; a remoção física automática dos dados antigos ainda exige uma rotina de limpeza agendada no Firebase.
-
-Arquivos HBR2 de até 1,8 MB podem ser transferidos pela sala usando Realtime Database. Arquivos maiores exigem Firebase Storage e regras de Storage, ainda não configurados. A reprodução sincroniza arquivo, frame, play/pausa e velocidade.
-
-**Limitações restantes:** a voz WebRTC ainda não está ativada porque o projeto não tem sinalização e servidor TURN configurados/testados; sem TURN, chamadas entre algumas redes não conectam. O teste real com duas sessões independentes depende de habilitar Anonymous Auth e publicar as regras no Firebase.
-
+Para testar localmente, rode `npm run start:rooms` em um terminal e `npm run dev` em outro, com `VITE_ROOMS_API_URL=http://127.0.0.1:3400`. O serviço não é implantado automaticamente no VPS por um commit do site: o processo de instalação, o DNS e o HTTPS precisam ser aplicados no servidor.
 
 ### Correções de fidelidade visual do replay
 

@@ -11,7 +11,8 @@
     "test:replay-header": "node scripts/check-replay-header.mjs",
     "test:replay": "node scripts/test-replay-fixture.mjs",
     "test:rooms": "node scripts/test-room-security.mjs",
-    "test:renderer": "node scripts/test-replay-renderer.mjs"
+    "test:renderer": "node scripts/test-replay-renderer.mjs",
+    "start:rooms": "node server/rooms-server.js"
   },
   "repository": {
     "type": "git",

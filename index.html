@@ -844,6 +844,59 @@
     .replay-marker[hidden] { display:none!important; }
     @media(max-width:680px) { .replay-analysis-columns { grid-template-columns:1fr; } .replay-dock { padding:10px; } .replay-timeline-row { gap:6px; } }
 
+
+    .app { max-width:1420px; }
+    .tabs { justify-content:center; flex-wrap:wrap; gap:7px; border-bottom:0; }
+    .tab { border-bottom:1px solid #444; border-radius:8px; }
+    .tab.active { border-bottom-color:#B917FF; }
+    .tab-replays { min-width:156px; min-height:54px; padding:7px 18px; display:inline-flex; align-items:center; justify-content:center; gap:10px; background:linear-gradient(135deg,#351448,#24202c); border:1px solid #B917FF; box-shadow:0 0 0 1px rgba(185,23,255,.16),0 8px 22px rgba(120,30,170,.16); font-size:18px; }
+    .tab-replays small { display:inline-flex; align-items:center; border-radius:999px; padding:4px 7px; background:#B917FF; color:#fff; font-size:9px; line-height:1; letter-spacing:.5px; }
+    .replay-workspace { width:100%; max-width:1420px; margin:0 auto; }
+    .replay-workspace-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin:0 0 12px; }
+    .replay-workspace-head h2 { margin:0; color:#f5eaff; font-size:24px; }
+    .replay-workspace-head p { margin:5px 0 0; color:#a7a2ae; font-size:13px; }
+    .replay-dock { margin:0 0 14px; }
+    .replay-stage-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:14px; align-items:stretch; }
+    .replay-field-panel { min-width:0; padding:12px; border:1px solid #45414d; border-radius:12px; background:#202027; }
+    .replay-field-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 10px; color:#eee; font-size:13px; }
+    .replay-live-indicator { display:inline-flex; align-items:center; gap:6px; color:#aaa; font-size:11px; }
+    .replay-live-indicator i { width:7px; height:7px; border-radius:50%; background:#37cf86; box-shadow:0 0 10px rgba(55,207,134,.55); }
+    #replayBoardMount { width:100%; min-width:0; }
+    #replayBoardMount #board { width:100%; max-width:none; }
+    #replayTimelineMount { margin-top:12px; }
+    #replayAnalysisMount { margin-top:14px; }
+    .replay-room-sidebar { min-width:0; }
+    .replay-room-sidebar .collaboration-dock { height:100%; margin:0; padding:14px; display:flex; flex-direction:column; }
+    .replay-room-sidebar .collaboration-head { align-items:flex-start; }
+    .replay-room-sidebar .collaboration-actions { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; margin-top:12px; }
+    .replay-room-sidebar .collaboration-actions input { max-width:none; width:100%; }
+    .replay-room-sidebar .collaboration-actions button { white-space:nowrap; }
+    .replay-room-sidebar .active-room-panel { flex:1; min-height:0; }
+    .replay-room-sidebar .room-invite-row { align-items:stretch; }
+    .replay-room-sidebar .room-invite-row input { flex-basis:100%; }
+    .replay-room-sidebar .room-content-grid { display:flex; flex-direction:column; gap:13px; }
+    .replay-room-sidebar .room-chat { order:0; }
+    .replay-room-sidebar .room-participants-panel { order:1; }
+    .replay-room-sidebar .room-messages { min-height:190px; max-height:360px; }
+    .room-member-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .room-member-identity { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .room-member-identity strong { overflow-wrap:anywhere; color:#eee; }
+    .room-member-identity span { color:#aaa; font-size:10px; }
+    .room-permission-toggle { flex:0 0 auto; font-size:10px; padding:6px 7px!important; background:#382347!important; border-color:#8242a5!important; }
+    .room-permission-notice { padding:9px 10px; margin:11px 0 0; border-radius:7px; background:rgba(185,23,255,.11); border:1px solid rgba(185,23,255,.35); color:#e5c6ff; font-size:11px; line-height:1.5; }
+    .room-cursor-layer { position:absolute; inset:0; z-index:9; overflow:hidden; pointer-events:none; }
+    .room-cursor { position:absolute; transform:translate(-2px,-2px); display:flex; align-items:flex-start; gap:2px; color:var(--cursor-color,#B917FF); filter:drop-shadow(0 1px 2px #111); }
+    .room-cursor-arrow { font:900 23px/1 Arial,sans-serif; }
+    .room-cursor-label { margin:15px 0 0 -3px; padding:3px 6px; background:var(--cursor-color,#B917FF); color:#fff; border-radius:4px; font:bold 10px/1.2 Arial,sans-serif; white-space:nowrap; }
+    body.room-readonly .player { cursor:not-allowed; }
+    .video-channel-panel { max-width:700px; margin:40px auto; padding:36px 24px; background:#202027; border:1px solid #403747; border-radius:14px; }
+    .video-channel-panel h2 { color:#f3e6ff; }
+    .video-channel-panel p { color:#aaa; }
+    .youtube-channel-link { display:inline-flex; align-items:center; gap:10px; margin-top:14px; padding:13px 19px; border-radius:9px; background:#c8132b; color:#fff; text-decoration:none; font-weight:bold; }
+    .youtube-mark { display:inline-flex; width:24px; height:18px; align-items:center; justify-content:center; border-radius:5px; background:#fff; color:#c8132b; font-size:11px; }
+    @media(max-width:900px) { .replay-stage-grid { grid-template-columns:1fr; } .replay-room-sidebar .collaboration-dock { min-height:400px; } .replay-room-sidebar .room-messages { max-height:260px; } }
+    @media(max-width:640px) { .tab-replays { flex:1 1 100%; } .replay-workspace-head { align-items:flex-start; } .replay-workspace-head h2 { font-size:21px; } .replay-room-sidebar .collaboration-actions { grid-template-columns:1fr; } .replay-room-sidebar .collaboration-actions button { width:100%; } }
+
   </style>
 </head>
 
@@ -861,78 +914,20 @@
     <!-- Sistema de Abas -->
     <div class="tabs-container">
       <div class="tabs">
-        <button class="tab active" data-tab="tactical" data-i18n-pt="Quadro Tático" data-i18n-en="Tactical Board">Quadro Tático</button>
-        <button class="tab" data-tab="stream" data-i18n-pt="Stream" data-i18n-en="Live Stream">Stream</button>
-        <button class="tab" id="replayImportTabBtn" type="button" data-replay-i18n="importTab">Import Replay</button>
-        <button class="tab" data-tab="tutorials" data-i18n-pt="Tutoriais e dicas" data-i18n-en="Guides & tips">Tutoriais e dicas</button>
-        <button class="tab" data-tab="videos" data-i18n-pt="Vídeos" data-i18n-en="Videos">Vídeos</button>
-        <button class="tab" data-tab="loja" data-i18n-pt="Loja" data-i18n-en="Shop">Loja</button>
+        <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
+        <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Stream</button>
+        <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
+        <button class="tab" data-tab="videos" data-replay-i18n="videosTab">Vídeos</button>
+        <button class="tab" data-tab="loja" data-replay-i18n="shopTab">Loja</button>
       </div>
     </div>
 
 
-    <section class="site-intro">
-      <div data-lang-content="pt">
-        <h2>Planeje jogadas de Haxball com clareza</h2>
-        <p>O JOJO Haxball Tactical Board é um quadro tático gratuito que funciona direto no navegador. Escolha o tamanho do time e o mapa, arraste os jogadores para representar posições, desenhe linhas e setas para explicar movimentações e use sombras para mostrar trajetórias.</p>
-        <p>A ferramenta foi criada para ajudar jogadores, capitães e organizadores a transformar uma ideia em uma jogada visual que possa ser discutida e compartilhada com o time.</p>
-      </div>
-      <div data-lang-content="en">
-        <h2>Plan Haxball tactics with clarity</h2>
-        <p>JOJO Haxball Tactical Board is a free tactical board that runs in your browser. Choose a team size and map, drag players to show positions, draw lines and arrows to explain movement, and use shadows to illustrate player paths.</p>
-        <p>It helps players, captains and tournament organizers turn an idea into a visual play that can be discussed and shared with a team.</p>
-      </div>
-    </section>
+
     <!-- Aba Quadro Tático -->
     <div id="tactical-tab" class="tab-content active">
 
-      <section class="replay-dock" id="hbr2ReplayDock" aria-label="Importar replay HaxBall">
-        <div class="replay-dock-head">
-          <div>
-            <strong data-replay-i18n="title">🎬 Replay HBR2 no Quadro Tático</strong>
-            <div class="replay-subtitle" id="replayStatus" role="status" aria-live="polite" data-replay-i18n="hint">Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.</div>
-          </div>
-          <div class="replay-actions">
-            <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
-            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
-            <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
-          </div>
-        </div>
-        <div id="replayProgressWrap" class="replay-progress-wrap" hidden>
-          <div class="replay-progress-track"><div id="replayProgressBar" class="replay-progress-bar"></div></div>
-          <span id="replayProgressText">0%</span>
-        </div>
-        <div id="replayControls" class="replay-controls-inline" hidden>
-          <div class="replay-transport">
-            <button type="button" id="replayPlayBtn" aria-label="Reproduzir">▶</button>
-            <button type="button" id="replayBackBtn" aria-label="Voltar um frame">◀|</button>
-            <button type="button" id="replayForwardBtn" aria-label="Avançar um frame">|▶</button>
-            <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Restaurar posições do frame</button>
-            <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
-            <select id="replaySpeed">
-              <option value="0.25">0.25×</option>
-              <option value="0.5">0.5×</option>
-              <option value="1" selected>1×</option>
-              <option value="2">2×</option>
-              <option value="4">4×</option>
-            </select>
-          </div>
-          <div class="replay-timeline-row">
-            <span id="replayCurrentTime">00:00</span>
-            <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
-            <span id="replayTotalTime">00:00</span>
-          </div>
-          <div class="replay-file-meta" id="replayFileMeta"></div>
-        </div>
-        <div id="replayAnalysis" class="replay-analysis" hidden>
-          <div id="replayMatchStats" class="replay-match-stats"></div>
-          <div class="replay-analysis-columns">
-            <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
-            <div><h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3><div id="replayEventList" class="replay-event-list"></div></div>
-          </div>
-          <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
-        </div>
-      </section>
+      
       <div class="config-group">
         <label id="teamSizeLabel" for="teamSizeSelect">Tamanho do Time:</label>
         <select id="teamSizeSelect">
@@ -1035,46 +1030,12 @@
         </div>
       </div>
 
-      <section class="collaboration-dock" id="collaborationDock" aria-label="Salas compartilhadas">
-        <div class="collaboration-head">
-          <div>
-            <strong data-i18n-pt="Sala compartilhada" data-i18n-en="Shared room">Sala compartilhada</strong>
-            <p data-i18n-pt="Convide outras pessoas para editar o mesmo quadro em tempo real." data-i18n-en="Invite others to edit the same board in real time.">Convide outras pessoas para editar o mesmo quadro em tempo real.</p>
-          </div>
-          <div class="collaboration-actions">
-            <input id="roomNameInput" type="text" maxlength="24" autocomplete="nickname" placeholder="Seu nome" aria-label="Seu nome na sala">
-            <button type="button" id="createRoomButton" class="collaboration-primary" data-i18n-pt="CRIAR SALA" data-i18n-en="CREATE ROOM">CRIAR SALA</button>
-            <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" placeholder="Código da sala" aria-label="Código da sala">
-            <button type="button" id="joinRoomButton" data-i18n-pt="ENTRAR" data-i18n-en="JOIN">ENTRAR</button>
-          </div>
-        </div>
-        <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-i18n-pt="Crie uma sala ou entre com um código de convite." data-i18n-en="Create a room or join with an invite code.">Crie uma sala ou entre com um código de convite.</p>
-        <div id="activeRoomPanel" class="active-room-panel" hidden>
-          <div class="room-invite-row">
-            <span><b data-i18n-pt="Código:" data-i18n-en="Code:">Código:</b> <strong id="roomCodeText"></strong></span>
-            <input id="roomInviteLink" type="text" readonly aria-label="Link de convite">
-            <button type="button" id="copyRoomInviteButton" data-i18n-pt="Copiar convite" data-i18n-en="Copy invite">Copiar convite</button>
-            <button type="button" id="leaveRoomButton" data-i18n-pt="Sair da sala" data-i18n-en="Leave room">Sair da sala</button>
-          </div>
-          <div class="room-content-grid">
-            <section>
-              <h3 data-i18n-pt="Participantes" data-i18n-en="Participants">Participantes</h3>
-              <ul id="roomParticipants" class="room-participants"></ul>
-            </section>
-            <section class="room-chat">
-              <h3 data-i18n-pt="Chat da sala" data-i18n-en="Room chat">Chat da sala</h3>
-              <div id="roomMessages" class="room-messages" aria-live="polite"></div>
-              <div class="room-chat-compose">
-                <input id="roomMessageInput" type="text" maxlength="500" placeholder="Escreva uma mensagem..." aria-label="Mensagem do chat">
-                <button type="button" id="sendRoomMessageButton" data-i18n-pt="Enviar" data-i18n-en="Send">Enviar</button>
-              </div>
-            </section>
-          </div>
-        </div>
-      </section>
-      <div class="board-wrap" id="board">
+      <div id="tacticalBoardMount" class="board-mount">
+        <div class="board-wrap" id="board">
         <canvas id="drawLayer"></canvas>
         <div class="players-layer" id="players"></div>
+        <div class="room-cursor-layer" id="roomCursorLayer" aria-hidden="true"></div>
+      </div>
       </div>
       <div class="credits-message">
         <span id="creditsLabel"></span> jojo discordurser: dranklean
@@ -1082,44 +1043,115 @@
     </div>
 
 
-    <section class="editorial-content">
-      <div data-lang-content="pt">
-        <h2>Como usar o quadro tático</h2>
-        <p>Comece escolhendo um formato de jogo e um campo compatível. Os marcadores representam jogadores e bola; arraste cada peça para construir a situação que deseja explicar.</p>
-        <div class="editorial-grid">
-          <article class="editorial-card"><h3>1. Monte a formação</h3><p>Escolha 3x3, 4x4, 7x7 ou 11x11 e posicione cada jogador conforme a função que deseja treinar.</p></article>
-          <article class="editorial-card"><h3>2. Mostre o movimento</h3><p>Use linhas para indicar deslocamentos, setas para indicar direção e círculos para destacar zonas importantes.</p></article>
-          <article class="editorial-card"><h3>3. Explique a sequência</h3><p>Ative as sombras e arraste um jogador para mostrar o ponto de partida e a trajetória desejada.</p></article>
-          <article class="editorial-card"><h3>4. Compartilhe</h3><p>Exporte o quadro em PNG e envie a imagem para o grupo antes do treino ou da partida.</p></article>
-        </div>
-        <h3>Exercícios táticos para praticar</h3>
-        <p><strong>Triângulo de apoio:</strong> distribua três jogadores em alturas diferentes para oferecer ao portador da bola duas linhas de passe. Evite deixar os três na mesma linha.</p>
-        <p><strong>Cobertura defensiva:</strong> posicione o primeiro defensor para atrasar a progressão e o segundo para proteger o passe por dentro. A distância entre eles deve permitir ajuda sem abrir o corredor central.</p>
-        <p><strong>Rotação:</strong> desenhe a saída de um jogador e a ocupação do espaço que ele deixou. A rotação funciona quando um companheiro entende qual zona precisa preencher.</p>
-        <h3>Guias e informações</h3>
-        <p>Leia o <a href="/guides.html">guia completo de uso e exercícios</a>, conheça <a href="/about.html">o projeto</a>, veja como entrar em <a href="/contact.html">contato</a> e consulte as páginas de <a href="/privacy.html">privacidade</a> e <a href="/terms.html">termos de uso</a>.</p>
-        <p><strong>Nota:</strong> esta é uma ferramenta independente de planejamento. Ela não controla partidas ao vivo e não é afiliada aos desenvolvedores oficiais do HaxBall.</p>
-      </div>
-      <div data-lang-content="en">
-        <h2>How to use the tactical board</h2>
-        <p>Start by choosing a game format and a compatible pitch. Player and ball markers can be dragged into the positions you want to explain.</p>
-        <div class="editorial-grid">
-          <article class="editorial-card"><h3>1. Set the formation</h3><p>Choose 3v3, 4v4, 7v7 or 11v11 and place players according to the roles you want to practise.</p></article>
-          <article class="editorial-card"><h3>2. Show movement</h3><p>Use lines for movement paths, arrows for direction and circles to highlight key areas.</p></article>
-          <article class="editorial-card"><h3>3. Explain the sequence</h3><p>Enable shadows and drag a player to show their starting point and intended route.</p></article>
-          <article class="editorial-card"><h3>4. Share the plan</h3><p>Export the board as a PNG image and send it to your team before training or a match.</p></article>
-        </div>
-        <h3>Tactical drills to practise</h3>
-        <p><strong>Passing triangle:</strong> place three players at different heights so the player on the ball has two passing options. Avoid putting all three on the same line.</p>
-        <p><strong>Defensive cover:</strong> position the first defender to slow progression and the second to protect the central passing lane.</p>
-        <p><strong>Rotation:</strong> draw one player's run and show a teammate occupying the space they leave behind.</p>
-        <h3>Guides and information</h3>
-        <p>Read the <a href="/guides.html">complete board guide and drills</a>, learn about <a href="/about.html">the project</a>, find <a href="/contact.html">contact information</a>, and review the <a href="/privacy.html">privacy policy</a> and <a href="/terms.html">terms of use</a>.</p>
-        <p><strong>Note:</strong> this is an independent planning tool. It does not control live matches and is not affiliated with the official HaxBall developers.</p>
-      </div>
-    </section>
+
     <!-- Replay importado diretamente no quadro tático. -->
-        <!-- Aba Stream -->
+        <div id="replays-tab" class="tab-content">
+      <div class="replay-workspace">
+        <div class="replay-workspace-head">
+          <div>
+            <h2 data-replay-i18n="title">Sala de Replays</h2>
+            <p data-replay-i18n="hint">Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.</p>
+          </div>
+        </div>
+        <section class="replay-dock" id="hbr2ReplayDock" aria-label="Replay e controles da sala">
+        <div class="replay-dock-head">
+          <div>
+            <strong data-replay-i18n="title">🎬 Replay HBR2 no Quadro Tático</strong>
+            <div class="replay-subtitle" id="replayStatus" role="status" aria-live="polite" data-replay-i18n="hint">Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.</div>
+          </div>
+          <div class="replay-actions">
+            <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
+            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
+            <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
+          </div>
+        </div>
+        <div id="replayProgressWrap" class="replay-progress-wrap" hidden>
+          <div class="replay-progress-track"><div id="replayProgressBar" class="replay-progress-bar"></div></div>
+          <span id="replayProgressText">0%</span>
+        </div>
+        <div id="replayControls" class="replay-controls-inline" hidden>
+          <div class="replay-transport">
+            <button type="button" id="replayPlayBtn" aria-label="Reproduzir">▶</button>
+            <button type="button" id="replayBackBtn" aria-label="Voltar um frame">◀|</button>
+            <button type="button" id="replayForwardBtn" aria-label="Avançar um frame">|▶</button>
+            <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Restaurar posições do frame</button>
+            <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
+            <select id="replaySpeed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <div class="replay-timeline-row" id="replayTimelineRow" hidden>
+            <span id="replayCurrentTime">00:00</span>
+            <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
+            <span id="replayTotalTime">00:00</span>
+          </div>
+          <div class="replay-file-meta" id="replayFileMeta"></div>
+        </div>
+        <div id="replayAnalysis" class="replay-analysis" hidden>
+          <div id="replayMatchStats" class="replay-match-stats"></div>
+          <div class="replay-analysis-columns">
+            <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
+            <div><h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3><div id="replayEventList" class="replay-event-list"></div></div>
+          </div>
+          <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
+        </div>
+      </section>
+        <div class="replay-stage-grid">
+          <section class="replay-field-panel" aria-label="Campo e linha do tempo">
+            <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
+            <div id="replayBoardMount" class="board-mount"></div>
+            <div id="replayTimelineMount"></div>
+          </section>
+          <aside class="replay-room-sidebar">
+            <section class="collaboration-dock" id="collaborationDock" aria-label="Sala compartilhada">
+        <div class="collaboration-head">
+          <div>
+            <strong data-replay-i18n="roomTitle">Sala compartilhada</strong>
+            <p data-replay-i18n="roomHint">Convide outras pessoas para editar o mesmo quadro em tempo real.</p>
+          </div>
+          <div class="collaboration-actions">
+            <input id="roomNameInput" type="text" maxlength="24" autocomplete="nickname" data-replay-placeholder="namePlaceholder" data-replay-aria="namePlaceholder" placeholder="Seu nome" aria-label="Seu nome na sala">
+            <button type="button" id="createRoomButton" class="collaboration-primary" data-replay-i18n="create">CRIAR SALA</button>
+            <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" data-replay-placeholder="codePlaceholder" data-replay-aria="codePlaceholder" placeholder="Código da sala" aria-label="Código da sala">
+            <button type="button" id="joinRoomButton" data-replay-i18n="join">ENTRAR</button>
+          </div>
+        </div>
+        <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-replay-i18n="roomStatus">Crie uma sala ou entre com um código de convite.</p>
+        <p id="roomPermissionNotice" class="room-permission-notice" data-replay-i18n="permissionNotice" hidden>Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.</p>
+        <div id="activeRoomPanel" class="active-room-panel" hidden>
+          <div class="room-invite-row">
+            <span><b data-replay-i18n="invite">Código:</b> <strong id="roomCodeText"></strong></span>
+            <input id="roomInviteLink" type="text" readonly aria-label="Link de convite">
+            <button type="button" id="copyRoomInviteButton" data-replay-i18n="copy">Copiar convite</button>
+            <button type="button" id="leaveRoomButton" data-replay-i18n="leave">Sair da sala</button>
+          </div>
+          <div class="room-content-grid">
+            <section class="room-participants-panel">
+              <h3 data-replay-i18n="participants">Participantes</h3>
+              <ul id="roomParticipants" class="room-participants"></ul>
+            </section>
+            <section class="room-chat">
+              <h3 data-replay-i18n="chat">Chat da sala</h3>
+              <div id="roomMessages" class="room-messages" aria-live="polite"></div>
+              <div class="room-chat-compose">
+                <input id="roomMessageInput" type="text" maxlength="500" data-replay-placeholder="messagePlaceholder" data-replay-aria="messagePlaceholder" placeholder="Escreva uma mensagem..." aria-label="Mensagem do chat">
+                <button type="button" id="sendRoomMessageButton" data-replay-i18n="send">Enviar</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+          </aside>
+        </div>
+        <div id="replayAnalysisMount"></div>
+      </div>
+    </div>
+
+    <!-- Aba Stream -->
     <div id="stream-tab" class="tab-content">
       <div class="stream-container">
         <h2>🔴 LIVE STREAM - JOJO HAXBALL</h2>
@@ -1133,31 +1165,15 @@
       </div>
     </div>
 
-    <!-- Aba Videos -->
+    <!-- Aba Vídeos: canal oficial -->
     <div id="videos-tab" class="tab-content">
-      <div class="videos-container">
-        <h2>📹 Vídeos JOJO Haxball</h2>
-
-        <div id="videosPublicView">
-          <div class="content-list" id="publicVideosList">
-            <!-- Vídeos públicos serão mostrados aqui -->
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Aba Tutorials/Dicas -->
-    <div id="tutorials-tab" class="tab-content">
-      <div class="tutorials-container">
-        <h2 data-i18n-pt="📚 Tutoriais e dicas de Haxball" data-i18n-en="📚 Haxball guides and tips">📚 Tutoriais e Dicas Haxball</h2><p data-i18n-pt="Aprenda a montar formações, desenhar movimentações e organizar exercícios para seu time." data-i18n-en="Learn how to set formations, draw movement paths and organize drills for your team.">Aprenda a montar formações, desenhar movimentações e organizar exercícios para seu time.</p><p><a href="/guides.html" data-i18n-pt="Abrir o guia completo" data-i18n-en="Open the complete guide">Abrir o guia completo</a></p>
-
-        <div id="tutorialsPublicView">
-          <div class="content-list" id="publicTutorialsList">
-            <!-- Tutoriais públicos serão mostrados aqui -->
-          </div>
-        </div>
-
+      <div class="videos-container video-channel-panel">
+        <h2 data-replay-i18n="videoTitle">Vídeos JOJO Haxball</h2>
+        <p data-replay-i18n="videoText">Os vídeos e conteúdos do JOJO Haxball estão no nosso canal oficial.</p>
+        <a class="youtube-channel-link" href="https://www.youtube.com/@jojohaxball" target="_blank" rel="noopener noreferrer">
+          <span class="youtube-mark" aria-hidden="true">▶</span>
+          <span data-replay-i18n="videoLink">ABRIR CANAL NO YOUTUBE</span>
+        </a>
       </div>
     </div>
 
@@ -1187,7 +1203,6 @@
   <footer class="site-footer">
     <nav aria-label="Links institucionais">
       <a href="/about.html" data-i18n-pt="Sobre o projeto" data-i18n-en="About the project">Sobre o projeto</a>
-      <a href="/guides.html" data-i18n-pt="Guias e tutoriais" data-i18n-en="Guides and tutorials">Guias e tutoriais</a>
       <a href="/contact.html" data-i18n-pt="Contato" data-i18n-en="Contact">Contato</a>
       <a href="/privacy.html" data-i18n-pt="Privacidade" data-i18n-en="Privacy">Privacidade</a>
       <a href="/terms.html" data-i18n-pt="Termos de uso" data-i18n-en="Terms of use">Termos de uso</a>
