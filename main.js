@@ -1576,7 +1576,9 @@ class HBR2BoardReplay {
     const ctx=this.stadiumCanvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,width,height);
     const stadium=this.stadium,bg=stadium.bg||{};
-    const worldWidth=Math.max(1,Number(stadium.width)||420),worldHeight=Math.max(1,Number(stadium.height)||200);
+    const halfX=Math.max(1,this.scale.halfX||Number(stadium.width)||420);
+    const halfY=Math.max(1,this.scale.halfY||Number(stadium.height)||200);
+    const worldWidth=2*halfX,worldHeight=2*halfY;
     const px=Math.max(.01,Math.min((width-24)/worldWidth,(height-24)/worldHeight));
     const ox=width/2,oy=height/2;
     const color=(value,fallback)=>{
@@ -1585,7 +1587,10 @@ class HBR2BoardReplay {
       return /^[0-9a-f]{3,8}$/i.test(raw)?'#'+raw.padStart(6,'0'):fallback;
     };
     ctx.fillStyle='#252a31';ctx.fillRect(0,0,width,height);
-    const bgWidth=Math.max(0,Number(bg.width)||worldWidth),bgHeight=Math.max(0,Number(bg.height)||worldHeight);
+    const bgRawWidth=Math.max(0,Number(bg.width)||halfX),bgRawHeight=Math.max(0,Number(bg.height)||halfY);
+    const bgHalfWidth=bgRawWidth>halfX*1.4?bgRawWidth/2:bgRawWidth;
+    const bgHalfHeight=bgRawHeight>halfY*1.4?bgRawHeight/2:bgRawHeight;
+    const bgWidth=2*bgHalfWidth,bgHeight=2*bgHalfHeight;
     const surface=bg.type==='grass'?color(bg.color,'#718C5A'):(bg.type==='hockey'?color(bg.color,'#e7edf2'):color(bg.color,'#30363d'));
     ctx.fillStyle=surface;ctx.fillRect(ox-bgWidth*px/2,oy-bgHeight*px/2,bgWidth*px,bgHeight*px);
     ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;
