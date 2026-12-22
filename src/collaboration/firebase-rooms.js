@@ -126,6 +126,18 @@ class RoomSession {
     });
     await Promise.all((snapshot.players || []).map(player => this.publishPlayer(player)));
   }
+  async publishSettings(snapshot) {
+    if (this.closed || !snapshot) return;
+    await this.api.set(this.ref('state/settings'), {
+      primaryColor: snapshot.primaryColor,
+      secondaryColor: snapshot.secondaryColor,
+      redShadowColor: snapshot.redShadowColor,
+      blueShadowColor: snapshot.blueShadowColor,
+      shadowsEnabled: Boolean(snapshot.shadowsEnabled),
+      updatedBy: this.uid,
+      updatedAt: Date.now()
+    });
+  }
   async publishPlayer(player) {
     if (this.closed || !player || player.uid === undefined) return;
     const playerRef = this.ref('state/players/' + String(player.uid));
