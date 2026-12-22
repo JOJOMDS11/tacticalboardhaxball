@@ -18,6 +18,13 @@ assert.ok(result.totalFrames > 0, 'must contain recorded ticks');
 assert.ok(result.positions && result.positions.length > 10, 'must reconstruct recorded frames');
 assert.ok(result.playerEntries && result.playerEntries.length > 0, 'must identify players');
 assert.ok(result.matches && result.matches.length > 0, 'must analyze at least one match');
+const originalStadium = result.matches.map(match => match.stadium).find(stadium =>
+  stadium && Array.isArray(stadium.vertexes) && Array.isArray(stadium.segments)
+);
+assert.ok(originalStadium, 'must retain the original stadium geometry from the HBR2 recording');
+assert.ok(originalStadium.bg && Array.isArray(originalStadium.goals), 'must retain stadium surface and goal structures');
+assert.ok(originalStadium.segments.every(segment => Object.prototype.hasOwnProperty.call(segment, 'curveF')),
+  'must retain signed curve information for curved stadium segments');
 assert.ok(result.positions.some(frame => frame.ball), 'must include ball positions');
 assert.ok(result.positions.some(frame => (frame.players || []).length > 0), 'must include player positions');
 console.log(JSON.stringify({
