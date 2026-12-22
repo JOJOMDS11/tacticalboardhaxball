@@ -346,6 +346,7 @@ function createFootballStats(options) {
           bias: a.Cc,
           bCoef: a.m,
           curve: (0 != 0 * a.vb ? 0 : Math.abs(114.59155902616465 * Math.atan(1 / a.vb))),
+          curveF: Number.isFinite(a.vb) ? a.vb : null,
           vis: a.Za,
           cMask: getCMask(a.h),
           cGroup: getCMask(a.v),
