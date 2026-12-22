@@ -224,7 +224,7 @@ function analyze(bytes, options) {
       if (positionsEvery && 0 === rep.Y % positionsEvery) {
         var game = rep.T.K, // trwająca gra (null poza meczem); piłka to pierwszy dysk
           players = [];
-        for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y]);
+        for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y, ps[j].ea && ps[j].ea.w || '']);
         positions.push({ tick: rep.Y, ball: game && game.ta && game.ta.F ? discPos(game.ta.F[0]) : null, players: players })
       }
       onProgress && 0 === steps % progressEvery && onProgress(rep.Y / target)
