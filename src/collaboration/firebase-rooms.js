@@ -101,7 +101,7 @@ class RoomSession {
     ));
     add(this.api.onValue(this.ref('replay/file'), snap => {
       const record = snap.val();
-      if (record && record.uploadedBy !== this.uid) callbacks.onReplayFile?.(record, this);
+      if (record) callbacks.onReplayFile?.(record, this);
     }));
     add(this.api.onValue(this.ref('replay/state'), snap => {
       const state = snap.val();
