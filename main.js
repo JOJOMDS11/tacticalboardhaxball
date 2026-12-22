@@ -1416,7 +1416,7 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
-    this.scale={halfX:420,halfY:200}; this.positionsEvery=2;
+    this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.resizeHandler=null; this.positionsEvery=2;
   }
   init() {
     this.fileInput=document.getElementById('hbr2FileInput');
@@ -1448,6 +1448,15 @@ class HBR2BoardReplay {
       const file=Array.from(e.dataTransfer.files||[]).find(f=>f.name.toLowerCase().endsWith('.hbr2'));
       if(file)this.loadFile(file);else this.setStatus('Arraste um arquivo .hbr2 válido para esta área.',true);
     });
+    if(!this.resizeHandler){
+      this.resizeHandler=()=>{
+        if(!this.analysis||!this.stadium)return;
+        this.calculateScale();
+        this.renderStadium();
+        this.applyFrame(this.frameCursor);
+      };
+      window.addEventListener('resize',this.resizeHandler);
+    }
   }
   setStatus(message,isError=false) {
     const el=document.getElementById('replayStatus');if(!el)return;
@@ -1498,25 +1507,33 @@ class HBR2BoardReplay {
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
     this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;
-    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.createReplayMarkers();this.calculateScale();
+    this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
+    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.calculateScale();
+    if(this.stadium)this.renderStadium();
+    this.createReplayMarkers();
     this.renderEventList();this.renderStats();
     this.timeline.max=String(this.frames.length-1);this.timeline.value='0';
     document.getElementById('replayControls').hidden=false;document.getElementById('replayAnalysis').hidden=false;
     document.getElementById('replayCloseBtn').disabled=false;
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
-    this.setStatus('Replay carregado com posições reais. Pause para arrastar jogadores e desenhar no mesmo campo.');
+    this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
     this.setFrame(0);
   }
   captureBoard() {
     if(this.snapshot)return;
-    this.snapshot={players:players.slice(),backgroundImage:board.style.backgroundImage,
+    this.snapshot={players:players.slice(),backgroundImage:board.style.backgroundImage,backgroundColor:board.style.backgroundColor,
       teamSizeDisabled:document.getElementById('teamSizeSelect').disabled,mapTypeDisabled:document.getElementById('mapTypeSelect').disabled};
     document.getElementById('teamSizeSelect').disabled=true;document.getElementById('mapTypeSelect').disabled=true;
   }
   createMarker(p,label,title) {
     const el=document.createElement('div');el.className='player replay-marker '+p.team;
-    el.textContent=label;el.title=title||label;el.dataset.uid=String(p.uid);
+    el.title=title||p.name||label;el.dataset.uid=String(p.uid);
+    const glyph=document.createElement('span');glyph.className='replay-marker-glyph';glyph.textContent=label||'●';el.appendChild(glyph);
+    if(!p.isBall&&p.name){
+      const nameTag=document.createElement('span');nameTag.className='replay-player-name';nameTag.textContent=p.name;el.appendChild(nameTag);
+    }
+    if(p.color)el.style.backgroundColor=p.color;
     el.style.setProperty('--size',(p.size||28)+'px');p.el=el;playersLayer.appendChild(el);
   }
   createReplayMarkers() {
@@ -1529,14 +1546,82 @@ class HBR2BoardReplay {
     const teamById=new Map((this.analysis.playersAtEnd||[]).map(p=>[
       String(p.id),p.team==='Blue'?'blue':(p.team==='Red'?'red':'spectator')
     ]));
-    const size=entries.length>12?22:28;
-    this.replayPlayers=entries.map((entry,i)=>{
+    const pxPerUnit=Math.min(board.clientWidth/(2*this.scale.halfX),board.clientHeight/(2*this.scale.halfY));
+    const recordedPlayerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
+    const size=Number.isFinite(recordedPlayerRadius)&&recordedPlayerRadius>0?Math.max(18,Math.min(34,recordedPlayerRadius*2*pxPerUnit)):(entries.length>12?22:28);
+    this.replayPlayers=entries.map(entry=>{
       const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||'spectator';
-      return {uid:entry.id,replayId:String(entry.id),name,id:name.length>4?name.slice(0,3).toUpperCase():name,team,x:.5,y:.5,size,isBall:false};
+      return {uid:entry.id,replayId:String(entry.id),name,id:'●',team,x:.5,y:.5,size,isBall:false};
     });
-    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,p.id,p.name);});
-    this.ballPlayer={uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,size:12,isBall:true};
-    this.createMarker(this.ballPlayer,'','Bola');players=[...this.replayPlayers,this.ballPlayer];placePlayers();
+    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,'●',p.name);});
+    const ballPhysics=this.stadium&&this.stadium.ballPhysics||{};
+    const recordedBallRadius=Number(ballPhysics.radius);
+    const ballSize=Number.isFinite(recordedBallRadius)&&recordedBallRadius>0?Math.max(8,Math.min(24,recordedBallRadius*2*pxPerUnit)):12;
+    const ballColor=ballPhysics.color&&ballPhysics.color!=='transparent'?'#'+String(ballPhysics.color).replace(/^#/,'').padStart(6,'0'):'#f4f4f5';
+    this.ballPlayer={uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,size:ballSize,isBall:true,color:ballColor};
+    this.createMarker(this.ballPlayer,'●','Bola');players=[...this.replayPlayers,this.ballPlayer];placePlayers();
+  }
+  renderStadium() {
+    if(!this.stadium)return;
+    if(!this.stadiumCanvas){
+      const canvas=document.createElement('canvas');canvas.className='replay-stadium-layer';
+      canvas.style.position='absolute';canvas.style.inset='0';canvas.style.width='100%';canvas.style.height='100%';
+      canvas.style.zIndex='0';canvas.style.pointerEvents='none';
+      board.insertBefore(canvas,board.firstChild);this.stadiumCanvas=canvas;
+    }
+    board.style.backgroundImage='none';
+    const rect=board.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    this.stadiumCanvas.width=Math.round(width*dpr);this.stadiumCanvas.height=Math.round(height*dpr);
+    const ctx=this.stadiumCanvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,width,height);
+    const stadium=this.stadium,bg=stadium.bg||{};
+    const worldWidth=Math.max(1,Number(stadium.width)||420),worldHeight=Math.max(1,Number(stadium.height)||200);
+    const px=Math.max(.01,Math.min((width-24)/worldWidth,(height-24)/worldHeight));
+    const ox=width/2,oy=height/2;
+    const color=(value,fallback)=>{
+      if(value===null||value===undefined||value===''||String(value).toLowerCase()==='transparent')return fallback;
+      const raw=String(value).replace(/^#/,'');
+      return /^[0-9a-f]{3,8}$/i.test(raw)?'#'+raw.padStart(6,'0'):fallback;
+    };
+    ctx.fillStyle='#252a31';ctx.fillRect(0,0,width,height);
+    const bgWidth=Math.max(0,Number(bg.width)||worldWidth),bgHeight=Math.max(0,Number(bg.height)||worldHeight);
+    const surface=bg.type==='grass'?color(bg.color,'#718C5A'):(bg.type==='hockey'?color(bg.color,'#e7edf2'):color(bg.color,'#30363d'));
+    ctx.fillStyle=surface;ctx.fillRect(ox-bgWidth*px/2,oy-bgHeight*px/2,bgWidth*px,bgHeight*px);
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;
+    ctx.strokeRect(ox-bgWidth*px/2,oy-bgHeight*px/2,bgWidth*px,bgHeight*px);
+    const point=(x,y)=>[ox+(Number(x)||0)*px,oy+(Number(y)||0)*px];
+    const vertices=stadium.vertexes||[];
+    ctx.lineCap='round';ctx.lineJoin='round';
+    (stadium.segments||[]).forEach(segment=>{
+      if(segment.vis===false)return;
+      const a=vertices[Number(segment.v0)],b=vertices[Number(segment.v1)];
+      if(!a||!b)return;
+      const [x1,y1]=point(a.x,a.y),[x2,y2]=point(b.x,b.y);
+      ctx.beginPath();ctx.moveTo(x1,y1);
+      const angle=Math.max(0,Math.min(179,Math.abs(Number(segment.curve)||0)));
+      if(angle>.05){
+        const dx=x2-x1,dy=y2-y1,chord=Math.hypot(dx,dy);
+        const curveF=Number(segment.curveF);
+        const side=Number.isFinite(curveF)&&curveF<0?-1:1;
+        const sagitta=chord/2*Math.tan(angle*Math.PI/720);
+        ctx.quadraticCurveTo((x1+x2)/2-(dy/chord||0)*sagitta*2*side,(y1+y2)/2+(dx/chord||0)*sagitta*2*side,x2,y2);
+      }else ctx.lineTo(x2,y2);
+      ctx.strokeStyle=color(segment.color,'#eef2f7');ctx.lineWidth=Math.max(1.25,Math.min(3,px*1.8));ctx.stroke();
+    });
+    (stadium.goals||[]).forEach(goal=>{
+      if(!Array.isArray(goal.p0)||!Array.isArray(goal.p1))return;
+      const [x1,y1]=point(goal.p0[0],goal.p0[1]),[x2,y2]=point(goal.p1[0],goal.p1[1]);
+      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+      ctx.strokeStyle=goal.team==='red'?'#ff6666':'#60a5fa';ctx.lineWidth=Math.max(3,px*3.5);ctx.stroke();
+    });
+    (stadium.discs||[]).forEach(disc=>{
+      if(!Array.isArray(disc.pos))return;
+      const [x,y]=point(disc.pos[0],disc.pos[1]),radius=Math.max(1,(Number(disc.radius)||5)*px);
+      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.fillStyle=color(disc.color,'#d1d5db');ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.stroke();
+    });
   }
   calculateScale() {
     let maxX=0,maxY=0;
@@ -1544,7 +1629,7 @@ class HBR2BoardReplay {
       if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
       (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});
     });
-    const stadium=(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
+    const stadium=this.stadium||(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
     const w=Number(stadium.width||0),h=Number(stadium.height||0);
     this.scale.halfX=Math.max(1,w?(w>maxX*1.4?w/2:w):maxX*1.08||420);
     this.scale.halfY=Math.max(1,h?(h>maxY*1.4?h/2:h):maxY*1.08||200);
@@ -1648,7 +1733,9 @@ class HBR2BoardReplay {
     if(!this.snapshot)return;
     playersLayer.innerHTML='';players=this.snapshot.players;
     players.forEach(p=>{if(p.el)playersLayer.appendChild(p.el);});
-    board.style.backgroundImage=this.snapshot.backgroundImage;
+    if(this.stadiumCanvas){this.stadiumCanvas.remove();this.stadiumCanvas=null;}
+    board.style.backgroundImage=this.snapshot.backgroundImage;board.style.backgroundColor=this.snapshot.backgroundColor||'';
+    this.stadium=null;
     document.getElementById('teamSizeSelect').disabled=this.snapshot.teamSizeDisabled;
     document.getElementById('mapTypeSelect').disabled=this.snapshot.mapTypeDisabled;
     placePlayers();this.snapshot=null;
