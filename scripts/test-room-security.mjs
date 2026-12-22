@@ -33,6 +33,8 @@ assert.match(room.replay.file['.validate'], /1800000/, 'shared replay size is bo
 assert.match(client, /signInAnonymously/, 'client must authenticate before database access');
 assert.match(client, /onDisconnect/, 'presence must be removed on disconnect');
 assert.match(client, /runTransaction/, 'player updates must be transaction-based');
+assert.match(client, /async publishSettings/, 'settings updates must not republish stale player positions');
+assert.match(app, /roomSession\.publishSettings/, 'appearance controls must use the settings-only publisher');
 assert.match(client, /limitToLast\(60\)/, 'chat listener must be bounded');
 const leaveCode = client.slice(client.indexOf('async leave()'), client.indexOf('async function joinInternal'));
 assert.ok(leaveCode.indexOf("presence/' + this.uid") < leaveCode.indexOf("members/' + this.uid"),
