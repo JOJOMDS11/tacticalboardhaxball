@@ -33,8 +33,10 @@ assert.ok(originalStadium.segments.every(segment =>
   Object.prototype.hasOwnProperty.call(segment, 'radius')
 ), 'must retain signed curve information and true arc geometry for stadium segments');
 assert.ok(result.playerEntries.every(player => Object.prototype.hasOwnProperty.call(player, 'country') &&
-  Object.prototype.hasOwnProperty.call(player, 'team') && Object.prototype.hasOwnProperty.call(player, 'number')),
-  'must preserve player country, team and jersey-number fields');
+  Object.prototype.hasOwnProperty.call(player, 'team') && Object.prototype.hasOwnProperty.call(player, 'number') &&
+  Object.prototype.hasOwnProperty.call(player, 'avatar') && Object.prototype.hasOwnProperty.call(player, 'avatarOverride') &&
+  Object.prototype.hasOwnProperty.call(player, 'teamColors')),
+  'must preserve player country, team, jersey/avatar text and original team palette');
 assert.ok(result.playerEntries.every(player => Object.prototype.hasOwnProperty.call(player, 'number')),
   'must retain the recorded player jersey number when present');
 assert.ok(result.positions.some(frame => frame.ball), 'must include ball positions');
