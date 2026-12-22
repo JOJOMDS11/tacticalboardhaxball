@@ -22,6 +22,8 @@ assert.match(room.state.config.updatedBy['.validate'], /auth\.uid/, 'config upda
 assert.match(room.state.settings.updatedBy['.validate'], /auth\.uid/, 'settings updates must be attributed to the signed-in member');
 assert.match(room.state.players.$player.x['.validate'], /<= 1/, 'player x coordinates must be normalized');
 assert.match(room.state.players.$player.y['.validate'], /<= 1/, 'player y coordinates must be normalized');
+assert.match(room.state.players['.validate'], /<= 24/, 'the board state must be capped at 24 players');
+assert.equal(room.state['$other']['.validate'], false, 'unknown board state branches must be rejected');
 assert.match(room.state.players.$player.team['.validate'], /spectator/, 'player teams must be restricted to supported values');
 assert.equal(room.state.players.$player['$other']['.validate'], false, 'unexpected player fields must be rejected');
 assert.match(room.replay.file['.validate'], /1800000/, 'shared replay size is bounded');
@@ -29,7 +31,9 @@ assert.match(client, /signInAnonymously/, 'client must authenticate before datab
 assert.match(client, /onDisconnect/, 'presence must be removed on disconnect');
 assert.match(client, /runTransaction/, 'player updates must be transaction-based');
 assert.match(client, /limitToLast\(60\)/, 'chat listener must be bounded');
-assert.match(client, /await this\\.api\\.remove\\(this\\.ref\\('members'/, 'member must be removed after its presence is cleared');
+const leaveCode = client.slice(client.indexOf('async leave()'), client.indexOf('async function joinInternal'));
+assert.ok(leaveCode.indexOf("presence/' + this.uid") < leaveCode.indexOf("members/' + this.uid"),
+  'presence must be removed before deleting the member record');
 assert.match(app, /roomSession\.publishPlayer/, 'player positions must be published');
 assert.match(app, /roomSession\.publishDrawing/, 'participant drawings must be published');
 assert.match(app, /roomSession\.publishReplayState/, 'replay playback must be synchronized');
