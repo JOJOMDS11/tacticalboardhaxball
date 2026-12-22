@@ -45,3 +45,10 @@ As regras negam acesso à raiz, exigem autenticação e participação na sala, 
 Arquivos HBR2 de até 1,8 MB podem ser transferidos pela sala usando Realtime Database. Arquivos maiores exigem Firebase Storage e regras de Storage, ainda não configurados. A reprodução sincroniza arquivo, frame, play/pausa e velocidade.
 
 **Limitações restantes:** a voz WebRTC ainda não está ativada porque o projeto não tem sinalização e servidor TURN configurados/testados; sem TURN, chamadas entre algumas redes não conectam. O teste real com duas sessões independentes depende de habilitar Anonymous Auth e publicar as regras no Firebase.
+
+
+### Correções de fidelidade visual do replay
+
+O campo, os jogadores e a bola usam uma única transformação de coordenadas, com escala uniforme e letterbox; isso mantém os marcadores alinhados com o estádio em quadros largos ou altos e não prende a bola artificialmente dentro da borda. O renderizador respeita as dimensões de mundo do HaxBall e deixa segmentos transparentes invisíveis.
+
+Os dados de jogador preservam o avatar personalizado, o avatar-base, o número e a paleta original do uniforme. Os marcadores são desenhados como discos com faixas de uniforme rotacionadas e identificação central, com nick abaixo; a bola recebe seu próprio disco e raio registrado. Para campos grass/hockey, o fundo e as marcações seguem o tipo real do estádio em vez de substituir a gravação por um campo tático genérico.
