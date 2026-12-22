@@ -1500,6 +1500,8 @@ class HBR2BoardReplay {
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
     this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.resizeHandler=null; this.positionsEvery=2;
+    this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
+    this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
   }
   init() {
     this.fileInput=document.getElementById('hbr2FileInput');
@@ -1521,7 +1523,13 @@ class HBR2BoardReplay {
     document.getElementById('replayForwardBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor+1);});
     document.getElementById('replayResetFrameBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor);});
     this.timeline.addEventListener('input',()=>{this.pause();this.setFrame(Number(this.timeline.value));});
-    this.speedSelect.addEventListener('change',()=>{this.speed=Number(this.speedSelect.value)||1;});
+    this.speedSelect.addEventListener('change',()=>{
+      this.speed=Number(this.speedSelect.value)||1;
+      if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+        this._remotePlaybackOwner=roomSession.uid;
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+      }
+    });
     board.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
     const dropArea=document.getElementById('hbr2ReplayDock');
     dropArea.addEventListener('dragover',e=>{e.preventDefault();dropArea.classList.add('dragover');});
@@ -1546,9 +1554,10 @@ class HBR2BoardReplay {
     el.textContent=message;el.style.color=isError?'#ff8b8b':'#aaa';
   }
   finishProgress(){document.getElementById('replayProgressWrap').hidden=true;}
-  async loadFile(file) {
-    if(!file.name.toLowerCase().endsWith('.hbr2')){this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
-    if(file.size>50*1024*1024){this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
+  async loadFile(file,options={}) {
+    this._loadingSharedReplay=Boolean(options.fromRoom);
+    if(!file.name.toLowerCase().endsWith('.hbr2')){this._loadingSharedReplay=false;this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
+    if(file.size>50*1024*1024){this._loadingSharedReplay=false;this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
@@ -1576,16 +1585,25 @@ class HBR2BoardReplay {
           document.getElementById('replayProgressText').textContent=pct+'%';
           this.setStatus('Decodificando os frames reais da gravação… '+pct+'%');return;
         }
-        if(message.type==='error'){this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
+        if(message.type==='error'){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
         if(message.type==='complete'){
           this.finishProgress();
-          try{this.activateReplay(message.data,file.name,file.size);}
-          catch(error){this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
+          try{
+            this.activateReplay(message.data,file.name,file.size);
+            this.currentFile=file;
+            if(roomSession&&!options.fromRoom){
+              roomSession.publishReplayFile(file).then(()=>roomSetStatus('Replay carregado e compartilhado com a sala.'))
+                .catch(error=>roomSetStatus('Replay local carregado, mas não compartilhado: '+error.message,true));
+            }
+            const pending=this.pendingRoomReplayState;
+            this._loadingSharedReplay=false;
+            if(pending)this.applyRemoteReplayState(pending);
+          }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
         }
       };
-      this.worker.onerror=e=>{this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
+      this.worker.onerror=e=>{this._loadingSharedReplay=false;this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
       this.worker.postMessage({buffer},[buffer]);
-    } catch(error){this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
+    } catch(error){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
   }
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
@@ -1801,12 +1819,25 @@ class HBR2BoardReplay {
     const frame=this.frames[this.frameCursor];this.timeline.value=String(this.frameCursor);
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying)this.pause();
+    if(!fromPlayback&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+    }
   }
   togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
   play() {
     if(!this.frames.length)return;
     if(this.frameCursor>=this.frames.length-1){this.frameCursor=0;this.playCursor=0;this.setFrame(0);}
     this.isPlaying=true;this.playButton.textContent='⏸';this.lastAnimationTime=performance.now();
+    if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+    }
+    if(this.roomSyncTimer)clearInterval(this.roomSyncTimer);
+    if(roomSession)this.roomSyncTimer=setInterval(()=>{
+      if(this.isPlaying&&roomSession&&this._remotePlaybackOwner===roomSession.uid)
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+    },2000);
     const animate=now=>{
       if(!this.isPlaying)return;
       const delta=Math.max(0,Math.min(100,now-this.lastAnimationTime));this.lastAnimationTime=now;
@@ -1816,7 +1847,29 @@ class HBR2BoardReplay {
     };
     this.animationId=requestAnimationFrame(animate);
   }
-  pause(){this.isPlaying=false;if(this.animationId)cancelAnimationFrame(this.animationId);this.animationId=null;if(this.playButton)this.playButton.textContent='▶';}
+  pause(){
+    const wasPlaying=this.isPlaying;this.isPlaying=false;
+    if(this.animationId)cancelAnimationFrame(this.animationId);this.animationId=null;
+    if(this.roomSyncTimer)clearInterval(this.roomSyncTimer);this.roomSyncTimer=null;
+    if(this.playButton)this.playButton.textContent='▶';
+    if(wasPlaying&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+    }
+  }
+  applyRemoteReplayState(state){
+    if(!state||!this.analysis||!this.frames.length)return;
+    this._applyingRemoteReplay=true;
+    try{
+      this._remotePlaybackOwner=state.updatedBy||null;
+      this.speed=Math.max(.1,Math.min(8,Number(state.speed)||1));
+      if(this.speedSelect){const option=Array.from(this.speedSelect.options).find(item=>Number(item.value)===this.speed);if(option)this.speedSelect.value=option.value;}
+      const elapsed=state.playing?Math.max(0,Date.now()-Number(state.updatedAt||Date.now()))/1000*(60/this.positionsEvery)*this.speed:0;
+      const target=Math.max(0,Math.min(this.frames.length-1,(Number(state.frameIndex)||0)+elapsed));
+      this.playCursor=target;this.setFrame(target,true);
+      if(state.playing){if(!this.isPlaying)this.play();}else this.pause();
+    }finally{this._applyingRemoteReplay=false;}
+  }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   buildReplayEvents() {
     const goals=(this.analysis.goalTimes||[]).map(g=>({type:'goal',tick:Number(g.replayTick||0),player:g.player||'',data:g}));
@@ -2294,6 +2347,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Importador real HBR2 integrado ao Quadro Tático existente.
   window.hbr2BoardReplay = new HBR2BoardReplay();
   window.hbr2BoardReplay.init();
+  setupRoomCollaboration();
 
   // Inicializar ContentManager
   contentManager = new ContentManager();
