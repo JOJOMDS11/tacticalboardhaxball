@@ -145,6 +145,10 @@
       z-index: 1;
     }
 
+    /* During a replay, keep drawing annotations above the stadium but below the live game discs. */
+    .board-wrap.replay-active #drawLayer { z-index: 1 !important; }
+    .board-wrap.replay-active .players-layer { z-index: 3 !important; }
+
     .player {
       --size: 29px;
       width: var(--size);
