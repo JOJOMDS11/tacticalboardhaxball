@@ -250,7 +250,7 @@ function analyze(bytes, options) {
   // wejścia graczy w kolejności (z powtórzeniami): lista "Player To Follow" w odtwarzaczu
   // (kamera szuka gracza po id w bieżącym pokoju; indeks z tej listy nie pasuje do pokoju, TD-034)
   result.playerEntries = stats.players.map(function (p) {
-    return { id: p.V, name: p.w, country: p.Kd || null, team: p.ea && p.ea.w || '' };
+    return { id: p.V, name: p.w, country: p.Kd || null, number: Number.isFinite(p.Jb) ? p.Jb : null, team: p.ea && p.ea.w || '' };
   });
   return result
 }
