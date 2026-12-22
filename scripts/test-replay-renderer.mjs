@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createReplayViewTransform,
   worldToCanvasPoint,
@@ -29,4 +30,19 @@ const ballOut = worldToNormalizedPosition(500, 0, wide);
 assert.ok(ballOut.x > normalizedRight.x, 'out-of-field ball position must remain beyond the touchline');
 assert.ok(ballOut.x > 1, 'out-of-view positions are not silently clamped to a fake point');
 
-console.log('Replay geometry transform tests passed.');
+const app = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+const analyzer = readFileSync(new URL('../src/replay/core/analyze.js', import.meta.url), 'utf8');
+assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
+  'moving objects must use the exact same transform as the stadium canvas');
+assert.match(app, /const stroke=this\.replayColor\(segment\.color\);if\(!stroke\)return;/,
+  'transparent stadium segments must stay invisible');
+assert.match(app, /drawReplayAvatar\(player\)/,
+  'player markers must render their recorded HaxBall jersey/avatar');
+assert.match(app, /avatarOverride/,
+  'custom avatar strings from the recording must reach the marker renderer');
+assert.match(analyzer, /teamColors:\s*colors\s*\?/,
+  'player-specific default team colors must survive replay analysis');
+assert.match(analyzer, /avatarOverride:\s*p\.Jd/,
+  'player avatar overrides must survive replay analysis');
+
+console.log('Replay geometry and avatar integration tests passed.');
