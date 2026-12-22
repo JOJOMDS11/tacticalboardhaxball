@@ -29,6 +29,7 @@ assert.match(client, /signInAnonymously/, 'client must authenticate before datab
 assert.match(client, /onDisconnect/, 'presence must be removed on disconnect');
 assert.match(client, /runTransaction/, 'player updates must be transaction-based');
 assert.match(client, /limitToLast\(60\)/, 'chat listener must be bounded');
+assert.match(client, /await this\\.api\\.remove\\(this\\.ref\\('members'/, 'member must be removed after its presence is cleared');
 assert.match(app, /roomSession\.publishPlayer/, 'player positions must be published');
 assert.match(app, /roomSession\.publishDrawing/, 'participant drawings must be published');
 assert.match(app, /roomSession\.publishReplayState/, 'replay playback must be synchronized');
