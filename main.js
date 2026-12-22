@@ -759,7 +759,7 @@ function applyRemoteRoomState(state,session=roomSession){
  try{
   const cfg=state.config||{};
   if(cfg.updatedBy&&cfg.updatedBy!==session.uid){
-   const size=gameConfigs[cfg.teamSize]?cfg.teamSize:currentTeamSize,map=gameConfigs[cfg.teamSize]?.[cfg.mapType]?cfg.mapType:currentMapType;
+   const size=gameConfigs[cfg.teamSize]?cfg.teamSize:currentTeamSize,map=gameConfigs[size]?.[cfg.mapType]?cfg.mapType:currentMapType;
    const red=['442','433','352','343'].includes(cfg.redFormation)?cfg.redFormation:'442',blue=['442','433','352','343'].includes(cfg.blueFormation)?cfg.blueFormation:'442';
    configChanged=size!==currentTeamSize||map!==currentMapType||(size==='11x11'&&(red!==document.getElementById('redFormationSelect').value||blue!==document.getElementById('blueFormationSelect').value));
    if(configChanged){document.getElementById('redFormationSelect').value=red;document.getElementById('blueFormationSelect').value=blue;changeGameConfig(size,map);}
@@ -777,7 +777,7 @@ function applyRemoteRoomState(state,session=roomSession){
    const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
    p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
    if(item.id!==undefined)p.id=String(item.id);
-   if(item.team&&item.team!==p.team){p.team=String(item.team);p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
+   if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
    p.el.textContent=p.id||'';
   });
   placePlayers();
@@ -803,7 +803,7 @@ function roomCallbacks(){return{
  onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis)replay.applyRemoteReplayState(s);}
 };}
 async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
-async function leaveCollaborativeRoom(){if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus('Você saiu da sala. O quadro continua disponível localmente.');}
+async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus('Você saiu da sala. O quadro continua disponível localmente.');}
 function setupRoomCollaboration(){
  const name=document.getElementById('roomNameInput');try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
  name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
