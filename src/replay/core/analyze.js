@@ -177,7 +177,30 @@ function analyze(bytes, options) {
     // czas gola: statystyki go nie zapisują, więc sprawdzamy, kiedy przybywa goli w bieżącym meczu
     var goalTimes = [],
       seenMatches = 0,
-      seenGoals = 0;
+      seenGoals = 0,
+      teamColorEvents = [],
+      lastTeamColorsSignature = null;
+    function snapshotTeamColors(state) {
+      var source = state && state.kb;
+      function team(value) {
+        if (!value) return null;
+        return {
+          angle: Number(value.hd) || 0,
+          textColor: Number(value.ed) >>> 0,
+          colors: (value.fb || []).map(function (color) { return Number(color) >>> 0; })
+        };
+      }
+      return source ? { red: team(source[1]), blue: team(source[2]) } : null;
+    }
+    function recordTeamColors(tick) {
+      var colors = snapshotTeamColors(rep.T);
+      if (!colors) return;
+      var signature = JSON.stringify(colors);
+      if (signature === lastTeamColorsSignature) return;
+      lastTeamColorsSignature = signature;
+      teamColorEvents.push({ tick: tick, teams: colors });
+    }
+    recordTeamColors(rep.Y);
     function watchGoals() {
       var match = stats.match;
       match.length !== seenMatches && (seenMatches = match.length, seenGoals = 0);
@@ -187,6 +210,7 @@ function analyze(bytes, options) {
       for (; null != rep.gg && rep.hg == rep.Y;) {
         var e = rep.gg;
         e.apply(rep.T);
+        recordTeamColors(rep.Y);
         for (var ecIdx = 0; ecIdx < eventCollectors.length; ecIdx++) eventCollectors[ecIdx].onEvent(e, rep.Y, rep.T);
         null != rep.fc && rep.fc(e);
         rep.Dl();
@@ -218,13 +242,16 @@ function analyze(bytes, options) {
   result.simulateMs = performance.now() - t1;
   result.matches = stats.match;
   result.goalTimes = goalTimes;
+  result.teamColorEvents = teamColorEvents;
   result.positions = positionsEvery ? positions : void 0;
   result.playersAtEnd = rep.T.I.map(function (p) { return { id: p.V, team: p.ea && p.ea.$ } });
   result.playerList = stats.playerList; // nicki w kolejności, w jakiej indeksują player[] i playerPos
   result.playerPos = collectPlayerPos ? stats.playerPos : void 0; // [mecz][indeks w playerList] = [{x, y}] co tick meczu (heatmapy)
   // wejścia graczy w kolejności (z powtórzeniami): lista "Player To Follow" w odtwarzaczu
   // (kamera szuka gracza po id w bieżącym pokoju; indeks z tej listy nie pasuje do pokoju, TD-034)
-  result.playerEntries = stats.players.map(function (p) { return { id: p.V, name: p.w } });
+  result.playerEntries = stats.players.map(function (p) {
+    return { id: p.V, name: p.w, country: p.Kd || null, team: p.ea && p.ea.w || '' };
+  });
   return result
 }
 
