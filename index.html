@@ -191,6 +191,40 @@
     }
     .replay-marker.ball { background: #f4f4f5; color: #111; border-color: #111; }
 
+    .collaboration-dock { width:100%; box-sizing:border-box; margin:12px 0; padding:13px; border:1px solid #454545; border-radius:10px; background:#222; color:#eee; }
+    .collaboration-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .collaboration-head strong { color:#f4eaff; font-size:15px; }
+    .collaboration-head p { color:#aaa; font-size:12px; margin:5px 0 0; }
+    .collaboration-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .collaboration-dock input { min-width:0; max-width:180px; box-sizing:border-box; border:1px solid #555; border-radius:6px; padding:8px; background:#303030; color:#fff; }
+    .collaboration-dock button { border:1px solid #555; border-radius:6px; padding:8px 10px; background:#353535; color:#fff; cursor:pointer; }
+    .collaboration-dock button:disabled { opacity:.45; cursor:not-allowed; }
+    .collaboration-dock .collaboration-primary { background:#7c2bb8; border-color:#8a35c8; font-weight:700; }
+    .room-status { color:#aaa; font-size:12px; margin:10px 0 0; }
+    .room-status.error { color:#ff9b9b; }
+    .active-room-panel { margin-top:12px; border-top:1px solid #414141; padding-top:12px; }
+    .room-invite-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; }
+    .room-invite-row input { flex:1 1 220px; max-width:none; }
+    .room-content-grid { display:grid; grid-template-columns:minmax(150px, .7fr) minmax(240px, 1.3fr); gap:14px; margin-top:12px; }
+    .room-content-grid h3 { margin:4px 0 8px; font-size:13px; color:#e7d5f9; }
+    .room-participants { list-style:none; margin:0; padding:0; display:grid; gap:5px; font-size:12px; }
+    .room-participants li { padding:6px 8px; border-radius:5px; background:#2e2e2e; }
+    .room-participants .offline { color:#888; }
+    .room-messages { display:flex; flex-direction:column; gap:6px; min-height:90px; max-height:190px; overflow:auto; padding:8px; border-radius:6px; background:#191919; }
+    .room-message { overflow-wrap:anywhere; font-size:12px; line-height:1.35; }
+    .room-message b { color:#d7b3ff; margin-right:5px; }
+    .room-chat-compose { display:flex; gap:7px; margin-top:7px; }
+    .room-chat-compose input { flex:1; max-width:none; }
+    .room-remote-drawing { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+    @media(max-width:680px) {
+      .collaboration-dock { padding:10px; }
+      .collaboration-actions { width:100%; }
+      .collaboration-actions input { flex:1 1 130px; max-width:none; }
+      .collaboration-actions button { flex:1 1 auto; }
+      .room-invite-row input { flex-basis:100%; }
+      .room-content-grid { grid-template-columns:1fr; }
+    }
+
     /* Estilo para a mensagem do Discord */
     .discord-message {
       margin-top: 10px;
@@ -997,6 +1031,43 @@
         </div>
       </div>
 
+      <section class="collaboration-dock" id="collaborationDock" aria-label="Salas compartilhadas">
+        <div class="collaboration-head">
+          <div>
+            <strong data-i18n-pt="Sala compartilhada" data-i18n-en="Shared room">Sala compartilhada</strong>
+            <p data-i18n-pt="Convide outras pessoas para editar o mesmo quadro em tempo real." data-i18n-en="Invite others to edit the same board in real time.">Convide outras pessoas para editar o mesmo quadro em tempo real.</p>
+          </div>
+          <div class="collaboration-actions">
+            <input id="roomNameInput" type="text" maxlength="24" autocomplete="nickname" placeholder="Seu nome" aria-label="Seu nome na sala">
+            <button type="button" id="createRoomButton" class="collaboration-primary">CRIAR SALA</button>
+            <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" placeholder="Código da sala" aria-label="Código da sala">
+            <button type="button" id="joinRoomButton">ENTRAR</button>
+          </div>
+        </div>
+        <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-i18n-pt="Crie uma sala ou entre com um código de convite." data-i18n-en="Create a room or join with an invite code.">Crie uma sala ou entre com um código de convite.</p>
+        <div id="activeRoomPanel" class="active-room-panel" hidden>
+          <div class="room-invite-row">
+            <span><b data-i18n-pt="Código:" data-i18n-en="Code:">Código:</b> <strong id="roomCodeText"></strong></span>
+            <input id="roomInviteLink" type="text" readonly aria-label="Link de convite">
+            <button type="button" id="copyRoomInviteButton" data-i18n-pt="Copiar convite" data-i18n-en="Copy invite">Copiar convite</button>
+            <button type="button" id="leaveRoomButton" data-i18n-pt="Sair da sala" data-i18n-en="Leave room">Sair da sala</button>
+          </div>
+          <div class="room-content-grid">
+            <section>
+              <h3 data-i18n-pt="Participantes" data-i18n-en="Participants">Participantes</h3>
+              <ul id="roomParticipants" class="room-participants"></ul>
+            </section>
+            <section class="room-chat">
+              <h3 data-i18n-pt="Chat da sala" data-i18n-en="Room chat">Chat da sala</h3>
+              <div id="roomMessages" class="room-messages" aria-live="polite"></div>
+              <div class="room-chat-compose">
+                <input id="roomMessageInput" type="text" maxlength="500" placeholder="Escreva uma mensagem..." aria-label="Mensagem do chat">
+                <button type="button" id="sendRoomMessageButton" data-i18n-pt="Enviar" data-i18n-en="Send">Enviar</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
       <div class="board-wrap" id="board">
         <canvas id="drawLayer"></canvas>
         <div class="players-layer" id="players"></div>
