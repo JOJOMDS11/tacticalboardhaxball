@@ -27,8 +27,13 @@ const originalStadium = result.matches.map(match => match.stadium).find(stadium 
 );
 assert.ok(originalStadium, 'must retain the original stadium geometry from the HBR2 recording');
 assert.ok(originalStadium.bg && Array.isArray(originalStadium.goals), 'must retain stadium surface and goal structures');
-assert.ok(originalStadium.segments.every(segment => Object.prototype.hasOwnProperty.call(segment, 'curveF')),
-  'must retain signed curve information for curved stadium segments');
+assert.ok(originalStadium.segments.every(segment =>
+  Object.prototype.hasOwnProperty.call(segment, 'curveF') &&
+  Object.prototype.hasOwnProperty.call(segment, 'center') &&
+  Object.prototype.hasOwnProperty.call(segment, 'radius')
+), 'must retain signed curve information and true arc geometry for stadium segments');
+assert.ok(result.playerEntries.every(player => Object.prototype.hasOwnProperty.call(player, 'number')),
+  'must retain the recorded player jersey number when present');
 assert.ok(result.positions.some(frame => frame.ball), 'must include ball positions');
 assert.ok(result.positions.some(frame => (frame.players || []).some(player => player.length >= 4)),
   'must retain the recorded player team beside every frame position');
