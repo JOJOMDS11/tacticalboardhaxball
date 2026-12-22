@@ -92,7 +92,7 @@ self.onmessage = (event) => {
         nick: p.nick, goals: p.goals || 0, assists: p.assists || 0, kicks: p.kicks || 0,
         team: (match.redTeam || []).includes(p.nick) ? 'Red' : ((match.blueTeam || []).includes(p.nick) ? 'Blue' : '')
       })),
-      stadium: match.stadium ? { name: match.stadium.name, width: match.stadium.width, height: match.stadium.height } : null,
+      stadium: match.stadium || null,
       stadiumSummary: match.stadiumSummary ? { name: match.stadiumSummary.name, width: match.stadiumSummary.width, height: match.stadiumSummary.height } : null
     }));
     const goalTimes = (result.goalTimes || []).map(g => ({
