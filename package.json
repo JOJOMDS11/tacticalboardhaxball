@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:replay-header": "node scripts/check-replay-header.mjs"
+    "test:replay-header": "node scripts/check-replay-header.mjs",
+    "test:replay": "node scripts/test-replay-fixture.mjs"
   },
   "repository": {
     "type": "git",
