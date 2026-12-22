@@ -1528,7 +1528,8 @@ class HBR2BoardReplay {
   }
   createMarker(p,label,title) {
     const el=document.createElement('div');el.className='player replay-marker '+p.team;
-    el.title=title||p.name||label;el.dataset.uid=String(p.uid);
+    el.title=title||[p.name,p.country,p.team].filter(Boolean).join(' · ')||label;el.dataset.uid=String(p.uid);
+    if(p.country)el.dataset.country=String(p.country);
     const glyph=document.createElement('span');glyph.className='replay-marker-glyph';glyph.textContent=label||'●';el.appendChild(glyph);
     if(!p.isBall&&p.name){
       const nameTag=document.createElement('span');nameTag.className='replay-player-name';nameTag.textContent=p.name;el.appendChild(nameTag);
@@ -1550,8 +1551,8 @@ class HBR2BoardReplay {
     const recordedPlayerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
     const size=Number.isFinite(recordedPlayerRadius)&&recordedPlayerRadius>0?Math.max(18,Math.min(34,recordedPlayerRadius*2*pxPerUnit)):(entries.length>12?22:28);
     this.replayPlayers=entries.map(entry=>{
-      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||'spectator';
-      return {uid:entry.id,replayId:String(entry.id),name,id:'●',team,x:.5,y:.5,size,isBall:false};
+      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||(entry.team==='Red'?'red':(entry.team==='Blue'?'blue':teamById.get(String(entry.id))))||'spectator';
+      return {uid:entry.id,replayId:String(entry.id),name,country:entry.country||'',id:'●',team,x:.5,y:.5,size,isBall:false};
     });
     this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,'●',p.name);});
     const ballPhysics=this.stadium&&this.stadium.ballPhysics||{};
@@ -1655,7 +1656,28 @@ class HBR2BoardReplay {
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
       this.ballPlayer.el.hidden=false;const pos=this.toBoardPosition(frame.ball[0],frame.ball[1]);this.ballPlayer.x=pos.x;this.ballPlayer.y=pos.y;
     }else this.ballPlayer.el.hidden=true;
+    this.applyRecordedTeamColors(frame.tick||0);
     placePlayers();
+  }
+  applyRecordedTeamColors(tick) {
+    const events=this.analysis&&this.analysis.teamColorEvents||[];
+    let active=null;
+    for(const change of events){if(Number(change.tick||0)>tick)break;active=change.teams||null;}
+    const hex=value=>'#'+(Number(value)>>>0).toString(16).padStart(6,'0').slice(-6);
+    this.replayPlayers.forEach(player=>{
+      const el=player.el,team=active&&active[player.team];
+      if(!team||!Array.isArray(team.colors)||!team.colors.length){el.style.background='';el.style.color='';return;}
+      const colors=team.colors.map(hex);
+      if(colors.length===1)el.style.background=colors[0];
+      else{
+        const stops=colors.map((value,index)=>{
+          const start=(100*index/colors.length).toFixed(2),end=(100*(index+1)/colors.length).toFixed(2);
+          return value+' '+start+'%, '+value+' '+end+'%';
+        }).join(', ');
+        el.style.background='linear-gradient('+(Number(team.angle)||0)+'deg, '+stops+')';
+      }
+      el.style.color=hex(team.textColor);
+    });
   }
   setFrame(index,fromPlayback=false) {
     if(!this.frames.length)return;
