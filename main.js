@@ -1631,6 +1631,7 @@ class HBR2BoardReplay {
     if(this.snapshot)return;
     this.snapshot={players:players.slice(),backgroundImage:board.style.backgroundImage,backgroundColor:board.style.backgroundColor,
       teamSizeDisabled:document.getElementById('teamSizeSelect').disabled,mapTypeDisabled:document.getElementById('mapTypeSelect').disabled};
+    board.classList.add('replay-active');
     document.getElementById('teamSizeSelect').disabled=true;document.getElementById('mapTypeSelect').disabled=true;
   }
   createMarker(p,label,title) {
@@ -2062,6 +2063,7 @@ class HBR2BoardReplay {
     players.forEach(p=>{if(p.el)playersLayer.appendChild(p.el);});
     if(this.stadiumCanvas){this.stadiumCanvas.remove();this.stadiumCanvas=null;}
     board.style.backgroundImage=this.snapshot.backgroundImage;board.style.backgroundColor=this.snapshot.backgroundColor||'';
+    board.classList.remove('replay-active');
     this.stadium=null;this.viewTransform=null;
     document.getElementById('teamSizeSelect').disabled=this.snapshot.teamSizeDisabled;
     document.getElementById('mapTypeSelect').disabled=this.snapshot.mapTypeDisabled;
