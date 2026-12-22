@@ -1,0 +1,74 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        "meta": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && data.child('expiresAt').val() > now",
+          ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 172800000) || (data.exists() && data.child('hostUid').val() == auth.uid && (!newData.exists() || newData.child('hostUid').val() == auth.uid)))",
+          ".validate": "newData.hasChildren(['hostUid','hostName','createdAt','expiresAt','version'])",
+          "hostUid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+          "hostName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+          "createdAt": { ".validate": "newData.isNumber()" },
+          "expiresAt": { ".validate": "newData.isNumber()" },
+          "version": { ".validate": "newData.val() == 1" }
+        },
+        "members": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($room).child('meta').exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+            ".validate": "newData.hasChildren(['name','joinedAt'])",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "presence": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+            ".validate": "newData.hasChildren(['online','updatedAt'])",
+            "online": { ".validate": "newData.isBoolean()" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "state": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          ".write": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now"
+        },
+        "drawings": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+            ".validate": "newData.hasChildren(['dataUrl','updatedAt','updatedBy']) && newData.child('dataUrl').isString() && newData.child('dataUrl').val().length <= 1800000 && newData.child('updatedAt').isNumber() && newData.child('updatedBy').val() == auth.uid"
+          }
+        },
+        "chat": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          "$message": {
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && newData.child('uid').val() == auth.uid",
+            ".validate": "newData.hasChildren(['uid','name','text','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500 && newData.child('createdAt').isNumber()",
+            "uid": { ".validate": "newData.val() == auth.uid" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+            "createdAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "replay": {
+          ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+          "file": {
+            ".write": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+            ".validate": "newData.hasChildren(['name','type','size','data','uploadedBy','uploadedAt']) && newData.child('name').isString() && newData.child('size').isNumber() && newData.child('size').val() <= 1800000 && newData.child('data').isString() && newData.child('data').val().length <= 2400000 && newData.child('uploadedBy').val() == auth.uid && newData.child('uploadedAt').isNumber()"
+          },
+          "state": {
+            ".write": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
+            ".validate": "newData.hasChildren(['frameIndex','playing','speed','updatedBy','updatedAt']) && newData.child('frameIndex').isNumber() && newData.child('playing').isBoolean() && newData.child('speed').isNumber() && newData.child('speed').val() >= 0.1 && newData.child('speed').val() <= 8 && newData.child('updatedBy').val() == auth.uid && newData.child('updatedAt').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}
