@@ -1461,6 +1461,9 @@ class HBR2BoardReplay {
     this.pause();
     if(this.snapshot)this.restoreBoard();
     this.analysis=null;this.frames=[];this.events=[];
+    document.getElementById('replayControls').hidden=true;
+    document.getElementById('replayAnalysis').hidden=true;
+    this.closeButton.disabled=true;
     this.setStatus('Lendo arquivo HBR2…');
     document.getElementById('replayProgressWrap').hidden=false;
     document.getElementById('replayProgressBar').style.width='0%';
@@ -1501,6 +1504,7 @@ class HBR2BoardReplay {
     document.getElementById('replayControls').hidden=false;document.getElementById('replayAnalysis').hidden=false;
     document.getElementById('replayCloseBtn').disabled=false;
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
+    document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus('Replay carregado com posições reais. Pause para arrastar jogadores e desenhar no mesmo campo.');
     this.setFrame(0);
   }
@@ -1522,10 +1526,12 @@ class HBR2BoardReplay {
       (m.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
       (m.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
     });
-    const teamById=new Map((this.analysis.playersAtEnd||[]).map(p=>[String(p.id),p.team==='Blue'?'blue':'red']));
+    const teamById=new Map((this.analysis.playersAtEnd||[]).map(p=>[
+      String(p.id),p.team==='Blue'?'blue':(p.team==='Red'?'red':'spectator')
+    ]));
     const size=entries.length>12?22:28;
     this.replayPlayers=entries.map((entry,i)=>{
-      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||(i%2?'blue':'red');
+      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||'spectator';
       return {uid:entry.id,replayId:String(entry.id),name,id:name.length>4?name.slice(0,3).toUpperCase():name,team,x:.5,y:.5,size,isBall:false};
     });
     this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,p.id,p.name);});
