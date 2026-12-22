@@ -107,6 +107,7 @@ self.onmessage = (event) => {
         positions: result.positions || [],
         playerEntries: result.playerEntries || [],
         playersAtEnd: result.playersAtEnd || [],
+        teamColorEvents: result.teamColorEvents || [],
         matches,
         goalTimes,
         shots: shotCollector.shots
