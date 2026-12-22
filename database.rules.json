@@ -140,7 +140,11 @@
               "$other": {
                 ".validate": false
               }
-            }
+            },
+            ".validate": "newData.numChildren() <= 24"
+          },
+          "$other": {
+            ".validate": false
           }
         },
         "drawings": {
@@ -153,7 +157,7 @@
         "chat": {
           ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
           "$message": {
-            ".write": "auth != null && !data.exists() && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && newData.child('uid').val() == auth.uid",
+            ".write": "auth != null && !data.exists() && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now && newData.child('uid').val() == auth.uid && newData.child('name').val() == root.child('rooms').child($room).child('members').child(auth.uid).child('name').val()",
             ".validate": "newData.hasChildren(['uid','name','text','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500 && newData.child('createdAt').isNumber()",
             "uid": {
               ".validate": "newData.val() == auth.uid"
@@ -170,7 +174,8 @@
             "$other": {
               ".validate": false
             }
-          }
+          },
+          ".validate": "newData.numChildren() <= 200"
         },
         "replay": {
           ".read": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
