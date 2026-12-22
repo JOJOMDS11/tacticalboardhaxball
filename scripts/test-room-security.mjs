@@ -16,6 +16,9 @@ assert.match(room.presence.$uid['.write'], /auth\.uid == \$uid/, 'presence is ow
 assert.match(room.drawings.$uid['.write'], /auth\.uid == \$uid/, 'each participant owns their drawing layer');
 assert.match(room.chat.$message['.write'], /!data\.exists\(\)/, 'chat is append-only from clients');
 assert.match(room.chat.$message['.validate'], /length <= 500/, 'chat message length is bounded');
+assert.ok(room.chat.$message['.write'].includes("newData.child('name').val() == root.child('rooms').child($room).child('members').child(auth.uid).child('name').val()"), 'chat sender name must match the member profile');
+assert.match(room.chat['.validate'], /<= 200/, 'chat entries per room must be bounded');
+assert.equal(room.replay.state.closed['.validate'], 'newData.isBoolean()', 'remote replay close must be validated as a boolean');
 assert.match(room.state['.write'], /members/, 'board state requires room membership');
 assert.match(room.state.config['.validate'], /hasChildren/, 'board config must have a bounded schema');
 assert.match(room.state.config.updatedBy['.validate'], /auth\.uid/, 'config updates must be attributed to the signed-in member');
