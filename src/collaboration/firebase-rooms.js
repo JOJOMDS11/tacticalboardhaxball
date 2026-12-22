@@ -187,9 +187,9 @@ class RoomSession {
     this.unsubscribers.splice(0).forEach(unsub => { try { unsub(); } catch (_) {} });
     await Promise.allSettled([
       this.api.remove(this.ref('presence/' + this.uid)),
-      this.api.remove(this.ref('drawings/' + this.uid)),
-      this.api.remove(this.ref('members/' + this.uid))
+      this.api.remove(this.ref('drawings/' + this.uid))
     ]);
+    await this.api.remove(this.ref('members/' + this.uid)).catch(() => {});
   }
 }
 
