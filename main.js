@@ -1501,7 +1501,7 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
-    this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2;
+    this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
   }
@@ -1782,6 +1782,21 @@ class HBR2BoardReplay {
     players=[...this.replayPlayers,this.ballPlayer];
     this.resizeReplayMarkers();placePlayers();this.applyRecordedTeamColors(0);
   }
+  ensureReplayStadiumTexture(type) {
+    if(this.stadiumTextureImages.has(type))return this.stadiumTextureImages.get(type);
+    const image=new Image(128,128);
+    image.crossOrigin='anonymous';
+    this.stadiumTextureImages.set(type,image);
+    image.onload=()=>{
+      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    };
+    image.onerror=()=>{
+      this.stadiumTextureImages.set(type,null);
+      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    };
+    image.src='https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'+type+'tile.png';
+    return image;
+  }
   drawReplayFieldPattern(ctx,x,y,width,height,type) {
     ctx.save();
     const radius=Math.max(0,Math.min(Number(this.stadium?.bg?.cornerRadius)||0,width/2,height/2));
@@ -1794,7 +1809,36 @@ class HBR2BoardReplay {
       ctx.quadraticCurveTo(x,y+height,x,y+height-radius);ctx.lineTo(x,y+radius);
       ctx.quadraticCurveTo(x,y,x+radius,y);ctx.closePath();
     }
-    if(type==='grass'){
+    const source=this.ensureReplayStadiumTexture(type);
+    const sourceReady=source&&source.complete&&source.naturalWidth>0&&source.naturalHeight>0;
+    if(sourceReady){
+      const tileSize=Math.max(1,Math.round(128*this.viewTransform.scale));
+      const tile=document.createElement('canvas');tile.width=tileSize;tile.height=tileSize;
+      const tileContext=tile.getContext('2d');
+      tileContext.drawImage(source,0,0,tileSize,tileSize);
+      ctx.fillStyle=ctx.createPattern(tile,'repeat');
+      ctx.fill();
+      if(type==='grass'){
+        ctx.strokeStyle='#C7E6BD';ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+        const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+        const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+        ctx.beginPath();ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);
+        if(kick>0)ctx.moveTo(centerX+kick,centerY),ctx.arc(centerX,centerY,kick,0,Math.PI*2);
+        ctx.stroke();
+      }else{
+        ctx.strokeStyle='#E9CC6E';ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+        const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+        ctx.beginPath();ctx.setLineDash([12*this.viewTransform.scale,12*this.viewTransform.scale]);
+        ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);ctx.stroke();ctx.setLineDash([]);
+        const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+        ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,false);ctx.stroke();
+        ctx.strokeStyle='#E18977';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,true);ctx.stroke();
+        const goalLine=Math.max(0,Number(this.stadium.bg.goalLine)||0);
+        const faceoffX=Math.max(0,(Number(this.stadium.bg.width)||0)-goalLine)*this.viewTransform.scale;
+        ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.moveTo(centerX-faceoffX,y);ctx.lineTo(centerX-faceoffX,y+height);ctx.stroke();
+        ctx.strokeStyle='#E18977';ctx.beginPath();ctx.moveTo(centerX+faceoffX,y);ctx.lineTo(centerX+faceoffX,y+height);ctx.stroke();
+      }
+    }else if(type==='grass'){
       const tile=document.createElement('canvas');tile.width=48;tile.height=48;
       const t=tile.getContext('2d');t.fillStyle='#5f8f50';t.fillRect(0,0,48,48);
       t.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<48;i+=8)t.fillRect(i,0,3,48);
