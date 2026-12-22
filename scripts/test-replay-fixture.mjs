@@ -16,6 +16,10 @@ const result = analyzeReplay(bytes, {
 assert.ok(result.header.version >= 1 && result.header.version <= 3, 'supported HBR2 version');
 assert.ok(result.totalFrames > 0, 'must contain recorded ticks');
 assert.ok(result.positions && result.positions.length > 10, 'must reconstruct recorded frames');
+assert.ok(Array.isArray(result.teamColorEvents) && result.teamColorEvents.length > 0,
+  'must preserve recorded red and blue team-color settings');
+assert.ok(result.teamColorEvents[0].teams && result.teamColorEvents[0].teams.red && result.teamColorEvents[0].teams.blue,
+  'must expose both recorded team color definitions');
 assert.ok(result.playerEntries && result.playerEntries.length > 0, 'must identify players');
 assert.ok(result.matches && result.matches.length > 0, 'must analyze at least one match');
 const originalStadium = result.matches.map(match => match.stadium).find(stadium =>
