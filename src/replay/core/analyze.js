@@ -250,7 +250,22 @@ function analyze(bytes, options) {
   // wejścia graczy w kolejności (z powtórzeniami): lista "Player To Follow" w odtwarzaczu
   // (kamera szuka gracza po id w bieżącym pokoju; indeks z tej listy nie pasuje do pokoju, TD-034)
   result.playerEntries = stats.players.map(function (p) {
-    return { id: p.V, name: p.w, country: p.Kd || null, number: Number.isFinite(p.Jb) ? p.Jb : null, team: p.ea && p.ea.w || '' };
+    var colors = p.ea && p.ea.wm ? p.ea.wm : null;
+    return {
+      id: p.V,
+      name: p.w,
+      country: p.Kd || null,
+      number: Number.isFinite(p.Jb) ? p.Jb : null,
+      avatar: p.Xb == null ? null : String(p.Xb),
+      avatarOverride: p.Jd == null ? null : String(p.Jd),
+      team: p.ea && p.ea.w || '',
+      teamId: p.ea && Number.isFinite(p.ea.$) ? p.ea.$ : 0,
+      teamColors: colors ? {
+        angle: Number(colors.hd) || 0,
+        textColor: Number(colors.ed) >>> 0,
+        colors: (colors.fb || []).map(function (color) { return Number(color) >>> 0; })
+      } : null
+    };
   });
   return result
 }
