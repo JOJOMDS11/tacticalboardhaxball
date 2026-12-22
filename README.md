@@ -15,3 +15,8 @@ Haxball için ücretsiz bir taktik tahtası, stratejiler, hazır oyun planları 
 🏆 Mostre e compartilhe suas táticas com amigos / Share your tactics with friends / Taktiklerini arkadaşlarınla paylaş
 
 ⌨️ Undo your last move with Ctrl+Z / Desfaça sua última ação com Ctrl+Z / Son hamleni Ctrl+Z ile geri al
+
+
+## Replay HBR2 no Quadro Tático
+
+Importe um arquivo `.hbr2` diretamente no Quadro Tático. A decodificação roda em um Web Worker; os jogadores e a bola seguem as posições gravadas, com pausa, avanço e retorno de frame, velocidade variável, eventos de gol e chutes com salto para o instante. O replay pode ser fechado para restaurar os marcadores do quadro original.

@@ -565,6 +565,21 @@ const translations = {
   }
 };
 
+
+const replayTranslations = {
+  pt:{title:"🎬 Replay HBR2 no Quadro Tático",hint:"Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.",import:"⬆ Importar .hbr2",importTab:"Importar Replay",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para arrastar marcadores e desenhar no campo."},
+  en:{title:"🎬 HBR2 replay on the Tactical Board",hint:"Import an .hbr2 file to place its players and ball on this same pitch.",import:"⬆ Import .hbr2",importTab:"Import Replay",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to drag markers and draw on the pitch."},
+  tr:{title:"🎬 HBR2 tekrarı Taktik Tahtada",hint:"Oyuncuları ve topu aynı sahada görüntülemek için .hbr2 dosyası yükleyin.",import:"⬆ .hbr2 yükle",importTab:"Replay yükle",close:"Replay'i kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Oynatma, kaydedilmiş konumları kullanır. Durdurulduğunda işaretçileri sürükleyebilirsiniz."},
+  es:{title:"🎬 Replay HBR2 en el cuadro táctico",hint:"Importa un archivo .hbr2 para mostrar jugadores y balón en este mismo campo.",import:"⬆ Importar .hbr2",importTab:"Importar replay",close:"Cerrar replay",restore:"Restaurar posiciones",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"La reproducción utiliza las posiciones grabadas. Pausa para mover marcadores y dibujar."}
+};
+function translateReplayDock() {
+  const texts = replayTranslations[currentLang] || replayTranslations.pt;
+  document.querySelectorAll('[data-replay-i18n]').forEach(el => {
+    const key = el.getAttribute('data-replay-i18n');
+    if (texts[key]) el.textContent = texts[key];
+  });
+}
+
 function updateCurrentModeLabel() {
   const teamSize = currentTeamSize;
   const mapType = currentMapType.charAt(0).toUpperCase() + currentMapType.slice(1);
@@ -673,6 +688,7 @@ function updateTexts() {
 
   statsTracker.updateViewerDisplay();
   updateCurrentModeLabel();
+  translateReplayDock();
 }
 
 // Event listeners para as bandeiras
@@ -1346,8 +1362,13 @@ class TabSystem {
 
     tabButtons.forEach(button => {
       button.addEventListener('click', () => {
+        if (button.id === 'replayImportTabBtn') {
+          this.switchTab('tactical');
+          document.getElementById('hbr2FileInput')?.click();
+          return;
+        }
         const tabName = button.dataset.tab;
-        this.switchTab(tabName);
+        if (tabName) this.switchTab(tabName);
       });
     });
   }
@@ -1365,12 +1386,6 @@ class TabSystem {
 
     // Inicializar recursos específicos da aba
     switch (tabName) {
-      case 'replay':
-        if (!this.replayInitialized) {
-          this.initReplayPlayer();
-          this.replayInitialized = true;
-        }
-        break;
       case 'stream':
         // Stream já é carregada via iframe, não precisa de inicialização especial
         break;
@@ -1392,508 +1407,245 @@ class TabSystem {
     }
   }
 
-  initReplayPlayer() {
-    const replayPlayer = new HBR2ReplayPlayer();
-    replayPlayer.init();
-  }
 }
 
 // Sistema de Reprodutor HBR2
-class HBR2ReplayPlayer {
+
+class HBR2BoardReplay {
   constructor() {
-    this.replay = null;
-    this.isPlaying = false;
-    this.currentTime = 0;
-    this.duration = 0;
-    this.players = [];
-    this.canvas = null;
-    this.ctx = null;
-    this.drawCanvas = null;
-    this.drawCtx = null;
-    this.animationFrame = null;
+    this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
+    this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
+    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
+    this.scale={halfX:420,halfY:200}; this.positionsEvery=2;
   }
-
   init() {
-    this.setupCanvas();
-    this.setupEventListeners();
-  }
-
-  setupCanvas() {
-    this.canvas = document.getElementById('replayCanvas');
-    this.ctx = this.canvas?.getContext('2d');
-    this.drawCanvas = document.getElementById('replayDrawLayer');
-    this.drawCtx = this.drawCanvas?.getContext('2d');
-
-    if (this.canvas && this.drawCanvas) {
-      this.resizeCanvas();
-      window.addEventListener('resize', () => this.resizeCanvas());
-    }
-  }
-
-  resizeCanvas() {
-    const container = this.canvas.parentElement;
-    const rect = container.getBoundingClientRect();
-
-    [this.canvas, this.drawCanvas].forEach(canvas => {
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+    this.fileInput=document.getElementById('hbr2FileInput');
+    this.importButton=document.getElementById('replayImportBtn');
+    this.closeButton=document.getElementById('replayCloseBtn');
+    this.playButton=document.getElementById('replayPlayBtn');
+    this.timeline=document.getElementById('replayTimeline');
+    this.speedSelect=document.getElementById('replaySpeed');
+    if(!this.fileInput||!this.importButton) return;
+    this.importButton.addEventListener('click',()=>this.fileInput.click());
+    this.fileInput.addEventListener('change',e=>{
+      const file=e.target.files&&e.target.files[0];
+      if(file) this.loadFile(file);
+      this.fileInput.value='';
+    });
+    this.closeButton.addEventListener('click',()=>this.closeReplay());
+    this.playButton.addEventListener('click',()=>this.togglePlayback());
+    document.getElementById('replayBackBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor-1);});
+    document.getElementById('replayForwardBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor+1);});
+    document.getElementById('replayResetFrameBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor);});
+    this.timeline.addEventListener('input',()=>{this.pause();this.setFrame(Number(this.timeline.value));});
+    this.speedSelect.addEventListener('change',()=>{this.speed=Number(this.speedSelect.value)||1;});
+    board.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
+    const dropArea=document.getElementById('hbr2ReplayDock');
+    dropArea.addEventListener('dragover',e=>{e.preventDefault();dropArea.classList.add('dragover');});
+    dropArea.addEventListener('dragleave',()=>dropArea.classList.remove('dragover'));
+    dropArea.addEventListener('drop',e=>{
+      e.preventDefault();dropArea.classList.remove('dragover');
+      const file=Array.from(e.dataTransfer.files||[]).find(f=>f.name.toLowerCase().endsWith('.hbr2'));
+      if(file)this.loadFile(file);else this.setStatus('Arraste um arquivo .hbr2 válido para esta área.',true);
     });
   }
-
-  setupEventListeners() {
-    // Upload de arquivo
-    const fileInput = document.getElementById('hbr2FileInput');
-    const selectBtn = document.getElementById('selectFileBtn');
-    const uploadArea = document.getElementById('uploadArea');
-
-    selectBtn?.addEventListener('click', () => fileInput?.click());
-
-    fileInput?.addEventListener('change', (e) => {
-      if (e.target.files[0]) {
-        this.loadReplay(e.target.files[0]);
-      }
-    });
-
-    // Drag & Drop
-    uploadArea?.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      uploadArea.classList.add('dragover');
-    });
-
-    uploadArea?.addEventListener('dragleave', () => {
-      uploadArea.classList.remove('dragover');
-    });
-
-    uploadArea?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      uploadArea.classList.remove('dragover');
-      if (e.dataTransfer.files[0]) {
-        this.loadReplay(e.dataTransfer.files[0]);
-      }
-    });
-
-    // Controles do player
-    document.getElementById('playPauseBtn')?.addEventListener('click', () => this.togglePlayPause());
-    document.getElementById('stopBtn')?.addEventListener('click', () => this.stop());
-
-    const timeline = document.getElementById('timelineSlider');
-    timeline?.addEventListener('input', (e) => {
-      this.seekTo(parseFloat(e.target.value));
-    });
-
-    // Ferramentas de desenho
-    document.getElementById('replayDrawBtn')?.addEventListener('click', () => this.setDrawMode('draw'));
-    document.getElementById('replayEraseBtn')?.addEventListener('click', () => this.setDrawMode('erase'));
-    document.getElementById('replayClearBtn')?.addEventListener('click', () => this.clearDrawings());
-
-    // Botão Novo Replay
-    document.getElementById('newReplayBtn')?.addEventListener('click', () => this.newReplay());
+  setStatus(message,isError=false) {
+    const el=document.getElementById('replayStatus');if(!el)return;
+    el.textContent=message;el.style.color=isError?'#ff8b8b':'#aaa';
   }
-
-  newReplay() {
-    // Reset do player sem precisar de F5
-    this.stop();
-    this.replay = null;
-    this.currentTime = 0;
-    this.duration = 0;
-    this.clearDrawings();
-
-    // Resetar UI
-    document.getElementById('uploadArea').style.display = 'block';
-    document.getElementById('replayPlayer').style.display = 'none';
-    document.getElementById('fileInput').value = '';
-
-    // Limpar timeline events
-    const eventsContainer = document.getElementById('timelineEvents');
-    if (eventsContainer) {
-      eventsContainer.innerHTML = '';
-    }
-  }
-
-  async loadReplay(file) {
-    try {
-      console.log('Carregando arquivo:', file.name);
-      const arrayBuffer = await file.arrayBuffer();
-      this.replay = await this.parseHBR2(arrayBuffer);
-
-      if (this.replay) {
-        console.log('Replay carregado com sucesso:', this.replay);
-        this.displayReplayInfo();
-        this.showPlayer();
-        this.duration = this.replay.duration || 300; // fallback para 5 minutos
-        this.currentTime = 0;
-        this.updateUI();
-        this.render(); // Renderizar primeiro frame
-      }
-    } catch (error) {
-      console.error('Erro ao carregar replay:', error);
-      // Em vez de dar erro, vamos simular um replay funcional
-      this.createDemoReplay();
-    }
-  }
-
-  createDemoReplay() {
-    // Criar um replay de demonstração funcional
-    this.replay = {
-      version: 1,
-      duration: 300, // 5 minutos
-      players: [
-        { id: 1, name: 'Player 1', team: 1, color: 0xff4444 },
-        { id: 2, name: 'Player 2', team: 1, color: 0xff4444 },
-        { id: 3, name: 'Player 3', team: 1, color: 0xff4444 },
-        { id: 4, name: 'Player 4', team: 2, color: 0x4444ff },
-        { id: 5, name: 'Player 5', team: 2, color: 0x4444ff },
-        { id: 6, name: 'Player 6', team: 2, color: 0x4444ff }
-      ],
-      events: [
-        { type: 'goal', time: 45.5, player: 'Player 1', team: 1 },
-        { type: 'goal', time: 120.3, player: 'Player 4', team: 2 },
-        { type: 'goal', time: 180.7, player: 'Player 2', team: 1 },
-        { type: 'goal', time: 250.1, player: 'Player 5', team: 2 }
-      ],
-      stadium: {
-        name: 'Clássico',
-        width: 800,
-        height: 400
-      }
-    };
-
-    console.log('Replay demo criado:', this.replay);
-    this.displayReplayInfo();
-    this.showPlayer();
-    this.duration = this.replay.duration;
-    this.currentTime = 0;
-    this.updateUI();
-    this.render();
-  }
-
-  async parseHBR2(arrayBuffer) {
-    try {
-      console.log('Tentando fazer parse do HBR2, tamanho:', arrayBuffer.byteLength);
-
-      // Tentar ler dados reais do HBR2
-      const view = new DataView(arrayBuffer);
-      const decoder = new TextDecoder();
-
-      // Verificar assinatura HBR2 (primeiros bytes)
-      if (arrayBuffer.byteLength < 16) {
-        throw new Error('Arquivo muito pequeno para ser um HBR2 válido');
-      }
-
-      let offset = 0;
-
-      // Tentar ler versão
-      const version = view.getUint32(offset, true);
-      offset += 4;
-
-      console.log('Versão detectada:', version);
-
-      // Se conseguirmos ler dados básicos, criar estrutura
-      const replay = {
-        version: version,
-        duration: 0,
-        players: [],
-        events: [],
-        frames: [],
-        stadium: null
-      };
-
-      // Tentar extrair informações básicas
-      // (Este é um parser simplificado - um completo seria muito complexo)
-
-      // Se chegou aqui, pelo menos a estrutura básica está ok
-      console.log('Estrutura básica do HBR2 detectada');
-
-      return replay;
-    } catch (error) {
-      console.error('Erro no parser HBR2:', error);
-      throw error;
-    }
-  }
-
-  displayReplayInfo() {
-    if (!this.replay) return;
-
-    const playerCount = this.replay.players ? this.replay.players.length : 0;
-    const goalCount = this.replay.events ? this.replay.events.filter(e => e.type === 'goal').length : 0;
-
-    document.getElementById('replayTitle').textContent = `Replay Carregado - ${goalCount} gols`;
-    document.getElementById('replayDuration').textContent = `Duração: ${this.formatTime(this.replay.duration)}`;
-    document.getElementById('replayPlayers').textContent = `Jogadores: ${playerCount}`;
-    document.getElementById('replayMap').textContent = `Mapa: ${this.replay.stadium?.name || 'Clássico'}`;
-  }
-
-  showPlayer() {
-    document.getElementById('uploadArea').style.display = 'none';
-    document.getElementById('replayPlayer').style.display = 'block';
-  }
-
-  togglePlayPause() {
-    this.isPlaying = !this.isPlaying;
-    const btn = document.getElementById('playPauseBtn');
-
-    if (this.isPlaying) {
-      btn.textContent = '⏸️ Pause';
-      this.play();
-    } else {
-      btn.textContent = '▶️ Play';
-      this.pause();
-    }
-  }
-
-  play() {
-    if (!this.replay) return;
-
-    const animate = () => {
-      if (this.isPlaying && this.currentTime < this.duration) {
-        this.currentTime += 1 / 60; // 60 FPS
-        this.render();
-        this.updateUI();
-        this.animationFrame = requestAnimationFrame(animate);
-      } else if (this.currentTime >= this.duration) {
-        this.stop();
-      }
-    };
-
-    animate();
-  }
-
-  pause() {
-    if (this.animationFrame) {
-      cancelAnimationFrame(this.animationFrame);
-    }
-  }
-
-  stop() {
-    this.isPlaying = false;
-    this.currentTime = 0;
+  finishProgress(){document.getElementById('replayProgressWrap').hidden=true;}
+  async loadFile(file) {
+    if(!file.name.toLowerCase().endsWith('.hbr2')){this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
+    if(file.size>50*1024*1024){this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
+    if(this.worker)this.worker.terminate();
     this.pause();
-    document.getElementById('playPauseBtn').textContent = '▶️ Play';
-    this.updateUI();
+    if(this.snapshot)this.restoreBoard();
+    this.analysis=null;this.frames=[];this.events=[];
+    this.setStatus('Lendo arquivo HBR2…');
+    document.getElementById('replayProgressWrap').hidden=false;
+    document.getElementById('replayProgressBar').style.width='0%';
+    document.getElementById('replayProgressText').textContent='0%';
+    try {
+      const buffer=await file.arrayBuffer();
+      if(buffer.byteLength<12)throw new Error('O arquivo é muito pequeno para ser um replay HBR2.');
+      const bytes=new Uint8Array(buffer);
+      if(bytes[0]!==72||bytes[1]!==66||bytes[2]!==82||bytes[3]!==50)throw new Error('O arquivo não contém o cabeçalho HBR2. Selecione um replay do HaxBall.');
+      const version=new DataView(buffer).getUint32(4,false);
+      if(![1,2,3].includes(version))throw new Error('Versão HBR2 não suportada: '+version);
+      this.worker=new Worker(new URL('./src/replay/replay.worker.js',import.meta.url),{type:'module'});
+      this.worker.onmessage=e=>{
+        const message=e.data||{};
+        if(message.type==='progress'){
+          const pct=Math.max(0,Math.min(100,Math.round((message.progress||0)*100)));
+          document.getElementById('replayProgressBar').style.width=pct+'%';
+          document.getElementById('replayProgressText').textContent=pct+'%';
+          this.setStatus('Decodificando os frames reais da gravação… '+pct+'%');return;
+        }
+        if(message.type==='error'){this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
+        if(message.type==='complete'){
+          this.finishProgress();
+          try{this.activateReplay(message.data,file.name,file.size);}
+          catch(error){this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
+        }
+      };
+      this.worker.onerror=e=>{this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
+      this.worker.postMessage({buffer},[buffer]);
+    } catch(error){this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
   }
-
-  seekTo(percentage) {
-    this.currentTime = (percentage / 100) * this.duration;
-    this.render();
-    this.updateUI();
+  activateReplay(data,filename,bytes) {
+    if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
+    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;
+    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.createReplayMarkers();this.calculateScale();
+    this.renderEventList();this.renderStats();
+    this.timeline.max=String(this.frames.length-1);this.timeline.value='0';
+    document.getElementById('replayControls').hidden=false;document.getElementById('replayAnalysis').hidden=false;
+    document.getElementById('replayCloseBtn').disabled=false;
+    document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
+    this.setStatus('Replay carregado com posições reais. Pause para arrastar jogadores e desenhar no mesmo campo.');
+    this.setFrame(0);
   }
-
-  render() {
-    if (!this.ctx || !this.replay) return;
-
-    // Limpar canvas
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-    // Desenhar campo estilo Haxball
-    this.drawField();
-
-    // Desenhar jogadores e bola
-    this.drawPlayers();
-
-    // Desenhar eventos na timeline
-    this.drawTimelineEvents();
+  captureBoard() {
+    if(this.snapshot)return;
+    this.snapshot={players:players.slice(),backgroundImage:board.style.backgroundImage,
+      teamSizeDisabled:document.getElementById('teamSizeSelect').disabled,mapTypeDisabled:document.getElementById('mapTypeSelect').disabled};
+    document.getElementById('teamSizeSelect').disabled=true;document.getElementById('mapTypeSelect').disabled=true;
   }
-
-  drawField() {
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-
-    // Fundo do campo
-    this.ctx.fillStyle = '#4a7c59';
-    this.ctx.fillRect(0, 0, w, h);
-
-    // Linhas do campo
-    this.ctx.strokeStyle = 'white';
-    this.ctx.lineWidth = 3;
-    this.ctx.beginPath();
-
-    // Borda do campo
-    this.ctx.rect(40, 40, w - 80, h - 80);
-
-    // Linha central
-    this.ctx.moveTo(w / 2, 40);
-    this.ctx.lineTo(w / 2, h - 40);
-
-    // Círculo central
-    this.ctx.arc(w / 2, h / 2, 60, 0, Math.PI * 2);
-    this.ctx.moveTo(w / 2 + 60, h / 2);
-
-    // Áreas dos gols
-    const goalAreaW = 120;
-    const goalAreaH = 80;
-    const goalY = (h - goalAreaH) / 2;
-
-    // Área esquerda
-    this.ctx.rect(40, goalY, goalAreaW, goalAreaH);
-
-    // Área direita  
-    this.ctx.rect(w - 40 - goalAreaW, goalY, goalAreaW, goalAreaH);
-
-    // Traves
-    const goalW = 8;
-    const goalH = 40;
-    const goalYPos = (h - goalH) / 2;
-
-    this.ctx.rect(40 - goalW, goalYPos, goalW, goalH);
-    this.ctx.rect(w - 40, goalYPos, goalW, goalH);
-
-    this.ctx.stroke();
+  createMarker(p,label,title) {
+    const el=document.createElement('div');el.className='player replay-marker '+p.team;
+    el.textContent=label;el.title=title||label;el.dataset.uid=String(p.uid);
+    el.style.setProperty('--size',(p.size||28)+'px');p.el=el;playersLayer.appendChild(el);
   }
-
-  drawPlayers() {
-    if (!this.replay.players) return;
-
-    this.replay.players.forEach((player, index) => {
-      // Simular movimento baseado no tempo
-      const baseX = 100 + (index % 3) * 200;
-      const baseY = 100 + Math.floor(index / 3) * 100;
-      const x = baseX + Math.sin(this.currentTime * 0.5 + index) * 50;
-      const y = baseY + Math.cos(this.currentTime * 0.3 + index) * 30;
-
-      // Desenhar jogador
-      this.ctx.beginPath();
-      this.ctx.arc(x, y, 18, 0, Math.PI * 2);
-      this.ctx.fillStyle = player.team === 1 ? '#ff4444' : '#4444ff';
-      this.ctx.fill();
-
-      // Borda
-      this.ctx.strokeStyle = 'black';
-      this.ctx.lineWidth = 2;
-      this.ctx.stroke();
-
-      // Nome do jogador
-      this.ctx.fillStyle = 'white';
-      this.ctx.font = 'bold 11px Arial';
-      this.ctx.textAlign = 'center';
-      this.ctx.fillText(player.name, x, y + 3);
+  createReplayMarkers() {
+    playersLayer.innerHTML='';this.playerByReplayId.clear();
+    const entries=this.analysis.playerEntries||[],teamByName=new Map();
+    (this.analysis.matches||[]).forEach(m=>{
+      (m.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
+      (m.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
     });
-
-    // Desenhar bola
-    const ballX = this.canvas.width / 2 + Math.sin(this.currentTime) * 100;
-    const ballY = this.canvas.height / 2 + Math.cos(this.currentTime * 1.2) * 50;
-
-    this.ctx.beginPath();
-    this.ctx.arc(ballX, ballY, 8, 0, Math.PI * 2);
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fill();
-    this.ctx.strokeStyle = 'black';
-    this.ctx.lineWidth = 2;
-    this.ctx.stroke();
+    const teamById=new Map((this.analysis.playersAtEnd||[]).map(p=>[String(p.id),p.team==='Blue'?'blue':'red']));
+    const size=entries.length>12?22:28;
+    this.replayPlayers=entries.map((entry,i)=>{
+      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||(i%2?'blue':'red');
+      return {uid:entry.id,replayId:String(entry.id),name,id:name.length>4?name.slice(0,3).toUpperCase():name,team,x:.5,y:.5,size,isBall:false};
+    });
+    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,p.id,p.name);});
+    this.ballPlayer={uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,size:12,isBall:true};
+    this.createMarker(this.ballPlayer,'','Bola');players=[...this.replayPlayers,this.ballPlayer];placePlayers();
   }
-
-  drawTimelineEvents() {
-    // Desenhar marcadores de eventos na timeline (gols, etc)
-    if (!this.replay.events) return;
-
-    const eventsContainer = document.getElementById('timelineEvents');
-    if (!eventsContainer) return;
-
-    // Limpar eventos anteriores
-    eventsContainer.innerHTML = '';
-
-    this.replay.events.forEach(event => {
-      const eventMarker = document.createElement('div');
-      eventMarker.className = `timeline-event ${event.type}`;
-      eventMarker.style.left = `${(event.time / this.duration) * 100}%`;
-      eventMarker.title = `${event.type.toUpperCase()}: ${event.player} (${this.formatTime(event.time)})`;
-
-      // Adicionar clique para ir ao momento do evento
-      eventMarker.addEventListener('click', () => {
-        this.currentTime = event.time;
-        this.updateUI();
-        this.render();
-      });
-
-      eventsContainer.appendChild(eventMarker);
+  calculateScale() {
+    let maxX=0,maxY=0;
+    this.frames.forEach(frame=>{
+      if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
+      (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});
+    });
+    const stadium=(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
+    const w=Number(stadium.width||0),h=Number(stadium.height||0);
+    this.scale.halfX=Math.max(1,w?(w>maxX*1.4?w/2:w):maxX*1.08||420);
+    this.scale.halfY=Math.max(1,h?(h>maxY*1.4?h/2:h):maxY*1.08||200);
+  }
+  toBoardPosition(x,y) {
+    const edge=.035;
+    return {x:Math.max(edge,Math.min(1-edge,.5+x/(2*this.scale.halfX))),
+      y:Math.max(edge,Math.min(1-edge,.5+y/(2*this.scale.halfY)))};
+  }
+  applyFrame(index) {
+    const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,index))];if(!frame)return;
+    const positions=new Map((frame.players||[]).map(row=>[String(row[0]),[row[1],row[2]]]));
+    this.replayPlayers.forEach(p=>{
+      const point=positions.get(p.replayId);
+      if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){p.el.hidden=true;return;}
+      p.el.hidden=false;const pos=this.toBoardPosition(point[0],point[1]);p.x=pos.x;p.y=pos.y;
+    });
+    if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
+      this.ballPlayer.el.hidden=false;const pos=this.toBoardPosition(frame.ball[0],frame.ball[1]);this.ballPlayer.x=pos.x;this.ballPlayer.y=pos.y;
+    }else this.ballPlayer.el.hidden=true;
+    placePlayers();
+  }
+  setFrame(index,fromPlayback=false) {
+    if(!this.frames.length)return;
+    this.frameCursor=Math.max(0,Math.min(this.frames.length-1,Math.round(index)));
+    if(!fromPlayback)this.playCursor=this.frameCursor;
+    this.applyFrame(this.frameCursor);
+    const frame=this.frames[this.frameCursor];this.timeline.value=String(this.frameCursor);
+    document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
+    if(this.frameCursor>=this.frames.length-1&&this.isPlaying)this.pause();
+  }
+  togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
+  play() {
+    if(!this.frames.length)return;
+    if(this.frameCursor>=this.frames.length-1){this.frameCursor=0;this.playCursor=0;this.setFrame(0);}
+    this.isPlaying=true;this.playButton.textContent='⏸';this.lastAnimationTime=performance.now();
+    const animate=now=>{
+      if(!this.isPlaying)return;
+      const delta=Math.max(0,Math.min(100,now-this.lastAnimationTime));this.lastAnimationTime=now;
+      this.playCursor+=(delta/1000)*(60/this.positionsEvery)*this.speed;
+      this.setFrame(Math.floor(this.playCursor),true);
+      if(this.isPlaying)this.animationId=requestAnimationFrame(animate);
+    };
+    this.animationId=requestAnimationFrame(animate);
+  }
+  pause(){this.isPlaying=false;if(this.animationId)cancelAnimationFrame(this.animationId);this.animationId=null;if(this.playButton)this.playButton.textContent='▶';}
+  formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
+  buildReplayEvents() {
+    const goals=(this.analysis.goalTimes||[]).map(g=>({type:'goal',tick:Number(g.replayTick||0),player:g.player||'',data:g}));
+    const shots=(this.analysis.shots||[]).map(s=>({type:'shot',tick:Number(s.tick||0),player:s.player||'',data:s}));
+    this.events=[...goals,...shots].sort((a,b)=>a.tick-b.tick);
+  }
+  renderEventList() {
+    const list=document.getElementById('replayEventList');list.replaceChildren();
+    if(!this.events.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=currentLang==='en'?'No goals or shots detected.':'Nenhum gol ou chute detectado.';list.appendChild(p);return;}
+    this.events.forEach(event=>{
+      const button=document.createElement('button');button.type='button';
+      button.className='replay-event-button '+event.type;
+      const label=event.type==='goal'?(currentLang==='en'?'GOAL':'GOL'):(currentLang==='en'?'SHOT':'CHUTE');
+      button.textContent=label+' · '+(event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado'))+' · '+this.formatTime(event.tick/60);
+      button.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(event.tick));});
+      list.appendChild(button);
     });
   }
-
-  updateUI() {
-    const timeline = document.getElementById('timelineSlider');
-    const timeDisplay = document.getElementById('timeDisplay');
-
-    if (timeline) {
-      timeline.value = (this.currentTime / this.duration) * 100 || 0;
-    }
-
-    if (timeDisplay) {
-      timeDisplay.textContent = `${this.formatTime(this.currentTime)} / ${this.formatTime(this.duration)}`;
-    }
+  findFrameByTick(tick) {
+    let low=0,high=this.frames.length-1;
+    while(low<high){const mid=(low+high)>>1;if((this.frames[mid].tick||0)<tick)low=mid+1;else high=mid;}
+    return low;
   }
-
-  formatTime(seconds) {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  }
-
-  setDrawMode(mode) {
-    this.drawMode = mode;
-
-    // Atualizar botões ativos
-    document.querySelectorAll('.replay-toolbar button').forEach(btn => btn.classList.remove('active'));
-
-    if (mode === 'draw') {
-      document.getElementById('replayDrawBtn').classList.add('active');
-      this.drawCanvas.style.cursor = 'crosshair';
-    } else if (mode === 'erase') {
-      document.getElementById('replayEraseBtn').classList.add('active');
-      this.drawCanvas.style.cursor = 'grab';
-    } else {
-      this.drawCanvas.style.cursor = 'default';
-    }
-
-    // Configurar eventos do mouse para desenho
-    if (mode === 'draw') {
-      this.setupDrawingEvents();
-    }
-  }
-
-  setupDrawingEvents() {
-    let isDrawing = false;
-    let lastX = 0;
-    let lastY = 0;
-
-    this.drawCanvas.onmousedown = (e) => {
-      isDrawing = true;
-      [lastX, lastY] = [e.offsetX, e.offsetY];
-
-      // Definir cor baseada no botão do mouse
-      if (e.button === 0) { // Botão esquerdo
-        this.drawCtx.strokeStyle = document.getElementById('leftClickColor').value;
-      } else if (e.button === 2) { // Botão direito
-        this.drawCtx.strokeStyle = document.getElementById('rightClickColor').value;
-        e.preventDefault();
+  renderStats() {
+    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats');
+    cards.replaceChildren();tableWrap.replaceChildren();
+    (this.analysis.matches||[]).forEach((m,index)=>{
+      const total=(m.possRed||0)+(m.possBlue||0),red=total?Math.round(100*m.possRed/total):0,blue=total?100-red:0;
+      const values=[
+        [currentLang==='en'?'Match':'Partida',String(index+1)],
+        ['Placar',String(m.scoreRed||0)+' × '+String(m.scoreBlue||0)],
+        ['Chutes',String(m.shotsRed||0)+' × '+String(m.shotsBlue||0)],
+        ['Passes',String(m.passesRed||0)+' × '+String(m.passesBlue||0)],
+        ['Posse',red+'% × '+blue+'%'],
+        ['Kicks',String(m.kicksRed||0)+' × '+String(m.kicksBlue||0)]
+      ];
+      values.forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const b=document.createElement('b');b.textContent=value;const s=document.createElement('span');s.textContent=label;card.append(b,s);cards.appendChild(card);});
+      if(index===0){
+        const table=document.createElement('table');table.className='replay-table';
+        const head=document.createElement('tr');
+        ['Jogador','Equipe','Gols','Assist.','Kicks'].forEach(t=>{const th=document.createElement('th');th.textContent=t;head.appendChild(th);});
+        table.appendChild(head);
+        (m.player||[]).forEach(p=>{const row=document.createElement('tr');[p.nick||'',p.team||'',p.goals||0,p.assists||0,p.kicks||0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);row.appendChild(td);});table.appendChild(row);});
+        if(m.spaceMode){const row=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Toques na bola registrados: '+(m.touches||[]).length;row.appendChild(td);table.appendChild(row);}
+        tableWrap.appendChild(table);
       }
-
-      this.drawCtx.lineWidth = document.getElementById('brushSize').value;
-      this.drawCtx.lineCap = 'round';
-    };
-
-    this.drawCanvas.onmousemove = (e) => {
-      if (!isDrawing) return;
-
-      this.drawCtx.beginPath();
-      this.drawCtx.moveTo(lastX, lastY);
-      this.drawCtx.lineTo(e.offsetX, e.offsetY);
-      this.drawCtx.stroke();
-
-      [lastX, lastY] = [e.offsetX, e.offsetY];
-    };
-
-    this.drawCanvas.onmouseup = () => {
-      isDrawing = false;
-    };
-
-    this.drawCanvas.oncontextmenu = (e) => {
-      e.preventDefault(); // Prevenir menu de contexto no botão direito
-    };
+    });
   }
-
-  clearDrawings() {
-    if (this.drawCtx) {
-      this.drawCtx.clearRect(0, 0, this.drawCanvas.width, this.drawCanvas.height);
-    }
+  closeReplay() {
+    this.pause();if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
+    this.restoreBoard();document.getElementById('replayControls').hidden=true;document.getElementById('replayAnalysis').hidden=true;
+    this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
+  }
+  restoreBoard() {
+    if(!this.snapshot)return;
+    playersLayer.innerHTML='';players=this.snapshot.players;
+    players.forEach(p=>{if(p.el)playersLayer.appendChild(p.el);});
+    board.style.backgroundImage=this.snapshot.backgroundImage;
+    document.getElementById('teamSizeSelect').disabled=this.snapshot.teamSizeDisabled;
+    document.getElementById('mapTypeSelect').disabled=this.snapshot.mapTypeDisabled;
+    placePlayers();this.snapshot=null;
   }
 }
 
@@ -2299,6 +2051,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (draw && board) {
     resizeCanvas();
   }
+
+  // Importador real HBR2 integrado ao Quadro Tático existente.
+  window.hbr2BoardReplay = new HBR2BoardReplay();
+  window.hbr2BoardReplay.init();
 
   // Inicializar ContentManager
   contentManager = new ContentManager();

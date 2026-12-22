@@ -1,0 +1,21 @@
+name: Validate tactical board and HBR2 worker
+
+on:
+  push:
+    branches: [main, fix/working-hbr2-replay-in-board]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run test:replay-header
+      - run: npm run test:replay
+      - run: npm run build
