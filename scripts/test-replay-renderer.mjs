@@ -36,6 +36,15 @@ assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
   'moving objects must use the exact same transform as the stadium canvas');
 assert.match(app, /const stroke=this\.replayColor\(segment\.color\);if\(!stroke\)return;/,
   'transparent stadium segments must stay invisible');
+assert.match(app, /board\.classList\.add\('replay-active'\)/,
+  'replay must activate its dedicated visual layer order');
+assert.match(app, /board\.classList\.remove\('replay-active'\)/,
+  'closing replay must restore the normal board layer order');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(html, /\.board-wrap\.replay-active #drawLayer \{ z-index: 1 !important; \}/,
+  'drawing annotations must remain above the stadium and below players');
+assert.match(html, /\.board-wrap\.replay-active \.players-layer \{ z-index: 3 !important; \}/,
+  'HaxBall avatars and ball must render above the drawing canvas');
 assert.match(app, /drawReplayAvatar\(player\)/,
   'player markers must render their recorded HaxBall jersey/avatar');
 assert.match(app, /avatarOverride/,
