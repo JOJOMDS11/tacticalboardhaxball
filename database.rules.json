@@ -180,7 +180,10 @@
           },
           "state": {
             ".write": "auth != null && root.child('rooms').child($room).child('members').child(auth.uid).exists() && root.child('rooms').child($room).child('meta').child('expiresAt').val() > now",
-            ".validate": "newData.hasChildren(['frameIndex','playing','speed','updatedBy','updatedAt']) && newData.child('frameIndex').isNumber() && newData.child('playing').isBoolean() && newData.child('speed').isNumber() && newData.child('speed').val() >= 0.1 && newData.child('speed').val() <= 8 && newData.child('updatedBy').val() == auth.uid && newData.child('updatedAt').isNumber()"
+            ".validate": "newData.hasChildren(['frameIndex','playing','speed','updatedBy','updatedAt']) && newData.child('frameIndex').isNumber() && newData.child('playing').isBoolean() && newData.child('speed').isNumber() && newData.child('speed').val() >= 0.1 && newData.child('speed').val() <= 8 && newData.child('updatedBy').val() == auth.uid && newData.child('updatedAt').isNumber()",
+            "closed": {
+              ".validate": "newData.isBoolean()"
+            }
           }
         }
       }
