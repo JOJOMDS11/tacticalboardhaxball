@@ -52,3 +52,6 @@ Arquivos HBR2 de até 1,8 MB podem ser transferidos pela sala usando Realtime Da
 O campo, os jogadores e a bola usam uma única transformação de coordenadas, com escala uniforme e letterbox; isso mantém os marcadores alinhados com o estádio em quadros largos ou altos e não prende a bola artificialmente dentro da borda. O renderizador respeita as dimensões de mundo do HaxBall e deixa segmentos transparentes invisíveis.
 
 Os dados de jogador preservam o avatar personalizado, o avatar-base, o número e a paleta original do uniforme. Os marcadores são desenhados como discos com faixas de uniforme rotacionadas e identificação central, com nick abaixo; a bola recebe seu próprio disco e raio registrado. Para campos grass/hockey, o fundo e as marcações seguem o tipo real do estádio em vez de substituir a gravação por um campo tático genérico.
+
+
+O campo grass/hockey usa os tiles oficiais `grasstile.png` e `hockeytile.png` do projeto de estádio utilizado pelo Replay Analyzer, com fallback em canvas caso não carreguem. O fundo padrão usa `#718C5A` para gramado e `#555555` para hóquei.
