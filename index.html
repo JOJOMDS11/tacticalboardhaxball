@@ -179,6 +179,18 @@
       cursor: grabbing;
     }
 
+    .replay-stadium-layer { z-index: 0 !important; pointer-events: none; }
+    .replay-marker { overflow: visible; z-index: 2; }
+    .replay-marker-glyph { position: relative; z-index: 1; pointer-events: none; line-height: 1; }
+    .replay-player-name {
+      position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+      max-width: 150px; padding: 2px 5px; border-radius: 4px;
+      color: #fff; background: rgba(12,15,20,.86); font: 600 10px/1.2 Arial,sans-serif;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000;
+      pointer-events: none;
+    }
+    .replay-marker.ball { background: #f4f4f5; color: #111; border-color: #111; }
+
     /* Estilo para a mensagem do Discord */
     .discord-message {
       margin-top: 10px;
