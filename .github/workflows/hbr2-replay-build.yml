@@ -18,4 +18,5 @@ jobs:
       - run: npm ci
       - run: npm run test:replay-header
       - run: npm run test:replay
+      - run: npm run test:rooms
       - run: npm run build
