@@ -1695,10 +1695,10 @@ class HBR2BoardReplay {
         :(Number(player.number)>0?String(player.number):''));
       const textColor=this.replayColor(palette.textColor)||'#ffffff';
       if(display){
-        const clean=Array.from(display).slice(0,4).join('');
-        let fontSize=clean.length>2?34:48;
+        const clean=Array.from(display).slice(0,12).join('');
+        let fontSize=48;
         ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';
-        while(fontSize>20&&ctx.measureText(clean).width>width-12){fontSize-=3;ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';}
+        while(fontSize>11&&ctx.measureText(clean).width>width-12){fontSize-=2;ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';}
         ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
         ctx.lineWidth=2.5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(clean,cx,cy+16);
         ctx.fillStyle=textColor;ctx.fillText(clean,cx,cy+16);
@@ -1744,7 +1744,7 @@ class HBR2BoardReplay {
       (match.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
     });
     const teamById=new Map((this.analysis.playersAtEnd||[]).map(player=>[
-      String(player.id),player.team==='Blue'?'blue':(player.team==='Red'?'red':'spectator')
+      String(player.id),Number(player.team)===1?'red':(Number(player.team)===2?'blue':'spectator')
     ]));
     const playerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
     const radiusUnits=Number.isFinite(playerRadius)&&playerRadius>0?playerRadius:15;
