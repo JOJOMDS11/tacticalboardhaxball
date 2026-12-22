@@ -89,23 +89,23 @@ class RoomSession {
     const notifyMembers = () => callbacks.onMembers?.(Object.entries(membersData).map(([uid, item]) => ({
       uid, name: item?.name || 'Convidado', online: Boolean(presenceData[uid]?.online),
       isHost: uid === this.meta.hostUid
-    })));
+    })), this);
     const add = unsubscribe => this.unsubscribers.push(unsubscribe);
-    add(this.api.onValue(this.ref('state'), snap => callbacks.onBoardState?.(snap.val() || null)));
+    add(this.api.onValue(this.ref('state'), snap => callbacks.onBoardState?.(snap.val() || null, this)));
     add(this.api.onValue(members, snap => { membersData = snap.val() || {}; notifyMembers(); }));
     add(this.api.onValue(presence, snap => { presenceData = snap.val() || {}; notifyMembers(); }));
-    add(this.api.onValue(this.ref('drawings'), snap => callbacks.onDrawings?.(snap.val() || {})));
+    add(this.api.onValue(this.ref('drawings'), snap => callbacks.onDrawings?.(snap.val() || {}, this)));
     add(this.api.onValue(
       this.api.query(this.ref('chat'), this.api.orderByKey(), this.api.limitToLast(60)),
-      snap => callbacks.onChat?.(Object.entries(snap.val() || {}).map(([id, item]) => ({ id, ...item })))
+      snap => callbacks.onChat?.(Object.entries(snap.val() || {}).map(([id, item]) => ({ id, ...item })), this)
     ));
     add(this.api.onValue(this.ref('replay/file'), snap => {
       const record = snap.val();
-      if (record && record.uploadedBy !== this.uid) callbacks.onReplayFile?.(record);
+      if (record && record.uploadedBy !== this.uid) callbacks.onReplayFile?.(record, this);
     }));
     add(this.api.onValue(this.ref('replay/state'), snap => {
       const state = snap.val();
-      if (state && state.updatedBy !== this.uid) callbacks.onReplayState?.(state);
+      if (state && state.updatedBy !== this.uid) callbacks.onReplayState?.(state, this);
     }));
     return this;
   }
