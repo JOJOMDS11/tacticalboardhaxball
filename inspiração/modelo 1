@@ -1,0 +1,492 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Replay Clean A — Painel Abaixo | JOJO HaxBall</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D14DB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#B917FF',
+        'on-primary-container': '#FFFFFF',
+        'primary-soft': '#E9B3FF',
+        'on-primary-soft': '#310048',
+        'secondary': '#5865F2',
+        'on-secondary': '#FFFFFF',
+        'tertiary': '#FFB867',
+        'on-tertiary': '#482900',
+        'team-red': '#D32F2F',
+        'on-team-red': '#FFFFFF',
+        'team-blue': '#1565C0',
+        'on-team-blue': '#FFFFFF',
+        'pitch': '#3A3D42',
+        'pitch-alt': '#2F3236',
+        'pitch-line': '#9CA3AF',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'background': '#141417',
+        'on-background': '#F4F4F5',
+        'surface': '#18181B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#111114',
+        'surface-container-low': '#1F1F24',
+        'surface-container': '#26262C',
+        'surface-container-high': '#303038',
+        'surface-container-highest': '#3B3B45',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#52525B',
+        'outline-variant': '#3A3A42',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Chivo Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Clean App Header -->
+  <header class="bg-surface border-b border-outline-variant px-gutter-lg py-gutter-md">
+    <div class="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-9 h-9 rounded-md bg-primary flex items-center justify-center text-on-primary">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sports_soccer</span>
+        </div>
+        <div>
+          <h1 class="font-headline text-title-md text-on-surface">JOJO HaxBall — Quadro Tático</h1>
+          <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums">maybe ultimo.hbr2 · 34.4 KB · HBR2 v3 · 05:21 · 9.633 frames</p>
+        </div>
+      </div>
+
+      <nav aria-label="Abas principais" class="flex items-center gap-gutter-xs p-gutter-xs rounded-md bg-surface-container-low border border-outline-variant">
+        <button type="button" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg">Quadro Tático</button>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg">Stream</button>
+        <button type="button" aria-current="page" class="px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-lg">Replay</button>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg">Tutoriais</button>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg">Vídeos</button>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-outline-variant">
+          <span class="w-2 h-2 rounded-full bg-success"></span>
+          <span class="font-label text-label-sm text-on-surface tabular-nums">14 na sala</span>
+        </div>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+          <span>Importar .hbr2</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1400px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-md">
+
+    <!-- TOP: Controls + Modo Desenho -->
+    <section aria-label="Controles do replay" class="bg-surface-container border border-outline-variant rounded-md px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div id="replayCtrlA" class="flex items-center gap-gutter-sm">
+        <button id="playBtnA" type="button" aria-label="Reproduzir ou pausar" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-primary text-on-primary hover:bg-primary-container">
+          <span id="playIconA" class="material-symbols-outlined text-headline-md" aria-hidden="true">play_arrow</span>
+        </button>
+        <button type="button" aria-label="Voltar 1 frame" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-container-high text-on-surface border border-outline-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_previous</span>
+        </button>
+        <button type="button" aria-label="Avançar 1 frame" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-container-high text-on-surface border border-outline-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_next</span>
+        </button>
+        <button type="button" class="px-gutter-md py-gutter-xs rounded-sm bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest font-label text-label-sm">
+          Restaurar posições do frame
+        </button>
+        <div class="flex items-center gap-gutter-xs ml-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant">Velocidade</span>
+          <select aria-label="Velocidade" class="bg-surface-container-high text-on-surface border border-outline-variant rounded-sm px-gutter-sm py-gutter-xs font-mono text-mono-sm">
+            <option>0.5×</option>
+            <option selected>1×</option>
+            <option>2×</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Drawing Toolbar (revealed in Modo Desenho) -->
+      <div id="drawCtrlA" hidden class="flex items-center gap-gutter-xs">
+        <span class="px-gutter-sm py-gutter-xs rounded-sm bg-surface-container-highest text-primary-soft font-label text-label-sm mr-gutter-xs">Modo Desenho</span>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest text-primary-soft border border-primary-soft font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">draw</span>
+          <span>Livre</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+          <span>Seta</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-sm bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ink_eraser</span>
+          <span>Limpar</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button id="enterDrawA" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-surface-container-highest text-primary-soft border border-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-lg transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">draw</span>
+          <span>Modo Desenho</span>
+        </button>
+        <button id="exitDrawA" type="button" hidden class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-sm bg-primary text-on-primary hover:bg-primary-container font-label text-label-lg transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+          <span>Voltar pro Replay original</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- CENTER (Pitch) + RIGHT (Chat da Sala) -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-gutter-lg items-stretch">
+      <section aria-label="Campo do replay" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-red text-on-team-red font-label text-label-sm">RED</span>
+            <span class="font-headline text-headline-md text-on-surface tabular-nums">2 × 1</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-blue text-on-team-blue font-label text-label-sm">BLUE</span>
+          </div>
+          <span id="statusBadgeA" class="font-label text-label-sm text-on-surface-variant">Os movimentos vêm dos frames gravados. Pause para desenhar.</span>
+        </div>
+
+        <div class="relative w-full aspect-video rounded-md overflow-hidden border border-outline bg-pitch">
+          <svg viewBox="0 0 960 540" class="w-full h-full block" role="img" aria-label="Campo HaxBall">
+            <rect width="960" height="540" fill="#2F3236"></rect>
+            <rect x="70" y="50" width="820" height="440" rx="8" fill="#3A3D42" stroke="#D4D4D8" stroke-width="3"></rect>
+            <line x1="480" y1="50" x2="480" y2="490" stroke="#D4D4D8" stroke-width="2.5"></line>
+            <circle cx="480" cy="270" r="68" fill="none" stroke="#D4D4D8" stroke-width="2.5"></circle>
+            <path d="M 70 155 L 175 155 A 115 115 0 0 1 175 385 L 70 385" fill="none" stroke="#D4D4D8" stroke-width="2.5"></path>
+            <path d="M 890 155 L 785 155 A 115 115 0 0 0 785 385 L 890 385" fill="none" stroke="#D4D4D8" stroke-width="2.5"></path>
+            <rect x="38" y="205" width="32" height="130" rx="4" fill="#26262C" stroke="#E53935" stroke-width="3"></rect>
+            <rect x="890" y="205" width="32" height="130" rx="4" fill="#26262C" stroke="#1E88E5" stroke-width="3"></rect>
+
+            <g id="drawOverlayA" hidden>
+              <path d="M 375 292 Q 495 215 605 190" fill="none" stroke="#E9B3FF" stroke-width="4" stroke-dasharray="8 5"></path>
+              <circle cx="615" cy="185" r="44" fill="rgba(185, 23, 255, 0.16)" stroke="#E9B3FF" stroke-width="2"></circle>
+            </g>
+
+            <!-- Red Team -->
+            <g transform="translate(150, 270)"><circle r="19" fill="#D32F2F" stroke="#111114" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">torres</text></g>
+            <g transform="translate(375, 292)"><circle r="19" fill="#D32F2F" stroke="#FFFFFF" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">igor coronado</text></g>
+            <g transform="translate(430, 160)"><circle r="19" fill="#D32F2F" stroke="#111114" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">turtuguita</text></g>
+            <!-- Blue Team -->
+            <g transform="translate(810, 268)"><circle r="19" fill="#1565C0" stroke="#111114" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">alaska.</text></g>
+            <g transform="translate(555, 295)"><circle r="19" fill="#1565C0" stroke="#111114" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">hieg.</text></g>
+            <g transform="translate(655, 225)"><circle r="19" fill="#1565C0" stroke="#111114" stroke-width="3"></circle><text y="34" text-anchor="middle" fill="#F4F4F5" font-size="12" font-weight="600">Yato #NTJ</text></g>
+
+            <circle cx="404" cy="278" r="10" fill="#FFFFFF" stroke="#111114" stroke-width="2.5"></circle>
+          </svg>
+        </div>
+      </section>
+
+      <!-- RIGHT: Chat da Sala (Names only, no timecode) -->
+      <aside aria-label="Chat da sala" class="bg-surface-container border border-outline-variant rounded-lg flex flex-col justify-between overflow-hidden">
+        <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary-soft text-title-md" aria-hidden="true">forum</span>
+            <h2 class="font-headline text-title-md text-on-surface">Chat da Sala</h2>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high font-label text-label-sm text-success tabular-nums">14 na sala</span>
+        </div>
+
+        <div id="chatBoxA" class="flex-1 p-gutter-md flex flex-col gap-gutter-sm overflow-y-auto max-h-[430px]">
+          <article class="p-gutter-md rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="w-2 h-2 rounded-full bg-team-red"></span>
+              <span class="font-label text-label-lg text-on-surface">torres</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant text-balance">Olha esse chute que eu dei, faltou alguém no rebote.</p>
+          </article>
+          <article class="p-gutter-md rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="w-2 h-2 rounded-full bg-team-blue"></span>
+              <span class="font-label text-label-lg text-on-surface">alaska.</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant text-balance">Ativa o Modo Desenho e risca onde eu devia fechar.</p>
+          </article>
+        </div>
+
+        <form id="chatFormA" class="p-gutter-md border-t border-outline-variant bg-surface-container-low flex items-center gap-gutter-sm">
+          <input id="chatInputA" type="text" placeholder="Enviar mensagem..." class="flex-1 bg-surface-container border border-outline-variant rounded-sm px-gutter-md py-gutter-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-soft focus-visible:ring-2 focus-visible:ring-primary">
+          <button type="submit" aria-label="Enviar" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-primary text-on-primary hover:bg-primary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+          </button>
+        </form>
+      </aside>
+    </div>
+
+    <!-- BOTTOM: Timeline -->
+    <section aria-label="Linha do tempo" class="bg-surface-container border border-outline-variant rounded-lg px-gutter-lg py-gutter-sm flex flex-col gap-gutter-xs">
+      <div class="flex items-center justify-between">
+        <span id="timeA" class="font-mono text-mono-md text-on-surface tabular-nums">00:11 / 05:21</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Clique nos eventos abaixo para ir ao momento</span>
+      </div>
+      <input id="sliderA" type="range" min="0" max="321" value="11" aria-label="Linha do tempo" class="w-full accent-primary cursor-pointer">
+    </section>
+
+    <!-- CLEAN ANALYTICS: 6 KPI Cards -->
+    <section aria-label="Estatísticas da partida" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-sm">
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">1</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Partida</span>
+      </article>
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">2 × 1</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Placar</span>
+      </article>
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">5 × 2</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Chutes</span>
+      </article>
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">34 × 34</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Passes</span>
+      </article>
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">51% × 49%</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Posse</span>
+      </article>
+      <article class="p-gutter-md rounded-md bg-surface-container border border-outline-variant flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-md text-on-surface tabular-nums">129 × 155</span>
+        <span class="font-label text-label-sm text-on-surface-variant">Kicks</span>
+      </article>
+    </section>
+
+    <!-- CLEAN ANALYTICS: Jogadores & Eventos -->
+    <section aria-label="Jogadores e Eventos" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+      <!-- Jogadores Table -->
+      <div class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-on-surface">Jogadores</h2>
+          <span class="font-label text-label-sm text-on-surface-variant">6 em campo · 8 espectadores</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                <th class="py-gutter-sm pr-gutter-sm">Jogador</th>
+                <th class="py-gutter-sm px-gutter-sm">Equipe</th>
+                <th class="py-gutter-sm px-gutter-sm">Gols</th>
+                <th class="py-gutter-sm px-gutter-sm">Assist.</th>
+                <th class="py-gutter-sm pl-gutter-sm text-right">Kicks</th>
+              </tr>
+            </thead>
+            <tbody class="font-body text-body-sm text-on-surface divide-y divide-outline-variant">
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">alaska.</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-blue text-on-team-blue font-label text-label-sm">Blue</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">1</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">39</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">hieg.</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-blue text-on-team-blue font-label text-label-sm">Blue</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">1</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">74</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">Yato #NTJ</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-blue text-on-team-blue font-label text-label-sm">Blue</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">42</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">turtuguita peido extra gg</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-red text-on-team-red font-label text-label-sm">Red</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">1</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">45</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">igor coronado</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-red text-on-team-red font-label text-label-sm">Red</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">50</td>
+              </tr>
+              <tr>
+                <td class="py-gutter-sm pr-gutter-sm font-label">torres</td>
+                <td class="py-gutter-sm px-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-sm bg-team-red text-on-team-red font-label text-label-sm">Red</span></td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">1</td>
+                <td class="py-gutter-sm px-gutter-sm tabular-nums">0</td>
+                <td class="py-gutter-sm pl-gutter-sm text-right tabular-nums">34</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Eventos List -->
+      <div class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-title-md text-on-surface">Eventos — clique para ir ao momento</h2>
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" data-jump="31" class="jumpA flex items-center justify-between p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary-soft text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2 h-2 rounded-full bg-primary-soft"></span>
+              <span class="font-label text-label-lg text-on-surface">CHUTE · torres</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">00:31</span>
+          </button>
+          <button type="button" data-jump="57" class="jumpA flex items-center justify-between p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary-soft text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2 h-2 rounded-full bg-primary-soft"></span>
+              <span class="font-label text-label-lg text-on-surface">CHUTE · turtuguita peido extra gg</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">00:57</span>
+          </button>
+          <button type="button" data-jump="71" class="jumpA flex items-center justify-between p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary-soft text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2 h-2 rounded-full bg-primary-soft"></span>
+              <span class="font-label text-label-lg text-on-surface">CHUTE · igor coronado</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">01:11</span>
+          </button>
+          <button type="button" data-jump="109" class="jumpA flex items-center justify-between p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-primary-soft text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2 h-2 rounded-full bg-primary-soft"></span>
+              <span class="font-label text-label-lg text-on-surface">CHUTE · igor coronado</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">01:49</span>
+          </button>
+          <button type="button" data-jump="112" class="jumpA flex items-center justify-between p-gutter-md rounded-md bg-surface-container-low border border-outline-variant hover:border-error text-left">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2 h-2 rounded-full bg-error"></span>
+              <span class="font-label text-label-lg text-on-surface">GOL · hieg. (own goal)</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">01:52</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const slider = document.getElementById('sliderA');
+      const timeLabel = document.getElementById('timeA');
+      const replayCtrl = document.getElementById('replayCtrlA');
+      const drawCtrl = document.getElementById('drawCtrlA');
+      const enterDraw = document.getElementById('enterDrawA');
+      const exitDraw = document.getElementById('exitDrawA');
+      const drawOverlay = document.getElementById('drawOverlayA');
+      const statusBadge = document.getElementById('statusBadgeA');
+      const chatForm = document.getElementById('chatFormA');
+      const chatInput = document.getElementById('chatInputA');
+      const chatBox = document.getElementById('chatBoxA');
+
+      function fmt(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s} / 05:21`;
+      }
+
+      slider.addEventListener('input', (e) => { timeLabel.textContent = fmt(e.target.value); });
+      document.querySelectorAll('.jumpA').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slider.value = btn.dataset.jump;
+          timeLabel.textContent = fmt(btn.dataset.jump);
+        });
+      });
+
+      function setDraw(active) {
+        replayCtrl.hidden = active;
+        drawCtrl.hidden = !active;
+        enterDraw.hidden = active;
+        exitDraw.hidden = !active;
+        drawOverlay.hidden = !active;
+        statusBadge.textContent = active ? 'Modo Desenho ativo (pausado)' : 'Os movimentos vêm dos frames gravados. Pause para desenhar.';
+      }
+
+      enterDraw.addEventListener('click', () => setDraw(true));
+      exitDraw.addEventListener('click', () => setDraw(false));
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if (!text) return;
+        const card = document.createElement('article');
+        card.className = 'p-gutter-md rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-xs';
+        card.innerHTML = `
+          <div class="flex items-center gap-gutter-xs">
+            <span class="w-2 h-2 rounded-full bg-primary-soft"></span>
+            <span class="font-label text-label-lg text-on-surface">Você</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant text-balance"></p>
+        `;
+        card.querySelector('p').textContent = text;
+        chatBox.appendChild(card);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        chatInput.value = '';
+      });
+    })();
+  </script>
+
+
+</body></html>
