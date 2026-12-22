@@ -789,7 +789,7 @@ function renderRoomDrawings(drawings,session=roomSession){
  Object.entries(latestRoomDrawings).forEach(([uid,record])=>{
   if(!record?.dataUrl||uid===session?.uid)return;active.add(uid);let layer=remoteRoomDrawingLayers.get(uid);
   if(!layer){layer=document.createElement('canvas');layer.className='room-remote-drawing';layer.dataset.roomMember=uid;board.insertBefore(layer,playersLayer);remoteRoomDrawingLayers.set(uid,layer);}
-  const stamp=String(record.updatedAt||'');if(layer.dataset.updatedAt===stamp)return;layer.dataset.updatedAt=stamp;layer.width=draw.width;layer.height=draw.height;
+  const stamp=String(record.updatedAt||'')+'|'+draw.width+'x'+draw.height;if(layer.dataset.updatedAt===stamp)return;layer.dataset.updatedAt=stamp;layer.width=draw.width;layer.height=draw.height;
   const ctx=layer.getContext('2d');ctx.clearRect(0,0,layer.width,layer.height);const img=new Image();img.onload=()=>{if(layer.isConnected)ctx.drawImage(img,0,0,layer.width,layer.height);};img.src=record.dataUrl;
  });
  for(const [uid,layer] of remoteRoomDrawingLayers)if(!active.has(uid)){layer.remove();remoteRoomDrawingLayers.delete(uid);}
@@ -799,7 +799,7 @@ function renderRoomMembers(members){const list=document.getElementById('roomPart
 function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
 function roomCallbacks(){return{
  onBoardState:(s,session)=>applyRemoteRoomState(s,session),onMembers:renderRoomMembers,onDrawings:(d,session)=>renderRoomDrawings(d,session),onChat:renderRoomChat,
- onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key)return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus('Replay compartilhado está sendo carregado.');}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
+ onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus('Replay compartilhado está sendo carregado.');}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
  onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis||s.closed)replay.applyRemoteReplayState(s);}
 };}
 async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.analysis&&window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
@@ -1930,8 +1930,10 @@ class HBR2BoardReplay {
     });
   }
   closeReplay(options={}) {
-    this.pause();
-    if(roomSession&&!options.fromRoom&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+    const wasApplyingRemote=this._applyingRemoteReplay;
+    this._applyingRemoteReplay=true;
+    try{this.pause();}finally{this._applyingRemoteReplay=wasApplyingRemote;}
+    if(roomSession&&!options.fromRoom&&!wasApplyingRemote&&!this._loadingSharedReplay){
       roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,closed:true})
         .catch(error=>roomSetStatus('Replay fechado localmente, mas não foi possível sincronizar o fechamento: '+error.message,true));
     }
