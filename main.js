@@ -752,6 +752,7 @@ document.getElementById('mapTypeSelect').addEventListener('change', (e) => {
 function roomSetStatus(message,isError=false){const el=document.getElementById('roomStatus');if(!el)return;el.textContent=message;el.classList.toggle('error',Boolean(isError));}
 function roomSnapshot(){return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:window.hbr2BoardReplay?.analysis?[]:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})),primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
 function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
+function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
 function roomPublishDrawing(){if(roomSession&&!applyingRemoteRoomState)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus('Falha ao compartilhar desenho: '+e.message,true));}
 function applyRemoteRoomState(state,session=roomSession){
  if(!state||!session||window.hbr2BoardReplay?.analysis)return;
@@ -1354,7 +1355,7 @@ function toggleDrawMode() {
     statsTracker.trackDraw();
   }
   updateTexts();
-  roomPublishBoard();
+  roomPublishSettings();
 }
 
 // Função para toggle modo shadow
@@ -1373,7 +1374,7 @@ function toggleShadowMode() {
     console.log('Modo shadow ativado (Ctrl+S)');
   }
   updateTexts();
-  roomPublishBoard();
+  roomPublishSettings();
 }
 
 // Função para limpar tudo (desenhos + shadows)
@@ -2027,19 +2028,19 @@ document.getElementById("arrowBtn").onclick = () => {
 // Event listeners para seletores de cor
 document.getElementById("primaryColorPicker").addEventListener('change', (e) => {
   primaryColor = e.target.value;
-  roomPublishBoard();
+  roomPublishSettings();
 });
 document.getElementById("secondaryColorPicker").addEventListener('change', (e) => {
   secondaryColor = e.target.value;
-  roomPublishBoard();
+  roomPublishSettings();
 });
 document.getElementById("redShadowColorPicker").addEventListener('change', (e) => {
   redShadowColor = e.target.value;
-  roomPublishBoard();
+  roomPublishSettings();
 });
 document.getElementById("blueShadowColorPicker").addEventListener('change', (e) => {
   blueShadowColor = e.target.value;
-  roomPublishBoard();
+  roomPublishSettings();
 });
 
 // Event listener para botão de tips
