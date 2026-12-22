@@ -755,6 +755,44 @@
       .tabs { overflow-x: auto; }
       .tab { white-space: nowrap; padding: 10px 14px; }
     }
+  
+    .replay-dock { width:100%; box-sizing:border-box; margin:0 0 14px; padding:14px; background:#252525; border:1px solid #494949; border-radius:10px; transition:border-color .15s; }
+    .replay-dock.dragover { border-color:#B917FF; background:rgba(185,23,255,.08); }
+    .replay-dock-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .replay-dock-head strong { color:#f5eaff; font-size:16px; }
+    .replay-subtitle { color:#aaa; font-size:13px; margin-top:4px; }
+    .replay-actions,.replay-transport { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .replay-dock button,.replay-dock select { border:1px solid #555; border-radius:6px; background:#333; color:#eee; padding:8px 11px; cursor:pointer; }
+    .replay-dock button:disabled { opacity:.4; cursor:not-allowed; }
+    .replay-dock .replay-primary { background:#B917FF; border-color:#B917FF; color:#fff; font-weight:bold; }
+    .replay-progress-wrap { display:flex; align-items:center; gap:10px; margin-top:12px; color:#ddd; font-size:12px; }
+    .replay-progress-track { height:7px; background:#111; flex:1; border-radius:99px; overflow:hidden; }
+    .replay-progress-bar { height:100%; width:0; background:#B917FF; transition:width .12s linear; }
+    .replay-controls-inline { margin-top:12px; padding-top:12px; border-top:1px solid #414141; }
+    .replay-timeline-row { display:flex; align-items:center; gap:10px; margin-top:10px; font:12px Arial,sans-serif; color:#ddd; }
+    #replayTimeline { flex:1; accent-color:#B917FF; min-width:100px; }
+    .replay-speed-label { color:#bbb; font-size:12px; }
+    .replay-file-meta { margin-top:7px; color:#999; font-size:12px; overflow-wrap:anywhere; }
+    .replay-analysis { margin-top:12px; border-top:1px solid #414141; padding-top:12px; }
+    .replay-match-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; }
+    .replay-stat-card { padding:9px 11px; border-radius:7px; background:#1c1c1c; border:1px solid #414141; }
+    .replay-stat-card b { display:block; font-size:19px; color:#f0dfff; }
+    .replay-stat-card span { color:#aaa; font-size:11px; }
+    .replay-analysis-columns { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:12px; }
+    .replay-analysis h3 { color:#e9d6ff; font-size:14px; margin:4px 0 8px; }
+    .replay-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .replay-table th,.replay-table td { padding:6px 5px; border-bottom:1px solid #3d3d3d; text-align:left; }
+    .replay-table th { color:#aaa; font-weight:600; }
+    .replay-table td { color:#eee; }
+    .replay-event-list { max-height:175px; overflow:auto; display:grid; gap:5px; }
+    .replay-event-button { width:100%; text-align:left; background:#1c1c1c!important; padding:7px 9px!important; font-size:12px; }
+    .replay-event-button.goal { border-left:3px solid #ff5555; }
+    .replay-event-button.shot { border-left:3px solid #B917FF; }
+    .replay-footnote { color:#999; font-size:12px; margin:10px 0 0; }
+    .replay-marker { user-select:none; }
+    .replay-marker[hidden] { display:none!important; }
+    @media(max-width:680px) { .replay-analysis-columns { grid-template-columns:1fr; } .replay-dock { padding:10px; } .replay-timeline-row { gap:6px; } }
+
   </style>
 </head>
 
@@ -797,6 +835,53 @@
     <!-- Aba Quadro Tático -->
     <div id="tactical-tab" class="tab-content active">
 
+      <section class="replay-dock" id="hbr2ReplayDock" aria-label="Importar replay HaxBall">
+        <div class="replay-dock-head">
+          <div>
+            <strong data-replay-i18n="title">🎬 Replay HBR2 no Quadro Tático</strong>
+            <div class="replay-subtitle" id="replayStatus" role="status" aria-live="polite" data-replay-i18n="hint">Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.</div>
+          </div>
+          <div class="replay-actions">
+            <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
+            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
+            <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
+          </div>
+        </div>
+        <div id="replayProgressWrap" class="replay-progress-wrap" hidden>
+          <div class="replay-progress-track"><div id="replayProgressBar" class="replay-progress-bar"></div></div>
+          <span id="replayProgressText">0%</span>
+        </div>
+        <div id="replayControls" class="replay-controls-inline" hidden>
+          <div class="replay-transport">
+            <button type="button" id="replayPlayBtn" aria-label="Reproduzir">▶</button>
+            <button type="button" id="replayBackBtn" aria-label="Voltar um frame">◀|</button>
+            <button type="button" id="replayForwardBtn" aria-label="Avançar um frame">|▶</button>
+            <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Restaurar posições do frame</button>
+            <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
+            <select id="replaySpeed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <div class="replay-timeline-row">
+            <span id="replayCurrentTime">00:00</span>
+            <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
+            <span id="replayTotalTime">00:00</span>
+          </div>
+          <div class="replay-file-meta" id="replayFileMeta"></div>
+        </div>
+        <div id="replayAnalysis" class="replay-analysis" hidden>
+          <div id="replayMatchStats" class="replay-match-stats"></div>
+          <div class="replay-analysis-columns">
+            <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
+            <div><h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3><div id="replayEventList" class="replay-event-list"></div></div>
+          </div>
+          <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
+        </div>
+      </section>
       <div class="config-group">
         <label id="teamSizeLabel" for="teamSizeSelect">Tamanho do Time:</label>
         <select id="teamSizeSelect">
@@ -945,24 +1030,8 @@
         <p><strong>Note:</strong> this is an independent planning tool. It does not control live matches and is not affiliated with the official HaxBall developers.</p>
       </div>
     </section>
-    <!-- Aba Reprodutor de Replay -->
-    <div id="replay-tab" class="tab-content">
-      <div class="coming-soon-container">
-        <div class="coming-soon-message">
-          <h2>🎬 Reprodutor de Replay HBR2</h2>
-          <div class="coming-soon-badge">Em breve!</div>
-          <p>Estamos trabalhando para trazer o melhor reprodutor de replays do Haxball.</p>
-          <div class="features-list">
-            <p>🔜 Upload de arquivos .hbr2</p>
-            <p>🔜 Análise completa de partidas</p>
-            <p>🔜 Timeline com eventos de gol</p>
-            <p>🔜 Ferramentas de desenho avançadas</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Aba Stream -->
+    <!-- Replay importado diretamente no quadro tático. -->
+        <!-- Aba Stream -->
     <div id="stream-tab" class="tab-content">
       <div class="stream-container">
         <h2>🔴 LIVE STREAM - JOJO HAXBALL</h2>

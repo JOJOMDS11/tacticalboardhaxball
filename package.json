@@ -13,7 +13,13 @@
     "type": "git",
     "url": "git+https://github.com/JOJOMDS11/tacticalboardhaxball.git"
   },
-  "keywords": ["haxball", "tactical", "board", "futsal", "soccer"],
+  "keywords": [
+    "haxball",
+    "tactical",
+    "board",
+    "futsal",
+    "soccer"
+  ],
   "author": "jojo",
   "license": "ISC",
   "bugs": {
@@ -22,5 +28,8 @@
   "homepage": "https://github.com/JOJOMDS11/tacticalboardhaxball#readme",
   "devDependencies": {
     "vite": "^7.1.3"
+  },
+  "dependencies": {
+    "pako": "^1.0.11"
   }
 }
