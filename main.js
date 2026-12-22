@@ -1647,11 +1647,16 @@ class HBR2BoardReplay {
   }
   applyFrame(index) {
     const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,index))];if(!frame)return;
-    const positions=new Map((frame.players||[]).map(row=>[String(row[0]),[row[1],row[2]]]));
+    const positions=new Map((frame.players||[]).map(row=>[String(row[0]),row]));
     this.replayPlayers.forEach(p=>{
       const point=positions.get(p.replayId);
-      if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){p.el.hidden=true;return;}
-      p.el.hidden=false;const pos=this.toBoardPosition(point[0],point[1]);p.x=pos.x;p.y=pos.y;
+      if(!point||!Number.isFinite(point[1])||!Number.isFinite(point[2])){p.el.hidden=true;return;}
+      p.el.hidden=false;
+      const recordedTeam=point[3]==='Red'?'red':(point[3]==='Blue'?'blue':'spectator');
+      if(p.team!==recordedTeam){
+        p.team=recordedTeam;p.el.classList.remove('red','blue','spectator');p.el.classList.add(recordedTeam);
+      }
+      const pos=this.toBoardPosition(point[1],point[2]);p.x=pos.x;p.y=pos.y;
     });
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
       this.ballPlayer.el.hidden=false;const pos=this.toBoardPosition(frame.ball[0],frame.ball[1]);this.ballPlayer.x=pos.x;this.ballPlayer.y=pos.y;
