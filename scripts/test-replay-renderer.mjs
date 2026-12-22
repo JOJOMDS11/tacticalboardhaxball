@@ -14,7 +14,8 @@ const normalizedRight = worldToNormalizedPosition(420, 0, wide);
 assert.equal(normalizedRight.x, rightTouchline.x / 1600);
 assert.equal(normalizedRight.y, rightTouchline.y / 900);
 assert.ok(normalizedRight.x < 1, 'stadium world edge must retain the 12px inset');
-assert.ok(normalizedRight.y > 0.5, 'positive HaxBall Y must use the same field transform');
+const bottomRight = worldToNormalizedPosition(420, 200, wide);
+assert.ok(bottomRight.y > 0.5, 'positive HaxBall Y must use the same field transform');
 
 // A tall board letterboxes horizontally, rather than stretching player X coordinates.
 const tall = createReplayViewTransform(900, 1600, 420, 200, 12);
