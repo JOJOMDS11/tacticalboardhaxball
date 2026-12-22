@@ -45,6 +45,10 @@ assert.match(html, /\.board-wrap\.replay-active #drawLayer \{ z-index: 1 !import
   'drawing annotations must remain above the stadium and below players');
 assert.match(html, /\.board-wrap\.replay-active \.players-layer \{ z-index: 3 !important; \}/,
   'HaxBall avatars and ball must render above the drawing canvas');
+assert.match(app, /haxball-stadium-editor\.github\.io\/v2\.11\/+type\+\'tile\.png/,
+  'grass and hockey must load the same tile assets used by the Replay Analyzer');
+assert.match(app, /image\.crossOrigin='anonymous'/,
+  'external stadium tiles must set anonymous CORS before loading');
 assert.match(app, /drawReplayAvatar\(player\)/,
   'player markers must render their recorded HaxBall jersey/avatar');
 assert.match(app, /avatarOverride/,
