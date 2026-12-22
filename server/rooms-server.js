@@ -371,7 +371,7 @@ function actionResponse(room, member, type, payload) {
     broadcast(room, 'replay-file', room.replay.file);
     schedulePersist();
   } else if (type === 'replay.state') {
-    if (!mayDraw) throw Object.assign(new Error('Você não tem permissão para controlar o replay.'), { status: 403 });
+    // Participantes somente leitura também podem controlar a reprodução compartilhada.
     const s = payloadData.state || {};
     room.replay.state = {
       frameIndex: Math.max(0, Math.floor(Number(s.frameIndex) || 0)),

@@ -26,10 +26,10 @@ As salas são atendidas por um serviço Node.js próprio em `server/rooms-server
 
 ### Instalação do serviço na VPS
 
-1. Instale Node.js 20 ou superior na VPS e copie/clonе o repositório em `/opt/jojo-haxball-rooms`.
-2. Crie `/var/lib/jojo-haxball-rooms`, copie `deploy/jojo-haxball-rooms.service.example` para `/etc/systemd/system/jojo-haxball-rooms.service` e ajuste o domínio permitido em `ROOMS_ALLOWED_ORIGINS`.
-3. Configure Caddy com `deploy/Caddyfile.rooms.example`, trocando `rooms.example.com` pelo subdomínio com DNS apontado para a VPS. Caddy fornece HTTPS e faz proxy para `127.0.0.1:3400`.
-4. Execute `sudo systemctl daemon-reload && sudo systemctl enable --now jojo-haxball-rooms`.
+1. Instale Node.js 20 ou superior, Git e Caddy na VPS.
+2. Execute `sudo bash deploy/install-rooms-server.sh`. O instalador baixa a branch `feature/hbr2-original-stadium-rendering`, instala o serviço systemd e inicia a API local na porta 3400.
+3. Aponte um subdomínio HTTPS para o IP público da VPS e configure o Caddy com `deploy/Caddyfile.rooms.example`, substituindo `rooms.example.com`. O proxy encaminha a API para `127.0.0.1:3400`.
+4. Ajuste `ROOMS_ALLOWED_ORIGINS` no serviço systemd com o endereço final do site Netlify e recarregue o serviço.
 5. No Netlify, defina `VITE_ROOMS_API_URL=https://rooms.seu-dominio` e faça um novo deploy do site.
 
 Para testar localmente, rode `npm run start:rooms` em um terminal e `npm run dev` em outro, com `VITE_ROOMS_API_URL=http://127.0.0.1:3400`. O serviço não é implantado automaticamente no VPS por um commit do site: o processo de instalação, o DNS e o HTTPS precisam ser aplicados no servidor.

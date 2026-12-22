@@ -73,6 +73,11 @@ try {
   const guestToken = joined.data.member.token;
   assert.equal(joined.data.member.canDraw, false);
 
+  const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1 } }
+  }, guestToken);
+  assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
+
   const denied = await post('/api/rooms/' + code + '/actions', {
     type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
   }, guestToken);
