@@ -1881,7 +1881,7 @@ class HBR2BoardReplay {
     this.stadiumCanvas.width=Math.round(width*dpr);this.stadiumCanvas.height=Math.round(height*dpr);
     const ctx=this.stadiumCanvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
     const bg=this.stadium.bg||{};
-    const bgColor=this.replayColor(bg.color)||'#718C5A';
+    const bgColor=this.replayColor(bg.color)||(bg.type==='hockey'?'#555555':'#718C5A');
     ctx.fillStyle=bgColor;ctx.fillRect(0,0,width,height);
     const halfWidth=Math.max(0,Number(bg.width)||0),halfHeight=Math.max(0,Number(bg.height)||0);
     if(halfWidth>0&&halfHeight>0&&(bg.type==='grass'||bg.type==='hockey')){
