@@ -1,3 +1,5 @@
+import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/firebase-rooms.js';
+
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
 const x11Formations = {
   '442': {
@@ -448,6 +450,8 @@ let blueShadowColor = '#4444ff';
 
 // Usar as configurações
 let players = [...gameConfigs[currentTeamSize][currentMapType].players];
+let roomSession=null, applyingRemoteRoomState=false, roomLastPlayerPublish=0;
+const remoteRoomDrawingLayers=new Map(); let latestRoomDrawings={};
 
 // Objeto com as traduções
 const translations = {
@@ -745,6 +749,75 @@ document.getElementById('mapTypeSelect').addEventListener('change', (e) => {
   }
 });
 
+function roomSetStatus(message,isError=false){const el=document.getElementById('roomStatus');if(!el)return;el.textContent=message;el.classList.toggle('error',Boolean(isError));}
+function roomSnapshot(){return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:window.hbr2BoardReplay?.analysis?[]:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})),primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
+function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
+function roomPublishDrawing(){if(roomSession&&!applyingRemoteRoomState)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus('Falha ao compartilhar desenho: '+e.message,true));}
+function applyRemoteRoomState(state,session=roomSession){
+ if(!state||!session||window.hbr2BoardReplay?.analysis)return;
+ applyingRemoteRoomState=true;let configChanged=false;
+ try{
+  const cfg=state.config||{};
+  if(cfg.updatedBy&&cfg.updatedBy!==session.uid){
+   const size=gameConfigs[cfg.teamSize]?cfg.teamSize:currentTeamSize,map=gameConfigs[cfg.teamSize]?.[cfg.mapType]?cfg.mapType:currentMapType;
+   const red=['442','433','352','343'].includes(cfg.redFormation)?cfg.redFormation:'442',blue=['442','433','352','343'].includes(cfg.blueFormation)?cfg.blueFormation:'442';
+   configChanged=size!==currentTeamSize||map!==currentMapType||(size==='11x11'&&(red!==document.getElementById('redFormationSelect').value||blue!==document.getElementById('blueFormationSelect').value));
+   if(configChanged){document.getElementById('redFormationSelect').value=red;document.getElementById('blueFormationSelect').value=blue;changeGameConfig(size,map);}
+  }
+  const s=state.settings||{};
+  if(s.updatedBy&&s.updatedBy!==session.uid){
+   if(typeof s.primaryColor==='string')primaryColor=s.primaryColor;if(typeof s.secondaryColor==='string')secondaryColor=s.secondaryColor;
+   if(typeof s.redShadowColor==='string')redShadowColor=s.redShadowColor;if(typeof s.blueShadowColor==='string')blueShadowColor=s.blueShadowColor;
+   if(typeof s.shadowsEnabled==='boolean')shadowsEnabled=s.shadowsEnabled;
+   document.getElementById('primaryColorPicker').value=primaryColor;document.getElementById('secondaryColorPicker').value=secondaryColor;
+   document.getElementById('redShadowColorPicker').value=redShadowColor;document.getElementById('blueShadowColorPicker').value=blueShadowColor;updateTexts();
+  }
+  Object.entries(state.players||{}).forEach(([uid,item])=>{
+   if(!item||item.updatedBy===session.uid||(drag&&String(drag.p.uid)===String(uid)))return;
+   const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
+   p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
+   if(item.id!==undefined)p.id=String(item.id);
+   if(item.team&&item.team!==p.team){p.team=String(item.team);p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
+   p.el.textContent=p.id||'';
+  });
+  placePlayers();
+ }finally{applyingRemoteRoomState=false;}
+ if(configChanged&&roomSession)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus(e.message,true));
+}
+function renderRoomDrawings(drawings,session=roomSession){
+ latestRoomDrawings=drawings||{};const active=new Set();
+ Object.entries(latestRoomDrawings).forEach(([uid,record])=>{
+  if(!record?.dataUrl||uid===session?.uid)return;active.add(uid);let layer=remoteRoomDrawingLayers.get(uid);
+  if(!layer){layer=document.createElement('canvas');layer.className='room-remote-drawing';layer.dataset.roomMember=uid;board.insertBefore(layer,playersLayer);remoteRoomDrawingLayers.set(uid,layer);}
+  const stamp=String(record.updatedAt||'');if(layer.dataset.updatedAt===stamp)return;layer.dataset.updatedAt=stamp;layer.width=draw.width;layer.height=draw.height;
+  const ctx=layer.getContext('2d');ctx.clearRect(0,0,layer.width,layer.height);const img=new Image();img.onload=()=>{if(layer.isConnected)ctx.drawImage(img,0,0,layer.width,layer.height);};img.src=record.dataUrl;
+ });
+ for(const [uid,layer] of remoteRoomDrawingLayers)if(!active.has(uid)){layer.remove();remoteRoomDrawingLayers.delete(uid);}
+}
+function clearRoomDrawingLayers(){for(const layer of remoteRoomDrawingLayers.values())layer.remove();remoteRoomDrawingLayers.clear();latestRoomDrawings={};}
+function renderRoomMembers(members){const list=document.getElementById('roomParticipants');list.replaceChildren();(members||[]).forEach(m=>{const li=document.createElement('li');li.className=m.online?'online':'offline';li.textContent=m.name+(m.isHost?' · Host':'')+(m.online?' · Online':' · Offline');list.appendChild(li);});}
+function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
+function roomCallbacks(){return{
+ onBoardState:(s,session)=>applyRemoteRoomState(s,session),onMembers:renderRoomMembers,onDrawings:(d,session)=>renderRoomDrawings(d,session),onChat:renderRoomChat,
+ onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key)return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus('Replay compartilhado está sendo carregado.');}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
+ onReplayState:s=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=s;if(replay.analysis)replay.applyRemoteReplayState(s);}
+};}
+async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;await session.publishDrawing(draw.toDataURL('image/png'));if(window.hbr2BoardReplay?.currentFile)session.publishReplayFile(window.hbr2BoardReplay.currentFile).catch(e=>roomSetStatus(e.message,true));roomSetStatus('Conectado à sala '+session.code+'. O quadro está sendo compartilhado.');}
+async function leaveCollaborativeRoom(){if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus('Você saiu da sala. O quadro continua disponível localmente.');}
+function setupRoomCollaboration(){
+ const name=document.getElementById('roomNameInput');try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
+ name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
+ const inviteCode=getRoomCodeFromUrl();if(inviteCode){document.getElementById('roomCodeInput').value=inviteCode;roomSetStatus('Link de convite detectado. Informe seu nome e clique em ENTRAR.');}
+ const buttons=[document.getElementById('createRoomButton'),document.getElementById('joinRoomButton')];
+ document.getElementById('createRoomButton').addEventListener('click',async()=>{buttons.forEach(b=>b.disabled=true);try{await attachRoomSession(await createRoom(name.value,roomSnapshot(),roomCallbacks()));}catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus('Não foi possível criar sala: '+e.message+'. Verifique login anônimo e regras Firebase.',true);}});
+ document.getElementById('joinRoomButton').addEventListener('click',async()=>{buttons.forEach(b=>b.disabled=true);try{await attachRoomSession(await joinRoom(document.getElementById('roomCodeInput').value,name.value,roomCallbacks()));}catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus('Não foi possível entrar: '+e.message+'. Confira o código e a configuração Firebase.',true);}});
+ document.getElementById('copyRoomInviteButton').addEventListener('click',async()=>{const input=document.getElementById('roomInviteLink');try{await navigator.clipboard.writeText(input.value);roomSetStatus('Link copiado.');}catch(_){input.focus();input.select();roomSetStatus('Copie o link selecionado.');}});
+ document.getElementById('leaveRoomButton').addEventListener('click',()=>leaveCollaborativeRoom().catch(e=>roomSetStatus(e.message,true)));
+ const send=async()=>{const input=document.getElementById('roomMessageInput');if(!roomSession||!input.value.trim())return;try{await roomSession.sendChat(input.value);input.value='';}catch(e){roomSetStatus('Falha no chat: '+e.message,true);}};
+ document.getElementById('sendRoomMessageButton').addEventListener('click',send);document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+ window.addEventListener('resize',()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
+}
+
 function changeGameConfig(teamSize, mapType) {
   currentTeamSize = teamSize;
   currentMapType = mapType;
@@ -808,6 +881,7 @@ function changeGameConfig(teamSize, mapType) {
 
   populateSelects();
   updateCurrentModeLabel();
+  if(roomSession&&!applyingRemoteRoomState){roomPublishBoard();roomPublishDrawing();}
 }
 
 document.querySelector('.discord-message a').addEventListener('click', () => {
@@ -830,11 +904,13 @@ function undo() {
         ctx.clearRect(0, 0, draw.width, draw.height);
         ctx.drawImage(img, 0, 0);
         drawShadows(); // Redesenhar shadows após undo
+        roomPublishDrawing();
       };
       img.src = history[history.length - 1];
     } else {
       ctx.clearRect(0, 0, draw.width, draw.height);
       drawShadows(); // Desenhar apenas shadows se não há histórico
+      roomPublishDrawing();
     }
   }
 }
@@ -932,6 +1008,7 @@ window.addEventListener("pointermove", e => {
   drag.p.y = Math.max(minY, Math.min(drag.p.y, maxY));
 
   placePlayers();
+  if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&Date.now()-roomLastPlayerPublish>90){roomLastPlayerPublish=Date.now();roomSession.publishPlayer(drag.p).catch(e=>roomSetStatus(e.message,true));}
 
   // Se estiver arrastando com shadow, redesenhar o canvas com o shadow temporário
   if (dragginWithShadow && shadowOriginalPos) {
@@ -1019,7 +1096,9 @@ window.addEventListener("pointerup", e => {
     shadowOriginalPos = null;
   }
 
+  const movedPlayer=drag&&drag.p;
   drag = null;
+  if(movedPlayer&&roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishPlayer(movedPlayer).catch(e=>roomSetStatus(e.message,true));
 });
 
 // Funções de desenho
@@ -1197,6 +1276,7 @@ function endDraw(e) {
       saveState(); // Salva o estado
     }
     drawing = false;
+    if(roomSession&&!applyingRemoteRoomState)roomPublishDrawing();
     last = null;
     startPos = null;
     ctx.globalCompositeOperation = "source-over";
@@ -1274,6 +1354,7 @@ function toggleDrawMode() {
     statsTracker.trackDraw();
   }
   updateTexts();
+  roomPublishBoard();
 }
 
 // Função para toggle modo shadow
@@ -1292,6 +1373,7 @@ function toggleShadowMode() {
     console.log('Modo shadow ativado (Ctrl+S)');
   }
   updateTexts();
+  roomPublishBoard();
 }
 
 // Função para limpar tudo (desenhos + shadows)
@@ -1302,6 +1384,7 @@ function clearEverything() {
 
   // Limpar shadows
   shadows = [];
+  roomPublishDrawing();
 
   console.log('Tudo limpo: desenhos e shadows (Ctrl+Shift+C)');
 }
@@ -1830,6 +1913,7 @@ document.getElementById("clearBtn").onclick = () => {
   ctx.clearRect(0, 0, draw.width, draw.height);
   history = [];
   shadows = []; // Limpar shadows também
+  roomPublishDrawing();
 };
 document.getElementById("freeBtn").onclick = () => {
   erasing = false;
@@ -1871,15 +1955,19 @@ document.getElementById("arrowBtn").onclick = () => {
 // Event listeners para seletores de cor
 document.getElementById("primaryColorPicker").addEventListener('change', (e) => {
   primaryColor = e.target.value;
+  roomPublishBoard();
 });
 document.getElementById("secondaryColorPicker").addEventListener('change', (e) => {
   secondaryColor = e.target.value;
+  roomPublishBoard();
 });
 document.getElementById("redShadowColorPicker").addEventListener('change', (e) => {
   redShadowColor = e.target.value;
+  roomPublishBoard();
 });
 document.getElementById("blueShadowColorPicker").addEventListener('change', (e) => {
   blueShadowColor = e.target.value;
+  roomPublishBoard();
 });
 
 // Event listener para botão de tips
