@@ -988,7 +988,7 @@ const server = http.createServer(async (req, res) => {
       if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
       const objectKey = String(room.replay.file?.objectKey || '');
       if (!objectKey) return sendJson(res, 404, { error: 'Esta sala ainda não possui replay compartilhado.' });
-      const signed = await presignS3('GET', objectKey, S3_DOWNLOAD_URL_TTL_SECONDS);
+      const signed = await presignS3Get(objectKey, S3_DOWNLOAD_URL_TTL_SECONDS);
       return sendJson(res, 200, { downloadUrl: signed.url, expiresIn: S3_DOWNLOAD_URL_TTL_SECONDS });
     }
     if (req.method === 'POST' && route.action === 'join') {
