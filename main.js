@@ -2953,12 +2953,12 @@ class HBR2BoardReplay {
     }
   }
   togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
-  play() {
+  play(silent=false) {
     if(!this.frames.length)return;
     if(this.frameCursor>=this.frames.length-1){this.frameCursor=0;this.playCursor=0;this.setFrame(0);}
     this.annotationController?.capturePlaybackAnnotations();
     this.isPlaying=true;this.playButton.textContent='⏸';this.lastAnimationTime=performance.now();
-    if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+    if(!silent&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
       roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches,followTarget:this.followTargetId||''}).catch(error=>roomSetStatus(error.message,true));
     }
@@ -3379,7 +3379,7 @@ class HBR2BoardReplay {
     const duration=end-start;if(duration>30.001){this.setStatus('O highlight pode ter no máximo 30 segundos.',true);if(status)status.textContent='Reduza o trecho para até 30 segundos.';return;}
     if(duration<1){this.setStatus('Escolha um trecho com pelo menos 1 segundo.',true);return;}
     if(startInput)startInput.value=formatClipTime(start);if(endInput)endInput.value=formatClipTime(end);
-    const originalFrame=this.frameCursor,originalPlayCursor=this.playCursor,wasPlaying=this.isPlaying;
+    const originalFrame=this.frameCursor,originalPlayCursor=this.playCursor,wasPlaying=this.isPlaying,originalPlaybackOwner=this._remotePlaybackOwner;
     const startedAt=performance.now(),buttonLabel=button?.textContent||'⬇ Baixar MP4';
     this._exportingClip=true;this.deferredRoomPlaybackState=null;
     if(button){button.disabled=true;button.textContent='⏳ Gerando…';button.setAttribute('aria-busy','true');}
@@ -3408,7 +3408,7 @@ class HBR2BoardReplay {
         const elapsed=Math.max(0,performance.now()-startedAt)/1000;
         const resumed=Math.min(this.frames.length-1,originalPlayCursor+elapsed*(60/this.positionsEvery)*this.speed);
         this.playCursor=resumed;this.setFrame(Math.floor(resumed),true);
-        if(resumed<this.frames.length-1)this.play();
+        if(resumed<this.frames.length-1)this.play(Boolean(roomSession&&originalPlaybackOwner!==roomSession.uid));
       }else{this.playCursor=originalPlayCursor;this.setFrame(originalFrame,true);}
       if(button){button.disabled=false;button.textContent=buttonLabel;button.removeAttribute('aria-busy');}
     }
