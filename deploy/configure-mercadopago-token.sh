@@ -56,7 +56,7 @@ for attempt in $(seq 1 20); do
   sleep 2
 done
 
-CONFIG="$(curl -fsS "${ENDPOINT}/api/donations/pix/config")"
+CONFIG="$(curl --retry 5 --retry-delay 2 --retry-connrefused -fsS "${ENDPOINT}/api/donations/pix/config")"
 if [[ "${CONFIG}" != *'"enabled":true'* ]]; then
   echo "O serviço reiniciou, mas o PIX ainda não apareceu como habilitado."
   echo "${CONFIG}"

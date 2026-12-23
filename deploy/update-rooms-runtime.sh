@@ -43,7 +43,10 @@ fi
 
 if ! curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3400/health; then
   echo
-  echo "O runtime foi instalado, mas o health check falhou. Backup: ${BACKUP}"
+  echo "O health check falhou. Restaurando o runtime anterior."
+  install -m 0644 "${BACKUP}" "${TARGET}"
+  systemctl restart "${SERVICE}" || true
+  echo "Backup restaurado: ${BACKUP}"
   journalctl -u "${SERVICE}" -n 60 --no-pager || true
   exit 1
 fi

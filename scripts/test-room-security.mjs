@@ -16,7 +16,7 @@ assert.match(client, /VITE_ROOMS_API_URL/);
 assert.doesNotMatch(client, /firebase|signInAnonymously|Realtime Database/i);
 assert.match(client, /publishCursor/);
 assert.match(client, /setDrawPermission/);
-assert.match(client, /api\\/donations\\/pix/, 'custom PIX requests must use the private rooms-server endpoint');
+assert.ok(client.includes('/api/donations/pix'), 'custom PIX requests must use the private rooms-server endpoint');
 assert.doesNotMatch(client + app + html, /MERCADOPAGO_ACCESS_TOKEN/, 'private Mercado Pago token must never ship in frontend code');
 assert.match(serverSource, /X-Idempotency-Key/, 'PIX creation must prevent duplicate charges with an idempotency key');
 assert.match(serverSource, /payment_method_id:'pix'/, 'PIX creation must explicitly select the Pix payment method');
