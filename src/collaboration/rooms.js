@@ -166,6 +166,10 @@ class RoomSession {
         this.callbacks.onAccess?.(this.canDraw, this);
       }
       this.callbacks.onPermission?.(data, this);
+    } else if (eventName === 'kicked') {
+      this.closed = true;
+      this.abortController?.abort();
+      this.callbacks.onKicked?.(this, data || {});
     } else if (eventName === 'expired') {
       this.closed = true;
       this.callbacks.onExpired?.(this);
@@ -262,6 +266,9 @@ class RoomSession {
   }
   async setDrawPermission(uid, canDraw) {
     return this.request('permission.set', { targetUid: uid, canDraw: Boolean(canDraw) });
+  }
+  async kickMember(uid) {
+    return this.request('member.kick', { targetUid: uid });
   }
   async leave() {
     if (this.closed) return;
