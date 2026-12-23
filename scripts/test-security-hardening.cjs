@@ -33,7 +33,9 @@ function event(httpMethod, body = {}, options = {}) {
 
   assert.doesNotMatch(source + envExample, /VITE_ADMIN_PASSWORD/, 'admin password must never be shipped as a Vite variable');
   assert.match(source, /credentials: 'same-origin'/, 'admin requests must rely on same-origin cookies');
-  assert.doesNotMatch(source, /postsManager\?[^'"\x60]*secret|URLSearchParams\([\s\S]*secret/, 'admin credentials must not be sent in URL query strings');
+  const addPostSource = source.slice(source.indexOf('async function addPost'), source.indexOf('// Inicialização das abas de vídeos e tutoriais'));
+  assert.ok(addPostSource.length > 0, 'admin publication helper must exist');
+  assert.doesNotMatch(addPostSource, /URLSearchParams|[?&]secret=/, 'admin credentials must not be sent in URL query strings');
   assert.match(gitignore, /^node_modules\/$/m, 'node_modules must be ignored');
   assert.match(gitignore, /^\.env\.\*$/m, 'local env variants must be ignored');
   assert.match(gitignore, /^!\.env\.production$/m, 'only the intentional public production endpoint env file stays tracked');
@@ -58,6 +60,17 @@ function event(httpMethod, body = {}, options = {}) {
     origin: 'https://haxballboard.netlify.app', ip: '192.0.2.2'
   }));
   assert.equal(login.statusCode, 401, 'incorrect admin password must be rejected');
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const failedLogin = await handler(event('POST', { action: 'login', password: 'wrong-password' }, {
+      origin: 'https://haxballboard.netlify.app', ip: '192.0.2.5'
+    }));
+    assert.equal(failedLogin.statusCode, 401, 'failed login attempts should remain unauthorized');
+  }
+  const rateLimitedLogin = await handler(event('POST', { action: 'login', password: process.env.POSTS_ADMIN_SECRET }, {
+    origin: 'https://haxballboard.netlify.app', ip: '192.0.2.5'
+  }));
+  assert.equal(rateLimitedLogin.statusCode, 429, 'admin login must rate-limit repeated failed attempts');
 
   const anonymousWrite = await handler(event('POST', {
     tipo: 'tutorial', titulo: 'Tentativa', conteudo: 'sem sessão'
