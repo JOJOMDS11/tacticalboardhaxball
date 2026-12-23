@@ -1,0 +1,20 @@
+[
+  {
+    "AllowedHeaders": [
+      "content-type"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "PUT"
+    ],
+    "AllowedOrigins": [
+      "https://haxballboard.netlify.app",
+      "https://tacticalboardhaxball.netlify.app"
+    ],
+    "ExposeHeaders": [
+      "ETag",
+      "Content-Length"
+    ],
+    "MaxAgeSeconds": 3000
+  }
+]
