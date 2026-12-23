@@ -1516,7 +1516,7 @@
     #replays-tab .replay-language-selector img{width:27px;height:19px;object-fit:cover;border-radius:3px}
     #replays-tab .replay-studio-layout{display:grid;grid-template-columns:minmax(0,8fr) minmax(300px,4fr);gap:18px;align-items:start}
     #replays-tab .replay-studio-left-column{min-width:0;display:flex;flex-direction:column;gap:14px}
-    #replays-tab .replay-studio-annotation-panel{min-width:0;padding:12px;background:#18181b;border:1px solid #3a3a42;border-radius:11px;box-shadow:0 7px 20px rgba(0,0,0,.16)}
+    #replays-tab .replay-studio-annotation-panel{min-width:0;margin:0 0 10px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
     #replays-tab #replayStudioAnnotationMount{display:flex;flex-direction:column;gap:9px;min-width:0}
     #replays-tab #replayStudioAnnotationMount>.replay-annotation-toolbar{margin:0;border:0;border-radius:0;background:transparent;padding:0}
     #replays-tab #replayStudioAnnotationMount>.replay-annotation-extras{margin:0;border:0;border-top:1px solid #3a3a42;border-radius:0;background:transparent;padding:10px 0 0}
@@ -1778,9 +1778,6 @@
         </section></div>
         <div class="replay-studio-layout">
           <main class="replay-studio-left-column">
-            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação" hidden>
-              <div id="replayStudioAnnotationMount"></div>
-            </section>
             <div id="replayStudioFieldMount"></div>
           </main>
           <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
@@ -2044,6 +2041,9 @@
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
               </div>
             </div>
+            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação" hidden>
+              <div id="replayStudioAnnotationMount"></div>
+            </section>
             <div class="replay-studio-score-core"><div id="replayStudioScorebarMount"></div><div id="replayStudioCoreToolsMount"></div></div>
             <div id="replayAnnotationMount" class="replay-annotation-mount"><div class="replay-scorebar" id="replayScorebar" hidden>
             <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
