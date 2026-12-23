@@ -125,12 +125,22 @@ assert.match(app, /async exportReplayClip\(options=\{\}\)/,
   'Replay must export MP4 clips using explicit minute:second ranges');
 assert.match(app, /async exportReplayClip\(options=\{\}\)[\s\S]*?let output=null;[\s\S]*?output=new Output/,
   'the MP4 Output must be declared inside exportReplayClip before it is used');
-assert.match(app, /showSaveFilePicker\(\{[\s\S]*?suggestedName:fileName[\s\S]*?video\/mp4/,
-  'MP4 export must prefer the browser native Save As dialog');
-assert.match(app, /await writable\.write\(blob\);await writable\.close\(\)/,
-  'MP4 export must save through the user-selected file handle when supported');
+assert.doesNotMatch(app, /showSaveFilePicker|createWritable/,
+  'MP4 export must use the normal browser download instead of writing directly to a selected folder');
 assert.match(app, /link\.download=fileName;link\.type='video\/mp4'/,
-  'browsers without the File System Access API must get a correctly typed MP4 download');
+  'MP4 export must create a correctly typed download visible in Ctrl+J');
+assert.match(app, /renderReplayExportFrame\(canvas,frameCanvas,orientation\)/,
+  'MP4 export must render the selected horizontal or vertical layout');
+assert.match(app, /canvas\.width=orientation==='portrait'\?1080:1280/);
+assert.match(app, /canvas\.height=orientation==='portrait'\?1920:720/);
+assert.doesNotMatch(app, /context\.fillStyle='rgba\(12,15,20,\.9\)'/,
+  'MP4 player names must not have opaque black nameplates');
+assert.match(app, /context\.strokeText\(player\.name/,
+  'MP4 player names must remain readable using an outline instead of a black bar');
+assert.match(app, /if\(panel\)panel\.hidden=false;/,
+  'a live room challenge must become visible when it is received');
+assert.match(app, /if\(!session\.canDraw\)/,
+  'a replay challenge response must require drawing permission');
 assert.match(app, /loadMp4Encoder\(\)/,
   'MP4 exporter must try bundled ESM CDN mirrors');
 assert.match(app, /exportReplayHighlight\(event\.tick,download\)/,
@@ -210,10 +220,19 @@ assert.match(html, /id="replayDefaultUniformToggle"/,
   'the replay toolbar must expose the standard-uniform option');
 assert.match(html, /id="replayImportTopBtn"/, 'Replay import must be available in the upper action bar');
 assert.match(html, /id="replayImportBtn"/, 'Replay import must remain available in the shared-room panel');
+assert.match(html, /id="replayGoToStatsBtn"/, 'Replay must offer a shortcut to the player statistics');
+assert.match(html, /id="replayExportFormat"/, 'MP4 export must let users select horizontal or vertical format');
+assert.match(html, /id="replayChallengeOpenBtn"/, 'Replay must expose the challenge launcher');
+assert.match(html, /id="replayTimelineLegend"/, 'Replay timeline must explain goal colours and X markers');
+assert.match(html, /#replayScorebar/, 'the scoreboard must be docked in the Replay controls area');
 assert.match(html, /id="replayAnnotationMount"/, 'annotation tools must be mounted above the replay board');
 assert.match(html, /id="replayEventPagination"/, 'replay events must provide pagination controls');
-assert.match(html, /id="replayHotkeysTopBtn"/,
-  'the replay toolbar must provide direct access to the full hotkey guide');
+assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
+  'the replay annotation dock must keep the shortcut/help popout');
+assert.match(html, /id="replayDownloadHelpBtn"/,
+  'the top action bar must show Baixar seu lance');
+assert.doesNotMatch(html, /id="replayHotkeysTopBtn"/,
+  'the top action bar must not duplicate the replay shortcut guide');
 assert.match(html, /replay-player-heatmap-card[\s\S]*?id="replayPlayerHeatmap"/,
   'the individual heatmap must live directly under the player tables');
 assert.match(html, /data-replay-i18n="teamRed">◀ RED TEAM/,
