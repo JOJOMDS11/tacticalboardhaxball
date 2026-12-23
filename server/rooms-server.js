@@ -13,7 +13,7 @@ const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#A5B4FC', '#F4D35E', '#F78C6B'];
+const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#A5B4FC', '#F4D35E', '#F78C6B', '#23C7A5', '#A3E635', '#818CF8', '#FB7185', '#E879F9', '#FBBF24', '#67E8F9', '#C4B5FD'];
 
 const rooms = new Map();
 let persistTimer = null;
@@ -37,11 +37,12 @@ function tokensMatch(raw, storedHash) {
   const b = Buffer.from(storedHash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
 }
-function colorForUid(uid, isHost = false) {
+function colorForUid(uid, isHost = false, slot = null) {
   if (isHost) return CURSOR_COLORS[0];
   let hash = 0;
   for (const char of String(uid)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return CURSOR_COLORS[1 + (hash % (CURSOR_COLORS.length - 1))];
+  const index = Number.isInteger(slot) ? Math.max(0, slot) : hash;
+  return CURSOR_COLORS[1 + (index % (CURSOR_COLORS.length - 1))];
 }
 function memberPublic(member, room) {
   return {
@@ -133,10 +134,12 @@ function loadPersistedRooms() {
     for (const saved of Array.isArray(rows) ? rows : []) {
       if (!saved.code || !saved.expiresAt || saved.expiresAt <= Date.now()) continue;
       const members = new Map();
+      let cursorSlot = 0;
       for (const member of saved.members || []) {
+        const isHost = member.uid === saved.hostUid;
         members.set(member.uid, {
           ...member,
-          color: member.uid === saved.hostUid ? CURSOR_COLORS[0] : colorForUid(member.uid),
+          color: isHost ? CURSOR_COLORS[0] : colorForUid(member.uid, false, cursorSlot++),
           online: false,
           lastCursorAt: 0
         });
@@ -161,7 +164,7 @@ function createMember(room, name, isHost, resumeToken) {
     name: cleanName(name),
     tokenHash: hashToken(token),
     canDraw: Boolean(isHost),
-    color: colorForUid(uid, false),
+    color: colorForUid(uid, false, Math.max(0, room.members.size - 1)),
     joinedAt: Date.now(),
     online: false,
     lastCursorAt: 0
