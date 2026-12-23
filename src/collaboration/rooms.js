@@ -229,6 +229,19 @@ class RoomSession {
   }
 }
 
+export async function createPixDonation(details = {}) {
+  const payload = await jsonRequest(apiUrl('/api/donations/pix'), {
+    method: 'POST',
+    body: JSON.stringify({
+      amount: Number(details.amount),
+      email: String(details.email || '').trim(),
+      name: String(details.name || '').trim().slice(0, 80),
+      message: String(details.message || '').trim().slice(0, 120)
+    })
+  });
+  return payload;
+}
+
 export async function createRoom(nameValue, initialState, callbacks) {
   const payload = await jsonRequest(apiUrl('/api/rooms'), {
     method: 'POST',

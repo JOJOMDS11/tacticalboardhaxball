@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,6 +16,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#A5B4FC', '#F4D35E', '#F78C6B', '#23C7A5', '#A3E635', '#818CF8', '#FB7185', '#E879F9', '#FBBF24', '#67E8F9', '#C4B5FD'];
 
 const rooms = new Map();
+const pixRateLimits = new Map();
 let persistTimer = null;
 
 function randomCode() {
@@ -455,6 +456,7 @@ function actionResponse(room, member, type, payload) {
       playing: Boolean(s.playing),
       speed: Math.max(0.1, Math.min(8, Number(s.speed) || 1)),
       zoom: Math.max(0.5, Math.min(3, Number(s.zoom) || 1)),
+      followTarget: (s.followTarget === 'ball' || /^[A-Za-z0-9_-]{1,64}$/.test(String(s.followTarget||''))) ? String(s.followTarget||'') : '',
       connectedMatches: s.connectedMatches && Number.isInteger(Number(s.connectedMatches.first)) && Number.isInteger(Number(s.connectedMatches.second)) && Number(s.connectedMatches.first) !== Number(s.connectedMatches.second)
         ? { first: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.first)))), second: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.second)))), swap: Boolean(s.connectedMatches.swap) }
         : null,
@@ -519,7 +521,68 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/healthz')) {
     return sendJson(res, 200, { ok: true, service: 'jojo-haxball-rooms', rooms: rooms.size });
   }
+  if (req.method === 'GET' && url.pathname === '/api/donations/pix/config') {
+    return sendJson(res, 200, { enabled: Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim()) });
+  }
   try {
+    if (req.method === 'POST' && url.pathname === '/api/donations/pix') {
+      const now=Date.now(),ip=String(req.socket?.remoteAddress||'unknown');
+      const limit=pixRateLimits.get(ip);
+      if(limit&&now-limit.startedAt<60_000&&limit.count>=5) return sendJson(res,429,{error:'Muitas tentativas de PIX. Aguarde um minuto e tente novamente.'});
+      if(!limit||now-limit.startedAt>=60_000)pixRateLimits.set(ip,{startedAt:now,count:1});
+      else limit.count++;
+      const body=await readJson(req);
+      const amount=Math.round(Number(body.amount)*100)/100;
+      const email=String(body.email||'').trim().slice(0,160);
+      const name=String(body.name||'').replace(/[\\x00-\\x1f\\x7f]/g,' ').trim().slice(0,80);
+      const message=String(body.message||'').replace(/[\\x00-\\x1f\\x7f]/g,' ').trim().slice(0,120);
+      if(!Number.isFinite(amount)||amount<1||amount>1000)return sendJson(res,400,{error:'Informe um valor entre R$ 1,00 e R$ 1.000,00.'});
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return sendJson(res,400,{error:'Informe um e-mail válido para emitir o PIX.'});
+      const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();
+      if(!accessToken)return sendJson(res,503,{error:'O PIX personalizado ainda não foi ativado no servidor. O administrador precisa configurar as credenciais do Mercado Pago na VPS.'});
+      const description=['Doação JOJO Haxball',name?('· '+name):'',message?('· '+message):''].filter(Boolean).join(' ').slice(0,240);
+      let mpResponse;
+      try{
+        mpResponse=await fetch('https://api.mercadopago.com/v1/payments',{
+          method:'POST',
+          headers:{
+            Authorization:'Bearer '+accessToken,
+            'Content-Type':'application/json',
+            Accept:'application/json',
+            'X-Idempotency-Key':randomUUID()
+          },
+          body:JSON.stringify({
+            transaction_amount:amount,
+            description,
+            payment_method_id:'pix',
+            payer:{email,...(name?{first_name:name.slice(0,50)}:{})}
+          }),
+          signal:AbortSignal.timeout(15_000)
+        });
+      }catch(error){
+        return sendJson(res,502,{error:'Não foi possível conectar ao Mercado Pago. Tente novamente.'});
+      }
+      const payment=await mpResponse.json().catch(()=>({}));
+      if(!mpResponse.ok){
+        const message=Number(mpResponse.status)===401||Number(mpResponse.status)===403
+          ?'O Mercado Pago recusou as credenciais configuradas na VPS.'
+          :'O Mercado Pago não conseguiu criar esta cobrança PIX (HTTP '+mpResponse.status+').';
+        return sendJson(res,502,{error:message});
+      }
+      const transaction=payment.point_of_interaction?.transaction_data||{};
+      if(!transaction.qr_code||!transaction.qr_code_base64){
+        return sendJson(res,502,{error:'O Mercado Pago não retornou o QR Code PIX. Confira a configuração da conta.'});
+      }
+      return sendJson(res,201,{
+        id:String(payment.id||''),
+        status:String(payment.status||'pending'),
+        amount,
+        qrCodeBase64:transaction.qr_code_base64,
+        qrCode:transaction.qr_code,
+        ticketUrl:transaction.ticket_url||'',
+        expirationDate:payment.date_of_expiration||null
+      });
+    }
     if (req.method === 'POST' && url.pathname === '/api/rooms') {
       const body = await readJson(req);
       const created = makeRoom(body.name, body.initialState);

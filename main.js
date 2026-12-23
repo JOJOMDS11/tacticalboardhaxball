@@ -983,6 +983,46 @@ async function attachRoomSession(session){
  roomSetStatus(replayText('connected')+session.code);
 }
 async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+function setupPixDonation(){
+ const dialog=document.getElementById('pixDonationDialog'),form=document.getElementById('pixDonationForm');
+ const status=document.getElementById('pixDonationStatus'),result=document.getElementById('pixDonationResult');
+ const button=document.getElementById('createPixDonationBtn');
+ document.querySelectorAll('.openPixDonationBtn').forEach(trigger=>trigger.addEventListener('click',()=>{
+  if(!dialog)return;result.hidden=true;if(status){status.textContent='Informe o valor e o e-mail para gerar o QR Code PIX.';status.classList.remove('error');}
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+ }));
+ form?.addEventListener('submit',async event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  if(button){button.disabled=true;button.textContent='⏳ Gerando PIX…';}
+  if(status){status.textContent='Conectando ao Mercado Pago…';status.classList.remove('error');}
+  result.hidden=true;
+  try{
+   const payment=await createPixDonation({
+    amount:document.getElementById('pixDonationAmount').value,
+    name:document.getElementById('pixDonationName').value,
+    email:document.getElementById('pixDonationEmail').value,
+    message:document.getElementById('pixDonationMessage').value
+   });
+   if(!payment.qrCode||!payment.qrCodeBase64)throw new Error('O Mercado Pago não retornou o QR Code.');
+   const image=document.getElementById('pixDonationQrImage');image.src='data:image/jpeg;base64,'+payment.qrCodeBase64;
+   document.getElementById('pixDonationCopyCode').value=payment.qrCode;
+   const ticket=document.getElementById('pixDonationTicketLink');
+   ticket.href=payment.ticketUrl||'#';ticket.hidden=!payment.ticketUrl;
+   result.hidden=false;
+   if(status)status.textContent='PIX criado · R$ '+Number(payment.amount).toFixed(2).replace('.',',')+' · aguardando pagamento.';
+  }catch(error){
+   if(status){status.textContent=error?.message||'Não foi possível gerar o PIX.';status.classList.add('error');}
+  }finally{
+   if(button){button.disabled=false;button.textContent='Gerar QR Code PIX';}
+  }
+ });
+ document.getElementById('copyPixDonationCodeBtn')?.addEventListener('click',async()=>{
+  const input=document.getElementById('pixDonationCopyCode');if(!input?.value)return;
+  try{await navigator.clipboard.writeText(input.value);if(status){status.textContent='Código PIX copiado.';status.classList.remove('error');}}
+  catch(_){input.focus();input.select();try{document.execCommand('copy');if(status)status.textContent='Código PIX copiado.';}catch(__){if(status)status.textContent='Selecione e copie o código PIX.';}}
+ });
+}
+
 function setupRoomCollaboration(){
   const name=document.getElementById('roomNameInput');
   try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
