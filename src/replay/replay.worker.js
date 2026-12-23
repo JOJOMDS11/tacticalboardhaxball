@@ -19,7 +19,7 @@ function createShotCollector() {
     onEvent(event, tick, state) {
       // HBR2 input event (Ga): bit 16 is the X/kick button. Capture its rising edge,
       // even when the player is too far away to contact the ball.
-      if (!event || !event.f || event.f.name !== 'Ga' || !Number.isInteger(event.input) || event.P == null) return;
+      if (!event || !Number.isInteger(event.input) || event.P == null) return;
       const player = typeof state?.na === 'function' ? state.na(event.P) : null;
       const playerId = player && player.V != null ? player.V : event.P;
       const key = String(playerId);

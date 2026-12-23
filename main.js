@@ -3337,9 +3337,9 @@ class HBR2BoardReplay {
       if(!player.isBall&&player.name){
         const tag=player.nameTag,tagLeft=x+(Number.parseFloat(tag?.style.left)||0),tagTop=y+(Number.parseFloat(tag?.style.top)||0);
         const tagWidth=Number.parseFloat(tag?.style.width)||Math.min(156,Math.max(44,player.name.length*6.2+12)),tagHeight=Number.parseFloat(tag?.style.height)||16;
-        context.fillStyle='rgba(12,15,20,.9)';context.fillRect(tagLeft,tagTop,tagWidth,tagHeight);
+        context.save();context.fillStyle='rgba(12,15,20,.9)';context.fillRect(tagLeft,tagTop,tagWidth,tagHeight);
         context.font='600 10px Arial';context.textAlign='center';context.textBaseline='middle';context.lineWidth=2.5;context.strokeStyle='rgba(0,0,0,.95)';
-        context.strokeText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);context.fillStyle='#fff';context.fillText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);
+        context.strokeText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);context.fillStyle='#fff';context.fillText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);context.restore();
       }
       const currentTick=Number(frame.tick)||0;
       if(!player.isBall&&player.lastKickBlinkTick!=null&&currentTick-Number(player.lastKickBlinkTick)<=18&&currentTick>=Number(player.lastKickBlinkTick)){
@@ -3505,7 +3505,7 @@ class HBR2BoardReplay {
   applyRemoteRoomChallenge(challenge) {
     this.currentChallenge=challenge||null;
     const panel=document.getElementById('replayChallengePanel'),question=document.getElementById('replayChallengeQuestionText'),input=document.getElementById('replayChallengeQuestion'),create=document.getElementById('replayChallengeBtn'),submit=document.getElementById('replaySubmitChallengeBtn'),end=document.getElementById('replayEndChallengeBtn'),help=document.getElementById('replayChallengeHelp'),answer=document.getElementById('replayLocalChallengeAnswer'),save=document.getElementById('replayLocalChallengeSaveBtn');
-    const session=this.roomSession||roomSession,isHost=Boolean(session?.isHost),isLocal=Boolean(challenge?.local);if(panel)panel.hidden=false;
+    const session=this.roomSession||roomSession,isHost=Boolean(session?.isHost),isLocal=Boolean(challenge?.local);if(panel)panel.hidden=true;
     if(!challenge){
       if(help)help.textContent=!session?'Sem sala? Crie um desafio pessoal. Para compartilhar, crie ou entre numa sala.':isHost?'Escolha a pergunta e publique o desafio para todos na sala.':'Aguardando o dono da sala abrir um desafio.';
       if(input)input.hidden=Boolean(session&&!isHost);if(create){create.hidden=Boolean(session&&!isHost);create.textContent=session?'Abrir desafio para a sala':'Criar desafio pessoal';}
