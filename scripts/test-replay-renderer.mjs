@@ -200,7 +200,7 @@ assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
   'the Replay shortcuts summary must open the explanatory popout');
 assert.match(html, /replay-hotkey-group replay-help-wide/,
   'the help popout must explain Replay action buttons, not only keyboard shortcuts');
-assert.match(html, /jogador OU sobre a bola/,
+assert.match(html, /botão direito para arrastar um jogador ou a bola/,
   'the Shadow help must explicitly explain the right-button drag on players and ball');
 
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
