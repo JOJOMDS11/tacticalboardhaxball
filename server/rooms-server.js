@@ -163,19 +163,15 @@ async function getAwsCredentials() {
   };
   return awsCredentialsCache;
 }
-async function presignS3(method, objectKey, expiresSeconds) {
+async function presignS3Get(objectKey, expiresSeconds) {
   const { bucket, region, host } = s3Settings();
   const credentials = await getAwsCredentials();
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
   const scope = dateStamp + '/' + region + '/s3/aws4_request';
   const canonicalUri = '/' + awsEncode(bucket) + '/' + objectKey.split('/').map(awsEncode).join('/');
-  const requiredHeaders = method === 'PUT' ? { 'content-type': 'application/octet-stream' } : {};
-  const signedHeaders = [...Object.keys(requiredHeaders), 'host'].sort().join(';');
-  const canonicalHeaders = [...Object.entries(requiredHeaders), ['host', host]]
-    .sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
-    .map(([key, value]) => key.toLowerCase() + ':' + String(value).trim() + '\n')
-    .join('');
+  const signedHeaders = 'host';
+  const canonicalHeaders = 'host:' + host + '\n';
   const query = [
     ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
     ['X-Amz-Credential', credentials.accessKeyId + '/' + scope],
@@ -185,17 +181,51 @@ async function presignS3(method, objectKey, expiresSeconds) {
   ];
   if (credentials.sessionToken) query.push(['X-Amz-Security-Token', credentials.sessionToken]);
   const canonicalQuery = awsCanonicalQuery(query);
-  const canonicalRequest = [method, canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, 'UNSIGNED-PAYLOAD'].join('\n');
+  const canonicalRequest = ['GET', canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, 'UNSIGNED-PAYLOAD'].join('\n');
   const stringToSign = [
     'AWS4-HMAC-SHA256', amzDate, scope,
     createHash('sha256').update(canonicalRequest).digest('hex')
   ].join('\n');
   const signature = createHmac('sha256', awsSigningKey(credentials.secretAccessKey, dateStamp, region))
     .update(stringToSign).digest('hex');
-  return {
-    url: 'https://' + host + canonicalUri + '?' + canonicalQuery + '&X-Amz-Signature=' + signature,
-    headers: requiredHeaders
+  return { url: 'https://' + host + canonicalUri + '?' + canonicalQuery + '&X-Amz-Signature=' + signature };
+}
+async function presignS3Post(objectKey, expiresSeconds) {
+  const { bucket, region, host } = s3Settings();
+  const credentials = await getAwsCredentials();
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + '/' + region + '/s3/aws4_request';
+  const credential = credentials.accessKeyId + '/' + scope;
+  const fields = {
+    key: objectKey,
+    'Content-Type': 'application/octet-stream',
+    'x-amz-algorithm': 'AWS4-HMAC-SHA256',
+    'x-amz-credential': credential,
+    'x-amz-date': amzDate
   };
+  const conditions = [
+    { bucket },
+    { key: objectKey },
+    { 'Content-Type': 'application/octet-stream' },
+    { 'x-amz-algorithm': 'AWS4-HMAC-SHA256' },
+    { 'x-amz-credential': credential },
+    { 'x-amz-date': amzDate },
+    ['content-length-range', 1, MAX_REPLAY_BYTES + 65_536]
+  ];
+  if (credentials.sessionToken) {
+    fields['x-amz-security-token'] = credentials.sessionToken;
+    conditions.push({ 'x-amz-security-token': credentials.sessionToken });
+  }
+  const policy = Buffer.from(JSON.stringify({
+    expiration: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
+    conditions
+  })).toString('base64');
+  const signature = createHmac('sha256', awsSigningKey(credentials.secretAccessKey, dateStamp, region))
+    .update(policy).digest('hex');
+  fields.policy = policy;
+  fields['x-amz-signature'] = signature;
+  return { url: 'https://' + host + '/' + awsEncode(bucket), fields };
 }
 async function signedS3Request(method, objectKey) {
   const { bucket, region, host } = s3Settings();
@@ -946,10 +976,10 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 413, { error: 'Arquivo HBR2 inválido ou acima do limite de 8 MB.' });
       }
       const objectKey = 'rooms/' + room.code + '/' + randomUUID() + '.hbr2';
-      const signed = await presignS3('PUT', objectKey, S3_UPLOAD_URL_TTL_SECONDS);
+      const signed = await presignS3Post(objectKey, S3_UPLOAD_URL_TTL_SECONDS);
       pendingReplayUploads.set(objectKey, { roomCode: room.code, uid: member.uid, name, size, expiresAt: Date.now() + S3_UPLOAD_URL_TTL_SECONDS * 1000 });
       for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= Date.now()) pendingReplayUploads.delete(key);
-      return sendJson(res, 200, { uploadUrl: signed.url, objectKey, requiredHeaders: signed.headers, expiresIn: S3_UPLOAD_URL_TTL_SECONDS });
+      return sendJson(res, 200, { uploadUrl: signed.url, fields: signed.fields, objectKey, expiresIn: S3_UPLOAD_URL_TTL_SECONDS });
     }
     if (req.method === 'GET' && route.action === 'replay-download') {
       const member = authorize(req, room);
