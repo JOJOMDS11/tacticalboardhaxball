@@ -2137,16 +2137,23 @@ class HBR2BoardReplay {
       const assist=goal.assist;
       if(!assist||typeof assist!=='object'||!assist.player||!names.has(this.normalizeRosterName(assist.player)))return [];
       const expected=assist.shot;
-      let assistKick=null;
+      const assisterName=this.normalizeRosterName(assist.player);
+      const priorAssisterKicks=(this.analysis.kicks||[])
+        .filter(kick=>Number(kick.match)===matchIndex&&this.normalizeRosterName(kick.player)===assisterName&&Number(kick.tick)<=Number(goalEvent.replayTick||0));
+      let assistKick=null,assistTimeSource='goal';
       if(expected&&[expected.x,expected.y].every(value=>Number.isFinite(Number(value)))){
-        assistKick=(this.analysis.kicks||[])
-          .filter(kick=>Number(kick.match)===matchIndex&&this.normalizeRosterName(kick.player)===this.normalizeRosterName(assist.player)&&Number(kick.tick)<=Number(goalEvent.replayTick||0))
+        assistKick=priorAssisterKicks
           .map(kick=>({...kick,distance:Math.hypot(Number(kick.x)-Number(expected.x),Number(kick.y)-Number(expected.y))}))
           .filter(kick=>kick.distance<=2)
           .sort((a,b)=>a.distance-b.distance||Number(b.tick)-Number(a.tick))[0]||null;
+        if(assistKick)assistTimeSource='position';
+      }
+      if(!assistKick){
+        assistKick=priorAssisterKicks.sort((a,b)=>Number(b.tick)-Number(a.tick))[0]||null;
+        if(assistKick)assistTimeSource='last-kick';
       }
       const scorer=String(goal.scorer||goalEvent.player||'').replace(' (own goal)','');
-      return [{tick:assistKick?Number(assistKick.tick):Number(goalEvent.replayTick||0),goalTick:Number(goalEvent.replayTick||0),scorer,exact:Boolean(assistKick)}];
+      return [{tick:assistKick?Number(assistKick.tick):Number(goalEvent.replayTick||0),goalTick:Number(goalEvent.replayTick||0),scorer,source:assistTimeSource}];
     });
     const defenses=(this.estimatedSaveEvents||[]).filter(event=>isPlayer(event));
     const head=document.createElement('div');head.className='replay-dossier-head';
@@ -2157,14 +2164,14 @@ class HBR2BoardReplay {
     const rows=[
       ...passes.map(event=>({type:'Passe registrado',tick:event.tick})),
       ...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),
-      ...assists.map(event=>({type:'Assistência para '+(event.scorer||'—'),tick:event.tick,assist:true,estimated:!event.exact})),
+      ...assists.map(event=>({type:'Assistência para '+(event.scorer||'—'),tick:event.tick,assist:true,assistSource:event.source})),
       ...goals.map(event=>({type:'Gol',tick:event.replayTick,goal:true})),
       ...defenses.map(event=>({type:'Defesa estimada',tick:event.tick}))
     ].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
     rows.slice(0,100).forEach(item=>{
       const row=document.createElement('div');row.className='replay-dossier-event-row';
       const jump=document.createElement('button');jump.type='button';jump.className='replay-dossier-event';jump.textContent=this.formatTime((Number(item.tick)||0)/60)+' · '+item.type;
-      if(item.assist)jump.title=item.estimated?'O HBR2 não registrou um tick separado para o passe; exibindo o timecode do gol.':'Timecode do toque que originou a assistência.';
+      if(item.assist)jump.title=item.assistSource==='position'?'Timecode do toque registrado do assistente.':item.assistSource==='last-kick'?'A coordenada da assistência não foi registrada; exibindo o último chute do assistente antes do gol.':'O HBR2 não registrou um chute separado do assistente; exibindo o timecode do gol.';
       jump.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(Math.max(0,(Number(item.tick)||0)-600)));});row.appendChild(jump);
       if(item.goal){const download=document.createElement('button');download.type='button';download.className='replay-dossier-download';download.textContent='⬇ MP4';download.title='Baixar este gol em MP4';download.addEventListener('click',()=>this.exportReplayHighlight(item.tick,download));row.appendChild(download);}
       panel.appendChild(row);
