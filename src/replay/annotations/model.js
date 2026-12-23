@@ -27,6 +27,7 @@ export function normalizeReplayAnnotation(value) {
   if (value.isBall != null) normalized.isBall = Boolean(value.isBall);
   if (value.focusShape) normalized.focusShape = ['circle','square','triangle'].includes(value.focusShape) ? value.focusShape : 'circle';
   if (value.appliedPosition != null) normalized.appliedPosition = Boolean(value.appliedPosition);
+  else if (value.type === 'shadow') normalized.appliedPosition = false;
   if (value.label) normalized.label = String(value.label).slice(0, 60);
   const loopStart = Number(value.loopStartFrame), loopEnd = Number(value.loopEndFrame);
   if (Number.isInteger(loopStart) && loopStart >= 0 && Number.isInteger(loopEnd) && loopEnd > loopStart) {
