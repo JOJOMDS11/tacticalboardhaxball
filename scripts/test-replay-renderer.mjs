@@ -69,8 +69,16 @@ assert.match(app, /replayIds:new Set\(\),replayNames:new Set\(\)/, 'player ident
 assert.match(app, /annotationColor2/, 'replay annotations must support a real second colour');
 assert.match(app, /this\.setAnnotationActiveColor\(2\)/, 'the second colour must be independently selectable');
 assert.match(app, /event\.clientX-rect\.left\)\/zoom/, 'drawing input must compensate for camera zoom');
-assert.match(app, /JojoScore.*\/ 10/,
-  'player performance rating must use a 1–10 scale');
+assert.match(app, /player\.jojoScore\.toFixed\(1\)\+' \/ 10'/,
+  'player performance rating must use a 1–10 scale without an explanatory footnote');
+assert.match(app, /this\.manualMvpPlayerId/,
+  'replay analysis must allow the user to override the suggested MVP');
+assert.match(app, /this\.estimatedSaveEvents\.push/,
+  'goalkeeper interventions must be exposed as estimated defense events');
+assert.match(app, /goal\.assist\.shot/,
+  'goal maps must include the recorded origin of an assist when available');
+assert.match(app, /this\.useDefaultUniform/,
+  'the replay must support switching to a plain team uniform');
 assert.match(app, /if \(!container\) return;/,
   'legacy content loaders must tolerate removed video/tutorial containers');
 assert.match(app, /searchParams\.append\('parent', window\.location\.hostname\)/,
@@ -105,6 +113,19 @@ assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
 assert.match(html, /data-heatmap-mode="passes"/, 'the heatmap menu must expose pass locations');
 assert.match(html, /data-replay-event-filter="shot_on_goal"/,
   'the event panel must offer a shot-on-goal filter');
+assert.match(html, /data-replay-event-filter="defense"/,
+  'the event panel must offer the estimated-defense filter');
+assert.match(html, /id="replayDefaultUniformToggle"/,
+  'the replay toolbar must expose the standard-uniform option');
+assert.match(html, /id="replayHotkeysTopBtn"/,
+  'the replay toolbar must provide direct access to the full hotkey guide');
+assert.match(html, /id="replayPlayerHeatmap"[\s\S]*?replay-player-heatmap-card/,
+  'the individual heatmap must live directly under the player tables');
+assert.match(html, /data-replay-i18n="teamRed">Equipe verde/,
+  'the HaxBall Red roster must be labelled as the green team in the analysis');
+assert.match(html, /data-replay-i18n="teamBlue">Equipe vermelha/,
+  'the HaxBall Blue roster must be labelled as the red team in the analysis');
+
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
 assert.ok(app.includes("'+type+'tile.png"), 'the tile type must select grass or hockey texture');
