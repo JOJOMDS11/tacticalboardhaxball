@@ -217,7 +217,6 @@ export class ReplayAnnotationController {
         }
         ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='rgba(20,20,28,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(a.x,a.y,size*.72,0,Math.PI*2);ctx.stroke();
         ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(b.x,b.y,size*.76,0,Math.PI*2);ctx.stroke();
-        if(object.playerName){ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(object.playerName,b.x,b.y-size*.9-5);ctx.fillStyle='#fff';ctx.fillText(object.playerName,b.x,b.y-size*.9-5);}
         ctx.restore();
       }
       ctx.restore();return;
