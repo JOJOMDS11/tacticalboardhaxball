@@ -276,7 +276,7 @@ class SimpleTracker {
     if (!counterDisplay) return;
     try {
   // POST para incrementar via proxy Netlify (evita CORS)
-  const response = await fetch('/.netlify/functions/gSheetsProxy', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const response = await fetch('/.netlify/functions/gSheetsAnalytics', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.count !== undefined) {
