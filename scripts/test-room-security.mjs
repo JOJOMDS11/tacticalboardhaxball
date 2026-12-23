@@ -18,6 +18,7 @@ assert.match(client, /publishCursor/);
 assert.match(client, /setDrawPermission/);
 assert.match(serverSource, /permission\.set/);
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
+assert.match(serverSource, /connectedMatches: s\.connectedMatches/, 'room replay state must synchronize the selected first and second periods');
 assert.match(serverSource, /member\.uid !== room\.hostUid/);
 assert.match(serverSource, /!mayDraw/);
 assert.match(serverSource, /text\/event-stream/);

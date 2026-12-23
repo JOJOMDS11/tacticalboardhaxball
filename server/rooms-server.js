@@ -391,6 +391,9 @@ function actionResponse(room, member, type, payload) {
       playing: Boolean(s.playing),
       speed: Math.max(0.1, Math.min(8, Number(s.speed) || 1)),
       zoom: Math.max(0.5, Math.min(3, Number(s.zoom) || 1)),
+      connectedMatches: s.connectedMatches && Number.isInteger(Number(s.connectedMatches.first)) && Number.isInteger(Number(s.connectedMatches.second)) && Number(s.connectedMatches.first) !== Number(s.connectedMatches.second)
+        ? { first: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.first)))), second: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.second)))), swap: Boolean(s.connectedMatches.swap) }
+        : null,
       closed: Boolean(s.closed),
       updatedBy: member.uid,
       updatedAt: Date.now()

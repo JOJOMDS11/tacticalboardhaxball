@@ -62,7 +62,7 @@ assert.match(app, /event\.key==='1'/, '1 must zoom in while the replay is open')
 assert.match(app, /event\.key==='2'/, '2 must zoom out while the replay is open');
 assert.match(app, /getMatchOrientation/, 'two periods must be matched by their Red/Blue rosters');
 assert.match(app, /connectedMatches\.swap/, 'connected second periods must reverse Red and Blue when sides switch');
-assert.match(app, /data-heatmap-mode="passes"/, 'the map selector must expose pass locations');
+assert.match(app, /this\.heatmapMode==='passes'/, 'the map renderer must support pass locations');
 assert.match(app, /collectGoalkeeperStats/, 'goalkeepers and possible saves must be estimated from positional data');
 assert.match(app, /JojoScore.*\/ 10/,
   'player performance rating must use a 1–10 scale');
@@ -96,6 +96,7 @@ assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
 assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
   'heatmap canvases must remain inside their statistics cards');
+assert.match(html, /data-heatmap-mode="passes"/, 'the heatmap menu must expose pass locations');
 assert.match(html, /data-replay-event-filter="shot_on_goal"/,
   'the event panel must offer a shot-on-goal filter');
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
