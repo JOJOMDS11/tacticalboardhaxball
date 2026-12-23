@@ -812,22 +812,32 @@ function applyRemoteRoomState(state,session=roomSession){
    document.getElementById('redShadowColorPicker').value=redShadowColor;document.getElementById('blueShadowColorPicker').value=blueShadowColor;updateTexts();
   }
   const remotePlayers=Object.entries(state.players||{}).filter(([uid,item])=>item&&item.updatedBy!==session.uid&&!(drag&&String(drag.p.uid)===String(uid)));
-  const hasReplayTransfer=remotePlayers.some(([uid])=>String(uid).startsWith('hbr2-'));
-  if(hasReplayTransfer){
-   const records=remotePlayers.map(([uid,item])=>({uid,id:item.id,team:item.team,x:item.x,y:item.y,size:item.size,title:item.id}));
+  const records=remotePlayers.map(([uid,item])=>({uid,id:item.id,team:item.team,x:item.x,y:item.y,size:item.size,title:item.id}));
+  const sameRoster=records.length===players.length&&records.every(record=>players.some(player=>String(player.uid)===String(record.uid)));
+  const rosterChanged=records.length>0&&!sameRoster;
+  const transferredRoster=players.some(player=>String(player.uid).startsWith('hbr2-'))&&records.length===0;
+  if(rosterChanged||transferredRoster){
    const replay=window.hbr2BoardReplay;
    if(replay)replay.installTacticalPlayers(records);
    else{
-    playersLayer.replaceChildren();players=records.map(record=>{const p={uid:record.uid,id:record.id||'',team:record.team||'spectator',x:Math.max(0,Math.min(1,Number(record.x)||.5)),y:Math.max(0,Math.min(1,Number(record.y)||.5)),size:Number(record.size)||29};const el=document.createElement('div');el.className='player '+p.team;el.textContent=p.id;el.dataset.uid=String(p.uid);el.title=record.title||p.id;el.style.setProperty('--size',p.size+'px');playersLayer.appendChild(el);p.el=el;return p;});placePlayers();
+    playersLayer.replaceChildren();
+    players=records.map(record=>{
+      const p={uid:record.uid,id:record.id||'',team:record.team||'spectator',
+        x:Math.max(0,Math.min(1,Number(record.x)||.5)),y:Math.max(0,Math.min(1,Number(record.y)||.5)),size:Number(record.size)||29};
+      const el=document.createElement('div');el.className='player '+p.team;el.textContent=p.id;el.dataset.uid=String(p.uid);
+      el.title=record.title||p.id;el.style.setProperty('--size',p.size+'px');playersLayer.appendChild(el);p.el=el;return p;
+    });
+    placePlayers();
    }
   }else{
-   Object.entries(state.players||{}).forEach(([uid,item])=>{
-    if(!item||item.updatedBy===session.uid||(drag&&String(drag.p.uid)===String(uid)))return;
+   remotePlayers.forEach(([uid,item])=>{
     const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
     p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
     if(item.id!==undefined)p.id=String(item.id);
-    if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
-    p.el.textContent=p.id||'';
+    if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){
+      p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);
+    }
+    p.el.textContent=p.id||'';if(item.size){p.size=Math.max(6,Math.min(64,Number(item.size)||p.size));p.el.style.setProperty('--size',p.size+'px');}
    });
    placePlayers();
   }
