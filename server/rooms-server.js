@@ -40,6 +40,8 @@ const MAX_ACTIVE_SSE_CONNECTIONS = boundedPositiveInteger('ROOMS_MAX_SSE_CONNECT
 const MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger('ROOMS_MAX_RATE_LIMIT_ENTRIES', 2500, 10000);
 const MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger('ROOMS_MAX_PENDING_REPLAY_UPLOADS', 100, 1000);
 const MEMBER_RECONNECT_GRACE_MS = 2 * 60 * 1000;
+const MEMBER_AWAY_AFTER_MS = 10 * 60 * 1000;
+const MEMBER_KICK_AFTER_MS = 20 * 60 * 1000;
 const ROOM_TTL_MS = 30 * 60 * 1000;
 const CURSOR_MIN_INTERVAL_MS = 100;
 const S3_UPLOAD_URL_TTL_SECONDS = 15 * 60;
@@ -437,6 +439,7 @@ function memberPublic(member, room) {
     uid: member.uid,
     name: member.name,
     online: Boolean(member.online),
+    presence: member.online ? (Date.now() - (Number(member.lastActivityAt) || Date.now()) >= MEMBER_AWAY_AFTER_MS ? 'away' : 'online') : 'offline',
     isHost: member.uid === room.hostUid,
     canDraw: member.uid === room.hostUid || Boolean(member.canDraw),
     color: member.color
@@ -555,6 +558,7 @@ function schedulePersist() {
           canDraw: Boolean(member.canDraw),
           color: member.color,
           joinedAt: member.joinedAt,
+          lastActivityAt: Number(member.lastActivityAt) || Number(member.joinedAt) || Date.now(),
           online: false
         }))
       }));
@@ -594,6 +598,8 @@ function loadPersistedRooms() {
           color: isHost ? CURSOR_COLORS[0] : colorForUid(member.uid, false, cursorSlot++),
           online: false,
           disconnectedAt: Date.now(),
+          lastActivityAt: Date.now(),
+          presence: 'offline',
           lastCursorAt: 0
         });
       }
@@ -632,6 +638,8 @@ function createMember(room, name, isHost, resumeToken) {
     joinedAt: Date.now(),
     online: false,
     disconnectedAt: Date.now(),
+    lastActivityAt: Date.now(),
+    presence: 'offline',
     lastCursorAt: 0
   };
   room.members.set(uid, member);
@@ -644,6 +652,8 @@ function resumeMember(room, name, resumeToken) {
       member.name = cleanName(name || member.name);
       member.online = false;
       member.disconnectedAt = Date.now();
+      member.lastActivityAt = Date.now();
+      member.presence = 'offline';
       return { member, token: resumeToken };
     }
   }
@@ -777,6 +787,8 @@ function makeRoom(name, initialState) {
     joinedAt: now,
     online: false,
     disconnectedAt: now,
+    lastActivityAt: now,
+    presence: 'offline',
     lastCursorAt: 0
   };
   room.members.set(hostUid, member);
@@ -802,10 +814,30 @@ function setCors(req, res) {
   res.setHeader('Access-Control-Max-Age', '86400');
   return true;
 }
+function removeRoomMember(room, targetUid, reason = 'owner') {
+  const target=room.members.get(String(targetUid||''));
+  if(!target||target.uid===room.hostUid)return false;
+  const connection=room.clients.get(target.uid);
+  if(connection)sendEvent(connection,'kicked',{reason,message:reason==='inactivity'?'Você foi removido automaticamente após 20 minutos sem atividade.':'Você foi removido pelo dono da sala.'});
+  room.clients.delete(target.uid);room.members.delete(target.uid);room.cursors.delete(target.uid);delete room.drawings[target.uid];
+  if(room.replay?.annotations)delete room.replay.annotations[target.uid];
+  if(room.replay?.responses)delete room.replay.responses[target.uid];
+  if(room.state?.players){for(const [key,player] of Object.entries(room.state.players))if(player?.updatedBy===target.uid)delete room.state.players[key];}
+  if(connection&&!connection.writableEnded)connection.end();
+  broadcast(room,'cursors',Object.fromEntries(room.cursors));broadcast(room,'drawings',room.drawings);
+  broadcast(room,'replay-annotations',room.replay.annotations||{});broadcast(room,'replay-responses',room.replay.responses||{});
+  broadcast(room,'board',room.state);broadcastMembers(room);schedulePersist();
+  return true;
+}
 async function actionResponse(room, member, type, payload) {
   const payloadData = payload && typeof payload === 'object' ? payload : {};
   const mayDraw = member.uid === room.hostUid || Boolean(member.canDraw);
-  if (type === 'board.publish') {
+  if (type === 'member.activity') {
+    const wasAway=member.presence==='away'||Date.now()-(Number(member.lastActivityAt)||Date.now())>=MEMBER_AWAY_AFTER_MS;
+    member.lastActivityAt=Date.now();member.presence='online';touchRoom(room);
+    if(wasAway)broadcastMembers(room);
+    return {ok:true};
+  } else if (type === 'board.publish') {
     if (!mayDraw) throw Object.assign(new Error('O dono da sala ainda não liberou o desenho para você.'), { status: 403 });
     room.state = normalizeInitialState(payloadData.snapshot, member.uid);
     broadcast(room, 'board', room.state);
@@ -1080,20 +1112,22 @@ async function actionResponse(room, member, type, payload) {
     broadcastMembers(room);
     broadcast(room, 'permission', { uid: target.uid, canDraw: target.canDraw });
     schedulePersist();
+  } else if (type === 'member.drawings.clear') {
+    if (member.uid !== room.hostUid) throw Object.assign(new Error('Somente o dono da sala pode limpar desenhos de outro participante.'), { status: 403 });
+    const target=room.members.get(String(payloadData.targetUid||''));
+    if(!target||target.uid===room.hostUid)throw Object.assign(new Error('Participante inválido para limpeza.'),{status:400});
+    delete room.drawings[target.uid];
+    if(room.replay?.annotations)delete room.replay.annotations[target.uid];
+    if(room.replay?.responses)delete room.replay.responses[target.uid];
+    broadcast(room,'drawings',room.drawings);
+    broadcast(room,'replay-annotations',room.replay.annotations||{});
+    broadcast(room,'replay-responses',room.replay.responses||{});
+    schedulePersist();
   } else if (type === 'member.kick') {
     if (member.uid !== room.hostUid) throw Object.assign(new Error('Somente o dono da sala pode expulsar participantes.'), { status: 403 });
     const targetUid=String(payloadData.targetUid||'');
-    const target=room.members.get(targetUid);
-    if(!target||target.uid===room.hostUid)throw Object.assign(new Error('Participante inválido para expulsão.'),{status:400});
-    const connection=room.clients.get(targetUid);
-    if(connection){sendEvent(connection,'kicked',{message:'Você foi removido pelo dono da sala.'});connection.end();}
-    room.clients.delete(targetUid);room.members.delete(targetUid);room.cursors.delete(targetUid);delete room.drawings[targetUid];
-    if(room.replay?.annotations)delete room.replay.annotations[targetUid];
-    if(room.replay?.responses)delete room.replay.responses[targetUid];
-    if(room.state?.players){for(const [key,player] of Object.entries(room.state.players))if(player?.updatedBy===targetUid)delete room.state.players[key];}
-    broadcast(room,'cursors',Object.fromEntries(room.cursors));broadcast(room,'drawings',room.drawings);
-    broadcast(room,'replay-annotations',room.replay.annotations||{});broadcast(room,'replay-responses',room.replay.responses||{});
-    broadcast(room,'board',room.state);broadcastMembers(room);schedulePersist();
+    if(!room.members.has(targetUid)||targetUid===room.hostUid)throw Object.assign(new Error('Participante inválido para expulsão.'),{status:400});
+    removeRoomMember(room,targetUid,'owner');
   } else if (type === 'room.leave') {
     member.online = false;
     member.disconnectedAt = Date.now();
@@ -1106,7 +1140,7 @@ async function actionResponse(room, member, type, payload) {
     throw Object.assign(new Error('Ação de sala desconhecida.'), { status: 400 });
   }
   touchRoom(room);
-  if (type !== 'cursor.publish') schedulePersist();
+  if (type !== 'cursor.publish' && type !== 'member.activity') schedulePersist();
   return { ok: true };
 }
 
@@ -1321,6 +1355,8 @@ const server = http.createServer(async (req, res) => {
       room.clients.set(member.uid, res);
       member.online = true;
       member.disconnectedAt = 0;
+      member.lastActivityAt = Date.now();
+      member.presence = 'online';
       touchRoom(room);
       sendEvent(res, 'snapshot', snapshot(room, member.uid));
       broadcastMembers(room);
@@ -1374,6 +1410,16 @@ const cleanup = setInterval(() => {
   const now = Date.now();
   let removedExpiredRoom = false;
   for (const [code, room] of rooms) {
+    let presenceChanged=false;
+    for(const [uid,member] of room.members){
+      if(!member.online)continue;
+      const inactiveFor=now-(Number(member.lastActivityAt)||now);
+      const presence=inactiveFor>=MEMBER_AWAY_AFTER_MS?'away':'online';
+      if(member.presence!==presence){member.presence=presence;presenceChanged=true;}
+      // Keep room ownership stable; the host can be marked away but is never auto-kicked.
+      if(uid!==room.hostUid&&inactiveFor>=MEMBER_KICK_AFTER_MS)removeRoomMember(room,uid,'inactivity');
+    }
+    if(presenceChanged)broadcastMembers(room);
     pruneRoomMembers(room, now);
     if (room.expiresAt > now) continue;
     for (const res of room.clients.values()) {
@@ -1386,7 +1432,7 @@ const cleanup = setInterval(() => {
   }
   prunePendingReplayUploads(now);
   if (removedExpiredRoom) schedulePersist();
-}, 60 * 1000);
+}, 15 * 1000);
 cleanup.unref();
 
 server.headersTimeout = 10_000;
