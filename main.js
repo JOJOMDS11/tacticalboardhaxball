@@ -2244,7 +2244,7 @@ class HBR2BoardReplay {
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
-    if(title)title.textContent='Mapa individual'+(selected?' · '+selected.nick:'');
+    if(title)title.textContent=replayText('individualHeatmapTitle')+(selected?' · '+selected.nick:'');
     if(caption)caption.textContent=selected?'Exibindo '+({movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos')+' de '+selected.nick+'. A seta indica a direção do ataque.'
       :'Selecione um jogador na tabela. A seta indica a direção do ataque.';
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
@@ -2705,7 +2705,7 @@ class HBR2BoardReplay {
     if(!visible.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=this.events.length?'Nenhum evento deste tipo.':'Nenhum chute ou gol foi detectado no replay.';list.appendChild(p);return;}
     visible.forEach(event=>{
       const button=document.createElement('button');button.type='button';button.className='replay-event-button '+event.type;
-      const labels={kick:'CHUTE',shot_on_goal:'CHUTE AO GOL',goal:'GOL'},label=labels[event.type]||'EVENTO';
+      const labels={kick:replayText('kickFilter').toUpperCase(),shot_on_goal:replayText('shotFilter').toUpperCase(),goal:replayText('goalFilter').toUpperCase()},label=labels[event.type]||'EVENTO';
       const player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
       const period=this.connectedMatches?(event.match===this.connectedMatches.first?'1º tempo':'2º tempo'):'Partida '+(this.getActualMatchIndices().indexOf(event.match)+1);
       button.textContent=label+' · '+player+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';button.title='Abrir a jogada desde 10 segundos antes do evento';

@@ -1240,23 +1240,23 @@
               </div>
               <div class="replay-event-filters" role="group" aria-label="Filtrar eventos do replay">
                 <button type="button" data-replay-event-filter="all" class="active">Todos</button>
-                <button type="button" data-replay-event-filter="kick">Chute</button>
-                <button type="button" data-replay-event-filter="shot_on_goal">Chute ao gol</button>
-                <button type="button" data-replay-event-filter="goal">Gol</button>
+                <button type="button" data-replay-event-filter="kick" data-replay-i18n="kickFilter">Chute</button>
+                <button type="button" data-replay-event-filter="shot_on_goal" data-replay-i18n="shotFilter">Chute ao gol</button>
+                <button type="button" data-replay-event-filter="goal" data-replay-i18n="goalFilter">Gol</button>
               </div>
               <div id="replayEventList" class="replay-event-list"></div>
             </div>
           </div>
           <div class="replay-heatmaps">
             <section class="replay-heatmap-card">
-              <h3>Mapa de calor do time
-                <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active">Vermelho</button><button type="button" data-heatmap-team="blue">Azul</button></span>
+              <h3 data-replay-i18n="teamHeatmapTitle">Mapa de calor do time
+                <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">Vermelho</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">Azul</button></span>
               </h3>
               <canvas id="replayTeamHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
               <p class="replay-heatmap-caption">Movimentação somada dos jogadores da equipe durante a partida.</p>
             </section>
             <section class="replay-heatmap-card">
-              <h3 id="replayPlayerHeatmapTitle">Mapa de calor individual</h3>
+              <h3 id="replayPlayerHeatmapTitle" data-replay-i18n="individualHeatmapTitle">Mapa de calor individual</h3>
               <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
               <p class="replay-heatmap-caption" id="replayPlayerHeatmapCaption">Clique em um jogador da tabela para selecionar.</p>
             </section>
