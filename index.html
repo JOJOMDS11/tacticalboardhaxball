@@ -1500,54 +1500,94 @@
     @media(max-width:760px){.tactical-support-bar{width:100%;max-width:100%;flex-wrap:wrap;gap:7px}.tactical-support-bar .donations{flex-direction:column;gap:6px}.tactical-support-bar .links{flex-wrap:wrap}.replay-heatmap-mode-picker{align-items:flex-start;flex-direction:column}.replay-heatmap-mode-picker #replayHeatmapModeButtons{width:100%}}
 
 
-    /* JOJO Replay Studio — adaptação visual da referência Stitch, mantendo os controles reais. */
-    #replays-tab .replay-workspace{max-width:1480px}
-    #replays-tab .replay-workspace-head h2{font-size:clamp(24px,2.2vw,30px);letter-spacing:-.35px;color:#f4f4f5}
-    #replays-tab .replay-workspace-head p{font-size:13px;color:#a1a1aa}
-    #replays-tab .replay-dock{padding:18px;background:linear-gradient(180deg,#1f1f24,#18181b);border:1px solid #3a3a42;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
-    #replays-tab .replay-dock-head{align-items:center;gap:16px}
-    #replays-tab .replay-dock-head>div:first-child strong{font-size:18px;letter-spacing:.1px;color:#f4f4f5}
+
+    /* JOJO Replay Studio — estrutura real baseada no HTML Stitch. */
+    #replays-tab .replay-studio-shell{width:100%;max-width:1420px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+    #replays-tab .replay-workspace-head{margin:0;align-items:center}
+    #replays-tab .replay-workspace-head h2{font-size:clamp(24px,2.2vw,30px);letter-spacing:-.5px;color:#f4f4f5}
+    #replays-tab .replay-workspace-head p{max-width:720px;color:#a1a1aa;font-size:13px}
+    #replays-tab .replay-studio-topbar{width:100%;min-width:0}
+    #replays-tab .replay-studio-topbar>.replay-dock{width:100%;margin:0;padding:14px 16px;background:#18181b;border:1px solid #3a3a42;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    #replays-tab .replay-dock-head{align-items:center;gap:14px}
+    #replays-tab .replay-dock-head>div:first-child strong{font-size:16px;color:#f4f4f5}
     #replays-tab .replay-subtitle{color:#a1a1aa}
-    #replays-tab .replay-actions{gap:8px}
-    #replays-tab .replay-language-selector{padding:7px 9px;background:#1f1f24;border:1px solid #3a3a42;border-radius:9px}
-    #replays-tab .replay-language-selector img{width:29px;height:20px;object-fit:cover;border-radius:3px}
-    #replays-tab .replay-news-open{background:rgba(255,184,103,.12)!important;border:1px solid rgba(255,184,103,.55)!important;color:#ffca85!important}
-    #replays-tab .replay-download-cta{background:rgba(88,101,242,.18)!important;border:1px solid rgba(88,101,242,.6)!important;color:#e1e4ff!important}
-    #replays-tab .replay-stats-cta{background:#26262c!important;border:1px solid #52525b!important;color:#f4f4f5!important}
-    #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:18px;align-items:start}
-    #replays-tab .replay-field-panel{min-width:0;padding:14px;border:1px solid #3a3a42;border-radius:12px;background:#18181b;box-shadow:0 8px 22px rgba(0,0,0,.18)}
-    #replays-tab .replay-field-heading{gap:10px;padding-bottom:10px;border-bottom:1px solid #3a3a42}
-    #replays-tab .replay-field-heading>strong{font-size:14px;letter-spacing:.1px}
-    #replays-tab .replay-annotation-toolbar-v2{background:#1f1f24;border-color:#3a3a42;border-radius:10px}
-    #replays-tab .replay-tools-main{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:4px;scrollbar-width:thin}
-    #replays-tab .replay-tools-main>strong,#replays-tab .replay-tools-main .replay-tools-group{flex:0 0 auto;white-space:nowrap}
-    #replays-tab .replay-tools-main .replay-tools-group{display:flex;flex-wrap:nowrap;gap:5px}
-    #replays-tab .replay-tools-main button{flex:0 0 auto;white-space:nowrap}
-    #replays-tab .replay-tools-settings{align-items:center;gap:12px}
-    #replays-tab .replay-annotation-extras{background:#18181b;border-color:#3a3a42}
-    #replays-tab .replay-scorebar{border:1px solid #52525b;border-radius:10px;background:rgba(20,20,23,.94);box-shadow:0 6px 18px rgba(0,0,0,.28)}
-    #replays-tab .replay-board-wrap{border:1px solid #52525b;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
-    #replays-tab .replay-room-sidebar .collaboration-dock{border:1px solid #3a3a42;border-radius:12px;background:#18181b;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+    #replays-tab .replay-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    #replays-tab .replay-language-selector{padding:6px 8px;background:#202027;border:1px solid #3a3a42;border-radius:9px}
+    #replays-tab .replay-language-selector img{width:27px;height:19px;object-fit:cover;border-radius:3px}
+    #replays-tab .replay-studio-layout{display:grid;grid-template-columns:minmax(0,8fr) minmax(300px,4fr);gap:18px;align-items:start}
+    #replays-tab .replay-studio-left-column{min-width:0;display:flex;flex-direction:column;gap:14px}
+    #replays-tab .replay-studio-annotation-panel{min-width:0;padding:12px;background:#18181b;border:1px solid #3a3a42;border-radius:11px;box-shadow:0 7px 20px rgba(0,0,0,.16)}
+    #replays-tab #replayStudioAnnotationMount{display:flex;flex-direction:column;gap:9px;min-width:0}
+    #replays-tab #replayStudioAnnotationMount>.replay-annotation-toolbar{margin:0;border:0;border-radius:0;background:transparent;padding:0}
+    #replays-tab #replayStudioAnnotationMount>.replay-annotation-extras{margin:0;border:0;border-top:1px solid #3a3a42;border-radius:0;background:transparent;padding:10px 0 0}
+    #replays-tab #replayStudioAnnotationMount>#replayHotkeysInlineOpenBtn{align-self:flex-start;margin-top:2px}
+    #replays-tab .replay-field-panel{min-width:0;margin:0;padding:13px;background:#18181b;border:1px solid #3a3a42;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+    #replays-tab .replay-field-heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:0 0 11px;margin:0 0 10px;border-bottom:1px solid #3a3a42}
+    #replays-tab .replay-field-heading>strong{font-size:14px;color:#f4f4f5}
+    #replays-tab .replay-studio-score-core{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 11px;padding:9px 10px;background:#202027;border:1px solid #3a3a42;border-radius:9px}
+    #replays-tab #replayStudioScorebarMount{min-width:175px;flex:0 0 auto}
+    #replays-tab #replayStudioScorebarMount .replay-scorebar{margin:0}
+    #replays-tab #replayStudioCoreToolsMount{min-width:0;flex:1}
+    #replays-tab #replayStudioQuickTools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin:0}
+    #replays-tab #replayStudioQuickTools button{min-height:32px;padding:6px 10px;border:1px solid #47414f;border-radius:7px;background:#292630;color:#e9e5ef;font-size:11px;font-weight:650;white-space:nowrap}
+    #replays-tab #replayStudioQuickTools button.active{background:#7c20a8;border-color:#c36bf0;color:#fff}
+    #replays-tab #replayStudioQuickTools label{display:flex;align-items:center;gap:5px;color:#c9c4d0;font-size:11px}
+    #replays-tab #replayStudioQuickTools input[type=color]{width:26px;height:25px;padding:1px;border:1px solid #555;border-radius:5px;background:#222}
+    #replays-tab #replayBoardMount{width:100%;min-width:0;margin:0}
+    #replays-tab #replayBoard{max-width:100%;border:1px solid #52525b;border-radius:9px;overflow:hidden}
+    #replays-tab #replayTimelineMount{display:block;width:100%;min-width:0;margin-top:10px}
+    #replays-tab #replayControls{width:100%;margin:0;padding:0;background:transparent}
+    #replays-tab .replay-transport{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px;background:#202027;border:1px solid #3a3a42;border-radius:9px}
+    #replays-tab .replay-transport button,#replays-tab .replay-transport select{min-height:32px;border:1px solid #47414f;border-radius:7px;background:#292630;color:#e9e5ef;padding:6px 9px}
+    #replays-tab .replay-transport button:hover{border-color:#9d14db}
+    #replays-tab .replay-timeline-row{display:flex;align-items:center;gap:10px;margin-top:9px;padding:9px 10px;background:#18181b;border:1px solid #3a3a42;border-radius:9px}
+    #replays-tab .replay-timeline-input-wrap{min-width:0;flex:1}
+    #replays-tab .replay-timeline-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;color:#a1a1aa;font-size:11px}
+    #replays-tab .replay-file-meta{margin:8px 0}
+    #replays-tab .replay-studio-right-column{min-width:0;display:flex;flex-direction:column;gap:14px}
+    #replays-tab .replay-room-sidebar{min-width:0;margin:0}
+    #replays-tab .replay-room-sidebar .collaboration-dock{height:auto;min-height:440px;margin:0;padding:14px;background:#18181b;border:1px solid #3a3a42;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+    #replays-tab .replay-room-sidebar .collaboration-head{align-items:flex-start}
     #replays-tab .replay-room-sidebar .collaboration-head strong{font-size:15px;color:#f4f4f5}
     #replays-tab .replay-room-sidebar .collaboration-head p{color:#a1a1aa}
-    #replays-tab .replay-room-sidebar .room-chat,#replays-tab .replay-room-sidebar .room-participants-panel{border-color:#3a3a42}
-    #replays-tab .replay-controls-inline{margin-top:12px}
-    #replays-tab .replay-transport{gap:7px;padding:11px;border:1px solid #3a3a42;border-radius:10px;background:#1f1f24}
-    #replays-tab .replay-timeline-row{padding:8px 10px;border:1px solid #3a3a42;border-radius:9px;background:#18181b}
-    #replays-tab .replay-donation-panel{border-color:#3a3a42;border-radius:10px;background:#1f1f24}
-    #replays-tab .replay-donation-actions .livepix-donation-link{border-color:#2f946b;background:rgba(31,139,91,.14);color:#a7f0ca}
+    #replays-tab .replay-room-sidebar .collaboration-actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+    #replays-tab .replay-room-sidebar .collaboration-actions input{width:100%;max-width:none;min-width:0}
+    #replays-tab .replay-room-sidebar .collaboration-actions #replayImportBtn{grid-column:1/-1}
+    #replays-tab .replay-room-sidebar .room-content-grid{display:flex;flex-direction:column;gap:13px}
+    #replays-tab .replay-room-sidebar .room-chat{order:0}
+    #replays-tab .replay-room-sidebar .room-participants-panel{order:1}
+    #replays-tab .replay-room-sidebar .room-messages{min-height:180px;max-height:330px}
+    #replays-tab .replay-donation-panel{margin-top:12px;padding:13px;background:#202027;border:1px solid #3a3a42;border-radius:10px}
+    #replays-tab .replay-donation-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    #replays-tab .replay-donation-actions>*{display:flex;align-items:center;justify-content:center;min-height:36px;text-decoration:none;text-align:center}
+    #replays-tab .replay-studio-analysis{width:100%;margin-top:2px}
+    #replays-tab .replay-analysis{margin:0;padding:0;border:0}
+    #replays-tab .replay-analysis-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+    #replays-tab .replay-analysis-players-column,#replays-tab .replay-analysis-events-column{min-width:0;padding:14px;background:#18181b;border:1px solid #3a3a42;border-radius:11px}
+    #replays-tab .replay-studio-heatmaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+    #replays-tab .replay-studio-heatmaps .replay-heatmap-card{min-width:0;margin:0;padding:13px;background:#18181b;border:1px solid #3a3a42;border-radius:11px}
+    #replays-tab .replay-score-summary,#replays-tab #replayGallerySection,#replays-tab #replayMatchStats,#replays-tab #replayMatchConnect{margin-bottom:13px;padding:14px;background:#18181b;border:1px solid #3a3a42;border-radius:11px}
+    #replays-tab .replay-analysis-actions{margin:8px 0 12px}
+    #replays-tab .replay-footnote{margin:12px 0 0;color:#a1a1aa}
+    #replays-tab .replay-dossier-details{margin-top:10px}
+    #replays-tab .replay-dossier-event-row{display:flex;align-items:center;gap:7px}
     #replays-tab .replay-mouse-visibility-toggle{border-color:#52525b!important;background:#26262c!important;color:#e4e4e7!important}
     #replays-tab .replay-mouse-visibility-toggle.active{border-color:#b917ff!important;background:#4c1d63!important;color:#fff!important}
     #replays-tab .replay-cursors-hidden{display:none!important}
-    @media(max-width:1120px){
-      #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:13px}
-      #replays-tab .replay-dock{padding:14px}
+    @media(max-width:1050px){
+      #replays-tab .replay-studio-layout{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:13px}
+      #replays-tab .replay-studio-shell{gap:13px}
+      #replays-tab .replay-room-sidebar .collaboration-dock{min-height:380px}
     }
-    @media(max-width:820px){
-      #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,1fr)}
-      #replays-tab .replay-room-sidebar .collaboration-dock{height:auto}
-      #replays-tab .replay-language-selector img{width:25px;height:18px}
-      #replays-tab .replay-tools-settings{align-items:flex-start}
+    @media(max-width:800px){
+      #replays-tab .replay-studio-layout{grid-template-columns:minmax(0,1fr)}
+      #replays-tab .replay-studio-right-column{grid-row:2}
+      #replays-tab .replay-analysis-columns,#replays-tab .replay-studio-heatmaps{grid-template-columns:minmax(0,1fr)}
+      #replays-tab .replay-workspace-head{align-items:flex-start}
+      #replays-tab .replay-studio-score-core{align-items:flex-start;flex-direction:column}
+      #replays-tab #replayStudioQuickTools{justify-content:flex-start}
+      #replays-tab .replay-room-sidebar .collaboration-dock{min-height:0}
+      #replays-tab .replay-donation-actions{grid-template-columns:minmax(0,1fr)}
     }
 
   </style>
@@ -1697,14 +1737,14 @@
 
     <!-- Replay importado diretamente no quadro tático. -->
         <div id="replays-tab" class="tab-content">
-      <div class="replay-workspace">
+      <div class="replay-workspace replay-studio-shell">
         <div class="replay-workspace-head">
           <div>
             <h2 data-replay-i18n="title">Sala de Replays</h2>
             <p data-replay-i18n="hint">Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.</p>
           </div>
         </div>
-        <section class="replay-dock" id="hbr2ReplayDock" aria-label="Replay e controles da sala">
+        <div class="replay-studio-topbar"><section class="replay-dock" id="hbr2ReplayDock" aria-label="Replay e controles da sala">
         <div class="replay-dock-head">
           <div>
             <strong data-replay-i18n="title">🎬 Replay HBR2 no Quadro Tático</strong>
@@ -1728,6 +1768,19 @@
           <div class="replay-progress-track"><div id="replayProgressBar" class="replay-progress-bar"></div></div>
           <span id="replayProgressText">0%</span>
         </div>
+        </section></div>
+        <div class="replay-studio-layout">
+          <main class="replay-studio-left-column">
+            <section class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação">
+              <div id="replayStudioAnnotationMount"></div>
+            </section>
+            <div id="replayStudioFieldMount"></div>
+          </main>
+          <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
+        </div>
+        <div id="replayStudioAnalysisMount"></div>
+      </div>
+      <div id="replayStudioPayloadSource" hidden>
         <div id="replayControls" class="replay-controls-inline" hidden>
           <div class="replay-transport">
             <button type="button" id="replayPlayBtn" aria-label="Reproduzir" data-replay-aria="play">▶</button>
@@ -1854,7 +1907,7 @@
           </div>
           <button type="button" id="replayHotkeysInlineOpenBtn" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
         </div>
-        <div id="replayAnalysis" class="replay-analysis" hidden>
+        <div id="replayAnalysis" class="replay-analysis replay-studio-analysis" hidden>
           <div id="replayMvpSummary" class="replay-score-summary"></div>
           <section id="replayGallerySection" class="replay-gallery-section replay-gallery-dock">
             <header><h3>🖼 Galeria de análises</h3><span id="replayGalleryCount">0 / 30 capturas</span></header>
@@ -1947,10 +2000,11 @@
               </section>
             </div>
           </div>
+          <section id="replayStudioHeatmapsMount" class="replay-studio-heatmaps" aria-label="Mapas de calor"></section>
           <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
         </div>
       </section>
-      <dialog id="replayGalleryDialog" class="replay-modal replay-gallery-dialog">
+        <dialog id="replayGalleryDialog" class="replay-modal replay-gallery-dialog">
         <div class="replay-modal-inner">
           <div class="replay-modal-head">
             <div><h2>🖼 Galeria de análises</h2><p>Suas capturas salvas, com opção de restaurar a análise ou excluir.</p></div>
@@ -1966,13 +2020,12 @@
           <div id="replayGalleryDialogItems" class="replay-gallery-items replay-gallery-dialog-items"></div>
         </div>
       </dialog>
-        <div class="replay-stage-grid">
-          <section class="replay-field-panel" aria-label="Campo e linha do tempo">
+        <section class="replay-field-panel" aria-label="Campo e linha do tempo">
             <div class="replay-field-heading">
               <strong data-replay-i18n="boardTab">Quadro Tático</strong>
               <button type="button" id="replayHotkeysLampBtn" class="replay-hotkeys-lamp" aria-label="Abrir e personalizar atalhos" title="Atalhos e personalização">💡</button>
               <span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span>
-              <div class="replay-quick-tools" aria-label="Atalhos rápidos de anotação">
+              <div class="replay-quick-tools" id="replayStudioQuickTools" aria-label="Atalhos rápidos de anotação">
                 <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Marcar a origem de Shadow">◐ Shadow</button>
                 <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Reposicionar jogador ou bola">✋ Pegar</button>
                 <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="Destacar jogador ou área">◎ Foco</button>
@@ -1981,6 +2034,7 @@
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
               </div>
             </div>
+            <div class="replay-studio-score-core"><div id="replayStudioScorebarMount"></div><div id="replayStudioCoreToolsMount"></div></div>
             <div id="replayAnnotationMount" class="replay-annotation-mount"><div class="replay-scorebar" id="replayScorebar" hidden>
             <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
             <b class="replay-score-number" id="replayScoreRed">0</b><span>–</span>
@@ -1997,7 +2051,7 @@
             </div>
             <div id="replayTimelineMount"></div>
           </section>
-          <aside class="replay-room-sidebar">
+        <aside class="replay-room-sidebar">
             <section class="collaboration-dock" id="collaborationDock" aria-label="Sala compartilhada">
         <div class="collaboration-head">
           <div>
@@ -2049,8 +2103,6 @@
         </section>
       </section>
           </aside>
-        </div>
-        <div id="replayAnalysisMount"></div>
       </div>
     </div>
 
