@@ -58,7 +58,7 @@ assert.match(main,/event\.type==='goal'\|\|event\.type==='assist'/,'assists must
 assert.match(main,/focusReplayPlayer\(metric\)/,'opening player events must focus the player on the pitch');
 assert.match(main,/focusReplayPlayer\(player\)/,'selecting a player must focus them on the pitch');
 assert.match(html,/data-replay-i18n="supportTitle"/,'support heading must be translated');
-assert.match(main,/replayControls\.querySelector\(selector\)/,'live annotation controls must be moved from the hidden replay controls payload');
+assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the replay controls and annotation tools must mount below the pitch');
 assert.match(main,/replayStudioRoomMount/,'runtime must mount the live shared-room controls in the Stitch right column');
 assert.match(main,/replayStudioHeatmapsMount/,'runtime must place heatmaps in the dedicated Stitch row');
 
