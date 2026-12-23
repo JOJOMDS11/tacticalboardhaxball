@@ -48,10 +48,10 @@ function header(event, name) {
 }
 
 function clientIp(event) {
+  // Netlify provides this platform-controlled header. Do not trust
+  // client-supplied X-Forwarded-For values for authentication throttling.
   const direct = header(event, 'x-nf-client-connection-ip');
-  if (/^[0-9a-f:.]{3,64}$/i.test(direct)) return direct;
-  const forwarded = header(event, 'x-forwarded-for').split(',')[0].trim();
-  return /^[0-9a-f:.]{3,64}$/i.test(forwarded) ? forwarded : 'unknown';
+  return /^[0-9a-f:.]{3,64}$/i.test(direct) ? direct : 'unknown';
 }
 
 function consumeLimit(map, key, limit, windowMs) {
