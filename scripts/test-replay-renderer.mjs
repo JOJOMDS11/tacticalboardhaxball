@@ -44,6 +44,7 @@ const worker = readFileSync(new URL('../src/replay/replay.worker.js', import.met
 const annotationController = readFileSync(new URL('../src/replay/annotations/controller.js', import.meta.url), 'utf8');
 const annotationModel = readFileSync(new URL('../src/replay/annotations/model.js', import.meta.url), 'utf8');
 const annotationStorage = readFileSync(new URL('../src/replay/annotations/storage.js', import.meta.url), 'utf8');
+const collaboration = readFileSync(new URL('../src/collaboration/rooms.js', import.meta.url), 'utf8');
 
 assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
   'moving objects must use the exact same transform as the stadium canvas');
@@ -139,7 +140,7 @@ assert.match(app, /localStorage\.setItem\(storageKey,JSON\.stringify\(pending\)\
   'pending PIX payments must survive a page refresh until their status is confirmed');
 assert.match(app, /if\(current\.approved\|\|current\.status==='approved'\)/,
   'the thank-you dialog must only be shown for an approved Mercado Pago payment');
-assert.match(client, /getPixDonationStatus\(paymentId\)/,
+assert.match(collaboration, /getPixDonationStatus\(paymentId\)/,
   'the frontend must query the private payment-status endpoint without exposing credentials');
 assert.doesNotMatch(app.slice(app.indexOf('  renderReplayExportFrame('),app.indexOf('  async loadMp4Encoder()')), /replayScoreRed|replayScoreBlue|RED\s+.*BLUE/,
   'the MP4 frame must not show the match scoreboard');
