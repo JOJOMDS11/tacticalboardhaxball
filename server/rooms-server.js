@@ -633,7 +633,7 @@ const server = http.createServer(async (req, res) => {
             payment_method_id:'pix',
             payer:{email,...(name?{first_name:name.slice(0,50)}:{})},
             metadata:{donor_name:name,donor_message:message},
-            notification_url:String(process.env.MERCADOPAGO_WEBHOOK_URL||'https://134.65.231.191.sslip.io/api/donations/pix/webhook')
+            notification_url:String(process.env.MERCADOPAGO_WEBHOOK_URL||'https://18.116.232.141.sslip.io/api/donations/pix/webhook')
           }),
           signal:AbortSignal.timeout(15_000)
         });
