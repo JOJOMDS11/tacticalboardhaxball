@@ -1791,7 +1791,8 @@ class HBR2BoardReplay {
   }
   setAnnotationActiveColor(index) {
     this.annotationActiveColor=index===2?2:1;
-    this.annotationColor=this.annotationActiveColor===2?this.annotationColor2:this.annotationColor;
+    const picker=document.getElementById(this.annotationActiveColor===2?'replayDrawColor2':'replayDrawColor');
+    if(picker)this.annotationColor=picker.value;
     document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
     document.getElementById('replayDrawColor2Label')?.classList.toggle('active',this.annotationActiveColor===2);
   }
