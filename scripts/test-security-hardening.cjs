@@ -31,6 +31,7 @@ function event(httpMethod, body = {}, options = {}) {
   const rooms = fs.readFileSync(path.join(root, 'server/rooms-server.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/hbr2-replay-build.yml'), 'utf8');
   const manager = fs.readFileSync(path.join(root, 'netlify/functions/postsManager.cjs'), 'utf8');
+  const nvmrc = fs.readFileSync(path.join(root, '.nvmrc'), 'utf8');
 
   // Scan tracked text files for common real credential formats. Print filenames only.
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 8 * 1024 * 1024 })
@@ -75,6 +76,12 @@ function event(httpMethod, body = {}, options = {}) {
   assert.match(netlify, /X-Content-Type-Options = "nosniff"/);
   assert.match(netlify, /frame-ancestors 'none'/);
   assert.match(netlify, /Strict-Transport-Security/);
+  assert.match(netlify, /NODE_VERSION = "24"/, 'Netlify builds must use Node 24');
+  assert.equal(nvmrc.trim(), '24', 'local and CI Node versions must align');
+  assert.match(manager, /x-nf-client-connection-ip/);
+  assert.doesNotMatch(manager, /header\\(event, 'x-forwarded-for'\\)/, 'rate limits must not trust spoofable forwarded IP headers');
+  assert.match(manager, /POSTS_ADMIN_SECRET/, 'admin secret must be read only by the server function');
+  assert.doesNotMatch(source, /POSTS_ADMIN_SECRET|MERCADOPAGO_ACCESS_TOKEN|RESEND_API_KEY/, 'private server secrets must never ship in frontend code');
   assert.match(workflow, /permissions:\s+contents: read/, 'CI must use minimum repository permissions');
   assert.match(workflow, /persist-credentials: false/, 'CI must not leave the checkout token in Git config');
   assert.match(manager, /HttpOnly; Secure; SameSite=Strict/, 'admin session cookie must use secure attributes');
