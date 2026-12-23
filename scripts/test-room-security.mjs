@@ -7,6 +7,13 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
+const PNG_HEADER = Buffer.alloc(24);
+PNG_HEADER.set([137, 80, 78, 71, 13, 10, 26, 10]);
+PNG_HEADER.writeUInt32BE(13, 8);
+PNG_HEADER.write('IHDR', 12, 'ascii');
+PNG_HEADER.writeUInt32BE(1, 16);
+PNG_HEADER.writeUInt32BE(1, 20);
+const PNG_DATA_URL = 'data:image/png;base64,' + PNG_HEADER.toString('base64');
 const client = await readFile(new URL('../src/collaboration/rooms.js', import.meta.url), 'utf8');
 const serverSource = await readFile(new URL('../server/rooms-server.js', import.meta.url), 'utf8');
 const app = await readFile(new URL('../main.js', import.meta.url), 'utf8');
@@ -47,6 +54,13 @@ assert.match(serverSource, /MAX_ACTIVE_ROOMS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_ACTIVE_SSE_CONNECTIONS = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_ROOM_DRAWING_CHARS = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_TOTAL_DRAWING_CHARS = boundedPositiveInteger/);
+assert.match(serverSource, /server\.headersTimeout = 10_000/);
+assert.match(serverSource, /server\.requestTimeout = 20_000/);
+assert.match(serverSource, /function isSafePngDataUrl/);
+assert.match(serverSource, /MAX_PERSISTED_ROOMS_BYTES/);
 assert.match(serverSource, /entry[.]windowMs/, 'each rate-limit entry must retain its own window duration');
 assert.match(serverSource, /Fail closed: never evict a still-active entry/, 'full rate-limit maps must reject new keys instead of evicting active limits');
 assert.match(serverSource, /function activeRoomCount/);
@@ -75,6 +89,8 @@ assert.match(html, /id="replayScorebar"/);
 assert.match(html, /data-heatmap-team=/);
 assert.match(html, /data-tab="replays"/);
 assert.match(html, /id="roomMessages"/);
+assert.match(app, /body\.textContent=m\.text\|\|''/, 'untrusted chat text must be rendered as text, not HTML');
+assert.match(app, /name\.textContent=\(m\.name\|\|'Convidado'\)/, 'participant names must be rendered as text, not HTML');
 assert.match(html, /id="roomParticipantCount"/,'the room panel must show the participant count');
 assert.match(html, /id="roomCursorLayer"/);
 assert.match(html, /id="replayTimelineMarkers"/, 'Replay timeline must show goals and X press markers');
@@ -159,7 +175,7 @@ try {
   assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
 
   const denied = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
+    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL' }
   }, guestToken);
   assert.equal(denied.response.status, 403, 'participants cannot draw until the host grants permission');
 
@@ -181,11 +197,11 @@ try {
   }, hostToken);
   assert.equal(grant.response.status, 200);
   const allowed = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'tactical' }
+    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL', surface: 'tactical' }
   }, guestToken);
   assert.equal(allowed.response.status, 200, 'granted participants can draw on the tactical board');
   const allowedReplay = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'replay' }
+    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL', surface: 'replay' }
   }, guestToken);
   assert.equal(allowedReplay.response.status, 200, 'granted participants can draw on the replay without replacing the tactical drawing');
 
@@ -221,7 +237,7 @@ try {
   assert.equal(throttledCursor.data.throttled, true, 'cursor updates must be throttled server-side');
 
   const chat = await post('/api/rooms/' + code + '/actions', {
-    type: 'chat.send', payload: { text: 'Teste de chat' }
+    type: 'chat.send', payload: { text: '<img src=x onerror=alert(1)>' }
   }, guestToken);
   assert.equal(chat.response.status, 200);
 
@@ -230,7 +246,7 @@ try {
   }, hostToken);
   assert.equal(revoked.response.status, 200);
   const deniedAgain = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
+    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL' }
   }, guestToken);
   assert.equal(deniedAgain.response.status, 403);
 
@@ -276,9 +292,10 @@ try {
   assert.equal(snapshot.replay.state.annotationLoop.startFrame, 9);
   assert.equal(snapshot.replay.state.annotationLoop.endFrame, 21);
   assert.equal(snapshot.replay.challenge, null, 'a closed coaching challenge must be absent from the room snapshot');
+  assert.ok(snapshot.chat.some(item => item.text === '<img src=x onerror=alert(1)>'), 'hostile chat markup must be preserved as inert text for safe DOM rendering');
   const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
-  assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
-  assert.equal(drawings.replay.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(drawings.tactical.dataUrl, 'PNG_DATA_URL');
+  assert.equal(drawings.replay.dataUrl, 'PNG_DATA_URL');
   assert.notEqual(drawings.tactical.updatedAt, undefined);
   assert.notEqual(drawings.replay.updatedAt, undefined);
   await reader.cancel();
