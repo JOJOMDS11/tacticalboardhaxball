@@ -1712,7 +1712,7 @@ class HBR2BoardReplay {
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.playbackAnnotationKeys=[];this._exportingClip=false;this.deferredRoomPlaybackState=null;
-    this.replayCapture=null;this.replayCaptureTimer=null;this.cameraDrag=null;
+    this.replayCapture=null;this.replayCaptureTimer=null;this.cameraDrag=null;this.replayCaptureBaseSavedHash='';
   }
   init() {
     this.fileInput=document.getElementById('hbr2FileInput');
@@ -1876,7 +1876,7 @@ class HBR2BoardReplay {
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
-    this.analysis=null;this.frames=[];this.events=[];this.annotationObjects=[];this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this._annotationUiFrameKey=null;this.annotationController&&(this.annotationController.selectedId=null);this.clearAnnotations(false);
+    this.analysis=null;this.frames=[];this.events=[];this.replayCaptureBaseSavedHash='';this.stopReplayCapture();this.annotationObjects=[];this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this._annotationUiFrameKey=null;this.annotationController&&(this.annotationController.selectedId=null);this.clearAnnotations(false);
     document.getElementById('replayScorebar').hidden=true;
     const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;
     document.getElementById('replayControls').hidden=true;
@@ -3920,7 +3920,7 @@ class HBR2BoardReplay {
     const gif=document.getElementById('replayCaptureGifBtn'),elapsed=document.getElementById('replayCaptureElapsed'),status=document.getElementById('replayCaptureStatus');
     if(!start||!pause||!gif||!elapsed||!status)return;
     if(!capture){
-      start.hidden=false;pause.hidden=true;start.disabled=!this.analysis;gif.disabled=true;
+      start.hidden=false;pause.hidden=true;start.disabled=!this.analysis||!this.currentReplayHash||this.replayCaptureBaseSavedHash!==this.currentReplayHash;gif.disabled=true;
       elapsed.textContent='00:00';status.textContent='Salve um frame e registre os movimentos para montar o GIF.';
       return;
     }
@@ -3931,7 +3931,7 @@ class HBR2BoardReplay {
     status.textContent=(capture.paused?'Captura pausada':'Capturando ações')+' · '+capture.steps.length+' etapas';
   }
   startReplayCapture() {
-    if(!this.analysis||!this.currentFile){this.setStatus('Abra um replay e salve o frame inicial antes de iniciar a captura.',true);return;}
+    if(!this.analysis||!this.currentFile||!this.currentReplayHash||this.replayCaptureBaseSavedHash!==this.currentReplayHash){this.setStatus('Salve o frame inicial na Galeria antes de iniciar a Captura de jogada.',true);this.updateReplayCaptureUi();return;}
     if(this.replayCaptureTimer)clearInterval(this.replayCaptureTimer);
     this.replayCapture={startedAt:Date.now(),paused:false,pausedAt:0,totalPausedMs:0,steps:[],fileHash:this.currentReplayHash||''};
     this.captureReplayCaptureStep(true);
@@ -4026,7 +4026,10 @@ class HBR2BoardReplay {
         frameIndex:this.frameCursor,matchIndex:meta.matchIndex,tick:meta.tick,timecode:this.formatTime(meta.tick/60),
         zoom:this.zoom,connectedMatches:this.connectedMatches,annotations:cloneReplayAnnotations(this.annotationController.allObjects()),
         useDefaultUniform:this.useDefaultUniform};
-      await saveReplayGalleryItem(item,this.galleryLimit);this.setStatus('Captura salva na Galeria · '+item.timecode+'.');await this.renderGallery();
+      await saveReplayGalleryItem(item,this.galleryLimit);
+      this.replayCaptureBaseSavedHash=this.currentReplayHash||'';
+      this.updateReplayCaptureUi();
+      this.setStatus('Frame inicial salvo na Galeria · '+item.timecode+'. Agora você pode iniciar a Captura de jogada.');await this.renderGallery();
     }catch(error){this.setStatus('Não foi possível salvar na Galeria: '+error.message,true);}
   }
   setGalleryExpanded(expanded) {
