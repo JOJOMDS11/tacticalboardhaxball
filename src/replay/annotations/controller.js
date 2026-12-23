@@ -70,7 +70,7 @@ export class ReplayAnnotationController {
       type,frameIndex:meta.frameIndex,matchIndex:meta.matchIndex,tick:meta.tick,
       author:r.roomSession?.name||'Local',ownerUid:r.roomSession?.uid||'local',
       color:r.annotationColor,width:r.annotationSize,visible:true,locked:false,createdAt:Date.now(),
-      ...(r.replayLoop?.enabled&&meta.frameIndex>=r.replayLoop.startFrame&&meta.frameIndex<=r.replayLoop.endFrame?{loopStartFrame:r.replayLoop.startFrame,loopEndFrame:r.replayLoop.endFrame}:{}),...values
+      ...(r.replayLoop?.enabled&&r.replayLoop.matchIndex===meta.matchIndex&&meta.frameIndex>=r.replayLoop.startFrame&&meta.frameIndex<=r.replayLoop.endFrame?{loopStartFrame:r.replayLoop.startFrame,loopEndFrame:r.replayLoop.endFrame}:{}),...values
     });
   }
   localObjects(){return this.r.annotationObjects||[];}
@@ -144,6 +144,26 @@ export class ReplayAnnotationController {
     r.annotationRedoStack.push(cloneReplayAnnotations(r.annotationObjects));
     r.annotationObjects=cloneReplayAnnotations(r.annotationUndoStack.pop());
     this.selectedId=null;r.annotationSelectedId=null;r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
+  }
+  pinAnnotationsToLoop(startFrame,endFrame,matchIndex,publish=true) {
+    const r=this.r;let changed=false;
+    r.annotationObjects=(r.annotationObjects||[]).map(item=>{
+      if(Number(item.matchIndex)!==Number(matchIndex)||Number(item.frameIndex)<Number(startFrame)||Number(item.frameIndex)>Number(endFrame))return item;
+      if(Number(item.loopStartFrame)===Number(startFrame)&&Number(item.loopEndFrame)===Number(endFrame))return item;
+      changed=true;return{...item,loopStartFrame:Number(startFrame),loopEndFrame:Number(endFrame)};
+    });
+    if(changed){r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();if(publish)this.publish();}
+    return changed;
+  }
+  clearLoopPins(startFrame,endFrame,matchIndex,publish=true) {
+    const r=this.r;let changed=false;
+    r.annotationObjects=(r.annotationObjects||[]).map(item=>{
+      const matches=Number(item.matchIndex)===Number(matchIndex)&&Number(item.loopStartFrame)===Number(startFrame)&&Number(item.loopEndFrame)===Number(endFrame);
+      if(!matches)return item;
+      const copy={...item};delete copy.loopStartFrame;delete copy.loopEndFrame;changed=true;return copy;
+    });
+    if(changed){r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();if(publish)this.publish();}
+    return changed;
   }
   publish() {
     const r=this.r;
@@ -388,7 +408,19 @@ export class ReplayAnnotationController {
     }
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'){
       const mode=r.annotationMode,target=this.targetAt(screen);
-      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Pegar')+': clique e arraste um jogador ou a bola.',true);return;}
+      if(!target&&mode==='grab'){
+        const selected=this.findAnnotation(world);
+        if(selected&&!selected.locked){
+          const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
+          if(owner!==self){r.setStatus('Você pode visualizar essa anotação, mas só o autor pode movê-la.',true);return;}
+          this.snapshotUndo();r.annotationDrawing=true;r.annotationStart=world;
+          this.selectedId=selected.id;r.annotationSelectedId=selected.id;
+          this.draft={type:'edit',objectId:selected.id,origin:world,before:JSON.parse(JSON.stringify(selected))};
+          try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+          this.renderList();return;
+        }
+      }
+      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Pegar')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
       this.snapshotUndo();r.annotationShadowTarget=target;
       const meta=this.frameMeta();
