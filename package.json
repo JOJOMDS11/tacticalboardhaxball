@@ -15,7 +15,8 @@
     "test:annotations": "node scripts/test-replay-annotations.mjs",
     "start:rooms": "node server/rooms-server.js",
     "test:clip-time": "node scripts/test-clip-time.mjs",
-    "test:ui": "node scripts/test-ui-regressions.mjs"
+    "test:ui": "node scripts/test-ui-regressions.mjs",
+    "test:security": "node scripts/test-security-hardening.cjs"
   },
   "repository": {
     "type": "git",
