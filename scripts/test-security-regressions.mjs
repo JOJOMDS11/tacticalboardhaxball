@@ -147,4 +147,20 @@ async function waitForSaved(file,marker){
     assert.equal(denied.response.status,413);
   }finally{await stopServer(test.child);await rm(test.dataDir,{recursive:true,force:true});}
 }
-console.log('Security regression tests passed: oversized request, restart persistence, hashed token privacy, atomic 0600 snapshots, SSE cap/release, PNG dimensions and room/global drawing budgets.');
+
+// Drawing uploads have a separate per-member burst limit below the general action limit.
+{
+  const test=await startServer();
+  try{
+    const created=await post(test.base,'/api/rooms',{name:'Drawing throttle'});
+    const route='/api/rooms/'+created.data.code+'/actions',token=created.data.member.token;
+    for(let i=0;i<8;i++){
+      const value=await post(test.base,route,{type:'drawing.publish',payload:{dataUrl:pngDataUrl(),surface:'tactical'}},token);
+      assert.equal(value.response.status,200,'the first eight drawing updates in ten seconds must pass');
+    }
+    const limited=await post(test.base,route,{type:'drawing.publish',payload:{dataUrl:pngDataUrl(),surface:'tactical'}},token);
+    assert.equal(limited.response.status,429,'the ninth drawing update in ten seconds must be rate-limited');
+  }finally{await stopServer(test.child);await rm(test.dataDir,{recursive:true,force:true});}
+}
+
+console.log('Security regression tests passed: oversized request, restart persistence, hashed token privacy, atomic 0600 snapshots, SSE cap/release, PNG dimensions, drawing budgets and drawing burst rate limit.');
