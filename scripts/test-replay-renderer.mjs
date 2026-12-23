@@ -142,10 +142,7 @@ assert.match(app, /placeReplayPlayers\(\)\s*\{/,
   'the HBR2 replay renderer must position player and ball markers after every frame update');
 assert.match(app, /player\.el\.style\.left=\(player\.x\*rect\.width-player\.size\/2\)\+'px'/,
   'replay player markers must be positioned from normalized HaxBall coordinates');
-assert.match(html, /<iframe class="stream-embed"\s+src="about:blank"/,
-  'the Twitch iframe must not load with a stale hard-coded preview parent before its dynamic URL is configured');
-assert.doesNotMatch(html, /parent=deploy-preview-4--haxballboard\.netlify\.app/,
-  'the Twitch embed must not retain the obsolete deploy-preview-4 parent hostname');
+
 const replayClassStart = app.indexOf('class HBR2BoardReplay');
 const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
 const replayClass = app.slice(replayClassStart, replayClassEnd);
@@ -156,6 +153,10 @@ assert.equal(vercel.redirects[0].source, '/:path*', 'Vercel redirect must preser
 assert.equal(vercel.redirects[0].destination, 'https://haxballboard.netlify.app/:path*', 'Vercel redirect must send paths to the Netlify production site');
 assert.equal(vercel.redirects[0].has[0].value, 'tacticalboardhaxball\\.vercel\\.app', 'Vercel redirect must only apply to the intended Vercel hostname');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(html, /<iframe class="stream-embed"\s+src="about:blank"/,
+  'the Twitch iframe must not load with a stale hard-coded preview parent before its dynamic URL is configured');
+assert.doesNotMatch(html, /parent=deploy-preview-4--haxballboard\.netlify\.app/,
+  'the Twitch embed must not retain the obsolete deploy-preview-4 parent hostname');
 assert.match(html, /id="replayUndoDrawBtn"/,
   'replay drawing toolbar must expose the undo button');
 assert.match(html, /Ctrl \+ Z/,
