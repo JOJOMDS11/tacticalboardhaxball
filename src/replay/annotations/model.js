@@ -54,10 +54,7 @@ export function getVisibleReplayAnnotations(objects, frameIndex, matchIndex, ret
   });
 }
 export function getLatestReplayMove(objects, playerId, frameIndex, matchIndex) {
-  const matches = (Array.isArray(objects) ? objects : []).filter(item =>
-    item && Number(item.matchIndex) === Number(matchIndex) &&
-    (Number(item.frameIndex) === Number(frameIndex) ||
-      (Number.isInteger(Number(item.loopStartFrame)) && Number(frameIndex) >= Number(item.loopStartFrame) && Number(frameIndex) <= Number(item.loopEndFrame))) &&
+  const matches = getFrameReplayAnnotations(objects, frameIndex, matchIndex).filter(item =>
     (item.type === 'move' || item.type === 'shadow' || item.type === 'ghost') && item.appliedPosition !== false &&
     String(item.playerId) === String(playerId) && item.origin && item.dest
   );
