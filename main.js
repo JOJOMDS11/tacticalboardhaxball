@@ -817,7 +817,7 @@ function renderRoomMembers(members,session=roomSession){
   const select=document.createElement('button');select.type='button';select.className='room-member-select';
   const identity=document.createElement('strong');identity.textContent=m.name||'Convidado';
   const details=document.createElement('span');
-  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.online?replayText('online'):replayText('offline'));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));
+  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.presence==='away'?replayText('away'):(m.online?replayText('online'):replayText('offline')));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));
   details.textContent=tags.join(' · ');select.append(identity,details);
   select.addEventListener('click',()=>{selectedRoomMemberUid=m.uid===selectedRoomMemberUid?null:m.uid;renderRoomMembers(latestRoomMembers,session);});
   li.appendChild(select);list.appendChild(li);
@@ -841,6 +841,13 @@ function renderRoomMembers(members,session=roomSession){
      renderRoomMembers(latestRoomMembers,session);
     }catch(error){roomSetStatus(error.message,true);action.disabled=false;}
    });
+   const clearDrawings=document.createElement('button');clearDrawings.type='button';clearDrawings.className='room-clear-member-drawings';clearDrawings.textContent='Limpar desenhos de '+(selected.name||'participante');
+   clearDrawings.addEventListener('click',async()=>{
+    if(!window.confirm('Limpar os desenhos e as anotações de '+(selected.name||'este participante')+'?'))return;
+    clearDrawings.disabled=true;
+    try{await session.clearMemberDrawings(selected.uid);roomSetStatus('Desenhos e anotações de '+(selected.name||'participante')+' removidos.');}
+    catch(error){roomSetStatus(error.message,true);clearDrawings.disabled=false;}
+   });
    const kick=document.createElement('button');kick.type='button';kick.className='room-kick-member';kick.textContent='Expulsar da sala';kick.disabled=!selected.online;
    kick.addEventListener('click',async()=>{
     if(!window.confirm('Expulsar '+(selected.name||'este participante')+' da sala?'))return;
@@ -848,7 +855,7 @@ function renderRoomMembers(members,session=roomSession){
     try{await session.kickMember(selected.uid);selectedRoomMemberUid=null;roomSetStatus('Participante removido da sala.');}
     catch(error){roomSetStatus(error.message,true);kick.disabled=false;}
    });
-   panel.append(title,status,action,kick);
+   panel.append(title,status,action,clearDrawings,kick);
   }
  }
  updateRoomDrawingAccess();
@@ -886,7 +893,7 @@ function roomCallbacks(){return{
   onReplayChallenge:challenge=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallenge(challenge);},
   onReplayResponses:responses=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallengeResponses(responses);},
   onExpired:()=>roomSetStatus('Esta sala expirou. Crie uma nova sala para continuar.',true),
-  onKicked:()=>{roomSetStatus(replayText('kickedByOwner'),true);void leaveCollaborativeRoom({keepStatus:true});},
+  onKicked:(session,data)=>{roomSetStatus(data?.reason==='inactivity'?'Você foi removido automaticamente da sala após 20 minutos sem atividade.':replayText('kickedByOwner'),true);void leaveCollaborativeRoom({keepStatus:true});},
   onConnectionState:(state,session,error)=>{if(state==='reconnecting')roomSetStatus('Conexão perdida. Reconectando à sala automaticamente…',true);else if(state==='reconnected')roomSetStatus('Conexão restaurada. Sala sincronizada novamente.');},
   onError:error=>roomSetStatus('Conexão com a sala interrompida: '+error.message,true)
 };}
@@ -1010,6 +1017,14 @@ function setupRoomCollaboration(){
   };
   document.getElementById('sendRoomMessageButton').addEventListener('click',send);
   document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  let lastActivitySentAt=0;
+  const reportRoomActivity=event=>{
+   if(!roomSession||!event.isTrusted)return;
+   const now=Date.now();if(now-lastActivitySentAt<45000)return;
+   lastActivitySentAt=now;
+   roomSession.publishActivity().catch(()=>{});
+  };
+  ['pointerdown','keydown','input','change','wheel','touchstart'].forEach(type=>document.addEventListener(type,reportRoomActivity,{capture:true,passive:type==='wheel'||type==='touchstart'}));
   document.querySelectorAll('.tab[data-tab]').forEach(tab=>tab.addEventListener('click',()=>requestAnimationFrame(()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);})));
   window.addEventListener('resize',()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   let lastCursorAt=0;
@@ -1679,7 +1694,10 @@ class TabSystem {
 
 // Sistema de Reprodutor HBR2
 
-Object.assign(replayTranslations.pt,{hideMouse:'Ocultar mouse',showMouse:'Mostrar mouse'});
+Object.assign(replayTranslations.pt,{hideMouse:'Ocultar mouse',showMouse:'Mostrar mouse',away:'Ausente'});
+Object.assign(replayTranslations.en,{away:'Away'});
+Object.assign(replayTranslations.es,{away:'Ausente'});
+Object.assign(replayTranslations.tr,{away:'Uzakta'});
 Object.assign(replayTranslations.en,{hideMouse:'Hide cursors',showMouse:'Show cursors'});
 Object.assign(replayTranslations.es,{hideMouse:'Ocultar cursores',showMouse:'Mostrar cursores'});
 Object.assign(replayTranslations.tr,{hideMouse:'Fareleri gizle',showMouse:'Fareleri göster'});
