@@ -9,7 +9,10 @@ for (const icon of document.querySelectorAll('#site-favicon, #site-apple-icon'))
   if (icon.id === 'site-favicon') icon.type = 'image/png';
 }
 async function ensureJojoBrandImage() {
-  if (jojoBrandImage.complete && jojoBrandImage.naturalWidth > 0) return jojoBrandImage;
+  if (jojoBrandImage.complete) {
+    if (jojoBrandImage.naturalWidth > 0) return jojoBrandImage;
+    throw new Error('A logo JOJO não carregou para a marca d’água.');
+  }
   await new Promise((resolve, reject) => {
     jojoBrandImage.addEventListener('load', resolve, { once: true });
     jojoBrandImage.addEventListener('error', () => reject(new Error('A logo JOJO não carregou para a marca d’água.')), { once: true });
@@ -3576,7 +3579,7 @@ class HBR2BoardReplay {
     const cameraSelect=document.getElementById('replayExportFollowTarget');
     const exportFollowTarget=String(options.followTarget!==undefined?options.followTarget:(cameraSelect?.value||''));
     const showSiteLink=options.showSiteLink!==undefined?Boolean(options.showSiteLink):Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
-    const originalFollowTarget=this.followTargetId||'',originalFollowSelect=this.followSelect?.value||'';
+    const originalFollowTarget=this.followTargetId??this.followSelect?.value??'',originalFollowSelect=this.followSelect?.value||'';
     const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
     const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
     const end=Number.isFinite(options.endSeconds)?options.endSeconds:parseClipTime(endInput?.value);
