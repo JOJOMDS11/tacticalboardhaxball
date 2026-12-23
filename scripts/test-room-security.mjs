@@ -164,7 +164,7 @@ try {
   assert.equal(closeChallenge.response.status, 200, 'the host can close a coaching challenge');
   const staleResponse = await post('/api/rooms/' + code + '/actions', {
     type: 'replay.response', payload: { challengeId: 'challenge-1', annotations: [] }
-  }, guestToken);
+  }, hostToken);
   assert.equal(staleResponse.response.status, 409, 'responses to a closed challenge must be rejected');
 
   const events = await fetch(base + '/api/rooms/' + code + '/events', {
