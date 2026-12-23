@@ -334,6 +334,7 @@ export class ReplayAnnotationController {
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
         if(draft.type==='move')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='move'&&item.frameIndex===draft.frameIndex&&String(item.playerId)===String(draft.playerId)));
+        this.draft=null;
         this.add(draft);r.setStatus((draft.type==='move'?'Posição proposta':'Shadow')+' salvo para '+draft.playerName+'. A origem real continua escura.');
       }else r.applyFrame(r.frameCursor);
     }else if(draft.type==='edit'){
