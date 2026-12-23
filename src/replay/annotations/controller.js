@@ -27,15 +27,16 @@ export class ReplayAnnotationController {
       this.setTool('focus');
     }));
     document.getElementById('replayFocusShadeToggle')?.addEventListener('change',event=>{r.focusShadeEnabled=Boolean(event.target.checked);this.render();});
-    document.getElementById('replayPassLinesToggle')?.addEventListener('change',event=>{r.replayPassLines=Boolean(event.target.checked);this.render();});
+    document.getElementById('replayPassLinesToggle')?.addEventListener('change',event=>{r.replayPassLines=Boolean(event.target.checked);this.render();r.publishSharedReplayState?.();});
     document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
     if(canvas){
       canvas.style.pointerEvents='none';
-      canvas.addEventListener('pointerdown',event=>{this.lastPointerWorld=this.world(event);this.start(event);});
-      canvas.addEventListener('pointermove',event=>{this.lastPointerWorld=this.world(event);this.move(event);});
-      canvas.addEventListener('pointerup',event=>this.end(event));
-      canvas.addEventListener('pointercancel',event=>this.end(event));
-      canvas.addEventListener('contextmenu',event=>event.preventDefault());
+      const surface=r.replayBoard||canvas;
+      surface.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();},true);
+      surface.addEventListener('pointerdown',event=>{if(event.button===2)event.preventDefault();this.lastPointerWorld=this.world(event);this.start(event);},true);
+      surface.addEventListener('pointermove',event=>{this.lastPointerWorld=this.world(event);this.move(event);},true);
+      surface.addEventListener('pointerup',event=>this.end(event),true);
+      surface.addEventListener('pointercancel',event=>this.end(event),true);
     }
   }
   setEnabled(value) {
@@ -43,12 +44,13 @@ export class ReplayAnnotationController {
     const button=document.getElementById('replayDrawToggle');
     if(button){button.textContent=r.annotationEnabled?(r.replayText?.('disableDraw')||'✎ Desativar desenho'):(r.replayText?.('enableDraw')||'✎ Ativar desenho');button.classList.toggle('active',r.annotationEnabled);}
     if(r.annotationCanvas){
-      r.annotationCanvas.style.pointerEvents=r.annotationEnabled?'auto':'none';
-      r.annotationCanvas.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'?'grab':'crosshair'):'default';
+      r.annotationCanvas.style.pointerEvents='none';
+      if(r.replayBoard)r.replayBoard.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'?'grab':'crosshair'):'default';
     }
     r.replayBoard?.classList.toggle('replay-shadow-mode',r.annotationEnabled&&r.annotationMode==='shadow');
     r.replayBoard?.classList.toggle('replay-grab-mode',r.annotationEnabled&&r.annotationMode==='grab');
     r.replayBoard?.classList.toggle('replay-focus-mode',r.annotationEnabled&&r.annotationMode==='focus');
+    r.replayBoard?.classList.toggle('replay-ghost-mode',r.annotationEnabled&&r.annotationMode==='ghost');
     if(!r.annotationEnabled&&r.annotationDrawing)this.end(null);
   }
   setTool(mode) {
@@ -67,7 +69,8 @@ export class ReplayAnnotationController {
       id:globalThis.crypto?.randomUUID?.()||('ann-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)),
       type,frameIndex:meta.frameIndex,matchIndex:meta.matchIndex,tick:meta.tick,
       author:r.roomSession?.name||'Local',ownerUid:r.roomSession?.uid||'local',
-      color:r.annotationColor,width:r.annotationSize,visible:true,locked:false,createdAt:Date.now(),...values
+      color:r.annotationColor,width:r.annotationSize,visible:true,locked:false,createdAt:Date.now(),
+      ...(r.replayLoop?.enabled&&meta.frameIndex>=r.replayLoop.startFrame&&meta.frameIndex<=r.replayLoop.endFrame?{loopStartFrame:r.replayLoop.startFrame,loopEndFrame:r.replayLoop.endFrame}:{}),...values
     });
   }
   localObjects(){return this.r.annotationObjects||[];}
@@ -77,7 +80,7 @@ export class ReplayAnnotationController {
   }
   currentObjects(){
     const meta=this.frameMeta();
-    return getFrameReplayAnnotations(this.allObjects(),meta.frameIndex,meta.matchIndex);
+    return this.allObjects().filter(item=>Number(item.matchIndex)===meta.matchIndex&&(Number(item.frameIndex)===meta.frameIndex||(Number.isInteger(Number(item.loopStartFrame))&&meta.frameIndex>=Number(item.loopStartFrame)&&meta.frameIndex<=Number(item.loopEndFrame))));
   }
   annotationKey(object){return String(object?.ownerUid||'')+'\u001f'+String(object?.id||'');}
   capturePlaybackAnnotations(){
@@ -168,6 +171,7 @@ export class ReplayAnnotationController {
     if(!object||object.visible===false)return;
     const r=this.r,color=object.color||'#b917ff',width=Math.max(1,Number(object.width)||3);
     ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+    if(object.type==='ghost'){ctx.restore();return;}
     if(object.type==='move'||object.type==='shadow'){
       const target=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].find(player=>String(player.replayId)===String(object.playerId));
       if(!object.origin||!object.dest){ctx.restore();return;}
@@ -281,7 +285,7 @@ export class ReplayAnnotationController {
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma marcação neste frame.';list.appendChild(empty);return;}
     objects.forEach(object=>{
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
-      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Pegar':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
+      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Pegar':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
       button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
@@ -308,6 +312,11 @@ export class ReplayAnnotationController {
     const point=this.screen(world),pad=Math.max(6,Number(padOverride)||18);
     for(const object of source.slice().reverse()){
       if(object.locked)continue;
+      if(object.type==='ghost'){
+        const marker=this.screen(object.dest||{x:0,y:0});
+        if(Math.hypot(point.x-marker.x,point.y-marker.y)<=pad+18)return object;
+        continue;
+      }
       if(object.type==='move'||object.type==='shadow'){
         if(!object.origin||!object.dest)continue;
         const a=this.screen(object.origin),b=this.screen(object.dest);
@@ -350,7 +359,7 @@ export class ReplayAnnotationController {
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
-    if(event.button!==0&&!usesColor2&&!(r.annotationMode==='shadow'&&event.button===2))return;
+    if(event.button!==0&&!usesColor2)return;
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
@@ -359,11 +368,17 @@ export class ReplayAnnotationController {
         this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));return;}
       this.draft=this.make('focus',{focusShape:r.annotationFocusShape,p1:{...world},p2:{...world},color:'#ffe08a'});
       r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
-      try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}return;
+      try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}return;
     }
     if(r.annotationMode==='select'){
       const selected=this.findAnnotation(world);this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
-      if(selected&&!selected.locked){this.snapshotUndo();r.annotationDrawing=true;r.annotationStart=world;this.draft={type:'edit',objectId:selected.id,origin:world,before:JSON.parse(JSON.stringify(selected))};try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}}
+      if(selected&&!selected.locked){
+        const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
+        if(owner!==self){r.setStatus('Você pode visualizar essa anotação, mas só o autor pode movê-la.',true);this.renderList();return;}
+        this.snapshotUndo();r.annotationDrawing=true;r.annotationStart=world;
+        this.draft={type:'edit',objectId:selected.id,origin:world,before:JSON.parse(JSON.stringify(selected))};
+        try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+      }
       this.renderList();return;
     }
     if(r.annotationMode==='eraser'){
@@ -371,19 +386,21 @@ export class ReplayAnnotationController {
       if(selected){this.snapshotUndo();r.annotationObjects=r.annotationObjects.filter(item=>item.id!==selected.id);r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();}
       return;
     }
-    if(r.annotationMode==='shadow'||r.annotationMode==='grab'){
-      const shadow=r.annotationMode==='shadow';if(event.button!==(shadow?2:0))return;
-      const target=this.targetAt(screen);if(!target){r.setStatus(shadow?'Shadow: botão direito + arraste sobre jogador ou bola.':'Pegar: botão esquerdo + arraste sobre jogador ou bola.',true);return;}
+    if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'){
+      const mode=r.annotationMode,target=this.targetAt(screen);
+      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Pegar')+': clique e arraste um jogador ou a bola.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
-      this.snapshotUndo();
-      r.annotationShadowTarget=target;
-      const currentMatch=this.frameMeta().matchIndex;
-      const prior=shadow?null:r.annotationObjects.filter(item=>item.type==='move'&&item.matchIndex===currentMatch&&String(item.playerId)===String(target.replayId)).slice(-1)[0];
-      const origin=prior?.origin||this.targetWorld(target,true);
-      this.draft=this.make(shadow?'shadow':'move',{playerId:String(target.replayId),playerName:target.name||'Bola',team:target.team,isBall:Boolean(target.isBall),
+      this.snapshotUndo();r.annotationShadowTarget=target;
+      const meta=this.frameMeta();
+      const prior=mode==='grab'?this.currentObjects().filter(item=>item.type==='move'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
+        :mode==='ghost'?this.currentObjects().filter(item=>item.type==='ghost'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]:null;
+      const origin=prior?.dest||this.targetWorld(target,true);
+      const type=mode==='grab'?'move':mode==='ghost'?'ghost':'shadow';
+      this.draft=this.make(type,{playerId:String(target.replayId),playerName:target.name||'Bola',team:target.team,isBall:Boolean(target.isBall),
         origin:{...origin},dest:{...this.targetWorld(target)},color:target.isBall?'#f4f4f4':(target.team==='red'?'#ff7777':'#78b7ff')});
       r.annotationDrawing=true;r.annotationStart=origin;r.annotationLast=world;
-      try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}return;
+      try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+      return;
     }
     this.snapshotUndo();const type=r.annotationMode==='free'?'stroke':r.annotationMode;
     const strokeColor=event.button===2?(r.annotationColor2||'#ffb454'):(r.annotationColor1||'#b917ff');
@@ -394,13 +411,12 @@ export class ReplayAnnotationController {
   move(event) {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const world=this.world(event),draft=this.draft;
-    if(draft.type==='move'||draft.type==='shadow'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
+    if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
     if(draft.type==='edit'){
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
       const dx=world.x-draft.origin.x,dy=world.y-draft.origin.y,before=draft.before;
       if(Array.isArray(before.points))object.points=before.points.map(p=>({x:p.x+dx,y:p.y+dy}));
-      if(before.p1)object.p1={x:before.p1.x+dx,y:before.p1.y+dy};
-      if(before.p2)object.p2={x:before.p2.x+dx,y:before.p2.y+dy};
+      for(const key of ['p1','p2','origin','dest'])if(before[key])object[key]={x:before[key].x+dx,y:before[key].y+dy};
       this.render();return;
     }
     if(draft.type==='stroke'){if(draft.points.length<800)draft.points.push({...world});}
@@ -414,9 +430,9 @@ export class ReplayAnnotationController {
     if(draft.type==='move'||draft.type==='shadow'){
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
-        if(draft.type==='move')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='move'&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
+        if(draft.type==='ghost')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='ghost'&&item.frameIndex===draft.frameIndex&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
         this.draft=null;
-        this.add(draft);r.setStatus((draft.type==='move'?'Posição proposta':'Shadow')+' salvo para '+draft.playerName+'. A origem real continua escura.');
+        this.add(draft);r.setStatus((draft.type==='move'?'Trajeto salvo':draft.type==='ghost'?'Posição alterada sem rastro':'Shadow')+' para '+draft.playerName+'.');
       }else r.applyFrame(r.frameCursor);
     }else if(draft.type==='edit'){
       r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
@@ -445,7 +461,7 @@ export class ReplayAnnotationController {
   }
   resetMoves() {
     const r=this.r,meta=this.frameMeta();this.snapshotUndo();
-    r.annotationObjects=r.annotationObjects.filter(item=>!((item.type==='move'||item.type==='shadow')&&item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex));
+    r.annotationObjects=r.annotationObjects.filter(item=>!((item.type==='move'||item.type==='shadow'||item.type==='ghost')&&item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex));
     r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
   }
   deleteSelected() {
