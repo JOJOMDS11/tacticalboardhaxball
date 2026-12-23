@@ -116,7 +116,7 @@ assert.match(app, /createRoomChallenge\(\)/,
   'the room owner must be able to create a what-would-you-do challenge');
 assert.match(app, /renderPlayerDossier\(\)/,
   'the selected player must have a detailed event dossier');
-assert.match(app, /tentativa sem passe identificado/,
+assert.match(app, /Toque sem passe identificado.*estimativas/,
   'possible incomplete touches must be explicitly labelled as an estimate');
 assert.match(app, /event\.tick-600/,
   'event playback must begin ten seconds before the selected kick, shot or goal');
