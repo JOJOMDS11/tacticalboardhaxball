@@ -3434,61 +3434,80 @@ class HBR2BoardReplay {
     if(event)return this.exportReplayHighlight(event.tick,triggerButton);this.setStatus('Nenhum lance exportável foi encontrado.',true);
   }
   async exportReplayClip(options={}) {
-    if(this._exportingClip)return;if(!this.analysis||!this.frames.length){this.setStatus('Abra um replay HBR2 antes de exportar um lance.',true);return;}
-    const startInput=document.getElementById('replayClipStart'),endInput=document.getElementById('replayClipEnd'),button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
-    const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value),end=Number.isFinite(options.endSeconds)?options.endSeconds:parseClipTime(endInput?.value);
+    if(this._exportingClip)return;
+    if(!this.analysis||!this.frames.length){this.setStatus('Abra um replay HBR2 antes de exportar um lance.',true);return;}
+    const startInput=document.getElementById('replayClipStart'),endInput=document.getElementById('replayClipEnd');
+    const formatSelect=document.getElementById('replayExportFormat');
+    const orientation=options.orientation==='portrait'||options.orientation==='landscape'?options.orientation:(formatSelect?.value||'landscape');
+    if(formatSelect)formatSelect.value=orientation;
+    const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
+    const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
+    const end=Number.isFinite(options.endSeconds)?options.endSeconds:parseClipTime(endInput?.value);
     if(start==null||end==null){this.setStatus('Use minuto:segundo nos dois campos. Exemplo: 0:23 até 0:55.',true);if(status)status.textContent='Formato inválido. Digite minuto:segundo, por exemplo 0:23.';return;}
     const total=(Number(this.frames[this.frames.length-1]?.tick)||0)/60;
     if(start<0||end>total+.05||end<=start){this.setStatus('Confira início e fim: o fim precisa ser depois do início e dentro do replay.',true);return;}
-    const duration=end-start;if(duration>30.001){this.setStatus('O highlight pode ter no máximo 30 segundos.',true);if(status)status.textContent='Reduza o trecho para até 30 segundos.';return;}
+    const duration=end-start;
+    if(duration>30.001){this.setStatus('O highlight pode ter no máximo 30 segundos.',true);if(status)status.textContent='Reduza o trecho para até 30 segundos.';return;}
     if(duration<1){this.setStatus('Escolha um trecho com pelo menos 1 segundo.',true);return;}
-    if(startInput)startInput.value=formatClipTime(start);if(endInput)endInput.value=formatClipTime(end);
-    const fileName='JOJO-Haxball-highlight-'+formatClipTime(start).replace(':','-')+'.mp4';
-    let saveHandle=null,savePickerNotice='';
-    // Prefer Chrome's native Save As picker instead of a hidden automatic download.
-    if(typeof window.showSaveFilePicker==='function'){
-      try{
-        saveHandle=await window.showSaveFilePicker({
-          suggestedName:fileName,
-          types:[{description:'Vídeo MP4',accept:{'video/mp4':['.mp4']}}]
-        });
-      }catch(error){
-        if(error?.name==='AbortError'){this.setStatus('Salvamento cancelado.');return;}
-        savePickerNotice='O navegador não abriu “Salvar como”; usando o download padrão.';
-      }
-    }
+    if(startInput)startInput.value=formatClipTime(start);
+    if(endInput)endInput.value=formatClipTime(end);
+    const suffix=orientation==='portrait'?'vertical':'horizontal';
+    const fileName='JOJO-Haxball-highlight-'+formatClipTime(start).replace(':','-')+'-'+suffix+'.mp4';
     const originalFrame=this.frameCursor,originalPlayCursor=this.playCursor,wasPlaying=this.isPlaying,originalPlaybackOwner=this._remotePlaybackOwner;
     const startedAt=performance.now(),buttonLabel=button?.textContent||'⬇ Baixar MP4';
     let output=null;
     this._exportingClip=true;this.deferredRoomPlaybackState=null;
     if(button){button.disabled=true;button.textContent='⏳ Gerando…';button.setAttribute('aria-busy','true');}
     try{
-      this.pause(true);if(status)status.textContent='Carregando o codificador MP4…';this.setStatus('Preparando o vídeo do lance…');
-      const media=await this.loadMp4Encoder();if(typeof VideoEncoder==='undefined')throw new Error('Este navegador não oferece codificação de vídeo WebCodecs para MP4.');
-      const rect=this.replayBoard.getBoundingClientRect(),factor=Math.min(2,1600/Math.max(1,rect.width)),width=Math.max(2,Math.floor(rect.width*factor/2)*2),height=Math.max(2,Math.floor(rect.height*factor/2)*2);
-      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+      this.pause(true);
+      if(status)status.textContent='Carregando o codificador MP4…';
+      this.setStatus('Preparando o vídeo do lance…');
+      const media=await this.loadMp4Encoder();
+      if(typeof VideoEncoder==='undefined')throw new Error('Este navegador não oferece codificação de vídeo WebCodecs para MP4.');
+      const rect=this.replayBoard.getBoundingClientRect(),factor=Math.min(2,1600/Math.max(1,rect.width));
+      const sourceWidth=Math.max(2,Math.floor(rect.width*factor/2)*2);
+      const sourceHeight=Math.max(2,Math.floor(rect.height*factor/2)*2);
+      const frameCanvas=document.createElement('canvas');frameCanvas.width=sourceWidth;frameCanvas.height=sourceHeight;
+      const canvas=document.createElement('canvas');
+      canvas.width=orientation==='portrait'?1080:1280;
+      canvas.height=orientation==='portrait'?1920:720;
       const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,Quality}=media;
       output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
-      const source=new CanvasSource(canvas,{codec:'avc',quality:new Quality('high')});output.addVideoTrack(source,{frameRate:30});
-      output.setMetadataTags({title:'JOJO Haxball · highlight',comment:'Clipe gerado a partir dos frames HBR2; o arquivo não contém áudio.'});
-      await output.start();const fps=30,frameCount=Math.max(1,Math.ceil(duration*fps)),startTick=start*60;
-      for(let i=0;i<frameCount;i++){const index=this.findFrameByTick(startTick+(i/fps)*60);this.setFrame(index,true);this.renderReplayCanvas(canvas);await source.add(i/fps,1/fps);
-        if(i%15===0||i===frameCount-1){const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';if(status)status.textContent=msg;this.setStatus(msg);}}
-      await output.finalize();const buffer=output.target.buffer;if(!buffer)throw new Error('O codificador não retornou o arquivo MP4.');
-      const blob=new Blob([buffer],{type:'video/mp4'});
-      if(saveHandle){
-        const writable=await saveHandle.createWritable();
-        try{await writable.write(blob);await writable.close();}
-        catch(error){try{await writable.abort();}catch(_){}throw new Error('Não foi possível gravar o MP4 no local escolhido: '+(error?.message||'erro de gravação.'));}
-      }else{
-        const url=URL.createObjectURL(blob),link=document.createElement('a');
-        link.href=url;link.download=fileName;link.type='video/mp4';
-        document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      const source=new CanvasSource(canvas,{codec:'avc',quality:new Quality('high')});
+      output.addVideoTrack(source,{frameRate:30});
+      output.setMetadataTags({title:'JOJO Haxball · highlight',comment:'Clipe HBR2 '+(orientation==='portrait'?'vertical 9:16':'horizontal 16:9')+'; sem áudio original.'});
+      await output.start();
+      const fps=30,frameCount=Math.max(1,Math.ceil(duration*fps)),startTick=start*60;
+      for(let i=0;i<frameCount;i++){
+        const index=this.findFrameByTick(startTick+(i/fps)*60);
+        this.setFrame(index,true);
+        this.renderReplayCanvas(frameCanvas);
+        this.renderReplayExportFrame(canvas,frameCanvas,orientation);
+        await source.add(i/fps,1/fps);
+        if(i%15===0||i===frameCount-1){
+          const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';
+          if(status)status.textContent=msg;
+          this.setStatus(msg);
+        }
       }
-      const msg='MP4 salvo · '+duration.toFixed(1)+'s · sem áudio original.'+(savePickerNotice?' '+savePickerNotice:'');
-      if(status)status.textContent=msg;this.setStatus(msg);
-    }catch(error){if(output&&output.state!=='finalized'&&output.state!=='canceled')try{await output.cancel();}catch(_){}
-      const msg='Não foi possível gerar o MP4: '+(error?.message||'erro no codificador.');if(status)status.textContent=msg;this.setStatus(msg,true);
+      await output.finalize();
+      const buffer=output.target.buffer;
+      if(!buffer)throw new Error('O codificador não retornou o arquivo MP4.');
+      const blob=new Blob([buffer],{type:'video/mp4'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;link.download=fileName;link.type='video/mp4';
+      link.style.position='fixed';link.style.left='-10000px';link.setAttribute('aria-hidden','true');
+      document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),120000);
+      const msg='Download iniciado · '+duration.toFixed(1)+'s · '+(orientation==='portrait'?'vertical 9:16':'horizontal 16:9')+' · confira Downloads (Ctrl + J).';
+      if(status)status.textContent=msg;
+      this.setStatus(msg);
+    }catch(error){
+      if(output&&output.state!=='finalized'&&output.state!=='canceled')try{await output.cancel();}catch(_){}
+      const msg='Não foi possível gerar o MP4: '+(error?.message||'erro no codificador.');
+      if(status)status.textContent=msg;
+      this.setStatus(msg,true);
     }finally{
       const deferred=this.deferredRoomPlaybackState;this.deferredRoomPlaybackState=null;this._exportingClip=false;
       if(deferred)this.applyRemoteReplayState(deferred);
