@@ -25,6 +25,17 @@ assert.match(main,/document\.querySelectorAll\('\[data-heatmap-mode\]'\)/,'map-m
 assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must keep the player dropdown');
 assert.match(html,/id="replayCameraMoveToggle"/,'camera pan must have a visible mode toggle');
 assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay transform');
+assert.match(main,/this\.setCameraPanMode\(true\);this\.connectedMatches=null/,'camera movement must be enabled when a replay is loaded');
+assert.match(main,/this\.cameraDrag=\{pointerId:event\.pointerId/,'camera must support drag navigation while the replay is paused');
+assert.match(main,/encodeGifFrames\(canvases/,'Replay capture must export an animated GIF locally');
+assert.match(html,/id="replayCaptureStartBtn"/,'Replay must expose the start-capture control');
+assert.match(html,/id="replayCapturePauseBtn"/,'Replay capture must be pausable');
+assert.match(html,/id="replayCaptureGifBtn"/,'Replay capture must export a GIF');
+assert.match(main,/grabTool:"✋ Mover"/,'the Pegar tool must be renamed to Mover without changing its hotkey');
+assert.match(annotations,/appliedPosition:mode!=='shadow'/,'Shadow must not apply the proposed position to the replay');
+assert.match(annotations,/event\.button===0[\s\S]*?Foco: clique com o botão esquerdo/,'left-click focus must only select an existing object');
+assert.match(annotations,/if\(event\.button===2\)[\s\S]*?focusShape:r\.annotationFocusShape/,'right-click focus must draw the configured shape');
+
 assert.match(html,/id="replayHotkeysLampBtn"/,'the hotkeys lamp must sit above the replay score field');
 assert.match(html,/data-replay-hotkey="undo"/,'hotkeys must be editable');
 assert.match(main,/REPLAY_HOTKEY_STORAGE_KEY/,'custom shortcuts must persist in localStorage');
