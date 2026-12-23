@@ -26,6 +26,7 @@ function event(httpMethod, body = {}, options = {}) {
 (async () => {
   const source = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
   const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+  const productionEnv = fs.readFileSync(path.join(root, '.env.production'), 'utf8');
   const gitignore = fs.readFileSync(path.join(root, '.gitignore'), 'utf8');
   const netlify = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   const rooms = fs.readFileSync(path.join(root, 'server/rooms-server.js'), 'utf8');
@@ -68,6 +69,9 @@ function event(httpMethod, body = {}, options = {}) {
   assert.ok(addPostSource.length > 0, 'admin publication helper must exist');
   assert.doesNotMatch(addPostSource, /URLSearchParams|[?&]secret=/, 'admin credentials must not be sent in URL query strings');
   assert.match(gitignore, /^node_modules\/$/m, 'node_modules must be ignored');
+  assert.match(gitignore, /^\.npmrc$/m, 'local npm auth configuration must be ignored');
+  assert.match(productionEnv, /^VITE_ROOMS_API_URL=https:\/\//m, 'the public production env file may contain only the public rooms URL');
+  assert.doesNotMatch(productionEnv, /^(?!VITE_ROOMS_API_URL=)[A-Z][A-Z0-9_]*=/m, 'no other environment variables may be committed in .env.production');
   assert.match(gitignore, /^\.env\.\*$/m, 'local env variants must be ignored');
   assert.match(gitignore, /^!\.env\.production$/m, 'only the intentional public production endpoint env file stays tracked');
   assert.doesNotMatch(rooms, /ROOMS_ALLOWED_ORIGINS \|\| '\*'/, 'room server must not default to wildcard CORS');
