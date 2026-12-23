@@ -1,20 +1,22 @@
 // JOJO Haxball — Google Apps Script de analytics
-// Configure Script Properties: JOJO_ANALYTICS_SECRET = o mesmo valor
-// definido em GOOGLE_SHEETS_SHARED_SECRET no Netlify e na VPS.
+// O Resumo é calculado em JavaScript, sem fórmulas do Google Sheets.
+// Isso evita diferenças de idioma (CONT.SES/COUNTIFS) e separador (; / ,).
+//
+// Propriedade do script:
+// JOJO_ANALYTICS_SECRET = o mesmo valor de GOOGLE_SHEETS_SHARED_SECRET
+// configurado no Netlify e na VPS.
 
+const JOJO_TIMEZONE = 'America/Sao_Paulo';
 const JOJO_EVENTS_SHEET = 'Eventos';
 const JOJO_COUNTER_SHEET = 'Contador';
 const JOJO_SUMMARY_SHEET = 'Resumo';
 
 function doGet() {
+  // Não expõe os números de analytics publicamente pelo endereço /exec.
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureAnalyticsSheets_(ss);
   ensureSummary_(ss);
-  const summary = ss.getSheetByName(JOJO_SUMMARY_SHEET);
-  return jsonOutput_({
-    success: true,
-    stats: summary.getRange(1, 1, summary.getLastRow(), 2).getValues()
-  });
+  return jsonOutput_({ success: true });
 }
 
 function doPost(e) {
@@ -41,16 +43,14 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const events = ensureEventsSheet_(ss);
     const counter = ensureCounterSheet_(ss);
-    const now = new Date();
 
-    events.appendRow([now, eventName, visitorHash]);
+    events.appendRow([new Date(), eventName, visitorHash]);
 
-    // Contador legado: o valor existente em Contador!A1 é mantido.
-    // Não há cabeçalho nem migração para A2; somente visitas incrementam A1.
-    const current = Number(counter.getRange('A1').getValue()) || 0;
-    let count = current;
+    // Preserva o contador legado exatamente em Contador!A1.
+    // A1 não recebe cabeçalho, não é movida para A2 e só soma visitas.
+    let count = Number(counter.getRange('A1').getValue()) || 0;
     if (eventName === 'visit') {
-      count = current + 1;
+      count += 1;
       counter.getRange('A1').setValue(count);
     }
 
@@ -61,6 +61,21 @@ function doPost(e) {
     return jsonOutput_({ success: false, error: 'Não foi possível registrar o evento.' });
   } finally {
     try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+// Execute esta função manualmente no editor do Apps Script para corrigir
+// imediatamente todos os valores da aba Resumo, sem registrar uma visita.
+function atualizarResumo() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureAnalyticsSheets_(ss);
+    ensureSummary_(ss);
+    return 'Resumo atualizado com sucesso.';
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -91,38 +106,114 @@ function ensureCounterSheet_(ss) {
 function getOrCreateSummarySheet_(ss) {
   let sheet = ss.getSheetByName(JOJO_SUMMARY_SHEET);
   if (!sheet) sheet = ss.insertSheet(JOJO_SUMMARY_SHEET);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, 2).setValues([['Indicador', 'Valor']]);
-    sheet.setFrozenRows(1);
-  }
   return sheet;
 }
 
 function ensureSummary_(ss) {
-  // A aba Eventos precisa existir antes de gravar fórmulas que a referenciam.
-  ensureAnalyticsSheets_(ss);
-  const sheet = getOrCreateSummarySheet_(ss);
+  // Garante Eventos antes de ler os registros.
+  ensureEventsSheet_(ss);
+  const counter = ensureCounterSheet_(ss);
+  const events = ss.getSheetByName(JOJO_EVENTS_SHEET);
+  const summary = getOrCreateSummarySheet_(ss);
 
-  // O separador ; é o padrão de fórmulas da planilha configurada para pt-BR.
+  const lastRow = events.getLastRow();
+  const data = lastRow >= 2
+    ? events.getRange(2, 1, lastRow - 1, 3).getValues()
+    : [];
+
+  const todayKey = dateKey_(new Date());
+  const weekStartKey = shiftDateKey_(todayKey, -6);
+  const monthStartKey = shiftDateKey_(todayKey, -29);
+
+  const stats = {
+    visitsTotal: Number(counter.getRange('A1').getValue()) || 0,
+    visitsToday: 0,
+    visits7: 0,
+    visits30: 0,
+    uniqueAll: new Set(),
+    uniqueToday: new Set(),
+    unique7: new Set(),
+    unique30: new Set(),
+    roomsTotal: 0,
+    roomsToday: 0,
+    rooms7: 0,
+    rooms30: 0
+  };
+
+  data.forEach(row => {
+    const eventDate = row[0];
+    const eventName = String(row[1] || '');
+    const visitorHash = String(row[2] || '');
+    const key = eventDate instanceof Date ? dateKey_(eventDate) : parseDateKey_(eventDate);
+    if (!key) return;
+
+    const isToday = key === todayKey;
+    const in7 = key >= weekStartKey && key <= todayKey;
+    const in30 = key >= monthStartKey && key <= todayKey;
+
+    if (eventName === 'visit') {
+      if (isToday) stats.visitsToday += 1;
+      if (in7) stats.visits7 += 1;
+      if (in30) stats.visits30 += 1;
+
+      if (visitorHash) {
+        stats.uniqueAll.add(visitorHash);
+        if (isToday) stats.uniqueToday.add(visitorHash);
+        if (in7) stats.unique7.add(visitorHash);
+        if (in30) stats.unique30.add(visitorHash);
+      }
+    } else if (eventName === 'room_created') {
+      stats.roomsTotal += 1;
+      if (isToday) stats.roomsToday += 1;
+      if (in7) stats.rooms7 += 1;
+      if (in30) stats.rooms30 += 1;
+    }
+  });
+
   const rows = [
-    ['Visitas totais', '=COUNTIF(\'Eventos\'!B:B;"visit")'],
-    ['Visitas hoje', '=COUNTIFS(\'Eventos\'!B:B;"visit";\'Eventos\'!A:A;">="&TODAY();\'Eventos\'!A:A;"<"&TODAY()+1)'],
-    ['Visitas últimos 7 dias', '=COUNTIFS(\'Eventos\'!B:B;"visit";\'Eventos\'!A:A;">="&TODAY()-6;\'Eventos\'!A:A;"<"&TODAY()+1)'],
-    ['Visitas últimos 30 dias', '=COUNTIFS(\'Eventos\'!B:B;"visit";\'Eventos\'!A:A;">="&TODAY()-29;\'Eventos\'!A:A;"<"&TODAY()+1)'],
-    ['Visitantes únicos (hashes)', '=IFERROR(COUNTUNIQUE(FILTER(\'Eventos\'!C2:C;\'Eventos\'!B2:B="visit";\'Eventos\'!C2:C<>""));0)'],
-    ['Visitantes únicos hoje', '=IFERROR(COUNTUNIQUE(FILTER(\'Eventos\'!C2:C;\'Eventos\'!B2:B="visit";\'Eventos\'!C2:C<>"";\'Eventos\'!A2:A>=TODAY();\'Eventos\'!A2:A<TODAY()+1));0)'],
-    ['Visitantes únicos últimos 7 dias', '=IFERROR(COUNTUNIQUE(FILTER(\'Eventos\'!C2:C;\'Eventos\'!B2:B="visit";\'Eventos\'!C2:C<>"";\'Eventos\'!A2:A>=TODAY()-6;\'Eventos\'!A2:A<TODAY()+1));0)'],
-    ['Visitantes únicos últimos 30 dias', '=IFERROR(COUNTUNIQUE(FILTER(\'Eventos\'!C2:C;\'Eventos\'!B2:B="visit";\'Eventos\'!C2:C<>"";\'Eventos\'!A2:A>=TODAY()-29;\'Eventos\'!A2:A<TODAY()+1));0)'],
-    ['Salas criadas totais', '=COUNTIF(\'Eventos\'!B:B;"room_created")'],
-    ['Salas criadas hoje', '=COUNTIFS(\'Eventos\'!B:B;"room_created";\'Eventos\'!A:A;">="&TODAY();\'Eventos\'!A:A;"<"&TODAY()+1)'],
-    ['Salas criadas últimos 7 dias', '=COUNTIFS(\'Eventos\'!B:B;"room_created";\'Eventos\'!A:A;">="&TODAY()-6;\'Eventos\'!A:A;"<"&TODAY()+1)'],
-    ['Salas criadas últimos 30 dias', '=COUNTIFS(\'Eventos\'!B:B;"room_created";\'Eventos\'!A:A;">="&TODAY()-29;\'Eventos\'!A:A;"<"&TODAY()+1)']
+    ['Visitas totais', stats.visitsTotal],
+    ['Visitas hoje', stats.visitsToday],
+    ['Visitas últimos 7 dias', stats.visits7],
+    ['Visitas últimos 30 dias', stats.visits30],
+    ['Visitantes únicos (histórico)', stats.uniqueAll.size],
+    ['Visitantes únicos hoje', stats.uniqueToday.size],
+    ['Visitantes únicos últimos 7 dias', stats.unique7.size],
+    ['Visitantes únicos últimos 30 dias', stats.unique30.size],
+    ['Salas criadas totais', stats.roomsTotal],
+    ['Salas criadas hoje', stats.roomsToday],
+    ['Salas criadas últimos 7 dias', stats.rooms7],
+    ['Salas criadas últimos 30 dias', stats.rooms30]
   ];
 
-  sheet.getRange(1, 1, 1, 2).setValues([['Indicador', 'Valor']]);
-  sheet.getRange(2, 1, rows.length, 2).setValues(rows);
-  sheet.setFrozenRows(1);
-  sheet.autoResizeColumns(1, 2);
+  // Substitui todos os resultados/fórmulas anteriores por valores numéricos.
+  summary.clearContents();
+  summary.getRange(1, 1, 1, 2).setValues([['Indicador', 'Valor']]);
+  summary.getRange(2, 1, rows.length, 2).setValues(rows);
+  summary.setFrozenRows(1);
+  summary.autoResizeColumns(1, 2);
+}
+
+function dateKey_(date) {
+  return Utilities.formatDate(date, JOJO_TIMEZONE, 'yyyy-MM-dd');
+}
+
+function parseDateKey_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) return dateKey_(value);
+  const text = String(value || '').trim();
+  if (!text) return '';
+  // Aceita datas já serializadas como yyyy-MM-dd ou dd/MM/yyyy.
+  let match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return match[1] + '-' + match[2] + '-' + match[3];
+  match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (match) return match[3] + '-' + match[2] + '-' + match[1];
+  const parsed = new Date(text);
+  return isNaN(parsed.getTime()) ? '' : dateKey_(parsed);
+}
+
+function shiftDateKey_(key, days) {
+  const parts = key.split('-').map(Number);
+  const shifted = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  return shifted.toISOString().slice(0, 10);
 }
 
 function constantTimeEquals_(a, b) {
