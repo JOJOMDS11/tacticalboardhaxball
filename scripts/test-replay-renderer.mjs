@@ -258,8 +258,12 @@ assert.match(html, /id="mapTypeSelect"/, 'the Tactical Board must retain map sel
 assert.match(html, /id="downloadBtn"/, 'the Tactical Board must keep Download PNG in the top bar');
 assert.match(html, /id="tipsBtn"/, 'the Tactical Board must keep Dicas in the top bar');
 assert.match(html, /class="tactical-language-selector"/, 'the Tactical Board must keep language selection in the top bar');
-assert.match(html, /class="qt-pix-live-button"/, 'the Tactical Board top bar must open the PIX QR dialog');
+assert.match(html, /class="tactical-support-bar"/, 'PIX, PayPal, QR generation and Discord must be grouped in the lower support band');
 assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed in the browser tab');
+assert.match(html, /id="drawOnBtn"[^>]*Desenho ativo/, 'the Tactical Board must have one visible Desenho ativo toggle');
+assert.match(html, /id="drawOffBtn"[^>]*hidden/, 'the old separate Desativar desenho button must be hidden');
+const tacticalTopbar=html.slice(html.indexOf('class="tactical-topbar"'),html.indexOf('class="tactical-toolbar-v2"'));
+assert.doesNotMatch(tacticalTopbar, /openPixDonationBtn/, 'the QR generator belongs in Ajude o projeto, not the top bar');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
 assert.match(html, /id="replayExportFollowTarget"/, 'MP4 popout must allow the user to select a follow target');
@@ -267,7 +271,7 @@ assert.match(html, /name="replayExportFormatChoice"/, 'MP4 popout must offer hor
 assert.match(html, /id="replayExportShowSiteLink"/, 'MP4 popout must allow hiding the site address');
 assert.match(html, /id="pixDonationThanksDialog"/, 'the PIX flow must include a separate thank-you message after payment approval');
 assert.match(html, /🅿️[\s\S]*?💜/, 'the payment thank-you must use the requested PIX sign and purple heart');
-assert.match(html, /class="qt-pix-live-button"/, 'the main Tactical Board toolbar must expose the live PIX QR action');
+assert.match(html, /class="openPixDonationBtn qt-qr-action"/, 'the support band must expose the dynamic PIX QR generator');
 assert.match(html, /class="tactical-topbar"/, 'the main Tactical Board controls must be reorganized into the new top toolbar');
 assert.match(html, /id="grabBoardBtn"/, 'the Tactical Board toolbar must retain Pegar');
 assert.match(html, /id="focusBoardBtn"/, 'the Tactical Board toolbar must retain Foco');
