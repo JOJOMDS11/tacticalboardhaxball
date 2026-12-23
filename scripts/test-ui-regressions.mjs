@@ -42,15 +42,17 @@ assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).leng
 assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
 assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
 assert.match(html,/class="replay-studio-layout"/,'Replay must use the Stitch two-column 8/4 page structure');
-assert.doesNotMatch(html,/id="replayStudioAnnotationMount"/,'the old annotation panel above the field must be removed');
+assert.ok(html.indexOf('id="replayStudioAnnotationMount"')<html.indexOf('id="replayStudioFieldMount"'),'annotation panel must be mounted above the replay field');
 assert.ok(html.indexOf('id="replayHotkeysInlineOpenBtn"')<html.indexOf('class="replay-annotation-toolbar replay-annotation-toolbar-v2"'),'annotation tools must sit below the Replay shortcuts button');
+assert.match(html,/id="replayAnnotationDock"/,'shortcuts and annotation controls must share one movable dock');
 assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedicated row above the field');
 assert.match(main,/move\(byId\('replaySaveFrameBtn'\),scorebarMount\)/,'save frame must be mounted beside the scoreboard');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
-assert.doesNotMatch(main,/replayStudioAnnotationMount/,'the obsolete top annotation panel mount must be removed');
+assert.match(main,/move\(byId\('replayAnnotationDock'\),byId\('replayStudioAnnotationMount'\)\)/,'shortcuts and annotations must mount above the replay field');
+assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 assert.match(html,/id="roomParticipantCount"/,'room must show participants out of ten');
 assert.match(html,/data-replay-event-filter="assist"/,'assistances must be available in event filters');
 assert.match(main,/buildReplayAssistEvents\(\)/,'event analysis must generate assist entries');
@@ -58,7 +60,7 @@ assert.match(main,/event\.type==='goal'\|\|event\.type==='assist'/,'assists must
 assert.match(main,/focusReplayPlayer\(metric\)/,'opening player events must focus the player on the pitch');
 assert.match(main,/focusReplayPlayer\(player\)/,'selecting a player must focus them on the pitch');
 assert.match(html,/data-replay-i18n="supportTitle"/,'support heading must be translated');
-assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the replay controls and annotation tools must mount below the pitch');
+assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'transport and timeline controls must remain below the replay field');
 assert.match(main,/replayStudioRoomMount/,'runtime must mount the live shared-room controls in the Stitch right column');
 assert.match(main,/replayStudioHeatmapsMount/,'runtime must place heatmaps in the dedicated Stitch row');
 
