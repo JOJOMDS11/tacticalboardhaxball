@@ -125,7 +125,7 @@ assert.match(app, /async exportReplayClip\(options=\{\}\)/,
   'Replay must export MP4 clips using explicit minute:second ranges');
 assert.match(app, /loadMp4Encoder\(\)/,
   'MP4 exporter must try bundled ESM CDN mirrors');
-assert.match(app, /exportReplayHighlight\(event\.tick\)/,
+assert.match(app, /exportReplayHighlight\(event\.tick,download\)/,
   'goal entries must offer a direct MP4 highlight action');
 assert.match(app, /saveLocalChallengeResponse\(\)/,
   'what-would-you-do must support a local challenge without a room');
