@@ -98,6 +98,10 @@ try {
   assert.equal(invalidPix.response.status,400,'invalid PIX amount is rejected before payment creation');
   const unconfiguredPix=await post('/api/donations/pix',{amount:10,email:'jojo@example.com'});
   assert.equal(unconfiguredPix.response.status,503,'valid PIX request explains that private credentials are not configured');
+  const invalidPixStatus=await fetch(base+'/api/donations/pix/not-a-payment/status');
+  assert.equal(invalidPixStatus.status,400,'PIX status endpoint rejects malformed payment IDs');
+  const unconfiguredPixStatus=await fetch(base+'/api/donations/pix/123456789/status');
+  assert.equal(unconfiguredPixStatus.status,503,'PIX status endpoint never exposes payment status without the private server token');
   const created = await post('/api/rooms', { name: 'Dono', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
   assert.equal(created.response.status, 201);
   const code = created.data.code;

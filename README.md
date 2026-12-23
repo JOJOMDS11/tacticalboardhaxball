@@ -33,7 +33,9 @@ Import .hbr2 files to watch the match on its original stadium and review player 
 
 - **Reproduzir / Play** e **Pausar / Pause:** controle a partida.
 - **Voltar um frame / Previous frame** e **Avançar um frame / Next frame:** avance quadro a quadro.
-- **Linha do tempo / Timeline:** escolha um momento da partida.
+- **Linha do tempo / Timeline:** escolha um momento da partida. A trilha usa apenas bolinhas RED/BLUE para gols; não exibe os marcadores de acionamento do botão X.
+- **Câmera / Camera:** durante o replay, escolha visão Livre, Seguir bola ou um jogador.
+- **Baixar seu lance / Export highlight:** abre um popout para escolher 16:9 horizontal ou 9:16 vertical, definir quem a câmera acompanha e optar por mostrar ou ocultar o endereço do site. A logo JOJOS permanece como marca d'água discreta; o placar não entra no MP4.
 - **Velocidade / Speed:** altere a velocidade da reprodução.
 - **Zoom + / Zoom in** e **Zoom − / Zoom out:** aproxime ou afaste o campo.
 - **Início / Home** e **Fim / End:** vá para o começo ou final do replay.
@@ -153,6 +155,8 @@ The project includes the basic Google AdSense setup and an `ads.txt` file. Ad di
 ## Doações PIX personalizadas (Mercado Pago)
 
 O site cria a cobrança PIX pelo servidor próprio de salas. O Access Token de produção do Mercado Pago é lido somente pelo processo Node da VPS e **não é colocado no JavaScript público do site**. A API exige e-mail do pagador; nome e mensagem são opcionais. A integração usa `POST /v1/payments`, `payment_method_id: "pix"`, `X-Idempotency-Key` e exibe o `qr_code_base64`, o `qr_code` e o `ticket_url` devolvidos pelo Mercado Pago.
+
+Depois de gerar o QR Code, o navegador consulta o servidor periodicamente pelo ID da cobrança. O servidor usa o token privado para consultar `GET /v1/payments/{id}` e só informa aprovação quando o Mercado Pago retorna `status: approved` para uma cobrança identificada como doação JOJO. A confirmação é retomada após atualizar a página enquanto a cobrança ainda está válida. Quando o PIX é aprovado, a tela exibe a mensagem de agradecimento com 🅿️ e 💜.
 
 Depois de atualizar o runtime da VPS, gere/obtenha o Access Token de produção em [Credenciais da aplicação do Mercado Pago](https://www.mercadopago.com.br/developers/panel). No SSH, execute:
 

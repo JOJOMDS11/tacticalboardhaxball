@@ -242,6 +242,12 @@ export async function createPixDonation(details = {}) {
   return payload;
 }
 
+export async function getPixDonationStatus(paymentId) {
+  const id = String(paymentId || '').replace(/\D/g, '');
+  if (!id) throw new Error('Identificador do pagamento PIX inválido.');
+  return jsonRequest(apiUrl('/api/donations/pix/' + encodeURIComponent(id) + '/status'));
+}
+
 export async function createRoom(nameValue, initialState, callbacks) {
   const payload = await jsonRequest(apiUrl('/api/rooms'), {
     method: 'POST',

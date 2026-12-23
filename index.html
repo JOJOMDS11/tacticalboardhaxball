@@ -24,8 +24,8 @@
   <meta name="author" content="JOJO Haxball">
   <meta name="theme-color" content="#1b1b1b">
   <link rel="canonical" href="https://haxballboard.netlify.app/">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="apple-touch-icon" href="/favicon.svg">
+  <link id="site-favicon" rel="icon" type="image/png" href="/favicon.svg">
+  <link id="site-apple-icon" rel="apple-touch-icon" href="/favicon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Quadro Tático Haxball | JOJO Haxball">
   <meta property="og:description" content="Ferramenta gratuita para planejar formações, movimentos e jogadas de Haxball.">
@@ -207,10 +207,9 @@
     #replayTimeline { width:100%; flex:1; accent-color:#B917FF; min-width:100px; height:18px; margin:0; background:linear-gradient(to right,#B917FF 0 var(--replay-progress,0%),#50505a var(--replay-progress,0%) 100%); border-radius:99px; }
     #replayTimelineMarkers { position:absolute; inset:0 1px; pointer-events:none; z-index:2; }
     .replay-timeline-marker { position:absolute; top:50%; transform:translate(-50%,-50%); width:8px; height:8px; min-width:0; padding:0!important; border:1px solid rgba(12,12,16,.9)!important; border-radius:50%; pointer-events:auto; cursor:pointer; box-shadow:0 0 0 1px rgba(255,255,255,.18); }
-    .replay-timeline-marker.goal { width:11px; height:11px; border-radius:3px; transform:translate(-50%,-50%) rotate(45deg); }
+    .replay-timeline-marker.goal { width:9px; height:9px; border-radius:50%; transform:translate(-50%,-50%); }
     .replay-timeline-marker.goal.red { background:#f06c5e!important; border-color:#ffb0a8!important; }
     .replay-timeline-marker.goal.blue { background:#4d91ed!important; border-color:#a8ceff!important; }
-    .replay-timeline-marker.kick { width:11px; height:13px; border:0!important; background:transparent!important; color:#f5f1ff!important; font:900 14px/13px Arial,sans-serif; text-shadow:0 1px 3px #000,0 0 3px #fff; }
     .replay-timeline-marker:hover { z-index:5; filter:brightness(1.5); }
     .replay-clip-export button:disabled,.replay-event-download:disabled,.replay-dossier-download:disabled { cursor:progress!important; }
     .replay-clip-export button { cursor:pointer; }
@@ -1306,7 +1305,6 @@
     .replay-timeline-marker.goal{width:13px;height:13px;border-radius:3px;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 2px rgba(255,255,255,.28),0 2px 5px rgba(0,0,0,.55)}
     .replay-timeline-marker.goal.red{background:#f06c5e!important;border-color:#ffe0dc!important}
     .replay-timeline-marker.goal.blue{background:#4d91ed!important;border-color:#d2e5ff!important}
-    .replay-timeline-marker.kick{width:12px;height:16px;border:0!important;background:transparent!important;color:#f5d9ff!important;font:900 15px/16px Arial,sans-serif;text-shadow:0 1px 3px #000,0 0 5px #d2a0ff;box-shadow:none}
     .replay-timeline-marker:hover{z-index:5;filter:brightness(1.55)}
     .replay-timeline-legend{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:1px 0 8px 4px;color:#bdb6c7;font-size:10px}
     .replay-timeline-legend span{display:inline-flex;align-items:center;gap:5px}
@@ -1332,6 +1330,129 @@
     .replay-download-note{color:#aaa1b4;font-size:10px;line-height:1.45}
     .replay-stats-jump-highlight{outline:2px solid rgba(185,23,255,.65);outline-offset:5px;border-radius:8px}
     @media(max-width:760px){.replay-tools-settings{align-items:flex-start}.replay-tools-group{padding-left:0;border-left:0}.replay-scorebar{min-width:230px;gap:8px;padding:6px 10px;font-size:14px}.replay-score-number{font-size:18px}.replay-score-clock{min-width:52px;font-size:14px;padding-left:8px}.replay-clip-export{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-download-format-cards{grid-template-columns:1fr}.replay-follow-control select{min-width:140px}}
+
+    .tactical-topbar{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px!important;background:#1f1f24!important;border:1px solid #3a3a42!important;border-radius:10px!important;text-align:left!important}
+    .tactical-config-controls,.tactical-top-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+    .tactical-config-controls label{color:#b9b6c1;font-size:11px;font-weight:700}
+    .tactical-config-controls select{min-width:88px;padding:7px 10px;border:1px solid #484653;border-radius:7px;background:#292630;color:#f2edf7;font-size:12px}
+    .tactical-top-actions{justify-content:flex-end}
+    .tactical-top-actions .language-selector{display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #3e3947;border-radius:8px;background:#17161d}
+    .tactical-top-actions .language-selector img{width:22px;height:16px;object-fit:cover;border-radius:3px;cursor:pointer;opacity:.72}
+    .tactical-top-actions .language-selector img.active,.tactical-top-actions .language-selector img:hover{opacity:1;outline:2px solid #a74bd0;outline-offset:1px}
+    .qt-top-button,.qt-pix-live-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:8px 11px;border:1px solid #484653;border-radius:8px;background:#292630;color:#f3edf8;font-size:11px;font-weight:800;cursor:pointer;transition:filter .12s ease,transform .12s ease}
+    .qt-top-button:hover,.qt-pix-live-button:hover{filter:brightness(1.16);transform:translateY(-1px)}
+    .qt-download-button{border-color:#7f56a0;background:linear-gradient(135deg,#3e2b50,#292234);color:#f2dcff}
+    .qt-tips-button{border-color:#9b7448;background:linear-gradient(135deg,#4b3924,#2d261d);color:#ffdc9f}
+    .qt-pix-live-button{border-color:#2f946b;background:linear-gradient(135deg,#176b4b,#124532);color:#e7fff4;box-shadow:0 3px 12px rgba(28,150,100,.17)}
+    .tactical-toolbar-v2{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:12px!important;border:1px solid #3e3947;border-radius:10px;background:#1d1b24;text-align:left!important}
+    .tactical-main-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;width:100%}
+    .tactical-mode-buttons,.tactical-color-presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .tactical-toolbar-v2 button{min-height:33px;padding:7px 10px;border:1px solid #47414f;border-radius:7px;background:#292630;color:#ebe6f0;font-size:11px;font-weight:700;cursor:pointer;transition:background .12s ease,border-color .12s ease,transform .12s ease}
+    .tactical-toolbar-v2 button:hover{background:#393342;border-color:#78658c}
+    .tactical-toolbar-v2 button:active{transform:scale(.97)}
+    .tactical-toolbar-v2 button.active{background:#67258b;border-color:#bb67e8;color:#fff;box-shadow:0 2px 9px rgba(151,49,200,.18)}
+    .tactical-toolbar-v2 .qt-mode-draw{background:#7f24aa;border-color:#c56cf0;color:#fff;font-weight:850}
+    .tactical-toolbar-v2 .qt-mode-stop{background:#302932;border-color:#69505c;color:#f6c5d4}
+    .tactical-toolbar-v2 .qt-mode-shadow{background:#49371f;border-color:#9b7545;color:#ffe0a5}
+    .tactical-toolbar-v2 .qt-clear-button{border-color:#77464c;color:#ffb0b0}
+    .tactical-color-presets{padding-left:10px;border-left:1px solid #494150}
+    .tactical-color-presets label{display:inline-flex;align-items:center;min-height:29px;padding:5px 7px;border:1px solid #494250;border-radius:6px;background:#292630;color:#ddd5e6;font-size:10px;font-weight:700;cursor:pointer}
+    .tactical-color-presets input[type=color]{width:27px;height:29px;padding:1px;border:1px solid #555;border-radius:6px;background:#23212a;cursor:pointer}
+    .tactical-color-presets .qt-shadow-red-label{border-color:#a34c56;color:#ffc7ca}
+    .tactical-color-presets .qt-shadow-blue-label{border-color:#4b6eaa;color:#c7ddff}
+    .tactical-tools-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:10px;border-top:1px solid #3d3745}
+    .tactical-toolbar-v2 .shape-menu{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px;margin:0}
+    .tactical-toolbar-v2 #grabBoardBtn{background:rgba(88,101,242,.18);border-color:#5865f2;color:#d7dcff}
+    .tactical-toolbar-v2 #focusBoardBtn{background:rgba(157,20,219,.2);border-color:#9d14db;color:#f0d1ff}
+    .tactical-toolbar-v2 #freeBtn.active{background:#7c20a8;border-color:#c36bf0}
+    .tactical-toolbar-v2 .size-group{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:5px 8px;border:1px solid #393440;border-radius:7px;background:#24212a}
+    .tactical-toolbar-v2 .size-group label{color:#c9c2d0;font-size:10px;font-weight:700;white-space:nowrap}
+    .tactical-toolbar-v2 .size-group input[type=range]{width:84px;accent-color:#b917ff}
+    .tactical-toolbar-v2 .size-group output{min-width:36px;color:#e4c3ff;font:600 10px/1.2 monospace}
+    .tactical-top-actions .openPixDonationBtn{margin:0}
+    .replay-timeline-marker.goal{width:9px!important;height:9px!important;min-width:9px!important;border-radius:50%!important;transform:translate(-50%,-50%)!important;border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 0 0 1px rgba(0,0,0,.38)!important}
+    .replay-timeline-marker.goal.red{background:#d94a4a!important;border-color:#ffc0c0!important}
+    .replay-timeline-marker.goal.blue{background:#287bd5!important;border-color:#c1e0ff!important}
+    .replay-timeline-legend{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:2px 0 8px 4px;color:#bdb6c7;font-size:10px}
+    .replay-timeline-legend .replay-goal-legend-item{display:inline-flex;align-items:center;gap:6px}
+    .replay-timeline-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;transform:none}
+    .replay-timeline-legend .goal-red{background:#d94a4a}.replay-timeline-legend .goal-blue{background:#287bd5}
+    .replay-timeline-legend .replay-goal-legend-help{color:#8f8998}
+    .replay-export-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 13px}
+    .replay-export-option-group{display:grid;align-content:start;gap:8px;padding:11px;border:1px solid #44394e;border-radius:9px;background:#201d27}
+    .replay-export-option-group>strong{color:#f1dcff;font-size:12px}
+    .replay-export-choice{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #51465e;border-radius:7px;background:#181720;color:#eee;cursor:pointer}
+    .replay-export-choice:has(input:checked){border-color:#b658e3;background:#33233f;box-shadow:inset 0 0 0 1px rgba(182,88,227,.2)}
+    .replay-export-choice input{accent-color:#b917ff}
+    .replay-export-choice-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;border:1px solid #8b71a0;border-radius:5px;color:#e9c7ff;font-size:20px}
+    .replay-export-choice span:last-child{display:grid;gap:3px}
+    .replay-export-choice b{font-size:11px}
+    .replay-export-choice small,.replay-export-option-hint,.replay-export-option-group>small{color:#aaa1b4;font-size:10px;line-height:1.4}
+    .replay-export-camera-label{color:#cfc5d8;font-size:10px}
+    #replayExportFollowTarget{width:100%;padding:9px;border:1px solid #59466b;border-radius:7px;background:#15131c;color:#f5eaff}
+    .replay-export-time-group,.replay-export-watermark-option{grid-column:1/-1}
+    .replay-export-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .replay-export-time-fields label{display:grid;gap:5px;color:#cfc5d8;font-size:10px}
+    .replay-export-time-fields input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #51465e;border-radius:6px;background:#181720;color:#fff;font-family:monospace}
+    .replay-export-watermark-option{display:flex;align-items:flex-start;gap:9px;padding:11px;border:1px solid #47414e;border-radius:8px;background:#1b1922;cursor:pointer}
+    .replay-export-watermark-option input{margin-top:2px;accent-color:#b917ff}
+    .replay-export-watermark-option span{display:grid;gap:4px}
+    .replay-export-watermark-option b{color:#f0e5ff;font-size:11px}
+    .replay-export-watermark-option small{color:#aaa1b4;font-size:10px;line-height:1.45}
+    .replay-export-download-button{width:100%;min-height:44px;padding:11px 14px;border:1px solid #d56cff!important;border-radius:8px;background:linear-gradient(135deg,#a212df,#67108f)!important;color:#fff!important;font-size:13px;font-weight:900;box-shadow:0 5px 16px rgba(165,30,224,.28);cursor:pointer}
+    .replay-export-download-button:hover{filter:brightness(1.12)}
+    .replay-export-download-button:disabled{opacity:.65;cursor:progress}
+    .replay-download-note{margin-top:9px;color:#aaa1b4;font-size:10px;line-height:1.45}
+    .pix-thanks-inner{text-align:center;max-width:460px}
+    .pix-thanks-mark{font-size:48px;line-height:1.3}
+    .pix-thanks-inner h2{margin:4px 0 12px;color:#efd8ff;font-size:22px}
+    .pix-thanks-inner h2 span{color:#b66af0}
+    .pix-thanks-inner p{color:#c5bacf;font-size:13px;line-height:1.55}
+    .pix-thanks-inner #pixDonationThanksAmount{color:#eacbff;font-weight:800;font-size:15px}
+    @media(max-width:760px){
+      .tactical-topbar{align-items:stretch}
+      .tactical-config-controls,.tactical-top-actions{justify-content:flex-start}
+      .tactical-color-presets{padding-left:0;border-left:0}
+      .tactical-tools-bottom{align-items:flex-start}
+      .replay-export-options{grid-template-columns:1fr}
+      .replay-export-time-group,.replay-export-watermark-option{grid-column:auto}
+    }
+
+    .qt-mode-stop[hidden]{display:none!important}
+    .tactical-toolbar-v2 .qt-mode-draw{background:#302932;border-color:#56485e;color:#e5dae9}
+    .tactical-toolbar-v2 .qt-mode-draw.active{background:linear-gradient(135deg,#9d0fe0,#7113a9);border-color:#cf75f3;color:#fff;box-shadow:0 4px 13px rgba(161,24,220,.26)}
+    .tactical-toolbar-v2 .qt-mode-draw.active::before{content:'●';color:#4fe39b;font-size:9px;margin-right:2px}
+    .tactical-toolbar-v2 .qt-mode-shadow{background:#302a27;border-color:#655240;color:#e6c99f}
+    .tactical-toolbar-v2 .qt-mode-shadow.active{background:rgba(232,150,62,.17);border-color:#d69a52;color:#ffd49c}
+    .tactical-color-presets{gap:8px}
+    .tactical-color-presets label{order:1;padding:6px 8px 6px 0;border:0;background:transparent;color:#e5dfea;font-size:11px}
+    .tactical-color-presets input[type=color]{width:15px;height:15px;padding:0;border:0;border-radius:50%;background:transparent;order:0;appearance:none;-webkit-appearance:none}
+    .tactical-color-presets input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    .tactical-color-presets input[type=color]::-webkit-color-swatch{border:1px solid rgba(255,255,255,.36);border-radius:50%}
+    .tactical-color-presets input[type=color]::-moz-color-swatch{border:1px solid rgba(255,255,255,.36);border-radius:50%}
+    #primaryColorPicker{order:0}#primaryColorLabel{order:1}
+    #secondaryColorPicker{order:2}#secondaryColorLabel{order:3}
+    #redShadowColorPicker{order:4}#blueShadowColorPicker{order:6}
+    .qt-shadow-red-label{order:5!important}.qt-shadow-blue-label{order:7!important}
+    .tactical-support-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:11px 15px;border:1px solid #3e3947;border-radius:10px;background:#1d1b24}
+    .qt-support-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .tactical-support-bar .donations{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+    .tactical-support-bar .donations h2{margin:0;color:#f4e8ff;font-size:13px;font-weight:850;white-space:nowrap}
+    .tactical-support-bar .links{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+    .tactical-support-bar .links>a,.tactical-support-bar .qt-qr-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 11px;border:1px solid #51485c;border-radius:7px;background:#292630;color:#f1e9f7;font-size:10px;font-weight:850;text-decoration:none;cursor:pointer}
+    .tactical-support-bar .links>a:first-child{border-color:#2f946b;background:rgba(31,139,91,.14);color:#a7f0ca}
+    .tactical-support-bar .links>a:nth-child(2){border-color:#536ca1;background:rgba(75,105,164,.16);color:#c9d9ff}
+    .tactical-support-bar .links>a img{width:16px;height:16px;object-fit:contain}
+    .tactical-support-bar .qt-qr-action{border-color:#bc5de6;background:linear-gradient(135deg,#a212df,#67108f);color:#fff;box-shadow:0 3px 12px rgba(165,30,224,.22)}
+    .tactical-support-bar .discord-message{margin:0;padding:0;border:0;background:transparent}
+    .tactical-support-bar .discord-message p{margin:0}
+    .tactical-support-bar .discord-message a{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:7px 11px;border:1px solid #536ca1;border-radius:7px;background:rgba(75,105,164,.16);color:#d6e0ff;font-size:10px;font-weight:800;text-decoration:none}
+    .qt-pix-live-button{display:none!important}
+    @media(max-width:760px){.tactical-support-bar{align-items:flex-start}.tactical-support-bar .discord-message{width:100%}.tactical-support-bar .discord-message a{width:100%;justify-content:center}}
+
+    .tactical-support-bar .donations h2::before{content:'💜';display:inline-block;margin-right:7px}
+    .tactical-support-bar .discord-message a::before{content:'◉';font-size:14px;color:#b6c8ff;margin-right:3px}
+    .tactical-support-bar .discord-message a{min-width:120px;justify-content:center}
 </style>
 </head>
 
@@ -1363,87 +1484,75 @@
     <div id="tactical-tab" class="tab-content active">
 
       
-      <div class="config-group">
-        <label id="teamSizeLabel" for="teamSizeSelect">Tamanho do Time:</label>
-        <select id="teamSizeSelect">
-          <!-- Será populado dinamicamente pelo JavaScript -->
-        </select>
-
-        <label id="mapTypeLabel" for="mapTypeSelect">Tipo de Mapa:</label>
-        <select id="mapTypeSelect">
-          <!-- Será populado dinamicamente pelo JavaScript -->
-        </select>
-      </div>
-
-      <div class="toolbar">
-        <div class="button-group">
-          <button id="drawOnBtn"></button>
-          <button id="drawOffBtn"></button>
-          <button id="toggleShadowBtn"></button>
-          <button id="eraseBtn"></button>
-          <button id="clearBtn"></button>
-          <label id="primaryColorLabel" for="primaryColorPicker"></label>
-          <input type="color" id="primaryColorPicker" value="#B917FF">
-          <label id="secondaryColorLabel" for="secondaryColorPicker"></label>
-          <input type="color" id="secondaryColorPicker" value="#ff0000">
-          <div style="display: flex; gap: 10px; align-items: center; margin: 5px 0;">
-            <div style="display: flex; align-items: center; gap: 5px;">
-              <label for="redShadowColorPicker">Shadow Red:</label>
-              <input type="color" id="redShadowColorPicker" value="#ff4444">
-            </div>
-            <div style="display: flex; align-items: center; gap: 5px;">
-              <label for="blueShadowColorPicker">Shadow Blue:</label>
-              <input type="color" id="blueShadowColorPicker" value="#4444ff">
-            </div>
-          </div>
-          <button id="downloadBtn"></button>
-          <button id="tipsBtn"></button>
-          <div class="language-selector">
-            <img src="https://flagcdn.com/br.svg" alt="Português" data-lang="pt" id="flag-pt">
-            <img src="https://flagcdn.com/us.svg" alt="English" data-lang="en" id="flag-en">
-            <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" id="flag-tr">
-            <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" id="flag-es">
+      <div class="config-group tactical-topbar">
+        <div class="tactical-config-controls">
+          <label id="teamSizeLabel" for="teamSizeSelect">Tamanho do Time:</label><select id="teamSizeSelect"></select>
+          <label id="mapTypeLabel" for="mapTypeSelect">Tipo de Mapa:</label><select id="mapTypeSelect"></select>
+        </div>
+        <div class="tactical-top-actions">
+          <button id="downloadBtn" type="button" class="qt-top-button qt-download-button">⬇ Baixar PNG</button>
+          <button id="tipsBtn" type="button" class="qt-top-button qt-tips-button">💡 Dicas</button>
+          <div class="language-selector tactical-language-selector" aria-label="Idioma">
+            <img src="https://flagcdn.com/br.svg" alt="Português" data-lang="pt" id="flag-pt" title="Português">
+            <img src="https://flagcdn.com/us.svg" alt="English" data-lang="en" id="flag-en" title="English">
+            <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" id="flag-tr" title="Türkçe">
+            <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" id="flag-es" title="Español">
           </div>
         </div>
-        <div class="shape-menu">
-          <button id="grabBoardBtn" type="button" title="Pegar: mover jogadores e bola">Pegar</button>
-          <button id="focusBoardBtn" type="button" title="Foco: marque uma área no campo">Foco</button>
-          <button id="freeBtn"></button>
-          <button id="lineBtn"></button>
-          <button id="squareBtn"></button>
-          <button id="triangleBtn"></button>
-          <button id="circleBtn"></button>
-          <button id="arrowBtn"></button>
+      </div>
+      <div class="toolbar tactical-toolbar-v2">
+        <div class="button-group tactical-main-tools">
+          <div class="tactical-mode-buttons">
+            <button id="drawOnBtn" type="button" class="qt-mode-draw active" aria-pressed="true">Desenho ativo</button>
+            <button id="drawOffBtn" type="button" class="qt-mode-stop" hidden>Desativar desenho</button>
+            <button id="toggleShadowBtn" type="button" class="qt-mode-shadow">◐ Sombra</button>
+            <button id="eraseBtn" type="button">▱ Borracha</button>
+            <button id="clearBtn" type="button" class="qt-clear-button">⌫ Limpar</button>
+          </div>
+          <div class="tactical-color-presets" aria-label="Cores do Quadro Tático">
+            <label id="primaryColorLabel" for="primaryColorPicker">Primária</label><input type="color" id="primaryColorPicker" value="#B917FF" aria-label="Cor primária">
+            <label id="secondaryColorLabel" for="secondaryColorPicker">Secundária</label><input type="color" id="secondaryColorPicker" value="#ff0000" aria-label="Cor secundária">
+            <label for="redShadowColorPicker" class="qt-shadow-red-label">Shadow Red</label><input type="color" id="redShadowColorPicker" value="#ff4444" aria-label="Cor Shadow Red">
+            <label for="blueShadowColorPicker" class="qt-shadow-blue-label">Shadow Blue</label><input type="color" id="blueShadowColorPicker" value="#4444ff" aria-label="Cor Shadow Blue">
+          </div>
         </div>
-        <div class="size-group">
-          <label id="strokeSizeLabel" for="sizePicker"></label>
-          <input type="range" id="sizePicker" min="2" max="20" value="4">
-          <label id="eraserSizeLabel" for="eraserSizePicker"></label>
-          <input type="range" id="eraserSizePicker" min="2" max="50" value="20">
+        <div class="tactical-tools-bottom">
+          <div class="shape-menu">
+            <button id="grabBoardBtn" type="button" title="Pegar: mover jogadores e bola">✋ Pegar</button>
+            <button id="focusBoardBtn" type="button" title="Foco: marque uma área no campo">◎ Foco</button>
+            <button id="freeBtn" type="button">✎ Livre</button>
+            <button id="lineBtn" type="button">／ Linha</button>
+            <button id="squareBtn" type="button">□ Quadrado</button>
+            <button id="triangleBtn" type="button">△ Triângulo</button>
+            <button id="circleBtn" type="button">○ Círculo</button>
+            <button id="arrowBtn" type="button">↗ Seta</button>
+          </div>
+          <div class="size-group">
+            <label id="strokeSizeLabel" for="sizePicker">Traço</label><input type="range" id="sizePicker" min="1" max="10" value="3"><output id="qtStrokeSizeValue" for="sizePicker">3 px</output>
+            <label id="eraserSizeLabel" for="eraserSizePicker">Borracha</label><input type="range" id="eraserSizePicker" min="8" max="48" value="22"><output id="qtEraserSizeValue" for="eraserSizePicker">22 px</output>
+          </div>
         </div>
       </div>
-
-      <div class="donations">
-        <h2 id="helpProjectLabel"></h2>
-        <div class="links">
-          <a href="https://livepix.gg/jojos" target="_blank">
-            <img src="https://logospng.org/wp-content/uploads/pix.png" alt="Doar com Pix" />
-            <span>PIX</span>
-          </a>
-          <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Paypal_2014_logo.png" alt="Doar com PayPal" />
-            <span>PAYPAL</span>
-          </a>
-          <button type="button" class="openPixDonationBtn">Gerar QR Code PIX</button>
+      <div class="tactical-support-bar">
+        <div class="qt-support-left">
+          <div class="donations">
+            <h2 id="helpProjectLabel">Ajude o projeto</h2>
+            <div class="links">
+              <a href="https://livepix.gg/jojos" target="_blank" rel="noopener noreferrer">
+                <img src="https://logospng.org/wp-content/uploads/pix.png" alt="Doar com Pix">
+                <span>PIX</span>
+              </a>
+              <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Paypal_2014_logo.png" alt="Doar com PayPal">
+                <span>PAYPAL</span>
+              </a>
+              <button type="button" class="openPixDonationBtn qt-qr-action">▦ Gerar QR Code PIX</button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div class="discord-message">
-        <p>
-          <a href="https://discord.com/invite/aZdM3t86ZW" target="_blank">
-            ENTRE AGORA MESMO EM NOSSO DISCORD PARA PARTICIPAR DOS EVENTOS.
-          </a>
-        </p>
+        <div class="discord-message">
+          <p><a href="https://discord.com/invite/aZdM3t86ZW" target="_blank" rel="noopener noreferrer">Discord</a></p>
+        </div>
       </div>
 
       <div id="formationSelectors"
@@ -1553,32 +1662,16 @@
             <span id="replayCurrentTime">00:00</span>
             <div class="replay-timeline-input-wrap">
               <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
-              <div id="replayTimelineMarkers" aria-label="Gols e acionamentos do botão X na linha do tempo"></div>
+              <div id="replayTimelineMarkers" aria-label="Gols RED e BLUE na linha do tempo"></div>
             </div>
             <span id="replayTotalTime">00:00</span>
           </div>
-          <div id="replayTimelineLegend" class="replay-timeline-legend" aria-label="Legenda da linha do tempo">
-            <span><i class="goal-red"></i> Gol RED</span>
-            <span><i class="goal-blue"></i> Gol BLUE</span>
-            <span><b>×</b> X pressionado</span>
+          <div id="replayTimelineLegend" class="replay-timeline-legend" aria-label="Gols RED e BLUE">
+            <span class="replay-goal-legend-item"><i class="goal-red"></i> Gol RED (0)</span>
+            <span class="replay-goal-legend-item"><i class="goal-blue"></i> Gol BLUE (0)</span>
+            <span class="replay-goal-legend-help">Clique nas bolinhas para ir direto ao gol</span>
           </div>
-          <div class="replay-clip-export" id="replayClipExport">
-            <strong>🎬 Baixar highlight em MP4</strong>
-            <label for="replayClipStart">De
-              <input type="text" id="replayClipStart" inputmode="numeric" maxlength="7" value="0:00" placeholder="0:23" aria-label="Início em minutos e segundos">
-            </label>
-            <label for="replayClipEnd">Até
-              <input type="text" id="replayClipEnd" inputmode="numeric" maxlength="7" value="0:30" placeholder="0:55" aria-label="Fim em minutos e segundos">
-            </label>
-            <label for="replayExportFormat">Formato
-              <select id="replayExportFormat" aria-label="Formato do vídeo">
-                <option value="landscape" selected>16:9 · Horizontal</option>
-                <option value="portrait">9:16 · Celular</option>
-              </select>
-            </label>
-            <button type="button" id="replayExportClipBtn">⬇ Baixar MP4</button>
-            <span id="replayExportClipStatus" role="status">Escolha início e fim em minuto:segundo · máximo 30 segundos · sem áudio original.</span>
-          </div>
+
           <div class="replay-file-meta" id="replayFileMeta"></div>
           <div class="replay-annotation-toolbar replay-annotation-toolbar-v2" aria-label="Ferramentas de anotação do replay">
             <div class="replay-tools-row replay-tools-main">
@@ -1930,21 +2023,38 @@
   </dialog>
   <dialog id="replayDownloadHelpDialog" class="replay-modal replay-download-dialog">
     <div class="replay-modal-inner">
-      <div class="replay-modal-head"><div><h2>⬇ Baixar seu lance</h2><p>Transforme qualquer trecho do replay em um vídeo MP4.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
-      <div class="replay-download-steps">
-        <article><b>1</b><div><strong>Escolha o lance</strong><span>Use a timeline ou os eventos para localizar o gol. Você também pode definir o início e o fim manualmente.</span></div></article>
-        <article><b>2</b><div><strong>Escolha o formato</strong><span>16:9 horizontal para vídeo tradicional ou 9:16 vertical para celular, Reels e Shorts.</span></div></article>
-        <article><b>3</b><div><strong>Baixe pelo navegador</strong><span>O MP4 vai para o download normal do Chrome/Opera e aparece em Downloads (Ctrl + J). Não abre um salvamento separado.</span></div></article>
+      <div class="replay-modal-head">
+        <div><h2>⬇ Baixar seu lance</h2><p>Escolha o formato e quem a câmera vai acompanhar.</p></div>
+        <form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form>
       </div>
-      <div class="replay-download-format-cards">
-        <div><strong>16:9 · Horizontal</strong><span>Campo completo em enquadramento amplo.</span></div>
-        <div><strong>9:16 · Celular</strong><span>Campo ajustado ao centro e fundo preenchido para vídeo vertical.</span></div>
+      <div class="replay-export-options">
+        <section class="replay-export-option-group">
+          <strong>Formato do vídeo</strong>
+          <label class="replay-export-choice"><input type="radio" name="replayExportFormatChoice" value="landscape" checked><span class="replay-export-choice-icon">▰</span><span><b>Horizontal · 16:9</b><small>YouTube, computador e tela ampla</small></span></label>
+          <label class="replay-export-choice"><input type="radio" name="replayExportFormatChoice" value="portrait"><span class="replay-export-choice-icon">▯</span><span><b>Vertical · 9:16</b><small>Celular, Reels, Shorts e Stories</small></span></label>
+          <select id="replayExportFormat" aria-label="Formato do vídeo" hidden><option value="landscape" selected>16:9 · Horizontal</option><option value="portrait">9:16 · Vertical</option></select>
+        </section>
+        <section class="replay-export-option-group">
+          <strong>Quem a câmera deve acompanhar?</strong>
+          <label class="replay-export-camera-label" for="replayExportFollowTarget">Câmera</label>
+          <select id="replayExportFollowTarget" aria-label="Quem a câmera deve acompanhar?"><option value="">Livre · campo inteiro</option><option value="ball">Seguir bola</option></select>
+          <p class="replay-export-option-hint">Você pode acompanhar a bola ou escolher qualquer jogador gravado no HBR2.</p>
+        </section>
+        <section class="replay-export-option-group replay-export-time-group">
+          <strong>Trecho do replay</strong>
+          <div class="replay-export-time-fields">
+            <label for="replayClipStart">De<input type="text" id="replayClipStart" inputmode="numeric" maxlength="7" value="0:00" placeholder="0:23" aria-label="Início em minutos e segundos"></label>
+            <label for="replayClipEnd">Até<input type="text" id="replayClipEnd" inputmode="numeric" maxlength="7" value="0:30" placeholder="0:55" aria-label="Fim em minutos e segundos"></label>
+          </div>
+          <small>Máximo de 30 segundos por vídeo.</small>
+        </section>
+        <label class="replay-export-watermark-option">
+          <input type="checkbox" id="replayExportShowSiteLink" checked>
+          <span><b>Mostrar endereço do site no vídeo</b><small>haxballboard.netlify.app · você pode ocultar o endereço. A logo JOJO permanece como marca d'água bem discreta.</small></span>
+        </label>
       </div>
-      <div class="replay-modal-actions replay-download-modal-actions">
-        <button type="button" id="replayDownloadLastGoalBtn" class="primary">⬇ Baixar último lance</button>
-        <button type="button" id="replayConfigureDownloadBtn">Escolher trecho e formato</button>
-      </div>
-      <p class="replay-download-note">O HBR2 não contém áudio original. O MP4 exportado é silencioso e pode ter até 30 segundos.</p>
+      <button type="button" id="replayExportClipBtn" class="replay-export-download-button">⬇ Baixar vídeo MP4</button>
+      <p id="replayExportClipStatus" class="replay-download-note" role="status">O vídeo não inclui placar. A logo aparece suavemente no topo. O HBR2 não contém áudio original.</p>
     </div>
   </dialog>
   <dialog id="replayHotkeysDialog" class="replay-modal">
@@ -1983,7 +2093,7 @@
           <div class="replay-help-item"><strong>＋ Zoom / － Zoom</strong><span>Aproxima ou afasta a visualização do campo.</span></div>
           <div class="replay-help-item"><strong>Velocidade</strong><span>Escolhe a velocidade de reprodução entre 0,25× e 4×.</span></div>
           <div class="replay-help-item"><strong>Câmera — Livre, Seguir bola ou jogador</strong><span>Selecione Livre para manter o campo parado, Seguir bola para centralizar a bola ou escolha um jogador pelo nome. A câmera acompanha o alvo durante a reprodução e também na exportação.</span></div>
-          <div class="replay-help-item"><strong>Timeline e gols</strong><span>Losangos vermelhos e azuis marcam os gols de cada equipe; os sinais × indicam o botão X pressionado. Clique em uma marca para ir diretamente ao frame.</span></div>
+          <div class="replay-help-item"><strong>Timeline e gols</strong><span>Bolinhas vermelhas e azuis marcam somente os gols de RED e BLUE. Clique em uma bolinha para ir diretamente ao lance.</span></div>
           <div class="replay-help-item"><strong>Eventos</strong><span>Filtre por chute, chute ao gol, gol ou defesa estimada. A lista mostra 15 ações por página e abre o lance 10 segundos antes do evento.</span></div>
           <div class="replay-help-item"><strong>Exportar lance em MP4</strong><span>Defina início e fim (até 30 segundos) e escolha 16:9 horizontal ou 9:16 vertical. O download normal do navegador aparece em Downloads (Ctrl + J). O HBR2 não inclui áudio original, então o MP4 é silencioso.</span></div>
           <div class="replay-help-item"><strong>Jogadores / estatísticas</strong><span>O botão Jogadores leva direto à tabela de estatísticas e à ficha individual.</span></div>
@@ -2100,6 +2210,16 @@
       </section>
     </div>
   </dialog>
+  <dialog id="pixDonationThanksDialog" class="replay-modal pix-thanks-dialog">
+    <div class="replay-modal-inner pix-thanks-inner">
+      <div class="pix-thanks-mark">🅿️</div>
+      <h2>PIX recebido! <span>💜</span></h2>
+      <p id="pixDonationThanksAmount"></p>
+      <p>Obrigado por apoiar o JOJO Haxball e ajudar o projeto a continuar vivo. Seu apoio faz diferença! 💜</p>
+      <div class="replay-modal-actions"><form method="dialog"><button class="primary">Fechar</button></form></div>
+    </div>
+  </dialog>
+
 
 </body>
 
