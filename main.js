@@ -3335,6 +3335,8 @@ class HBR2BoardReplay {
       if(!loop.capturing){
         const seconds=this.parseReplayTimestamp(input?.value);
         if(seconds!==null)this.setFrame(this.findReplayFrameAtSeconds(seconds));
+        if(loop.enabled&&Number.isInteger(loop.startFrame)&&Number.isInteger(loop.endFrame))
+          this.annotationController?.clearLoopPins(loop.startFrame,loop.endFrame,loop.matchIndex,true);
         const frame=this.frames[this.frameCursor]||{};
         this.replayLoop={startFrame:this.frameCursor,endFrame:null,matchIndex:Number(frame.matchIndex)||0,enabled:false,capturing:true};
         this.updateReplayLoopUi();
