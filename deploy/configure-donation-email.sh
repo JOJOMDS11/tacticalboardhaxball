@@ -55,7 +55,7 @@ for attempt in $(seq 1 20); do
   if curl -fsS http://127.0.0.1:3400/health >/dev/null; then break; fi
   sleep 2
 done
-CONFIG="$(curl --retry 5 --retry-delay 2 --retry-connrefused -fsS https://134.65.231.191.sslip.io/api/donations/pix/config)"
+CONFIG="$(curl --retry 5 --retry-delay 2 --retry-connrefused -fsS https://18.116.232.141.sslip.io/api/donations/pix/config)"
 if [[ "${CONFIG}" != *'"notificationEmailConfigured":true'* || "${CONFIG}" != *'"payerEmailFallbackConfigured":true'* ]]; then
   echo "O serviço reiniciou, mas a configuração do e-mail não foi confirmada."
   echo "${CONFIG}"
