@@ -141,6 +141,8 @@ assert.match(html, /data-replay-i18n="teamRed">◀ RED TEAM/,
   'the HaxBall Red team must be labelled on the left');
 assert.match(html, /data-replay-i18n="teamBlue">BLUE TEAM ▶/,
   'the HaxBall Blue team must be labelled on the right');
+assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor do time<\/span>[\s\S]*?data-heatmap-team="red"/,
+  'changing the replay language must preserve the Red/Blue heatmap selector buttons');
 assert.match(html, /data-replay-tool="shadow"/,
   'the replay drawing bar must expose the Shadow mode');
 
