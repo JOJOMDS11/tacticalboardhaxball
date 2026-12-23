@@ -829,6 +829,20 @@ async function actionResponse(room, member, type, payload) {
     broadcastMembers(room);
     broadcast(room, 'permission', { uid: target.uid, canDraw: target.canDraw });
     schedulePersist();
+  } else if (type === 'member.kick') {
+    if (member.uid !== room.hostUid) throw Object.assign(new Error('Somente o dono da sala pode expulsar participantes.'), { status: 403 });
+    const targetUid=String(payloadData.targetUid||'');
+    const target=room.members.get(targetUid);
+    if(!target||target.uid===room.hostUid)throw Object.assign(new Error('Participante inválido para expulsão.'),{status:400});
+    const connection=room.clients.get(targetUid);
+    if(connection){sendEvent(connection,'kicked',{message:'Você foi removido pelo dono da sala.'});connection.end();}
+    room.clients.delete(targetUid);room.members.delete(targetUid);room.cursors.delete(targetUid);delete room.drawings[targetUid];
+    if(room.replay?.annotations)delete room.replay.annotations[targetUid];
+    if(room.replay?.responses)delete room.replay.responses[targetUid];
+    if(room.state?.players){for(const [key,player] of Object.entries(room.state.players))if(player?.updatedBy===targetUid)delete room.state.players[key];}
+    broadcast(room,'cursors',Object.fromEntries(room.cursors));broadcast(room,'drawings',room.drawings);
+    broadcast(room,'replay-annotations',room.replay.annotations||{});broadcast(room,'replay-responses',room.replay.responses||{});
+    broadcast(room,'board',room.state);broadcastMembers(room);schedulePersist();
   } else if (type === 'room.leave') {
     member.online = false;
     member.disconnectedAt = Date.now();
