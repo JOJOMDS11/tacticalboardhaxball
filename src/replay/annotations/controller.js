@@ -315,7 +315,7 @@ export class ReplayAnnotationController {
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma marcação neste frame.';list.appendChild(empty);return;}
     objects.forEach(object=>{
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
-      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Pegar':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
+      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Mover':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
       button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
@@ -470,7 +470,7 @@ export class ReplayAnnotationController {
           this.renderList();return;
         }
       }
-      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Pegar')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
+      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Mover')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
       this.snapshotUndo();r.annotationShadowTarget=target;
       const meta=this.frameMeta();
