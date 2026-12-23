@@ -3477,39 +3477,46 @@ class HBR2BoardReplay {
     });
     context.setTransform(1,0,0,1,0,0);
   }
-  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape') {
+  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true) {
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Não foi possível preparar o quadro do MP4.');
-    const width=canvas.width,height=canvas.height,frame=this.frames[this.frameCursor]||{};
-    const portrait=orientation==='portrait';
-    context.save();context.setTransform(1,0,0,1,0,0);
-    const background=context.createLinearGradient(0,0,0,height);
-    background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
-    context.fillStyle=background;context.fillRect(0,0,width,height);
-    const headerHeight=portrait?190:58,footerHeight=portrait?126:22;
-    const padding=portrait?42:36,availableHeight=height-headerHeight-footerHeight;
+    const width=canvas.width,height=canvas.height,portrait=orientation==='portrait';
+    context.save();context.setTransform(1,0,0,1,0,0);context.filter='none';
+    if(portrait){
+      const cover=Math.max(width/sourceCanvas.width,height/sourceCanvas.height);
+      const bgWidth=sourceCanvas.width*cover,bgHeight=sourceCanvas.height*cover;
+      context.filter='blur(38px) brightness(.3) saturate(1.15)';
+      context.drawImage(sourceCanvas,(width-bgWidth)/2,(height-bgHeight)/2,bgWidth,bgHeight);
+      context.filter='none';context.fillStyle='rgba(8,10,16,.22)';context.fillRect(0,0,width,height);
+    }else{
+      const background=context.createLinearGradient(0,0,0,height);
+      background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
+      context.fillStyle=background;context.fillRect(0,0,width,height);
+    }
+    const headerHeight=portrait?150:52,footerHeight=portrait?92:42;
+    const padding=portrait?42:32,availableHeight=height-headerHeight-footerHeight;
     const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
     const drawWidth=sourceCanvas.width*scale,drawHeight=sourceCanvas.height*scale;
     const drawX=(width-drawWidth)/2,drawY=headerHeight+(availableHeight-drawHeight)/2;
     context.save();context.shadowColor='rgba(0,0,0,.48)';context.shadowBlur=portrait?24:12;
     context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
-    const red=(document.getElementById('replayScoreRed')?.textContent||'0').trim();
-    const blue=(document.getElementById('replayScoreBlue')?.textContent||'0').trim();
-    const time=this.formatTime((Number(frame.tick)||0)/60);
-    const scoreY=portrait?76:27;
-    context.fillStyle='rgba(12,15,22,.68)';
-    const boxWidth=portrait?Math.min(630,width-80):Math.min(430,width-72),boxHeight=portrait?104:42;
-    context.fillRect((width-boxWidth)/2,portrait?32:8,boxWidth,boxHeight);
-    context.textAlign='center';context.textBaseline='middle';context.fillStyle='#fff';
-    context.font=portrait?'800 30px Arial':'800 18px Arial';
-    context.fillText('RED   '+red+'   –   '+blue+'   BLUE',width/2,scoreY);
-    context.font=portrait?'600 22px Arial':'600 13px Arial';
-    context.fillStyle='#e0d6e9';context.fillText(time,width/2,portrait?111:44);
-    if(portrait){
-      context.font='800 18px Arial';context.fillStyle='rgba(255,255,255,.92)';
-      context.fillText('JOJO HAXBALL · REPLAY',width/2,height-67);
-      context.font='13px Arial';context.fillStyle='rgba(255,255,255,.72)';
-      context.fillText('Análise de lance',width/2,height-42);
+
+    // A faint JOJO logo sits above the match; the original score/time overlay is intentionally absent.
+    if(jojoBrandImage.complete&&jojoBrandImage.naturalWidth>0){
+      const logoWidth=Math.min(width*(portrait?.24:.15),portrait?230:170);
+      const logoHeight=logoWidth*jojoBrandImage.naturalHeight/jojoBrandImage.naturalWidth;
+      context.save();context.globalAlpha=.14;
+      context.drawImage(jojoBrandImage,(width-logoWidth)/2,Math.max(7,(headerHeight-logoHeight)/2),logoWidth,logoHeight);
+      context.restore();
+    }
+    if(showSiteLink){
+      context.save();context.textAlign='right';context.textBaseline='middle';
+      context.font=portrait?'600 22px Arial':'600 13px Arial';
+      context.lineWidth=3;context.strokeStyle='rgba(0,0,0,.72)';
+      context.strokeText('haxballboard.netlify.app',width-(portrait?42:24),height-(portrait?38:20));
+      context.fillStyle='rgba(255,255,255,.78)';
+      context.fillText('haxballboard.netlify.app',width-(portrait?42:24),height-(portrait?38:20));
+      context.restore();
     }
     context.restore();
   }
@@ -3518,16 +3525,41 @@ class HBR2BoardReplay {
     let lastError=null;for(const url of sources){try{return await import(/* @vite-ignore */ url);}catch(error){lastError=error;}}
     throw new Error('Não consegui carregar o codificador MP4. Verifique a conexão e tente novamente. '+(lastError?.message||''));
   }
+  openReplayDownloadDialog() {
+    const dialog=document.getElementById('replayDownloadHelpDialog');
+    const source=this.followSelect||document.getElementById('replayFollowTarget');
+    const target=document.getElementById('replayExportFollowTarget');
+    if(source&&target){
+      const desired=target.value||this.followTargetId||source.value||'';
+      target.replaceChildren();
+      Array.from(source.options||[]).forEach(option=>{
+        const copy=document.createElement('option');copy.value=option.value;copy.textContent=option.value===''?'Livre · campo inteiro':option.value==='ball'?'Seguir bola':option.textContent.replace(/^Seguir\s+/,'Seguir ');
+        target.appendChild(copy);
+      });
+      if(!Array.from(target.options).some(option=>option.value==='')){const option=document.createElement('option');option.value='';option.textContent='Livre · campo inteiro';target.insertBefore(option,target.firstChild);}
+      target.value=Array.from(target.options).some(option=>option.value===desired)?desired:'';
+    }
+    if(dialog&&!dialog.open){
+      if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+    }
+    return dialog;
+  }
   async exportReplayHighlight(goalTick,triggerButton=null) {
     if(!this.analysis||!this.frames.length){this.setStatus('Abra um replay HBR2 antes de baixar o highlight.',true);return;}
     const total=(Number(this.frames[this.frames.length-1]?.tick)||0)/60,start=Math.max(0,(Number(goalTick)||0)/60-10);
-    return this.exportReplayClip({startSeconds:start,endSeconds:Math.min(total,start+30),triggerButton});
+    const startInput=document.getElementById('replayClipStart'),endInput=document.getElementById('replayClipEnd');
+    if(startInput)startInput.value=formatClipTime(start);
+    if(endInput)endInput.value=formatClipTime(Math.min(total,start+30));
+    const status=document.getElementById('replayExportClipStatus');
+    if(status)status.textContent='Trecho do gol selecionado. Escolha o formato e a câmera antes de baixar.';
+    this.openReplayDownloadDialog();
   }
   async downloadLatestHighlight(triggerButton=null) {
     if(!this.analysis||!this.events.length){this.setStatus('Abra um replay HBR2 para baixar um highlight.',true);return;}
     const goals=this.events.filter(event=>event.type==='goal'),shots=this.events.filter(event=>event.type==='shot_on_goal');
     const event=goals[goals.length-1]||shots[shots.length-1]||this.events[this.events.length-1];
-    if(event)return this.exportReplayHighlight(event.tick,triggerButton);this.setStatus('Nenhum lance exportável foi encontrado.',true);
+    if(event)return this.exportReplayHighlight(event.tick,triggerButton);
+    this.setStatus('Nenhum lance exportável foi encontrado.',true);
   }
   async exportReplayClip(options={}) {
     if(this._exportingClip)return;
@@ -3536,6 +3568,10 @@ class HBR2BoardReplay {
     const formatSelect=document.getElementById('replayExportFormat');
     const orientation=options.orientation==='portrait'||options.orientation==='landscape'?options.orientation:(formatSelect?.value||'landscape');
     if(formatSelect)formatSelect.value=orientation;
+    const cameraSelect=document.getElementById('replayExportFollowTarget');
+    const exportFollowTarget=String(options.followTarget!==undefined?options.followTarget:(cameraSelect?.value||''));
+    const showSiteLink=options.showSiteLink!==undefined?Boolean(options.showSiteLink):Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
+    const originalFollowTarget=this.followTargetId||'',originalFollowSelect=this.followSelect?.value||'';
     const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
     const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
     const end=Number.isFinite(options.endSeconds)?options.endSeconds:parseClipTime(endInput?.value);
@@ -3556,8 +3592,11 @@ class HBR2BoardReplay {
     if(button){button.disabled=true;button.textContent='⏳ Gerando…';button.setAttribute('aria-busy','true');}
     try{
       this.pause(true);
-      if(status)status.textContent='Carregando o codificador MP4…';
+      this.followTargetId=exportFollowTarget;
+      if(this.followSelect)this.followSelect.value=exportFollowTarget;
+      if(status)status.textContent='Carregando a logo e o codificador MP4…';
       this.setStatus('Preparando o vídeo do lance…');
+      await ensureJojoBrandImage();
       const media=await this.loadMp4Encoder();
       if(typeof VideoEncoder==='undefined')throw new Error('Este navegador não oferece codificação de vídeo WebCodecs para MP4.');
       const rect=this.replayBoard.getBoundingClientRect(),factor=Math.min(2,1600/Math.max(1,rect.width));
@@ -3578,7 +3617,7 @@ class HBR2BoardReplay {
         const index=this.findFrameByTick(startTick+(i/fps)*60);
         this.setFrame(index,true);
         this.renderReplayCanvas(frameCanvas);
-        this.renderReplayExportFrame(canvas,frameCanvas,orientation);
+        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink);
         await source.add(i/fps,1/fps);
         if(i%15===0||i===frameCount-1){
           const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';
@@ -3606,6 +3645,10 @@ class HBR2BoardReplay {
       this.setStatus(msg,true);
     }finally{
       const deferred=this.deferredRoomPlaybackState;this.deferredRoomPlaybackState=null;this._exportingClip=false;
+      if(!deferred){
+        this.followTargetId=originalFollowTarget;
+        if(this.followSelect)this.followSelect.value=originalFollowSelect;
+      }
       if(deferred)this.applyRemoteReplayState(deferred);
       else if(wasPlaying){
         const elapsed=Math.max(0,performance.now()-startedAt)/1000;
