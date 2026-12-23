@@ -183,7 +183,7 @@ try {
     type: 'replay.state', payload: { state: {
       frameIndex: 12, playing: false, speed: 1, followTarget: 'ball',
       passLinesEnabled: true, shotLaneEnabled: true, selectedHeatPlayerId: '7',
-      annotationLoop: { startFrame: 10, endFrame: 20, matchIndex: 0, enabled: true, capturing: false }
+      annotationLoop: { startFrame: 9, endFrame: 21, matchIndex: 0, enabled: true, capturing: false }
     } }
   }, guestToken);
   assert.equal(loopSync.response.status, 200, 'the loop interval must be synchronized after annotations are created');
@@ -253,14 +253,14 @@ try {
   assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
   const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
   assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].id, 'focus-1', 'frame annotations must persist in the room snapshot');
-  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopStartFrame, 10, 'annotations in the captured interval must be pinned to its start');
-  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopEndFrame, 20, 'annotations in the captured interval must be pinned to its end');
+  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopStartFrame, 9, 'annotations in the captured interval must be pinned to its start');
+  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopEndFrame, 21, 'annotations in the captured interval must be pinned to its end');
   assert.equal(snapshot.replay.state.passLinesEnabled, true, 'pass lines must be synchronized globally');
   assert.equal(snapshot.replay.state.shotLaneEnabled, true, 'shot-lane visibility must be synchronized globally');
   assert.equal(snapshot.replay.state.selectedHeatPlayerId, '7', 'the selected pass-line player must be synchronized globally');
   assert.equal(snapshot.replay.state.annotationLoop.enabled, true, 'loop state must be synchronized globally');
-  assert.equal(snapshot.replay.state.annotationLoop.startFrame, 10);
-  assert.equal(snapshot.replay.state.annotationLoop.endFrame, 20);
+  assert.equal(snapshot.replay.state.annotationLoop.startFrame, 9);
+  assert.equal(snapshot.replay.state.annotationLoop.endFrame, 21);
   assert.equal(snapshot.replay.challenge, null, 'a closed coaching challenge must be absent from the room snapshot');
   const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
   assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
