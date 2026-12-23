@@ -534,10 +534,10 @@ const server = http.createServer(async (req, res) => {
       const body=await readJson(req);
       const amount=Math.round(Number(body.amount)*100)/100;
       const email=String(body.email||'').trim().slice(0,160);
-      const name=String(body.name||'').replace(/[\\x00-\\x1f\\x7f]/g,' ').trim().slice(0,80);
-      const message=String(body.message||'').replace(/[\\x00-\\x1f\\x7f]/g,' ').trim().slice(0,120);
+      const name=String(body.name||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80);
+      const message=String(body.message||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,120);
       if(!Number.isFinite(amount)||amount<1||amount>1000)return sendJson(res,400,{error:'Informe um valor entre R$ 1,00 e R$ 1.000,00.'});
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return sendJson(res,400,{error:'Informe um e-mail válido para emitir o PIX.'});
+      if(!email.includes('@')||!email.includes('.')||email.includes(' '))return sendJson(res,400,{error:'Informe um e-mail válido para emitir o PIX.'});
       const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();
       if(!accessToken)return sendJson(res,503,{error:'O PIX personalizado ainda não foi ativado no servidor. O administrador precisa configurar as credenciais do Mercado Pago na VPS.'});
       const description=['Doação JOJO Haxball',name?('· '+name):'',message?('· '+message):''].filter(Boolean).join(' ').slice(0,240);

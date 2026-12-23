@@ -2943,6 +2943,7 @@ class HBR2BoardReplay {
     }
     this.applyFrame(this.frameCursor);
     const frame=this.frames[this.frameCursor];this.timeline.value=String(this.frameCursor);
+    this.timeline.style.setProperty('--replay-progress',(this.frames.length>1?this.frameCursor/(this.frames.length-1)*100:0)+'%');
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
     this.updateScoreboard(frame);
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying)this.pause();
@@ -3317,7 +3318,7 @@ class HBR2BoardReplay {
     const label=document.getElementById('tacticalStepsStatus');if(label)label.textContent=message;
   }
   renderReplayCanvas(canvas) {
-    const rect=this.replayBoard.getBoundingClientRect(),context=canvas.getContext('2d');
+    const rect=this.replayBoard.getBoundingClientRect(),context=canvas.getContext('2d'),frame=this.frames[this.frameCursor]||{};
     if(!context||!rect.width||!rect.height)throw new Error('O campo do replay não está visível.');
     const sx=canvas.width/rect.width,sy=canvas.height/rect.height;
     context.setTransform(1,0,0,1,0,0);
@@ -3346,7 +3347,7 @@ class HBR2BoardReplay {
         context.beginPath();context.arc(x+size/2,y+size/2,size*.56,0,Math.PI*2);context.stroke();context.restore();
       }
     });
-    const frame=this.frames[this.frameCursor]||{},time=this.formatTime((Number(frame.tick)||0)/60);
+    const time=this.formatTime((Number(frame.tick)||0)/60);
     const score=(document.getElementById('replayScoreRed')?.textContent||'0')+' – '+(document.getElementById('replayScoreBlue')?.textContent||'0');
     context.fillStyle='rgba(10,12,16,.78)';context.fillRect(12,12,150,42);context.fillStyle='#fff';context.textAlign='left';
     context.font='bold 17px Arial';context.fillText(score,22,30);context.font='12px Arial';context.fillText(time,22,46);
@@ -3406,7 +3407,8 @@ class HBR2BoardReplay {
       else if(wasPlaying){
         const elapsed=Math.max(0,performance.now()-startedAt)/1000;
         const resumed=Math.min(this.frames.length-1,originalPlayCursor+elapsed*(60/this.positionsEvery)*this.speed);
-        this.playCursor=resumed;this.setFrame(Math.floor(resumed),true);this.play();
+        this.playCursor=resumed;this.setFrame(Math.floor(resumed),true);
+        if(resumed<this.frames.length-1)this.play();
       }else{this.playCursor=originalPlayCursor;this.setFrame(originalFrame,true);}
       if(button){button.disabled=false;button.textContent=buttonLabel;button.removeAttribute('aria-busy');}
     }
