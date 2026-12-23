@@ -87,9 +87,9 @@ Requirements: Node.js 20 or later, Git and Caddy.
 
    On the VPS, clone the repository and run `sudo bash deploy/install-rooms-server.sh`. The installer creates a systemd service listening locally on port `3400`.
 
-2. **Sem domínio próprio:** o projeto já usa `https://134.65.231.191.sslip.io` como endpoint público. O serviço sslip.io resolve esse hostname para o IP da VPS; não é necessário possuir ou administrar um domínio. Com as portas TCP `80` e `443` abertas, execute `sudo bash deploy/configure-rooms-public-endpoint.sh` para configurar o Caddy, emitir o certificado HTTPS e liberar a origem do site.
+2. **Sem domínio próprio:** o projeto já usa `https://18.116.232.141.sslip.io` como endpoint público. O serviço sslip.io resolve esse hostname para o IP da VPS; não é necessário possuir ou administrar um domínio. Com as portas TCP `80` e `443` abertas, execute `sudo bash deploy/configure-rooms-public-endpoint.sh` para configurar o Caddy, emitir o certificado HTTPS e liberar a origem do site.
 
-   **Without your own domain:** the project uses `https://134.65.231.191.sslip.io` as its public endpoint. sslip.io resolves that hostname to the VPS IP; you do not need to own or manage a domain. With TCP ports `80` and `443` open, run `sudo bash deploy/configure-rooms-public-endpoint.sh` to configure Caddy, obtain the HTTPS certificate and allow the website origin.
+   **Without your own domain:** the project uses `https://18.116.232.141.sslip.io` as its public endpoint. sslip.io resolves that hostname to the VPS IP; you do not need to own or manage a domain. With TCP ports `80` and `443` open, run `sudo bash deploy/configure-rooms-public-endpoint.sh` to configure Caddy, obtain the HTTPS certificate and allow the website origin.
 
 3. O arquivo versionado `.env.production` define `VITE_ROOMS_API_URL` durante o build do Vite. Assim, o Netlify recebe o endereço automaticamente no próximo deploy; não precisa cadastrar essa variável manualmente.
 
