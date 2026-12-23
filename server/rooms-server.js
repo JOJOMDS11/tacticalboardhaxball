@@ -17,6 +17,7 @@ const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#
 
 const rooms = new Map();
 const pixRateLimits = new Map();
+const pixStatusRateLimits = new Map();
 let persistTimer = null;
 
 function randomCode() {
@@ -525,6 +526,39 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { enabled: Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim()) });
   }
   try {
+    if (req.method === 'GET' && url.pathname.startsWith('/api/donations/pix/')) {
+      const match=url.pathname.match(/^\/api\/donations\/pix\/(\d+)\/status$/);
+      if(!match)return sendJson(res,400,{error:'Identificador de pagamento PIX inválido.'});
+      const now=Date.now(),ip=String(req.socket?.remoteAddress||'unknown'),limit=pixStatusRateLimits.get(ip);
+      if(limit&&now-limit.startedAt<60_000&&limit.count>=40)return sendJson(res,429,{error:'Muitas consultas de status PIX. Aguarde um minuto.'});
+      if(!limit||now-limit.startedAt>=60_000)pixStatusRateLimits.set(ip,{startedAt:now,count:1});
+      else limit.count++;
+      const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();
+      if(!accessToken)return sendJson(res,503,{error:'A consulta de pagamento PIX ainda não está configurada no servidor.'});
+      let mpResponse;
+      try{
+        mpResponse=await fetch('https://api.mercadopago.com/v1/payments/'+match[1],{
+          method:'GET',
+          headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'},
+          signal:AbortSignal.timeout(10_000)
+        });
+      }catch(_){
+        return sendJson(res,502,{error:'Não foi possível consultar o Mercado Pago agora.'});
+      }
+      if(mpResponse.status===404)return sendJson(res,404,{error:'Pagamento PIX não encontrado.'});
+      if(!mpResponse.ok)return sendJson(res,502,{error:'O Mercado Pago não conseguiu confirmar o status deste PIX.'});
+      const payment=await mpResponse.json().catch(()=>({}));
+      if(!String(payment.description||'').startsWith('Doação JOJO Haxball'))return sendJson(res,404,{error:'Pagamento não pertence a uma doação JOJO Haxball.'});
+      const paymentStatus=String(payment.status||'pending');
+      return sendJson(res,200,{
+        id:String(payment.id||match[1]),
+        status:paymentStatus,
+        statusDetail:String(payment.status_detail||''),
+        approved:paymentStatus==='approved',
+        amount:Number(payment.transaction_amount)||0,
+        expirationDate:payment.date_of_expiration||null
+      });
+    }
     if (req.method === 'POST' && url.pathname === '/api/donations/pix') {
       const now=Date.now(),ip=String(req.socket?.remoteAddress||'unknown');
       const limit=pixRateLimits.get(ip);
