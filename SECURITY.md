@@ -16,5 +16,5 @@ Include the affected component and commit, a concise impact description, and saf
 
 - Never commit environment files, API tokens, access keys, private keys, room session tokens, or production credentials.
 - Do not use VITE_ variables for secrets; Vite exposes those values in browser assets.
-- Keep POSTS_ADMIN_SECRET, Mercado Pago, Resend, and AWS credentials in their server-side secret stores only.
+- Keep Mercado Pago, Resend, and AWS credentials in their server-side secret stores only.
 - If a credential may have been committed or exposed, revoke or rotate it at the issuing provider; deleting it from the latest commit is not sufficient.

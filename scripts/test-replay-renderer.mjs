@@ -197,8 +197,8 @@ assert.match(app, /p=\{x:switched\?-Number\(x\):Number\(x\),y:Number\(y\)\}/,
   'both team and player heatmaps must retain Red-left and Blue-right orientation across halftime');
 assert.match(app, /this\.useDefaultUniform/,
   'the replay must support switching to a plain team uniform');
-assert.match(app, /if \(!container\) return;/,
-  'legacy content loaders must tolerate removed video/tutorial containers');
+assert.doesNotMatch(app, /loadPublicVideos|loadPublicTutorials|publicVideosList|publicTutorialsList/,
+  'removed video/tutorial publishing loaders must not return');
 assert.match(app, /searchParams\.append\('parent', window\.location\.hostname\)/,
   'Twitch must allow the current Netlify preview hostname');
 assert.match(app, /placeReplayPlayers\(\)\s*\{/,
