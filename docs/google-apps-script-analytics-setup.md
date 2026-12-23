@@ -1,33 +1,41 @@
 # Configuração do Google Sheets Analytics
 
-## 1. Atualizar o Apps Script
-1. Abra a planilha vinculada ao contador atual e entre em **Extensões → Apps Script**.
-2. Substitua o código pelo conteúdo de \`docs/google-apps-script-analytics.gs\`.
-3. Em **Configurações do projeto → Propriedades do script**, crie \`JOJO_ANALYTICS_SECRET\` com um segredo aleatório de pelo menos 32 caracteres.
-4. Implante uma nova versão do Web App: **Executar como: Eu** e **Quem pode acessar: Qualquer pessoa**.
-5. Guarde a URL terminada em \`/exec\`; ela será usada somente nas configurações privadas do Netlify e da VPS.
-6. A implantação deve continuar vinculada à mesma planilha do contador para preservar o histórico existente.
+## Corrigir a aba Resumo
+O script não usa fórmulas do Google Sheets. Ele calcula os indicadores em JavaScript e grava números, portanto funciona independentemente do idioma e do separador de fórmulas da planilha.
 
-## 2. Configurar Netlify
-Adicione estas variáveis de ambiente, com escopo para todos os contextos necessários:
-- \`GOOGLE_SHEETS_WEB_APP_URL\`: URL \`/exec\` da nova implantação.
-- \`GOOGLE_SHEETS_SHARED_SECRET\`: o mesmo segredo definido nas propriedades do Apps Script.
+1. Na planilha, abra **Extensões → Apps Script**.
+2. Substitua o código pelo conteúdo atualizado de \`docs/google-apps-script-analytics.gs\`.
+3. Clique em **Salvar**.
+4. No seletor de funções ao lado de Executar, escolha \`atualizarResumo\` e clique em **Executar**.
+5. Na primeira execução, autorize o acesso solicitado pelo Google.
+6. Volte à planilha: a aba \`Resumo\` será reconstruída com valores numéricos, substituindo as fórmulas inválidas.
 
-Marque o segredo como sensível. Não o coloque no código do site. Faça um novo deploy depois de configurar as variáveis.
+A função \`atualizarResumo\` não registra visita e não altera o contador legado em \`Contador!A1\`.
 
-## 3. Configurar a VPS de salas
+## Configuração da integração
+1. Em **Configurações do projeto → Propriedades do script**, mantenha/crie \`JOJO_ANALYTICS_SECRET\` com o mesmo segredo configurado no Netlify e na VPS. Use pelo menos 32 caracteres.
+2. Implante uma nova versão do Web App: **Executar como: Eu** e **Quem pode acessar: Qualquer pessoa**.
+3. Use a URL terminada em \`/exec\` nas variáveis privadas do Netlify e da VPS.
+
+## Abas
+- \`Contador\`: preserva o total legado em \`A1\`.
+- \`Eventos\`: data/hora, evento e hash anônimo do visitante.
+- \`Resumo\`: visitas, visitantes únicos e salas criadas hoje, nos últimos 7 dias e nos últimos 30 dias.
+
+## Netlify
+Configure:
+- \`GOOGLE_SHEETS_WEB_APP_URL\`: URL \`/exec\` da implantação.
+- \`GOOGLE_SHEETS_SHARED_SECRET\`: o mesmo segredo das propriedades do Apps Script.
+
+## VPS
 No ambiente systemd de \`jojo-haxball-rooms.service\`, configure:
 - \`GOOGLE_SHEETS_WEB_APP_URL\`: a mesma URL \`/exec\`.
 - \`GOOGLE_SHEETS_SHARED_SECRET\`: o mesmo segredo.
 
-Depois reinicie \`jojo-haxball-rooms.service\`. Não coloque o segredo em arquivos versionados ou no frontend.
+Reinicie o serviço depois da configuração. Não coloque o segredo em arquivos versionados, no navegador ou em mensagens.
 
-## Abas criadas automaticamente
-- \`Contador\`: preserva o valor legado em \`A1\`; cada nova visita incrementa somente essa célula.
-- \`Eventos\`: data/hora, tipo de evento e hash anônimo do visitante.
-- \`Resumo\`: visitas, visitantes únicos e salas criadas hoje, nos últimos 7 dias e nos últimos 30 dias.
-
-As abas \`Eventos\` e \`Contador\` são verificadas/criadas antes das fórmulas da aba \`Resumo\`. As fórmulas usam \`;\`, o separador de argumentos da planilha em português do Brasil.
-
-## Privacidade e precisão
-O IP não é gravado na planilha. Netlify e o servidor de salas calculam HMAC-SHA256 do IP usando o segredo compartilhado. O indicador de visitante único é uma estimativa por IP: redes compartilhadas e IPs dinâmicos podem alterar a contagem. O contador soma visitas registradas, não contas autenticadas nem logins.
+## Observações
+- O IP não é armazenado; somente HMAC-SHA256 é enviado como identificador anônimo.
+- Visitantes únicos são estimados por IP; redes compartilhadas e IPs dinâmicos afetam a estimativa.
+- Visitas não são logins autenticados.
+- Os períodos de 7 e 30 dias incluem hoje e os seis/vinte e nove dias anteriores, no fuso America/Sao_Paulo.
