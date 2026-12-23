@@ -88,7 +88,7 @@ function event(httpMethod, body = {}, options = {}) {
   }));
   assert.equal(login.statusCode, 401, 'incorrect admin password must be rejected');
 
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const failedLogin = await handler(event('POST', { action: 'login', password: 'wrong-password' }, {
       origin: 'https://haxballboard.netlify.app', ip: '192.0.2.5'
     }));
