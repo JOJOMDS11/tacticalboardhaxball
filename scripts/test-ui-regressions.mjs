@@ -55,6 +55,7 @@ const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayContro
 const replayControlsMarkup=html.slice(replayControlsStart,replayDockStart);
 assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('class="replay-transport"'),'the timeline must be visually above the play/pause/camera controls');
 assert.ok(replayControlsMarkup.indexOf('id="replayTimelineLegend"')<replayControlsMarkup.indexOf('class="replay-transport"'),'goal timeline legend must remain beside the timeline above transport controls');
+assert.ok(replayControlsMarkup.indexOf('class="replay-transport"')<replayControlsMarkup.indexOf('id="replayFileMeta"'),'file details must not split the timeline from the play/pause/camera controls');
 
 assert.match(html,/id="replayStudioAnnotationActionsMount"/,'focus and annotation actions must have a mount below the board');
 assert.match(html,/id="replayLoopCaptureBtn"/,'Replay must expose a start/end loop capture workflow');
