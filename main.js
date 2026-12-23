@@ -3104,12 +3104,12 @@ class HBR2BoardReplay {
   }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   renderTimelineMarkers() {
-    const host=document.getElementById('replayTimelineMarkers');if(!host)return;host.replaceChildren();
-    const lastTick=Number(this.frames[this.frames.length-1]?.tick)||0;if(!lastTick)return;
-    const goals=(this.analysis?.goalTimes||[]).map(event=>({type:'goal',tick:Number(event.replayTick)||0,player:event.player||'',match:Number(event.match)||0}));
-    const presses=(this.analysis?.kickPresses||[]).slice(),maxMarks=260,step=Math.max(1,Math.ceil(presses.length/maxMarks));
-    const marks=[...goals,...presses.filter((_,index)=>index%step===0).map(event=>({type:'kick',tick:Number(event.tick)||0,player:event.player||'',match:Number(event.match)||0}))].filter(event=>event.tick>=0&&event.tick<=lastTick);
-    marks.sort((a,b)=>a.tick-b.tick);
+    const host=document.getElementById('replayTimelineMarkers'),legend=document.getElementById('replayTimelineLegend');
+    if(host)host.replaceChildren();
+    const lastTick=Number(this.frames[this.frames.length-1]?.tick)||0;
+    const goals=(this.analysis?.goalTimes||[]).map(event=>({
+      tick:Number(event.replayTick)||0,player:event.player||'',match:Number(event.match)||0
+    })).filter(event=>event.tick>=0&&event.tick<=lastTick).sort((a,b)=>a.tick-b.tick);
     const teamForGoal=event=>{
       const match=this.analysis?.matches?.[event.match]||{},name=this.normalizeRosterName(event.player);
       if(!name)return 'red';
@@ -3117,12 +3117,24 @@ class HBR2BoardReplay {
       if((match.blueTeam||[]).some(value=>this.normalizeRosterName(value)===name))return 'blue';
       return 'red';
     };
-    marks.forEach(event=>{
+    const counts={red:0,blue:0};
+    goals.forEach(event=>{event.team=teamForGoal(event);counts[event.team]++;});
+    if(legend){
+      legend.replaceChildren();
+      [['red','Gol RED'],['blue','Gol BLUE']].forEach(([team,label])=>{
+        const item=document.createElement('span');item.className='replay-goal-legend-item';
+        const dot=document.createElement('i');dot.className='goal-'+team;
+        const text=document.createElement('span');text.textContent=label+' ('+counts[team]+')';
+        item.append(dot,text);legend.appendChild(item);
+      });
+      const hint=document.createElement('span');hint.className='replay-goal-legend-help';hint.textContent='Clique nas bolinhas para ir direto ao gol';legend.appendChild(hint);
+    }
+    if(!host||!lastTick)return;
+    goals.forEach(event=>{
       const marker=document.createElement('button');marker.type='button';
-      marker.className='replay-timeline-marker '+(event.type==='goal'?'goal '+teamForGoal(event):'kick');
-      marker.textContent=event.type==='goal'?'':'×';
+      marker.className='replay-timeline-marker goal '+event.team;
       marker.style.left=(event.tick/lastTick*100)+'%';
-      marker.title=(event.type==='goal'?'Gol':'X pressionado')+(event.player?' · '+event.player:'')+' · '+this.formatTime(event.tick/60);
+      marker.title='Gol '+event.team.toUpperCase()+(event.player?' · '+event.player:'')+' · '+this.formatTime(event.tick/60);
       marker.setAttribute('aria-label',marker.title);
       marker.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(event.tick));});
       host.appendChild(marker);
