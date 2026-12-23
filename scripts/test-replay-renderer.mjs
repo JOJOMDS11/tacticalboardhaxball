@@ -135,6 +135,12 @@ assert.match(app, /jojoLogoUrl/,'the Replay and browser tab must use the actual 
 assert.match(app, /context\.globalAlpha=\.14;[\s\S]*?context\.drawImage\(jojoBrandImage/,
   'MP4 output must apply the faint JOJOS logo watermark');
 assert.match(app, /if\(showSiteLink\)/,'the site URL must be optional in the MP4');
+assert.match(app, /localStorage\.setItem\(storageKey,JSON\.stringify\(pending\)\)/,
+  'pending PIX payments must survive a page refresh until their status is confirmed');
+assert.match(app, /if\(current\.approved\|\|current\.status==='approved'\)/,
+  'the thank-you dialog must only be shown for an approved Mercado Pago payment');
+assert.match(client, /getPixDonationStatus\(paymentId\)/,
+  'the frontend must query the private payment-status endpoint without exposing credentials');
 assert.doesNotMatch(app.slice(app.indexOf('  renderReplayExportFrame('),app.indexOf('  async loadMp4Encoder()')), /replayScoreRed|replayScoreBlue|RED\s+.*BLUE/,
   'the MP4 frame must not show the match scoreboard');
 assert.match(app, /this\.followTargetId=exportFollowTarget/,
@@ -238,6 +244,21 @@ assert.match(html, /id="replayGoToStatsBtn"/, 'Replay must offer a shortcut to t
 assert.match(html, /id="replayExportFormat"/, 'MP4 export must let users select horizontal or vertical format');
 assert.match(html, /id="replayChallengeOpenBtn"/, 'Replay must expose the challenge launcher');
 assert.match(html, /id="replayTimelineLegend"/, 'Replay timeline must explain RED and BLUE goals only');
+assert.match(app, /const goals=\(this\.analysis\?\.goalTimes\|\|\[\]\)/,
+  'Replay timeline markers must be generated from goals only');
+const timelineStart=app.indexOf('  renderTimelineMarkers() {');
+const timelineEnd=app.indexOf('  buildReplayEvents() {',timelineStart);
+assert.ok(timelineStart>=0&&timelineEnd>timelineStart,'goal-only timeline renderer must exist');
+assert.doesNotMatch(app.slice(timelineStart,timelineEnd), /kickPresses|type:'kick'|X pressionado|×/,
+  'the Replay timeline must not emit X-pressed markers');
+assert.match(html, /class="tactical-topbar"/, 'the main Quadro Tático must use the new top control bar');
+assert.match(html, /id="teamSizeSelect"/, 'the Tactical Board must retain team-size selection');
+assert.match(html, /id="mapTypeSelect"/, 'the Tactical Board must retain map selection');
+assert.match(html, /id="downloadBtn"/, 'the Tactical Board must keep Download PNG in the top bar');
+assert.match(html, /id="tipsBtn"/, 'the Tactical Board must keep Dicas in the top bar');
+assert.match(html, /class="tactical-language-selector"/, 'the Tactical Board must keep language selection in the top bar');
+assert.match(html, /class="qt-pix-live-button"/, 'the Tactical Board top bar must open the PIX QR dialog');
+assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed in the browser tab');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
 assert.match(html, /id="replayExportFollowTarget"/, 'MP4 popout must allow the user to select a follow target');
