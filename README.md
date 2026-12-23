@@ -135,12 +135,6 @@ Shared HBR2 files are uploaded directly from the browser to a private S3 bucket 
 
 To enable it on EC2: create a private S3 bucket in `us-east-2` with Block Public Access enabled, Bucket owner enforced object ownership and default SSE-S3 encryption; apply `deploy/rooms-s3-cors.json` and `deploy/rooms-s3-lifecycle.json`; create and attach an EC2 IAM role using `deploy/rooms-s3-iam-policy.example.json` after replacing the bucket placeholder; then run `sudo bash deploy/configure-rooms-s3-storage.sh` on the VPS. The server obtains temporary credentials through IMDSv2. Do not put access keys in the repository or browser. Until the bucket and instance role are configured, HBR2 sharing returns HTTP 503 by design rather than falling back to Base64 storage.
 
-#### Acesso administrativo / Admin access
-
-A senha administrativa da função `postsManager` deve existir somente como variável de ambiente do Netlify chamada `POSTS_ADMIN_SECRET`, com pelo menos 32 caracteres aleatórios. Não configure `VITE_ADMIN_PASSWORD`: variáveis com prefixo `VITE_` são incorporadas ao JavaScript público. O login cria uma sessão curta em cookie `HttpOnly`, `Secure` e `SameSite=Strict`; a senha nunca deve ser enviada em query string.
-
-Configure também `POSTS_ADMIN_ALLOWED_ORIGINS` no Netlify somente se usar outro domínio de produção, com a lista exata de origens HTTPS separadas por vírgula.
-
 ### Desenvolvimento local / Local development
 
 Em um terminal, inicie o servidor de salas:
