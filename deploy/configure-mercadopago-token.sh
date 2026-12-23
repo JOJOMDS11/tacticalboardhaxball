@@ -11,7 +11,7 @@ SECRET_DIR="/etc/jojo-haxball-rooms"
 SECRET_FILE="${SECRET_DIR}/mercadopago.env"
 DROPIN_DIR="/etc/systemd/system/${SERVICE}.d"
 DROPIN_FILE="${DROPIN_DIR}/20-mercadopago.conf"
-ENDPOINT="https://134.65.231.191.sslip.io"
+ENDPOINT="https://18.116.232.141.sslip.io"
 
 if [[ ! -t 0 && ! -r /dev/tty ]]; then
   echo "Este script precisa de um terminal interativo para ler o token com segurança."
