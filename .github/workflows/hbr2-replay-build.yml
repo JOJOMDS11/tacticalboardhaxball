@@ -28,7 +28,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm audit --audit-level=high
+      - run: npm audit
       - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
       - run: npm run test:security
       - run: npm run test:replay-header
