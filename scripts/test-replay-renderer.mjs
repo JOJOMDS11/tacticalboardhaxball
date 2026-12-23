@@ -119,7 +119,7 @@ assert.match(html, /id="replayDefaultUniformToggle"/,
   'the replay toolbar must expose the standard-uniform option');
 assert.match(html, /id="replayHotkeysTopBtn"/,
   'the replay toolbar must provide direct access to the full hotkey guide');
-assert.match(html, /id="replayPlayerHeatmap"[\s\S]*?replay-player-heatmap-card/,
+assert.match(html, /replay-player-heatmap-card[\s\S]*?id="replayPlayerHeatmap"/,
   'the individual heatmap must live directly under the player tables');
 assert.match(html, /data-replay-i18n="teamRed">Equipe verde/,
   'the HaxBall Red roster must be labelled as the green team in the analysis');
