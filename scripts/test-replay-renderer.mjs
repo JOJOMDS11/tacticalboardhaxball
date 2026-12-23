@@ -79,8 +79,18 @@ assert.match(app, /goal\.assist\.shot/,
   'goal maps must include the recorded origin of an assist when available');
 assert.match(app, /assistName&&include\(matchIndex,logicalSide,null,assistName\)/,
   'an assisting player must see their contribution in the individual goal map');
-assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowPlayer,start,point/,
-  'the Shadow tool must draw a ghost player and a movement trajectory');
+assert.match(app, /event\.button!==2/,
+  'Replay Shadow must use the Tactical Board right-button drag gesture');
+assert.match(app, /\[\.\.\.\(this\.replayPlayers\|\|\[\]\),this\.ballPlayer\]/,
+  'Replay Shadow must let users drag both players and the ball');
+assert.match(app, /this\.moveReplayShadowTarget\(point\)/,
+  'the selected replay marker must actually follow the drag pointer');
+assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,this\.annotationStart,end,true\)/,
+  'the dragged replay marker must show the original-position ghost and movement trail');
+assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,start,end,false\)/,
+  'the completed Shadow drag must keep its trail on the annotation layer');
+assert.doesNotMatch(app.slice(app.indexOf('drawReplayShadowAnnotation(player,start,end,preview=false)'), app.indexOf('startAnnotation(event)', app.indexOf('drawReplayShadowAnnotation(player,start,end,preview=false)'))), /Math\.atan2/,
+  'Replay Shadow should match the Tactical Board ghost trail, not draw an arrow');
 assert.match(app, /\.tab\[data-tab="replays"\]\.active/,
   'replay shortcuts must test the actual replay tab instead of a nonexistent element ID');
 assert.match(app, /stopImmediatePropagation\(\)/,
@@ -145,6 +155,12 @@ assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor 
   'changing the replay language must preserve the Red/Blue heatmap selector buttons');
 assert.match(html, /data-replay-tool="shadow"/,
   'the replay drawing bar must expose the Shadow mode');
+assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
+  'the Replay shortcuts summary must open the explanatory popout');
+assert.match(html, /replayHotkey-group replay-help-wide/,
+  'the help popout must explain Replay action buttons, not only keyboard shortcuts');
+assert.match(html, /jogador OU sobre a bola/,
+  'the Shadow help must explicitly explain the right-button drag on players and ball');
 
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
