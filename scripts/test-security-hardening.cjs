@@ -40,15 +40,16 @@ function event(httpMethod, body = {}, options = {}) {
   const secretPatterns = [
     ['AWS access key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
     ['GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/],
+    ['npm access token', /\bnpm_[A-Za-z0-9]{36,}\b/],
     ['Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
     ['Mercado Pago access token', /\bAPP_USR-[A-Za-z0-9_-]{20,}\b/],
     ['Resend API key', /\bre_[A-Za-z0-9_-]{30,}\b/],
     ['Stripe live secret', /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/],
-    ['Private key block', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/]
+    ['Private key block', /-----BEGIN (?:(?:RSA|DSA|EC|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----/]
   ];
   const scannable = tracked.filter(file =>
     /\.(?:js|mjs|cjs|html|json|sh|gs|md|txt|toml|yml|yaml|conf|example|gitignore)$/i.test(file) ||
-    file.startsWith('.env')
+    file.startsWith('.env') || file === '.npmrc'
   );
   const exposed = [];
   for (const file of scannable) {
