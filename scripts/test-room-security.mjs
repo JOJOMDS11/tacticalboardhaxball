@@ -15,6 +15,10 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(client, /VITE_ROOMS_API_URL/);
 assert.doesNotMatch(client, /firebase|signInAnonymously|Realtime Database/i);
 assert.match(client, /publishCursor/);
+assert.match(client, /reconnectEvents/,'SSE connections must reconnect automatically');
+assert.match(client, /retryDelay = Math\\.min\\(retryDelay \\* 2, 15000\\)/,'SSE retry delay must use bounded exponential backoff');
+assert.match(client, /replay-upload/,'HBR2 uploads must go directly to private object storage');
+assert.doesNotMatch(client, /toBase64|fromBase64/,'browser must not Base64-encode shared HBR2 files');
 assert.match(client, /setDrawPermission/);
 assert.ok(client.includes('/api/donations/pix'), 'custom PIX requests must use the private rooms-server endpoint');
 assert.doesNotMatch(client + app + html, /MERCADOPAGO_ACCESS_TOKEN/, 'private Mercado Pago token must never ship in frontend code');
@@ -33,6 +37,12 @@ assert.match(serverSource, /!mayDraw/);
 assert.match(serverSource, /text\/event-stream/);
 assert.match(serverSource, /Authorization/);
 assert.match(serverSource, /MAX_REPLAY_BYTES/);
+assert.match(serverSource, /MAX_ROOM_MEMBERS = 10/);
+assert.match(serverSource, /MAX_DRAWING_MEMBERS = 3/);
+assert.match(serverSource, /ROOM_TTL_MS = 30 \\* 60 \\* 1000/);
+assert.match(serverSource, /async function presignS3/);
+assert.match(serverSource, /clientIp\\(req\\)/);
+assert.doesNotMatch(serverSource, /const data = String\\(record\\.data/,'HBR2 files must not be retained as Base64 in room state');
 assert.match(app, /\.setDrawPermission/);
 assert.match(app, /roomSession\.publishCursor/);
 assert.match(app, /roomCanDraw/);
@@ -109,6 +119,7 @@ try {
   const created = await post('/api/rooms', { name: 'Dono', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
   assert.equal(created.response.status, 201);
   const code = created.data.code;
+  assert.ok(created.data.snapshot.meta.expiresAt - created.data.snapshot.meta.createdAt <= 30 * 60 * 1000 + 1000, 'new rooms must expire after 30 minutes of inactivity');
   const hostToken = created.data.member.token;
   const joined = await post('/api/rooms/' + code + '/join', { name: 'Convidado' });
   assert.equal(joined.response.status, 200);
@@ -116,6 +127,8 @@ try {
   assert.equal(joined.data.member.canDraw, false);
   assert.equal(created.data.member.color, '#B917FF', 'the room owner cursor must use purple');
   assert.notEqual(joined.data.member.color, created.data.member.color, 'guest cursors must use a different colour');
+  const noStorageUpload = await post('/api/rooms/' + code + '/replay-upload', { name: 'test.hbr2', size: 12 }, hostToken);
+  assert.equal(noStorageUpload.response.status, 503, 'shared HBR2 upload must fail closed until private S3 storage is configured');
 
   const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
     type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1, followTarget: 'ball' } }
@@ -170,6 +183,11 @@ try {
     type: 'cursor.publish', payload: { cursor: { x: 0.4, y: 0.6 } }
   }, guestToken);
   assert.equal(cursor.response.status, 200);
+  const throttledCursor = await post('/api/rooms/' + code + '/actions', {
+    type: 'cursor.publish', payload: { cursor: { x: 0.41, y: 0.61 } }
+  }, guestToken);
+  assert.equal(throttledCursor.response.status, 200);
+  assert.equal(throttledCursor.data.throttled, true, 'cursor updates must be throttled server-side');
 
   const chat = await post('/api/rooms/' + code + '/actions', {
     type: 'chat.send', payload: { text: 'Teste de chat' }
@@ -225,9 +243,48 @@ try {
   assert.notEqual(drawings.tactical.updatedAt, undefined);
   assert.notEqual(drawings.replay.updatedAt, undefined);
   await reader.cancel();
+
+  const cappedRoom = await post('/api/rooms', { name: 'Dono limite', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
+  assert.equal(cappedRoom.response.status, 201);
+  const cappedCode = cappedRoom.data.code;
+  const cappedHostToken = cappedRoom.data.member.token;
+  const cappedGuests = [];
+  for (let index = 0; index < 9; index++) {
+    const entry = await post('/api/rooms/' + cappedCode + '/join', { name: 'Convidado ' + (index + 1) });
+    assert.equal(entry.response.status, 200, 'the room must allow up to ten participants including the owner');
+    cappedGuests.push(entry.data);
+  }
+  const eleventh = await post('/api/rooms/' + cappedCode + '/join', { name: 'Participante 11' });
+  assert.equal(eleventh.response.status, 409, 'the room must reject an eleventh participant');
+  for (const guest of cappedGuests.slice(0, 2)) {
+    const permitted = await post('/api/rooms/' + cappedCode + '/actions', {
+      type: 'permission.set', payload: { targetUid: guest.member.uid, canDraw: true }
+    }, cappedHostToken);
+    assert.equal(permitted.response.status, 200, 'the owner may authorize two additional drawers');
+  }
+  const fourthDrawer = await post('/api/rooms/' + cappedCode + '/actions', {
+    type: 'permission.set', payload: { targetUid: cappedGuests[2].member.uid, canDraw: true }
+  }, cappedHostToken);
+  assert.equal(fourthDrawer.response.status, 409, 'a fourth drawing participant must be rejected');
+
+  const forwardedIp = '198.51.100.42';
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const allowedAttempt = await fetch(base + '/api/donations/pix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': forwardedIp },
+      body: JSON.stringify({ amount: 10, email: 'jojo@example.com' })
+    });
+    assert.equal(allowedAttempt.status, 503, 'first five donation attempts reach the configured-credentials check');
+  }
+  const blockedAttempt = await fetch(base + '/api/donations/pix', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': forwardedIp },
+    body: JSON.stringify({ amount: 10, email: 'jojo@example.com' })
+  });
+  assert.equal(blockedAttempt.status, 429, 'PIX rate limit must use the forwarded client IP behind the loopback proxy');
 } finally {
   child.kill('SIGTERM');
   await new Promise(resolve => setTimeout(resolve, 150));
   await rm(dataDir, { recursive: true, force: true });
 }
-console.log('Self-hosted room auth, cursor colours, drawing permissions, replay annotations, coaching challenges, responses, chat and SSE tests passed.');
+console.log('Room auth, 10-member cap, 3-drawer cap, 30-minute idle expiry, SSE retry, cursor throttling, private S3 fail-closed behaviour and PIX rate limits passed.');
