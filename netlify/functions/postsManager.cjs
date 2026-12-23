@@ -233,6 +233,7 @@ exports.handler = async function handler(event) {
     if (!secretMatches(body.password, secret)) {
       return response(401, { success: false, error: 'Senha incorreta.' });
     }
+    loginAttempts.delete(ip);
     return response(200, { success: true }, {
       'Set-Cookie': makeSessionCookie(secret),
       'Access-Control-Allow-Origin': origin,
