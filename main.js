@@ -3365,10 +3365,13 @@ class HBR2BoardReplay {
       context.drawImage(player.avatarCanvas,x,y,size,size);context.restore();
       if(!player.isBall&&player.name){
         const tag=player.nameTag,tagLeft=x+(Number.parseFloat(tag?.style.left)||0),tagTop=y+(Number.parseFloat(tag?.style.top)||0);
-        const tagWidth=Number.parseFloat(tag?.style.width)||Math.min(156,Math.max(44,player.name.length*6.2+12)),tagHeight=Number.parseFloat(tag?.style.height)||16;
-        context.save();context.fillStyle='rgba(12,15,20,.9)';context.fillRect(tagLeft,tagTop,tagWidth,tagHeight);
-        context.font='600 10px Arial';context.textAlign='center';context.textBaseline='middle';context.lineWidth=2.5;context.strokeStyle='rgba(0,0,0,.95)';
-        context.strokeText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);context.fillStyle='#fff';context.fillText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);context.restore();
+        const tagWidth=Number.parseFloat(tag?.style.width)||Math.min(126,Math.max(30,player.name.length*5.5)),tagHeight=Number.parseFloat(tag?.style.height)||12;
+        context.save();
+        context.font='700 9px Arial';context.textAlign='center';context.textBaseline='middle';
+        context.lineWidth=2.25;context.strokeStyle='rgba(0,0,0,.94)';context.shadowColor='rgba(0,0,0,.9)';context.shadowBlur=2;
+        context.strokeText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);
+        context.fillStyle='#fff';context.fillText(player.name,tagLeft+tagWidth/2,tagTop+tagHeight/2);
+        context.restore();
       }
       const currentTick=Number(frame.tick)||0;
       if(!player.isBall&&player.lastKickBlinkTick!=null&&currentTick-Number(player.lastKickBlinkTick)<=18&&currentTick>=Number(player.lastKickBlinkTick)){
@@ -3376,11 +3379,43 @@ class HBR2BoardReplay {
         context.beginPath();context.arc(x+size/2,y+size/2,size*.56,0,Math.PI*2);context.stroke();context.restore();
       }
     });
-    const time=this.formatTime((Number(frame.tick)||0)/60);
-    const score=(document.getElementById('replayScoreRed')?.textContent||'0')+' – '+(document.getElementById('replayScoreBlue')?.textContent||'0');
-    context.fillStyle='rgba(10,12,16,.78)';context.fillRect(12,12,150,42);context.fillStyle='#fff';context.textAlign='left';
-    context.font='bold 17px Arial';context.fillText(score,22,30);context.font='12px Arial';context.fillText(time,22,46);
     context.setTransform(1,0,0,1,0,0);
+  }
+  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape') {
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Não foi possível preparar o quadro do MP4.');
+    const width=canvas.width,height=canvas.height,frame=this.frames[this.frameCursor]||{};
+    const portrait=orientation==='portrait';
+    context.save();context.setTransform(1,0,0,1,0,0);
+    const background=context.createLinearGradient(0,0,0,height);
+    background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
+    context.fillStyle=background;context.fillRect(0,0,width,height);
+    const headerHeight=portrait?190:58,footerHeight=portrait?126:22;
+    const padding=portrait?42:36,availableHeight=height-headerHeight-footerHeight;
+    const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
+    const drawWidth=sourceCanvas.width*scale,drawHeight=sourceCanvas.height*scale;
+    const drawX=(width-drawWidth)/2,drawY=headerHeight+(availableHeight-drawHeight)/2;
+    context.save();context.shadowColor='rgba(0,0,0,.48)';context.shadowBlur=portrait?24:12;
+    context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
+    const red=(document.getElementById('replayScoreRed')?.textContent||'0').trim();
+    const blue=(document.getElementById('replayScoreBlue')?.textContent||'0').trim();
+    const time=this.formatTime((Number(frame.tick)||0)/60);
+    const scoreY=portrait?76:27;
+    context.fillStyle='rgba(12,15,22,.68)';
+    const boxWidth=portrait?Math.min(630,width-80):Math.min(430,width-72),boxHeight=portrait?104:42;
+    context.fillRect((width-boxWidth)/2,portrait?32:8,boxWidth,boxHeight);
+    context.textAlign='center';context.textBaseline='middle';context.fillStyle='#fff';
+    context.font=portrait?'800 30px Arial':'800 18px Arial';
+    context.fillText('RED   '+red+'   –   '+blue+'   BLUE',width/2,scoreY);
+    context.font=portrait?'600 22px Arial':'600 13px Arial';
+    context.fillStyle='#e0d6e9';context.fillText(time,width/2,portrait?111:44);
+    if(portrait){
+      context.font='800 18px Arial';context.fillStyle='rgba(255,255,255,.92)';
+      context.fillText('JOJO HAXBALL · REPLAY',width/2,height-67);
+      context.font='13px Arial';context.fillStyle='rgba(255,255,255,.72)';
+      context.fillText('Análise de lance',width/2,height-42);
+    }
+    context.restore();
   }
   async loadMp4Encoder() {
     const sources=['https://esm.sh/mediabunny@1.66.8?bundle&target=es2022','https://esm.run/mediabunny@1.66.8','https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm'];
