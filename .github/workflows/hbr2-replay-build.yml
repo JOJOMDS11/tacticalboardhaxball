@@ -16,7 +16,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh
+      - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
       - run: npm run test:replay-header
       - run: npm run test:replay
       - run: npm run test:rooms

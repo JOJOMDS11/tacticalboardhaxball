@@ -994,12 +994,13 @@ function roomCallbacks(){return{
   onCursors:(cursors,session)=>renderRoomCursors(cursors,session),
   onPermission:(data)=>{const member=latestRoomMembers.find(m=>m.uid===data.uid);if(member){member.canDraw=Boolean(data.canDraw);renderRoomMembers(latestRoomMembers,roomSession);}},
   onAccess:(canDraw)=>{updateRoomDrawingAccess();if(!canDraw){drag=null;drawing=false;roomSetStatus(replayText('drawBlocked'),true);}const replay=window.hbr2BoardReplay;if(replay?.currentChallenge)replay.applyRemoteRoomChallenge(replay.currentChallenge);},
-  onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus(replayText('replayLoaded'));}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
+  onReplayFile:async(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{const file=await session.fileFromRecord(record);if(roomSession!==session||replay.sharedReplayKey===key)return;replay.sharedReplayKey=key;replay.loadFile(file,{fromRoom:true});roomSetStatus(replayText('replayLoaded'));}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
   onReplayState:state=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=state;if(replay.analysis||state.closed)replay.applyRemoteReplayState(state);},
   onReplayAnnotations:annotations=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomAnnotations=annotations;if(replay.analysis)replay.applyRemoteRoomAnnotations(annotations);},
   onReplayChallenge:challenge=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallenge(challenge);},
   onReplayResponses:responses=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallengeResponses(responses);},
   onExpired:()=>roomSetStatus('Esta sala expirou. Crie uma nova sala para continuar.',true),
+  onConnectionState:(state,session,error)=>{if(state==='reconnecting')roomSetStatus('Conexão perdida. Reconectando à sala automaticamente…',true);else if(state==='reconnected')roomSetStatus('Conexão restaurada. Sala sincronizada novamente.');},
   onError:error=>roomSetStatus('Conexão com a sala interrompida: '+error.message,true)
 };}
 async function attachRoomSession(session){
@@ -1129,7 +1130,7 @@ function setupRoomCollaboration(){
    if(!target)return;
    target.addEventListener('pointermove',event=>{
     if(!roomSession)return;
-    const now=Date.now();if(now-lastCursorAt<60)return;
+    const now=Date.now();if(now-lastCursorAt<100)return;
     const rect=target.getBoundingClientRect();if(!rect.width||!rect.height)return;
     lastCursorAt=now;
     roomSession.publishCursor({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}).catch(()=>{});

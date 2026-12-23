@@ -38,19 +38,6 @@ async function jsonRequest(url, options = {}) {
   if (!response.ok) throw new Error(data.error || 'O servidor de salas recusou a solicitação (' + response.status + ').');
   return data;
 }
-function toBase64(bytes) {
-  let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  }
-  return btoa(binary);
-}
-function fromBase64(data, name, type) {
-  const binary = atob(data);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new File([bytes], name || 'replay.hbr2', { type: type || 'application/octet-stream' });
-}
 
 class RoomSession {
   constructor(payload) {
@@ -65,23 +52,53 @@ class RoomSession {
     this.closed = false;
     this.abortController = null;
     this.eventTask = null;
+    this.hasConnectedOnce = false;
   }
   async watch(callbacks = {}) {
     this.callbacks = callbacks;
-    this.abortController = new AbortController();
-    const response = await fetch(apiUrl('/api/rooms/' + this.code + '/events'), {
-      headers: { Authorization: 'Bearer ' + this.token, Accept: 'text/event-stream' },
-      cache: 'no-store',
-      signal: this.abortController.signal
-    });
-    if (!response.ok || !response.body) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || 'Não foi possível conectar ao fluxo em tempo real.');
-    }
-    this.eventTask = this.consumeEvents(response).catch(error => {
-      if (!this.closed && error.name !== 'AbortError') this.callbacks.onError?.(error);
-    });
+    this.eventTask = this.reconnectEvents();
     return this;
+  }
+  async reconnectEvents() {
+    let retryDelay = 1000;
+    while (!this.closed) {
+      const controller = new AbortController();
+      this.abortController = controller;
+      try {
+        const response = await fetch(apiUrl('/api/rooms/' + this.code + '/events'), {
+          headers: { Authorization: 'Bearer ' + this.token, Accept: 'text/event-stream' },
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!response.ok || !response.body) {
+          const error = await response.json().catch(() => ({}));
+          const failure = new Error(error.error || 'Não foi possível conectar ao fluxo em tempo real.');
+          failure.status = response.status;
+          if (response.status === 401) {
+            this.closed = true;
+            this.callbacks.onError?.(failure);
+            return;
+          }
+          if (response.status === 404) {
+            this.closed = true;
+            this.callbacks.onExpired?.(this);
+            return;
+          }
+          throw failure;
+        }
+        const wasConnected = this.hasConnectedOnce;
+        this.hasConnectedOnce = true;
+        retryDelay = 1000;
+        this.callbacks.onConnectionState?.(wasConnected ? 'reconnected' : 'connected', this);
+        await this.consumeEvents(response);
+        if (!this.closed) throw new Error('A conexão em tempo real foi encerrada.');
+      } catch (error) {
+        if (this.closed || error.name === 'AbortError') return;
+        this.callbacks.onConnectionState?.('reconnecting', this, error);
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
+        retryDelay = Math.min(retryDelay * 2, 15000);
+      }
+    }
   }
   async consumeEvents(response) {
     const reader = response.body.getReader();
@@ -185,19 +202,44 @@ class RoomSession {
     if (!(file instanceof File) || !file.name.toLowerCase().endsWith('.hbr2')) {
       throw new Error('Selecione um arquivo .hbr2 válido.');
     }
-    if (file.size > 8 * 1024 * 1024) {
-      throw new Error('O replay ultrapassa o limite de 8 MB da sala.');
+    if (file.size < 1 || file.size > 8 * 1024 * 1024) {
+      throw new Error('O replay precisa ter até 8 MB para ser compartilhado.');
     }
-    const data = toBase64(new Uint8Array(await file.arrayBuffer()));
+    const upload = await jsonRequest(apiUrl('/api/rooms/' + this.code + '/replay-upload'), {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + this.token },
+      body: JSON.stringify({ name: file.name, size: file.size })
+    });
+    const form = new FormData();
+    for (const [key, value] of Object.entries(upload.fields || {})) form.append(key, String(value));
+    form.append('file', file, file.name);
+    const uploaded = await fetch(upload.uploadUrl, {
+      method: 'POST',
+      body: form,
+      cache: 'no-store'
+    });
+    if (!uploaded.ok) {
+      throw new Error('O armazenamento privado recusou o upload do replay (HTTP ' + uploaded.status + ').');
+    }
     return this.request('replay.file', {
-      record: { name: file.name, type: file.type || 'application/octet-stream', size: file.size, data }
+      record: { key: upload.objectKey, name: file.name, size: file.size }
     });
   }
-  fileFromRecord(record) {
-    if (!record?.data || Number(record.size) > 8 * 1024 * 1024) {
+  async fileFromRecord(record) {
+    if (!record?.uploadedAt || Number(record.size) < 1 || Number(record.size) > 8 * 1024 * 1024) {
       throw new Error('Replay compartilhado inválido ou acima do limite.');
     }
-    return fromBase64(record.data, record.name, record.type);
+    const signed = await jsonRequest(apiUrl('/api/rooms/' + this.code + '/replay-download'), {
+      method: 'GET',
+      headers: { Authorization: 'Bearer ' + this.token }
+    });
+    const response = await fetch(signed.downloadUrl, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Não foi possível baixar o replay do armazenamento privado (HTTP ' + response.status + ').');
+    const blob = await response.blob();
+    if (blob.size !== Number(record.size) || blob.size > 8 * 1024 * 1024) {
+      throw new Error('O tamanho do replay baixado não corresponde ao arquivo compartilhado.');
+    }
+    return new File([blob], record.name || 'replay.hbr2', { type: record.type || 'application/octet-stream' });
   }
   async publishReplayState(state) {
     if (!state) return;

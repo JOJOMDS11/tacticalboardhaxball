@@ -1,0 +1,14 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-room-replays-after-one-day",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "rooms/"
+      },
+      "Expiration": {
+        "Days": 1
+      }
+    }
+  ]
+}

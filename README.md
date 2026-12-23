@@ -103,6 +103,38 @@ O site e o servidor de salas são publicados separadamente. Um commit no reposit
 
 The website and room server are deployed separately. A website commit does not automatically install or restart the VPS service.
 
+
+### Proteções das salas / Room safeguards
+
+- Cada sala aceita até **10 participantes no total**, incluindo o dono.
+- O dono e até **dois convidados** podem desenhar. Os demais participantes podem visualizar, controlar a reprodução compartilhada e conversar.
+- Participantes desconectados mantêm a vaga por até **2 minutos** para reconexão; depois podem ser removidos para liberar a capacidade.
+- A sala expira após **30 minutos sem atividade**. A atividade válida renova o prazo.
+- Os cursores são limitados no servidor a uma atualização por participante a cada **100 ms**. Ações gerais e mensagens de chat também possuem limites por sessão.
+- O SSE reconecta com espera exponencial limitada e reutiliza o token local da sessão. Ao reconectar, o servidor envia um snapshot completo para restaurar o estado.
+- A galeria pessoal de arquivos continua no navegador; este serviço não envia nem sincroniza a galeria local.
+
+Each room accepts up to **10 participants total**, including the owner. The owner and up to **two guests** may draw. Other participants can view, control shared playback and chat. Disconnected guests hold their seat for up to **2 minutes** for recovery. Rooms expire after **30 minutes without activity**. Cursor events, member actions and chat are rate-limited. SSE reconnects with bounded exponential backoff and restores the room from a fresh server snapshot. Personal replay galleries remain local to the browser.
+
+### Armazenamento privado dos HBR2 / Private HBR2 storage
+
+Os arquivos HBR2 compartilhados são enviados diretamente do navegador para um bucket S3 privado por URLs pré-assinadas de curta duração. O Node valida a sessão, a permissão de desenho, o tamanho real do objeto e guarda somente os metadados e a chave do objeto. O conteúdo do arquivo não é mantido em Base64 na memória do processo nem em `rooms.json`.
+
+Para ativar o recurso na EC2:
+
+1. Crie um bucket S3 na mesma região da VPS (atualmente `us-east-2`). Mantenha **Block all public access** habilitado, propriedade de objetos como Bucket owner enforced e criptografia padrão SSE-S3. Não habilite hospedagem de site ou ACL pública.
+2. Aplique `deploy/rooms-s3-cors.json` em **Permissions → Cross-origin resource sharing (CORS)** do bucket.
+3. Aplique `deploy/rooms-s3-lifecycle.json` em **Management → Lifecycle rules** para expirar objetos temporários após um dia. O backend tenta remover os objetos assim que a sala expira; a regra é uma proteção de limpeza adicional.
+4. Crie uma função IAM para EC2 usando `deploy/rooms-s3-iam-policy.example.json`. Substitua `REPLACE_WITH_BUCKET_NAME` pelo bucket criado. A política concede somente `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` em `rooms/*`.
+5. Anexe a função IAM à instância EC2 como instance profile. O servidor usa credenciais temporárias do IMDSv2; não coloque access keys no repositório nem no frontend.
+6. Na nova VPS, atualize o repositório e execute `sudo bash deploy/configure-rooms-s3-storage.sh`, informando o nome do bucket e a região.
+
+Enquanto o bucket e o perfil IAM não estiverem configurados, o compartilhamento de HBR2 responde com HTTP 503 deliberadamente; não há fallback para Base64 local.
+
+Shared HBR2 files are uploaded directly from the browser to a private S3 bucket using short-lived presigned URLs. The Node server authorizes the member and drawing permission, validates the real object size, and stores only object metadata and its key. Replay bytes are not kept as Base64 in Node memory or `rooms.json`.
+
+To enable it on EC2: create a private S3 bucket in `us-east-2` with Block Public Access enabled, Bucket owner enforced object ownership and default SSE-S3 encryption; apply `deploy/rooms-s3-cors.json` and `deploy/rooms-s3-lifecycle.json`; create and attach an EC2 IAM role using `deploy/rooms-s3-iam-policy.example.json` after replacing the bucket placeholder; then run `sudo bash deploy/configure-rooms-s3-storage.sh` on the VPS. The server obtains temporary credentials through IMDSv2. Do not put access keys in the repository or browser. Until the bucket and instance role are configured, HBR2 sharing returns HTTP 503 by design rather than falling back to Base64 storage.
+
 ### Desenvolvimento local / Local development
 
 Em um terminal, inicie o servidor de salas:
