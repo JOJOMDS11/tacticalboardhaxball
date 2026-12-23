@@ -269,7 +269,10 @@ const tacticalTopbarStart=html.indexOf('class="config-group tactical-topbar"');
 const tacticalToolbarStart=html.indexOf('class="toolbar tactical-toolbar-v2"',tacticalTopbarStart);
 assert.ok(tacticalTopbarStart>=0&&tacticalToolbarStart>tacticalTopbarStart,'the Tactical Board top bar must precede the drawing toolbar');
 const tacticalTopbar=html.slice(tacticalTopbarStart,tacticalToolbarStart);
-assert.doesNotMatch(tacticalTopbar, /openPixDonationBtn/, 'the QR generator belongs in Ajude o projeto, not the top bar');
+const supportBarStart=html.indexOf('class="tactical-support-bar"');
+const supportBarEnd=html.indexOf('class="toolbar tactical-toolbar-v2"',supportBarStart);
+assert.ok(supportBarStart>tacticalTopbarStart&&supportBarEnd>supportBarStart&&supportBarEnd<tacticalToolbarStart,'the compact project-support strip must sit below the topbar and above drawing tools');
+assert.match(html.slice(supportBarStart,supportBarEnd),/openPixDonationBtn/,'the dynamic PIX QR generator must remain in the Ajude o projeto strip');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
 assert.match(html, /id="replayExportFollowTarget"/, 'MP4 popout must allow the user to select a follow target');
