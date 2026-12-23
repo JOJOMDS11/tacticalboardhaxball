@@ -2117,48 +2117,32 @@ class HBR2BoardReplay {
     if(!this.analysis||!replayTab)return;
     const target=event.target;
     const isTyping=Boolean(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)));
-    const isSpace=event.code==='Space'||event.key===' '||event.key==='Spacebar';
-    if(isSpace&&!isTyping){
-      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      if(!event.repeat)this.togglePlayback();
-      return;
-    }
     if(isTyping)return;
-    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
-      const key=event.key.toLowerCase();
-      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}
-      if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
-      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}
-      return;
+    const keys=this.replayHotkeys||REPLAY_HOTKEY_DEFAULTS;
+    if(replayShortcutMatches(event,'Space')){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(!event.repeat)this.togglePlayback();return;}
+    if(replayShortcutMatches(event,keys.undo)){event.preventDefault();this.undoAnnotations();return;}
+    if(replayShortcutMatches(event,keys.toggleDraw)){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+    if(replayShortcutMatches(event,keys.clear)){event.preventDefault();this.clearAnnotations(true);return;}
+    if(replayShortcutMatches(event,keys.cameraToggle)){event.preventDefault();this.setCameraPanMode(!this.cameraPanMode);return;}
+    if(this.cameraPanMode){
+      let dx=0,dy=0;
+      if(replayShortcutMatches(event,keys.panUp)||event.key==='ArrowUp')dy=-1;
+      else if(replayShortcutMatches(event,keys.panDown)||event.key==='ArrowDown')dy=1;
+      else if(replayShortcutMatches(event,keys.panLeft)||event.key==='ArrowLeft')dx=-1;
+      else if(replayShortcutMatches(event,keys.panRight)||event.key==='ArrowRight')dx=1;
+      if(dx||dy){event.preventDefault();if(!event.repeat)this.panCamera(dx,dy);return;}
     }
-    if(event.altKey||event.metaKey)return;
-    if(!event.shiftKey&&event.key.toLowerCase()==='p'){
-      event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;
-    }
-    if(!event.shiftKey&&event.key.toLowerCase()==='f'){
-      event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;
-    }
-    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget)){
-      event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.annotationController?.renderList();this.annotationController?.render();return;
-    }
-    if(event.key==='Delete'||event.key==='Backspace'){
-      event.preventDefault();
-      this.annotationController?.deleteAtPointer();
-      return;
-    }
-    if(!event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();this.markCurrentMoment();return;}
-    if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
-    if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-      event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;
-    }
+    if(replayShortcutMatches(event,keys.grab)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;}
+    if(replayShortcutMatches(event,keys.focus)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;}
+    if(replayShortcutMatches(event,keys.mark)){event.preventDefault();this.markCurrentMoment();return;}
+    if(replayShortcutMatches(event,keys.delete)){event.preventDefault();this.annotationController?.deleteAtPointer();return;}
+    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget||this.cameraPanMode)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.setCameraPanMode(false);this.annotationController?.renderList();this.annotationController?.render();return;}
+    if(replayShortcutMatches(event,keys.zoomIn)){event.preventDefault();this.adjustZoom(1);return;}
+    if(replayShortcutMatches(event,keys.zoomOut)){event.preventDefault();this.adjustZoom(-1);return;}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
     if(event.key==='Home'){event.preventDefault();this.pause();this.setFrame(0);return;}
     if(event.key==='End'){event.preventDefault();this.pause();this.setFrame(this.frames.length-1);return;}
-    if(event.key==='['||event.key===']'){
-      event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
-      const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
-      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));
-    }
+    if(event.key==='['||event.key===']'){event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
   }
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
@@ -3887,8 +3871,15 @@ class HBR2BoardReplay {
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
-    document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
-    document.getElementById('replayHotkeysInlineOpenBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    const openHotkeys=()=>{this.syncReplayHotkeyInputs();if(hotkeys&&!hotkeys.open)hotkeys.showModal();};
+    ['replayHotkeysHelpBtn','replayHotkeysInlineOpenBtn','replayHotkeysLampBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',openHotkeys));
+    document.getElementById('replayHotkeysSaveBtn')?.addEventListener('click',()=>{
+      const next={...REPLAY_HOTKEY_DEFAULTS};
+      document.querySelectorAll('[data-replay-hotkey]').forEach(input=>{const key=input.dataset.replayHotkey,value=String(input.value||'').trim();if(key&&Object.prototype.hasOwnProperty.call(next,key)&&value)next[key]=value.slice(0,20);});
+      this.replayHotkeys=next;try{localStorage.setItem(REPLAY_HOTKEY_STORAGE_KEY,JSON.stringify(next));}catch(_){}
+      const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos salvos neste navegador.';this.syncReplayHotkeyInputs();
+    });
+    document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{this.replayHotkeys={...REPLAY_HOTKEY_DEFAULTS};try{localStorage.removeItem(REPLAY_HOTKEY_STORAGE_KEY);}catch(_){}this.syncReplayHotkeyInputs();const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos padrão restaurados.';});
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
     document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>this.openReplayDownloadDialog());
     document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>input.addEventListener('change',()=>{
@@ -3924,6 +3915,10 @@ class HBR2BoardReplay {
       let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
       if(!alreadyRead)setTimeout(()=>{if(!news.open)news.showModal();},650);
     }
+  }
+  syncReplayHotkeyInputs(){
+    this.replayHotkeys=this.replayHotkeys||readReplayHotkeys();
+    document.querySelectorAll('[data-replay-hotkey]').forEach(input=>{const key=input.dataset.replayHotkey;if(key&&this.replayHotkeys[key])input.value=this.replayHotkeys[key];});
   }
   bindScoreSheetTools() {
     const dialog=document.getElementById('replayScoreSheetDialog');
