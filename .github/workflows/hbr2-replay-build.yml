@@ -39,6 +39,7 @@ jobs:
       - run: npm run test:analytics-security
       - run: npm run test:renderer
       - run: npm run test:annotations
+      - run: npm run test:replay-gif
       - run: npm run test:clip-time
       - run: npm run test:ui
       - run: npm run build
