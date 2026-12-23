@@ -64,6 +64,8 @@ const root = path.join(__dirname, '..');
   }
   assert.match(source, /new URL\('https:\/\/player\.twitch\.tv\/'\)/, 'Twitch player must remain enabled');
   assert.match(source, /searchParams\.set\('channel', 'jphmdx'\)/, 'the existing Twitch channel must remain configured');
+  assert.match(html, /data-tab="stream"[^>]*>Twitch<\/button>/, 'the Twitch tab must be clearly labelled');
+  assert.match(html, /data-tab="videos"[^>]*>YouTube<\/button>/, 'the YouTube tab must be clearly labelled');
 
   assert.doesNotMatch(source + envExample, /VITE_ADMIN_PASSWORD/, 'admin passwords must never be shipped as Vite variables');
   assert.doesNotMatch(source, /MERCADOPAGO_ACCESS_TOKEN|RESEND_API_KEY/, 'private server secrets must never ship in frontend code');
