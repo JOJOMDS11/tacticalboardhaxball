@@ -50,6 +50,12 @@ assert.ok(replayFieldStart>=0&&replayFieldEnd>replayFieldStart,'replay field sou
 assert.ok(replayFieldMarkup.indexOf('class="replay-field-heading"')<replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"'),'drawing dock must sit directly below the score/core heading');
 assert.ok(replayFieldMarkup.indexOf('class="replay-studio-score-core"')<replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"'),'drawing dock must sit directly below the score/core row');
 assert.ok(replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"')<replayFieldMarkup.indexOf('id="replayBoardMount"'),'drawing dock must sit directly above the replay field');
+const replayControlsStart=html.indexOf('<div id="replayControls"');
+const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayControlsStart);
+const replayControlsMarkup=html.slice(replayControlsStart,replayDockStart);
+assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('class="replay-transport"'),'the timeline must be visually above the play/pause/camera controls');
+assert.ok(replayControlsMarkup.indexOf('id="replayTimelineLegend"')<replayControlsMarkup.indexOf('class="replay-transport"'),'goal timeline legend must remain beside the timeline above transport controls');
+
 assert.match(html,/id="replayStudioAnnotationActionsMount"/,'focus and annotation actions must have a mount below the board');
 assert.match(html,/id="replayLoopCaptureBtn"/,'Replay must expose a start/end loop capture workflow');
 assert.match(html,/id="replayLoopStartTime"/,'Replay loop must accept an exact timestamp');
@@ -64,6 +70,7 @@ assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit bel
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
 assert.match(main,/move\(byId\('replayAnnotationDock'\),byId\('replayStudioAnnotationMount'\)\)/,'shortcuts and annotations must mount above the replay field');
 assert.match(main,/move\(document\.querySelector\('#replayAnnotationDock \.replay-annotation-extras'\),byId\('replayStudioAnnotationActionsMount'\)\)/,'annotation actions must be moved beneath the replay field');
+assert.ok(replayFieldMarkup.indexOf('id="replayTimelineMount"')<replayFieldMarkup.indexOf('id="replayStudioAnnotationActionsMount"'),'playback timeline and controls must appear before the focus shapes and annotation actions');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 assert.match(html,/id="roomParticipantCount"/,'room must show participants out of ten');
 assert.match(html,/data-replay-event-filter="assist"/,'assistances must be available in event filters');
