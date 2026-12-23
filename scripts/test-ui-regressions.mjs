@@ -49,6 +49,7 @@ assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the righ
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
 assert.match(main,/replayStudioAnnotationMount/,'runtime must mount existing annotation controls into the Stitch annotation panel');
+assert.match(main,/replayControls\.querySelector\(selector\)/,'live annotation controls must be moved from the hidden replay controls payload');
 assert.match(main,/replayStudioRoomMount/,'runtime must mount the live shared-room controls in the Stitch right column');
 assert.match(main,/replayStudioHeatmapsMount/,'runtime must place heatmaps in the dedicated Stitch row');
 
