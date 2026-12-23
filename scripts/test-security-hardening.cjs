@@ -31,6 +31,8 @@ function event(httpMethod, body = {}, options = {}) {
   const netlify = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   const rooms = fs.readFileSync(path.join(root, 'server/rooms-server.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/hbr2-replay-build.yml'), 'utf8');
+  const dependabot = fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8');
+  const packageLock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
   const manager = fs.readFileSync(path.join(root, 'netlify/functions/postsManager.cjs'), 'utf8');
   const nvmrc = fs.readFileSync(path.join(root, '.nvmrc'), 'utf8');
 
@@ -87,6 +89,12 @@ function event(httpMethod, body = {}, options = {}) {
   assert.doesNotMatch(manager, /header\\(event, 'x-forwarded-for'\\)/, 'rate limits must not trust spoofable forwarded IP headers');
   assert.match(manager, /POSTS_ADMIN_SECRET/, 'admin secret must be read only by the server function');
   assert.doesNotMatch(source, /POSTS_ADMIN_SECRET|MERCADOPAGO_ACCESS_TOKEN|RESEND_API_KEY/, 'private server secrets must never ship in frontend code');
+  assert.match(dependabot, /package-ecosystem: npm/, 'Dependabot must monitor npm dependencies');
+  assert.match(dependabot, /package-ecosystem: github-actions/, 'Dependabot must monitor GitHub Actions');
+  assert.match(dependabot, /interval: weekly/g, 'dependency updates must run weekly');
+  assert.match(packageLock.packages['node_modules/vite'].version, /^7\\./, 'Vite must stay on the maintained major line');
+  assert.match(packageLock.packages['node_modules/rollup'].version, /^4\\./, 'Rollup must stay on the compatible major line');
+  assert.match(workflow, /npm audit\\n/, 'CI must fail on all npm audit findings');
   assert.match(workflow, /permissions:\s+contents: read/, 'CI must use minimum repository permissions');
   assert.match(workflow, /persist-credentials: false/, 'CI must not leave the checkout token in Git config');
   assert.match(manager, /HttpOnly; Secure; SameSite=Strict/, 'admin session cookie must use secure attributes');
