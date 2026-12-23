@@ -1417,6 +1417,38 @@
       .replay-export-options{grid-template-columns:1fr}
       .replay-export-time-group,.replay-export-watermark-option{grid-column:auto}
     }
+
+    .qt-mode-stop[hidden]{display:none!important}
+    .tactical-toolbar-v2 .qt-mode-draw{background:#302932;border-color:#56485e;color:#e5dae9}
+    .tactical-toolbar-v2 .qt-mode-draw.active{background:linear-gradient(135deg,#9d0fe0,#7113a9);border-color:#cf75f3;color:#fff;box-shadow:0 4px 13px rgba(161,24,220,.26)}
+    .tactical-toolbar-v2 .qt-mode-draw.active::before{content:'●';color:#4fe39b;font-size:9px;margin-right:2px}
+    .tactical-toolbar-v2 .qt-mode-shadow{background:#302a27;border-color:#655240;color:#e6c99f}
+    .tactical-toolbar-v2 .qt-mode-shadow.active{background:rgba(232,150,62,.17);border-color:#d69a52;color:#ffd49c}
+    .tactical-color-presets{gap:8px}
+    .tactical-color-presets label{order:1;padding:6px 8px 6px 0;border:0;background:transparent;color:#e5dfea;font-size:11px}
+    .tactical-color-presets input[type=color]{width:15px;height:15px;padding:0;border:0;border-radius:50%;background:transparent;order:0;appearance:none;-webkit-appearance:none}
+    .tactical-color-presets input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    .tactical-color-presets input[type=color]::-webkit-color-swatch{border:1px solid rgba(255,255,255,.36);border-radius:50%}
+    .tactical-color-presets input[type=color]::-moz-color-swatch{border:1px solid rgba(255,255,255,.36);border-radius:50%}
+    #primaryColorPicker{order:0}#primaryColorLabel{order:1}
+    #secondaryColorPicker{order:2}#secondaryColorLabel{order:3}
+    #redShadowColorPicker{order:4}#blueShadowColorPicker{order:6}
+    .qt-shadow-red-label{order:5!important}.qt-shadow-blue-label{order:7!important}
+    .tactical-support-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:11px 15px;border:1px solid #3e3947;border-radius:10px;background:#1d1b24}
+    .qt-support-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .tactical-support-bar .donations{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+    .tactical-support-bar .donations h2{margin:0;color:#f4e8ff;font-size:13px;font-weight:850;white-space:nowrap}
+    .tactical-support-bar .links{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+    .tactical-support-bar .links>a,.tactical-support-bar .qt-qr-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 11px;border:1px solid #51485c;border-radius:7px;background:#292630;color:#f1e9f7;font-size:10px;font-weight:850;text-decoration:none;cursor:pointer}
+    .tactical-support-bar .links>a:first-child{border-color:#2f946b;background:rgba(31,139,91,.14);color:#a7f0ca}
+    .tactical-support-bar .links>a:nth-child(2){border-color:#536ca1;background:rgba(75,105,164,.16);color:#c9d9ff}
+    .tactical-support-bar .links>a img{width:16px;height:16px;object-fit:contain}
+    .tactical-support-bar .qt-qr-action{border-color:#bc5de6;background:linear-gradient(135deg,#a212df,#67108f);color:#fff;box-shadow:0 3px 12px rgba(165,30,224,.22)}
+    .tactical-support-bar .discord-message{margin:0;padding:0;border:0;background:transparent}
+    .tactical-support-bar .discord-message p{margin:0}
+    .tactical-support-bar .discord-message a{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:7px 11px;border:1px solid #536ca1;border-radius:7px;background:rgba(75,105,164,.16);color:#d6e0ff;font-size:10px;font-weight:800;text-decoration:none}
+    .qt-pix-live-button{display:none!important}
+    @media(max-width:760px){.tactical-support-bar{align-items:flex-start}.tactical-support-bar .discord-message{width:100%}.tactical-support-bar .discord-message a{width:100%;justify-content:center}}
 </style>
 </head>
 
@@ -1462,14 +1494,13 @@
             <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" id="flag-tr" title="Türkçe">
             <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" id="flag-es" title="Español">
           </div>
-          <button type="button" class="openPixDonationBtn qt-pix-live-button">▣ QR Code PIX</button>
         </div>
       </div>
       <div class="toolbar tactical-toolbar-v2">
         <div class="button-group tactical-main-tools">
           <div class="tactical-mode-buttons">
-            <button id="drawOnBtn" type="button" class="qt-mode-draw">✎ Ativar desenho</button>
-            <button id="drawOffBtn" type="button" class="qt-mode-stop">Desativar desenho</button>
+            <button id="drawOnBtn" type="button" class="qt-mode-draw active" aria-pressed="true">● Desenho ativo</button>
+            <button id="drawOffBtn" type="button" class="qt-mode-stop" hidden>Desativar desenho</button>
             <button id="toggleShadowBtn" type="button" class="qt-mode-shadow">◐ Sombra</button>
             <button id="eraseBtn" type="button">▱ Borracha</button>
             <button id="clearBtn" type="button" class="qt-clear-button">⌫ Limpar</button>
@@ -1498,26 +1529,26 @@
           </div>
         </div>
       </div>
-      <div class="donations">
-        <h2 id="helpProjectLabel"></h2>
-        <div class="links">
-          <a href="https://livepix.gg/jojos" target="_blank">
-            <img src="https://logospng.org/wp-content/uploads/pix.png" alt="Doar com Pix" />
-            <span>PIX</span>
-          </a>
-          <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Paypal_2014_logo.png" alt="Doar com PayPal" />
-            <span>PAYPAL</span>
-          </a>
+      <div class="tactical-support-bar">
+        <div class="qt-support-left">
+          <div class="donations">
+            <h2 id="helpProjectLabel">Ajude o projeto</h2>
+            <div class="links">
+              <a href="https://livepix.gg/jojos" target="_blank" rel="noopener noreferrer">
+                <img src="https://logospng.org/wp-content/uploads/pix.png" alt="Doar com Pix">
+                <span>PIX</span>
+              </a>
+              <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Paypal_2014_logo.png" alt="Doar com PayPal">
+                <span>PAYPAL</span>
+              </a>
+              <button type="button" class="openPixDonationBtn qt-qr-action">▦ Gerar QR Code PIX</button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div class="discord-message">
-        <p>
-          <a href="https://discord.com/invite/aZdM3t86ZW" target="_blank">
-            ENTRE AGORA MESMO EM NOSSO DISCORD PARA PARTICIPAR DOS EVENTOS.
-          </a>
-        </p>
+        <div class="discord-message">
+          <p><a href="https://discord.com/invite/aZdM3t86ZW" target="_blank" rel="noopener noreferrer">ENTRE AGORA MESMO EM NOSSO DISCORD PARA PARTICIPAR DOS EVENTOS.</a></p>
+        </div>
       </div>
 
       <div id="formationSelectors"
