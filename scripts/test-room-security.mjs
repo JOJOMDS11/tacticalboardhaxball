@@ -19,6 +19,7 @@ assert.match(client, /setDrawPermission/);
 assert.match(serverSource, /permission\.set/);
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
 assert.match(serverSource, /connectedMatches: s\.connectedMatches/, 'room replay state must synchronize the selected first and second periods');
+assert.match(serverSource, /followTarget: \(s\.followTarget === 'ball'/, 'room replay state must synchronize follow-camera target');
 assert.match(serverSource, /member\.uid !== room\.hostUid/);
 assert.match(serverSource, /!mayDraw/);
 assert.match(serverSource, /text\/event-stream/);
@@ -29,6 +30,11 @@ assert.match(app, /roomSession\.publishCursor/);
 assert.match(app, /roomCanDraw/);
 assert.match(app, /playing:this\.isPlaying,speed:this\.speed,zoom:this\.zoom/, 'replay camera zoom must be synchronized to room members');
 assert.match(app, /renderRoomCursors/);
+assert.match(app, /uid===session\?\.uid/, 'local cursor must not be rendered as a remote cursor');
+assert.match(app, /kickPresses/, 'Replay must track the X key even without ball contact');
+assert.match(app, /layoutReplayNameTags/, 'Replay player labels must avoid colliding with other players');
+assert.match(app, /deferredRoomPlaybackState/, 'MP4 export must defer remote state without broadcasting its temporary frames');
+assert.match(app, /createPixDonation/, 'PIX donation form must use the server-side payment endpoint');
 assert.match(app, /selectedRoomMemberUid/);
 assert.match(app, /renderHeatmaps/);
 assert.match(app, /this\.replayPlayersLayer\.innerHTML/);
@@ -40,6 +46,12 @@ assert.match(html, /data-heatmap-team=/);
 assert.match(html, /data-tab="replays"/);
 assert.match(html, /id="roomMessages"/);
 assert.match(html, /id="roomCursorLayer"/);
+assert.match(html, /id="replayTimelineMarkers"/, 'Replay timeline must show goals and X press markers');
+assert.match(html, /id="replayFollowTarget"/, 'Replay must expose ball/player camera follow');
+assert.match(html, /id="replayImportBtn"[\s\S]*?Importar \.hbr2/, 'the replay import control must remain available in the shared-room panel');
+assert.match(html, /id="pixDonationDialog"/, 'custom PIX donation dialog must be present');
+assert.doesNotMatch(html, /replayPlayerDossierDetails[^>]* open/, 'player dossier must start collapsed');
+assert.match(html, /id="replayChallengePanel" class="replay-challenge-panel" hidden/, 'coaching challenge is hidden for now');
 assert.doesNotMatch(html, /Tutoriais e dicas/);
 
 const portServer = createServer();
@@ -48,7 +60,7 @@ const port = portServer.address().port;
 await new Promise(resolve => portServer.close(resolve));
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-rooms-test-'));
 const child = spawn(process.execPath, [new URL('../server/rooms-server.js', import.meta.url).pathname], {
-  env: { ...process.env, ROOMS_HOST: '127.0.0.1', ROOMS_PORT: String(port), ROOMS_DATA_DIR: dataDir, ROOMS_ALLOWED_ORIGINS: '*' },
+  env: { ...process.env, ROOMS_HOST: '127.0.0.1', ROOMS_PORT: String(port), ROOMS_DATA_DIR: dataDir, ROOMS_ALLOWED_ORIGINS: '*', MERCADOPAGO_ACCESS_TOKEN: '' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let logs = '';
@@ -75,6 +87,13 @@ async function post(url, body, token) {
 }
 try {
   await waitForServer();
+  const pixConfigResponse=await fetch(base+'/api/donations/pix/config');
+  assert.equal(pixConfigResponse.status,200);
+  assert.deepEqual(await pixConfigResponse.json(),{enabled:false},'PIX must stay disabled until the private Mercado Pago token is configured');
+  const invalidPix=await post('/api/donations/pix',{amount:0,email:'jojo@example.com'});
+  assert.equal(invalidPix.response.status,400,'invalid PIX amount is rejected before payment creation');
+  const unconfiguredPix=await post('/api/donations/pix',{amount:10,email:'jojo@example.com'});
+  assert.equal(unconfiguredPix.response.status,503,'valid PIX request explains that private credentials are not configured');
   const created = await post('/api/rooms', { name: 'Dono', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
   assert.equal(created.response.status, 201);
   const code = created.data.code;
@@ -87,7 +106,7 @@ try {
   assert.notEqual(joined.data.member.color, created.data.member.color, 'guest cursors must use a different colour');
 
   const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
-    type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1 } }
+    type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1, followTarget: 'ball' } }
   }, guestToken);
   assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
 
