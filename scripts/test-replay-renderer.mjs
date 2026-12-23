@@ -233,7 +233,8 @@ assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
 assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
   'heatmap canvases must remain inside their statistics cards');
-assert.match(html, /id="replayHeatmapModeSelect"[\s\S]*?option value="passes"/, 'the heatmap selector must expose pass locations without showing all map modes at once');
+assert.match(html, /id="replayHeatmapModeButtons"[\s\S]*?data-heatmap-mode="passes"/, 'the heatmap mode buttons must expose pass locations');
+assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must keep a player dropdown');
 assert.match(html, /data-replay-event-filter="shot_on_goal"/,
   'the event panel must offer a shot-on-goal filter');
 assert.match(html, /data-replay-event-filter="defense"/,
