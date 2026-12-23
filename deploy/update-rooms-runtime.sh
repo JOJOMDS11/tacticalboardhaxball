@@ -33,6 +33,7 @@ cp -a "${TARGET}" "${BACKUP}"
 install -m 0644 "${SOURCE}" "${TARGET}"
 install -m 0755 "${SCRIPT_DIR}/configure-mercadopago-token.sh" "${APP_DIR}/deploy/configure-mercadopago-token.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-donation-email.sh" "${APP_DIR}/deploy/configure-donation-email.sh"
+install -m 0755 "${SCRIPT_DIR}/configure-rooms-s3-storage.sh" "${APP_DIR}/deploy/configure-rooms-s3-storage.sh"
 install -m 0755 "${SCRIPT_DIR}/update-rooms-runtime.sh" "${APP_DIR}/deploy/update-rooms-runtime.sh"
 
 if ! systemctl restart "${SERVICE}"; then
