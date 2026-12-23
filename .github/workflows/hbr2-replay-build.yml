@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - run: npm audit fix --package-lock-only --ignore-scripts --no-fund
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
       - run: npm run test:security
       - run: npm run test:replay-header
@@ -35,3 +37,9 @@ jobs:
       - run: npm run test:clip-time
       - run: npm run test:ui
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'security/prelaunch-hardening-20261223'
+        with:
+          name: vetted-package-lock
+          path: package-lock.json
+          if-no-files-found: error
