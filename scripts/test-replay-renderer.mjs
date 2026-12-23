@@ -116,8 +116,10 @@ assert.match(app, /createRoomChallenge\(\)/,
   'the room owner must be able to create a what-would-you-do challenge');
 assert.match(app, /renderPlayerDossier\(\)/,
   'the selected player must have a detailed event dossier');
-assert.match(app, /Toque sem passe identificado.*estimativas/,
-  'possible incomplete touches must be explicitly labelled as an estimate');
+assert.match(app, /O HBR2 só contabiliza passes quando registra uma recepção da mesma equipe/,
+  'the dossier must explain that only confirmed same-team receptions count as passes');
+assert.doesNotMatch(app, /toques sem passe identificado|possibleMisses/,
+  'the dossier must not infer failed passes from unrelated kicks');
 assert.match(app, /event\.tick-600/,
   'event playback must begin ten seconds before the selected kick, shot or goal');
 assert.match(app, /\.tab\[data-tab="replays"\]\.active/,

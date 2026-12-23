@@ -9,11 +9,11 @@ const objects=cloneReplayAnnotations([
 ]);
 assert.equal(objects.length,4,'unknown annotation types must be rejected');
 assert.equal(getFrameReplayAnnotations(objects,4,1).length,3,'annotations must stay attached to their exact frame');
-const pinned=getVisibleReplayAnnotations(objects,5,1,['local\\u001ffocus-b']);
+const pinned=getVisibleReplayAnnotations(objects,5,1,['local\u001ffocus-b']);
 assert.equal(pinned.length,2,'Play keeps annotations already on screen, plus annotations on the current frame');
 assert.ok(pinned.some(item=>item.id==='focus-b'),'a focus from the starting frame stays visible during playback');
 assert.ok(pinned.some(item=>item.id==='other-frame'),'the current frame annotations remain visible');
-assert.equal(getVisibleReplayAnnotations(objects,5,2,['local\\u001ffocus-b']).some(item=>item.id==='focus-b'),false,'annotations never leak into a different match');
+assert.equal(getVisibleReplayAnnotations(objects,5,2,['local\u001ffocus-b']).some(item=>item.id==='focus-b'),false,'annotations never leak into a different match');
 assert.equal(getLatestReplayMove(objects,'7',4,1).dest.x,20,'the proposed position must be recoverable');
 assert.equal(getLatestReplayMove(objects,'7',5,1).dest.x,2,'another frame must keep its own proposed position');
 assert.equal(pointToSegmentDistance({x:5,y:4},{x:0,y:0},{x:10,y:0}),4);
