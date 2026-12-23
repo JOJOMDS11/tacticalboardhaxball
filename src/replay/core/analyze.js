@@ -19,7 +19,8 @@ function readReplayHeader(data) {
 //   bytes: ArrayBuffer / Uint8Array
 function isReplayFile(bytes) {
   var d = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  return d.length >= 12 && 0x48 === d[0] && 0x42 === d[1] && 0x52 === d[2] && 0x32 === d[3]
+  // A 12-byte header without any compressed replay payload is not a usable HBR2 file.
+  return d.length > 12 && 0x48 === d[0] && 0x42 === d[1] && 0x52 === d[2] && 0x32 === d[3]
 }
 
 function notAReplay() {
