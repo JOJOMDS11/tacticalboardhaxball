@@ -348,7 +348,8 @@ export class ReplayAnnotationController {
   }
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
-    if(event.button!==0&&!(r.annotationMode==='shadow'&&event.button===2))return;
+    const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
+    if(event.button!==0&&!usesColor2&&!(r.annotationMode==='shadow'&&event.button===2))return;
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
@@ -384,7 +385,8 @@ export class ReplayAnnotationController {
       try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}return;
     }
     this.snapshotUndo();const type=r.annotationMode==='free'?'stroke':r.annotationMode;
-    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,...(type==='shot'?{color:'#ffbd59',label:'CHUTE'}:{})});
+    const strokeColor=event.button===2?(r.annotationColor2||'#ffb454'):(r.annotationColor1||'#b917ff');
+    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,color:type==='shot'?'#ffbd59':strokeColor,...(type==='shot'?{label:'CHUTE'}:{})});
     r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
     try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
   }
