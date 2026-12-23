@@ -960,17 +960,22 @@ function renderRoomMembers(members,session=roomSession){
  updateRoomDrawingAccess();
 }
 function renderRoomCursors(cursors,session=roomSession){
- const layer=roomDrawingSurface().cursor;if(!layer)return;layer.replaceChildren();
+ const layer=roomDrawingSurface().cursor;if(!layer)return;
+ const nodes=layer._jojoCursorNodes||(layer._jojoCursorNodes=new Map()),seen=new Set();
  Object.entries(cursors||{}).forEach(([uid,cursor])=>{
-  if(!cursor||uid===session?.uid)return;
-  const marker=document.createElement('div');marker.className='room-cursor';
+  if(!cursor||uid===session?.uid)return;seen.add(uid);let marker=nodes.get(uid);
+  if(!marker||!marker.isConnected){
+   marker=document.createElement('div');marker.className='room-cursor';marker.dataset.uid=uid;
+   const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
+   const label=document.createElement('span');label.className='room-cursor-label';marker.append(arrow,label);
+   nodes.set(uid,marker);layer.appendChild(marker);
+  }
   marker.style.left=(Math.max(0,Math.min(1,Number(cursor.x)||0))*100)+'%';
   marker.style.top=(Math.max(0,Math.min(1,Number(cursor.y)||0))*100)+'%';
   marker.style.setProperty('--cursor-color',cursor.color||'#B917FF');
-  const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
-  const label=document.createElement('span');label.className='room-cursor-label';label.textContent=cursor.name||'Convidado';
-  marker.append(arrow,label);layer.appendChild(marker);
+  const label=marker.querySelector('.room-cursor-label');if(label&&label.textContent!==(cursor.name||'Convidado'))label.textContent=cursor.name||'Convidado';
  });
+ for(const [uid,marker] of nodes){if(!seen.has(uid)){marker.remove();nodes.delete(uid);}}
 }
 function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
 function roomCallbacks(){return{
