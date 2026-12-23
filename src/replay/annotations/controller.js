@@ -41,7 +41,7 @@ export class ReplayAnnotationController {
   setEnabled(value) {
     const r=this.r;r.annotationEnabled=Boolean(value);
     const button=document.getElementById('replayDrawToggle');
-    if(button){button.textContent=r.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',r.annotationEnabled);}
+    if(button){button.textContent=r.annotationEnabled?replayText('disableDraw'):replayText('enableDraw');button.classList.toggle('active',r.annotationEnabled);}
     if(r.annotationCanvas){
       r.annotationCanvas.style.pointerEvents=r.annotationEnabled?'auto':'none';
       r.annotationCanvas.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'?'grab':'crosshair'):'default';
