@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const tempFile = path.join(os.tmpdir(), 'jojo-posts-security-' + process.pid + '.json');
@@ -30,6 +31,32 @@ function event(httpMethod, body = {}, options = {}) {
   const rooms = fs.readFileSync(path.join(root, 'server/rooms-server.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/hbr2-replay-build.yml'), 'utf8');
   const manager = fs.readFileSync(path.join(root, 'netlify/functions/postsManager.cjs'), 'utf8');
+
+  // Scan tracked text files for common real credential formats. Print filenames only.
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 8 * 1024 * 1024 })
+    .toString('utf8').split('\0').filter(Boolean);
+  const secretPatterns = [
+    ['AWS access key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/],
+    ['GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/],
+    ['Google API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
+    ['Mercado Pago access token', /\bAPP_USR-[A-Za-z0-9_-]{20,}\b/],
+    ['Resend API key', /\bre_[A-Za-z0-9_-]{30,}\b/],
+    ['Stripe live secret', /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/],
+    ['Private key block', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/]
+  ];
+  const scannable = tracked.filter(file => /\.(?:js|mjs|cjs|html|json|sh|gs|md|txt|toml|yml|yaml|conf|example|gitignore)$/i.test(file));
+  const exposed = [];
+  for (const file of scannable) {
+    const filePath = path.join(root, file);
+    let stat;
+    try { stat = fs.statSync(filePath); } catch (_) { continue; }
+    if (!stat.isFile() || stat.size > 2 * 1024 * 1024) continue;
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const [kind, pattern] of secretPatterns) {
+      if (pattern.test(content)) exposed.push({ file, kind });
+    }
+  }
+  assert.deepEqual(exposed, [], 'tracked repository files must not contain common live credential formats');
 
   assert.doesNotMatch(source + envExample, /VITE_ADMIN_PASSWORD/, 'admin password must never be shipped as a Vite variable');
   assert.match(source, /credentials: 'same-origin'/, 'admin requests must rely on same-origin cookies');
