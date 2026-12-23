@@ -1792,13 +1792,18 @@ class TabSystem {
 
 // Sistema de Reprodutor HBR2
 
+Object.assign(replayTranslations.pt,{hideMouse:'Ocultar mouse',showMouse:'Mostrar mouse'});
+Object.assign(replayTranslations.en,{hideMouse:'Hide cursors',showMouse:'Show cursors'});
+Object.assign(replayTranslations.es,{hideMouse:'Ocultar cursores',showMouse:'Mostrar cursores'});
+Object.assign(replayTranslations.tr,{hideMouse:'Fareleri gizle',showMouse:'Fareleri göster'});
+
 class HBR2BoardReplay {
   constructor() {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
     this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=false; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
-    this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.followTargetId='';this.eventPage=0;this.eventPageSize=15;this.deferredRoomPlaybackState=null;this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
+    this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.followTargetId='';this.showReplayCursors=true;this.eventPage=0;this.eventPageSize=15;this.deferredRoomPlaybackState=null;this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
     this.playbackAnnotationKeys=[];this._exportingClip=false;this.deferredRoomPlaybackState=null;
@@ -1847,6 +1852,10 @@ class HBR2BoardReplay {
     }));
     document.getElementById('replayShotLaneToggle')?.addEventListener('change',event=>{this.replayShotLane=Boolean(event.target.checked);this.annotationController?.render();});
     document.getElementById('replayCameraMoveToggle')?.addEventListener('click',()=>this.setCameraPanMode(!this.cameraPanMode));
+    document.getElementById('replayToggleMouseBtn')?.addEventListener('click',()=>this.setReplayCursorVisibility(!this.showReplayCursors));
+    let savedReplayCursorVisibility='true';
+    try{savedReplayCursorVisibility=localStorage.getItem('hbr-replay-show-cursors')??'true';}catch(_){}
+    this.setReplayCursorVisibility(savedReplayCursorVisibility!=='false',false);
     document.getElementById('replayHeatmapPlayerSelect')?.addEventListener('change',event=>{
       const selected=this.playerMetrics?.find(player=>String(player.id)===String(event.target.value));
       this.selectedHeatPlayerId=selected?.id??null;
@@ -2121,16 +2130,48 @@ class HBR2BoardReplay {
     const isPlayer=event=>(event.playerId!=null&&aliases.has(String(event.playerId)))||names.has(this.normalizeRosterName(event.player));
     const passes=(this.analysis.passes||[]).filter(isPlayer),shots=(this.analysis.shots||[]).filter(isPlayer);
     const goals=(this.analysis.goalTimes||[]).filter(event=>names.has(this.normalizeRosterName(event.player)));
+    const assists=(this.analysis.goalTimes||[]).flatMap(goalEvent=>{
+      const matchIndex=Number(goalEvent.match)||0;
+      const match=(this.analysis.matches||[])[matchIndex]||{};
+      const goal=(match.goals||[])[Number(goalEvent.goal)]||{};
+      const assist=goal.assist;
+      if(!assist||typeof assist!=='object'||!assist.player||!names.has(this.normalizeRosterName(assist.player)))return [];
+      const expected=assist.shot;
+      const assisterName=this.normalizeRosterName(assist.player);
+      const priorAssisterKicks=(this.analysis.kicks||[])
+        .filter(kick=>Number(kick.match)===matchIndex&&this.normalizeRosterName(kick.player)===assisterName&&Number(kick.tick)<=Number(goalEvent.replayTick||0));
+      let assistKick=null,assistTimeSource='goal';
+      if(expected&&[expected.x,expected.y].every(value=>Number.isFinite(Number(value)))){
+        assistKick=priorAssisterKicks
+          .map(kick=>({...kick,distance:Math.hypot(Number(kick.x)-Number(expected.x),Number(kick.y)-Number(expected.y))}))
+          .filter(kick=>kick.distance<=2)
+          .sort((a,b)=>a.distance-b.distance||Number(b.tick)-Number(a.tick))[0]||null;
+        if(assistKick)assistTimeSource='position';
+      }
+      if(!assistKick){
+        assistKick=priorAssisterKicks.sort((a,b)=>Number(b.tick)-Number(a.tick))[0]||null;
+        if(assistKick)assistTimeSource='last-kick';
+      }
+      const scorer=String(goal.scorer||goalEvent.player||'').replace(' (own goal)','');
+      return [{tick:assistKick?Number(assistKick.tick):Number(goalEvent.replayTick||0),goalTick:Number(goalEvent.replayTick||0),scorer,source:assistTimeSource}];
+    });
     const defenses=(this.estimatedSaveEvents||[]).filter(event=>isPlayer(event));
     const head=document.createElement('div');head.className='replay-dossier-head';
     const title=document.createElement('strong');title.textContent='Ficha · '+metric.nick;
-    const totals=document.createElement('span');totals.textContent=passes.length+' passes registrados · '+shots.length+' chutes · '+goals.length+' gols · '+defenses.length+' defesas estimadas';
+    const totals=document.createElement('span');totals.textContent=passes.length+' passes registrados · '+shots.length+' chutes · '+goals.length+' gols · '+assists.length+' assistências · '+defenses.length+' defesas estimadas';
     head.append(title,totals);panel.appendChild(head);
     const note=document.createElement('p');note.className='replay-footnote';note.textContent='O HBR2 só contabiliza passes quando registra uma recepção da mesma equipe. Passes errados não são inferidos sem confirmação.';panel.appendChild(note);
-    const rows=[...passes.map(event=>({type:'Passe registrado',tick:event.tick})),...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),...goals.map(event=>({type:'Gol',tick:event.replayTick,goal:true})),...defenses.map(event=>({type:'Defesa estimada',tick:event.tick}))].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
-    rows.slice(0,80).forEach(item=>{
+    const rows=[
+      ...passes.map(event=>({type:'Passe registrado',tick:event.tick})),
+      ...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),
+      ...assists.map(event=>({type:'Assistência para '+(event.scorer||'—'),tick:event.tick,assist:true,assistSource:event.source})),
+      ...goals.map(event=>({type:'Gol',tick:event.replayTick,goal:true})),
+      ...defenses.map(event=>({type:'Defesa estimada',tick:event.tick}))
+    ].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
+    rows.slice(0,100).forEach(item=>{
       const row=document.createElement('div');row.className='replay-dossier-event-row';
       const jump=document.createElement('button');jump.type='button';jump.className='replay-dossier-event';jump.textContent=this.formatTime((Number(item.tick)||0)/60)+' · '+item.type;
+      if(item.assist)jump.title=item.assistSource==='position'?'Timecode do toque registrado do assistente.':item.assistSource==='last-kick'?'A coordenada da assistência não foi registrada; exibindo o último chute do assistente antes do gol.':item.assistSource==='goal'?'O HBR2 não registrou um chute separado do assistente; exibindo o timecode do gol.':'Timecode da assistência.';
       jump.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(Math.max(0,(Number(item.tick)||0)-600)));});row.appendChild(jump);
       if(item.goal){const download=document.createElement('button');download.type='button';download.className='replay-dossier-download';download.textContent='⬇ MP4';download.title='Baixar este gol em MP4';download.addEventListener('click',()=>this.exportReplayHighlight(item.tick,download));row.appendChild(download);}
       panel.appendChild(row);
@@ -2967,6 +3008,19 @@ class HBR2BoardReplay {
     this.replayBoard?.classList.toggle('replay-camera-pan-active',this.cameraPanMode);
     if(this.cameraPanMode)this.setStatus(replayText('cameraPanStatus'));
   }
+  setReplayCursorVisibility(visible,persist=true){
+    this.showReplayCursors=Boolean(visible);
+    const layer=document.getElementById('replayCursorLayer');
+    if(layer)layer.classList.toggle('replay-cursors-hidden',!this.showReplayCursors);
+    const button=document.getElementById('replayToggleMouseBtn');
+    if(button){
+      button.textContent=replayText(this.showReplayCursors?'hideMouse':'showMouse');
+      button.setAttribute('aria-pressed',String(this.showReplayCursors));
+      button.classList.toggle('active',!this.showReplayCursors);
+      button.title=button.textContent;
+    }
+    if(persist){try{localStorage.setItem('hbr-replay-show-cursors',this.showReplayCursors?'true':'false');}catch(_){}}
+  }
   panCamera(dx,dy){
     if(!this.analysis||(!dx&&!dy))return;
     const stepX=this.scale.halfX*.075,stepY=this.scale.halfY*.075;
@@ -3642,7 +3696,7 @@ class HBR2BoardReplay {
     const orientation=options.orientation==='portrait'||options.orientation==='landscape'?options.orientation:(formatSelect?.value||'landscape');
     if(formatSelect)formatSelect.value=orientation;
     const cameraSelect=document.getElementById('replayExportFollowTarget');
-    const exportFollowTarget=String(options.followTarget!==undefined?options.followTarget:(cameraSelect?.value||''));
+    const exportFollowTarget=String(options.followTarget!==undefined?options.followTarget:(cameraSelect?cameraSelect.value:'ball'));
     const showSiteLink=options.showSiteLink!==undefined?Boolean(options.showSiteLink):Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
     const sitePosition=options.sitePosition||document.getElementById('replayExportSitePosition')?.value||'bottom-right';
     const originalFollowTarget=this.followTargetId??this.followSelect?.value??'',originalFollowSelect=this.followSelect?.value||'';

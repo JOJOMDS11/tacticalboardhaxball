@@ -7,7 +7,8 @@ const annotations=readFileSync(new URL('../src/replay/annotations/controller.js'
 
 assert.match(html,/\.tactical-support-bar\{width:max-content/,'the support strip must be compact and centered');
 assert.ok(html.indexOf('class="config-group tactical-topbar"')<html.indexOf('class="tactical-support-bar"')&&html.indexOf('class="tactical-support-bar"')<html.indexOf('class="toolbar tactical-toolbar-v2"'),'the support strip must sit between config and drawing tools');
-assert.doesNotMatch(html,/href="https:\/\/livepix\.gg\/jojos"/,'the main PIX action must not expose the fixed phone-key donation link');
+const replayDonationPanel=html.slice(html.indexOf('class="replay-donation-panel"'),html.indexOf('</section>',html.indexOf('class="replay-donation-panel"')));
+assert.match(replayDonationPanel,/href="https:\/\/livepix\.gg\/jojos"/,'Replay support must retain the LivePix donation link');
 assert.match(html,/id="replayQuickDrawColor"/,'quick color 1 must be available beside the replay field');
 assert.match(html,/id="replayQuickDrawColor2"/,'quick color 2 must be available beside the replay field');
 assert.match(html,/id="replayPauseOnBoardClickToggle"/,'pause-on-click must be a user option');
@@ -37,7 +38,9 @@ assert.match(main,/if\(now-lastCursorAt<100\)return/,'shared pointer updates mus
 assert.match(main,/marker\.isConnected/,'remote mouse markers must be restored after a room canvas reset');
 assert.match(main,/heatmapPlayerCaption/,'individual heatmap captions must follow the chosen map and player');
 for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorTwo','passLanes','shotLaneToggle','pauseOnFieldClick','keeperInLine','clearShotLane']) assert.ok(main.includes(key),'missing localized replay label '+key);
-assert.doesNotMatch(html,/https:\/\/livepix\.gg\/jojos/,'no fixed phone-key PIX link should remain on the page');
+assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).length,1,'Replay support must show only one custom PIX QR generator');
+assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
+assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
 assert.match(html,/data-replay-tool="shot"/,'the replay must expose a shot-lane drawing tool');
 assert.match(annotations,/drawShotLane\(ctx\)/,'the shot lane must show the attack path toward goal');
 assert.match(html,/data-pix-amount="1\.50"[\s\S]*?data-pix-amount="4\.20"[\s\S]*?data-pix-amount="6\.66"/,'PIX dialog must expose the three requested amount presets');
