@@ -1,11 +1,11 @@
 [
   {
     "AllowedHeaders": [
-      "content-type"
+      "*"
     ],
     "AllowedMethods": [
       "GET",
-      "PUT"
+      "POST"
     ],
     "AllowedOrigins": [
       "https://haxballboard.netlify.app",
