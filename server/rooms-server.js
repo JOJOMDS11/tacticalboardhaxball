@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -8,17 +9,234 @@ const HOST = process.env.ROOMS_HOST || '127.0.0.1';
 const DATA_DIR = process.env.ROOMS_DATA_DIR || path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const ALLOWED_ORIGINS = (process.env.ROOMS_ALLOWED_ORIGINS || '*').split(',').map(v => v.trim()).filter(Boolean);
-const MAX_BODY_BYTES = 14 * 1024 * 1024;
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
-const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_ROOM_MEMBERS = 10;
+const MAX_DRAWING_MEMBERS = 3;
+const MEMBER_RECONNECT_GRACE_MS = 2 * 60 * 1000;
+const ROOM_TTL_MS = 30 * 60 * 1000;
+const CURSOR_MIN_INTERVAL_MS = 100;
+const S3_UPLOAD_URL_TTL_SECONDS = 15 * 60;
+const S3_DOWNLOAD_URL_TTL_SECONDS = 15 * 60;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#A5B4FC', '#F4D35E', '#F78C6B', '#23C7A5', '#A3E635', '#818CF8', '#FB7185', '#E879F9', '#FBBF24', '#67E8F9', '#C4B5FD'];
 
 const rooms = new Map();
 const pixRateLimits = new Map();
 const pixStatusRateLimits = new Map();
+const webhookRateLimits = new Map();
+const memberActionRateLimits = new Map();
+const memberChatRateLimits = new Map();
+const replayUploadRateLimits = new Map();
+const pendingReplayUploads = new Map();
 let persistTimer = null;
+let awsCredentialsCache = null;
+
+function touchRoom(room, now = Date.now()) {
+  room.lastActivityAt = now;
+  room.expiresAt = now + ROOM_TTL_MS;
+}
+function publicReplayFile(file) {
+  if (!file) return null;
+  return {
+    name: file.name,
+    type: file.type || 'application/octet-stream',
+    size: Number(file.size) || 0,
+    uploadedBy: file.uploadedBy,
+    uploadedAt: file.uploadedAt
+  };
+}
+function pruneRoomMembers(room, now = Date.now()) {
+  let changed = false;
+  for (const [uid, member] of room.members) {
+    if (uid === room.hostUid || member.online) continue;
+    const disconnectedAt = Number(member.disconnectedAt) || 0;
+    if (!disconnectedAt || now - disconnectedAt < MEMBER_RECONNECT_GRACE_MS) continue;
+    const client = room.clients.get(uid);
+    if (client && !client.writableEnded) client.end();
+    room.clients.delete(uid);
+    room.cursors.delete(uid);
+    room.members.delete(uid);
+    changed = true;
+  }
+  if (changed) {
+    broadcast(room, 'cursors', Object.fromEntries(room.cursors));
+    broadcastMembers(room);
+    schedulePersist();
+  }
+}
+function normalizeIp(value) {
+  const candidate = String(value || '').trim().replace(/^::ffff:/i, '');
+  return isIP(candidate) ? candidate : '';
+}
+function clientIp(req) {
+  const remote = normalizeIp(req.socket?.remoteAddress) || 'unknown';
+  // Node binds to loopback; only the local Caddy reverse proxy can forward public traffic.
+  if (remote === '127.0.0.1' || remote === '::1') {
+    const forwarded = normalizeIp(String(req.headers['x-forwarded-for'] || '').split(',')[0]);
+    if (forwarded) return forwarded;
+  }
+  return remote;
+}
+function consumeRateLimit(map, key, limit, windowMs, now = Date.now()) {
+  const id = String(key || 'unknown');
+  const previous = map.get(id);
+  if (!previous || now - previous.startedAt >= windowMs) {
+    map.set(id, { startedAt: now, count: 1 });
+    return true;
+  }
+  if (previous.count >= limit) return false;
+  previous.count += 1;
+  if (map.size > 5000) {
+    for (const [entryKey, entry] of map) {
+      if (now - entry.startedAt >= windowMs) map.delete(entryKey);
+    }
+  }
+  return true;
+}
+function awsEncode(value) {
+  return encodeURIComponent(String(value)).replace(/[!'()*]/g, char =>
+    '%' + char.charCodeAt(0).toString(16).toUpperCase()
+  );
+}
+function awsCanonicalQuery(entries) {
+  return entries
+    .map(([key, value]) => [awsEncode(key), awsEncode(value)])
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+    .map(([key, value]) => key + '=' + value)
+    .join('&');
+}
+function awsSigningKey(secret, dateStamp, region) {
+  const dateKey = createHmac('sha256', 'AWS4' + secret).update(dateStamp).digest();
+  const regionKey = createHmac('sha256', dateKey).update(region).digest();
+  const serviceKey = createHmac('sha256', regionKey).update('s3').digest();
+  return createHmac('sha256', serviceKey).update('aws4_request').digest();
+}
+function s3Settings() {
+  const bucket = String(process.env.ROOMS_S3_BUCKET || '').trim();
+  if (!bucket) throw Object.assign(new Error('O armazenamento privado de replays ainda não foi configurado (ROOMS_S3_BUCKET).'), { status: 503 });
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) || bucket.includes('..')) {
+    throw Object.assign(new Error('O nome do bucket S3 configurado é inválido.'), { status: 500 });
+  }
+  const region = String(process.env.ROOMS_S3_REGION || process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-2').trim();
+  return { bucket, region, host: 's3.' + region + '.amazonaws.com' };
+}
+async function getAwsCredentials() {
+  const envAccess = String(process.env.AWS_ACCESS_KEY_ID || '').trim();
+  const envSecret = String(process.env.AWS_SECRET_ACCESS_KEY || '').trim();
+  if (envAccess && envSecret) {
+    return { accessKeyId: envAccess, secretAccessKey: envSecret, sessionToken: String(process.env.AWS_SESSION_TOKEN || '').trim() };
+  }
+  if (awsCredentialsCache && awsCredentialsCache.expiration > Date.now() + 60_000) return awsCredentialsCache;
+  if (String(process.env.AWS_EC2_METADATA_DISABLED || '').toLowerCase() === 'true') {
+    throw Object.assign(new Error('Credenciais AWS ausentes. Anexe um perfil IAM à instância EC2.'), { status: 503 });
+  }
+  const metadataBase = 'http://169.254.169.254/latest';
+  const tokenResponse = await fetch(metadataBase + '/api/token', {
+    method: 'PUT',
+    headers: { 'X-aws-ec2-metadata-token-ttl-seconds': '21600' },
+    signal: AbortSignal.timeout(2500)
+  });
+  if (!tokenResponse.ok) throw new Error('Não foi possível obter token IMDSv2 para as credenciais IAM.');
+  const token = await tokenResponse.text();
+  const metadataHeaders = { 'X-aws-ec2-metadata-token': token };
+  const roleResponse = await fetch(metadataBase + '/meta-data/iam/security-credentials/', {
+    headers: metadataHeaders, signal: AbortSignal.timeout(2500)
+  });
+  if (!roleResponse.ok) throw new Error('A instância EC2 não possui um perfil IAM acessível.');
+  const roleName = (await roleResponse.text()).trim().split(/\s+/)[0];
+  if (!roleName) throw new Error('Nenhuma função IAM foi encontrada nos metadados da EC2.');
+  const credentialsResponse = await fetch(metadataBase + '/meta-data/iam/security-credentials/' + encodeURIComponent(roleName), {
+    headers: metadataHeaders, signal: AbortSignal.timeout(2500)
+  });
+  if (!credentialsResponse.ok) throw new Error('Não foi possível ler as credenciais temporárias da função IAM.');
+  const credentials = await credentialsResponse.json();
+  if (credentials.Code !== 'Success' || !credentials.AccessKeyId || !credentials.SecretAccessKey) {
+    throw new Error('A AWS não retornou credenciais IAM válidas para a instância.');
+  }
+  awsCredentialsCache = {
+    accessKeyId: credentials.AccessKeyId,
+    secretAccessKey: credentials.SecretAccessKey,
+    sessionToken: credentials.Token || '',
+    expiration: Date.parse(credentials.Expiration) || Date.now() + 30 * 60 * 1000
+  };
+  return awsCredentialsCache;
+}
+async function presignS3(method, objectKey, expiresSeconds) {
+  const { bucket, region, host } = s3Settings();
+  const credentials = await getAwsCredentials();
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + '/' + region + '/s3/aws4_request';
+  const canonicalUri = '/' + awsEncode(bucket) + '/' + objectKey.split('/').map(awsEncode).join('/');
+  const requiredHeaders = method === 'PUT' ? { 'content-type': 'application/octet-stream' } : {};
+  const signedHeaders = [...Object.keys(requiredHeaders), 'host'].sort().join(';');
+  const canonicalHeaders = [...Object.entries(requiredHeaders), ['host', host]]
+    .sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
+    .map(([key, value]) => key.toLowerCase() + ':' + String(value).trim() + '\n')
+    .join('');
+  const query = [
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', credentials.accessKeyId + '/' + scope],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(expiresSeconds)],
+    ['X-Amz-SignedHeaders', signedHeaders]
+  ];
+  if (credentials.sessionToken) query.push(['X-Amz-Security-Token', credentials.sessionToken]);
+  const canonicalQuery = awsCanonicalQuery(query);
+  const canonicalRequest = [method, canonicalUri, canonicalQuery, canonicalHeaders, signedHeaders, 'UNSIGNED-PAYLOAD'].join('\n');
+  const stringToSign = [
+    'AWS4-HMAC-SHA256', amzDate, scope,
+    createHash('sha256').update(canonicalRequest).digest('hex')
+  ].join('\n');
+  const signature = createHmac('sha256', awsSigningKey(credentials.secretAccessKey, dateStamp, region))
+    .update(stringToSign).digest('hex');
+  return {
+    url: 'https://' + host + canonicalUri + '?' + canonicalQuery + '&X-Amz-Signature=' + signature,
+    headers: requiredHeaders
+  };
+}
+async function signedS3Request(method, objectKey) {
+  const { bucket, region, host } = s3Settings();
+  const credentials = await getAwsCredentials();
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const scope = dateStamp + '/' + region + '/s3/aws4_request';
+  const canonicalUri = '/' + awsEncode(bucket) + '/' + objectKey.split('/').map(awsEncode).join('/');
+  const payloadHash = createHash('sha256').update('').digest('hex');
+  const headers = { 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate };
+  if (credentials.sessionToken) headers['x-amz-security-token'] = credentials.sessionToken;
+  const signedHeaders = ['host', ...Object.keys(headers)].sort().join(';');
+  const canonicalHeaders = [['host', host], ...Object.entries(headers)]
+    .sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()))
+    .map(([key, value]) => key.toLowerCase() + ':' + String(value).trim() + '\n')
+    .join('');
+  const canonicalRequest = [method, canonicalUri, '', canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const stringToSign = [
+    'AWS4-HMAC-SHA256', amzDate, scope,
+    createHash('sha256').update(canonicalRequest).digest('hex')
+  ].join('\n');
+  const signature = createHmac('sha256', awsSigningKey(credentials.secretAccessKey, dateStamp, region))
+    .update(stringToSign).digest('hex');
+  headers.Authorization = 'AWS4-HMAC-SHA256 Credential=' + credentials.accessKeyId + '/' + scope +
+    ', SignedHeaders=' + signedHeaders + ', Signature=' + signature;
+  const response = await fetch('https://' + host + canonicalUri, {
+    method, headers, signal: AbortSignal.timeout(12_000)
+  });
+  if (method === 'HEAD' && response.status === 404) return null;
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error('S3 ' + method + ' falhou (HTTP ' + response.status + '): ' + detail.slice(0, 240));
+  }
+  return response;
+}
+async function deleteReplayObject(objectKey) {
+  if (!objectKey || !process.env.ROOMS_S3_BUCKET) return;
+  try { await signedS3Request('DELETE', objectKey); }
+  catch (error) { console.error('[rooms] não foi possível remover replay do S3:', error.message); }
+}
+
 
 function randomCode() {
   const bytes = randomBytes(12);
@@ -61,6 +279,7 @@ function membersList(room) {
 }
 function snapshot(room, uid) {
   const member = room.members.get(uid);
+  const replay = { ...room.replay, file: publicReplayFile(room.replay?.file) };
   return {
     meta: {
       hostUid: room.hostUid,
@@ -73,7 +292,7 @@ function snapshot(room, uid) {
     state: room.state,
     drawings: room.drawings,
     chat: room.chat.slice(-60),
-    replay: room.replay,
+    replay,
     cursors: Object.fromEntries(room.cursors)
   };
 }
@@ -137,6 +356,7 @@ function schedulePersist() {
         hostName: room.hostName,
         createdAt: room.createdAt,
         expiresAt: room.expiresAt,
+        lastActivityAt: room.lastActivityAt,
         state: room.state,
         drawings: room.drawings,
         chat: room.chat,
@@ -164,6 +384,9 @@ function loadPersistedRooms() {
     const rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     for (const saved of Array.isArray(rows) ? rows : []) {
       if (!saved.code || !saved.expiresAt || saved.expiresAt <= Date.now()) continue;
+      const lastActivityAt = Number(saved.lastActivityAt) || Number(saved.createdAt) || Date.now();
+      const expiresAt = Math.min(Number(saved.expiresAt) || (lastActivityAt + ROOM_TTL_MS), lastActivityAt + ROOM_TTL_MS);
+      if (expiresAt <= Date.now()) continue;
       const members = new Map();
       let cursorSlot = 0;
       for (const member of saved.members || []) {
@@ -172,12 +395,20 @@ function loadPersistedRooms() {
           ...member,
           color: isHost ? CURSOR_COLORS[0] : colorForUid(member.uid, false, cursorSlot++),
           online: false,
+          disconnectedAt: Date.now(),
           lastCursorAt: 0
         });
       }
       rooms.set(saved.code, {
         ...saved,
-        replay: { file: null, state: null, annotations: {}, challenge: null, responses: {}, ...(saved.replay || {}) },
+        lastActivityAt,
+        expiresAt,
+        replay: {
+          file: null, state: null, annotations: {}, challenge: null, responses: {},
+          ...(saved.replay || {}),
+          // Legacy Base64 files are not restored into memory or room persistence.
+          file: saved.replay?.file?.objectKey ? saved.replay.file : null
+        },
         members,
         clients: new Map(),
         cursors: new Map()
@@ -198,6 +429,7 @@ function createMember(room, name, isHost, resumeToken) {
     color: colorForUid(uid, false, Math.max(0, room.members.size - 1)),
     joinedAt: Date.now(),
     online: false,
+    disconnectedAt: Date.now(),
     lastCursorAt: 0
   };
   room.members.set(uid, member);
@@ -209,6 +441,7 @@ function resumeMember(room, name, resumeToken) {
     if (tokensMatch(resumeToken, member.tokenHash)) {
       member.name = cleanName(name || member.name);
       member.online = false;
+      member.disconnectedAt = Date.now();
       return { member, token: resumeToken };
     }
   }
@@ -295,6 +528,7 @@ function makeRoom(name, initialState) {
     hostUid,
     hostName: cleanName(name),
     createdAt: Date.now(),
+    lastActivityAt: Date.now(),
     expiresAt: Date.now() + ROOM_TTL_MS,
     state: null,
     drawings: {},
@@ -312,6 +546,7 @@ function makeRoom(name, initialState) {
     color: colorForUid(hostUid, true),
     joinedAt: Date.now(),
     online: false,
+    disconnectedAt: Date.now(),
     lastCursorAt: 0
   };
   room.members.set(hostUid, member);
@@ -321,7 +556,7 @@ function makeRoom(name, initialState) {
   return { room, member, token };
 }
 function findRoute(pathname) {
-  const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{12})\/(join|events|actions)$/i);
+  const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{12})\/(join|events|actions|replay-upload|replay-download)$/i);
   return match ? { code: cleanCode(match[1]), action: match[2].toLowerCase() } : null;
 }
 function setCors(req, res) {
@@ -339,7 +574,7 @@ function setCors(req, res) {
   res.setHeader('Access-Control-Max-Age', '86400');
   return true;
 }
-function actionResponse(room, member, type, payload) {
+async function actionResponse(room, member, type, payload) {
   const payloadData = payload && typeof payload === 'object' ? payload : {};
   const mayDraw = member.uid === room.hostUid || Boolean(member.canDraw);
   if (type === 'board.publish') {
@@ -464,19 +699,36 @@ function actionResponse(room, member, type, payload) {
   } else if (type === 'replay.file') {
     if (!mayDraw) throw Object.assign(new Error('Você não tem permissão para compartilhar um replay.'), { status: 403 });
     const record = payloadData.record || {};
-    const data = String(record.data || '');
-    if (!String(record.name || '').toLowerCase().endsWith('.hbr2') || !/^[A-Za-z0-9+/=]+$/.test(data) || Number(record.size) > MAX_REPLAY_BYTES || data.length > Math.ceil(MAX_REPLAY_BYTES * 4 / 3) + 8) {
+    const objectKey = String(record.key || '');
+    const pending = pendingReplayUploads.get(objectKey);
+    if (!pending || pending.uid !== member.uid || pending.roomCode !== room.code || pending.expiresAt <= Date.now()) {
+      throw Object.assign(new Error('Envio do replay inválido ou expirado. Gere um novo envio.'), { status: 403 });
+    }
+    const name = String(record.name || 'replay.hbr2').replace(/\\/g, '/').split('/').pop().slice(0, 180);
+    const expectedSize = Number(record.size);
+    if (!name.toLowerCase().endsWith('.hbr2') || !Number.isInteger(expectedSize) || expectedSize < 1 || expectedSize > MAX_REPLAY_BYTES) {
       throw Object.assign(new Error('Arquivo HBR2 inválido ou acima do limite de 8 MB.'), { status: 413 });
     }
+    if (!objectKey.startsWith('rooms/' + room.code + '/') || !objectKey.endsWith('.hbr2')) {
+      throw Object.assign(new Error('Chave de armazenamento do replay inválida.'), { status: 400 });
+    }
+    const head = await signedS3Request('HEAD', objectKey);
+    const actualSize = Number(head?.headers.get('content-length') || 0);
+    if (!head || actualSize !== expectedSize || actualSize < 1 || actualSize > MAX_REPLAY_BYTES) {
+      throw Object.assign(new Error('O arquivo enviado ao armazenamento privado não corresponde ao tamanho informado.'), { status: 400 });
+    }
+    pendingReplayUploads.delete(objectKey);
+    const previousKey = room.replay.file?.objectKey;
     room.replay.file = {
-      name: String(record.name).slice(0, 180),
+      objectKey,
+      name,
       type: 'application/octet-stream',
-      size: Number(record.size) || 0,
-      data,
+      size: actualSize,
       uploadedBy: member.uid,
       uploadedAt: Date.now()
     };
-    broadcast(room, 'replay-file', room.replay.file);
+    broadcast(room, 'replay-file', publicReplayFile(room.replay.file));
+    if (previousKey && previousKey !== objectKey) void deleteReplayObject(previousKey);
     schedulePersist();
   } else if (type === 'replay.state') {
     // Participantes somente leitura também podem controlar a reprodução compartilhada.
@@ -500,7 +752,7 @@ function actionResponse(room, member, type, payload) {
     schedulePersist();
   } else if (type === 'cursor.publish') {
     const now = Date.now();
-    if (now - (member.lastCursorAt || 0) < 45) return { throttled: true };
+    if (now - (member.lastCursorAt || 0) < CURSOR_MIN_INTERVAL_MS) return { throttled: true };
     member.lastCursorAt = now;
     if (payloadData.cursor === null || payloadData.cursor === undefined) {
       room.cursors.delete(member.uid);
@@ -523,12 +775,19 @@ function actionResponse(room, member, type, payload) {
     if (!target || target.uid === room.hostUid || typeof payloadData.canDraw !== 'boolean') {
       throw Object.assign(new Error('Participante ou permissão inválida.'), { status: 400 });
     }
+    if (payloadData.canDraw && !target.canDraw) {
+      const currentDrawers = Array.from(room.members.values()).filter(item => item.uid === room.hostUid || item.canDraw).length;
+      if (currentDrawers >= MAX_DRAWING_MEMBERS) {
+        throw Object.assign(new Error('A sala permite desenho pelo dono e por até dois convidados.'), { status: 409 });
+      }
+    }
     target.canDraw = payloadData.canDraw;
     broadcastMembers(room);
     broadcast(room, 'permission', { uid: target.uid, canDraw: target.canDraw });
     schedulePersist();
   } else if (type === 'room.leave') {
     member.online = false;
+    member.disconnectedAt = Date.now();
     room.clients.delete(member.uid);
     room.cursors.delete(member.uid);
     broadcast(room, 'cursors', Object.fromEntries(room.cursors));
@@ -537,6 +796,7 @@ function actionResponse(room, member, type, payload) {
   } else {
     throw Object.assign(new Error('Ação de sala desconhecida.'), { status: 400 });
   }
+  touchRoom(room);
   if (type !== 'cursor.publish') schedulePersist();
   return { ok: true };
 }
@@ -558,6 +818,7 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     if(req.method==='POST'&&url.pathname==='/api/donations/pix/webhook'){
+      if (!consumeRateLimit(webhookRateLimits, clientIp(req), 120, 60_000)) return sendJson(res,429,{error:'Muitas notificações recebidas. Tente novamente mais tarde.'});
       const notice=await readJson(req).catch(()=>({}));
       const paymentId=String(notice?.data?.id||notice?.id||url.searchParams.get('data.id')||url.searchParams.get('id')||'').match(/^\d+$/)?.[0];
       if(paymentId){
@@ -569,10 +830,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname.startsWith('/api/donations/pix/')) {
       const match=url.pathname.match(/^\/api\/donations\/pix\/(\d+)\/status$/);
       if(!match)return sendJson(res,400,{error:'Identificador de pagamento PIX inválido.'});
-      const now=Date.now(),ip=String(req.socket?.remoteAddress||'unknown'),limit=pixStatusRateLimits.get(ip);
-      if(limit&&now-limit.startedAt<60_000&&limit.count>=40)return sendJson(res,429,{error:'Muitas consultas de status PIX. Aguarde um minuto.'});
-      if(!limit||now-limit.startedAt>=60_000)pixStatusRateLimits.set(ip,{startedAt:now,count:1});
-      else limit.count++;
+      const ip=clientIp(req);
+      if (!consumeRateLimit(pixStatusRateLimits, ip, 40, 60_000)) return sendJson(res,429,{error:'Muitas consultas de status PIX. Aguarde um minuto.'});
       const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();
       if(!accessToken)return sendJson(res,503,{error:'A consulta de pagamento PIX ainda não está configurada no servidor.'});
       let mpResponse;
@@ -601,11 +860,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (req.method === 'POST' && url.pathname === '/api/donations/pix') {
-      const now=Date.now(),ip=String(req.socket?.remoteAddress||'unknown');
-      const limit=pixRateLimits.get(ip);
-      if(limit&&now-limit.startedAt<60_000&&limit.count>=5) return sendJson(res,429,{error:'Muitas tentativas de PIX. Aguarde um minuto e tente novamente.'});
-      if(!limit||now-limit.startedAt>=60_000)pixRateLimits.set(ip,{startedAt:now,count:1});
-      else limit.count++;
+      const ip=clientIp(req);
+      if (!consumeRateLimit(pixRateLimits, ip, 5, 60_000)) return sendJson(res,429,{error:'Muitas tentativas de PIX. Aguarde um minuto e tente novamente.'});
       const body=await readJson(req);
       const amount=Math.round(Number(body.amount)*100)/100;
       const submittedEmail=String(body.email||'').trim().slice(0,160);
@@ -662,6 +918,9 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (req.method === 'POST' && url.pathname === '/api/rooms') {
+      if (!consumeRateLimit(memberActionRateLimits, 'create:' + clientIp(req), 10, 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas salas criadas em sequência. Aguarde um minuto.' });
+      }
       const body = await readJson(req);
       const created = makeRoom(body.name, body.initialState);
       return sendJson(res, 201, {
@@ -674,10 +933,40 @@ const server = http.createServer(async (req, res) => {
     if (!route) return sendJson(res, 404, { error: 'Rota não encontrada.' });
     const room = rooms.get(route.code);
     if (!room || room.expiresAt <= Date.now()) return sendJson(res, 404, { error: 'Sala não encontrada ou expirada.' });
+    pruneRoomMembers(room);
+    if (req.method === 'POST' && route.action === 'replay-upload') {
+      const member = authorize(req, room);
+      if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
+      if (member.uid !== room.hostUid && !member.canDraw) return sendJson(res, 403, { error: 'Você não tem permissão para compartilhar um replay.' });
+      if (!consumeRateLimit(replayUploadRateLimits, member.uid, 3, 60_000)) return sendJson(res, 429, { error: 'Muitos envios de replay. Aguarde um minuto.' });
+      const body = await readJson(req);
+      const name = String(body.name || 'replay.hbr2').replace(/\\/g, '/').split('/').pop().slice(0, 180);
+      const size = Number(body.size);
+      if (!name.toLowerCase().endsWith('.hbr2') || !Number.isInteger(size) || size < 1 || size > MAX_REPLAY_BYTES) {
+        return sendJson(res, 413, { error: 'Arquivo HBR2 inválido ou acima do limite de 8 MB.' });
+      }
+      const objectKey = 'rooms/' + room.code + '/' + randomUUID() + '.hbr2';
+      const signed = await presignS3('PUT', objectKey, S3_UPLOAD_URL_TTL_SECONDS);
+      pendingReplayUploads.set(objectKey, { roomCode: room.code, uid: member.uid, name, size, expiresAt: Date.now() + S3_UPLOAD_URL_TTL_SECONDS * 1000 });
+      for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= Date.now()) pendingReplayUploads.delete(key);
+      return sendJson(res, 200, { uploadUrl: signed.url, objectKey, requiredHeaders: signed.headers, expiresIn: S3_UPLOAD_URL_TTL_SECONDS });
+    }
+    if (req.method === 'GET' && route.action === 'replay-download') {
+      const member = authorize(req, room);
+      if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
+      const objectKey = String(room.replay.file?.objectKey || '');
+      if (!objectKey) return sendJson(res, 404, { error: 'Esta sala ainda não possui replay compartilhado.' });
+      const signed = await presignS3('GET', objectKey, S3_DOWNLOAD_URL_TTL_SECONDS);
+      return sendJson(res, 200, { downloadUrl: signed.url, expiresIn: S3_DOWNLOAD_URL_TTL_SECONDS });
+    }
     if (req.method === 'POST' && route.action === 'join') {
       const body = await readJson(req);
       const resumed = resumeMember(room, body.name, body.resumeToken);
+      if (!resumed && room.members.size >= MAX_ROOM_MEMBERS) {
+        return sendJson(res, 409, { error: 'Esta sala já atingiu o limite de 10 participantes.' });
+      }
       const created = resumed || createMember(room, body.name, false);
+      touchRoom(room);
       schedulePersist();
       return sendJson(res, 200, {
         code: room.code,
@@ -699,6 +988,8 @@ const server = http.createServer(async (req, res) => {
       if (old && old !== res && !old.writableEnded) old.end();
       room.clients.set(member.uid, res);
       member.online = true;
+      member.disconnectedAt = 0;
+      touchRoom(room);
       sendEvent(res, 'snapshot', snapshot(room, member.uid));
       broadcastMembers(room);
       const heartbeat = setInterval(() => {
@@ -709,6 +1000,7 @@ const server = http.createServer(async (req, res) => {
         if (room.clients.get(member.uid) === res) {
           room.clients.delete(member.uid);
           member.online = false;
+          member.disconnectedAt = Date.now();
           room.cursors.delete(member.uid);
           broadcast(room, 'cursors', Object.fromEntries(room.cursors));
           broadcastMembers(room);
@@ -721,7 +1013,14 @@ const server = http.createServer(async (req, res) => {
       const member = authorize(req, room);
       if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
       const body = await readJson(req);
-      const result = actionResponse(room, member, String(body.type || ''), body.payload || {});
+      const type = String(body.type || '');
+      if (type !== 'cursor.publish' && !consumeRateLimit(memberActionRateLimits, member.uid, 80, 10_000)) {
+        return sendJson(res, 429, { error: 'Muitas ações em sequência. Aguarde um instante e tente novamente.' });
+      }
+      if (type === 'chat.send' && !consumeRateLimit(memberChatRateLimits, member.uid, 8, 10_000)) {
+        return sendJson(res, 429, { error: 'Você enviou mensagens muito rapidamente. Aguarde alguns segundos.' });
+      }
+      const result = await actionResponse(room, member, type, body.payload || {});
       return sendJson(res, 200, result);
     }
     return sendJson(res, 405, { error: 'Método não permitido.' });
@@ -733,15 +1032,18 @@ const server = http.createServer(async (req, res) => {
 const cleanup = setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
+    pruneRoomMembers(room, now);
     if (room.expiresAt > now) continue;
     for (const res of room.clients.values()) {
       sendEvent(res, 'expired', { code });
       res.end();
     }
     rooms.delete(code);
+    if (room.replay.file?.objectKey) void deleteReplayObject(room.replay.file.objectKey);
   }
+  for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= now) pendingReplayUploads.delete(key);
   schedulePersist();
-}, 60 * 60 * 1000);
+}, 60 * 1000);
 cleanup.unref();
 
 server.listen(PORT, HOST, () => {
