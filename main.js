@@ -1903,7 +1903,6 @@ class HBR2BoardReplay {
     this.pause();this.setFrame(this.findFrameByTick(Math.max(0,targetTick)));
   }
   handleReplayHotkeys(event) {
-  handleReplayHotkeys(event) {
     if(!this.analysis||!document.getElementById('replays-tab')?.classList.contains('active'))return;
     const target=event.target;if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
     if(event.ctrlKey&&!event.altKey&&!event.metaKey){const key=event.key.toLowerCase();
@@ -1921,7 +1920,6 @@ class HBR2BoardReplay {
       this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
   }
   }
-  updateScoreboard(frame) {
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
     const tick=Number(frame.tick)||0,matchIndex=Math.max(0,Number(frame.matchIndex)||0),matches=this.analysis?.matches||[];
@@ -1951,7 +1949,6 @@ class HBR2BoardReplay {
     document.getElementById('replayClock').textContent=this.formatTime(clockTicks>=0?clockTicks/60:tick/60);
   }
   }
-  getActualMatchIndices() {
   getActualMatchIndices() {
     const matches=this.analysis?.matches||[];
     return matches.map((match,index)=>index).filter(index=>{
@@ -2162,7 +2159,6 @@ class HBR2BoardReplay {
   }
 
   drawHeatmap(canvas,mode,value) {
-  drawHeatmap(canvas,mode,value) {
     if(!canvas)return;
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
     const visible=this.getVisibleMatchIndices(),visibleSet=new Set(visible);
@@ -2240,7 +2236,6 @@ class HBR2BoardReplay {
     this.drawHeatmapArrow(ctx,w,h);
   }
   }
-  renderHeatmaps() {
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
@@ -2557,7 +2552,6 @@ class HBR2BoardReplay {
     this.resizeReplayMarkers();
   }
   calculateScale() {
-  calculateScale() {
     let maxX=0,maxY=0;this.frames.forEach(frame=>{if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
       (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});});
     const stadium=this.stadium||(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
@@ -2663,7 +2657,6 @@ class HBR2BoardReplay {
     }
   }
   applyRemoteReplayState(state){
-  applyRemoteReplayState(state){
     if(!state)return;
     if(state.closed){if(this.analysis){this._applyingRemoteReplay=true;try{this.closeReplay({fromRoom:true});}finally{this._applyingRemoteReplay=false;}}else this.pendingRoomReplayState=state;return;}
     if(!this.analysis||!this.frames.length)return;this._applyingRemoteReplay=true;
@@ -2698,7 +2691,6 @@ class HBR2BoardReplay {
     this.events=[...kicks,...shots,...goals].sort((a,b)=>a.tick-b.tick);
   }
   renderEventList() {
-  renderEventList() {
     const list=document.getElementById('replayEventList');if(!list)return;list.replaceChildren();
     const indices=this.getVisibleMatchIndices();
     const visible=this.events.filter(event=>(!this.connectedMatches||indices.includes(event.match))&&(this.activeEventFilter==='all'||event.type===this.activeEventFilter));
@@ -2719,7 +2711,6 @@ class HBR2BoardReplay {
     while(low<high){const mid=(low+high)>>1;if((this.frames[mid].tick||0)<tick)low=mid+1;else high=mid;}
     return low;
   }
-  renderStats() {
   renderStats() {
     const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
     if(!cards||!tableWrap)return;cards.replaceChildren();tableWrap.replaceChildren();
