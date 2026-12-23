@@ -210,10 +210,12 @@ class RoomSession {
       headers: { Authorization: 'Bearer ' + this.token },
       body: JSON.stringify({ name: file.name, size: file.size })
     });
+    const form = new FormData();
+    for (const [key, value] of Object.entries(upload.fields || {})) form.append(key, String(value));
+    form.append('file', file, file.name);
     const uploaded = await fetch(upload.uploadUrl, {
-      method: 'PUT',
-      headers: upload.requiredHeaders || { 'Content-Type': 'application/octet-stream' },
-      body: file,
+      method: 'POST',
+      body: form,
       cache: 'no-store'
     });
     if (!uploaded.ok) {
