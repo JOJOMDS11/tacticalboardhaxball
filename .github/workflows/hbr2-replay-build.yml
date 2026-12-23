@@ -6,17 +6,31 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tactical-board-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 20
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm audit
       - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
+      - run: npm run test:security
       - run: npm run test:replay-header
       - run: npm run test:replay
       - run: npm run test:rooms

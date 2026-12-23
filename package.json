@@ -15,7 +15,8 @@
     "test:annotations": "node scripts/test-replay-annotations.mjs",
     "start:rooms": "node server/rooms-server.js",
     "test:clip-time": "node scripts/test-clip-time.mjs",
-    "test:ui": "node scripts/test-ui-regressions.mjs"
+    "test:ui": "node scripts/test-ui-regressions.mjs",
+    "test:security": "node scripts/test-security-hardening.cjs"
   },
   "repository": {
     "type": "git",
@@ -35,9 +36,14 @@
   },
   "homepage": "https://github.com/JOJOMDS11/tacticalboardhaxball#readme",
   "devDependencies": {
-    "vite": "^7.1.3"
+    "vite": "^7.3.8"
   },
   "dependencies": {
     "pako": "^1.0.11"
+  },
+  "overrides": {
+    "rollup": "^4.59.0",
+    "postcss": "^8.5.35",
+    "esbuild": "^0.25.12"
   }
 }

@@ -11,7 +11,7 @@ Environment=NODE_ENV=production
 Environment=ROOMS_HOST=127.0.0.1
 Environment=ROOMS_PORT=3400
 Environment=ROOMS_DATA_DIR=/var/lib/jojo-haxball-rooms
-Environment=ROOMS_ALLOWED_ORIGINS=https://haxballboard.netlify.app,https://deploy-preview-4--haxballboard.netlify.app
+Environment=ROOMS_ALLOWED_ORIGINS=https://haxballboard.netlify.app,https://tacticalboardhaxball.netlify.app
 ExecStart=/usr/bin/node /opt/jojo-haxball-rooms/server/rooms-server.js
 Restart=always
 RestartSec=3

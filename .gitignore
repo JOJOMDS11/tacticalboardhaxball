@@ -1,3 +1,37 @@
+# Local environment files. Only intentionally public Vite endpoints are committed.
 .env
-.env.jsnode_modules/
+.env.*
+!.env.example
+!.env.production
+!.env.production.example
+
+# Dependencies and build output
+node_modules/
 dist/
+
+# Local data, logs, backups and credentials
+data/
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+*.db
+*.backup
+*.bak
+.DS_Store
+
+# Local deploy state and hosting credentials
+.netlify/
+.vercel/
+.npmrc
+/backups/
+/secrets/
+*.backup-*
+*.bak-*

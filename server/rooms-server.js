@@ -8,7 +8,23 @@ const PORT = Number(process.env.ROOMS_PORT || 3400);
 const HOST = process.env.ROOMS_HOST || '127.0.0.1';
 const DATA_DIR = process.env.ROOMS_DATA_DIR || path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
-const ALLOWED_ORIGINS = (process.env.ROOMS_ALLOWED_ORIGINS || '*').split(',').map(v => v.trim()).filter(Boolean);
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://haxballboard.netlify.app',
+  'https://tacticalboardhaxball.netlify.app'
+];
+const ALLOWED_ORIGINS = (process.env.ROOMS_ALLOWED_ORIGINS
+  ? process.env.ROOMS_ALLOWED_ORIGINS.split(',')
+  : DEFAULT_ALLOWED_ORIGINS)
+  .map(value => String(value).trim())
+  .filter(value => value && value !== '*')
+  .filter(value => {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'https:' && parsed.origin === value;
+    } catch (_) {
+      return false;
+    }
+  });
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
@@ -338,7 +354,9 @@ function sendJson(res, status, value) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff'
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer'
   });
   res.end(JSON.stringify(value));
 }
@@ -605,9 +623,7 @@ function findRoute(pathname) {
 }
 function setCors(req, res) {
   const origin = String(req.headers.origin || '');
-  if (ALLOWED_ORIGINS.includes('*')) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  } else if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+  if (!origin || ALLOWED_ORIGINS.includes(origin)) {
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   } else {
@@ -930,7 +946,7 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/healthz')) {
-    return sendJson(res, 200, { ok: true, service: 'jojo-haxball-rooms', rooms: rooms.size, replayStorageConfigured: Boolean(process.env.ROOMS_S3_BUCKET) });
+    return sendJson(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/donations/pix/config') {
     return sendJson(res, 200, { enabled:Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim()),payerEmailFallbackConfigured:Boolean(String(process.env.MERCADOPAGO_PAYER_EMAIL||process.env.DONATION_NOTIFICATION_EMAIL||'').trim()),notificationEmailConfigured:Boolean(String(process.env.RESEND_API_KEY||'').trim()&&String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim()&&String(process.env.DONATION_EMAIL_FROM||'').trim()) });

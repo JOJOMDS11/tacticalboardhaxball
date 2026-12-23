@@ -377,15 +377,12 @@ async function loadPublicPosts(tipo, listElementId) {
 // Adicionar post (admin)
 async function addPost(tipo, titulo, conteudo, url) {
   try {
-    const secret = (typeof contentManager !== 'undefined' && contentManager.adminPassword) || '';
-    const params = new URLSearchParams({
-      tipo,
-      titulo,
-      conteudo,
-      url: url || '',
-      secret
+    const response = await fetch('/.netlify/functions/postsManager', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ tipo, titulo, conteudo, url: url || '' })
     });
-    const response = await fetch('/.netlify/functions/postsManager?' + params.toString(), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     const contentType = response.headers.get('content-type') || '';
     let data;
     if (contentType.includes('application/json')) data = await response.json();
@@ -4599,11 +4596,25 @@ function downloadFinalCanvas(canvas) {
   link.click();
 }
 
+// A autenticação de conteúdo ocorre no servidor. A sessão fica em cookie HttpOnly,
+// nunca em variável VITE_ ou em localStorage.
+async function authenticatePostsAdmin(password) {
+  const response = await fetch('/.netlify/functions/postsManager', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ action: 'login', password: String(password || '') })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'Não foi possível autenticar o administrador.');
+  }
+  return true;
+}
+
 // Sistema de Autenticação e Gerenciamento de Conteúdo
 class ContentManager {
   constructor() {
-    // Hash da senha  usando SHA-256 simples
-    this.adminPassword = import.meta.env.VITE_ADMIN_PASSWORD || '';
     this.videos = JSON.parse(localStorage.getItem('videos') || '[]');
     this.tutorials = JSON.parse(localStorage.getItem('tutorials') || '[]');
     this.initContent();
@@ -4617,26 +4628,28 @@ class ContentManager {
   }
 
   // Autenticação para Videos
-  authenticateVideos() {
-    const password = document.getElementById('videosPassword').value;
-    if (password === this.adminPassword) {
+  async authenticateVideos() {
+    const password = document.getElementById('videosPassword')?.value || '';
+    try {
+      await authenticatePostsAdmin(password);
       document.getElementById('videosLoginForm').style.display = 'none';
       document.getElementById('videosAdminPanel').style.display = 'block';
       this.loadAdminVideos();
-    } else {
-      alert('Senha incorreta!');
+    } catch (error) {
+      alert(error.message || 'Não foi possível autenticar o administrador.');
     }
   }
 
   // Autenticação para Tutorials
-  authenticateTutorials() {
-    const password = document.getElementById('tutorialsPassword').value;
-    if (password === this.adminPassword) {
+  async authenticateTutorials() {
+    const password = document.getElementById('tutorialsPassword')?.value || '';
+    try {
+      await authenticatePostsAdmin(password);
       document.getElementById('tutorialsLoginForm').style.display = 'none';
       document.getElementById('tutorialsAdminPanel').style.display = 'block';
       this.loadAdminTutorials();
-    } else {
-      alert('Senha incorreta!');
+    } catch (error) {
+      alert(error.message || 'Não foi possível autenticar o administrador.');
     }
   }
 
@@ -4801,11 +4814,27 @@ function authenticateTutorials() {
 }
 
 function addVideo() {
-  contentManager.addVideo();
+  const title = document.getElementById('videoTitle')?.value || '';
+  const url = document.getElementById('videoUrl')?.value || '';
+  if (!title.trim() || !url.trim()) {
+    alert('Preencha o título e a URL do vídeo.');
+    return;
+  }
+  addPost('video', title.trim(), '', url.trim());
+  document.getElementById('videoTitle').value = '';
+  document.getElementById('videoUrl').value = '';
 }
 
 function addTutorial() {
-  contentManager.addTutorial();
+  const title = document.getElementById('tutorialTitle')?.value || '';
+  const content = document.getElementById('tutorialContent')?.value || '';
+  if (!title.trim() || !content.trim()) {
+    alert('Preencha o título e o conteúdo do tutorial.');
+    return;
+  }
+  addPost('tutorial', title.trim(), content.trim(), '');
+  document.getElementById('tutorialTitle').value = '';
+  document.getElementById('tutorialContent').value = '';
 }
 
 // Expor funções no escopo global

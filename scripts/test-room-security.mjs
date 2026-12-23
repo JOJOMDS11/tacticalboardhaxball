@@ -83,7 +83,7 @@ const port = portServer.address().port;
 await new Promise(resolve => portServer.close(resolve));
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-rooms-test-'));
 const child = spawn(process.execPath, [new URL('../server/rooms-server.js', import.meta.url).pathname], {
-  env: { ...process.env, ROOMS_HOST: '127.0.0.1', ROOMS_PORT: String(port), ROOMS_DATA_DIR: dataDir, ROOMS_ALLOWED_ORIGINS: '*', MERCADOPAGO_ACCESS_TOKEN: '' },
+  env: { ...process.env, ROOMS_HOST: '127.0.0.1', ROOMS_PORT: String(port), ROOMS_DATA_DIR: dataDir, ROOMS_ALLOWED_ORIGINS: 'https://haxballboard.netlify.app,https://tacticalboardhaxball.netlify.app', MERCADOPAGO_ACCESS_TOKEN: '' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let logs = '';
@@ -110,6 +110,12 @@ async function post(url, body, token) {
 }
 try {
   await waitForServer();
+  const publicHealth = await fetch(base + '/health');
+  assert.deepEqual(await publicHealth.json(), { ok: true }, 'health endpoint must not disclose room counts or storage configuration');
+  const allowedCors = await fetch(base + '/health', { headers: { Origin: 'https://haxballboard.netlify.app' } });
+  assert.equal(allowedCors.headers.get('access-control-allow-origin'), 'https://haxballboard.netlify.app', 'configured production origin must be allowed');
+  const blockedCors = await fetch(base + '/health', { headers: { Origin: 'https://evil.example' } });
+  assert.equal(blockedCors.status, 403, 'unknown browser origins must be rejected by the room server');
   const pixConfigResponse=await fetch(base+'/api/donations/pix/config');
   assert.equal(pixConfigResponse.status,200);
   assert.deepEqual(await pixConfigResponse.json(),{enabled:false,payerEmailFallbackConfigured:false,notificationEmailConfigured:false},'PIX must stay disabled until the private Mercado Pago token is configured');
