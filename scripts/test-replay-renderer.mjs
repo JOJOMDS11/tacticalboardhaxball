@@ -68,8 +68,8 @@ assert.match(app, /haxballDiscColor\(frame\.ballColor\)/,
   'the ball must use the recorded HBR2 disc colour');
 assert.match(app, /frame\.ballRadius/,
   'the ball must use the recorded HBR2 physical radius');
-assert.match(app, /event\.key==='1'/, '1 must zoom in while the replay is open');
-assert.match(app, /event\.key==='2'/, '2 must zoom out while the replay is open');
+assert.match(app, /replayShortcutMatches\(event,keys\.zoomIn\)/, 'the configurable zoom-in shortcut must work while the replay is open');
+assert.match(app, /replayShortcutMatches\(event,keys\.zoomOut\)/, 'the configurable zoom-out shortcut must work while the replay is open');
 assert.match(app, /getMatchOrientation/, 'two periods must be matched by their Red/Blue rosters');
 assert.match(app, /connectedMatches\.swap/, 'connected second periods must reverse Red and Blue when sides switch');
 assert.match(app, /this\.heatmapMode==='passes'/, 'the map renderer must support pass locations');
