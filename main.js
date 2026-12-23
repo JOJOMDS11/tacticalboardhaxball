@@ -1622,7 +1622,7 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
@@ -1775,8 +1775,10 @@ class HBR2BoardReplay {
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setAnnotationTool('eraser'));
     document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undoAnnotations());
     document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clearAnnotations(true));
-    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;});
-    document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor=event.target.value;});
+    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
+    document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
+    document.getElementById('replayDrawColor1Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(1));
+    document.getElementById('replayDrawColor2Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(2));
     document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;});
     if(this.annotationCanvas){
       this.annotationCanvas.style.pointerEvents='none';
@@ -1786,6 +1788,12 @@ class HBR2BoardReplay {
       this.annotationCanvas.addEventListener('pointercancel',event=>this.endAnnotation(event));
       this.annotationCanvas.addEventListener('contextmenu',event=>event.preventDefault());
     }
+  }
+  setAnnotationActiveColor(index) {
+    this.annotationActiveColor=index===2?2:1;
+    this.annotationColor=this.annotationActiveColor===2?this.annotationColor2:this.annotationColor;
+    document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
+    document.getElementById('replayDrawColor2Label')?.classList.toggle('active',this.annotationActiveColor===2);
   }
   setAnnotationEnabled(enabled) {
     this.annotationEnabled=Boolean(enabled);
@@ -1811,7 +1819,8 @@ class HBR2BoardReplay {
     if(old){const image=new Image();image.onload=()=>{if(this.annotationCanvas?.isConnected)this.annotationContext.drawImage(image,0,0,rect.width,rect.height);};image.src=old;}
   }
   annotationPoint(event) {
-    const rect=this.annotationCanvas.getBoundingClientRect();return{x:event.clientX-rect.left,y:event.clientY-rect.top};
+    const rect=this.annotationCanvas.getBoundingClientRect(),zoom=Math.max(.01,Number(this.zoom)||1);
+    return{x:(event.clientX-rect.left)/zoom,y:(event.clientY-rect.top)/zoom};
   }
   pushAnnotationHistory() {
     if(!this.annotationCanvas?.width||!this.annotationCanvas?.height)return;
@@ -2703,6 +2712,21 @@ class HBR2BoardReplay {
     while(low<high){const mid=(low+high)>>1;if((this.frames[mid].tick||0)<tick)low=mid+1;else high=mid;}
     return low;
   }
+  getAggregatePlayerKey(player,matchIndex) {
+    const id=player?.id!=null?String(player.id):null,name=this.normalizeRosterName(player?.nick);
+    const direct=id?'id:'+id:'name:'+name;
+    if(!this.connectedMatches||matchIndex===this.connectedMatches.first)return direct;
+    const firstIndex=this.connectedMatches.first,first=this.analysis?.matches?.[firstIndex]||{},source=this.analysis?.matches?.[matchIndex]||{};
+    const sourceSide=(source.redTeam||[]).includes(player.nick)?'red':((source.blueTeam||[]).includes(player.nick)?'blue':'');
+    const logicalSide=this.mappedTeam(matchIndex,sourceSide);
+    const candidates=(first.player||[]).filter(candidate=>{
+      const side=(first.redTeam||[]).includes(candidate.nick)?'red':((first.blueTeam||[]).includes(candidate.nick)?'blue':'');
+      if(!logicalSide||this.mappedTeam(firstIndex,side)!==logicalSide)return false;
+      return (id&&candidate.id!=null&&String(candidate.id)===id)||(name&&this.normalizeRosterName(candidate.nick)===name);
+    });
+    if(candidates.length===1){const candidate=candidates[0];return candidate.id!=null?'id:'+String(candidate.id):'name:'+this.normalizeRosterName(candidate.nick);}
+    return direct;
+  }
   renderStats() {
     const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
     if(!cards||!tableWrap)return;cards.replaceChildren();tableWrap.replaceChildren();
@@ -2738,7 +2762,7 @@ class HBR2BoardReplay {
     });
     const aggregate=new Map();
     matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
-      const key=player.id!=null?String(player.id):this.normalizeRosterName(player.nick);if(!key)return;
+      const key=this.getAggregatePlayerKey(player,index);if(!key)return;
       const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:'',goals:0,assists:0,kicks:0,shots:0,passes:0,saves:0,isGoalkeeper:false};
       entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
       const side=(match.redTeam||[]).includes(player.nick)?'red':((match.blueTeam||[]).includes(player.nick)?'blue':String(player.team||'').toLowerCase());

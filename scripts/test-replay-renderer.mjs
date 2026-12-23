@@ -64,6 +64,10 @@ assert.match(app, /getMatchOrientation/, 'two periods must be matched by their R
 assert.match(app, /connectedMatches\.swap/, 'connected second periods must reverse Red and Blue when sides switch');
 assert.match(app, /this\.heatmapMode==='passes'/, 'the map renderer must support pass locations');
 assert.match(app, /collectGoalkeeperStats/, 'goalkeepers and possible saves must be estimated from positional data');
+assert.match(app, /getAggregatePlayerKey/, 'connected periods must aggregate players with stable IDs or matching nicknames');
+assert.match(app, /annotationColor2/, 'replay annotations must support a real second colour');
+assert.match(app, /this\.setAnnotationActiveColor\(2\)/, 'the second colour must be independently selectable');
+assert.match(app, /event\.clientX-rect\.left\)\/zoom/, 'drawing input must compensate for camera zoom');
 assert.match(app, /JojoScore.*\/ 10/,
   'player performance rating must use a 1–10 scale');
 assert.match(app, /if \(!container\) return;/,
@@ -91,6 +95,7 @@ assert.match(html, /\.board-wrap\.replay-active #replayPlayers \{ z-index: 3 !im
 assert.match(html, /id="replayConnectMatchesBtn"/, 'the replay must offer linking periods within the same HBR2 file');
 assert.match(html, /replay-language-selector/, 'the replay workspace must expose the language picker');
 assert.match(html, /id="replayDrawColor2"/, 'replay annotations must expose a second drawing colour');
+assert.match(html, /id="replayDrawColor2Label"/, 'the second drawing colour must be selectable');
 assert.match(html, /id="replayZoomInBtn"/, 'replay zoom controls must be visible');
 assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');

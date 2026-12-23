@@ -962,7 +962,8 @@
     .replay-language-selector img { width:25px; height:17px; }
     .replay-zoom-value { min-width:46px; color:#e4d6f0; font-size:11px; text-align:center; font-variant-numeric:tabular-nums; }
     .replay-board-wrap { --replay-zoom:1; }
-    .replay-board-wrap #replayDrawLayer,.replay-board-wrap .room-remote-drawing,.replay-board-wrap #replayCursorLayer { transform:scale(var(--replay-zoom,1)); transform-origin:50% 50%; }
+    .replay-board-wrap #replayDrawLayer,.replay-board-wrap .room-remote-drawing { transform:scale(var(--replay-zoom,1)); transform-origin:50% 50%; }
+    .replay-annotation-toolbar label.active { color:#fff; text-decoration:underline; text-decoration-color:#b917ff; text-underline-offset:3px; }
     .replay-match-connect { display:flex; align-items:end; flex-wrap:wrap; gap:9px; margin:12px 0; padding:12px; border:1px solid #65517b; border-radius:9px; background:#211d2b; color:#ece5f4; }
     .replay-match-connect[hidden] { display:none; }
     .replay-match-connect>div { flex:1 1 240px; min-width:220px; }
@@ -1191,8 +1192,8 @@
             <button type="button" id="replayEraseBtn">Borracha</button>
             <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
-            <label for="replayDrawColor">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
-            <label for="replayDrawColor2">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
+            <label id="replayDrawColor1Label" class="active" for="replayDrawColor" data-replay-i18n="colorOne">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
+            <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
             <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
           </div>
           <details class="replay-shortcuts">
