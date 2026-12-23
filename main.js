@@ -3156,6 +3156,7 @@ class HBR2BoardReplay {
     this.timeline.style.setProperty('--replay-progress',(this.frames.length>1?this.frameCursor/(this.frames.length-1)*100:0)+'%');
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
     this.updateScoreboard(frame);
+    if(!fromPlayback&&!this.replayLoop?.capturing){const loopInput=document.getElementById('replayLoopStartTime');if(loopInput)loopInput.value=this.formatTime((Number(frame.tick)||0)/60);}
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying&&!this.replayLoop?.enabled)this.pause();
     if(!fromPlayback&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
@@ -4390,13 +4391,12 @@ class HBR2BoardReplay {
     this._applyingRemoteReplay=true;
     try{this.pause();}finally{this._applyingRemoteReplay=wasApplyingRemote;}
     if(roomSession&&!options.fromRoom&&!wasApplyingRemote&&!this._loadingSharedReplay){
-      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,closed:true})
-        .catch(error=>roomSetStatus('Replay fechado localmente, mas não foi possível sincronizar o fechamento: '+error.message,true));
+      this.publishSharedReplayState({playing:false,closed:true});
     }
     if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
-    this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;this.playbackAnnotationKeys=[];
+    this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;this.playbackAnnotationKeys=[];this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;const annotationPanel=document.getElementById('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
-    this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
+    this.updateReplayLoopUi('Nenhum replay aberto.');this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
   restoreBoard() {
     this.replayPlayersLayer?.replaceChildren();
