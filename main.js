@@ -3539,15 +3539,8 @@ class HBR2BoardReplay {
       const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
       context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
     }else{
-      const background=context.createLinearGradient(0,0,0,height);
-      background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
-      context.fillStyle=background;context.fillRect(0,0,width,height);
-      const headerHeight=52,footerHeight=42,padding=32,availableHeight=height-headerHeight-footerHeight;
-      const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
-      drawWidth=sourceCanvas.width*scale;drawHeight=sourceCanvas.height*scale;
-      drawX=(width-drawWidth)/2;drawY=headerHeight+(availableHeight-drawHeight)/2;
-      context.save();context.shadowColor='rgba(0,0,0,.34)';context.shadowBlur=10;
-      context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
+      drawX=0;drawY=0;drawWidth=width;drawHeight=height;
+      context.drawImage(sourceCanvas,0,0,width,height);
     }
     if(showSiteLink){
       const margin=portrait?34:22,fontSize=portrait?20:13;
