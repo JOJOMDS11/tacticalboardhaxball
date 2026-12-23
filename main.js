@@ -1,6 +1,7 @@
 import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/rooms.js';
 import { createReplayViewTransform, worldToNormalizedPosition, worldToCanvasPoint } from './src/replay/render/geometry.js';
 import { ReplayAnnotationController } from './src/replay/annotations/controller.js';
+import { cloneReplayAnnotations } from './src/replay/annotations/model.js';
 import { deleteReplayGalleryItem, getReplayGalleryItem, listReplayGallery, saveReplayGalleryItem } from './src/replay/annotations/storage.js';
 
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
@@ -2968,6 +2969,205 @@ class HBR2BoardReplay {
       this.selectedHeatPlayerId=mvp?.id??null;this.selectedHeatPlayerName=mvp?.nick||'';
     }
     this.renderHeatmaps();this.renderPlayerDossier();
+  }
+  bindTacticalBoardTools() {
+    document.getElementById('tacticalAddStepBtn')?.addEventListener('click',()=>this.addTacticalAnimationStep());
+    document.getElementById('tacticalPlayStepsBtn')?.addEventListener('click',()=>this.playTacticalAnimation());
+    document.getElementById('tacticalClearStepsBtn')?.addEventListener('click',()=>this.clearTacticalAnimationSteps());
+    document.getElementById('replayRestoreBoardBtn')?.addEventListener('click',()=>this.restoreTacticalBoardSnapshot());
+    const label=document.getElementById('tacticalStepsStatus');
+    if(label)label.textContent='Adicione posições para montar uma jogada.';
+  }
+  installTacticalPlayers(records) {
+    playersLayer.replaceChildren();
+    players=records.map((record,index)=>{
+      const p={uid:record.uid??('hbr-'+index),id:record.id||'',team:record.team||'spectator',
+        x:Math.max(0,Math.min(1,Number(record.x)||0.5)),y:Math.max(0,Math.min(1,Number(record.y)||0.5)),
+        size:Number(record.size)||29};
+      const el=document.createElement('div');el.className='player '+p.team;el.textContent=p.id;
+      el.dataset.uid=String(p.uid);el.title=record.title||p.id||'Jogador';
+      el.style.setProperty('--size',p.size+'px');playersLayer.appendChild(el);p.el=el;return p;
+    });
+    placePlayers();
+    if(roomSession&&!applyingRemoteRoomState)roomPublishBoard();
+  }
+  sendFrameToTacticalBoard() {
+    if(!this.analysis)return;
+    if(!requireRoomDrawAccess())return;
+    if(!this.boardFrameTransferSnapshot){
+      this.boardFrameTransferSnapshot={
+        players:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size,title:p.el?.title||p.id})),
+        drawing:draw.toDataURL('image/png'),teamSize:currentTeamSize,mapType:currentMapType
+      };
+    }
+    const framePlayers=this.replayPlayers.filter(player=>player&&!player.el.hidden).map(player=>({
+      uid:'hbr2-'+String(player.replayId),id:player.isBall?'●':(player.name||player.number||'Jogador'),
+      team:player.isBall?'ball':(player.team||'spectator'),x:player.x,y:player.y,
+      size:player.isBall?12:Math.max(20,Number(player.size)||28),title:player.name||'Bola'
+    }));
+    if(this.ballPlayer&&!this.ballPlayer.el.hidden)framePlayers.push({
+      uid:'hbr2-ball',id:'●',team:'ball',x:this.ballPlayer.x,y:this.ballPlayer.y,size:12,title:'Bola'
+    });
+    this.installTacticalPlayers(framePlayers);
+    document.getElementById('replayRestoreBoardBtn')?.removeAttribute('hidden');
+    this.tacticalAnimationSteps=[this.captureTacticalAnimationStep()];this.updateTacticalStepStatus();
+    document.querySelector('.tab[data-tab="tactical"]')?.click();
+    roomPublishBoard();roomPublishDrawing();
+    this.setStatus('Frame enviado ao Quadro Tático. As posições e a bola foram copiadas; o replay original continua intacto.');
+  }
+  restoreTacticalBoardSnapshot() {
+    const snapshot=this.boardFrameTransferSnapshot;if(!snapshot)return;
+    this.installTacticalPlayers(snapshot.players||[]);
+    if(snapshot.drawing){
+      const image=new Image();image.onload=()=>{ctx.clearRect(0,0,draw.width,draw.height);ctx.drawImage(image,0,0,draw.width,draw.height);roomPublishDrawing();};
+      image.src=snapshot.drawing;
+    }
+    this.boardFrameTransferSnapshot=null;document.getElementById('replayRestoreBoardBtn')?.setAttribute('hidden','');
+    this.tacticalAnimationSteps=[];this.updateTacticalStepStatus();roomPublishBoard();this.setStatus('Quadro anterior restaurado.');
+  }
+  captureTacticalAnimationStep() {
+    return{createdAt:Date.now(),players:players.map(p=>({uid:String(p.uid),x:Number(p.x)||0,y:Number(p.y)||0}))};
+  }
+  addTacticalAnimationStep() {
+    if(!players.length)return;
+    this.tacticalAnimationSteps.push(this.captureTacticalAnimationStep());this.updateTacticalStepStatus();roomPublishBoard();
+  }
+  updateTacticalStepStatus() {
+    const label=document.getElementById('tacticalStepsStatus');
+    if(label)label.textContent=this.tacticalAnimationSteps.length
+      ?this.tacticalAnimationSteps.length+' passo(s) salvos nesta sessão.':'Adicione posições para montar uma jogada.';
+  }
+  clearTacticalAnimationSteps() {
+    if(this.tacticalAnimationHandle)cancelAnimationFrame(this.tacticalAnimationHandle);
+    this.tacticalAnimationHandle=null;this.tacticalAnimationSteps=[];this.updateTacticalStepStatus();
+  }
+  playTacticalAnimation() {
+    const steps=this.tacticalAnimationSteps;if(steps.length<2){this.setTacticalStepStatus('Adicione pelo menos dois passos.');return;}
+    if(this.tacticalAnimationHandle)cancelAnimationFrame(this.tacticalAnimationHandle);
+    const duration=850,segments=steps.length-1,startTime=performance.now(),base=players.map(p=>({uid:String(p.uid),x:p.x,y:p.y}));
+    const byUid=rows=>new Map(rows.map(row=>[String(row.uid),row]));
+    const animate=now=>{
+      const elapsed=now-startTime,segment=Math.min(segments-1,Math.floor(elapsed/duration)),progress=Math.min(1,(elapsed-segment*duration)/duration);
+      const from=byUid(steps[segment].players),to=byUid(steps[segment+1].players);
+      players.forEach(player=>{
+        const a=from.get(String(player.uid))||base.find(item=>item.uid===String(player.uid)),b=to.get(String(player.uid))||a;
+        if(!a||!b)return;player.x=a.x+(b.x-a.x)*progress;player.y=a.y+(b.y-a.y)*progress;
+      });
+      placePlayers();
+      if(roomSession&&now-(this._lastTacticalSync||0)>180){this._lastTacticalSync=now;roomPublishBoard();}
+      if(elapsed<segments*duration)this.tacticalAnimationHandle=requestAnimationFrame(animate);
+      else{this.tacticalAnimationHandle=null;const last=byUid(steps[steps.length-1].players);
+        players.forEach(player=>{const p=last.get(String(player.uid));if(p){player.x=p.x;player.y=p.y;}});placePlayers();roomPublishBoard();}
+    };
+    this.tacticalAnimationHandle=requestAnimationFrame(animate);this.setTacticalStepStatus('Reproduzindo '+steps.length+' passos.');
+  }
+  setTacticalStepStatus(message) {
+    const label=document.getElementById('tacticalStepsStatus');if(label)label.textContent=message;
+  }
+  async captureReplayImage() {
+    const rect=this.replayBoard.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));
+    const context=canvas.getContext('2d');context.scale(dpr,dpr);
+    context.fillStyle=this.replayBoard.style.backgroundColor||'#273329';context.fillRect(0,0,rect.width,rect.height);
+    if(this.stadiumCanvas)context.drawImage(this.stadiumCanvas,0,0,rect.width,rect.height);
+    if(this.annotationCanvas)context.drawImage(this.annotationCanvas,0,0,rect.width,rect.height);
+    [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
+      if(!player||player.el.hidden||!player.avatarCanvas)return;
+      const size=Number(player.size)||28,x=player.x*rect.width-size/2,y=player.y*rect.height-size/2;
+      context.drawImage(player.avatarCanvas,x,y,size,size);
+      if(!player.isBall&&player.name){context.font='11px Arial';context.textAlign='center';context.lineWidth=3;context.strokeStyle='rgba(0,0,0,.85)';context.strokeText(player.name,x+size/2,y+size+11);context.fillStyle='#fff';context.fillText(player.name,x+size/2,y+size+11);}
+    });
+    const frame=this.frames[this.frameCursor]||{},time=this.formatTime((Number(frame.tick)||0)/60);
+    const score=(document.getElementById('replayScoreRed')?.textContent||'0')+' – '+(document.getElementById('replayScoreBlue')?.textContent||'0');
+    context.fillStyle='rgba(10,12,16,.78)';context.fillRect(12,12,150,42);context.fillStyle='#fff';context.textAlign='left';
+    context.font='bold 17px Arial';context.fillText(score,22,30);context.font='12px Arial';context.fillText(time,22,46);
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar a imagem do frame.')),'image/png'));
+  }
+  async saveGalleryCapture() {
+    if(!this.analysis||!this.currentFile){this.setStatus('Abra um replay antes de salvar um frame.',true);return;}
+    try{
+      const defaultName='Frame '+this.formatTime((Number(this.frames[this.frameCursor]?.tick)||0)/60);
+      const name=(window.prompt('Nome desta captura:',defaultName)||'').trim();if(!name)return;
+      const image=await this.captureReplayImage(),fileBuffer=await this.currentFile.arrayBuffer(),meta=this.annotationController.frameMeta();
+      const item={id:globalThis.crypto?.randomUUID?.()||('gallery-'+Date.now()),name:name.slice(0,80),createdAt:Date.now(),image,
+        replayFile:new Blob([fileBuffer],{type:'application/octet-stream'}),filename:this.currentFile.name,fileHash:this.currentReplayHash,
+        frameIndex:this.frameCursor,matchIndex:meta.matchIndex,tick:meta.tick,timecode:this.formatTime(meta.tick/60),
+        zoom:this.zoom,connectedMatches:this.connectedMatches,annotations:cloneReplayAnnotations(this.annotationController.allObjects()),
+        useDefaultUniform:this.useDefaultUniform};
+      await saveReplayGalleryItem(item,this.galleryLimit);this.setStatus('Captura salva na Galeria · '+item.timecode+'.');await this.renderGallery();
+    }catch(error){this.setStatus('Não foi possível salvar na Galeria: '+error.message,true);}
+  }
+  async renderGallery() {
+    const list=document.getElementById('replayGalleryItems');if(!list)return;list.replaceChildren();
+    try{
+      this.galleryItems=await listReplayGallery(100);
+      this.galleryItems.forEach((item,index)=>{
+        const card=document.createElement('article');card.className='replay-gallery-card';
+        const image=document.createElement('img');image.alt=item.name||'Frame salvo';image.src=URL.createObjectURL(item.image);
+        image.addEventListener('click',()=>window.open(image.src,'_blank','noopener'));
+        const title=document.createElement('strong');title.textContent=item.name||'Frame';
+        const meta=document.createElement('span');meta.textContent=(item.timecode||'00:00')+' · '+(item.filename||'Replay');
+        const restore=document.createElement('button');restore.type='button';restore.textContent='Voltar para esta análise';restore.addEventListener('click',()=>this.restoreGalleryItem(item.id,index));
+        const remove=document.createElement('button');remove.type='button';remove.textContent='Excluir';remove.addEventListener('click',async()=>{await deleteReplayGalleryItem(item.id);this.renderGallery();});
+        card.append(image,title,meta,restore,remove);list.appendChild(card);
+      });
+      const count=document.getElementById('replayGalleryCount');if(count)count.textContent=this.galleryItems.length+' / '+this.galleryLimit+' capturas';
+    }catch(error){const note=document.createElement('p');note.textContent='A Galeria precisa de armazenamento IndexedDB neste navegador: '+error.message;list.appendChild(note);}
+  }
+  async restoreGalleryItem(id,index=-1) {
+    try{
+      const item=await getReplayGalleryItem(id);if(!item)throw new Error('Captura não encontrada.');
+      if(!this.analysis||this.currentReplayHash!==item.fileHash){
+        if(!item.replayFile)throw new Error('O arquivo HBR2 desta captura não está salvo.');
+        const file=new File([item.replayFile],item.filename||'gallery-replay.hbr2',{type:'application/octet-stream'});
+        const loaded=await this.loadFile(file,{fromGallery:true});if(!loaded)throw new Error('Não foi possível reabrir o replay da captura.');
+      }
+      this.pause();this.connectedMatches=item.connectedMatches||null;this.annotationObjects=cloneReplayAnnotations(item.annotations||[]);
+      this.useDefaultUniform=Boolean(item.useDefaultUniform);this.setReplayZoom(item.zoom||1);
+      this.setFrame(Math.max(0,Math.min(this.frames.length-1,Number(item.frameIndex)||0)));
+      this.renderStats();this.renderAnnotationList();this.renderAnnotationTimelineMarkers();this.galleryRestoreIndex=index;
+      this.setStatus('Análise restaurada · '+(item.name||'Frame')+' · '+item.timecode+'.');
+    }catch(error){this.setStatus('Não foi possível restaurar a captura: '+error.message,true);}
+  }
+  async restoreGalleryStep(direction) {
+    if(!this.galleryItems.length)await this.renderGallery();
+    const next=Math.max(0,Math.min(this.galleryItems.length-1,(this.galleryRestoreIndex<0?0:this.galleryRestoreIndex)+direction));
+    if(this.galleryItems[next])await this.restoreGalleryItem(this.galleryItems[next].id,next);
+  }
+  createRoomChallenge() {
+    if(!roomSession||!roomSession.isHost){this.setStatus('Somente o dono da sala pode iniciar o desafio.',true);return;}
+    const question=(document.getElementById('replayChallengeQuestion')?.value||'O que você faria nesta jogada?').trim();
+    if(!question){this.setStatus('Escreva a pergunta do desafio.',true);return;}
+    const frame=this.frames[this.frameCursor]||{};
+    const challenge={id:globalThis.crypto?.randomUUID?.()||('challenge-'+Date.now()),question,frameIndex:this.frameCursor,
+      matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,fileHash:this.currentReplayHash,createdAt:Date.now()};
+    roomSession.publishReplayChallenge(challenge).then(()=>this.setStatus('Desafio publicado para a sala.'))
+      .catch(error=>this.setStatus('Não foi possível publicar o desafio: '+error.message,true));
+  }
+  applyRemoteRoomChallenge(challenge) {
+    this.currentChallenge=challenge||null;
+    const panel=document.getElementById('replayChallengePanel'),question=document.getElementById('replayChallengeQuestionText');
+    if(!panel)return;panel.hidden=!challenge;if(question)question.textContent=challenge?.question||'';
+    if(challenge&&this.analysis){this.pause();this.setFrame(Math.max(0,Math.min(this.frames.length-1,Number(challenge.frameIndex)||0)));}
+    const submit=document.getElementById('replaySubmitChallengeBtn');if(submit)submit.hidden=!challenge;
+    const end=document.getElementById('replayEndChallengeBtn');if(end)end.hidden=!roomSession?.isHost||!challenge;
+  }
+  applyRemoteRoomChallengeResponses(responses) {
+    this.challengeResponses=responses&&typeof responses==='object'?responses:{};
+    const list=document.getElementById('replayChallengeResponses');if(!list)return;list.replaceChildren();
+    Object.values(this.challengeResponses).forEach(response=>{const row=document.createElement('div');row.className='replay-challenge-response';row.textContent=(response.name||'Participante')+' · '+(response.annotations?.length||0)+' marcação(ões)';list.appendChild(row);});
+  }
+  submitRoomChallengeResponse() {
+    if(!roomSession||!this.currentChallenge){this.setStatus('Não há desafio aberto na sala.',true);return;}
+    const annotations=this.annotationObjects.filter(item=>item.frameIndex===this.currentChallenge.frameIndex&&item.matchIndex===this.currentChallenge.matchIndex);
+    roomSession.publishReplayResponse({challengeId:this.currentChallenge.id,annotations})
+      .then(()=>this.setStatus('Sua resposta foi enviada ao dono da sala.'))
+      .catch(error=>this.setStatus('Não foi possível enviar a resposta: '+error.message,true));
+  }
+  endRoomChallenge() {
+    if(!roomSession?.isHost)return;
+    roomSession.publishReplayChallenge(null).then(()=>this.applyRemoteRoomChallenge(null))
+      .catch(error=>this.setStatus('Não foi possível encerrar o desafio: '+error.message,true));
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');

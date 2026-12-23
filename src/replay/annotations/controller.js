@@ -275,7 +275,7 @@ export class ReplayAnnotationController {
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     if(event.button!==0&&!(r.annotationMode==='shadow'&&event.button===2))return;
-    if(!r.requireRoomDrawAccess?.() && typeof r.requireRoomDrawAccess==='function')return;
+    if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
       const target=this.targetAt(screen);r.pause();this.snapshotUndo();
