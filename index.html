@@ -966,13 +966,8 @@
     .replay-dock { margin:0 0 14px; }
     .replay-stage-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(290px,330px); gap:14px; align-items:start; }
     .replay-field-panel { min-width:0; align-self:start; padding:12px; border:1px solid #45414d; border-radius:12px; background:#202027; }
-    .replay-field-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; color:#eee; font-size:13px; }
+    .replay-field-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 10px; color:#eee; font-size:13px; }
     .replay-live-indicator { display:inline-flex; align-items:center; gap:6px; color:#aaa; font-size:11px; }
-    .replay-quick-tools{display:flex;align-items:center;justify-content:flex-start;flex:1 1 100%;flex-wrap:wrap;gap:5px;order:3;padding-top:2px}
-    .replay-quick-tools button{min-height:29px;padding:5px 9px;border:1px solid #51485c;border-radius:6px;background:#292630;color:#eee;font-size:10px;font-weight:750;cursor:pointer}
-    .replay-quick-tools button.active{background:#65208c;border-color:#c36bf0;color:#fff;box-shadow:0 2px 8px rgba(151,49,200,.2)}
-    .replay-quick-tools label{display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #48424f;border-radius:6px;background:#292630;color:#eee;font-size:10px;font-weight:700}
-    .replay-quick-tools input[type=color]{width:22px;height:22px;padding:1px;border:0;background:transparent;cursor:pointer}
     .replay-live-indicator i { width:7px; height:7px; border-radius:50%; background:#37cf86; box-shadow:0 0 10px rgba(55,207,134,.55); }
     #replayBoardMount { width:100%; min-width:0; }
     #replayBoardMount #board { width:100%; max-width:none; }
@@ -1025,10 +1020,9 @@
     .replay-match-connect label { display:grid; gap:4px; color:#bcb4c7; font-size:10px; }
     .replay-match-connect select { max-width:240px; min-width:140px; padding:7px; border:1px solid #514a5c; border-radius:6px; background:#17171d; color:#eee; }
     .replay-match-connect button { padding:7px 10px; font-size:11px; }
-    .replay-heatmap-modebar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0 8px; }
-    .replay-heatmap-modebar label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#cfd6e0;font-size:11px;font-weight:750}
-    .replay-heatmap-modebar select{min-width:145px;max-width:100%;padding:8px 10px;color:#f2edf8;background:#252d38;border:1px solid #59677c;border-radius:6px;font-size:11px}
-    .replay-heatmap-modebar select:focus{outline:2px solid #9671bc;outline-offset:1px}
+    .replay-heatmap-modebar { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 8px; }
+    .replay-heatmap-modebar button { padding:6px 10px; color:#d1d8e2; background:#252d38; border:1px solid #414c5d; border-radius:6px; font-size:11px; }
+    .replay-heatmap-modebar button.active { color:#fff; background:#4d3970; border-color:#9671bc; }
     .replay-gk-tag { display:inline-block; margin-left:5px; padding:2px 5px; border-radius:4px; background:#2d6370; color:#d5f8ff; font-size:9px; font-weight:800; }
 
     .replay-hotkeys-cta,.replay-news-open,.replay-sheet-cta { border:1px solid #9152b4!important; background:linear-gradient(135deg,#6e278e,#351948)!important; color:#fff!important; font-weight:800!important; letter-spacing:.2px; box-shadow:0 5px 18px rgba(120,43,160,.2); }
@@ -1406,15 +1400,6 @@
     .replay-export-watermark-option b{color:#f0e5ff;font-size:11px}
     .replay-export-watermark-option small{color:#aaa1b4;font-size:10px;line-height:1.45}
     .replay-export-download-button{width:100%;min-height:44px;padding:11px 14px;border:1px solid #d56cff!important;border-radius:8px;background:linear-gradient(135deg,#a212df,#67108f)!important;color:#fff!important;font-size:13px;font-weight:900;box-shadow:0 5px 16px rgba(165,30,224,.28);cursor:pointer}
-    .replay-export-preview-panel{display:grid;gap:8px;grid-column:1/-1;padding:11px;border:1px solid #44394e;border-radius:9px;background:#17151d}
-    .replay-export-preview-panel>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-    .replay-export-preview-panel strong{color:#f1dcff;font-size:12px}
-    .replay-export-preview-panel small{color:#aaa1b4;font-size:10px}
-    .replay-export-preview-stage{display:flex;align-items:center;justify-content:center;min-height:90px;max-height:330px;overflow:hidden}
-    #replayExportPreview{display:block;max-width:100%;max-height:320px;width:100%;height:auto;object-fit:contain;background:#111;border-radius:7px}
-    #replayExportSitePosition{width:100%;padding:9px;border:1px solid #59466b;border-radius:7px;background:#15131c;color:#f5eaff}
-    .replay-export-position-group{align-content:start}
-
     .replay-export-download-button:hover{filter:brightness(1.12)}
     .replay-export-download-button:disabled{opacity:.65;cursor:progress}
     .replay-download-note{margin-top:9px;color:#aaa1b4;font-size:10px;line-height:1.45}
@@ -1449,21 +1434,21 @@
     #secondaryColorPicker{order:2}#secondaryColorLabel{order:3}
     #redShadowColorPicker{order:4}#blueShadowColorPicker{order:6}
     .qt-shadow-red-label{order:5!important}.qt-shadow-blue-label{order:7!important}
-    .tactical-support-bar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:13px 15px;border:1px solid #3e3947;border-radius:10px;background:#1d1b24;text-align:center}
-    .qt-support-left{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
-    .tactical-support-bar .donations{display:flex;flex-direction:column;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:100%}
+    .tactical-support-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:11px 15px;border:1px solid #3e3947;border-radius:10px;background:#1d1b24}
+    .qt-support-left{display:flex;align-items:center;gap:12px;min-width:0}
+    .tactical-support-bar .donations{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
     .tactical-support-bar .donations h2{margin:0;color:#f4e8ff;font-size:13px;font-weight:850;white-space:nowrap}
-    .tactical-support-bar .links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;width:100%}
+    .tactical-support-bar .links{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
     .tactical-support-bar .links>a,.tactical-support-bar .qt-qr-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 11px;border:1px solid #51485c;border-radius:7px;background:#292630;color:#f1e9f7;font-size:10px;font-weight:850;text-decoration:none;cursor:pointer}
     .tactical-support-bar .links>a:first-child{border-color:#2f946b;background:rgba(31,139,91,.14);color:#a7f0ca}
     .tactical-support-bar .links>a:nth-child(2){border-color:#536ca1;background:rgba(75,105,164,.16);color:#c9d9ff}
     .tactical-support-bar .links>a img{width:16px;height:16px;object-fit:contain}
     .tactical-support-bar .qt-qr-action{border-color:#bc5de6;background:linear-gradient(135deg,#a212df,#67108f);color:#fff;box-shadow:0 3px 12px rgba(165,30,224,.22)}
-    .tactical-support-bar .discord-message{display:flex;align-items:center;justify-content:center;width:100%;margin:0;padding:0;border:0;background:transparent}
+    .tactical-support-bar .discord-message{margin:0;padding:0;border:0;background:transparent}
     .tactical-support-bar .discord-message p{margin:0}
-    .tactical-support-bar .discord-message a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:7px 14px;border:1px solid #536ca1;border-radius:7px;background:rgba(75,105,164,.16);color:#d6e0ff;font-size:10px;font-weight:800;text-decoration:none}
+    .tactical-support-bar .discord-message a{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:7px 11px;border:1px solid #536ca1;border-radius:7px;background:rgba(75,105,164,.16);color:#d6e0ff;font-size:10px;font-weight:800;text-decoration:none}
     .qt-pix-live-button{display:none!important}
-    @media(max-width:760px){.tactical-support-bar{align-items:center}.tactical-support-bar .discord-message{width:100%}.tactical-support-bar .discord-message a{width:auto;min-width:120px;justify-content:center}}
+    @media(max-width:760px){.tactical-support-bar{align-items:flex-start}.tactical-support-bar .discord-message{width:100%}.tactical-support-bar .discord-message a{width:100%;justify-content:center}}
 
     .tactical-support-bar .donations h2::before{content:'💜';display:inline-block;margin-right:7px}
     .tactical-support-bar .discord-message a::before{content:'◉';font-size:14px;color:#b6c8ff;margin-right:3px}
@@ -1736,7 +1721,6 @@
               <button type="button" data-focus-shape="square">Quadrado</button>
               <button type="button" data-focus-shape="triangle">Triângulo</button>
               <label><input type="checkbox" id="replayFocusShadeToggle"> Escurecer fora do foco</label>
-              <label title="Desativado por padrão para permitir desenhar sem interromper o replay"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar ao clicar no campo</label>
             </div>
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool">Selecionar / mover</button>
@@ -1798,21 +1782,12 @@
           <div class="replay-analysis-columns">
             <div class="replay-analysis-players-column">
               <h3 data-replay-i18n="players">Jogadores</h3>
-              <div class="replay-heatmap-modebar" role="group" aria-label="Escolher mapa e jogador">
-                <label for="replayHeatmapModeSelect">Mapa
-                  <select id="replayHeatmapModeSelect" aria-label="Tipo de mapa de calor">
-                    <option value="movement">Movimentação</option>
-                    <option value="goals">Gols</option>
-                    <option value="shots">Chutes ao gol</option>
-                    <option value="kicks">Kicks</option>
-                    <option value="passes">Passes</option>
-                  </select>
-                </label>
-                <label for="replayHeatmapPlayerSelect">Jogador
-                  <select id="replayHeatmapPlayerSelect" aria-label="Jogador do mapa individual">
-                    <option value="">Selecione um jogador</option>
-                  </select>
-                </label>
+              <div class="replay-heatmap-modebar" role="group" aria-label="Tipo de mapa">
+                <button type="button" data-heatmap-mode="movement" data-replay-i18n="movement" class="active">Movimentação</button>
+                <button type="button" data-heatmap-mode="goals" data-replay-i18n="goals">Gols</button>
+                <button type="button" data-heatmap-mode="shots" data-replay-i18n="shots">Chutes ao gol</button>
+                <button type="button" data-heatmap-mode="kicks" data-replay-i18n="kicks">Kicks</button>
+                <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
               </div>
               <div id="replayPlayerStats"></div>
               <details id="replayPlayerDossierDetails" class="replay-dossier-details">
@@ -1882,18 +1857,7 @@
       </dialog>
         <div class="replay-stage-grid">
           <section class="replay-field-panel" aria-label="Campo e linha do tempo">
-            <div class="replay-field-heading">
-              <strong data-replay-i18n="boardTab">Quadro Tático</strong>
-              <span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span>
-              <div class="replay-quick-tools" aria-label="Atalhos rápidos de anotação">
-                <button type="button" data-replay-tool="shadow" title="Marcar a origem de Shadow">◐ Shadow</button>
-                <button type="button" data-replay-tool="grab" title="Reposicionar jogador ou bola">✋ Pegar</button>
-                <button type="button" data-replay-tool="focus" title="Destacar jogador ou área">◎ Foco</button>
-                <button type="button" data-replay-tool="free" title="Desenho livre">✎ Desenho</button>
-                <label>Cor 1 <input type="color" id="replayQuickDrawColor" value="#b917ff" aria-label="Cor 1 rápida"></label>
-                <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
-              </div>
-            </div>
+            <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
             <div id="replayAnnotationMount" class="replay-annotation-mount"><div class="replay-scorebar" id="replayScorebar" hidden>
             <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
             <b class="replay-score-number" id="replayScoreRed">0</b><span>–</span>
@@ -2084,26 +2048,13 @@
           </div>
           <small>Máximo de 30 segundos por vídeo.</small>
         </section>
-        <section class="replay-export-option-group replay-export-position-group">
-          <strong>Posição do endereço no campo</strong>
-          <select id="replayExportSitePosition" aria-label="Posição do endereço no vídeo">
-            <option value="bottom-right" selected>Inferior direito</option>
-            <option value="bottom-left">Inferior esquerdo</option>
-            <option value="top-right">Superior direito</option>
-            <option value="top-left">Superior esquerdo</option>
-          </select>
-        </section>
         <label class="replay-export-watermark-option">
           <input type="checkbox" id="replayExportShowSiteLink" checked>
-          <span><b>Mostrar endereço do site no vídeo</b><small>haxballboard.netlify.app · sem marca-d’água. Você pode ocultar o endereço.</small></span>
+          <span><b>Mostrar endereço do site no vídeo</b><small>haxballboard.netlify.app · você pode ocultar o endereço. A logo JOJO permanece como marca d'água bem discreta.</small></span>
         </label>
       </div>
-      <section class="replay-export-preview-panel" aria-label="Prévia do vídeo">
-        <div><strong>Prévia antes de baixar</strong><small>Atualiza ao mudar formato, câmera ou posição do endereço.</small></div>
-        <div class="replay-export-preview-stage"><canvas id="replayExportPreview" width="1280" height="720" aria-label="Prévia do vídeo que será exportado"></canvas></div>
-      </section>
       <button type="button" id="replayExportClipBtn" class="replay-export-download-button">⬇ Baixar vídeo MP4</button>
-      <p id="replayExportClipStatus" class="replay-download-note" role="status">Sem placar e sem marca-d’água. O endereço do site é opcional e pode ser posicionado nos cantos do campo. O HBR2 não contém áudio original.</p>
+      <p id="replayExportClipStatus" class="replay-download-note" role="status">O vídeo não inclui placar. A logo aparece suavemente no topo. O HBR2 não contém áudio original.</p>
     </div>
   </dialog>
   <dialog id="replayHotkeysDialog" class="replay-modal">

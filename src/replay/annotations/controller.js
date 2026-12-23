@@ -318,12 +318,12 @@ export class ReplayAnnotationController {
   deleteAtPointer() {
     const r=this.r,world=this.lastPointerWorld;
     if(!world)return false;
-    const meta=this.frameMeta();
-    const local=r.annotationObjects.filter(item=>item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex&&!item.locked);
+    const visibleKeys=new Set(this.visibleObjects().map(item=>this.annotationKey(item)));
+    const local=r.annotationObjects.filter(item=>visibleKeys.has(this.annotationKey(item))&&!item.locked);
     const selected=this.findAnnotation(world,Math.max(12,(Number(r.annotationEraserSize)||22)/2),local);
     if(!selected)return false;
     this.snapshotUndo();
-    r.annotationObjects=r.annotationObjects.filter(item=>item.id!==selected.id);
+    r.annotationObjects=r.annotationObjects.filter(item=>!(item.id===selected.id&&String(item.ownerUid||'')===String(selected.ownerUid||'')));
     this.selectedId=null;r.annotationSelectedId=null;
     r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
     return true;

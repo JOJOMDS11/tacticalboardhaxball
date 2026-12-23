@@ -1841,9 +1841,13 @@ class HBR2BoardReplay {
     this.bindScoreSheetTools();
     this.bindReplayHelp();
     this.replayBoard?.setAttribute('tabindex','-1');
-    this.replayBoard?.addEventListener('pointerdown',()=>{
+    this.replayBoard?.addEventListener('pointerdown',event=>{
       this.replayBoard?.focus({preventScroll:true});
+      if(this.annotationController)this.annotationController.lastPointerWorld=this.annotationController.world(event);
       if(this.isPlaying&&this.pauseOnBoardClick)this.pause();
+    });
+    this.replayBoard?.addEventListener('pointermove',event=>{
+      if(this.annotationController)this.annotationController.lastPointerWorld=this.annotationController.world(event);
     });
     window.addEventListener('keydown',event=>this.handleReplayHotkeys(event),{capture:true});
     document.querySelectorAll('[data-heatmap-team]').forEach(button=>button.addEventListener('click',()=>{
@@ -2179,7 +2183,7 @@ class HBR2BoardReplay {
     }
     if(event.key==='Delete'||event.key==='Backspace'){
       event.preventDefault();
-      if(!this.annotationController?.deleteAtPointer()&&this.annotationSelectedId)this.deleteSelectedAnnotation();
+      this.annotationController?.deleteAtPointer();
       return;
     }
     if(!event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();this.markCurrentMoment();return;}
