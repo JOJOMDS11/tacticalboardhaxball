@@ -130,11 +130,12 @@ assert.doesNotMatch(app, /showSaveFilePicker|createWritable/,
   'MP4 export must use the normal browser download instead of writing directly to a selected folder');
 assert.match(app, /link\.download=fileName;link\.type='video\/mp4'/,
   'MP4 export must create a correctly typed download visible in Ctrl+J');
-assert.match(app, /renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink\)/,
+assert.match(app, /renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,
   'MP4 export must render the selected horizontal or vertical layout with the optional site link');
 assert.match(app, /jojoLogoUrl/,'the Replay and browser tab must use the actual JOJOS logo asset');
-assert.match(app, /context\.globalAlpha=\.14;[\s\S]*?context\.drawImage\(jojoBrandImage/,
-  'MP4 output must apply the faint JOJOS logo watermark');
+const exportRenderer=app.slice(app.indexOf('renderReplayExportFrame(canvas,sourceCanvas'),app.indexOf('async loadMp4Encoder()'));
+assert.match(exportRenderer, /cropWidth/, 'vertical MP4 must crop the field to fill a 9:16 frame');
+assert.doesNotMatch(exportRenderer, /jojoBrandImage|strokeText/, 'MP4 must not add a JOJO watermark or an outlined site URL');
 assert.match(app, /if\(showSiteLink\)/,'the site URL must be optional in the MP4');
 assert.match(app, /localStorage\.setItem\(storageKey,JSON\.stringify\(pending\)\)/,
   'pending PIX payments must survive a page refresh until their status is confirmed');
@@ -232,7 +233,7 @@ assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
 assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
   'heatmap canvases must remain inside their statistics cards');
-assert.match(html, /data-heatmap-mode="passes"/, 'the heatmap menu must expose pass locations');
+assert.match(html, /id="replayHeatmapModeSelect"[\s\S]*?option value="passes"/, 'the heatmap selector must expose pass locations without showing all map modes at once');
 assert.match(html, /data-replay-event-filter="shot_on_goal"/,
   'the event panel must offer a shot-on-goal filter');
 assert.match(html, /data-replay-event-filter="defense"/,
