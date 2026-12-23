@@ -811,7 +811,7 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/healthz')) {
-    return sendJson(res, 200, { ok: true, service: 'jojo-haxball-rooms', rooms: rooms.size });
+    return sendJson(res, 200, { ok: true, service: 'jojo-haxball-rooms', rooms: rooms.size, replayStorageConfigured: Boolean(process.env.ROOMS_S3_BUCKET) });
   }
   if (req.method === 'GET' && url.pathname === '/api/donations/pix/config') {
     return sendJson(res, 200, { enabled:Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim()),payerEmailFallbackConfigured:Boolean(String(process.env.MERCADOPAGO_PAYER_EMAIL||process.env.DONATION_NOTIFICATION_EMAIL||'').trim()),notificationEmailConfigured:Boolean(String(process.env.RESEND_API_KEY||'').trim()&&String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim()&&String(process.env.DONATION_EMAIL_FROM||'').trim()) });
