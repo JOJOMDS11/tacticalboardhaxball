@@ -167,7 +167,9 @@ async function getAwsCredentials() {
 }
 async function presignS3Get(objectKey, expiresSeconds) {
   const { bucket, region, host } = s3Settings();
-  const credentials = await getAwsCredentials();
+  let credentials;
+  try { credentials = await getAwsCredentials(); }
+  catch (error) { if (!error.status) error.status = 503; throw error; }
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
   const scope = dateStamp + '/' + region + '/s3/aws4_request';
@@ -194,7 +196,9 @@ async function presignS3Get(objectKey, expiresSeconds) {
 }
 async function presignS3Post(objectKey, expiresSeconds) {
   const { bucket, region, host } = s3Settings();
-  const credentials = await getAwsCredentials();
+  let credentials;
+  try { credentials = await getAwsCredentials(); }
+  catch (error) { if (!error.status) error.status = 503; throw error; }
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
   const scope = dateStamp + '/' + region + '/s3/aws4_request';
@@ -231,7 +235,9 @@ async function presignS3Post(objectKey, expiresSeconds) {
 }
 async function signedS3Request(method, objectKey) {
   const { bucket, region, host } = s3Settings();
-  const credentials = await getAwsCredentials();
+  let credentials;
+  try { credentials = await getAwsCredentials(); }
+  catch (error) { if (!error.status) error.status = 503; throw error; }
   const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
   const dateStamp = amzDate.slice(0, 8);
   const scope = dateStamp + '/' + region + '/s3/aws4_request';
@@ -412,9 +418,11 @@ function schedulePersist() {
   }, 350);
 }
 function loadPersistedRooms() {
+  let sanitizedLegacyReplay = false;
   try {
     const rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     for (const saved of Array.isArray(rows) ? rows : []) {
+      if (saved.replay?.file && !saved.replay.file.objectKey) sanitizedLegacyReplay = true;
       if (!saved.code || !saved.expiresAt || saved.expiresAt <= Date.now()) continue;
       const lastActivityAt = Number(saved.lastActivityAt) || Number(saved.createdAt) || Date.now();
       const expiresAt = Math.min(Number(saved.expiresAt) || (lastActivityAt + ROOM_TTL_MS), lastActivityAt + ROOM_TTL_MS);
@@ -448,6 +456,10 @@ function loadPersistedRooms() {
     }
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('[rooms] could not load saved rooms:', error.message);
+  }
+  if (sanitizedLegacyReplay) {
+    console.warn('[rooms] legacy Base64 replay records found; rewriting rooms.json without embedded replay bytes.');
+    schedulePersist();
   }
 }
 function createMember(room, name, isHost, resumeToken) {
@@ -980,6 +992,7 @@ const server = http.createServer(async (req, res) => {
       const objectKey = 'rooms/' + room.code + '/' + randomUUID() + '.hbr2';
       const signed = await presignS3Post(objectKey, S3_UPLOAD_URL_TTL_SECONDS);
       pendingReplayUploads.set(objectKey, { roomCode: room.code, uid: member.uid, name, size, expiresAt: Date.now() + S3_UPLOAD_URL_TTL_SECONDS * 1000 });
+      touchRoom(room);
       for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= Date.now()) pendingReplayUploads.delete(key);
       return sendJson(res, 200, { uploadUrl: signed.url, fields: signed.fields, objectKey, expiresIn: S3_UPLOAD_URL_TTL_SECONDS });
     }
@@ -989,6 +1002,7 @@ const server = http.createServer(async (req, res) => {
       const objectKey = String(room.replay.file?.objectKey || '');
       if (!objectKey) return sendJson(res, 404, { error: 'Esta sala ainda não possui replay compartilhado.' });
       const signed = await presignS3Get(objectKey, S3_DOWNLOAD_URL_TTL_SECONDS);
+      touchRoom(room);
       return sendJson(res, 200, { downloadUrl: signed.url, expiresIn: S3_DOWNLOAD_URL_TTL_SECONDS });
     }
     if (req.method === 'POST' && route.action === 'join') {
