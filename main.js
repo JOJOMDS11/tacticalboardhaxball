@@ -4821,6 +4821,8 @@ function addVideo() {
     return;
   }
   addPost('video', title.trim(), '', url.trim());
+  document.getElementById('videoTitle').value = '';
+  document.getElementById('videoUrl').value = '';
 }
 
 function addTutorial() {
@@ -4831,6 +4833,8 @@ function addTutorial() {
     return;
   }
   addPost('tutorial', title.trim(), content.trim(), '');
+  document.getElementById('tutorialTitle').value = '';
+  document.getElementById('tutorialContent').value = '';
 }
 
 // Expor funções no escopo global
