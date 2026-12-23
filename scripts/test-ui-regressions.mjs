@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
+const serverSource=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
 
 assert.match(html,/\.tactical-support-bar\{width:max-content/,'the support strip must be compact and centered');
 assert.ok(html.indexOf('class="config-group tactical-topbar"')<html.indexOf('class="tactical-support-bar"')&&html.indexOf('class="tactical-support-bar"')<html.indexOf('class="toolbar tactical-toolbar-v2"'),'the support strip must sit between config and drawing tools');
