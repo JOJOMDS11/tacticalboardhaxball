@@ -2035,7 +2035,7 @@ class HBR2BoardReplay {
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
-    this.setFrame(0);
+    this.setFrame(0);this.updateReplayLoopUi();
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
