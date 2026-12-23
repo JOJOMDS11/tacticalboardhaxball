@@ -3515,15 +3515,19 @@ class HBR2BoardReplay {
     context.save();context.setTransform(1,0,0,1,0,0);context.filter='none';
     let drawX=0,drawY=0,drawWidth=width,drawHeight=height;
     if(portrait){
-      const cropHeight=sourceCanvas.height;
-      const cropWidth=Math.min(sourceCanvas.width,cropHeight*width/height);
-      let centerX=sourceCanvas.width/2;
+      const portraitZoomFactor=1.18;
+      const cropHeight=sourceCanvas.height/portraitZoomFactor;
+      const cropWidth=Math.min(sourceCanvas.width,sourceCanvas.height*width/height)/portraitZoomFactor;
+      let centerX=sourceCanvas.width/2,centerY=sourceCanvas.height/2;
       const focus=this.getReplayFollowWorld(this.frameCursor);
       const projected=focus?this.annotationController?.screen(focus):null;
       const boardWidth=Number(this.viewTransform?.width)||Number(this.replayBoard?.clientWidth)||sourceCanvas.width;
+      const boardHeight=Number(this.viewTransform?.height)||Number(this.replayBoard?.clientHeight)||sourceCanvas.height;
       if(projected&&Number.isFinite(projected.x))centerX=projected.x*sourceCanvas.width/boardWidth;
+      if(projected&&Number.isFinite(projected.y))centerY=projected.y*sourceCanvas.height/boardHeight;
       const cropX=Math.max(0,Math.min(sourceCanvas.width-cropWidth,centerX-cropWidth/2));
-      context.drawImage(sourceCanvas,cropX,0,cropWidth,cropHeight,0,0,width,height);
+      const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
+      context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
     }else{
       const background=context.createLinearGradient(0,0,0,height);
       background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
@@ -3596,9 +3600,9 @@ class HBR2BoardReplay {
       source.width=Math.max(2,Math.round(rect.width*scale));source.height=Math.max(2,Math.round(rect.height*scale));
       this.renderReplayCanvas(source);
       preview.width=format==='portrait'?1080:1280;preview.height=format==='portrait'?1920:720;
-      preview.style.width=format==='portrait'?'180px':'100%';
-      preview.style.maxWidth=format==='portrait'?'180px':'480px';
-      preview.style.height=format==='portrait'?'320px':'auto';
+      preview.style.width=format==='portrait'?'240px':'100%';
+      preview.style.maxWidth=format==='portrait'?'min(240px,100%)':'480px';
+      preview.style.height=format==='portrait'?'427px':'auto';
       preview.style.aspectRatio=format==='portrait'?'9 / 16':'16 / 9';
       this.renderReplayExportFrame(preview,source,format,showSiteLink,sitePosition);
     }catch(error){
