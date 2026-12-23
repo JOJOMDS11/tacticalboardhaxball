@@ -1778,6 +1778,9 @@
         </section></div>
         <div class="replay-studio-layout">
           <main class="replay-studio-left-column">
+            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação" hidden>
+              <div id="replayStudioAnnotationMount"></div>
+            </section>
             <div id="replayStudioFieldMount"></div>
           </main>
           <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
@@ -1828,6 +1831,7 @@
           </div>
 
           <div class="replay-file-meta" id="replayFileMeta"></div>
+          <div id="replayAnnotationDock" class="replay-annotation-dock">
           <button type="button" id="replayHotkeysInlineOpenBtn" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
           <div class="replay-annotation-toolbar replay-annotation-toolbar-v2" aria-label="Ferramentas de anotação do replay">
             <div class="replay-tools-row replay-tools-main">
@@ -1909,6 +1913,7 @@
               <button type="button" id="replayEndChallengeBtn" data-replay-i18n="endChallenge" hidden>Encerrar desafio</button>
               <div id="replayChallengeResponses"></div>
             </section>
+          </div>
           </div>
                   </div>
         <div id="replayAnalysis" class="replay-analysis replay-studio-analysis" hidden>
