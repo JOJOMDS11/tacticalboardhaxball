@@ -40,7 +40,7 @@ assert.match(serverSource, /MAX_REPLAY_BYTES/);
 assert.match(serverSource, /MAX_ROOM_MEMBERS = 10/);
 assert.match(serverSource, /MAX_DRAWING_MEMBERS = 3/);
 assert.ok(serverSource.includes('ROOM_TTL_MS = 30 * 60 * 1000'), 'room TTL must be 30 minutes');
-assert.match(serverSource, /async function presignS3/);
+assert.match(serverSource, /async function presignS3Post/);
 assert.ok(serverSource.includes('function clientIp(req)'), 'PIX limiter must resolve the real IP behind the local proxy');
 assert.ok(!serverSource.includes('const data = String(record.data'), 'HBR2 files must not be retained as Base64 in room state');
 assert.match(app, /\.setDrawPermission/);
