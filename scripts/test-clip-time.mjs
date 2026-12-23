@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {formatClipTime,parseClipTime} from '../src/replay/clip-time.js';
+assert.equal(parseClipTime('0:23'),23);
+assert.equal(parseClipTime('00:55'),55);
+assert.equal(parseClipTime('1:02'),62);
+assert.equal(parseClipTime('12:59'),779);
+assert.equal(parseClipTime('0:60'),null);
+assert.equal(parseClipTime('65'),null);
+assert.equal(parseClipTime(''),null);
+assert.equal(formatClipTime(23),'0:23');
+assert.equal(formatClipTime(62),'1:02');
+console.log('Replay clip time tests passed.');

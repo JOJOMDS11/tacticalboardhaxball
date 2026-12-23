@@ -153,6 +153,7 @@
     #replayBoardMount { width:100%; min-width:0; }
     #replayBoard { width:100%; max-width:none; }
     #replayDrawLayer { z-index:1; pointer-events:none; }
+    #drawLayer { z-index:2; pointer-events:none; }
     #replayPlayers { z-index:3; }
     #replayCursorLayer { z-index:8; }
 
@@ -1147,6 +1148,22 @@
     .replay-dossier-head span,.replay-player-dossier .replay-footnote { color:#a9a2b2; font-size:10px; }
     .replay-dossier-event { margin:4px; padding:5px 8px; font-size:10px; }
     .replay-gallery-section { margin-top:15px; padding:12px; border:1px solid #494050; border-radius:9px; background:#191820; }
+    .replay-size-control { display:flex; flex-direction:column; gap:3px; min-width:118px; padding:3px 6px; border-left:1px solid #45404f; }
+    .replay-size-control label { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#ddd; font-size:10px; }
+    .replay-size-control output { color:#e2c4ff; font-variant-numeric:tabular-nums; font-weight:700; }
+    .replay-dossier-details,.replay-event-details { margin:8px 0; border:1px solid #45404f; border-radius:8px; background:#17171f; }
+    .replay-dossier-details>summary,.replay-event-details>summary { cursor:pointer; padding:9px 11px; color:#eadbff; font-size:12px; font-weight:700; list-style:none; }
+    .replay-dossier-details>summary::-webkit-details-marker,.replay-event-details>summary::-webkit-details-marker { display:none; }
+    .replay-dossier-details>summary span,.replay-event-details>summary span { float:right; color:#8e8799; font-size:10px; font-weight:400; }
+    .replay-dossier-details[open]>summary,.replay-event-details[open]>summary { border-bottom:1px solid #3d3748; }
+    .replay-dossier-event-row,.replay-event-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+    .replay-dossier-event-row .replay-dossier-event,.replay-event-row .replay-event-button { flex:1; text-align:left; min-width:0; }
+    .replay-dossier-download,.replay-event-download { border:1px solid #8564a1!important; background:#352342!important; color:#f2dcff!important; padding:6px 8px!important; font-size:10px!important; }
+    .replay-news-highlight button { margin-top:8px; background:#51266d; border-color:#a855d8; font-weight:700; }
+    .shape-menu button#focusBoardBtn { border-color:#9b8de8; color:#e6deff; }
+    .shape-menu button#focusBoardBtn.active { background:#40366f; border-color:#b9aaff; }
+    .shape-menu button#grabBoardBtn { border-color:#5e9fcb; color:#c8eaff; }
+    .shape-menu button#grabBoardBtn.active { background:#214b68; border-color:#8bcaff; }
     .replay-gallery-section header { display:flex; justify-content:space-between; align-items:center; gap:10px; }
     .replay-gallery-section h3 { margin:0; color:#f0dcff; }
     .replay-gallery-section label { display:inline-flex; align-items:center; gap:7px; margin:8px 0; color:#bcb4c7; font-size:11px; }
@@ -1252,6 +1269,8 @@
           </div>
         </div>
         <div class="shape-menu">
+          <button id="grabBoardBtn" type="button" title="Pegar: mover jogadores e bola">Pegar</button>
+          <button id="focusBoardBtn" type="button" title="Foco: marque uma área no campo">Foco</button>
           <button id="freeBtn"></button>
           <button id="lineBtn"></button>
           <button id="squareBtn"></button>
@@ -1387,15 +1406,15 @@
             </select>
           </div>
           <div class="replay-clip-export" id="replayClipExport">
-            <strong>🎬 Exportar lance em MP4</strong>
-            <label for="replayClipStart">Início (segundos)
-              <input type="number" id="replayClipStart" min="0" step="0.1" value="0">
+            <strong>🎬 Baixar highlight em MP4</strong>
+            <label for="replayClipStart">De
+              <input type="text" id="replayClipStart" inputmode="numeric" maxlength="7" value="0:00" placeholder="0:23" aria-label="Início em minutos e segundos">
             </label>
-            <label for="replayClipDuration">Duração
-              <input type="number" id="replayClipDuration" min="1" max="30" step="1" value="30">
+            <label for="replayClipEnd">Até
+              <input type="text" id="replayClipEnd" inputmode="numeric" maxlength="7" value="0:30" placeholder="0:55" aria-label="Fim em minutos e segundos">
             </label>
-            <button type="button" id="replayExportClipBtn">Baixar vídeo</button>
-            <span id="replayExportClipStatus" role="status">Até 30 segundos · vídeo sem áudio (o HBR2 não armazena a faixa de áudio).</span>
+            <button type="button" id="replayExportClipBtn">⬇ Baixar MP4</button>
+            <span id="replayExportClipStatus" role="status">Digite minuto:segundo. Ex.: 0:23 até 0:55 · máximo 30 segundos · sem áudio original.</span>
           </div>
           <div class="replay-timeline-row" id="replayTimelineRow" hidden>
             <span id="replayCurrentTime">00:00</span>
@@ -1421,7 +1440,14 @@
             <label id="replayDrawColor1Label" class="active" for="replayDrawColor" data-replay-i18n="colorOne">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
             <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
             <label class="replay-standard-uniform-toggle" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
-            <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
+            <div class="replay-size-control">
+              <label for="replayDrawSize">Traço <output id="replayDrawSizeValue">3 px</output></label>
+              <input type="range" id="replayDrawSize" min="1" max="20" value="3">
+            </div>
+            <div class="replay-size-control">
+              <label for="replayEraserSize">Borracha <output id="replayEraserSizeValue">22 px</output></label>
+              <input type="range" id="replayEraserSize" min="8" max="72" value="22">
+            </div>
           </div>
           <div class="replay-annotation-extras">
             <div class="replay-focus-shapes">
@@ -1443,12 +1469,15 @@
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn">📸 Salvar frame / foto</button>
             </div>
-            <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
+            <section id="replayChallengePanel" class="replay-challenge-panel">
               <strong>🧠 O que você faria?</strong>
-              <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Pergunta do treinador para este lance">
-              <button type="button" id="replayChallengeBtn">Abrir desafio para a sala</button>
-              <p id="replayChallengeQuestionText"></p>
-              <button type="button" id="replaySubmitChallengeBtn" hidden>Enviar minha resposta</button>
+              <p id="replayChallengeHelp">Crie um desafio pessoal ou abra uma sala para compartilhar a jogada com outras pessoas.</p>
+              <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Ex.: Qual era a melhor decisão neste lance?">
+              <button type="button" id="replayChallengeBtn">Criar desafio pessoal</button>
+              <p id="replayChallengeQuestionText" hidden></p>
+              <textarea id="replayLocalChallengeAnswer" rows="2" placeholder="Escreva sua decisão e o motivo..." hidden></textarea>
+              <button type="button" id="replayLocalChallengeSaveBtn" hidden>Registrar minha resposta</button>
+              <button type="button" id="replaySubmitChallengeBtn" hidden>Enviar minha resposta à sala</button>
               <button type="button" id="replayEndChallengeBtn" hidden>Encerrar desafio</button>
               <div id="replayChallengeResponses"></div>
             </section>
@@ -1464,13 +1493,13 @@
                 <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
               </label>
               <button type="button" id="replayGalleryOpenBtn">↗ Abrir Galeria</button>
-              <button type="button" id="replayGalleryExpandBtn" aria-expanded="false">⛶ Maximizar galeria</button>
+              <button type="button" id="replayGalleryExpandBtn" aria-expanded="true">▁ Minimizar galeria</button>
             </div>
-            <div class="replay-gallery-navigation" id="replayGalleryInlineNavigation" hidden>
+            <div class="replay-gallery-navigation" id="replayGalleryInlineNavigation">
               <button type="button" id="replayGalleryInlinePreviousBtn">← Anterior</button>
               <button type="button" id="replayGalleryInlineNextBtn">Próxima →</button>
             </div>
-            <div id="replayGalleryItems" class="replay-gallery-items" hidden></div>
+            <div id="replayGalleryItems" class="replay-gallery-items"></div>
           </section>
           <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" class="replay-sheet-cta">📋 Criar súmula</button></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
@@ -1492,7 +1521,10 @@
                 <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
               </div>
               <div id="replayPlayerStats"></div>
-              <section id="replayPlayerDossier" class="replay-player-dossier" aria-label="Ficha detalhada do jogador"></section>
+              <details id="replayPlayerDossierDetails" class="replay-dossier-details" open>
+                <summary>📊 Ficha do jogador <span>clique para recolher</span></summary>
+                <section id="replayPlayerDossier" class="replay-player-dossier" aria-label="Ficha detalhada do jogador"></section>
+              </details>
               <section class="replay-heatmap-card replay-player-heatmap-card">
                 <h3 id="replayPlayerHeatmapTitle" data-replay-i18n="individualHeatmapTitle">Mapa de calor individual</h3>
                 <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
@@ -1517,7 +1549,10 @@
                   <option value="all">Todos os tempos</option><option value="first">Primeiro tempo</option><option value="second">Segundo tempo</option>
                 </select>
               </div>
-              <div id="replayEventList" class="replay-event-list"></div>
+              <details id="replayEventDetails" class="replay-event-details" open>
+                <summary>⚽ Lista de lances <span>clique para recolher</span></summary>
+                <div id="replayEventList" class="replay-event-list"></div>
+              </details>
               <section class="replay-heatmap-card replay-team-heatmap-card">
                 <h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor do time</span>
                   <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">◀ RED TEAM</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">BLUE TEAM ▶</button></span>
@@ -1697,6 +1732,7 @@
         <article class="replay-news-item"><strong data-replay-i18n="newsMapsTitle">🗺️ Mapas e eventos</strong><p data-replay-i18n="newsMapsText">Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.</p></article>
         <article class="replay-news-item"><strong data-replay-i18n="newsDrawTitle">✍️ Desenho e salas</strong><p data-replay-i18n="newsDrawText">Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.</p></article>
         <article class="replay-news-item"><strong data-replay-i18n="newsSheetsTitle">📋 Criador de súmulas</strong><p data-replay-i18n="newsSheetsText">Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.</p></article>
+        <article class="replay-news-item replay-news-highlight"><strong>🎬 Baixe seu highlight</strong><p>Exporte o último gol do replay em MP4. Também dá para baixar cada gol diretamente na ficha ou na lista de eventos.</p><button type="button" id="replayNewsDownloadHighlightBtn">⬇ Baixar último gol</button></article>
       </div>
       <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary" data-replay-i18n="newsDismiss">Entendi</button></form></div>
     </div>
