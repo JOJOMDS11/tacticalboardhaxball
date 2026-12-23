@@ -2143,10 +2143,10 @@ class HBR2BoardReplay {
     if(isTyping)return;
     const keys=this.replayHotkeys||REPLAY_HOTKEY_DEFAULTS;
     if(replayShortcutMatches(event,'Space')){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(!event.repeat)this.togglePlayback();return;}
-    if(replayShortcutMatches(event,keys.undo)){event.preventDefault();this.undoAnnotations();return;}
-    if(replayShortcutMatches(event,keys.toggleDraw)){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
-    if(replayShortcutMatches(event,keys.clear)){event.preventDefault();this.clearAnnotations(true);return;}
-    if(replayShortcutMatches(event,keys.cameraToggle)){event.preventDefault();this.setCameraPanMode(!this.cameraPanMode);return;}
+    if(replayShortcutMatches(event,keys.undo)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.undoAnnotations();return;}
+    if(replayShortcutMatches(event,keys.toggleDraw)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+    if(replayShortcutMatches(event,keys.clear)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.clearAnnotations(true);return;}
+    if(replayShortcutMatches(event,keys.cameraToggle)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.setCameraPanMode(!this.cameraPanMode);return;}
     if(this.cameraPanMode){
       let dx=0,dy=0;
       if(replayShortcutMatches(event,keys.panUp)||event.key==='ArrowUp')dy=-1;
@@ -2158,7 +2158,7 @@ class HBR2BoardReplay {
     if(replayShortcutMatches(event,keys.grab)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;}
     if(replayShortcutMatches(event,keys.focus)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;}
     if(replayShortcutMatches(event,keys.mark)){event.preventDefault();this.markCurrentMoment();return;}
-    if(replayShortcutMatches(event,keys.delete)||event.key==='Backspace'){event.preventDefault();this.annotationController?.deleteAtPointer();return;}
+    if(replayShortcutMatches(event,keys.delete)||event.key==='Backspace'){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.annotationController?.deleteAtPointer();return;}
     if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget||this.cameraPanMode)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.setCameraPanMode(false);this.annotationController?.renderList();this.annotationController?.render();return;}
     if(replayShortcutMatches(event,keys.zoomIn)){event.preventDefault();this.adjustZoom(1);return;}
     if(replayShortcutMatches(event,keys.zoomOut)){event.preventDefault();this.adjustZoom(-1);return;}
