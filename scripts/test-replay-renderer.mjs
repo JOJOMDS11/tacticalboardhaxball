@@ -114,6 +114,10 @@ const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClass
 const replayClass = app.slice(replayClassStart, replayClassEnd);
 assert.doesNotMatch(replayClass, /\bboard\.(?:style|classList|insertBefore)/,
   'replay renderer must not mutate the Tactical Board element');
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+assert.equal(vercel.redirects[0].source, '/:path*', 'Vercel redirect must preserve arbitrary paths');
+assert.equal(vercel.redirects[0].destination, 'https://haxballboard.netlify.app/:path*', 'Vercel redirect must send paths to the Netlify production site');
+assert.equal(vercel.redirects[0].has[0].value, 'tacticalboardhaxball\\\\.vercel\\\\.app', 'Vercel redirect must only apply to the intended Vercel hostname');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(html, /id="replayUndoDrawBtn"/,
   'replay drawing toolbar must expose the undo button');
