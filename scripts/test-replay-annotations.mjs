@@ -9,9 +9,9 @@ const objects=cloneReplayAnnotations([
 ]);
 assert.equal(objects.length,4,'unknown annotation types must be rejected');
 assert.ok(normalizeReplayAnnotation({id:'shot-lane',type:'shot',p1:{x:0,y:0},p2:{x:50,y:0}}),'shot-lane annotations must be accepted and retained');
-const ghost=normalizeReplayAnnotation({id:'ghost-7',type:'ghost',frameIndex:6,matchIndex:1,playerId:'7',origin:{x:10,y:10},dest:{x:40,y:30}});
+const ghost=normalizeReplayAnnotation({id:'ghost-7',type:'ghost',frameIndex:6,matchIndex:1,playerId:'7',origin:{x:10,y:10},dest:{x:40,y:30},loopStartFrame:6,loopEndFrame:8});
 assert.ok(ghost,'ghost movement must be accepted as a position-only annotation');
-assert.equal(getLatestReplayMove([ghost],'7',6,1).dest.x,40,'ghost movement must update the replay position without drawing a path');
+assert.equal(getLatestReplayMove([ghost],'7',8,1).dest.x,40,'ghost position-only movement must remain applied throughout its loop');
 const loopLine=normalizeReplayAnnotation({id:'loop-line',type:'line',frameIndex:8,matchIndex:1,p1:{x:0,y:0},p2:{x:10,y:10},loopStartFrame:7,loopEndFrame:12});
 assert.equal(loopLine.loopStartFrame,7,'loop annotations must preserve the selected interval');
 assert.equal(getVisibleReplayAnnotations([loopLine],10,1).length,1,'loop annotations must stay visible across every frame in the captured interval');
