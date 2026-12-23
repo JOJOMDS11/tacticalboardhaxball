@@ -140,8 +140,10 @@ try {
     eventText += new TextDecoder().decode(part.value);
   }
   assert.match(eventText, /event: snapshot/);
-  const snapshotEnd = eventText.indexOf('\n\n');
-  const snapshotEvent = snapshotEnd >= 0 ? eventText.slice(0, snapshotEnd) : eventText;
+  const snapshotEvent = eventText.split('\n\n').find(block =>
+    block.split('\n').some(line => line.trim() === 'event: snapshot')
+  );
+  assert.ok(snapshotEvent, 'room snapshot event should be present');
   const snapshotDataLine = snapshotEvent.split('\n').find(line => line.startsWith('data:'));
   assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
   const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
