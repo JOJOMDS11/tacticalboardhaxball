@@ -1832,7 +1832,7 @@ class HBR2BoardReplay {
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
     this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationEraserSize=22;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryExpanded=true;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
-    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
+    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.pauseOnBoardClick=false;
     if(!this.fileInput||!this.importButton) return;
     this.annotationController=new ReplayAnnotationController(this);
     this.canDrawReplay=()=>requireRoomDrawAccess();
@@ -1843,7 +1843,7 @@ class HBR2BoardReplay {
     this.replayBoard?.setAttribute('tabindex','-1');
     this.replayBoard?.addEventListener('pointerdown',()=>{
       this.replayBoard?.focus({preventScroll:true});
-      if(this.isPlaying)this.pause();
+      if(this.isPlaying&&this.pauseOnBoardClick)this.pause();
     });
     window.addEventListener('keydown',event=>this.handleReplayHotkeys(event),{capture:true});
     document.querySelectorAll('[data-heatmap-team]').forEach(button=>button.addEventListener('click',()=>{
@@ -1851,11 +1851,16 @@ class HBR2BoardReplay {
       document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
       this.renderHeatmaps();
     }));
-    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.addEventListener('click',()=>{
-      this.heatmapMode=button.dataset.heatmapMode||'movement';
-      document.querySelectorAll('[data-heatmap-mode]').forEach(item=>item.classList.toggle('active',item===button));
+    document.getElementById('replayHeatmapModeSelect')?.addEventListener('change',event=>{
+      this.heatmapMode=event.target.value||'movement';
       this.renderHeatmaps();
-    }));
+    });
+    document.getElementById('replayHeatmapPlayerSelect')?.addEventListener('change',event=>{
+      const selected=this.playerMetrics?.find(player=>String(player.id)===String(event.target.value));
+      this.selectedHeatPlayerId=selected?.id??null;
+      this.selectedHeatPlayerName=selected?.nick||'';
+      this.renderHeatmaps();this.renderPlayerDossier();
+    });
     document.getElementById('replayDefaultUniformToggle')?.addEventListener('change',event=>{
       this.useDefaultUniform=Boolean(event.target.checked);
       this.replayPlayers.forEach(player=>this.drawReplayAvatar(player));
@@ -2017,6 +2022,20 @@ class HBR2BoardReplay {
     this.annotationController?.bind();
     document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
     document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
+    const syncQuickColor=(quickId,mainId,index)=>{
+      const quick=document.getElementById(quickId),picker=document.getElementById(mainId);
+      if(quick&&picker){
+        quick.value=picker.value;
+        quick.addEventListener('input',event=>{
+          picker.value=event.target.value;
+          if(index===1){this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);}
+          else{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);}
+        });
+        picker.addEventListener('input',()=>{quick.value=picker.value;});
+      }
+    };
+    syncQuickColor('replayQuickDrawColor','replayDrawColor',1);
+    syncQuickColor('replayQuickDrawColor2','replayDrawColor2',2);
     document.getElementById('replayDrawColor1Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(1));
     document.getElementById('replayDrawColor2Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(2));
     document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;const output=document.getElementById('replayDrawSizeValue');if(output)output.textContent=this.annotationSize+' px';});
@@ -2028,6 +2047,13 @@ class HBR2BoardReplay {
     document.getElementById('replayGalleryInlinePreviousBtn')?.addEventListener('click',()=>this.restoreGalleryStep(-1));
     document.getElementById('replayGalleryInlineNextBtn')?.addEventListener('click',()=>this.restoreGalleryStep(1));
     document.getElementById('replayExportClipBtn')?.addEventListener('click',()=>this.exportReplayClip());
+    document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>input.addEventListener('change',event=>{
+      const format=document.getElementById('replayExportFormat');if(format)format.value=event.target.value;
+      this.renderReplayExportPreview();
+    }));
+    ['replayExportFollowTarget','replayExportShowSiteLink','replayExportSitePosition'].forEach(id=>{
+      document.getElementById(id)?.addEventListener('change',()=>this.renderReplayExportPreview());
+    });
     document.getElementById('replayGalleryLimit')?.addEventListener('change',event=>{this.galleryLimit=Math.max(5,Math.min(100,Number(event.target.value)||30));try{localStorage.setItem('hbr-gallery-limit',String(this.galleryLimit));}catch(_){}this.renderGallery();});
     document.getElementById('replayGalleryPreviousBtn')?.addEventListener('click',()=>this.restoreGalleryStep(-1));
     document.getElementById('replayGalleryNextBtn')?.addEventListener('click',()=>this.restoreGalleryStep(1));
@@ -2046,6 +2072,8 @@ class HBR2BoardReplay {
     this.annotationActiveColor=index===2?2:1;
     const picker=document.getElementById(this.annotationActiveColor===2?'replayDrawColor2':'replayDrawColor');
     if(picker)this.annotationColor=picker.value;
+    const quick=document.getElementById(this.annotationActiveColor===2?'replayQuickDrawColor2':'replayQuickDrawColor');
+    if(quick&&picker)quick.value=picker.value;
     document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
     document.getElementById('replayDrawColor2Label')?.classList.toggle('active',this.annotationActiveColor===2);
   }
@@ -2149,7 +2177,11 @@ class HBR2BoardReplay {
     if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget)){
       event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.annotationController?.renderList();this.annotationController?.render();return;
     }
-    if(event.key==='Delete'&&this.annotationSelectedId){event.preventDefault();this.deleteSelectedAnnotation();return;}
+    if(event.key==='Delete'||event.key==='Backspace'){
+      event.preventDefault();
+      if(!this.annotationController?.deleteAtPointer()&&this.annotationSelectedId)this.deleteSelectedAnnotation();
+      return;
+    }
     if(!event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();this.markCurrentMoment();return;}
     if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
     if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
@@ -2570,12 +2602,14 @@ class HBR2BoardReplay {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
     const heatmapTitle={en:'Individual heatmap',es:'Mapa de calor individual',tr:'Bireysel ısı haritası'}[currentLang]||'Mapa de calor individual';
-    if(title)title.textContent=heatmapTitle+(selected?' · '+selected.nick:'');
-    if(caption)caption.textContent=selected?'Exibindo '+({movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos')+' de '+selected.nick+'. A seta indica a direção do ataque.'
-      :'Selecione um jogador na tabela. A seta indica a direção do ataque.';
+    const mapLabel={movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos';
+    if(title)title.textContent=heatmapTitle+' · '+mapLabel+(selected?' · '+selected.nick:'');
+    if(caption)caption.textContent=selected?'Mapa de '+mapLabel+' de '+selected.nick+'. Selecione outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.'
+      :'Selecione um jogador na lista e escolha o tipo de mapa. A seta indica a direção do ataque.';
+    const modeSelect=document.getElementById('replayHeatmapModeSelect');if(modeSelect)modeSelect.value=this.heatmapMode;
+    const playerSelect=document.getElementById('replayHeatmapPlayerSelect');if(playerSelect)playerSelect.value=selected?String(selected.id):'';
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
     this.drawHeatmap(document.getElementById('replayPlayerHeatmap'),'player',this.selectedHeatPlayerId);
-    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.classList.toggle('active',button.dataset.heatmapMode===this.heatmapMode));
   }
   captureBoard() {
     if(this.snapshot)return;
@@ -3322,6 +3356,7 @@ class HBR2BoardReplay {
         select.textContent=player.nick;
         select.addEventListener('click',()=>{
           this.selectedHeatPlayerId=player.id;this.selectedHeatPlayerName=player.nick;
+          const heatmapPlayerSelect=document.getElementById('replayHeatmapPlayerSelect');if(heatmapPlayerSelect)heatmapPlayerSelect.value=String(player.id);
           tableWrap.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));
           this.renderHeatmaps();this.renderPlayerDossier();
         });
@@ -3347,6 +3382,18 @@ class HBR2BoardReplay {
     }
     if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId))){
       this.selectedHeatPlayerId=mvp?.id??null;this.selectedHeatPlayerName=mvp?.nick||'';
+    }
+    const heatmapPlayerSelect=document.getElementById('replayHeatmapPlayerSelect');
+    if(heatmapPlayerSelect){
+      heatmapPlayerSelect.replaceChildren();
+      const placeholder=document.createElement('option');placeholder.value='';
+      placeholder.textContent=this.playerMetrics.length?'Selecione um jogador':'Nenhum jogador com dados';
+      heatmapPlayerSelect.appendChild(placeholder);
+      this.playerMetrics.forEach(player=>{
+        const option=document.createElement('option');option.value=String(player.id);option.textContent=player.nick;
+        heatmapPlayerSelect.appendChild(option);
+      });
+      heatmapPlayerSelect.value=this.selectedHeatPlayerId==null?'':String(this.selectedHeatPlayerId);
     }
     this.renderHeatmaps();this.renderPlayerDossier();
   }
@@ -3480,46 +3527,42 @@ class HBR2BoardReplay {
     });
     context.setTransform(1,0,0,1,0,0);
   }
-  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true) {
+  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true,sitePosition='bottom-right') {
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Não foi possível preparar o quadro do MP4.');
     const width=canvas.width,height=canvas.height,portrait=orientation==='portrait';
     context.save();context.setTransform(1,0,0,1,0,0);context.filter='none';
+    let drawX=0,drawY=0,drawWidth=width,drawHeight=height;
     if(portrait){
-      const cover=Math.max(width/sourceCanvas.width,height/sourceCanvas.height);
-      const bgWidth=sourceCanvas.width*cover,bgHeight=sourceCanvas.height*cover;
-      context.filter='blur(38px) brightness(.3) saturate(1.15)';
-      context.drawImage(sourceCanvas,(width-bgWidth)/2,(height-bgHeight)/2,bgWidth,bgHeight);
-      context.filter='none';context.fillStyle='rgba(8,10,16,.22)';context.fillRect(0,0,width,height);
+      const cropHeight=sourceCanvas.height;
+      const cropWidth=Math.min(sourceCanvas.width,cropHeight*width/height);
+      let centerX=sourceCanvas.width/2;
+      const focus=this.getReplayFollowWorld(this.frameCursor);
+      const projected=focus?this.annotationController?.screen(focus):null;
+      const boardWidth=Number(this.viewTransform?.width)||Number(this.replayBoard?.clientWidth)||sourceCanvas.width;
+      if(projected&&Number.isFinite(projected.x))centerX=projected.x*sourceCanvas.width/boardWidth;
+      const cropX=Math.max(0,Math.min(sourceCanvas.width-cropWidth,centerX-cropWidth/2));
+      context.drawImage(sourceCanvas,cropX,0,cropWidth,cropHeight,0,0,width,height);
     }else{
       const background=context.createLinearGradient(0,0,0,height);
       background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
       context.fillStyle=background;context.fillRect(0,0,width,height);
-    }
-    const headerHeight=portrait?150:52,footerHeight=portrait?92:42;
-    const padding=portrait?42:32,availableHeight=height-headerHeight-footerHeight;
-    const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
-    const drawWidth=sourceCanvas.width*scale,drawHeight=sourceCanvas.height*scale;
-    const drawX=(width-drawWidth)/2,drawY=headerHeight+(availableHeight-drawHeight)/2;
-    context.save();context.shadowColor='rgba(0,0,0,.48)';context.shadowBlur=portrait?24:12;
-    context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
-
-    // A faint JOJO logo sits above the match; the original score/time overlay is intentionally absent.
-    if(jojoBrandImage.complete&&jojoBrandImage.naturalWidth>0){
-      const logoWidth=Math.min(width*(portrait?.24:.15),portrait?230:170);
-      const logoHeight=logoWidth*jojoBrandImage.naturalHeight/jojoBrandImage.naturalWidth;
-      context.save();context.globalAlpha=.14;
-      context.drawImage(jojoBrandImage,(width-logoWidth)/2,Math.max(7,(headerHeight-logoHeight)/2),logoWidth,logoHeight);
-      context.restore();
+      const headerHeight=52,footerHeight=42,padding=32,availableHeight=height-headerHeight-footerHeight;
+      const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
+      drawWidth=sourceCanvas.width*scale;drawHeight=sourceCanvas.height*scale;
+      drawX=(width-drawWidth)/2;drawY=headerHeight+(availableHeight-drawHeight)/2;
+      context.save();context.shadowColor='rgba(0,0,0,.34)';context.shadowBlur=10;
+      context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
     }
     if(showSiteLink){
-      context.save();context.textAlign='right';context.textBaseline='middle';
-      context.font=portrait?'600 22px Arial':'600 13px Arial';
-      context.lineWidth=3;context.strokeStyle='rgba(0,0,0,.72)';
-      context.strokeText('haxballboard.netlify.app',width-(portrait?42:24),height-(portrait?38:20));
-      context.fillStyle='rgba(255,255,255,.78)';
-      context.fillText('haxballboard.netlify.app',width-(portrait?42:24),height-(portrait?38:20));
-      context.restore();
+      const margin=portrait?34:22,fontSize=portrait?20:13;
+      const placement=['top-left','top-right','bottom-left','bottom-right'].includes(sitePosition)?sitePosition:'bottom-right';
+      const left=placement.endsWith('left'),top=placement.startsWith('top');
+      const x=left?drawX+margin:drawX+drawWidth-margin;
+      const y=top?drawY+margin:drawY+drawHeight-margin;
+      context.save();context.textAlign=left?'left':'right';context.textBaseline=top?'top':'bottom';
+      context.font='600 '+fontSize+'px Arial';context.fillStyle='rgba(255,255,255,.84)';
+      context.fillText('haxballboard.netlify.app',x,y);context.restore();
     }
     context.restore();
   }
@@ -3550,7 +3593,40 @@ class HBR2BoardReplay {
     if(dialog&&!dialog.open){
       if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
     }
+    this.renderReplayExportPreview();
     return dialog;
+  }
+  renderReplayExportPreview() {
+    const preview=document.getElementById('replayExportPreview');
+    if(!preview||!this.analysis||!this.frames?.length||!this.replayBoard)return;
+    const orientation=document.querySelector('input[name="replayExportFormatChoice"]:checked')?.value||'landscape';
+    const camera=document.getElementById('replayExportFollowTarget');
+    const format=orientation==='portrait'?'portrait':'landscape';
+    const sitePosition=document.getElementById('replayExportSitePosition')?.value||'bottom-right';
+    const showSiteLink=Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
+    const originalFollow=this.followTargetId??'',originalSelect=this.followSelect?.value||'';
+    const frameIndex=this.frameCursor;
+    try{
+      this.followTargetId=String(camera?.value||'');
+      if(this.followSelect)this.followSelect.value=this.followTargetId;
+      this.applyFrame(frameIndex);
+      const rect=this.replayBoard.getBoundingClientRect(),scale=Math.min(1,640/Math.max(1,rect.width));
+      const source=document.createElement('canvas');
+      source.width=Math.max(2,Math.round(rect.width*scale));source.height=Math.max(2,Math.round(rect.height*scale));
+      this.renderReplayCanvas(source);
+      preview.width=format==='portrait'?1080:1280;preview.height=format==='portrait'?1920:720;
+      preview.style.width=format==='portrait'?'180px':'100%';
+      preview.style.maxWidth=format==='portrait'?'180px':'480px';
+      preview.style.height=format==='portrait'?'320px':'auto';
+      preview.style.aspectRatio=format==='portrait'?'9 / 16':'16 / 9';
+      this.renderReplayExportFrame(preview,source,format,showSiteLink,sitePosition);
+    }catch(error){
+      const ctx=preview.getContext('2d');if(ctx){ctx.clearRect(0,0,preview.width,preview.height);ctx.fillStyle='#ddd';ctx.font='16px Arial';ctx.fillText('Prévia indisponível: '+(error?.message||'erro'),20,32);}
+    }finally{
+      this.followTargetId=originalFollow;
+      if(this.followSelect)this.followSelect.value=originalSelect;
+      this.applyFrame(frameIndex);
+    }
   }
   async exportReplayHighlight(goalTick,triggerButton=null) {
     if(!this.analysis||!this.frames.length){this.setStatus('Abra um replay HBR2 antes de baixar o highlight.',true);return;}
@@ -3579,6 +3655,7 @@ class HBR2BoardReplay {
     const cameraSelect=document.getElementById('replayExportFollowTarget');
     const exportFollowTarget=String(options.followTarget!==undefined?options.followTarget:(cameraSelect?.value||''));
     const showSiteLink=options.showSiteLink!==undefined?Boolean(options.showSiteLink):Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
+    const sitePosition=options.sitePosition||document.getElementById('replayExportSitePosition')?.value||'bottom-right';
     const originalFollowTarget=this.followTargetId??this.followSelect?.value??'',originalFollowSelect=this.followSelect?.value||'';
     const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
     const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
@@ -3602,9 +3679,8 @@ class HBR2BoardReplay {
       this.pause(true);
       this.followTargetId=exportFollowTarget;
       if(this.followSelect)this.followSelect.value=exportFollowTarget;
-      if(status)status.textContent='Carregando a logo e o codificador MP4…';
+      if(status)status.textContent='Carregando o codificador MP4…';
       this.setStatus('Preparando o vídeo do lance…');
-      await ensureJojoBrandImage();
       const media=await this.loadMp4Encoder();
       if(typeof VideoEncoder==='undefined')throw new Error('Este navegador não oferece codificação de vídeo WebCodecs para MP4.');
       const rect=this.replayBoard.getBoundingClientRect(),factor=Math.min(2,1600/Math.max(1,rect.width));
@@ -3625,7 +3701,7 @@ class HBR2BoardReplay {
         const index=this.findFrameByTick(startTick+(i/fps)*60);
         this.setFrame(index,true);
         this.renderReplayCanvas(frameCanvas);
-        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink);
+        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink,sitePosition);
         await source.add(i/fps,1/fps);
         if(i%15===0||i===frameCount-1){
           const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';

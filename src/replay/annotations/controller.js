@@ -9,6 +9,7 @@ export class ReplayAnnotationController {
     this.r = replay;
     this.draft = null;
     this.selectedId = null;
+    this.lastPointerWorld = null;
   }
   bind() {
     const r=this.r,canvas=r.annotationCanvas;
@@ -27,10 +28,11 @@ export class ReplayAnnotationController {
     }));
     document.getElementById('replayFocusShadeToggle')?.addEventListener('change',event=>{r.focusShadeEnabled=Boolean(event.target.checked);this.render();});
     document.getElementById('replayPassLinesToggle')?.addEventListener('change',event=>{r.replayPassLines=Boolean(event.target.checked);this.render();});
+    document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
     if(canvas){
       canvas.style.pointerEvents='none';
-      canvas.addEventListener('pointerdown',event=>this.start(event));
-      canvas.addEventListener('pointermove',event=>this.move(event));
+      canvas.addEventListener('pointerdown',event=>{this.lastPointerWorld=this.world(event);this.start(event);});
+      canvas.addEventListener('pointermove',event=>{this.lastPointerWorld=this.world(event);this.move(event);});
       canvas.addEventListener('pointerup',event=>this.end(event));
       canvas.addEventListener('pointercancel',event=>this.end(event));
       canvas.addEventListener('contextmenu',event=>event.preventDefault());
@@ -171,16 +173,18 @@ export class ReplayAnnotationController {
       if(!object.origin||!object.dest){ctx.restore();return;}
       const a=this.screen(object.origin),b=this.screen(object.dest),size=Math.max(target?.isBall?8:18,Number(target?.size)||28);
       ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
-      if(target?.avatarCanvas){ctx.save();ctx.globalAlpha=.4;ctx.filter='grayscale(1) brightness(.4)';ctx.drawImage(target.avatarCanvas,a.x-size*.68,a.y-size*.68,size*1.36,size*1.36);ctx.restore();}
-      else{ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(a.x,a.y,size/2,0,Math.PI*2);ctx.fill();}
-      ctx.globalAlpha=object.type==='shadow'?.35:.15;ctx.beginPath();ctx.arc(a.x,a.y,size*.72,0,Math.PI*2);ctx.stroke();
       if(object.type==='shadow'){
-        ctx.globalAlpha=.34;
+        if(target?.avatarCanvas){ctx.save();ctx.globalAlpha=.4;ctx.filter='grayscale(1) brightness(.4)';ctx.drawImage(target.avatarCanvas,a.x-size*.68,a.y-size*.68,size*1.36,size*1.36);ctx.restore();}
+        else{ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(a.x,a.y,size/2,0,Math.PI*2);ctx.fill();}
+        ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(a.x,a.y,size*.72,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=.28;
         if(target?.avatarCanvas)ctx.drawImage(target.avatarCanvas,b.x-size*.68,b.y-size*.68,size*1.36,size*1.36);
         else{ctx.beginPath();ctx.arc(b.x,b.y,size/2,0,Math.PI*2);ctx.fill();}
+        ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,size*.72,0,Math.PI*2);ctx.stroke();
+      }else{
+        ctx.strokeStyle='rgba(255,255,255,.58)';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(b.x-9,b.y-4);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x-9,b.y+4);ctx.stroke();
       }
-      ctx.globalAlpha=1;ctx.strokeStyle=object.type==='move'?'#fff':color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,size*.72,0,Math.PI*2);ctx.stroke();
-      if(object.playerName){ctx.font='bold 12px Arial';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(object.playerName,b.x+size*.7,b.y-5);ctx.fillStyle='#fff';ctx.fillText(object.playerName,b.x+size*.7,b.y-5);}
       ctx.restore();return;
     }
     if(object.type==='focus'){
@@ -274,15 +278,55 @@ export class ReplayAnnotationController {
       button.addEventListener('click',()=>{this.r.pause();this.r.setFrame(index);});host.appendChild(button);
     });
   }
-  findAnnotation(world,padOverride=18) {
-    const p=this.screen(world);
-    for(const object of this.currentObjects().slice().reverse()){
-      if(['move','shadow','bookmark'].includes(object.type))continue;
-      const a=object.p1||object.points?.[0],b=object.p2||object.points?.[object.points.length-1];if(!a||!b)continue;
-      const x=this.screen(a),y=this.screen(b),pad=Math.max(6,Number(padOverride)||18);
-      if(p.x>=Math.min(x.x,y.x)-pad&&p.x<=Math.max(x.x,y.x)+pad&&p.y>=Math.min(x.y,y.y)-pad&&p.y<=Math.max(x.y,y.y)+pad)return object;
+  distanceToScreenSegment(point,a,b) {
+    const dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;
+    if(!lengthSquared)return Math.hypot(point.x-a.x,point.y-a.y);
+    const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared));
+    return Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
+  }
+  findAnnotation(world,padOverride=18,source=this.currentObjects()) {
+    if(!world)return null;
+    const point=this.screen(world),pad=Math.max(6,Number(padOverride)||18);
+    for(const object of source.slice().reverse()){
+      if(object.locked)continue;
+      if(object.type==='move'||object.type==='shadow'){
+        if(!object.origin||!object.dest)continue;
+        const a=this.screen(object.origin),b=this.screen(object.dest);
+        if(this.distanceToScreenSegment(point,a,b)<=pad+4||Math.hypot(point.x-b.x,point.y-b.y)<=pad+8)return object;
+        continue;
+      }
+      if(object.type==='bookmark'){
+        const marker=this.screen(object.p1||{x:0,y:0});
+        if(Math.hypot(point.x-marker.x,point.y-marker.y)<=pad+9)return object;
+        continue;
+      }
+      if(object.type==='stroke'){
+        const points=(object.points||[]).map(value=>this.screen(value));
+        if(points.some((value,index)=>index>0&&this.distanceToScreenSegment(point,points[index-1],value)<=pad+Math.max(1,Number(object.width)||3)))return object;
+        if(points.length===1&&Math.hypot(point.x-points[0].x,point.y-points[0].y)<=pad)return object;
+        continue;
+      }
+      const a=object.p1||object.points?.[0],b=object.p2||object.points?.[object.points.length-1];
+      if(!a||!b)continue;
+      const first=this.screen(a),last=this.screen(b);
+      const left=Math.min(first.x,last.x)-pad,right=Math.max(first.x,last.x)+pad;
+      const top=Math.min(first.y,last.y)-pad,bottom=Math.max(first.y,last.y)+pad;
+      if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom)return object;
     }
     return null;
+  }
+  deleteAtPointer() {
+    const r=this.r,world=this.lastPointerWorld;
+    if(!world)return false;
+    const meta=this.frameMeta();
+    const local=r.annotationObjects.filter(item=>item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex&&!item.locked);
+    const selected=this.findAnnotation(world,Math.max(12,(Number(r.annotationEraserSize)||22)/2),local);
+    if(!selected)return false;
+    this.snapshotUndo();
+    r.annotationObjects=r.annotationObjects.filter(item=>item.id!==selected.id);
+    this.selectedId=null;r.annotationSelectedId=null;
+    r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
+    return true;
   }
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
@@ -290,7 +334,7 @@ export class ReplayAnnotationController {
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
-      const target=this.targetAt(screen);r.pause();this.snapshotUndo();
+      const target=this.targetAt(screen);if(r.pauseOnBoardClick)r.pause();this.snapshotUndo();
       if(target){const center=this.targetWorld(target),radius=target.isBall?17:25;
         this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));return;}
       this.draft=this.make('focus',{focusShape:r.annotationFocusShape,p1:{...world},p2:{...world},color:'#ffe08a'});
@@ -310,8 +354,11 @@ export class ReplayAnnotationController {
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'){
       const shadow=r.annotationMode==='shadow';if(event.button!==(shadow?2:0))return;
       const target=this.targetAt(screen);if(!target){r.setStatus(shadow?'Shadow: botão direito + arraste sobre jogador ou bola.':'Pegar: botão esquerdo + arraste sobre jogador ou bola.',true);return;}
-      r.pause();r.annotationShadowTarget=target;
-      const prior=shadow?null:r.annotationObjects.filter(item=>item.type==='move'&&item.frameIndex===r.frameCursor&&String(item.playerId)===String(target.replayId)).slice(-1)[0];
+      if(r.pauseOnBoardClick)r.pause();
+      this.snapshotUndo();
+      r.annotationShadowTarget=target;
+      const currentMatch=this.frameMeta().matchIndex;
+      const prior=shadow?null:r.annotationObjects.filter(item=>item.type==='move'&&item.matchIndex===currentMatch&&String(item.playerId)===String(target.replayId)).slice(-1)[0];
       const origin=prior?.origin||this.targetWorld(target,true);
       this.draft=this.make(shadow?'shadow':'move',{playerId:String(target.replayId),playerName:target.name||'Bola',team:target.team,isBall:Boolean(target.isBall),
         origin:{...origin},dest:{...this.targetWorld(target)},color:target.isBall?'#f4f4f4':(target.team==='red'?'#ff7777':'#78b7ff')});
@@ -342,10 +389,11 @@ export class ReplayAnnotationController {
   end(event) {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const draft=this.draft,world=event?this.world(event):r.annotationLast;
+    if(world)this.lastPointerWorld={...world};
     if(draft.type==='move'||draft.type==='shadow'){
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
-        if(draft.type==='move')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='move'&&item.frameIndex===draft.frameIndex&&String(item.playerId)===String(draft.playerId)));
+        if(draft.type==='move')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='move'&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
         this.draft=null;
         this.add(draft);r.setStatus((draft.type==='move'?'Posição proposta':'Shadow')+' salvo para '+draft.playerName+'. A origem real continua escura.');
       }else r.applyFrame(r.frameCursor);
