@@ -123,6 +123,14 @@ assert.match(app, /renderPlayerDossier\(\)/,
   'the selected player must have a detailed event dossier');
 assert.match(app, /async exportReplayClip\(options=\{\}\)/,
   'Replay must export MP4 clips using explicit minute:second ranges');
+assert.match(app, /async exportReplayClip\(options=\{\}\)[\s\S]*?let output=null;[\s\S]*?output=new Output/,
+  'the MP4 Output must be declared inside exportReplayClip before it is used');
+assert.match(app, /showSaveFilePicker\(\{[\s\S]*?suggestedName:fileName[\s\S]*?video\/mp4/,
+  'MP4 export must prefer the browser native Save As dialog');
+assert.match(app, /await writable\.write\(blob\);await writable\.close\(\)/,
+  'MP4 export must save through the user-selected file handle when supported');
+assert.match(app, /link\.download=fileName;link\.type='video\/mp4'/,
+  'browsers without the File System Access API must get a correctly typed MP4 download');
 assert.match(app, /loadMp4Encoder\(\)/,
   'MP4 exporter must try bundled ESM CDN mirrors');
 assert.match(app, /exportReplayHighlight\(event\.tick,download\)/,
@@ -200,6 +208,10 @@ assert.match(html, /data-replay-event-filter="defense"/,
   'the event panel must offer the estimated-defense filter');
 assert.match(html, /id="replayDefaultUniformToggle"/,
   'the replay toolbar must expose the standard-uniform option');
+assert.match(html, /id="replayImportTopBtn"/, 'Replay import must be available in the upper action bar');
+assert.match(html, /id="replayImportBtn"/, 'Replay import must remain available in the shared-room panel');
+assert.match(html, /id="replayAnnotationMount"/, 'annotation tools must be mounted above the replay board');
+assert.match(html, /id="replayEventPagination"/, 'replay events must provide pagination controls');
 assert.match(html, /id="replayHotkeysTopBtn"/,
   'the replay toolbar must provide direct access to the full hotkey guide');
 assert.match(html, /replay-player-heatmap-card[\s\S]*?id="replayPlayerHeatmap"/,
@@ -244,5 +256,12 @@ assert.match(analyzer, /avatarOverride:\s*p\.Jd/,
 
 assert.match(app, /kickPresses/, 'Replay must visualize X presses even without ball contact');
 assert.match(app, /replayFollowTarget/, 'Replay must offer a selectable camera-follow target');
+assert.match(app, /const cameraChanged=this\.updateCameraTransform\(frameIndex\);\s*if\(cameraChanged&&this\.stadiumCanvas\)this\.renderStadium\(\);/,
+  'the field must be repainted with the same moving camera transform as the ball and players');
+assert.match(app, /if\(!this\.viewTransform\|\|this\.viewTransform\.width!==width\|\|this\.viewTransform\.height!==height\)this\.updateCameraTransform\(this\.frameCursor\);/,
+  'rendering the stadium must preserve the selected follow-camera transform instead of resetting to free view');
+assert.match(app, /this\.eventPageSize=15/, 'Replay events must be paginated 15 items per page');
+assert.match(app, /visible\.slice\(this\.eventPage\*pageSize,\(this\.eventPage\+1\)\*pageSize\)/,
+  'only the selected page of replay events may be displayed');
 assert.match(app, /layoutReplayNameTags/, 'Replay name labels must avoid overlapping player discs and labels');
 console.log('Replay geometry and avatar integration tests passed.');
