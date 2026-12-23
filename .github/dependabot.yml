@@ -17,6 +17,3 @@ updates:
       time: "08:30"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - security
