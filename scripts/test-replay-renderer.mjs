@@ -121,11 +121,11 @@ assert.equal(vercel.redirects[0].has[0].value, 'tacticalboardhaxball\\.vercel\\.
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(html, /id="replayUndoDrawBtn"/,
   'replay drawing toolbar must expose the undo button');
-assert.match(html, /Ctrl\+Z/,
+assert.match(html, /Ctrl \+ Z/,
   'the replay shortcut guide must explain undo to users');
-assert.match(html, /Ctrl\+D/,
+assert.match(html, /Ctrl \+ D/,
   'the replay shortcut guide must explain the drawing toggle');
-assert.match(html, /Ctrl\+L/,
+assert.match(html, /Ctrl \+ L/,
   'the replay shortcut guide must explain clearing annotations');
 assert.match(html, /\.board-wrap\.replay-active #replayDrawLayer \{ z-index: 1 !important; \}/,
   'replay annotations must remain above the replay stadium and below players');
