@@ -210,9 +210,10 @@ export class ReplayAnnotationController {
     if(object.type==='stroke'){this.renderPath(ctx,object.points||[]);ctx.restore();return;}
     const a=object.p1||{x:0,y:0},b=object.p2||a,p1=this.screen(a),p2=this.screen(b);
     const left=Math.min(p1.x,p2.x),top=Math.min(p1.y,p2.y),w=p2.x-p1.x,h=p2.y-p1.y;
-    if(object.type==='line'||object.type==='arrow'){
-      ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
-      if(object.type==='arrow'){const angle=Math.atan2(h,w),head=13;ctx.beginPath();ctx.moveTo(p2.x,p2.y);
+    if(object.type==='line'||object.type==='arrow'||object.type==='shot'){
+      if(object.type==='shot'){ctx.strokeStyle='#ffbd59';ctx.fillStyle='#ffbd59';ctx.setLineDash([7,4]);}
+      ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
+      if(object.type==='arrow'||object.type==='shot'){const angle=Math.atan2(h,w),head=13;ctx.beginPath();ctx.moveTo(p2.x,p2.y);
         ctx.lineTo(p2.x-head*Math.cos(angle-.55),p2.y-head*Math.sin(angle-.55));
         ctx.lineTo(p2.x-head*Math.cos(angle+.55),p2.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();}
     }else if(object.type==='square')ctx.strokeRect(left,top,w,h);
@@ -236,6 +237,23 @@ export class ReplayAnnotationController {
       ctx.strokeText(label,(a.x+b.x)/2,(a.y+b.y)/2-5);ctx.fillStyle=lane.blocked?'#ff9098':'#83f4bf';ctx.fillText(label,(a.x+b.x)/2,(a.y+b.y)/2-5);ctx.restore();
     });
   }
+  drawShotLane(ctx){
+    const r=this.r;if(!r.replayShotLane||r.selectedHeatPlayerId==null)return;
+    const metric=r.playerMetrics?.find(item=>String(item.id)===String(r.selectedHeatPlayerId));if(!metric)return;
+    const aliases=metric.replayIds||new Set([String(metric.id)]),names=metric.replayNames||new Set();
+    const shooter=r.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name)));
+    if(!shooter||shooter.el?.hidden||!['red','blue'].includes(shooter.team))return;
+    const origin=this.targetWorld(shooter),goalX=shooter.team==='red'?r.scale.halfX:-r.scale.halfX,goal={x:goalX,y:0};
+    const opponents=(r.replayPlayers||[]).filter(player=>!player.el?.hidden&&player.team!==shooter.team&&player.team!=='spectator'&&!player.isBall);
+    const vx=goal.x-origin.x,vy=goal.y-origin.y,length2=vx*vx+vy*vy;
+    let blocker=null,closest=Infinity;
+    opponents.forEach(player=>{const point=this.targetWorld(player);const t=Math.max(0,Math.min(1,((point.x-origin.x)*vx+(point.y-origin.y)*vy)/Math.max(1,length2)));const px=origin.x+t*vx,py=origin.y+t*vy,dist=Math.hypot(point.x-px,point.y-py);const radius=(Number(player.radiusUnits)||15)+13;if(dist<radius&&t>.78&&dist<closest){closest=dist;blocker=player;}});
+    const a=this.screen(origin),b=this.screen(goal);ctx.save();ctx.strokeStyle=blocker?'#ff6678':'#ffc45f';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash(blocker?[8,5]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+    const angle=Math.atan2(b.y-a.y,b.x-a.x),head=12;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle-.55),b.y-head*Math.sin(angle-.55));ctx.lineTo(b.x-head*Math.cos(angle+.55),b.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
+    const label=blocker?'GOLEIRO NA LINHA':'CHUTE LIVRE';const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2-9;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(label,midX,midY);ctx.fillStyle=blocker?'#ff9ba8':'#ffe0a0';ctx.fillText(label,midX,midY);
+    if(blocker){const p=this.screen(this.targetWorld(blocker));ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.strokeStyle='#ff6678';ctx.lineWidth=2.5;ctx.stroke();}
+    ctx.restore();
+  }
   render() {
     const r=this.r,canvas=r.annotationCanvas,ctx=r.annotationContext;if(!canvas||!ctx)return;
     const rect=r.replayBoard.getBoundingClientRect(),dpr=r.annotationDpr||1;
@@ -254,7 +272,7 @@ export class ReplayAnnotationController {
     }
     objects.forEach(object=>this.drawObject(ctx,object));
     if(this.draft&&this.draft.type!=='edit')this.drawObject(ctx,this.draft);
-    this.drawPassLanes(ctx);ctx.restore();
+    this.drawPassLanes(ctx);this.drawShotLane(ctx);ctx.restore();
   }
   renderList() {
     const list=document.getElementById('replayAnnotationObjectList');if(!list)return;list.replaceChildren();
@@ -366,7 +384,7 @@ export class ReplayAnnotationController {
       try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}return;
     }
     this.snapshotUndo();const type=r.annotationMode==='free'?'stroke':r.annotationMode;
-    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize});
+    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,...(type==='shot'?{color:'#ffbd59',label:'CHUTE'}:{})});
     r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
     try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
   }
