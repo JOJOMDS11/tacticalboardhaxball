@@ -3,8 +3,10 @@ import { analyzeReplay } from './core/analyze.js';
 function createShotCollector() {
   const pendingKicks = [];
   const pendingShots = [];
+  const pendingPasses = [];
   const kicks = [];
   const shots = [];
+  const passes = [];
   let room = null;
   let base = null;
   let wrapped = null;
@@ -21,6 +23,7 @@ function createShotCollector() {
         const matchBefore = beforeMatches.length ? beforeMatches[beforeMatches.length - 1] : null;
         const beforeKicks = matchBefore && matchBefore.kicks ? matchBefore.kicks.length : 0;
         const beforeShots = matchBefore && matchBefore.shots ? matchBefore.shots.length : 0;
+        const beforePasses = matchBefore && matchBefore.passes ? matchBefore.passes.length : 0;
         const result = base.onKick(...args);
         const afterMatches = base.match || [];
         const match = afterMatches.length ? afterMatches[afterMatches.length - 1] : null;
@@ -30,6 +33,7 @@ function createShotCollector() {
         const team = playerDisc && playerDisc.ea ? playerDisc.ea.w : '';
         const afterKicks = match && match.kicks ? match.kicks.length : beforeKicks;
         const afterShots = match && match.shots ? match.shots.length : beforeShots;
+        const afterPasses = match && match.passes ? match.passes.length : beforePasses;
         for (let index = beforeKicks; index < afterKicks; index++) {
           const kick = match.kicks[index];
           pendingKicks.push({ match: matchIndex, player: kick.player || '', playerId, team, x: kick.x, y: kick.y });
@@ -38,6 +42,19 @@ function createShotCollector() {
           const shot = match.shots[index];
           pendingShots.push({ match: matchIndex, player: shot.player || '', playerId, team, from: shot.from, to: shot.to });
         }
+        for (let index = beforePasses; index < afterPasses; index++) {
+          const pass = match.passes[index];
+          if (!pass || typeof pass !== 'object' || !pass.lastShot || !pass.shot) continue;
+          const previous = pass.lastShot, next = pass.shot, passer = pass.player || '';
+          const passerDisc = (room.I || []).find(item => item && item.w === passer);
+          const passerId = passerDisc && passerDisc.V != null ? passerDisc.V : null;
+          const passTeam = passerDisc && passerDisc.ea ? passerDisc.ea.w :
+            ((match.redTeam || []).includes(passer) ? 'Red' : ((match.blueTeam || []).includes(passer) ? 'Blue' : ''));
+          const from = { x: Number(previous.x), y: Number(previous.y) };
+          const to = { x: Number(next.x), y: Number(next.y) };
+          if (![from.x, from.y, to.x, to.y].every(Number.isFinite)) continue;
+          pendingPasses.push({ match: matchIndex, player: passer, playerId: passerId, team: passTeam, from, to });
+        }
         return result;
       };
       room.statsListener = wrapped;
@@ -45,6 +62,7 @@ function createShotCollector() {
     onTick(tick) {
       while (pendingKicks.length) kicks.push({ ...pendingKicks.shift(), tick });
       while (pendingShots.length) shots.push({ ...pendingShots.shift(), tick });
+      while (pendingPasses.length) passes.push({ ...pendingPasses.shift(), tick });
     },
     detach() {
       if (room && room.statsListener === wrapped) room.statsListener = base;
@@ -129,7 +147,8 @@ self.onmessage = (event) => {
         matches,
         goalTimes,
         kicks: shotCollector.kicks,
-        shots: shotCollector.shots
+        shots: shotCollector.shots,
+        passes: shotCollector.passes
       }
     });
   } catch (error) {

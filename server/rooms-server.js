@@ -390,6 +390,7 @@ function actionResponse(room, member, type, payload) {
       frameIndex: Math.max(0, Math.floor(Number(s.frameIndex) || 0)),
       playing: Boolean(s.playing),
       speed: Math.max(0.1, Math.min(8, Number(s.speed) || 1)),
+      zoom: Math.max(0.5, Math.min(3, Number(s.zoom) || 1)),
       closed: Boolean(s.closed),
       updatedBy: member.uid,
       updatedAt: Date.now()

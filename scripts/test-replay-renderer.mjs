@@ -15,6 +15,9 @@ const normalizedRight = worldToNormalizedPosition(420, 0, wide);
 assert.equal(normalizedRight.x, rightTouchline.x / 1600);
 assert.equal(normalizedRight.y, rightTouchline.y / 900);
 assert.ok(normalizedRight.x < 1, 'stadium world edge must retain the 12px inset');
+const zoomed = createReplayViewTransform(1600, 900, 420, 200, 12, 1.5);
+assert.equal(zoomed.zoom, 1.5);
+assert.equal(zoomed.scale, wide.scale * 1.5, 'camera zoom must preserve the same uniform scale');
 const bottomRight = worldToNormalizedPosition(420, 200, wide);
 assert.ok(bottomRight.y > 0.5, 'positive HaxBall Y must use the same field transform');
 
@@ -32,6 +35,7 @@ assert.ok(ballOut.x > 1, 'out-of-view positions are not silently clamped to a fa
 
 const app = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
 const analyzer = readFileSync(new URL('../src/replay/core/analyze.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../src/replay/replay.worker.js', import.meta.url), 'utf8');
 assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
   'moving objects must use the exact same transform as the stadium canvas');
 assert.match(app, /bg\.type==='hockey'\?'#555555':'#718C5A'/,
@@ -54,6 +58,12 @@ assert.match(app, /haxballDiscColor\(frame\.ballColor\)/,
   'the ball must use the recorded HBR2 disc colour');
 assert.match(app, /frame\.ballRadius/,
   'the ball must use the recorded HBR2 physical radius');
+assert.match(app, /event\.key==='1'/, '1 must zoom in while the replay is open');
+assert.match(app, /event\.key==='2'/, '2 must zoom out while the replay is open');
+assert.match(app, /getMatchOrientation/, 'two periods must be matched by their Red/Blue rosters');
+assert.match(app, /connectedMatches\.swap/, 'connected second periods must reverse Red and Blue when sides switch');
+assert.match(app, /data-heatmap-mode="passes"/, 'the map selector must expose pass locations');
+assert.match(app, /collectGoalkeeperStats/, 'goalkeepers and possible saves must be estimated from positional data');
 assert.match(app, /JojoScore.*\/ 10/,
   'player performance rating must use a 1–10 scale');
 assert.match(app, /if \(!container\) return;/,
@@ -78,6 +88,10 @@ assert.match(html, /\.board-wrap\.replay-active #replayDrawLayer \{ z-index: 1 !
   'replay annotations must remain above the replay stadium and below players');
 assert.match(html, /\.board-wrap\.replay-active #replayPlayers \{ z-index: 3 !important; \}/,
   'replay avatars and ball must render above the replay drawing canvas');
+assert.match(html, /id="replayConnectMatchesBtn"/, 'the replay must offer linking periods within the same HBR2 file');
+assert.match(html, /replay-language-selector/, 'the replay workspace must expose the language picker');
+assert.match(html, /id="replayDrawColor2"/, 'replay annotations must expose a second drawing colour');
+assert.match(html, /id="replayZoomInBtn"/, 'replay zoom controls must be visible');
 assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
 assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
@@ -95,6 +109,7 @@ assert.match(app, /avatarOverride/,
   'custom avatar strings from the recording must reach the marker renderer');
 assert.match(analyzer, /teamColors:\s*colors\s*\?/,
   'player-specific default team colors must survive replay analysis');
+assert.match(worker, /passes: shotCollector\.passes/, 'pass positions must be returned from replay analysis');
 assert.match(analyzer, /avatarOverride:\s*p\.Jd/,
   'player avatar overrides must survive replay analysis');
 

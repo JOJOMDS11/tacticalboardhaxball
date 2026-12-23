@@ -957,6 +957,24 @@
     @media(max-width:900px) { .replay-stage-grid { grid-template-columns:1fr; } .replay-room-sidebar .collaboration-dock { min-height:400px; } .replay-room-sidebar .room-messages { max-height:260px; } }
     @media(max-width:640px) { .tab-replays { flex:1 1 100%; } .replay-workspace-head { align-items:flex-start; } .replay-workspace-head h2 { font-size:21px; } .replay-room-sidebar .collaboration-actions { grid-template-columns:1fr; } .replay-room-sidebar .collaboration-actions button { width:100%; } }
 
+
+    .replay-language-selector { margin-left:0; padding:4px 6px; border:1px solid #44404c; border-radius:8px; background:#191920; }
+    .replay-language-selector img { width:25px; height:17px; }
+    .replay-zoom-value { min-width:46px; color:#e4d6f0; font-size:11px; text-align:center; font-variant-numeric:tabular-nums; }
+    .replay-board-wrap { --replay-zoom:1; }
+    .replay-board-wrap #replayDrawLayer,.replay-board-wrap .room-remote-drawing,.replay-board-wrap #replayCursorLayer { transform:scale(var(--replay-zoom,1)); transform-origin:50% 50%; }
+    .replay-match-connect { display:flex; align-items:end; flex-wrap:wrap; gap:9px; margin:12px 0; padding:12px; border:1px solid #65517b; border-radius:9px; background:#211d2b; color:#ece5f4; }
+    .replay-match-connect[hidden] { display:none; }
+    .replay-match-connect>div { flex:1 1 240px; min-width:220px; }
+    .replay-match-connect strong { display:block; font-size:13px; color:#f3d9ff; }
+    .replay-match-connect p { margin:4px 0 0; color:#bcb4c7; font-size:11px; }
+    .replay-match-connect label { display:grid; gap:4px; color:#bcb4c7; font-size:10px; }
+    .replay-match-connect select { max-width:240px; min-width:140px; padding:7px; border:1px solid #514a5c; border-radius:6px; background:#17171d; color:#eee; }
+    .replay-match-connect button { padding:7px 10px; font-size:11px; }
+    .replay-heatmap-modebar { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 8px; }
+    .replay-heatmap-modebar button { padding:6px 10px; color:#d1d8e2; background:#252d38; border:1px solid #414c5d; border-radius:6px; font-size:11px; }
+    .replay-heatmap-modebar button.active { color:#fff; background:#4d3970; border-color:#9671bc; }
+    .replay-gk-tag { display:inline-block; margin-left:5px; padding:2px 5px; border-radius:4px; background:#2d6370; color:#d5f8ff; font-size:9px; font-weight:800; }
   </style>
 </head>
 
@@ -1120,6 +1138,12 @@
             <div class="replay-subtitle" id="replayStatus" role="status" aria-live="polite" data-replay-i18n="hint">Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.</div>
           </div>
           <div class="replay-actions">
+            <div class="language-selector replay-language-selector" aria-label="Idioma do Replay">
+              <img src="https://flagcdn.com/br.svg" alt="Português" data-lang="pt" title="Português">
+              <img src="https://flagcdn.com/us.svg" alt="English" data-lang="en" title="English">
+              <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" title="Türkçe">
+              <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" title="Español">
+            </div>
             <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
             <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
@@ -1137,6 +1161,9 @@
             <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Frame atual</button>
             <button type="button" id="replaySeekBackBtn" title="Voltar 5 segundos">−5s</button>
             <button type="button" id="replaySeekForwardBtn" title="Avançar 5 segundos">+5s</button>
+            <button type="button" id="replayZoomInBtn" title="Aumentar zoom (1)" data-replay-i18n="zoomIn">＋ Zoom</button>
+            <button type="button" id="replayZoomOutBtn" title="Diminuir zoom (2)" data-replay-i18n="zoomOut">－ Zoom</button>
+            <span id="replayZoomValue" class="replay-zoom-value">100%</span>
             <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
             <select id="replaySpeed">
               <option value="0.25">0.25×</option>
@@ -1164,7 +1191,8 @@
             <button type="button" id="replayEraseBtn">Borracha</button>
             <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
-            <label for="replayDrawColor">Cor</label><input type="color" id="replayDrawColor" value="#b917ff">
+            <label for="replayDrawColor">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
+            <label for="replayDrawColor2">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
             <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
           </div>
           <details class="replay-shortcuts">
@@ -1179,6 +1207,8 @@
               <div><kbd>Shift</kbd> + <kbd>← →</kbd> Saltar 15 segundos</div>
               <div><kbd>Home</kbd> Ir ao início</div>
               <div><kbd>End</kbd> Ir ao fim</div>
+              <div><kbd>1</kbd> Aumentar zoom</div>
+              <div><kbd>2</kbd> Diminuir zoom</div>
               <div><kbd>[</kbd> Diminuir velocidade</div>
               <div><kbd>]</kbd> Aumentar velocidade</div>
             </div>
@@ -1187,6 +1217,20 @@
         <div id="replayAnalysis" class="replay-analysis" hidden>
           <div id="replayMvpSummary" class="replay-score-summary"></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
+          <div id="replayMatchConnect" class="replay-match-connect" hidden>
+            <div><strong data-replay-i18n="connectTitle">Conectar tempos desta gravação</strong><p id="replayMatchConnectHint" data-replay-i18n="connectHint">O mesmo arquivo HBR2 pode conter dois períodos como partidas separadas.</p></div>
+            <label><span data-replay-i18n="firstHalf">Primeiro tempo</span><select id="replayConnectFirstMatch"></select></label>
+            <label><span data-replay-i18n="secondHalf">Segundo tempo</span><select id="replayConnectSecondMatch"></select></label>
+            <button type="button" id="replayConnectMatchesBtn" data-replay-i18n="connect">Conectar partidas</button>
+            <button type="button" id="replayDisconnectMatchesBtn" data-replay-i18n="disconnect" hidden>Desconectar</button>
+          </div>
+          <div class="replay-heatmap-modebar" role="group" aria-label="Tipo de mapa">
+            <button type="button" data-heatmap-mode="movement" data-replay-i18n="movement" class="active">Movimentação</button>
+            <button type="button" data-heatmap-mode="goals" data-replay-i18n="goals">Gols</button>
+            <button type="button" data-heatmap-mode="shots" data-replay-i18n="shots">Chutes ao gol</button>
+            <button type="button" data-heatmap-mode="kicks" data-replay-i18n="kicks">Kicks</button>
+            <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
+          </div>
           <div class="replay-analysis-columns">
             <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
             <div>

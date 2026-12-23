@@ -581,10 +581,10 @@ const translations = {
 
 
 const replayTranslations = {
- pt:{boardTab:"Quadro Tático",streamTab:"Stream",replaysTab:"Replays",newOption:"NOVA OPÇÃO",videosTab:"Vídeos",shopTab:"Loja",title:"Sala de Replays",hint:"Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para analisar e desenhar no campo.",roomTitle:"Sala compartilhada",roomHint:"Crie uma sala e convide outras pessoas pelo link ou código.",namePlaceholder:"Seu nome",codePlaceholder:"Código da sala",create:"CRIAR SALA",join:"ENTRAR",roomStatus:"Crie uma sala ou entre com um código de convite.",permissionNotice:"Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.",invite:"Convite",copy:"Copiar convite",leave:"Sair da sala",participants:"Participantes",chat:"Chat da sala",messagePlaceholder:"Escreva uma mensagem...",send:"Enviar",owner:"Dono",online:"Online",offline:"Offline",canDraw:"Pode desenhar",viewOnly:"Somente visualizar",allowDraw:"Liberar desenho",revokeDraw:"Retirar desenho",creating:"Criando sala...",joining:"Entrando na sala...",createError:"Não foi possível criar a sala: ",joinError:"Não foi possível entrar na sala: ",inviteDetected:"Convite detectado. Informe seu nome e entre na sala.",connected:"Conectado à sala ",left:"Você saiu da sala. O quadro continua disponível localmente.",copied:"Link do convite copiado.",drawBlocked:"O dono da sala ainda não liberou sua permissão para desenhar.",permissionGranted:"Permissão de desenho liberada.",permissionRevoked:"Permissão de desenho retirada.",replayLoaded:"Replay compartilhado carregado na sala.",replayShared:"Replay carregado e compartilhado com a sala.",replayNotShared:"Replay local carregado, mas não foi possível compartilhar: ",videoTitle:"Vídeos JOJO Haxball",videoText:"Os vídeos e conteúdos do JOJO Haxball estão no nosso canal oficial.",videoLink:"ABRIR CANAL NO YOUTUBE"},
- en:{boardTab:"Tactical Board",streamTab:"Stream",replaysTab:"Replays",newOption:"NEW OPTION",videosTab:"Videos",shopTab:"Shop",title:"Replay Room",hint:"Create or join a room to chat, draw and watch HBR2 replays together.",import:"⬆ Import .hbr2",importTab:"Replays",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to analyse and draw on the pitch.",roomTitle:"Shared room",roomHint:"Create a room and invite others with its link or code.",namePlaceholder:"Your name",codePlaceholder:"Room code",create:"CREATE ROOM",join:"JOIN",roomStatus:"Create a room or join with an invite code.",permissionNotice:"View only: the room owner must grant you drawing permission.",invite:"Invite",copy:"Copy invite",leave:"Leave room",participants:"Participants",chat:"Room chat",messagePlaceholder:"Write a message...",send:"Send",owner:"Owner",online:"Online",offline:"Offline",canDraw:"Can draw",viewOnly:"View only",allowDraw:"Allow drawing",revokeDraw:"Remove drawing access",creating:"Creating room...",joining:"Joining room...",createError:"Could not create the room: ",joinError:"Could not join the room: ",inviteDetected:"Invite detected. Enter your name and join the room.",connected:"Connected to room ",left:"You left the room. The board is still available locally.",copied:"Invite link copied.",drawBlocked:"The room owner has not granted you permission to draw yet.",permissionGranted:"Drawing permission granted.",permissionRevoked:"Drawing permission removed.",replayLoaded:"Shared replay loaded in the room.",replayShared:"Replay loaded and shared with the room.",replayNotShared:"Replay loaded locally, but could not be shared: ",videoTitle:"JOJO Haxball Videos",videoText:"JOJO Haxball videos and content are published on our official channel.",videoLink:"OPEN YOUTUBE CHANNEL"},
- tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ"},
- es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE"}
+ pt:{boardTab:"Quadro Tático",streamTab:"Stream",replaysTab:"Replays",newOption:"NOVA OPÇÃO",videosTab:"Vídeos",shopTab:"Loja",title:"Sala de Replays",hint:"Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para analisar e desenhar no campo.",roomTitle:"Sala compartilhada",roomHint:"Crie uma sala e convide outras pessoas pelo link ou código.",namePlaceholder:"Seu nome",codePlaceholder:"Código da sala",create:"CRIAR SALA",join:"ENTRAR",roomStatus:"Crie uma sala ou entre com um código de convite.",permissionNotice:"Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.",invite:"Convite",copy:"Copiar convite",leave:"Sair da sala",participants:"Participantes",chat:"Chat da sala",messagePlaceholder:"Escreva uma mensagem...",send:"Enviar",owner:"Dono",online:"Online",offline:"Offline",canDraw:"Pode desenhar",viewOnly:"Somente visualizar",allowDraw:"Liberar desenho",revokeDraw:"Retirar desenho",creating:"Criando sala...",joining:"Entrando na sala...",createError:"Não foi possível criar a sala: ",joinError:"Não foi possível entrar na sala: ",inviteDetected:"Convite detectado. Informe seu nome e entre na sala.",connected:"Conectado à sala ",left:"Você saiu da sala. O quadro continua disponível localmente.",copied:"Link do convite copiado.",drawBlocked:"O dono da sala ainda não liberou sua permissão para desenhar.",permissionGranted:"Permissão de desenho liberada.",permissionRevoked:"Permissão de desenho retirada.",replayLoaded:"Replay compartilhado carregado na sala.",replayShared:"Replay carregado e compartilhado com a sala.",replayNotShared:"Replay local carregado, mas não foi possível compartilhar: ",videoTitle:"Vídeos JOJO Haxball",videoText:"Os vídeos e conteúdos do JOJO Haxball estão no nosso canal oficial.",videoLink:"ABRIR CANAL NO YOUTUBE",connectTitle:"Conectar tempos desta gravação",connectHint:"Um arquivo HBR2 pode conter dois tempos registrados como partidas separadas.",firstHalf:"Primeiro tempo",secondHalf:"Segundo tempo",connect:"Conectar partidas",disconnect:"Desconectar",movement:"Movimentação",goals:"Gols",shots:"Chutes ao gol",kicks:"Kicks",passes:"Passes",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"},
+ en:{boardTab:"Tactical Board",streamTab:"Stream",replaysTab:"Replays",newOption:"NEW OPTION",videosTab:"Videos",shopTab:"Shop",title:"Replay Room",hint:"Create or join a room to chat, draw and watch HBR2 replays together.",import:"⬆ Import .hbr2",importTab:"Replays",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to analyse and draw on the pitch.",roomTitle:"Shared room",roomHint:"Create a room and invite others with its link or code.",namePlaceholder:"Your name",codePlaceholder:"Room code",create:"CREATE ROOM",join:"JOIN",roomStatus:"Create a room or join with an invite code.",permissionNotice:"View only: the room owner must grant you drawing permission.",invite:"Invite",copy:"Copy invite",leave:"Leave room",participants:"Participants",chat:"Room chat",messagePlaceholder:"Write a message...",send:"Send",owner:"Owner",online:"Online",offline:"Offline",canDraw:"Can draw",viewOnly:"View only",allowDraw:"Allow drawing",revokeDraw:"Remove drawing access",creating:"Creating room...",joining:"Joining room...",createError:"Could not create the room: ",joinError:"Could not join the room: ",inviteDetected:"Invite detected. Enter your name and join the room.",connected:"Connected to room ",left:"You left the room. The board is still available locally.",copied:"Invite link copied.",drawBlocked:"The room owner has not granted you permission to draw yet.",permissionGranted:"Drawing permission granted.",permissionRevoked:"Drawing permission removed.",replayLoaded:"Shared replay loaded in the room.",replayShared:"Replay loaded and shared with the room.",replayNotShared:"Replay loaded locally, but could not be shared: ",videoTitle:"JOJO Haxball Videos",videoText:"JOJO Haxball videos and content are published on our official channel.",videoLink:"OPEN YOUTUBE CHANNEL",connectTitle:"Connect periods from this replay",connectHint:"One HBR2 file can contain two periods recorded as separate matches.",firstHalf:"First period",secondHalf:"Second period",connect:"Connect matches",disconnect:"Disconnect",movement:"Movement",goals:"Goals",shots:"Shots on goal",kicks:"Kicks",passes:"Passes",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"},
+ tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ",connectTitle:"Bu tekrardaki devreleri birleştir",connectHint:"Tek bir HBR2 dosyası ayrı maçlar olarak kaydedilmiş iki devre içerebilir.",firstHalf:"İlk devre",secondHalf:"İkinci devre",connect:"Maçları birleştir",disconnect:"Ayır",movement:"Hareket",goals:"Goller",shots:"Kaleyi bulan şutlar",kicks:"Kicks",passes:"Paslar",zoomIn:"＋ Yakınlaştır",zoomOut:"－ Uzaklaştır"},
+ es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE",connectTitle:"Conectar los tiempos de esta grabación",connectHint:"Un archivo HBR2 puede contener dos tiempos guardados como partidos separados.",firstHalf:"Primer tiempo",secondHalf:"Segundo tiempo",connect:"Conectar partidos",disconnect:"Desconectar",movement:"Movimiento",goals:"Goles",shots:"Tiros a puerta",kicks:"Kicks",passes:"Pases",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"}
 };
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
@@ -695,9 +695,8 @@ function updateTexts() {
   }
 
   document.querySelectorAll('.language-selector img').forEach(img => {
-    img.classList.remove('active');
+    img.classList.toggle('active',img.dataset.lang===currentLang||img.id==='flag-'+currentLang);
   });
-  document.getElementById(`flag-${currentLang}`).classList.add('active');
 
   // Traduzir também os blocos editoriais e a navegação da página.
   document.body.dataset.language = currentLang;
@@ -740,6 +739,12 @@ document.getElementById('flag-es').addEventListener('click', () => {
   try { localStorage.setItem('haxball-language', 'es'); } catch (_) {}
   updateTexts();
   statsTracker.trackLanguageChange('es');
+});
+document.querySelector('.replay-language-selector')?.addEventListener('click',event=>{
+  const flag=event.target.closest('img[data-lang]'),lang=flag?.dataset.lang;
+  if(!['pt','en','tr','es'].includes(lang))return;
+  currentLang=lang;try{localStorage.setItem('haxball-language',lang);}catch(_){}
+  updateTexts();statsTracker.trackLanguageChange(lang);
 });
 
 // Event listeners para configurações de jogo
@@ -1601,7 +1606,8 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';
-    this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.scale={halfX:420,halfY:200}; this.zoom=1; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
   }
@@ -1616,8 +1622,8 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
-    this.heatmapTeam='red';this.selectedHeatPlayerId=null;
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
     this.replayBoard?.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
@@ -1627,6 +1633,15 @@ class HBR2BoardReplay {
       document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
       this.renderHeatmaps();
     }));
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.addEventListener('click',()=>{
+      this.heatmapMode=button.dataset.heatmapMode||'movement';
+      document.querySelectorAll('[data-heatmap-mode]').forEach(item=>item.classList.toggle('active',item===button));
+      this.renderHeatmaps();
+    }));
+    document.getElementById('replayConnectMatchesBtn')?.addEventListener('click',()=>this.connectSelectedMatches());
+    document.getElementById('replayDisconnectMatchesBtn')?.addEventListener('click',()=>this.disconnectMatches());
+    document.getElementById('replayZoomInBtn')?.addEventListener('click',()=>this.adjustZoom(1));
+    document.getElementById('replayZoomOutBtn')?.addEventListener('click',()=>this.adjustZoom(-1));
     document.querySelectorAll('[data-replay-event-filter]').forEach(button=>button.addEventListener('click',()=>{
       this.activeEventFilter=button.dataset.replayEventFilter||'all';
       document.querySelectorAll('[data-replay-event-filter]').forEach(item=>item.classList.toggle('active',item===button));
@@ -1650,7 +1665,7 @@ class HBR2BoardReplay {
       this.speed=Number(this.speedSelect.value)||1;
       if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
         this._remotePlaybackOwner=roomSession.uid;
-        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
       }
     });
     this.resizeReplayAnnotations();
@@ -1736,7 +1751,7 @@ class HBR2BoardReplay {
   }
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
-    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;
+    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.connectedMatches=null;this.connectionCandidates=[];this.zoom=1;this.connectedMatches=null;this.connectionCandidates=[];
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
     this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
@@ -1761,6 +1776,7 @@ class HBR2BoardReplay {
     document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undoAnnotations());
     document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clearAnnotations(true));
     document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;});
+    document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor=event.target.value;});
     document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;});
     if(this.annotationCanvas){
       this.annotationCanvas.style.pointerEvents='none';
@@ -1887,89 +1903,352 @@ class HBR2BoardReplay {
     this.pause();this.setFrame(this.findFrameByTick(Math.max(0,targetTick)));
   }
   handleReplayHotkeys(event) {
+  handleReplayHotkeys(event) {
     if(!this.analysis||!document.getElementById('replays-tab')?.classList.contains('active'))return;
-    const target=event.target;
-    if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
-    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
-      const key=event.key.toLowerCase();
-      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}
-      if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
-      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}
-      return;
-    }
+    const target=event.target;if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey){const key=event.key.toLowerCase();
+      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}return;}
     if(event.altKey||event.metaKey)return;
     if(event.code==='Space'){event.preventDefault();this.togglePlayback();return;}
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-      event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;
-    }
+    if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
+    if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
     if(event.key==='Home'){event.preventDefault();this.pause();this.setFrame(0);return;}
     if(event.key==='End'){event.preventDefault();this.pause();this.setFrame(this.frames.length-1);return;}
-    if(event.key==='['||event.key===']'){
-      event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
-      const index=Math.max(0,values.indexOf(this.speed));
-      this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
-      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));
-    }
+    if(event.key==='['||event.key===']'){event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
+      const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
+      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
+  }
   }
   updateScoreboard(frame) {
+  updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
-    const tick=Number(frame.tick)||0,matchIndex=Math.max(0,Number(frame.matchIndex)||0);
-    const match=(this.analysis?.matches||[])[matchIndex]||(this.analysis?.matches||[])[0]||{};
-    const scored=(this.analysis?.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
-    const last=scored[scored.length-1],score=last?.currentScore||match.scoreAtStart||[0,0];
+    const tick=Number(frame.tick)||0,matchIndex=Math.max(0,Number(frame.matchIndex)||0),matches=this.analysis?.matches||[];
+    let score=[0,0],clockTicks=Number(frame.gameTicks);
+    if(this.connectedMatches&&(matchIndex===this.connectedMatches.first||matchIndex===this.connectedMatches.second)){
+      const first=matches[this.connectedMatches.first]||{},second=matches[this.connectedMatches.second]||{};
+      if(matchIndex===this.connectedMatches.first){
+        const scored=(this.analysis.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+        score=scored.length?(scored[scored.length-1].currentScore||[0,0]):(first.scoreAtStart||[0,0]);
+      }else{
+        const initial=Array.isArray(first.scoreAtStart)?first.scoreAtStart:[0,0];
+        const firstFinal=[Number(initial[0])+Number(first.scoreRed||0),Number(initial[1])+Number(first.scoreBlue||0)];
+        const secondStart=Array.isArray(second.scoreAtStart)?second.scoreAtStart:[0,0];
+        const scored=(this.analysis.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+        const current=scored.length?(scored[scored.length-1].currentScore||secondStart):secondStart;
+        const delta=[Math.max(0,Number(current[0]||0)-Number(secondStart[0]||0)),Math.max(0,Number(current[1]||0)-Number(secondStart[1]||0))];
+        score=this.connectedMatches.swap?[firstFinal[0]+delta[1],firstFinal[1]+delta[0]]:[firstFinal[0]+delta[0],firstFinal[1]+delta[1]];
+        clockTicks=Math.max(0,Number(first.gameTicks)||0)+Math.max(0,Number(frame.gameTicks)||0);
+      }
+    }else{
+      const match=matches[matchIndex]||matches[0]||{};
+      const scored=(this.analysis?.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+      score=scored.length?(scored[scored.length-1].currentScore||match.scoreAtStart||[0,0]):(match.scoreAtStart||[0,0]);
+    }
     document.getElementById('replayScoreRed').textContent=String(Number(score[0])||0);
     document.getElementById('replayScoreBlue').textContent=String(Number(score[1])||0);
-    const gameTicks=Number(frame.gameTicks);
-    document.getElementById('replayClock').textContent=this.formatTime(gameTicks>=0?gameTicks/60:tick/60);
+    document.getElementById('replayClock').textContent=this.formatTime(clockTicks>=0?clockTicks/60:tick/60);
   }
+  }
+  getActualMatchIndices() {
+  getActualMatchIndices() {
+    const matches=this.analysis?.matches||[];
+    return matches.map((match,index)=>index).filter(index=>{
+      const match=matches[index]||{};
+      const hasBothTeams=(match.redTeam||[]).length>0&&(match.blueTeam||[]).length>0;
+      return Number(match.gameTicks)>0||hasBothTeams;
+    });
+  }
+  }
+  normalizeRosterName(value) {
+    return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+  }
+  getRoster(match,side) {
+    const names=(match?.[side+'Team']||[]).map(String);
+    const normalNames=new Set(names.map(name=>this.normalizeRosterName(name)).filter(Boolean));
+    const ids=new Set((match?.player||[]).filter(player=>normalNames.has(this.normalizeRosterName(player.nick))&&player.id!=null).map(player=>String(player.id)));
+    return {names:normalNames,ids};
+  }
+  compareRosters(a,b) {
+    const compare=(left,right)=>{
+      const first=left.ids.size>=2&&right.ids.size>=2?left.ids:left.names;
+      const second=left.ids.size>=2&&right.ids.size>=2?right.ids:right.names;
+      let common=0;for(const value of first)if(second.has(value))common++;
+      return {common,coverage:common/Math.max(1,Math.min(first.size,second.size))};
+    };
+    const ids=compare(a,b),names=compare({ids:new Set(),names:a.names},{ids:new Set(),names:b.names});
+    return ids.coverage>=names.coverage?ids:names;
+  }
+  getMatchOrientation(firstIndex,secondIndex) {
+    const matches=this.analysis?.matches||[],a=matches[firstIndex],b=matches[secondIndex];if(!a||!b)return null;
+    const ar=this.getRoster(a,'red'),ab=this.getRoster(a,'blue'),br=this.getRoster(b,'red'),bb=this.getRoster(b,'blue');
+    const direct=[this.compareRosters(ar,br),this.compareRosters(ab,bb)];
+    const swapped=[this.compareRosters(ar,bb),this.compareRosters(ab,br)];
+    const valid=pair=>pair.every(item=>item.common>=2&&item.coverage>=.6);
+    const directScore=Math.min(direct[0].coverage,direct[1].coverage);
+    const swappedScore=Math.min(swapped[0].coverage,swapped[1].coverage);
+    if(valid(swapped)&&(!valid(direct)||swappedScore>=directScore))return {swap:true,score:swappedScore};
+    if(valid(direct))return {swap:false,score:directScore};
+    return null;
+  }
+  detectConnectableMatches() {
+    const indices=this.getActualMatchIndices(),candidates=[];
+    for(let i=0;i<indices.length;i++)for(let j=i+1;j<indices.length;j++){
+      const first=indices[i],second=indices[j],orientation=this.getMatchOrientation(first,second);
+      if(orientation)candidates.push({first,second,swap:orientation.swap,score:orientation.score});
+    }
+    candidates.sort((a,b)=>b.score-a.score||(a.second-a.first)-(b.second-b.first));
+    this.connectionCandidates=candidates;return candidates;
+  }
+  renderMatchConnectionControls() {
+    const wrap=document.getElementById('replayMatchConnect');
+    const firstSelect=document.getElementById('replayConnectFirstMatch'),secondSelect=document.getElementById('replayConnectSecondMatch');
+    const connectButton=document.getElementById('replayConnectMatchesBtn'),disconnectButton=document.getElementById('replayDisconnectMatchesBtn');
+    const hint=document.getElementById('replayMatchConnectHint');
+    if(!wrap||!firstSelect||!secondSelect||!connectButton||!disconnectButton)return;
+    const indices=this.getActualMatchIndices();wrap.hidden=indices.length<2;if(wrap.hidden)return;
+    const fill=select=>{
+      const selected=select.value;select.replaceChildren();
+      indices.forEach((index,order)=>{
+        const match=this.analysis.matches[index]||{},option=document.createElement('option');option.value=String(index);
+        option.textContent='Partida '+(order+1)+' · '+((match.redTeam||[]).slice(0,2).join(', ')||'Red')+' × '+((match.blueTeam||[]).slice(0,2).join(', ')||'Blue');
+        select.appendChild(option);
+      });
+      if(indices.includes(Number(selected)))select.value=selected;
+    };
+    fill(firstSelect);fill(secondSelect);
+    const suggestion=this.connectionCandidates[0]||null;
+    if(!this.connectedMatches&&suggestion){firstSelect.value=String(suggestion.first);secondSelect.value=String(suggestion.second);}
+    if(this.connectedMatches){
+      firstSelect.value=String(this.connectedMatches.first);secondSelect.value=String(this.connectedMatches.second);
+      connectButton.hidden=true;disconnectButton.hidden=false;
+      hint.textContent='Tempos conectados. O segundo foi '+(this.connectedMatches.swap?'invertido (Red ↔ Blue).':'mantido nos mesmos lados.')+' Os dados agora formam uma única partida.';
+    }else{
+      connectButton.hidden=false;disconnectButton.hidden=true;
+      hint.textContent=suggestion
+        ?'Elencos compatíveis detectados neste mesmo HBR2'+(suggestion.swap?' com Red ↔ Blue invertidos.':' .')+' Conecte para somar os tempos.'
+        :'O arquivo contém '+indices.length+' partidas. Escolha os dois períodos da mesma partida para unir as estatísticas.';
+    }
+  }
+  connectSelectedMatches() {
+    const first=Number(document.getElementById('replayConnectFirstMatch')?.value);
+    const second=Number(document.getElementById('replayConnectSecondMatch')?.value);
+    if(!Number.isInteger(first)||!Number.isInteger(second)||first===second){this.setStatus('Selecione duas partidas diferentes para conectar.',true);return;}
+    const orientation=this.getMatchOrientation(first,second)||{swap:false};
+    this.connectedMatches={first,second,swap:orientation.swap};
+    this.renderStats();this.renderEventList();this.renderHeatmaps();
+    this.setStatus('Tempos conectados. Placar, estatísticas e mapas foram somados.');
+    const frame=this.frames[this.frameCursor];if(frame)this.updateScoreboard(frame);
+  }
+  disconnectMatches() {
+    this.connectedMatches=null;this.renderStats();this.renderEventList();this.renderHeatmaps();
+    this.setStatus('Partidas separadas novamente.');
+  }
+  getVisibleMatchIndices() {
+    return this.connectedMatches?[this.connectedMatches.first,this.connectedMatches.second]:this.getActualMatchIndices();
+  }
+  mappedTeam(matchIndex,recordedTeam) {
+    const team=String(recordedTeam||'').toLowerCase();
+    if((team==='red'||team==='blue')&&this.connectedMatches?.swap&&matchIndex===this.connectedMatches.second)return team==='red'?'blue':'red';
+    return team;
+  }
+  getMatchStadium(matchIndex) {
+    const match=this.analysis?.matches?.[matchIndex];
+    return match?.stadium||(this.analysis?.matches||[]).map(item=>item.stadium).find(Boolean)||this.stadium;
+  }
+  getAttackDirection(matchIndex,recordedTeam) {
+    const goals=this.getMatchStadium(matchIndex)?.goals||[];
+    const opponent=String(recordedTeam||'').toLowerCase()==='red'?'blue':'red';
+    const target=goals.filter(goal=>String(goal.team||'').toLowerCase()===opponent);
+    if(target.length){
+      const xs=target.flatMap(goal=>[Number(goal.p0?.[0]),Number(goal.p1?.[0])]).filter(Number.isFinite);
+      if(xs.length)return xs.reduce((sum,x)=>sum+x,0)/xs.length<0?-1:1;
+    }
+    return String(recordedTeam||'').toLowerCase()==='blue'?-1:1;
+  }
+  normalizeAttackPosition(x,y,matchIndex,recordedTeam) {
+    return {x:this.getAttackDirection(matchIndex,recordedTeam)<0?-Number(x):Number(x),y:Number(y)};
+  }
+  adjustZoom(direction) { this.setReplayZoom(this.zoom+(direction>0?.15:-.15),false); }
+  setReplayZoom(value,fromRoom=false) {
+    this.zoom=Math.max(.65,Math.min(2.4,Math.round((Number(value)||1)*100)/100));
+    if(this.replayBoard)this.replayBoard.style.setProperty('--replay-zoom',String(this.zoom));
+    if(this.analysis){this.calculateScale();if(this.stadium)this.renderStadium();this.resizeReplayMarkers();this.applyFrame(this.frameCursor);}
+    const label=document.getElementById('replayZoomValue');if(label)label.textContent=Math.round(this.zoom*100)+'%';
+    if(roomSession&&!fromRoom&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
+    }
+  }
+  drawHeatmapStadium(ctx,width,height,matchIndex) {
+    const stadium=this.getMatchStadium(matchIndex)||{};
+    const hx=Math.max(1,Number(stadium.width)||this.scale.halfX),hy=Math.max(1,Number(stadium.height)||this.scale.halfY);
+    const transform=createReplayViewTransform(width,height,hx,hy,16,1);
+    ctx.save();ctx.fillStyle='#202936';ctx.fillRect(0,0,width,height);
+    const bg=stadium.bg||{},fieldW=Math.min(Number(bg.width)||hx,hx),fieldH=Math.min(Number(bg.height)||hy,hy);
+    const left=transform.originX-fieldW*transform.scale,top=transform.originY-fieldH*transform.scale;
+    const right=transform.originX+fieldW*transform.scale,bottom=transform.originY+fieldH*transform.scale;
+    ctx.fillStyle=bg.type==='hockey'?'#27313d':'#27323e';ctx.fillRect(left,top,right-left,bottom-top);
+    const vertices=stadium.vertexes||[];
+    (stadium.segments||[]).forEach(segment=>{
+      if(segment.vis===false)return;
+      const a=vertices[Number(segment.v0)],b=vertices[Number(segment.v1)];if(!a||!b)return;
+      const p0=worldToCanvasPoint(a.x,a.y,transform),p1=worldToCanvasPoint(b.x,b.y,transform);ctx.beginPath();ctx.moveTo(p0.x,p0.y);
+      const center=segment.center,radius=Number(segment.radius);
+      if(Array.isArray(center)&&Number.isFinite(radius)&&radius>0&&segment.curveF!==null&&segment.curveF!==undefined){
+        const cp=worldToCanvasPoint(center[0],center[1],transform);
+        ctx.arc(cp.x,cp.y,radius*transform.scale,Math.atan2(p0.y-cp.y,p0.x-cp.x),Math.atan2(p1.y-cp.y,p1.x-cp.x),false);
+      }else ctx.lineTo(p1.x,p1.y);
+      ctx.strokeStyle=this.replayColor(segment.color)||'rgba(215,224,235,.62)';ctx.lineWidth=Math.max(1,1.5*transform.scale);ctx.stroke();
+    });
+    if(!vertices.length){ctx.strokeStyle='rgba(210,220,232,.62)';ctx.lineWidth=1.5;ctx.strokeRect(left,top,right-left,bottom-top);ctx.beginPath();ctx.moveTo(width/2,top);ctx.lineTo(width/2,bottom);ctx.stroke();ctx.beginPath();ctx.arc(width/2,height/2,Math.min(height*.2,width*.12),0,Math.PI*2);ctx.stroke();}
+    ctx.restore();return transform;
+  }
+  drawHeatmapArrow(ctx,width,height) {
+    const y=19,x0=width-116,x1=width-29;ctx.save();
+    ctx.strokeStyle='#f2c879';ctx.fillStyle='#f2c879';ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-9,y-6);ctx.lineTo(x1-9,y+6);ctx.closePath();ctx.fill();
+    ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('ATAQUE',x0-7,y+3);ctx.restore();
+  }
+  collectGoalkeeperStats(matchIndices) {
+    const keepers=new Map(),saves=new Map(),matches=this.analysis?.matches||[];
+    for(const matchIndex of matchIndices){
+      const match=matches[matchIndex]||{},stadium=this.getMatchStadium(matchIndex),goals=stadium?.goals||[];
+      for(const side of ['red','blue']){
+        const ownGoal=goals.find(goal=>String(goal.team||'').toLowerCase()===side);if(!ownGoal)continue;
+        const gx=(Number(ownGoal.p0?.[0])+Number(ownGoal.p1?.[0]))/2;
+        const gy0=Math.min(Number(ownGoal.p0?.[1]),Number(ownGoal.p1?.[1]));
+        const gy1=Math.max(Number(ownGoal.p0?.[1]),Number(ownGoal.p1?.[1]));
+        if(![gx,gy0,gy1].every(Number.isFinite))continue;
+        const hx=Math.max(1,Number(stadium.width)||this.scale.halfX),totals=new Map(),zones=new Map();
+        this.frames.forEach(frame=>{
+          if(Number(frame.matchIndex)!==matchIndex)return;
+          (frame.players||[]).forEach(row=>{
+            if(String(row[3]||'').toLowerCase()!==side||row[0]==null)return;
+            const id=String(row[0]),x=Number(row[1]),y=Number(row[2]);if(!Number.isFinite(x)||!Number.isFinite(y))return;
+            totals.set(id,(totals.get(id)||0)+1);
+            if(Math.abs(x-gx)<=Math.max(55,hx*.24)&&y>=gy0-70&&y<=gy1+70)zones.set(id,(zones.get(id)||0)+1);
+          });
+        });
+        const ranked=[...totals.entries()].map(([id,total])=>({id,total,ratio:(zones.get(id)||0)/Math.max(1,total)}))
+          .filter(item=>item.total>=5).sort((a,b)=>b.ratio-a.ratio);
+        const best=ranked[0];
+        if(best&&best.ratio>=.12){
+          const entry=(match.player||[]).find(player=>String(player.id)===best.id);
+          keepers.set(matchIndex+':'+side,{id:best.id,nick:entry?.nick||'Goleiro',team:this.mappedTeam(matchIndex,side),ratio:best.ratio});
+        }
+      }
+    }
+    for(const shot of (this.analysis?.shots||[])){
+      const matchIndex=Number(shot.match)||0;if(!matchIndices.includes(matchIndex)||!shot.to)continue;
+      const defendingSide=String(shot.team||'').toLowerCase()==='red'?'blue':'red';
+      const keeper=keepers.get(matchIndex+':'+defendingSide);if(!keeper)continue;
+      const scored=(this.analysis.goalTimes||[]).some(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)>=Number(shot.tick)&&Number(goal.replayTick)-Number(shot.tick)<=150);
+      if(scored)continue;
+      const frameIndex=this.findFrameByTick(Number(shot.tick)||0);let nearestDistance=Infinity,nearest=null;
+      for(let offset=-2;offset<=2;offset++){
+        const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,frameIndex+offset))];
+        if(!frame||Number(frame.matchIndex)!==matchIndex)continue;
+        const row=(frame.players||[]).find(player=>String(player[0])===keeper.id);if(!row)continue;
+        const distance=Math.hypot(Number(row[1])-Number(shot.to.x),Number(row[2])-Number(shot.to.y));
+        if(distance<nearestDistance){nearestDistance=distance;nearest=row;}
+      }
+      if(nearest&&nearestDistance<=72)saves.set(keeper.id,(saves.get(keeper.id)||0)+1);
+    }
+    this.goalkeepersByMatch=keepers;this.savesByPlayer=saves;return {keepers,saves};
+  }
+
+  drawHeatmap(canvas,mode,value) {
   drawHeatmap(canvas,mode,value) {
     if(!canvas)return;
     const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
-    ctx.clearRect(0,0,w,h);ctx.fillStyle='#2b402d';ctx.fillRect(0,0,w,h);
-    const left=22,top=18,fieldW=w-44,fieldH=h-36;
-    ctx.strokeStyle='rgba(244,249,240,.72)';ctx.lineWidth=2;ctx.strokeRect(left,top,fieldW,fieldH);
-    ctx.beginPath();ctx.moveTo(w/2,top);ctx.lineTo(w/2,h-top);ctx.stroke();
-    ctx.beginPath();ctx.arc(w/2,h/2,Math.min(fieldH*.2,fieldW*.12),0,Math.PI*2);ctx.stroke();
-    ctx.strokeRect(left,top+fieldH*.27,fieldW*.16,fieldH*.46);
-    ctx.strokeRect(w-left-fieldW*.16,top+fieldH*.27,fieldW*.16,fieldH*.46);
-
-    const binsX=40,binsY=15,density=new Uint32Array(binsX*binsY);
-    const stride=Math.max(1,Math.floor(this.frames.length/1800));
-    for(let index=0;index<this.frames.length;index+=stride){
-      const frame=this.frames[index];
-      for(const row of frame.players||[]){
-        if(mode==='player'&&String(row[0])!==String(value))continue;
-        if(mode==='team'&&String(row[3]||'').toLowerCase()!==String(value))continue;
-        const px=(Number(row[1])+this.scale.halfX)/(this.scale.halfX*2);
-        const py=(Number(row[2])+this.scale.halfY)/(this.scale.halfY*2);
-        if(!Number.isFinite(px)||!Number.isFinite(py)||px<0||px>1||py<0||py>1)continue;
-        const bx=Math.min(binsX-1,Math.floor(px*binsX)),by=Math.min(binsY-1,Math.floor(py*binsY));
-        density[by*binsX+bx]++;
+    const visible=this.getVisibleMatchIndices(),visibleSet=new Set(visible);
+    const transform=this.drawHeatmapStadium(ctx,w,h,visible[0]??0);
+    const binsX=42,binsY=18,density=new Float32Array(binsX*binsY),events=[];
+    const toPoint=(x,y,matchIndex,side)=>{const p=this.normalizeAttackPosition(x,y,matchIndex,side);return worldToCanvasPoint(p.x,p.y,transform);};
+    const include=(matchIndex,side,id,name)=>{
+      if(!visibleSet.has(matchIndex))return false;
+      if(mode==='player')return String(id)===String(value)||(String(value)===String(this.selectedHeatPlayerId)&&String(name||'')===String(this.selectedHeatPlayerName||''));
+      return this.mappedTeam(matchIndex,side)===String(value);
+    };
+    if(this.heatmapMode==='movement'){
+      const stride=Math.max(1,Math.floor(this.frames.length/2200));
+      for(let index=0;index<this.frames.length;index+=stride){
+        const frame=this.frames[index],matchIndex=Number(frame.matchIndex)||0;if(!visibleSet.has(matchIndex))continue;
+        for(const row of frame.players||[]){
+          const side=String(row[3]||'').toLowerCase();if(!include(matchIndex,side,row[0],''))continue;
+          const point=toPoint(Number(row[1]),Number(row[2]),matchIndex,side);
+          const bx=Math.max(0,Math.min(binsX-1,Math.floor(point.x/w*binsX))),by=Math.max(0,Math.min(binsY-1,Math.floor(point.y/h*binsY)));
+          density[by*binsX+bx]++;
+        }
       }
+      let max=0;for(const amount of density)if(amount>max)max=amount;
+      const cellW=w/binsX,cellH=h/binsY,radius=Math.max(cellW,cellH)*1.65;
+      for(let by=0;by<binsY;by++)for(let bx=0;bx<binsX;bx++){
+        const count=density[by*binsX+bx];if(!count||!max)continue;
+        const intensity=Math.pow(count/max,.62),x=(bx+.5)*cellW,y=(by+.5)*cellH;
+        const color=mode==='player'?[255,177,91]:(value==='blue'?[76,166,255]:[255,105,105]);
+        const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
+        gradient.addColorStop(0,'rgba('+color.join(',')+','+(.16+intensity*.34)+')');gradient.addColorStop(1,'rgba('+color.join(',')+',0)');
+        ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+      }
+      if(!max){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
+    }else{
+      const allEvents=this.heatmapMode==='shots'?(this.analysis?.shots||[]):this.heatmapMode==='kicks'?(this.analysis?.kicks||[]):
+        this.heatmapMode==='passes'?(this.analysis?.passes||[]):(this.analysis?.goalTimes||[]);
+      allEvents.forEach(event=>{
+        const matchIndex=Number(event.match)||0;if(!visibleSet.has(matchIndex))return;
+        if(this.heatmapMode==='goals'){
+          const scorer=event.player||'',match=this.analysis.matches[matchIndex]||{};
+          const side=(match.redTeam||[]).includes(scorer)?'red':((match.blueTeam||[]).includes(scorer)?'blue':'');
+          if(!include(matchIndex,side,null,scorer))return;
+          const frameIndex=this.findFrameByTick(Number(event.replayTick)||0);
+          let frame=this.frames[frameIndex];
+          if(!frame||Number(frame.matchIndex)!==matchIndex){
+            frame=this.frames.slice(Math.max(0,frameIndex-5),Math.min(this.frames.length,frameIndex+6)).find(item=>Number(item.matchIndex)===matchIndex&&item.ball);
+          }
+          if(!frame?.ball)return;
+          events.push({kind:'goal',point:toPoint(frame.ball[0],frame.ball[1],matchIndex,side)});
+        }else{
+          const side=String(event.team||'').toLowerCase();if(!include(matchIndex,side,event.playerId,event.player))return;
+          const from=event.from||((Number.isFinite(Number(event.x))&&Number.isFinite(Number(event.y)))?{x:event.x,y:event.y}:null);
+          if(!from)return;events.push({kind:this.heatmapMode,from:toPoint(from.x,from.y,matchIndex,side),to:event.to?toPoint(event.to.x,event.to.y,matchIndex,side):null});
+        }
+      });
+      events.forEach(event=>{
+        ctx.save();
+        if(event.kind==='shots'){
+          ctx.strokeStyle='#ffbf69';ctx.fillStyle='#ffbf69';ctx.lineWidth=2.3;
+          if(event.to){ctx.beginPath();ctx.moveTo(event.from.x,event.from.y);ctx.lineTo(event.to.x,event.to.y);ctx.stroke();}
+          ctx.beginPath();ctx.arc(event.from.x,event.from.y,4,0,Math.PI*2);ctx.fill();
+          if(event.to){ctx.beginPath();ctx.arc(event.to.x,event.to.y,4,0,Math.PI*2);ctx.fill();}
+        }else if(event.kind==='passes'){
+          ctx.strokeStyle='#62d6b1';ctx.fillStyle='#62d6b1';ctx.lineWidth=1.7;
+          if(event.to){ctx.beginPath();ctx.moveTo(event.from.x,event.from.y);ctx.lineTo(event.to.x,event.to.y);ctx.stroke();
+            const angle=Math.atan2(event.to.y-event.from.y,event.to.x-event.from.x),head=7;
+            ctx.beginPath();ctx.moveTo(event.to.x,event.to.y);ctx.lineTo(event.to.x-head*Math.cos(angle-.55),event.to.y-head*Math.sin(angle-.55));
+            ctx.lineTo(event.to.x-head*Math.cos(angle+.55),event.to.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();}
+        }else if(event.kind==='kicks'){ctx.fillStyle='#9eb8ff';ctx.beginPath();ctx.arc(event.from.x,event.from.y,3.6,0,Math.PI*2);ctx.fill();}
+        else{ctx.fillStyle='#ffd166';ctx.strokeStyle='#33230c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(event.point.x,event.point.y,7,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#30220b';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('G',event.point.x,event.point.y);}
+        ctx.restore();
+      });
+      if(!events.length){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Nenhum evento registrado para este filtro',w/2,h/2);}
     }
-    let max=0;for(const value of density)if(value>max)max=value;
-    const color=mode==='player'?[255,106,72]:(value==='blue'?[75,155,255]:[255,92,82]);
-    const cellW=fieldW/binsX,cellH=fieldH/binsY,radius=Math.max(cellW,cellH)*1.65;
-    ctx.globalCompositeOperation='source-over';
-    for(let by=0;by<binsY;by++)for(let bx=0;bx<binsX;bx++){
-      const count=density[by*binsX+bx];if(!count||!max)continue;
-      const intensity=Math.pow(count/max,.58);
-      const x=left+(bx+.5)*cellW,y=top+(by+.5)*cellH;
-      const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
-      gradient.addColorStop(0,'rgba('+color.join(',')+','+(0.20+intensity*.24)+')');
-      gradient.addColorStop(1,'rgba('+color.join(',')+',0)');
-      ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-    }
-    ctx.globalCompositeOperation='source-over';
-    if(!max){ctx.fillStyle='#d4d0d8';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
+    this.drawHeatmapArrow(ctx,w,h);
+  }
   }
   renderHeatmaps() {
-    this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
+  renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
-    if(title)title.textContent='Mapa de calor individual'+(selected?' · '+selected.nick:'');
-    if(caption)caption.textContent=selected?'Movimentação registrada de '+selected.nick+'.':'Selecione um jogador com atividade na tabela.';
+    if(title)title.textContent='Mapa individual'+(selected?' · '+selected.nick:'');
+    if(caption)caption.textContent=selected?'Exibindo '+({movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos')+' de '+selected.nick+'. A seta indica a direção do ataque.'
+      :'Selecione um jogador na tabela. A seta indica a direção do ataque.';
+    this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
     this.drawHeatmap(document.getElementById('replayPlayerHeatmap'),'player',this.selectedHeatPlayerId);
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.classList.toggle('active',button.dataset.heatmapMode===this.heatmapMode));
+  }
   }
   captureBoard() {
     if(this.snapshot)return;
@@ -2218,6 +2497,7 @@ class HBR2BoardReplay {
     ctx.restore();
   }
   renderStadium() {
+
     if(!this.stadium)return;
     if(!this.stadiumCanvas){
       const canvas=document.createElement('canvas');canvas.className='replay-stadium-layer';
@@ -2227,7 +2507,7 @@ class HBR2BoardReplay {
     }
     this.replayBoard.style.backgroundImage='none';
     const rect=this.replayBoard.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
-    this.viewTransform=createReplayViewTransform(width,height,this.scale.halfX,this.scale.halfY,12);
+    this.viewTransform=createReplayViewTransform(width,height,this.scale.halfX,this.scale.halfY,12,this.zoom);
     const dpr=Math.min(2,window.devicePixelRatio||1);
     this.stadiumCanvas.width=Math.round(width*dpr);this.stadiumCanvas.height=Math.round(height*dpr);
     const ctx=this.stadiumCanvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
@@ -2275,18 +2555,13 @@ class HBR2BoardReplay {
     this.resizeReplayMarkers();
   }
   calculateScale() {
-    let maxX=0,maxY=0;
-    this.frames.forEach(frame=>{
-      if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
-      (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});
-    });
+  calculateScale() {
+    let maxX=0,maxY=0;this.frames.forEach(frame=>{if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
+      (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});});
     const stadium=this.stadium||(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
-    const w=Number(stadium.width||0),h=Number(stadium.height||0);
-    // HaxBall stadium width/height are world half-extents, not full diameters.
-    this.scale.halfX=Math.max(1,w||maxX*1.08||420);
-    this.scale.halfY=Math.max(1,h||maxY*1.08||200);
-    const rect=this.replayBoard.getBoundingClientRect();
-    this.viewTransform=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12);
+    this.scale.halfX=Math.max(1,Number(stadium.width)||maxX*1.08||420);this.scale.halfY=Math.max(1,Number(stadium.height)||maxY*1.08||200);
+    const rect=this.replayBoard.getBoundingClientRect();this.viewTransform=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom);
+  }
   }
   toBoardPosition(x,y) {
     if(!this.viewTransform){
@@ -2349,7 +2624,7 @@ class HBR2BoardReplay {
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying)this.pause();
     if(!fromPlayback&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
-      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
     }
   }
   togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
@@ -2359,12 +2634,12 @@ class HBR2BoardReplay {
     this.isPlaying=true;this.playButton.textContent='⏸';this.lastAnimationTime=performance.now();
     if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
-      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
     }
     if(this.roomSyncTimer)clearInterval(this.roomSyncTimer);
     if(roomSession)this.roomSyncTimer=setInterval(()=>{
       if(this.isPlaying&&roomSession&&this._remotePlaybackOwner===roomSession.uid)
-        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
     },2000);
     const animate=now=>{
       if(!this.isPlaying)return;
@@ -2382,29 +2657,23 @@ class HBR2BoardReplay {
     if(this.playButton)this.playButton.textContent='▶';
     if(wasPlaying&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
-      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed}).catch(error=>roomSetStatus(error.message,true));
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,zoom:this.zoom}).catch(error=>roomSetStatus(error.message,true));
     }
   }
   applyRemoteReplayState(state){
+  applyRemoteReplayState(state){
     if(!state)return;
-    if(state.closed){
-      if(this.analysis){
-        this._applyingRemoteReplay=true;
-        try{this.closeReplay({fromRoom:true});}finally{this._applyingRemoteReplay=false;}
-      }else this.pendingRoomReplayState=state;
-      return;
-    }
-    if(!this.analysis||!this.frames.length)return;
-    this._applyingRemoteReplay=true;
+    if(state.closed){if(this.analysis){this._applyingRemoteReplay=true;try{this.closeReplay({fromRoom:true});}finally{this._applyingRemoteReplay=false;}}else this.pendingRoomReplayState=state;return;}
+    if(!this.analysis||!this.frames.length)return;this._applyingRemoteReplay=true;
     try{
-      this._remotePlaybackOwner=state.updatedBy||null;
-      this.speed=Math.max(.1,Math.min(8,Number(state.speed)||1));
+      this._remotePlaybackOwner=state.updatedBy||null;this.speed=Math.max(.1,Math.min(8,Number(state.speed)||1));
       if(this.speedSelect){const option=Array.from(this.speedSelect.options).find(item=>Number(item.value)===this.speed);if(option)this.speedSelect.value=option.value;}
+      if(Number.isFinite(Number(state.zoom)))this.setReplayZoom(Number(state.zoom),true);
       const elapsed=state.playing?Math.max(0,Date.now()-Number(state.updatedAt||Date.now()))/1000*(60/this.positionsEvery)*this.speed:0;
-      const target=Math.max(0,Math.min(this.frames.length-1,(Number(state.frameIndex)||0)+elapsed));
-      this.playCursor=target;this.setFrame(target,true);
+      const target=Math.max(0,Math.min(this.frames.length-1,(Number(state.frameIndex)||0)+elapsed));this.playCursor=target;this.setFrame(target,true);
       if(state.playing){if(!this.isPlaying)this.play();}else this.pause();
     }finally{this._applyingRemoteReplay=false;}
+  }
   }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   buildReplayEvents() {
@@ -2420,29 +2689,21 @@ class HBR2BoardReplay {
     this.events=[...kicks,...shots,...goals].sort((a,b)=>a.tick-b.tick);
   }
   renderEventList() {
-    const list=document.getElementById('replayEventList');list.replaceChildren();
-    const visible=this.events.filter(event=>this.activeEventFilter==='all'||event.type===this.activeEventFilter);
-    if(!visible.length){
-      const p=document.createElement('p');p.className='replay-footnote';
-      p.textContent=this.events.length?'Nenhum evento deste tipo.':'Nenhum chute ou gol foi detectado no replay.';
-      list.appendChild(p);return;
-    }
+  renderEventList() {
+    const list=document.getElementById('replayEventList');if(!list)return;list.replaceChildren();
+    const indices=this.getVisibleMatchIndices();
+    const visible=this.events.filter(event=>(!this.connectedMatches||indices.includes(event.match))&&(this.activeEventFilter==='all'||event.type===this.activeEventFilter));
+    if(!visible.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=this.events.length?'Nenhum evento deste tipo.':'Nenhum chute ou gol foi detectado no replay.';list.appendChild(p);return;}
     visible.forEach(event=>{
-      const button=document.createElement('button');button.type='button';
-      button.className='replay-event-button '+event.type;
-      const labels={kick:'CHUTE',shot_on_goal:'CHUTE AO GOL',goal:'GOL'};
-      const label=labels[event.type]||'EVENTO';
+      const button=document.createElement('button');button.type='button';button.className='replay-event-button '+event.type;
+      const labels={kick:'CHUTE',shot_on_goal:'CHUTE AO GOL',goal:'GOL'},label=labels[event.type]||'EVENTO';
       const player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
-      button.textContent=label+' · '+player+' · '+this.formatTime(event.tick/60)+' · −10s';
-      button.title='Abrir a jogada desde 10 segundos antes do evento';
-      button.addEventListener('click',()=>{
-        const preRollTick=Math.max(0,event.tick-600);
-        this.pause();
-        this.setFrame(this.findFrameByTick(preRollTick));
-        this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');
-      });
+      const period=this.connectedMatches?(event.match===this.connectedMatches.first?'1º tempo':'2º tempo'):'Partida '+(this.getActualMatchIndices().indexOf(event.match)+1);
+      button.textContent=label+' · '+player+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';button.title='Abrir a jogada desde 10 segundos antes do evento';
+      button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
       list.appendChild(button);
     });
+  }
   }
   findFrameByTick(tick) {
     let low=0,high=this.frames.length-1;
@@ -2450,80 +2711,86 @@ class HBR2BoardReplay {
     return low;
   }
   renderStats() {
-    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats');
-    const mvpSummary=document.getElementById('replayMvpSummary');
-    cards.replaceChildren();tableWrap.replaceChildren();
-    const matches=this.analysis?.matches||[],lastMatch=matches[matches.length-1]||{};
-    const totalShots=matches.reduce((sum,m)=>sum+(Number(m.shotsRed)||0)+(Number(m.shotsBlue)||0),0);
-    const totalKicks=matches.reduce((sum,m)=>sum+(Number(m.kicksRed)||0)+(Number(m.kicksBlue)||0),0);
-    const totalPasses=matches.reduce((sum,m)=>sum+(Number(m.passesRed)||0)+(Number(m.passesBlue)||0),0);
-    const redPoss=matches.reduce((sum,m)=>sum+(Number(m.possRed)||0),0),bluePoss=matches.reduce((sum,m)=>sum+(Number(m.possBlue)||0),0);
-    const possessionTotal=redPoss+bluePoss,redPct=possessionTotal?Math.round(100*redPoss/possessionTotal):0;
-    [['Partidas',String(matches.length)],['Placar final',String(lastMatch.scoreRed||0)+' × '+String(lastMatch.scoreBlue||0)],
+  renderStats() {
+    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
+    if(!cards||!tableWrap)return;cards.replaceChildren();tableWrap.replaceChildren();
+    this.detectConnectableMatches();this.renderMatchConnectionControls();
+    const all=this.analysis?.matches||[],indices=this.getVisibleMatchIndices(),matches=indices.map(index=>({index,match:all[index]||{}}));
+    const first=matches[0]?.match||{},second=matches[1]?.match||{},connected=Boolean(this.connectedMatches),swap=Boolean(this.connectedMatches?.swap);
+    const totalShots=matches.reduce((sum,item)=>sum+(Number(item.match.shotsRed)||0)+(Number(item.match.shotsBlue)||0),0);
+    const totalKicks=matches.reduce((sum,item)=>sum+(Number(item.match.kicksRed)||0)+(Number(item.match.kicksBlue)||0),0);
+    const totalPasses=matches.reduce((sum,item)=>sum+(Number(item.match.passesRed)||0)+(Number(item.match.passesBlue)||0),0);
+    const redPoss=matches.reduce((sum,item)=>sum+(Number(item.match.possRed)||0),0),bluePoss=matches.reduce((sum,item)=>sum+(Number(item.match.possBlue)||0),0);
+    const poss=redPoss+bluePoss,redPct=poss?Math.round(100*redPoss/poss):0,realCount=this.getActualMatchIndices().length;
+    let scoreRed=0,scoreBlue=0;
+    if(connected){
+      const initial=Array.isArray(first.scoreAtStart)?first.scoreAtStart:[0,0];
+      scoreRed=Number(initial[0])+(Number(first.scoreRed)||0)+(swap?(Number(second.scoreBlue)||0):(Number(second.scoreRed)||0));
+      scoreBlue=Number(initial[1])+(Number(first.scoreBlue)||0)+(swap?(Number(second.scoreRed)||0):(Number(second.scoreBlue)||0));
+    }else{
+      const last=matches[matches.length-1]?.match||{};
+      scoreRed=Number(last.scoreAtStart?.[0]||0)+(Number(last.scoreRed)||0);scoreBlue=Number(last.scoreAtStart?.[1]||0)+(Number(last.scoreBlue)||0);
+    }
+    [['Partidas',connected?'1 · 2 tempos':String(realCount)],['Placar combinado',scoreRed+' × '+scoreBlue],
      ['Chutes ao gol',String(totalShots)],['Passes',String(totalPasses)],['Posse',redPct+'% × '+(100-redPct)+'%'],['Kicks',String(totalKicks)]]
       .forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const bold=document.createElement('b');bold.textContent=value;const caption=document.createElement('span');caption.textContent=label;card.append(bold,caption);cards.appendChild(card);});
-
-    const shotsById=new Map(),shotsByName=new Map(),passesByName=new Map();
-    (this.analysis.shots||[]).forEach(shot=>{
-      if(shot.playerId!=null){const key=String(shot.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}
-      else if(shot.player){shotsByName.set(shot.player,(shotsByName.get(shot.player)||0)+1);}
+    const {keepers,saves}=this.collectGoalkeeperStats(indices);
+    const shotsById=new Map(),shotsByName=new Map(),passesById=new Map(),passesByName=new Map();
+    (this.analysis.shots||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
+      if(item.playerId!=null){const key=String(item.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}
+      else if(item.player)shotsByName.set(item.player,(shotsByName.get(item.player)||0)+1);
     });
-    matches.forEach(match=>(match.passes||[]).forEach(pass=>{
-      const name=typeof pass==='string'?pass:(pass&&pass.player)||'';
-      if(name)passesByName.set(name,(passesByName.get(name)||0)+1);
-    }));
+    (this.analysis.passes||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
+      if(item.playerId!=null){const key=String(item.playerId);passesById.set(key,(passesById.get(key)||0)+1);}
+      else if(item.player)passesByName.set(item.player,(passesByName.get(item.player)||0)+1);
+    });
     const aggregate=new Map();
-    matches.forEach(match=>(match.player||[]).forEach(player=>{
-      const key=player.id!=null?String(player.id):String(player.nick||'');if(!key)return;
-      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:player.team||'',goals:0,assists:0,kicks:0,shots:0,passes:0};
+    matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
+      const key=player.id!=null?String(player.id):this.normalizeRosterName(player.nick);if(!key)return;
+      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:'',goals:0,assists:0,kicks:0,shots:0,passes:0,saves:0,isGoalkeeper:false};
       entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
-      entry.passes=passesByName.get(player.nick)||0;
-      if(player.team)entry.team=player.team;
+      const side=(match.redTeam||[]).includes(player.nick)?'red':((match.blueTeam||[]).includes(player.nick)?'blue':String(player.team||'').toLowerCase());
+      if(side)entry.team=this.mappedTeam(index,side);
+      entry.shots=shotsById.get(String(player.id))||shotsByName.get(player.nick)||entry.shots;
+      entry.passes=passesById.get(String(player.id))||passesByName.get(player.nick)||entry.passes;
+      entry.saves=saves.get(String(player.id))||entry.saves;
+      if(keepers.get(index+':red')?.id===String(player.id)||keepers.get(index+':blue')?.id===String(player.id))entry.isGoalkeeper=true;
       aggregate.set(key,entry);
     }));
-    this.playerMetrics=Array.from(aggregate.values()).map(player=>{
-      player.shots=shotsById.get(String(player.id))||shotsByName.get(player.nick)||0;
-      const impact=player.goals*1.35+player.assists*.85+player.shots*.28+player.passes*.06+player.kicks*.025;
-      player.jojoScore=Math.round(Math.max(1,Math.min(10,5.5+impact))*10)/10;
-      return player;
-    }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0)
-      .sort((a,b)=>b.jojoScore-a.jojoScore||b.goals-a.goals||b.assists-a.assists||b.shots-a.shots);
+    this.playerMetrics=Array.from(aggregate.values()).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0||player.saves>0);
+    const impact=this.playerMetrics.map(player=>player.goals*2.3+player.assists*1.7+player.shots*.55+player.saves*2+
+      Math.log1p(player.passes)*.42+Math.log1p(player.kicks)*.2);
+    const mean=impact.length?impact.reduce((sum,value)=>sum+value,0)/impact.length:0;
+    const deviation=impact.length?Math.sqrt(impact.reduce((sum,value)=>sum+(value-mean)**2,0)/impact.length):0;
+    this.playerMetrics.forEach((player,index)=>{player.jojoScore=Math.round(Math.max(1,Math.min(9.8,6+(deviation>.05?(impact[index]-mean)/deviation*1.15:0)))*10)/10;});
+    this.playerMetrics.sort((a,b)=>b.jojoScore-a.jojoScore||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||b.shots-a.shots);
     const mvp=this.playerMetrics[0]||null;
-    if(mvpSummary){
-      mvpSummary.replaceChildren();
-      const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP JOJO · '+mvp.nick:'🏆 MVP JOJO · —';
-      const score=document.createElement('span');score.textContent=mvp?'JojoScore '+mvp.jojoScore.toFixed(1)+' / 10':'Nenhuma participação registrada.';
-      mvpSummary.append(heading,score);
-    }
+    if(mvpSummary){mvpSummary.replaceChildren();const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP JOJO · '+mvp.nick:'🏆 MVP JOJO · —';
+      const score=document.createElement('span');score.textContent=mvp?'JojoScore '+mvp.jojoScore.toFixed(1)+' / 10':'Nenhuma participação registrada.';mvpSummary.append(heading,score);}
     if(this.playerMetrics.length){
-      const table=document.createElement('table');table.className='replay-table';
-      const head=document.createElement('tr');
-      ['Jogador','Equipe','Gols','Assist.','Chutes ao gol','Passes','Kicks','JojoScore'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.appendChild(th);});
-      table.appendChild(head);
+      const table=document.createElement('table');table.className='replay-table';const head=document.createElement('tr');
+      ['Jogador','Equipe','Gols','Assist.','Chutes ao gol','Passes','Kicks','Defesas','JojoScore'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.appendChild(th);});table.appendChild(head);
       this.playerMetrics.forEach((player,index)=>{
         const row=document.createElement('tr');if(index===0)row.classList.add('mvp-row');
-        const nameCell=document.createElement('td'),select=document.createElement('button');select.type='button';
-        select.className='replay-player-select'+(String(this.selectedHeatPlayerId)===String(player.id)?' active':'');
-        select.textContent=player.nick;
-        select.addEventListener('click',()=>{
-          this.selectedHeatPlayerId=player.id;
-          table.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));
-          this.renderHeatmaps();
-        });
+        const nameCell=document.createElement('td'),select=document.createElement('button');select.type='button';select.className='replay-player-select'+(String(this.selectedHeatPlayerId)===String(player.id)?' active':'');
+        select.textContent=player.nick;select.addEventListener('click',()=>{this.selectedHeatPlayerId=player.id;this.selectedHeatPlayerName=player.nick;
+          table.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));this.renderHeatmaps();});
         nameCell.appendChild(select);
+        if(player.isGoalkeeper){const tag=document.createElement('span');tag.className='replay-gk-tag';tag.textContent='GOL';tag.title='Goleiro estimado pela ocupação recorrente da própria área';nameCell.appendChild(tag);}
         if(index===0){const tag=document.createElement('span');tag.className='replay-mvp-tag';tag.textContent='MVP';nameCell.appendChild(tag);}
         row.appendChild(nameCell);
-        [player.team||'—',player.goals,player.assists,player.shots,player.passes,player.kicks,player.jojoScore.toFixed(1)+' / 10']
-          .forEach(value=>{const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);});
+        [player.team||'—',player.goals,player.assists,player.shots,player.passes,player.kicks,player.saves,player.jojoScore.toFixed(1)+' / 10'].forEach(value=>{const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);});
         table.appendChild(row);
       });
       tableWrap.appendChild(table);
-      if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId)))this.selectedHeatPlayerId=mvp?.id??null;
-    }else{
-      const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou participação nesta partida.';
-      tableWrap.appendChild(note);this.selectedHeatPlayerId=null;
-    }
-    this.renderHeatmaps();
+      if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId))){
+        this.selectedHeatPlayerId=mvp?.id??null;this.selectedHeatPlayerName=mvp?.nick||'';
+      }
+    }else{const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou participação nesta partida.';tableWrap.appendChild(note);this.selectedHeatPlayerId=null;this.selectedHeatPlayerName='';}
+    const note=document.createElement('p');note.className='replay-footnote';
+    note.textContent='JojoScore é uma nota relativa à partida. Goleiros são estimados pelo posicionamento na área; defesas são estimadas quando um chute não vira gol e o goleiro está próximo da trajetória.';
+    tableWrap.appendChild(note);this.renderHeatmaps();
+  }
   }
   closeReplay(options={}) {
     const wasApplyingRemote=this._applyingRemoteReplay;
