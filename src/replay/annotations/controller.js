@@ -41,7 +41,7 @@ export class ReplayAnnotationController {
   setEnabled(value) {
     const r=this.r;r.annotationEnabled=Boolean(value);
     const button=document.getElementById('replayDrawToggle');
-    if(button){button.textContent=r.annotationEnabled?replayText('disableDraw'):replayText('enableDraw');button.classList.toggle('active',r.annotationEnabled);}
+    if(button){button.textContent=r.annotationEnabled?(r.replayText?.('disableDraw')||'✎ Desativar desenho'):(r.replayText?.('enableDraw')||'✎ Ativar desenho');button.classList.toggle('active',r.annotationEnabled);}
     if(r.annotationCanvas){
       r.annotationCanvas.style.pointerEvents=r.annotationEnabled?'auto':'none';
       r.annotationCanvas.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'?'grab':'crosshair'):'default';
@@ -250,7 +250,7 @@ export class ReplayAnnotationController {
     opponents.forEach(player=>{const point=this.targetWorld(player);const t=Math.max(0,Math.min(1,((point.x-origin.x)*vx+(point.y-origin.y)*vy)/Math.max(1,length2)));const px=origin.x+t*vx,py=origin.y+t*vy,dist=Math.hypot(point.x-px,point.y-py);const radius=(Number(player.radiusUnits)||15)+13;if(dist<radius&&t>.78&&dist<closest){closest=dist;blocker=player;}});
     const a=this.screen(origin),b=this.screen(goal);ctx.save();ctx.strokeStyle=blocker?'#ff6678':'#ffc45f';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash(blocker?[8,5]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
     const angle=Math.atan2(b.y-a.y,b.x-a.x),head=12;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle-.55),b.y-head*Math.sin(angle-.55));ctx.lineTo(b.x-head*Math.cos(angle+.55),b.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
-    const label=replayText(blocker?'keeperInLine':'clearShotLane');const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2-9;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(label,midX,midY);ctx.fillStyle=blocker?'#ff9ba8':'#ffe0a0';ctx.fillText(label,midX,midY);
+    const label=r.replayText?.(blocker?'keeperInLine':'clearShotLane')||(blocker?'GOLEIRO NA LINHA':'CHUTE LIVRE');const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2-9;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(label,midX,midY);ctx.fillStyle=blocker?'#ff9ba8':'#ffe0a0';ctx.fillText(label,midX,midY);
     if(blocker){const p=this.screen(this.targetWorld(blocker));ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.strokeStyle='#ff6678';ctx.lineWidth=2.5;ctx.stroke();}
     ctx.restore();
   }
