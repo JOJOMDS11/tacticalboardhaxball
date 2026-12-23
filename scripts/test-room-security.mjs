@@ -28,6 +28,8 @@ assert.match(client, /replay-upload/,'HBR2 uploads must go directly to private o
 assert.doesNotMatch(client, /toBase64|fromBase64/,'browser must not Base64-encode shared HBR2 files');
 assert.match(client, /setDrawPermission/);
 assert.match(client, /kickMember/,'room client must expose participant ejection');
+assert.match(client,/clearMemberDrawings/,'the host must be able to clear one participant\'s drawings');
+assert.match(client,/publishActivity/,'connected members must report real user activity');
 assert.match(client, /eventName === 'kicked'/,'removed participants must receive a terminal kicked event');
 assert.ok(client.includes('/api/donations/pix'), 'custom PIX requests must use the private rooms-server endpoint');
 assert.doesNotMatch(client + app + html, /MERCADOPAGO_ACCESS_TOKEN/, 'private Mercado Pago token must never ship in frontend code');
@@ -35,6 +37,10 @@ assert.match(serverSource, /X-Idempotency-Key/, 'PIX creation must prevent dupli
 assert.match(serverSource, /payment_method_id:'pix'/, 'PIX creation must explicitly select the Pix payment method');
 assert.match(serverSource, /permission\.set/);
 assert.match(serverSource, /type === 'member\.kick'/,'the rooms server must implement participant ejection');
+assert.match(serverSource,/MEMBER_AWAY_AFTER_MS = 10 \* 60 \* 1000/,'members must become away after ten minutes of inactivity');
+assert.match(serverSource,/MEMBER_KICK_AFTER_MS = 20 \* 60 \* 1000/,'inactive guests must be removed after twenty minutes');
+assert.match(serverSource,/type === 'member\.activity'/,'room activity must be reported to the server');
+assert.match(serverSource,/type === 'member\.drawings\.clear'/,'the host must be able to clear drawings from one member');
 assert.match(serverSource, /Somente o dono da sala pode expulsar participantes/,'only the room owner may eject a participant');
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
 assert.match(serverSource,/cameraOffsetX:/,'room replay state must synchronize horizontal camera panning');
