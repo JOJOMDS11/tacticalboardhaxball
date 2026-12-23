@@ -15,6 +15,11 @@ const normalizedRight = worldToNormalizedPosition(420, 0, wide);
 assert.equal(normalizedRight.x, rightTouchline.x / 1600);
 assert.equal(normalizedRight.y, rightTouchline.y / 900);
 assert.ok(normalizedRight.x < 1, 'stadium world edge must retain the 12px inset');
+const focused = createReplayViewTransform(1600, 900, 420, 200, 12, 1, 100, -40);
+assert.ok(Math.abs(focused.originX + 100 * focused.scale - 800) < 0.0001,
+  'the selected camera target must stay horizontally centered');
+assert.ok(Math.abs(focused.originY - 40 * focused.scale - 450) < 0.0001,
+  'the selected camera target must stay vertically centered');
 const zoomed = createReplayViewTransform(1600, 900, 420, 200, 12, 1.5);
 assert.equal(zoomed.zoom, 1.5);
 assert.equal(zoomed.scale, wide.scale * 1.5, 'camera zoom must preserve the same uniform scale');
@@ -120,7 +125,7 @@ assert.match(app, /async exportReplayClip\(options=\{\}\)/,
   'Replay must export MP4 clips using explicit minute:second ranges');
 assert.match(app, /loadMp4Encoder\(\)/,
   'MP4 exporter must try bundled ESM CDN mirrors');
-assert.match(app, /exportReplayHighlight\(event\.tick\)/,
+assert.match(app, /exportReplayHighlight\(event\.tick,download\)/,
   'goal entries must offer a direct MP4 highlight action');
 assert.match(app, /saveLocalChallengeResponse\(\)/,
   'what-would-you-do must support a local challenge without a room');
@@ -237,4 +242,7 @@ assert.match(worker, /passes: shotCollector\.passes/, 'pass positions must be re
 assert.match(analyzer, /avatarOverride:\s*p\.Jd/,
   'player avatar overrides must survive replay analysis');
 
+assert.match(app, /kickPresses/, 'Replay must visualize X presses even without ball contact');
+assert.match(app, /replayFollowTarget/, 'Replay must offer a selectable camera-follow target');
+assert.match(app, /layoutReplayNameTags/, 'Replay name labels must avoid overlapping player discs and labels');
 console.log('Replay geometry and avatar integration tests passed.');

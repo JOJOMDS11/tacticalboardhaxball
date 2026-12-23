@@ -7,12 +7,35 @@ function createShotCollector() {
   const kicks = [];
   const shots = [];
   const passes = [];
+  const kickPresses = [];
+  const lastInputByPlayer = new Map();
   let room = null;
   let base = null;
   let wrapped = null;
   return {
     kicks,
     shots,
+    kickPresses,
+    onEvent(event, tick, state) {
+      // HBR2 input event (Ga): bit 16 is the X/kick button. Capture its rising edge,
+      // even when the player is too far away to contact the ball.
+      if (!event || !Number.isInteger(event.input) || event.P == null) return;
+      const player = typeof state?.na === 'function' ? state.na(event.P) : null;
+      const playerId = player && player.V != null ? player.V : event.P;
+      const key = String(playerId);
+      const input = Number(event.input) >>> 0;
+      const previous = lastInputByPlayer.get(key) || 0;
+      if ((input & 16) !== 0 && (previous & 16) === 0) {
+        kickPresses.push({
+          match: Math.max(0, ((state && state.statsListener && state.statsListener.match) || []).length - 1),
+          player: player && player.w || '',
+          playerId,
+          team: player && player.ea && player.ea.w || '',
+          tick: Number(tick) || 0
+        });
+      }
+      lastInputByPlayer.set(key, input);
+    },
     attach(target) {
       room = target;
       base = room.statsListener;
@@ -147,6 +170,7 @@ self.onmessage = (event) => {
         matches,
         goalTimes,
         kicks: shotCollector.kicks,
+        kickPresses: shotCollector.kickPresses,
         shots: shotCollector.shots,
         passes: shotCollector.passes
       }

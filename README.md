@@ -148,3 +148,16 @@ The project uses Vite. Production files are generated in the `dist` directory.
 O projeto inclui a configuração básica do Google AdSense e o arquivo `ads.txt`. A exibição de anúncios depende da aprovação e das configurações da conta do Google.
 
 The project includes the basic Google AdSense setup and an `ads.txt` file. Ad display depends on Google's account approval and settings.
+
+
+## Doações PIX personalizadas (Mercado Pago)
+
+O site cria a cobrança PIX pelo servidor próprio de salas. O Access Token de produção do Mercado Pago é lido somente pelo processo Node da VPS e **não é colocado no JavaScript público do site**. A API exige e-mail do pagador; nome e mensagem são opcionais. A integração usa `POST /v1/payments`, `payment_method_id: "pix"`, `X-Idempotency-Key` e exibe o `qr_code_base64`, o `qr_code` e o `ticket_url` devolvidos pelo Mercado Pago.
+
+Depois de atualizar o runtime da VPS, gere/obtenha o Access Token de produção em [Credenciais da aplicação do Mercado Pago](https://www.mercadopago.com.br/developers/panel). No SSH, execute:
+
+```bash
+sudo bash /opt/jojo-haxball-rooms/deploy/configure-mercadopago-token.sh
+```
+
+O script solicita o token sem exibi-lo no terminal, guarda-o em `/etc/jojo-haxball-rooms/mercadopago.env` com permissão restrita, configura um drop-in do systemd e verifica se a API anuncia o PIX como habilitado. Nunca salve esse token no repositório, no Netlify ou no frontend.
