@@ -586,10 +586,10 @@ const replayTranslations = {
  tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ",connectTitle:"Bu tekrardaki devreleri birleştir",connectHint:"Tek bir HBR2 dosyası ayrı maçlar olarak kaydedilmiş iki devre içerebilir.",firstHalf:"İlk devre",secondHalf:"İkinci devre",connect:"Maçları birleştir",disconnect:"Ayır",movement:"Hareket",goals:"Goller",shots:"Kaleyi bulan şutlar",kicks:"Kicks",passes:"Paslar",zoomIn:"＋ Yakınlaştır",zoomOut:"－ Uzaklaştır"},
  es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE",connectTitle:"Conectar los tiempos de esta grabación",connectHint:"Un archivo HBR2 puede contener dos tiempos guardados como partidos separados.",firstHalf:"Primer tiempo",secondHalf:"Segundo tiempo",connect:"Conectar partidos",disconnect:"Desconectar",movement:"Movimiento",goals:"Goles",shots:"Tiros a puerta",kicks:"Kicks",passes:"Pases",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"}
 };
-Object.assign(replayTranslations.pt,{allEvents:'Todos',kickFilter:'Chute',shotFilter:'Chute ao gol',goalFilter:'Gol',defenseFilter:'Defesa',eventSearch:'Filtrar jogador...',allPeriods:'Todos os tempos',firstPeriod:'Primeiro tempo',secondPeriod:'Segundo tempo',teamRed:'Equipe verde',teamBlue:'Equipe vermelha',newsTitle:'✨ NOVA NOVIDADE DO REPLAY',newsIntro:'O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.',newsFidelityTitle:'⚽ Replay fiel ao HBR2',newsFidelityText:'Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.',newsConnectTitle:'🔗 Conectar os dois tempos',newsConnectText:'Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.',newsStatsTitle:'📊 Estatísticas por jogador',newsStatsText:'Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma análise.',newsMapsTitle:'🗺️ Mapas e eventos',newsMapsText:'Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.',newsDrawTitle:'✍️ Desenho e salas',newsDrawText:'Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.',newsSheetsTitle:'📋 Criador de súmulas',newsSheetsText:'Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.',newsDismiss:'Entendi'});
-Object.assign(replayTranslations.en,{allEvents:'All',kickFilter:'Kick',shotFilter:'Shot on goal',goalFilter:'Goal',defenseFilter:'Save',eventSearch:'Filter player...',allPeriods:'All periods',firstPeriod:'First period',secondPeriod:'Second period',teamRed:'Green team',teamBlue:'Red team',newsTitle:'✨ REPLAY UPDATE',newsIntro:'The HBR2 Replay now includes a more complete analysis area. Here is what changed.',newsFidelityTitle:'⚽ HBR2-faithful replay',newsFidelityText:'The ball, players, uniforms and stadium are drawn from recorded data, without replacing the field with a generic model.',newsConnectTitle:'🔗 Connect both halves',newsConnectText:'When one file contains separate periods, connect them. Red and Blue sides are aligned even when teams switch sides, and the stats are combined.',newsStatsTitle:'📊 Player statistics',newsStatsText:'Goals, assists, shots on goal, passes, kicks, estimated saves and performance score are shown together.',newsMapsTitle:'🗺️ Heatmaps and events',newsMapsText:'Switch between movement, goals, shots, kicks and passes. Filter by player and period, then click an event to jump to 10 seconds before it.',newsDrawTitle:'✍️ Drawing and rooms',newsDrawText:'Pause the replay and draw the play to discuss tactics with your team. Mark runs, spaces and decisions on the field, then share it in the room.',newsSheetsTitle:'📋 Match report creator',newsSheetsText:'Create quick, complete or playful reports, edit emojis, choose player-name formats and save up to three templates.',newsDismiss:'Got it'});
-Object.assign(replayTranslations.tr,{allEvents:'Tümü',kickFilter:'Şut',shotFilter:'Kaleyi bulan şut',goalFilter:'Gol',defenseFilter:'Kurtarış',eventSearch:'Oyuncu ara...',allPeriods:'Tüm devreler',firstPeriod:'İlk devre',secondPeriod:'İkinci devre',teamRed:'Yeşil takım',teamBlue:'Kırmızı takım',newsTitle:'✨ REPLAY YENİLİĞİ',newsIntro:'HBR2 Replay artık daha kapsamlı bir analiz alanına sahip. Bu sürümdeki yenilikler:',newsFidelityTitle:'⚽ HBR2 ile uyumlu replay',newsFidelityText:'Top, oyuncular, formalar ve stadyum kaydedilen verilerden çizilir.',newsConnectTitle:'🔗 İki devreyi bağla',newsConnectText:'Aynı dosyadaki ayrı devreleri bağlayın. Takımlar taraf değiştirse bile hizalanır ve istatistikler birleştirilir.',newsStatsTitle:'📊 Oyuncu istatistikleri',newsStatsText:'Goller, asistler, kaleyi bulan şutlar, paslar, kicks ve tahmini kurtarışlar tek yerde.',newsMapsTitle:'🗺️ Isı haritaları ve olaylar',newsMapsText:'Hareket, gol, şut, kicks ve paslar arasında geçiş yapın; oyuncu ve devreye göre filtreleyin.',newsDrawTitle:'✍️ Çizim ve odalar',newsDrawText:'Replay’i duraklatın ve takımla taktikleri konuşmak için sahaya çizim yapın. Çizimleri odada paylaşın.',newsSheetsTitle:'📋 Maç raporu',newsSheetsText:'Hızlı, ayrıntılı veya eğlenceli raporlar oluşturun; emojileri düzenleyin ve üç şablona kadar kaydedin.',newsDismiss:'Anladım'});
-Object.assign(replayTranslations.es,{allEvents:'Todos',kickFilter:'Disparo',shotFilter:'A puerta',goalFilter:'Gol',defenseFilter:'Atajada',eventSearch:'Filtrar jugador...',allPeriods:'Todos los tiempos',firstPeriod:'Primer tiempo',secondPeriod:'Segundo tiempo',teamRed:'Equipo verde',teamBlue:'Equipo rojo',newsTitle:'✨ NOVEDADES DEL REPLAY',newsIntro:'El Replay HBR2 ahora incluye un área de análisis más completa. Estas son las novedades.',newsFidelityTitle:'⚽ Replay fiel a HBR2',newsFidelityText:'El balón, los jugadores, los uniformes y el estadio se dibujan a partir de los datos grabados.',newsConnectTitle:'🔗 Conectar los dos tiempos',newsConnectText:'Conecta los periodos separados dentro del mismo archivo. Los equipos se alinean incluso cuando cambian de lado y las estadísticas se suman.',newsStatsTitle:'📊 Estadísticas por jugador',newsStatsText:'Goles, asistencias, tiros a puerta, pases, kicks y atajadas estimadas en una sola tabla.',newsMapsTitle:'🗺️ Mapas y eventos',newsMapsText:'Alterna entre movimiento, goles, tiros, kicks y pases. Filtra por jugador y periodo; abre cada jugada diez segundos antes.',newsDrawTitle:'✍️ Dibujo y salas',newsDrawText:'Pausa el replay y dibuja la jugada para discutir la táctica con tu equipo. Comparte las anotaciones en la sala.',newsSheetsTitle:'📋 Creador de actas',newsSheetsText:'Crea actas rápidas, completas o divertidas; edita emojis, formatos de nombres y guarda hasta tres plantillas.',newsDismiss:'Entendido'});
+Object.assign(replayTranslations.pt,{allEvents:'Todos',kickFilter:'Chute',shotFilter:'Chute ao gol',goalFilter:'Gol',defenseFilter:'Defesa',eventSearch:'Filtrar jogador...',allPeriods:'Todos os tempos',firstPeriod:'Primeiro tempo',secondPeriod:'Segundo tempo',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ NOVA NOVIDADE DO REPLAY',newsIntro:'O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.',newsFidelityTitle:'⚽ Replay fiel ao HBR2',newsFidelityText:'Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.',newsConnectTitle:'🔗 Conectar os dois tempos',newsConnectText:'Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.',newsStatsTitle:'📊 Estatísticas por jogador',newsStatsText:'Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma análise.',newsMapsTitle:'🗺️ Mapas e eventos',newsMapsText:'Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.',newsDrawTitle:'✍️ Desenho e salas',newsDrawText:'Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.',newsSheetsTitle:'📋 Criador de súmulas',newsSheetsText:'Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.',newsDismiss:'Entendi',shadowTool:'Shadow'});
+Object.assign(replayTranslations.en,{allEvents:'All',kickFilter:'Kick',shotFilter:'Shot on goal',goalFilter:'Goal',defenseFilter:'Save',eventSearch:'Filter player...',allPeriods:'All periods',firstPeriod:'First period',secondPeriod:'Second period',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ REPLAY UPDATE',newsIntro:'The HBR2 Replay now includes a more complete analysis area. Here is what changed.',newsFidelityTitle:'⚽ HBR2-faithful replay',newsFidelityText:'The ball, players, uniforms and stadium are drawn from recorded data, without replacing the field with a generic model.',newsConnectTitle:'🔗 Connect both halves',newsConnectText:'When one file contains separate periods, connect them. Red and Blue sides are aligned even when teams switch sides, and the stats are combined.',newsStatsTitle:'📊 Player statistics',newsStatsText:'Goals, assists, shots on goal, passes, kicks, estimated saves and performance score are shown together.',newsMapsTitle:'🗺️ Heatmaps and events',newsMapsText:'Switch between movement, goals, shots, kicks and passes. Filter by player and period, then click an event to jump to 10 seconds before it.',newsDrawTitle:'✍️ Drawing and rooms',newsDrawText:'Pause the replay and draw the play to discuss tactics with your team. Mark runs, spaces and decisions on the field, then share it in the room.',newsSheetsTitle:'📋 Match report creator',newsSheetsText:'Create quick, complete or playful reports, edit emojis, choose player-name formats and save up to three templates.',newsDismiss:'Got it',shadowTool:'Shadow'});
+Object.assign(replayTranslations.tr,{allEvents:'Tümü',kickFilter:'Şut',shotFilter:'Kaleyi bulan şut',goalFilter:'Gol',defenseFilter:'Kurtarış',eventSearch:'Oyuncu ara...',allPeriods:'Tüm devreler',firstPeriod:'İlk devre',secondPeriod:'İkinci devre',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ REPLAY YENİLİĞİ',newsIntro:'HBR2 Replay artık daha kapsamlı bir analiz alanına sahip. Bu sürümdeki yenilikler:',newsFidelityTitle:'⚽ HBR2 ile uyumlu replay',newsFidelityText:'Top, oyuncular, formalar ve stadyum kaydedilen verilerden çizilir.',newsConnectTitle:'🔗 İki devreyi bağla',newsConnectText:'Aynı dosyadaki ayrı devreleri bağlayın. Takımlar taraf değiştirse bile hizalanır ve istatistikler birleştirilir.',newsStatsTitle:'📊 Oyuncu istatistikleri',newsStatsText:'Goller, asistler, kaleyi bulan şutlar, paslar, kicks ve tahmini kurtarışlar tek yerde.',newsMapsTitle:'🗺️ Isı haritaları ve olaylar',newsMapsText:'Hareket, gol, şut, kicks ve paslar arasında geçiş yapın; oyuncu ve devreye göre filtreleyin.',newsDrawTitle:'✍️ Çizim ve odalar',newsDrawText:'Replay’i duraklatın ve takımla taktikleri konuşmak için sahaya çizim yapın. Çizimleri odada paylaşın.',newsSheetsTitle:'📋 Maç raporu',newsSheetsText:'Hızlı, ayrıntılı veya eğlenceli raporlar oluşturun; emojileri düzenleyin ve üç şablona kadar kaydedin.',newsDismiss:'Anladım',shadowTool:'Shadow'});
+Object.assign(replayTranslations.es,{allEvents:'Todos',kickFilter:'Disparo',shotFilter:'A puerta',goalFilter:'Gol',defenseFilter:'Atajada',eventSearch:'Filtrar jugador...',allPeriods:'Todos los tiempos',firstPeriod:'Primer tiempo',secondPeriod:'Segundo tiempo',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ NOVEDADES DEL REPLAY',newsIntro:'El Replay HBR2 ahora incluye un área de análisis más completa. Estas son las novedades.',newsFidelityTitle:'⚽ Replay fiel a HBR2',newsFidelityText:'El balón, los jugadores, los uniformes y el estadio se dibujan a partir de los datos grabados.',newsConnectTitle:'🔗 Conectar los dos tiempos',newsConnectText:'Conecta los periodos separados dentro del mismo archivo. Los equipos se alinean incluso cuando cambian de lado y las estadísticas se suman.',newsStatsTitle:'📊 Estadísticas por jugador',newsStatsText:'Goles, asistencias, tiros a puerta, pases, kicks y atajadas estimadas en una sola tabla.',newsMapsTitle:'🗺️ Mapas y eventos',newsMapsText:'Alterna entre movimiento, goles, tiros, kicks y pases. Filtra por jugador y periodo; abre cada jugada diez segundos antes.',newsDrawTitle:'✍️ Dibujo y salas',newsDrawText:'Pausa el replay y dibuja la jugada para discutir la táctica con tu equipo. Comparte las anotaciones en la sala.',newsSheetsTitle:'📋 Creador de actas',newsSheetsText:'Crea actas rápidas, completas o divertidas; edita emojis, formatos de nombres y guarda hasta tres plantillas.',newsDismiss:'Entendido',shadowTool:'Shadow'});
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
 }
@@ -1626,14 +1626,18 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowPlayer=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
     this.bindScoreSheetTools();
     this.bindReplayHelp();
-    this.replayBoard?.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
-    window.addEventListener('keydown',event=>this.handleReplayHotkeys(event));
+    this.replayBoard?.setAttribute('tabindex','-1');
+    this.replayBoard?.addEventListener('pointerdown',()=>{
+      this.replayBoard?.focus({preventScroll:true});
+      if(this.isPlaying)this.pause();
+    });
+    window.addEventListener('keydown',event=>this.handleReplayHotkeys(event),{capture:true});
     document.querySelectorAll('[data-heatmap-team]').forEach(button=>button.addEventListener('click',()=>{
       this.heatmapTeam=button.dataset.heatmapTeam;
       document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
@@ -1811,9 +1815,10 @@ class HBR2BoardReplay {
   setAnnotationEnabled(enabled) {
     this.annotationEnabled=Boolean(enabled);
     if(this.annotationCanvas){this.annotationCanvas.style.pointerEvents=this.annotationEnabled?'auto':'none';this.annotationCanvas.style.cursor=this.annotationEnabled?'crosshair':'default';}
+    this.replayBoard?.classList.toggle('replay-shadow-mode',this.annotationEnabled&&this.annotationMode==='shadow');
     const button=document.getElementById('replayDrawToggle');
     if(button){button.textContent=this.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',this.annotationEnabled);}
-    if(!this.annotationEnabled)this.annotationDrawing=false;
+    if(!this.annotationEnabled){this.annotationDrawing=false;this.annotationShadowPlayer=null;}
   }
   setAnnotationTool(mode) {
     this.annotationMode=mode;
@@ -1853,11 +1858,52 @@ class HBR2BoardReplay {
     };
     image.src=previous;
   }
+  findReplayShadowPlayer(point) {
+    if(!this.replayBoard)return null;
+    const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
+    let nearest=null,nearestDistance=Infinity;
+    (this.replayPlayers||[]).forEach(player=>{
+      if(!player||player.isBall||!player.el)return;
+      const distance=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
+      if(distance<nearestDistance){nearestDistance=distance;nearest=player;}
+    });
+    return nearest&&nearestDistance<=Math.max(22,(Number(nearest.size)||28)*.9)?nearest:null;
+  }
+  drawReplayShadowAnnotation(player,start,end) {
+    if(!player||!start||!end||!this.annotationContext)return;
+    const dx=end.x-start.x,dy=end.y-start.y;if(Math.hypot(dx,dy)<8)return;
+    const palette=player.renderedPalette||player.teamColors||{};
+    const recordedColor=Array.isArray(palette.colors)?this.replayColor(palette.colors[0]):null;
+    const color=recordedColor||(player.team==='red'?'#e74c55':player.team==='blue'?'#438ee9':'#b98be8');
+    const size=Math.max(18,Number(player.size)||28),ctx=this.annotationContext;
+    ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=Math.max(2,this.annotationSize);
+    ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);
+    const angle=Math.atan2(dy,dx),head=Math.max(10,size*.46);
+    ctx.beginPath();ctx.moveTo(end.x,end.y);
+    ctx.lineTo(end.x-head*Math.cos(angle-.5),end.y-head*Math.sin(angle-.5));
+    ctx.lineTo(end.x-head*Math.cos(angle+.5),end.y-head*Math.sin(angle+.5));ctx.closePath();ctx.fill();
+    ctx.globalAlpha=.48;
+    if(player.avatarCanvas)ctx.drawImage(player.avatarCanvas,end.x-size*.62,end.y-size*.62,size*1.24,size*1.24);
+    else{ctx.beginPath();ctx.arc(end.x,end.y,size/2,0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=.95;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.arc(end.x,end.y,size*.64,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.restore();
+  }
   startAnnotation(event) {
     if(!this.annotationEnabled||!this.analysis)return;
     if(!requireRoomDrawAccess())return;
-    event.preventDefault();this.pushAnnotationHistory();const point=this.annotationPoint(event);
-    this.annotationDrawing=true;this.annotationStart=point;this.annotationLast=point;
+    event.preventDefault();
+    const point=this.annotationPoint(event);
+    let start=point;
+    if(this.annotationMode==='shadow'){
+      const player=this.findReplayShadowPlayer(point);
+      if(!player){this.setStatus('Modo Shadow: comece arrastando de cima de um jogador.',true);return;}
+      this.annotationShadowPlayer=player;
+      start={x:player.x*this.replayBoard.clientWidth,y:player.y*this.replayBoard.clientHeight};
+    }
+    this.pushAnnotationHistory();
+    this.annotationDrawing=true;this.annotationStart=start;this.annotationLast=point;
     try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
     const ctx=this.annotationContext;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;ctx.lineWidth=this.annotationSize;
     if(this.annotationMode==='free'||this.annotationMode==='eraser'){
@@ -1879,7 +1925,9 @@ class HBR2BoardReplay {
   endAnnotation(event) {
     if(!this.annotationDrawing)return;
     const point=event?this.annotationPoint(event):this.annotationLast,start=this.annotationStart,ctx=this.annotationContext;
-    if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
+    if(this.annotationMode==='shadow'&&this.annotationShadowPlayer){
+      this.drawReplayShadowAnnotation(this.annotationShadowPlayer,start,point||this.annotationLast);
+    }else if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
       ctx.save();ctx.globalCompositeOperation='source-over';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;
       ctx.lineWidth=this.annotationSize;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
       if(this.annotationMode==='line'||this.annotationMode==='arrow'){
@@ -1896,7 +1944,7 @@ class HBR2BoardReplay {
       else if(this.annotationMode==='circle'){const dx=point.x-start.x,dy=point.y-start.y;ctx.ellipse((start.x+point.x)/2,(start.y+point.y)/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
     }
-    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;
+    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowPlayer=null;
     if(roomSession)roomPublishDrawing();
   }
   clearAnnotations(publish=true) {
@@ -1925,21 +1973,37 @@ class HBR2BoardReplay {
     this.pause();this.setFrame(this.findFrameByTick(Math.max(0,targetTick)));
   }
   handleReplayHotkeys(event) {
-    if(!this.analysis||!document.getElementById('replays-tab')?.classList.contains('active'))return;
-    const target=event.target;if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
-    if(event.ctrlKey&&!event.altKey&&!event.metaKey){const key=event.key.toLowerCase();
-      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
-      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}return;}
+    const replayTab=document.querySelector('.tab[data-tab="replays"].active');
+    if(!this.analysis||!replayTab)return;
+    const target=event.target;
+    const isTyping=Boolean(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)));
+    const isSpace=event.code==='Space'||event.key===' '||event.key==='Spacebar';
+    if(isSpace&&!isTyping){
+      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      if(!event.repeat)this.togglePlayback();
+      return;
+    }
+    if(isTyping)return;
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
+      const key=event.key.toLowerCase();
+      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}
+      if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}
+      return;
+    }
     if(event.altKey||event.metaKey)return;
-    if(event.code==='Space'){event.preventDefault();this.togglePlayback();return;}
     if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
     if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;
+    }
     if(event.key==='Home'){event.preventDefault();this.pause();this.setFrame(0);return;}
     if(event.key==='End'){event.preventDefault();this.pause();this.setFrame(this.frames.length-1);return;}
-    if(event.key==='['||event.key===']'){event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
+    if(event.key==='['||event.key===']'){
+      event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
       const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
-      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
+      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));
+    }
   }
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
@@ -2104,31 +2168,64 @@ class HBR2BoardReplay {
     const stadium=this.getMatchStadium(matchIndex)||{};
     const hx=Math.max(1,Number(stadium.width)||this.scale.halfX),hy=Math.max(1,Number(stadium.height)||this.scale.halfY);
     const transform=createReplayViewTransform(width,height,hx,hy,16,1);
-    ctx.save();ctx.fillStyle='#202936';ctx.fillRect(0,0,width,height);
-    const bg=stadium.bg||{},fieldW=Math.min(Number(bg.width)||hx,hx),fieldH=Math.min(Number(bg.height)||hy,hy);
+    const bg=stadium.bg||{},isHockey=bg.type==='hockey';
+    const fieldW=Math.min(Number(bg.width)||hx,hx),fieldH=Math.min(Number(bg.height)||hy,hy);
     const left=transform.originX-fieldW*transform.scale,top=transform.originY-fieldH*transform.scale;
     const right=transform.originX+fieldW*transform.scale,bottom=transform.originY+fieldH*transform.scale;
-    ctx.fillStyle=bg.type==='hockey'?'#27313d':'#27323e';ctx.fillRect(left,top,right-left,bottom-top);
+    const fieldWidth=right-left,fieldHeight=bottom-top,centerX=(left+right)/2,centerY=(top+bottom)/2;
+    ctx.save();ctx.fillStyle='#17241d';ctx.fillRect(0,0,width,height);
+    ctx.fillStyle=isHockey?'#52616a':'#46764b';ctx.fillRect(left,top,fieldWidth,fieldHeight);
+    if(!isHockey){
+      ctx.save();ctx.beginPath();ctx.rect(left,top,fieldWidth,fieldHeight);ctx.clip();
+      const stripeWidth=Math.max(16,fieldWidth/12);
+      for(let i=0;i<12;i+=2){ctx.fillStyle='rgba(207,239,191,.045)';ctx.fillRect(left+i*stripeWidth,top,stripeWidth,fieldHeight);}
+      ctx.restore();
+    }
+    ctx.strokeStyle='rgba(249,252,245,.92)';ctx.fillStyle='rgba(249,252,245,.92)';
+    ctx.lineWidth=Math.max(1.35,1.6*transform.scale);ctx.lineJoin='round';ctx.lineCap='round';
+    if(!isHockey){
+      const penaltyWidth=fieldWidth*.16,penaltyHeight=fieldHeight*.58;
+      const sixWidth=fieldWidth*.055,sixHeight=fieldHeight*.27;
+      const circleRadius=Math.min(fieldWidth,fieldHeight)*.12;
+      ctx.strokeRect(left,top,fieldWidth,fieldHeight);
+      ctx.beginPath();ctx.moveTo(centerX,top);ctx.lineTo(centerX,bottom);ctx.stroke();
+      ctx.beginPath();ctx.arc(centerX,centerY,circleRadius,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(centerX,centerY,Math.max(1.4,2*transform.scale),0,Math.PI*2);ctx.fill();
+      ctx.strokeRect(left,centerY-penaltyHeight/2,penaltyWidth,penaltyHeight);
+      ctx.strokeRect(right-penaltyWidth,centerY-penaltyHeight/2,penaltyWidth,penaltyHeight);
+      ctx.strokeRect(left,centerY-sixHeight/2,sixWidth,sixHeight);
+      ctx.strokeRect(right-sixWidth,centerY-sixHeight/2,sixWidth,sixHeight);
+      ctx.beginPath();ctx.arc(left+penaltyWidth*.68,centerY,Math.max(1.4,2*transform.scale),0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(right-penaltyWidth*.68,centerY,Math.max(1.4,2*transform.scale),0,Math.PI*2);ctx.fill();
+      const arcRadius=penaltyHeight*.24;
+      ctx.beginPath();ctx.arc(left+penaltyWidth,centerY,arcRadius,-Math.PI*.34,Math.PI*.34);ctx.stroke();
+      ctx.beginPath();ctx.arc(right-penaltyWidth,centerY,arcRadius,Math.PI*.66,Math.PI*1.34);ctx.stroke();
+    }
     const vertices=stadium.vertexes||[];
     (stadium.segments||[]).forEach(segment=>{
       if(segment.vis===false)return;
       const a=vertices[Number(segment.v0)],b=vertices[Number(segment.v1)];if(!a||!b)return;
-      const p0=worldToCanvasPoint(a.x,a.y,transform),p1=worldToCanvasPoint(b.x,b.y,transform);ctx.beginPath();ctx.moveTo(p0.x,p0.y);
+      const p0=worldToCanvasPoint(a.x,a.y,transform),p1=worldToCanvasPoint(b.x,b.y,transform);
+      ctx.beginPath();ctx.moveTo(p0.x,p0.y);
       const center=segment.center,radius=Number(segment.radius);
       if(Array.isArray(center)&&Number.isFinite(radius)&&radius>0&&segment.curveF!==null&&segment.curveF!==undefined){
         const cp=worldToCanvasPoint(center[0],center[1],transform);
         ctx.arc(cp.x,cp.y,radius*transform.scale,Math.atan2(p0.y-cp.y,p0.x-cp.x),Math.atan2(p1.y-cp.y,p1.x-cp.x),false);
       }else ctx.lineTo(p1.x,p1.y);
-      ctx.strokeStyle=this.replayColor(segment.color)||'rgba(215,224,235,.62)';ctx.lineWidth=Math.max(1,1.5*transform.scale);ctx.stroke();
+      ctx.strokeStyle='rgba(249,252,245,.78)';ctx.lineWidth=Math.max(1,1.25*transform.scale);ctx.stroke();
     });
-    if(!vertices.length){ctx.strokeStyle='rgba(210,220,232,.62)';ctx.lineWidth=1.5;ctx.strokeRect(left,top,right-left,bottom-top);ctx.beginPath();ctx.moveTo(width/2,top);ctx.lineTo(width/2,bottom);ctx.stroke();ctx.beginPath();ctx.arc(width/2,height/2,Math.min(height*.2,width*.12),0,Math.PI*2);ctx.stroke();}
     ctx.restore();return transform;
   }
-  drawHeatmapArrow(ctx,width,height) {
-    const y=19,x0=width-116,x1=width-29;ctx.save();
-    ctx.strokeStyle='#f2c879';ctx.fillStyle='#f2c879';ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-9,y-6);ctx.lineTo(x1-9,y+6);ctx.closePath();ctx.fill();
-    ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('ATAQUE',x0-7,y+3);ctx.restore();
+  drawHeatmapArrow(ctx,width,height,team='red') {
+    const direction=team==='blue'?1:-1,y=18,mid=width/2,half=33;
+    const x0=direction<0?mid+half:mid-half,x1=direction<0?mid-half:mid+half;
+    ctx.save();ctx.strokeStyle='#f4f5e9';ctx.fillStyle='#f4f5e9';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+    const head=9,angle=direction<0?Math.PI:0;
+    ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-head*Math.cos(angle-.55),y-head*Math.sin(angle-.55));
+    ctx.lineTo(x1-head*Math.cos(angle+.55),y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
+    ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(team==='blue'?'BLUE TEAM  →':'←  RED TEAM',mid,34);
+    ctx.restore();
   }
   collectGoalkeeperStats(matchIndices) {
     const keepers=new Map(),saves=new Map(),matches=this.analysis?.matches||[];
@@ -2189,7 +2286,14 @@ class HBR2BoardReplay {
     const visible=this.getVisibleMatchIndices(),visibleSet=new Set(visible);
     const transform=this.drawHeatmapStadium(ctx,w,h,visible[0]??0);
     const binsX=42,binsY=18,density=new Float32Array(binsX*binsY),events=[];
-    const toPoint=(x,y,matchIndex,side)=>{const p=this.normalizeAttackPosition(x,y,matchIndex,side);return worldToCanvasPoint(p.x,p.y,transform);};
+    const toPoint=(x,y,matchIndex,side)=>{
+      let p;
+      if(mode==='team'){
+        const switched=Boolean(this.connectedMatches?.swap&&matchIndex===this.connectedMatches.second);
+        p={x:switched?-Number(x):Number(x),y:Number(y)};
+      }else p=this.normalizeAttackPosition(x,y,matchIndex,side);
+      return worldToCanvasPoint(p.x,p.y,transform);
+    };
     const include=(matchIndex,side,id,name)=>{
       if(!visibleSet.has(matchIndex))return false;
       if(mode==='player'){
@@ -2215,11 +2319,13 @@ class HBR2BoardReplay {
       for(let by=0;by<binsY;by++)for(let bx=0;bx<binsX;bx++){
         const count=density[by*binsX+bx];if(!count||!max)continue;
         const intensity=Math.pow(count/max,.62),x=(bx+.5)*cellW,y=(by+.5)*cellH;
-        const color=[28,126,255];
+        const hot=Math.max(0,Math.min(1,(intensity-.24)/.76));
+        const core='rgba('+Math.round(255-18*hot)+','+Math.round(205-174*hot)+','+Math.round(44-15*hot)+','+(.22+intensity*.62)+')';
         const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
-        gradient.addColorStop(0,'rgba('+color.join(',')+','+(.10+intensity*.58)+')');
-        gradient.addColorStop(.48,'rgba(53,158,255,'+(.06+intensity*.27)+')');
-        gradient.addColorStop(1,'rgba('+color.join(',')+',0)');
+        gradient.addColorStop(0,core);
+        gradient.addColorStop(.24,'rgba(255,91,31,'+(.16+intensity*.44)+')');
+        gradient.addColorStop(.58,'rgba(255,207,48,'+(.10+intensity*.30)+')');
+        gradient.addColorStop(1,'rgba(255,218,58,0)');
         ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
       }
       if(!max){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
@@ -2301,7 +2407,7 @@ class HBR2BoardReplay {
       });
       if(!events.length){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Nenhum evento registrado para este filtro',w/2,h/2);}
     }
-    this.drawHeatmapArrow(ctx,w,h);
+    this.drawHeatmapArrow(ctx,w,h,mode==='team'?String(value):'red');
   }
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
@@ -2946,8 +3052,8 @@ class HBR2BoardReplay {
       });
       table.appendChild(tbody);scroll.appendChild(table);panel.appendChild(scroll);tableWrap.appendChild(panel);
     };
-    renderTeamTable('red','🟢 Equipe verde','replay-team-green');
-    renderTeamTable('blue','🔴 Equipe vermelha','replay-team-red');
+    renderTeamTable('red','🔴 RED TEAM  ←','replay-team-green');
+    renderTeamTable('blue','🔵 BLUE TEAM  →','replay-team-red');
     if(!this.playerMetrics.length){
       const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou participação nesta partida.';
       tableWrap.appendChild(note);this.selectedHeatPlayerId=null;this.selectedHeatPlayerName='';
