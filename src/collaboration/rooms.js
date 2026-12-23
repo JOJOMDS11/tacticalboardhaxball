@@ -120,6 +120,9 @@ class RoomSession {
       this.callbacks.onCursors?.(data.cursors || {}, this);
       if (data.replay?.file) this.callbacks.onReplayFile?.(data.replay.file, this);
       if (data.replay?.state) this.callbacks.onReplayState?.(data.replay.state, this);
+      this.callbacks.onReplayAnnotations?.(data.replay?.annotations || {}, this);
+      this.callbacks.onReplayChallenge?.(data.replay?.challenge || null, this);
+      this.callbacks.onReplayResponses?.(data.replay?.responses || {}, this);
       this.callbacks.onAccess?.(this.canDraw, this);
       return;
     }
@@ -137,6 +140,9 @@ class RoomSession {
     else if (eventName === 'cursors') this.callbacks.onCursors?.(data || {}, this);
     else if (eventName === 'replay-file') this.callbacks.onReplayFile?.(data, this);
     else if (eventName === 'replay-state') this.callbacks.onReplayState?.(data, this);
+    else if (eventName === 'replay-annotations') this.callbacks.onReplayAnnotations?.(data || {}, this);
+    else if (eventName === 'replay-challenge') this.callbacks.onReplayChallenge?.(data || null, this);
+    else if (eventName === 'replay-responses') this.callbacks.onReplayResponses?.(data || {}, this);
     else if (eventName === 'permission') {
       if (data.uid === this.uid) {
         this.canDraw = Boolean(data.canDraw);
@@ -196,6 +202,18 @@ class RoomSession {
   async publishReplayState(state) {
     if (!state) return;
     return this.request('replay.state', { state });
+  }
+  async publishReplayAnnotations(annotations) {
+    if (!Array.isArray(annotations) || annotations.length > 500 || JSON.stringify(annotations).length > 1200000) {
+      throw new Error('As anotações ultrapassaram o limite de compartilhamento.');
+    }
+    return this.request('replay.annotations', { annotations });
+  }
+  async publishReplayChallenge(challenge) {
+    return this.request('replay.challenge', { challenge: challenge || null });
+  }
+  async publishReplayResponse(response) {
+    return this.request('replay.response', response || {});
   }
   async publishCursor(cursor) {
     return this.request('cursor.publish', { cursor });

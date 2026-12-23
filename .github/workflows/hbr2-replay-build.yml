@@ -2,7 +2,7 @@ name: Validate tactical board and HBR2 worker
 
 on:
   push:
-    branches: [main, fix/working-hbr2-replay-in-board, feature/hbr2-original-stadium-rendering]
+    branches: [main, fix/working-hbr2-replay-in-board, feature/hbr2-original-stadium-rendering, fix/replay-shadow-drag-ball-players-help]
   pull_request:
     branches: [main]
 
@@ -20,4 +20,5 @@ jobs:
       - run: npm run test:replay
       - run: npm run test:rooms
       - run: npm run test:renderer
+      - run: npm run test:annotations
       - run: npm run build

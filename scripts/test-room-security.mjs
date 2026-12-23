@@ -83,6 +83,8 @@ try {
   assert.equal(joined.response.status, 200);
   const guestToken = joined.data.member.token;
   assert.equal(joined.data.member.canDraw, false);
+  assert.equal(created.data.member.color, '#B917FF', 'the room owner cursor must use purple');
+  assert.notEqual(joined.data.member.color, created.data.member.color, 'guest cursors must use a different colour');
 
   const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
     type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1 } }
@@ -93,6 +95,19 @@ try {
     type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
   }, guestToken);
   assert.equal(denied.response.status, 403, 'participants cannot draw until the host grants permission');
+
+  const guestCannotOpenChallenge = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.challenge', payload: { challenge: { question: 'O que você faria?', frameIndex: 12 } }
+  }, guestToken);
+  assert.equal(guestCannotOpenChallenge.response.status, 403, 'only the host can open coaching challenges');
+  const hostChallenge = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.challenge', payload: { challenge: { id: 'challenge-1', question: 'O que você faria?', frameIndex: 12, matchIndex: 0, tick: 720 } }
+  }, hostToken);
+  assert.equal(hostChallenge.response.status, 200, 'the host can open a challenge');
+  const guestCannotRespond = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.response', payload: { challengeId: 'challenge-1', annotations: [] }
+  }, guestToken);
+  assert.equal(guestCannotRespond.response.status, 403, 'a participant without drawing permission cannot submit a response');
 
   const grant = await post('/api/rooms/' + code + '/actions', {
     type: 'permission.set', payload: { targetUid: joined.data.member.uid, canDraw: true }
@@ -106,6 +121,19 @@ try {
     type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'replay' }
   }, guestToken);
   assert.equal(allowedReplay.response.status, 200, 'granted participants can draw on the replay without replacing the tactical drawing');
+
+  const annotations = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.annotations', payload: { annotations: [{ id: 'focus-1', type: 'focus', frameIndex: 12, matchIndex: 0, p1: { x: -20, y: -10 }, p2: { x: 20, y: 10 }, author: 'Convidado' }] }
+  }, guestToken);
+  assert.equal(annotations.response.status, 200, 'granted participants can publish structured frame annotations');
+  const response = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.response', payload: { challengeId: 'challenge-1', annotations: [{ id: 'move-1', type: 'move', frameIndex: 12, matchIndex: 0, playerId: '7', origin: { x: 0, y: 0 }, dest: { x: 30, y: 20 } }] }
+  }, guestToken);
+  assert.equal(response.response.status, 200, 'a participant with drawing permission can submit a coaching response');
+  const guestCannotCloseChallenge = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.challenge', payload: { challenge: null }
+  }, guestToken);
+  assert.equal(guestCannotCloseChallenge.response.status, 403, 'only the host can close coaching challenges');
 
   const cursor = await post('/api/rooms/' + code + '/actions', {
     type: 'cursor.publish', payload: { cursor: { x: 0.4, y: 0.6 } }
@@ -130,6 +158,14 @@ try {
     type: 'permission.set', payload: { targetUid: created.data.member.uid, canDraw: false }
   }, guestToken);
   assert.equal(forged.response.status, 403, 'only the room host can change drawing permissions');
+  const closeChallenge = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.challenge', payload: { challenge: null }
+  }, hostToken);
+  assert.equal(closeChallenge.response.status, 200, 'the host can close a coaching challenge');
+  const staleResponse = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.response', payload: { challengeId: 'challenge-1', annotations: [] }
+  }, hostToken);
+  assert.equal(staleResponse.response.status, 409, 'responses to a closed challenge must be rejected');
 
   const events = await fetch(base + '/api/rooms/' + code + '/events', {
     headers: { Authorization: 'Bearer ' + hostToken, Accept: 'text/event-stream' }
@@ -150,6 +186,8 @@ try {
   const snapshotDataLine = snapshotEvent.split('\n').find(line => line.startsWith('data:'));
   assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
   const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
+  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].id, 'focus-1', 'frame annotations must persist in the room snapshot');
+  assert.equal(snapshot.replay.challenge, null, 'a closed coaching challenge must be absent from the room snapshot');
   const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
   assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
   assert.equal(drawings.replay.dataUrl, 'data:image/png;base64,aGVsbG8=');
@@ -161,4 +199,4 @@ try {
   await new Promise(resolve => setTimeout(resolve, 150));
   await rm(dataDir, { recursive: true, force: true });
 }
-console.log('Self-hosted room auth, host permissions, drawing access, cursor, chat and SSE tests passed.');
+console.log('Self-hosted room auth, cursor colours, drawing permissions, replay annotations, coaching challenges, responses, chat and SSE tests passed.');

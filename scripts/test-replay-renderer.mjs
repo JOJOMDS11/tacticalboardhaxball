@@ -36,6 +36,10 @@ assert.ok(ballOut.x > 1, 'out-of-view positions are not silently clamped to a fa
 const app = readFileSync(new URL('../main.js', import.meta.url), 'utf8');
 const analyzer = readFileSync(new URL('../src/replay/core/analyze.js', import.meta.url), 'utf8');
 const worker = readFileSync(new URL('../src/replay/replay.worker.js', import.meta.url), 'utf8');
+const annotationController = readFileSync(new URL('../src/replay/annotations/controller.js', import.meta.url), 'utf8');
+const annotationModel = readFileSync(new URL('../src/replay/annotations/model.js', import.meta.url), 'utf8');
+const annotationStorage = readFileSync(new URL('../src/replay/annotations/storage.js', import.meta.url), 'utf8');
+
 assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
   'moving objects must use the exact same transform as the stadium canvas');
 assert.match(app, /bg\.type==='hockey'\?'#555555':'#718C5A'/,
@@ -68,19 +72,56 @@ assert.match(app, /getAggregatePlayerKey/, 'connected periods must aggregate pla
 assert.match(app, /replayIds:new Set\(\),replayNames:new Set\(\)/, 'player identity aliases must preserve individual heatmaps across the two periods');
 assert.match(app, /annotationColor2/, 'replay annotations must support a real second colour');
 assert.match(app, /this\.setAnnotationActiveColor\(2\)/, 'the second colour must be independently selectable');
-assert.match(app, /event\.clientX-rect\.left\)\/zoom/, 'drawing input must compensate for camera zoom');
-assert.match(app, /player\.jojoScore\.toFixed\(1\)\+' \/ 10'/,
-  'player performance rating must use a 1–10 scale without an explanatory footnote');
-assert.match(app, /this\.manualMvpPlayerId/,
-  'replay analysis must allow the user to override the suggested MVP');
-assert.match(app, /this\.estimatedSaveEvents\.push/,
-  'goalkeeper interventions must be exposed as estimated defense events');
-assert.match(app, /goal\.assist\.shot/,
-  'goal maps must include the recorded origin of an assist when available');
-assert.match(app, /assistName&&include\(matchIndex,logicalSide,null,assistName\)/,
-  'an assisting player must see their contribution in the individual goal map');
-assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowPlayer,start,point/,
-  'the Shadow tool must draw a ghost player and a movement trajectory');
+assert.match(app, /worldToNormalizedPosition\(x,y,this\.viewTransform\)/,
+  'replay players and proposed positions must use the HaxBall world transform');
+assert.match(app, /player\.realWorldPosition=real;player\.worldPosition=world/,
+  'the original HBR2 position and the proposed position must remain distinct');
+assert.match(app, /this\.annotationController\?\.restorePosition\(player,frameIndex,frameMatchIndex\)/,
+  'manual proposals must be restored by both match and frame');
+assert.match(annotationController, /frameMeta\(\)/,
+  'annotation records must retain their exact replay frame, match and timecode');
+assert.match(annotationController, /this\.world\(event\)/,
+  'drawing input must be converted from screen coordinates into HaxBall world coordinates');
+assert.match(annotationController, /focusShape/,
+  'focus annotations must support independent area shapes');
+assert.match(annotationController, /r\.annotationMode==='shadow'/,
+  'Shadow must remain a separate right-button drag tool');
+assert.match(annotationController, /r\.annotationMode==='grab'/,
+  'Pegar must remain a separate left-button drag tool');
+assert.match(annotationController, /this\.moveTarget\(world\)/,
+  'the active marker must follow the pointer in world coordinates');
+assert.match(annotationController, /object\.playerName/,
+  'Shadow and Pegar annotations must preserve the moved player name');
+assert.match(annotationController, /getFrameReplayAnnotations/,
+  'only annotations for the selected frame may be rendered');
+assert.match(annotationModel, /pointToSegmentDistance/,
+  'pass lanes must check opponents between the passer and teammate');
+assert.match(annotationModel, /buildReplayPassLanes/,
+  'the annotation model must expose free and blocked pass lanes');
+assert.match(annotationStorage, /indexedDB\.open/,
+  'the gallery must persist data in IndexedDB');
+assert.match(annotationStorage, /replay-files/,
+  'the original HBR2 must be stored separately from gallery captures');
+assert.match(annotationStorage, /fileHash/,
+  'multiple saved frames from one replay must reuse a single stored HBR2 file');
+assert.match(app, /async saveGalleryCapture\(\)/,
+  'Replay must expose a complete frame capture action');
+assert.match(app, /async restoreGalleryItem\(id/,
+  'a gallery capture must restore the replay and editable annotation state');
+assert.match(app, /sendFrameToTacticalBoard\(\)/,
+  'Replay must be able to transfer its current positions to the Tactical Board');
+assert.match(app, /playTacticalAnimation\(\)/,
+  'the Tactical Board must support step-based play animation');
+assert.match(app, /createRoomChallenge\(\)/,
+  'the room owner must be able to create a what-would-you-do challenge');
+assert.match(app, /renderPlayerDossier\(\)/,
+  'the selected player must have a detailed event dossier');
+assert.match(app, /O HBR2 só contabiliza passes quando registra uma recepção da mesma equipe/,
+  'the dossier must explain that only confirmed same-team receptions count as passes');
+assert.doesNotMatch(app, /toques sem passe identificado|possibleMisses/,
+  'the dossier must not infer failed passes from unrelated kicks');
+assert.match(app, /event\.tick-600/,
+  'event playback must begin ten seconds before the selected kick, shot or goal');
 assert.match(app, /\.tab\[data-tab="replays"\]\.active/,
   'replay shortcuts must test the actual replay tab instead of a nonexistent element ID');
 assert.match(app, /stopImmediatePropagation\(\)/,
@@ -99,19 +140,32 @@ assert.match(app, /if \(!container\) return;/,
   'legacy content loaders must tolerate removed video/tutorial containers');
 assert.match(app, /searchParams\.append\('parent', window\.location\.hostname\)/,
   'Twitch must allow the current Netlify preview hostname');
+assert.match(app, /placeReplayPlayers\(\)\s*\{/,
+  'the HBR2 replay renderer must position player and ball markers after every frame update');
+assert.match(app, /player\.el\.style\.left=\(player\.x\*rect\.width-player\.size\/2\)\+'px'/,
+  'replay player markers must be positioned from normalized HaxBall coordinates');
+
 const replayClassStart = app.indexOf('class HBR2BoardReplay');
 const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
 const replayClass = app.slice(replayClassStart, replayClassEnd);
 assert.doesNotMatch(replayClass, /\bboard\.(?:style|classList|insertBefore)/,
   'replay renderer must not mutate the Tactical Board element');
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+assert.equal(vercel.redirects[0].source, '/:path*', 'Vercel redirect must preserve arbitrary paths');
+assert.equal(vercel.redirects[0].destination, 'https://haxballboard.netlify.app/:path*', 'Vercel redirect must send paths to the Netlify production site');
+assert.equal(vercel.redirects[0].has[0].value, 'tacticalboardhaxball\\.vercel\\.app', 'Vercel redirect must only apply to the intended Vercel hostname');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(html, /<iframe class="stream-embed"\s+src="about:blank"/,
+  'the Twitch iframe must not load with a stale hard-coded preview parent before its dynamic URL is configured');
+assert.doesNotMatch(html, /parent=deploy-preview-4--haxballboard\.netlify\.app/,
+  'the Twitch embed must not retain the obsolete deploy-preview-4 parent hostname');
 assert.match(html, /id="replayUndoDrawBtn"/,
   'replay drawing toolbar must expose the undo button');
-assert.match(html, /Ctrl\+Z/,
+assert.match(html, /Ctrl \+ Z/,
   'the replay shortcut guide must explain undo to users');
-assert.match(html, /Ctrl\+D/,
+assert.match(html, /Ctrl \+ D/,
   'the replay shortcut guide must explain the drawing toggle');
-assert.match(html, /Ctrl\+L/,
+assert.match(html, /Ctrl \+ L/,
   'the replay shortcut guide must explain clearing annotations');
 assert.match(html, /\.board-wrap\.replay-active #replayDrawLayer \{ z-index: 1 !important; \}/,
   'replay annotations must remain above the replay stadium and below players');
@@ -145,6 +199,20 @@ assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor 
   'changing the replay language must preserve the Red/Blue heatmap selector buttons');
 assert.match(html, /data-replay-tool="shadow"/,
   'the replay drawing bar must expose the Shadow mode');
+assert.match(html, /data-replay-tool="grab"/,
+  'the replay drawing bar must expose the Pegar mode');
+assert.match(html, /data-replay-tool="focus"/,
+  'the replay drawing bar must expose the Foco mode');
+assert.match(html, /Modo Pegar: reposicionar jogador ou bola/,
+  'the replay help popout must explain how Pegar works');
+assert.match(html, /Adicione vários focos no mesmo frame/,
+  'the replay help popout must explain multiple editable focus areas');
+assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
+  'the Replay shortcuts summary must open the explanatory popout');
+assert.match(html, /replay-hotkey-group replay-help-wide/,
+  'the help popout must explain Replay action buttons, not only keyboard shortcuts');
+assert.match(html, /botão direito para arrastar um jogador ou a bola/,
+  'the Shadow help must explicitly explain the right-button drag on players and ball');
 
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
