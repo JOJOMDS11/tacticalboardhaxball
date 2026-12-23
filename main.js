@@ -4628,16 +4628,30 @@ document.addEventListener('DOMContentLoaded', () => {
     resizeCanvas();
   }
 
-  // Importador real HBR2 integrado ao Quadro Tático existente.
+  // Replay Studio: composição real baseada na estrutura do HTML Stitch.
   window.hbr2BoardReplay = new HBR2BoardReplay();
   window.hbr2BoardReplay.init();
-  document.getElementById('replayTimelineMount')?.appendChild(document.getElementById('replayControls'));
-  const replayAnnotationMount=document.getElementById('replayAnnotationMount');
-  if(replayAnnotationMount){
-    ['.replay-annotation-toolbar','.replay-annotation-extras','#replayScorebar','#replayHotkeysInlineOpenBtn']
-      .forEach(selector=>{const element=document.querySelector(selector);if(element)replayAnnotationMount.appendChild(element);});
+
+  const byId=id=>document.getElementById(id);
+  const move=(node,target)=>{if(node&&target)target.appendChild(node);};
+  const annotationMount=byId('replayAnnotationMount');
+  const replayControls=byId('replayControls');
+  if(annotationMount&&replayControls){
+    ['.replay-annotation-toolbar','.replay-annotation-extras','#replayHotkeysInlineOpenBtn']
+      .forEach(selector=>move(replayControls.querySelector(selector),annotationMount));
+    move(annotationMount,byId('replayStudioAnnotationMount'));
   }
-  document.getElementById('replayAnalysisMount')?.appendChild(document.getElementById('replayAnalysis'));
+  move(byId('replayScorebar'),byId('replayStudioScorebarMount'));
+  move(byId('replayStudioQuickTools'),byId('replayStudioCoreToolsMount'));
+  move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
+  move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
+  move(replayControls,byId('replayTimelineMount'));
+  move(byId('replayAnalysis'),byId('replayStudioAnalysisMount'));
+  const heatmaps=byId('replayStudioHeatmapsMount');
+  move(document.querySelector('#replayAnalysis .replay-player-heatmap-card'),heatmaps);
+  move(document.querySelector('#replayAnalysis .replay-team-heatmap-card'),heatmaps);
+  move(byId('replayGalleryDialog'),document.body);
+  byId('replayStudioPayloadSource')?.remove();
   setupRoomCollaboration();
   setupPixDonation();
 

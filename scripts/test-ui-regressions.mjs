@@ -41,6 +41,18 @@ for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorT
 assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).length,1,'Replay support must show only one custom PIX QR generator');
 assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
 assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
+assert.match(html,/class="replay-studio-layout"/,'Replay must use the Stitch two-column 8/4 page structure');
+assert.ok(html.indexOf('id="replayStudioAnnotationMount"')<html.indexOf('id="replayStudioFieldMount"'),'annotation panel must render before the field');
+assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedicated row above the field');
+assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
+assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
+assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
+assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
+assert.match(main,/replayStudioAnnotationMount/,'runtime must mount existing annotation controls into the Stitch annotation panel');
+assert.match(main,/replayControls\.querySelector\(selector\)/,'live annotation controls must be moved from the hidden replay controls payload');
+assert.match(main,/replayStudioRoomMount/,'runtime must mount the live shared-room controls in the Stitch right column');
+assert.match(main,/replayStudioHeatmapsMount/,'runtime must place heatmaps in the dedicated Stitch row');
+
 assert.match(html,/data-replay-tool="shot"/,'the replay must expose a shot-lane drawing tool');
 assert.match(annotations,/drawShotLane\(ctx\)/,'the shot lane must show the attack path toward goal');
 assert.match(html,/data-pix-amount="1\.50"[\s\S]*?data-pix-amount="4\.20"[\s\S]*?data-pix-amount="6\.66"/,'PIX dialog must expose the three requested amount presets');
