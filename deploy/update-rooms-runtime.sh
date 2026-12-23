@@ -34,8 +34,11 @@ install -m 0644 "${SOURCE}" "${TARGET}"
 install -m 0755 "${SCRIPT_DIR}/configure-mercadopago-token.sh" "${APP_DIR}/deploy/configure-mercadopago-token.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-donation-email.sh" "${APP_DIR}/deploy/configure-donation-email.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-rooms-s3-storage.sh" "${APP_DIR}/deploy/configure-rooms-s3-storage.sh"
+install -m 0755 "${SCRIPT_DIR}/apply-rooms-resource-limits.sh" "${APP_DIR}/deploy/apply-rooms-resource-limits.sh"
 install -m 0755 "${SCRIPT_DIR}/update-rooms-runtime.sh" "${APP_DIR}/deploy/update-rooms-runtime.sh"
 
+# Let the room server's persistence debounce flush before restarting the process.
+sleep 2
 if ! systemctl restart "${SERVICE}"; then
   echo "O serviço não reiniciou; restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
