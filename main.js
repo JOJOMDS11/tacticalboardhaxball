@@ -1961,6 +1961,7 @@ class HBR2BoardReplay {
     document.getElementById('replayScorebar').hidden=true;
     const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;
     document.getElementById('replayControls').hidden=true;
+    const annotationPanel=document.getElementById('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;
     document.getElementById('replayAnalysis').hidden=true;
     this.closeButton.disabled=true;
     this.setStatus('Lendo arquivo HBR2…');
@@ -2027,6 +2028,7 @@ class HBR2BoardReplay {
     if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
     this.timeline.max=String(this.frames.length-1);this.timeline.value='0';
     document.getElementById('replayControls').hidden=false;document.getElementById('replayTimelineRow').hidden=false;document.getElementById('replayAnalysis').hidden=false;
+    const annotationPanel=document.getElementById('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=false;
     document.getElementById('replayScorebar').hidden=false;
     document.getElementById('replayCloseBtn').disabled=false;
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
@@ -4244,7 +4246,7 @@ class HBR2BoardReplay {
     }
     if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
     this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;this.playbackAnnotationKeys=[];
-    this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
+    this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;const annotationPanel=document.getElementById('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
     this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
   restoreBoard() {
@@ -4686,6 +4688,8 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayScorebar'),scorebarMount);
   move(byId('replaySaveFrameBtn'),scorebarMount);
   byId('replayAnnotationMount')?.remove();
+  move(byId('replayAnnotationDock'),byId('replayStudioAnnotationMount'));
+  const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;
   move(byId('replayStudioQuickTools'),byId('replayStudioCoreToolsMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
