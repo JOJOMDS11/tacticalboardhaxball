@@ -559,7 +559,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if(req.method==='POST'&&url.pathname==='/api/donations/pix/webhook'){
       const notice=await readJson(req).catch(()=>({}));
-      const paymentId=String(notice?.data?.id||notice?.id||'').match(/^\d+$/)?.[0];
+      const paymentId=String(notice?.data?.id||notice?.id||url.searchParams.get('data.id')||url.searchParams.get('id')||'').match(/^\d+$/)?.[0];
       if(paymentId){
         try{const payment=await fetchApprovedDonationPayment(paymentId);if(payment&&String(payment.status)==='approved')await sendDonationApprovalEmail(payment);}
         catch(error){console.error('[donations] webhook verification failed:',error.message);}
