@@ -1,7 +1,7 @@
 // Single source of truth for the replay field and every moving object.
 // Stadium coordinates are world units centered at (0, 0). The same uniform
 // scale/letterboxing is used by the field, players and ball.
-export function createReplayViewTransform(width, height, halfX, halfY, padding = 12, zoom = 1) {
+export function createReplayViewTransform(width, height, halfX, halfY, padding = 12, zoom = 1, focusX = 0, focusY = 0) {
   const w = Math.max(1, Number(width) || 1);
   const h = Math.max(1, Number(height) || 1);
   const hx = Math.max(1, Math.abs(Number(halfX) || 420));
@@ -17,8 +17,8 @@ export function createReplayViewTransform(width, height, halfX, halfY, padding =
     halfY: hy,
     scale,
     zoom: zoomFactor,
-    originX: w / 2,
-    originY: h / 2
+    originX: w / 2 - (Number.isFinite(Number(focusX)) ? Number(focusX) : 0) * scale,
+    originY: h / 2 - (Number.isFinite(Number(focusY)) ? Number(focusY) : 0) * scale
   });
 }
 

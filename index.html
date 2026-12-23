@@ -56,7 +56,7 @@
 
     .app {
       width: 100%;
-      max-width: 1100px;
+      max-width: 1320px;
     }
 
     .toolbar {
@@ -195,13 +195,46 @@
     .replay-marker { overflow: visible; z-index: 2; background: transparent !important; border: 0 !important; }
     .replay-avatar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 !important; pointer-events: none; }
     .replay-player-name {
-      position: absolute; z-index: 4; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+      position: absolute; z-index: 4; top: 0; left: 0; transform: none; width: max-content; max-width: 150px;
       max-width: 150px; padding: 2px 5px; border-radius: 4px;
       color: #fff; background: rgba(12,15,20,.88); font: 600 10px/1.2 Arial,sans-serif;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000;
       pointer-events: none;
     }
     .replay-marker.ball { background: transparent !important; }
+    .replay-player-name { box-sizing:border-box; padding:2px 5px; border-radius:4px; background:rgba(12,15,20,.9); font:600 10px/1.2 Arial,sans-serif; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+    .replay-timeline-input-wrap { position:relative; flex:1; min-width:100px; display:flex; align-items:center; }
+    #replayTimeline { width:100%; flex:1; accent-color:#B917FF; min-width:100px; height:18px; margin:0; background:linear-gradient(to right,#B917FF 0 var(--replay-progress,0%),#50505a var(--replay-progress,0%) 100%); border-radius:99px; }
+    #replayTimelineMarkers { position:absolute; inset:0 1px; pointer-events:none; z-index:2; }
+    .replay-timeline-marker { position:absolute; top:50%; transform:translate(-50%,-50%); width:8px; height:8px; min-width:0; padding:0!important; border:1px solid rgba(12,12,16,.9)!important; border-radius:50%; pointer-events:auto; cursor:pointer; box-shadow:0 0 0 1px rgba(255,255,255,.18); }
+    .replay-timeline-marker.goal { width:11px; height:11px; border-radius:3px; transform:translate(-50%,-50%) rotate(45deg); }
+    .replay-timeline-marker.goal.red { background:#f06c5e!important; border-color:#ffb0a8!important; }
+    .replay-timeline-marker.goal.blue { background:#4d91ed!important; border-color:#a8ceff!important; }
+    .replay-timeline-marker.kick { width:11px; height:13px; border:0!important; background:transparent!important; color:#f5f1ff!important; font:900 14px/13px Arial,sans-serif; text-shadow:0 1px 3px #000,0 0 3px #fff; }
+    .replay-timeline-marker:hover { z-index:5; filter:brightness(1.5); }
+    .replay-clip-export button:disabled { cursor:progress!important; }
+    .replay-clip-export button { cursor:pointer; }
+    .replay-follow-control { display:inline-flex; align-items:center; gap:5px; color:#c9c1d1; font-size:11px; }
+    .replay-follow-control select { min-width:120px; max-width:190px; }
+    .replay-donation-panel { margin-top:14px; padding:11px; border:1px solid #51465d; border-radius:9px; background:#191820; }
+    .replay-donation-panel strong { display:block; margin-bottom:8px; color:#f1ddff; font-size:12px; }
+    .replay-donation-actions { display:flex; flex-wrap:wrap; gap:7px; }
+    .replay-donation-actions a,.replay-donation-actions button { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:7px 10px; border:1px solid #654a78; border-radius:7px; background:#33253d; color:#f5eaff; font-size:11px; font-weight:700; text-decoration:none; cursor:pointer; }
+    .replay-donation-actions .openPixDonationBtn { border-color:#258b62; background:#135d42; color:#eafff4; }
+    .openPixDonationBtn { cursor:pointer; }
+    .replay-donation-note { margin:7px 0 0; color:#9892a1; font-size:10px; line-height:1.4; }
+    .pix-donation-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .pix-donation-form label { display:grid; gap:5px; color:#cfc7d8; font-size:11px; }
+    .pix-donation-form input,.pix-donation-form textarea { width:100%; box-sizing:border-box; padding:9px; border:1px solid #514a5c; border-radius:6px; background:#15141b; color:#fff; }
+    .pix-donation-form .wide { grid-column:1/-1; }
+    .pix-donation-result { margin-top:14px; padding:12px; border:1px solid #345b49; border-radius:9px; background:#14241d; }
+    .pix-donation-result img { display:block; width:min(260px,100%); margin:10px auto; background:#fff; padding:8px; border-radius:7px; }
+    .pix-donation-result input { width:100%; box-sizing:border-box; padding:9px; margin:6px 0; background:#111; border:1px solid #46534b; border-radius:6px; color:#e9fff3; }
+    .pix-donation-result[hidden] { display:none!important; }
+    .pix-donation-status { color:#bdb5c7; font-size:11px; line-height:1.45; }
+    .pix-donation-status.error { color:#ff9b9b; }
+    .replay-challenge-panel[hidden] { display:none!important; }
+    .replay-room-sidebar .collaboration-actions #replayImportBtn { grid-column:1/-1; }
     .replay-scorebar { position:absolute; z-index:10; top:10px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:13px; min-width:260px; justify-content:center; padding:7px 15px; border:1px solid rgba(255,255,255,.14); border-radius:9px; background:rgba(16,22,29,.94); color:#fff; box-shadow:0 5px 18px rgba(0,0,0,.32); font:800 17px/1.1 Arial,sans-serif; pointer-events:none; }
     .replay-score-team { display:flex; align-items:center; gap:7px; min-width:65px; }
     .replay-score-team.blue { justify-content:flex-end; }
@@ -914,13 +947,13 @@
     .tab.active { border-bottom-color:#B917FF; }
     .tab-replays { min-width:156px; min-height:54px; padding:7px 18px; display:inline-flex; align-items:center; justify-content:center; gap:10px; background:linear-gradient(135deg,#351448,#24202c); border:1px solid #B917FF; box-shadow:0 0 0 1px rgba(185,23,255,.16),0 8px 22px rgba(120,30,170,.16); font-size:18px; }
     .tab-replays small { display:inline-flex; align-items:center; border-radius:999px; padding:4px 7px; background:#B917FF; color:#fff; font-size:9px; line-height:1; letter-spacing:.5px; }
-    .replay-workspace { width:100%; max-width:1420px; margin:0 auto; }
+    .replay-workspace { width:100%; max-width:1520px; margin:0 auto; }
     .replay-workspace-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin:0 0 12px; }
     .replay-workspace-head h2 { margin:0; color:#f5eaff; font-size:24px; }
     .replay-workspace-head p { margin:5px 0 0; color:#a7a2ae; font-size:13px; }
     .replay-dock { margin:0 0 14px; }
-    .replay-stage-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px); gap:14px; align-items:stretch; }
-    .replay-field-panel { min-width:0; padding:12px; border:1px solid #45414d; border-radius:12px; background:#202027; }
+    .replay-stage-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(290px,330px); gap:14px; align-items:start; }
+    .replay-field-panel { min-width:0; align-self:start; padding:12px; border:1px solid #45414d; border-radius:12px; background:#202027; }
     .replay-field-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 10px; color:#eee; font-size:13px; }
     .replay-live-indicator { display:inline-flex; align-items:center; gap:6px; color:#aaa; font-size:11px; }
     .replay-live-indicator i { width:7px; height:7px; border-radius:50%; background:#37cf86; box-shadow:0 0 10px rgba(55,207,134,.55); }
@@ -1298,6 +1331,7 @@
             <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Paypal_2014_logo.png" alt="Doar com PayPal" />
             <span>PAYPAL</span>
           </a>
+          <button type="button" class="openPixDonationBtn">Gerar QR Code PIX</button>
         </div>
       </div>
 
@@ -1376,7 +1410,6 @@
               <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" title="Español">
             </div>
             <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
-            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
             <button type="button" id="replayHotkeysTopBtn" class="replay-hotkeys-cta">💡 Dicas &amp; atalhos</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
@@ -1397,6 +1430,12 @@
             <button type="button" id="replayZoomInBtn" title="Aumentar zoom (1)" data-replay-i18n="zoomIn">＋ Zoom</button>
             <button type="button" id="replayZoomOutBtn" title="Diminuir zoom (2)" data-replay-i18n="zoomOut">－ Zoom</button>
             <span id="replayZoomValue" class="replay-zoom-value">100%</span>
+            <label class="replay-follow-control" for="replayFollowTarget">Câmera
+              <select id="replayFollowTarget" aria-label="Seguir bola ou jogador">
+                <option value="">Livre</option>
+                <option value="ball">Seguir bola</option>
+              </select>
+            </label>
             <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
             <select id="replaySpeed">
               <option value="0.25">0.25×</option>
@@ -1405,6 +1444,14 @@
               <option value="2">2×</option>
               <option value="4">4×</option>
             </select>
+          </div>
+          <div class="replay-timeline-row" id="replayTimelineRow" hidden>
+            <span id="replayCurrentTime">00:00</span>
+            <div class="replay-timeline-input-wrap">
+              <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
+              <div id="replayTimelineMarkers" aria-label="Gols e acionamentos do botão X na linha do tempo"></div>
+            </div>
+            <span id="replayTotalTime">00:00</span>
           </div>
           <div class="replay-clip-export" id="replayClipExport">
             <strong>🎬 Baixar highlight em MP4</strong>
@@ -1415,12 +1462,7 @@
               <input type="text" id="replayClipEnd" inputmode="numeric" maxlength="7" value="0:30" placeholder="0:55" aria-label="Fim em minutos e segundos">
             </label>
             <button type="button" id="replayExportClipBtn">⬇ Baixar MP4</button>
-            <span id="replayExportClipStatus" role="status">Digite minuto:segundo. Ex.: 0:23 até 0:55 · máximo 30 segundos · sem áudio original.</span>
-          </div>
-          <div class="replay-timeline-row" id="replayTimelineRow" hidden>
-            <span id="replayCurrentTime">00:00</span>
-            <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
-            <span id="replayTotalTime">00:00</span>
+            <span id="replayExportClipStatus" role="status">Escolha início e fim em minuto:segundo · máximo 30 segundos · sem áudio original.</span>
           </div>
           <div class="replay-file-meta" id="replayFileMeta"></div>
           <div class="replay-annotation-toolbar" aria-label="Ferramentas de anotação do replay">
@@ -1470,7 +1512,7 @@
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn">📸 Salvar frame / foto</button>
             </div>
-            <section id="replayChallengePanel" class="replay-challenge-panel">
+            <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
               <strong>🧠 O que você faria?</strong>
               <p id="replayChallengeHelp">Crie um desafio pessoal ou abra uma sala para compartilhar a jogada com outras pessoas.</p>
               <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Ex.: Qual era a melhor decisão neste lance?">
@@ -1522,7 +1564,7 @@
                 <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
               </div>
               <div id="replayPlayerStats"></div>
-              <details id="replayPlayerDossierDetails" class="replay-dossier-details" open>
+              <details id="replayPlayerDossierDetails" class="replay-dossier-details">
                 <summary>📊 Ficha do jogador <span>clique para recolher</span></summary>
                 <section id="replayPlayerDossier" class="replay-player-dossier" aria-label="Ficha detalhada do jogador"></section>
               </details>
@@ -1614,6 +1656,8 @@
             <button type="button" id="createRoomButton" class="collaboration-primary" data-replay-i18n="create">CRIAR SALA</button>
             <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" data-replay-placeholder="codePlaceholder" data-replay-aria="codePlaceholder" placeholder="Código da sala" aria-label="Código da sala">
             <button type="button" id="joinRoomButton" data-replay-i18n="join">ENTRAR</button>
+            <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
+            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
           </div>
         </div>
         <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-replay-i18n="roomStatus">Crie uma sala ou entre com um código de convite.</p>
@@ -1641,6 +1685,15 @@
             </section>
           </div>
         </div>
+        <section class="replay-donation-panel" aria-label="Apoie o projeto">
+          <strong>☕ Apoie o JOJO Haxball</strong>
+          <div class="replay-donation-actions">
+            <button type="button" class="openPixDonationBtn">PIX · Gerar QR Code</button>
+            <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">PayPal</a>
+            <a href="https://livepix.gg/jojos" target="_blank" rel="noopener noreferrer">LivePix</a>
+          </div>
+          <p class="replay-donation-note">No PIX, escolha o valor e gere um QR Code exclusivo.</p>
+        </section>
       </section>
           </aside>
         </div>
@@ -1851,6 +1904,40 @@
         <button type="button" id="replaySheetCopyBtn" class="primary">📋 COPIAR</button>
         <button type="button" id="replaySheetSaveBtn">💾 SALVAR</button>
       </div>
+    </div>
+  </dialog>
+
+
+  <dialog id="pixDonationDialog" class="replay-modal">
+    <div class="replay-modal-inner">
+      <div class="replay-modal-head">
+        <div><h2>💚 Apoiar com PIX</h2><p>Escolha o valor. O Mercado Pago vai gerar um QR Code exclusivo para esta doação.</p></div>
+        <form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form>
+      </div>
+      <form id="pixDonationForm" class="pix-donation-form">
+        <label>Valor (R$)
+          <input id="pixDonationAmount" name="amount" type="number" min="1" max="1000" step="0.01" value="10" required>
+        </label>
+        <label>Seu nome (opcional)
+          <input id="pixDonationName" name="name" type="text" maxlength="80" placeholder="Como podemos agradecer?">
+        </label>
+        <label class="wide">E-mail
+          <input id="pixDonationEmail" name="email" type="email" maxlength="160" autocomplete="email" required placeholder="seuemail@exemplo.com">
+        </label>
+        <label class="wide">Mensagem (opcional)
+          <textarea id="pixDonationMessage" name="message" rows="2" maxlength="120" placeholder="Deixe uma mensagem para o projeto"></textarea>
+        </label>
+        <div class="wide"><button type="submit" id="createPixDonationBtn" class="replay-primary">Gerar QR Code PIX</button></div>
+      </form>
+      <p id="pixDonationStatus" class="pix-donation-status" role="status">O e-mail é solicitado pelo Mercado Pago para emitir a cobrança. Não pedimos dados de cartão.</p>
+      <section id="pixDonationResult" class="pix-donation-result" hidden>
+        <strong>Escaneie no aplicativo do seu banco</strong>
+        <img id="pixDonationQrImage" alt="QR Code PIX da doação">
+        <label for="pixDonationCopyCode">PIX Copia e Cola</label>
+        <input id="pixDonationCopyCode" type="text" readonly>
+        <button type="button" id="copyPixDonationCodeBtn">Copiar código PIX</button>
+        <a id="pixDonationTicketLink" href="#" target="_blank" rel="noopener noreferrer">Abrir pagamento no Mercado Pago</a>
+      </section>
     </div>
   </dialog>
 

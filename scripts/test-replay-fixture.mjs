@@ -40,6 +40,7 @@ assert.ok(result.playerEntries.every(player => Object.prototype.hasOwnProperty.c
 assert.ok(result.playerEntries.every(player => Object.prototype.hasOwnProperty.call(player, 'number')),
   'must retain the recorded player jersey number when present');
 assert.ok(result.positions.some(frame => frame.ball), 'must include ball positions');
+assert.ok(Array.isArray(result.kickPresses), 'must expose HBR2 kick/X input press events');
 assert.ok(result.positions.some(frame => (frame.players || []).some(player => player.length >= 4)),
   'must retain the recorded player team beside every frame position');
 console.log(JSON.stringify({
