@@ -618,6 +618,10 @@ Object.assign(replayTranslations.pt,{mapMode:"Mapa",donatePix:"▦ Doar com PIX"
 Object.assign(replayTranslations.en,{mapMode:"Map",donatePix:"▦ Donate with PIX",enableDraw:"✎ Enable drawing",shotTool:"⚽ Shot lane",cameraPan:"⌖ Move camera",customizeHotkeys:"Customize shortcuts",hotkeysSavedLocally:"Changes are saved in this browser.",resetHotkeys:"Restore defaults",saveHotkeys:"Save shortcuts",freeTool:"✎ Freehand",lineTool:"／ Line",squareTool:"□ Square",triangleTool:"△ Triangle",circleTool:"○ Circle",arrowTool:"↗ Arrow",grabTool:"✋ Move",focusTool:"◎ Focus",eraserTool:"Eraser",undoTool:"↶ Undo",clearTool:"Clear",selectTool:"Select / move",deleteTool:"Delete selected",toBoard:"➡️ Send frame to Board",saveFrame:"📸 Save frame / image",hotkeys:"⌨ Replay shortcuts",previous:"← Previous",next:"Next →",openGallery:"↗ Open Gallery",downloadMp4:"⬇ Download MP4"});
 Object.assign(replayTranslations.tr,{mapMode:"Harita",donatePix:"▦ PIX ile bağış yap",enableDraw:"✎ Çizimi aç",shotTool:"⚽ Şut hattı",cameraPan:"⌖ Kamerayı taşı",customizeHotkeys:"Kısayolları özelleştir",hotkeysSavedLocally:"Değişiklikler bu tarayıcıya kaydedilir.",resetHotkeys:"Varsayılana dön",saveHotkeys:"Kısayolları kaydet",freeTool:"✎ Serbest çizim",lineTool:"／ Çizgi",squareTool:"□ Kare",triangleTool:"△ Üçgen",circleTool:"○ Daire",arrowTool:"↗ Ok",grabTool:"✋ Taşı",focusTool:"◎ Odak",eraserTool:"Silgi",undoTool:"↶ Geri al",clearTool:"Temizle",selectTool:"Seç / taşı",deleteTool:"Seçileni sil",toBoard:"➡️ Kareyi tahtaya aktar",saveFrame:"📸 Kareyi / resmi kaydet",hotkeys:"⌨ Replay kısayolları",previous:"← Önceki",next:"Sonraki →",openGallery:"↗ Galeriyi aç",downloadMp4:"⬇ MP4 indir"});
 Object.assign(replayTranslations.es,{mapMode:"Mapa",donatePix:"▦ Donar con PIX",enableDraw:"✎ Activar dibujo",shotTool:"⚽ Línea de tiro",cameraPan:"⌖ Mover cámara",customizeHotkeys:"Personalizar atajos",hotkeysSavedLocally:"Los cambios se guardan en este navegador.",resetHotkeys:"Restaurar valores",saveHotkeys:"Guardar atajos",freeTool:"✎ Libre",lineTool:"／ Línea",squareTool:"□ Cuadrado",triangleTool:"△ Triángulo",circleTool:"○ Círculo",arrowTool:"↗ Flecha",grabTool:"✋ Mover",focusTool:"◎ Enfoque",eraserTool:"Goma",undoTool:"↶ Deshacer",clearTool:"Limpiar",selectTool:"Seleccionar / mover",deleteTool:"Eliminar seleccionado",toBoard:"➡️ Llevar frame al tablero",saveFrame:"📸 Guardar frame / imagen",hotkeys:"⌨ Atajos del replay",previous:"← Anterior",next:"Siguiente →",openGallery:"↗ Abrir galería",downloadMp4:"⬇ Descargar MP4"});
+Object.assign(replayTranslations.pt,{hotkeyUndoLabel:"Desfazer",hotkeyDrawLabel:"Ativar/desativar desenho",hotkeyClearLabel:"Limpar anotações",hotkeyGrabLabel:"Modo Pegar",hotkeyFocusLabel:"Modo Foco",hotkeyMarkLabel:"Marcar lance",hotkeyCameraLabel:"Ativar/desativar movimento da câmera",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Apagar sob o mouse",hotkeyPanUpLabel:"Câmera para cima",hotkeyPanDownLabel:"Câmera para baixo",hotkeyPanLeftLabel:"Câmera para esquerda",hotkeyPanRightLabel:"Câmera para direita",cameraPanStatus:"Mover câmera: use WASD ou as setas. Pressione C novamente para sair.",shotLaneToggle:"Linha de chute · 1×1 com o goleiro"});
+Object.assign(replayTranslations.en,{hotkeyUndoLabel:"Undo",hotkeyDrawLabel:"Toggle drawing",hotkeyClearLabel:"Clear annotations",hotkeyGrabLabel:"Move tool",hotkeyFocusLabel:"Focus tool",hotkeyMarkLabel:"Mark moment",hotkeyCameraLabel:"Toggle camera movement",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Delete under cursor",hotkeyPanUpLabel:"Move camera up",hotkeyPanDownLabel:"Move camera down",hotkeyPanLeftLabel:"Move camera left",hotkeyPanRightLabel:"Move camera right",cameraPanStatus:"Move camera with WASD or arrow keys. Press C again to exit.",shotLaneToggle:"Shot lane · 1v1 with the goalkeeper"});
+Object.assign(replayTranslations.tr,{hotkeyUndoLabel:"Geri al",hotkeyDrawLabel:"Çizimi aç/kapat",hotkeyClearLabel:"İşaretleri temizle",hotkeyGrabLabel:"Taşıma aracı",hotkeyFocusLabel:"Odak aracı",hotkeyMarkLabel:"Anı işaretle",hotkeyCameraLabel:"Kamera hareketini aç/kapat",hotkeyZoomInLabel:"Yakınlaştır +",hotkeyZoomOutLabel:"Uzaklaştır −",hotkeyDeleteLabel:"İmlecin altındakini sil",hotkeyPanUpLabel:"Kamerayı yukarı taşı",hotkeyPanDownLabel:"Kamerayı aşağı taşı",hotkeyPanLeftLabel:"Kamerayı sola taşı",hotkeyPanRightLabel:"Kamerayı sağa taşı",cameraPanStatus:"Kamerayı WASD veya ok tuşlarıyla taşı. Çıkmak için C'ye bas.",shotLaneToggle:"Şut hattı · kaleciyle karşı karşıya"});
+Object.assign(replayTranslations.es,{hotkeyUndoLabel:"Deshacer",hotkeyDrawLabel:"Activar/desactivar dibujo",hotkeyClearLabel:"Limpiar anotaciones",hotkeyGrabLabel:"Herramienta mover",hotkeyFocusLabel:"Herramienta enfoque",hotkeyMarkLabel:"Marcar jugada",hotkeyCameraLabel:"Activar/desactivar movimiento de cámara",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Borrar debajo del cursor",hotkeyPanUpLabel:"Mover cámara arriba",hotkeyPanDownLabel:"Mover cámara abajo",hotkeyPanLeftLabel:"Mover cámara a la izquierda",hotkeyPanRightLabel:"Mover cámara a la derecha",cameraPanStatus:"Mueve la cámara con WASD o las flechas. Pulsa C para salir.",shotLaneToggle:"Línea de tiro · 1 contra 1 con el portero"});
 const REPLAY_HOTKEY_STORAGE_KEY='jojo-hbr2-replay-hotkeys-v1';
 const REPLAY_HOTKEY_DEFAULTS=Object.freeze({undo:'Ctrl+Z',toggleDraw:'Ctrl+D',clear:'Ctrl+L',grab:'P',focus:'F',mark:'M',cameraToggle:'C',zoomIn:'1',zoomOut:'2',delete:'Delete',panUp:'W',panDown:'S',panLeft:'A',panRight:'D'});
 function readReplayHotkeys(){try{return{...REPLAY_HOTKEY_DEFAULTS,...JSON.parse(localStorage.getItem(REPLAY_HOTKEY_STORAGE_KEY)||'{}')};}catch(_){return{...REPLAY_HOTKEY_DEFAULTS};}}
@@ -629,7 +633,12 @@ function translateReplayDock() {
   const texts = replayTranslations[currentLang] || replayTranslations.pt;
   document.querySelectorAll('[data-replay-i18n]').forEach(el => {
     const key = el.getAttribute('data-replay-i18n');
-    if (texts[key]) el.textContent = texts[key];
+    if (!texts[key]) return;
+    if (el.tagName === 'LABEL' && el.querySelector('input,select,textarea')) {
+      const textNode = Array.from(el.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      if (textNode) textNode.textContent = ' ' + texts[key] + ' ';
+      else el.insertBefore(document.createTextNode(texts[key]+' '),el.firstChild);
+    } else el.textContent = texts[key];
   });
   document.querySelectorAll('[data-replay-placeholder]').forEach(el => {
     const key = el.getAttribute('data-replay-placeholder');
@@ -2135,7 +2144,7 @@ class HBR2BoardReplay {
     if(replayShortcutMatches(event,keys.grab)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;}
     if(replayShortcutMatches(event,keys.focus)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;}
     if(replayShortcutMatches(event,keys.mark)){event.preventDefault();this.markCurrentMoment();return;}
-    if(replayShortcutMatches(event,keys.delete)){event.preventDefault();this.annotationController?.deleteAtPointer();return;}
+    if(replayShortcutMatches(event,keys.delete)||event.key==='Backspace'){event.preventDefault();this.annotationController?.deleteAtPointer();return;}
     if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget||this.cameraPanMode)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.setCameraPanMode(false);this.annotationController?.renderList();this.annotationController?.render();return;}
     if(replayShortcutMatches(event,keys.zoomIn)){event.preventDefault();this.adjustZoom(1);return;}
     if(replayShortcutMatches(event,keys.zoomOut)){event.preventDefault();this.adjustZoom(-1);return;}
@@ -2550,7 +2559,7 @@ class HBR2BoardReplay {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
     const heatmapTitle={en:'Individual heatmap',es:'Mapa de calor individual',tr:'Bireysel ısı haritası'}[currentLang]||'Mapa de calor individual';
-    const mapLabel={movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos';
+    const mapLabel=replayText(this.heatmapMode).toLowerCase();
     if(title)title.textContent=heatmapTitle+' · '+mapLabel+(selected?' · '+selected.nick:'');
     if(caption)caption.textContent=selected?'Mapa de '+mapLabel+' de '+selected.nick+'. Selecione outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.'
       :'Selecione um jogador na lista e escolha o tipo de mapa. A seta indica a direção do ataque.';
@@ -2936,7 +2945,7 @@ class HBR2BoardReplay {
     const button=document.getElementById('replayCameraMoveToggle');
     if(button){button.classList.toggle('active',this.cameraPanMode);button.setAttribute('aria-pressed',String(this.cameraPanMode));}
     this.replayBoard?.classList.toggle('replay-camera-pan-active',this.cameraPanMode);
-    if(this.cameraPanMode)this.setStatus('Mover câmera: use WASD ou as setas. Pressione C novamente para sair.');
+    if(this.cameraPanMode)this.setStatus(replayText('cameraPanStatus'));
   }
   panCamera(dx,dy){
     if(!this.analysis||(!dx&&!dy))return;
