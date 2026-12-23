@@ -50,6 +50,26 @@ const pendingReplayUploads = new Map();
 let persistTimer = null;
 let awsCredentialsCache = null;
 
+async function recordGoogleAnalytics(eventName, ip) {
+  const endpoint = String(process.env.GOOGLE_SHEETS_WEB_APP_URL || '').trim();
+  const secret = String(process.env.GOOGLE_SHEETS_SHARED_SECRET || '');
+  if (!endpoint || secret.length < 32) return;
+  const visitorHash = ip
+    ? createHmac('sha256', secret).update(String(ip)).digest('hex')
+    : '';
+  try {
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, event: eventName, visitorHash }).toString(),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(4000)
+    });
+  } catch (_) {
+    // Analytics é auxiliar: falhas nunca podem impedir a criação da sala.
+  }
+}
+
 function touchRoom(room, now = Date.now()) {
   room.lastActivityAt = now;
   room.expiresAt = now + ROOM_TTL_MS;
@@ -1058,6 +1078,7 @@ const server = http.createServer(async (req, res) => {
       }
       const body = await readJson(req);
       const created = makeRoom(body.name, body.initialState);
+      void recordGoogleAnalytics('room_created', clientIp(req));
       return sendJson(res, 201, {
         code: created.room.code,
         member: { uid: created.member.uid, name: created.member.name, token: created.token, isHost: true, canDraw: true, color: created.member.color },
