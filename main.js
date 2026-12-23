@@ -4635,16 +4635,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const byId=id=>document.getElementById(id);
   const move=(node,target)=>{if(node&&target)target.appendChild(node);};
   const annotationMount=byId('replayAnnotationMount');
-  if(annotationMount){
+  const replayControls=byId('replayControls');
+  if(annotationMount&&replayControls){
     ['.replay-annotation-toolbar','.replay-annotation-extras','#replayHotkeysInlineOpenBtn']
-      .forEach(selector=>move(annotationMount.querySelector(selector),annotationMount));
+      .forEach(selector=>move(replayControls.querySelector(selector),annotationMount));
     move(annotationMount,byId('replayStudioAnnotationMount'));
   }
   move(byId('replayScorebar'),byId('replayStudioScorebarMount'));
   move(byId('replayStudioQuickTools'),byId('replayStudioCoreToolsMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
-  move(byId('replayControls'),byId('replayTimelineMount'));
+  move(replayControls,byId('replayTimelineMount'));
   move(byId('replayAnalysis'),byId('replayStudioAnalysisMount'));
   const heatmaps=byId('replayStudioHeatmapsMount');
   move(document.querySelector('#replayAnalysis .replay-player-heatmap-card'),heatmaps);
