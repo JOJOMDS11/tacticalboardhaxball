@@ -909,10 +909,23 @@
     .replay-dock button,.replay-dock select { border:1px solid #555; border-radius:6px; background:#333; color:#eee; padding:8px 11px; cursor:pointer; }
     .replay-dock button:disabled { opacity:.4; cursor:not-allowed; }
     .replay-dock .replay-primary { background:#B917FF; border-color:#B917FF; color:#fff; font-weight:bold; }
+    .replay-dock .replay-import-cta { background:linear-gradient(135deg,#c12bff,#7626d9); border:1px solid #e0a0ff; color:#fff; font-weight:900; box-shadow:0 0 0 1px rgba(193,43,255,.22),0 5px 18px rgba(140,35,205,.32); }
+    .replay-dock .replay-import-cta:hover { filter:brightness(1.12); box-shadow:0 0 0 2px rgba(193,43,255,.24),0 7px 22px rgba(140,35,205,.42); }
+    .replay-annotation-mount { display:grid; gap:8px; margin:0 0 12px; }
+    .replay-annotation-mount .replay-annotation-toolbar { margin-top:0; }
+    .replay-event-pagination { display:flex; align-items:center; justify-content:center; gap:10px; padding:8px 0 3px; color:#cfc7da; font-size:11px; }
+    .replay-event-pagination[hidden] { display:none!important; }
+    .replay-event-pagination button { padding:5px 9px; font-size:11px; }
+    .replay-event-pagination button:disabled { opacity:.35; cursor:not-allowed; }
     .replay-progress-wrap { display:flex; align-items:center; gap:10px; margin-top:12px; color:#ddd; font-size:12px; }
     .replay-progress-track { height:7px; background:#111; flex:1; border-radius:99px; overflow:hidden; }
     .replay-progress-bar { height:100%; width:0; background:#B917FF; transition:width .12s linear; }
-    .replay-controls-inline { margin-top:12px; padding-top:12px; border-top:1px solid #414141; }
+    .replay-controls-inline { display:grid; gap:10px; margin-top:12px; padding:12px 0 0; border-top:1px solid #414141; }
+    .replay-transport { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+    .replay-transport #replayPlayBtn { min-width:44px; min-height:36px; background:#65208c; border-color:#a95cd1; font-size:15px; font-weight:900; }
+    .replay-transport .replay-follow-control { min-height:32px; padding:3px 7px; border:1px solid #494250; border-radius:7px; background:#1b1920; }
+    .replay-timeline-row { min-width:0; }
+    .replay-timeline-input-wrap { min-width:0; }
     .replay-timeline-row { display:flex; align-items:center; gap:10px; margin-top:10px; font:12px Arial,sans-serif; color:#ddd; }
     #replayTimeline { flex:1; accent-color:#B917FF; min-width:100px; }
     .replay-speed-label { color:#bbb; font-size:12px; }
@@ -924,7 +937,7 @@
     .replay-stat-card span { color:#aaa; font-size:11px; }
     .replay-analysis-columns { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:12px; }
     @media(max-width:900px) { .replay-heatmaps { grid-template-columns:1fr; } }
-    @media(max-width:680px) { .replay-scorebar { top:5px; min-width:210px; gap:7px; padding:5px 8px; font-size:14px; } .replay-score-clock { min-width:52px; font-size:15px; padding-left:7px; } .replay-score-number { font-size:17px; } .replay-annotation-toolbar { gap:4px; } .replay-annotation-toolbar button { padding:5px 7px; } }
+    @media(max-width:680px) { .replay-scorebar { top:5px; min-width:210px; gap:7px; padding:5px 8px; font-size:14px; } .replay-score-clock { min-width:52px; font-size:15px; padding-left:7px; } .replay-score-number { font-size:17px; } .replay-annotation-toolbar { gap:4px; } .replay-annotation-toolbar button { padding:5px 7px; } .replay-clip-export { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .replay-clip-export strong,.replay-clip-export button,#replayExportClipStatus { grid-column:1/-1; } .replay-clip-export label { justify-content:space-between; } .replay-clip-export input { width:72px; } .replay-clip-export button { width:100%; } }
     .replay-analysis h3 { color:#e9d6ff; font-size:14px; margin:4px 0 8px; }
     .replay-table { width:100%; border-collapse:collapse; font-size:12px; }
     .replay-table th,.replay-table td { padding:6px 5px; border-bottom:1px solid #3d3d3d; text-align:left; }
@@ -1212,13 +1225,13 @@
     .replay-gallery-dialog .replay-modal-inner { max-height:86vh; overflow:auto; }
     .replay-gallery-dialog-items { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
     .replay-gallery-dialog-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0 12px; color:#bcb4c7; font-size:12px; }
-    .replay-clip-export { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0 6px; padding:9px 10px; border:1px solid #51465d; border-radius:8px; background:rgba(185,23,255,.07); }
-    .replay-clip-export strong { color:#f2dcff; font-size:12px; }
-    .replay-clip-export label { display:inline-flex; align-items:center; gap:5px; color:#c9c1d1; font-size:11px; }
-    .replay-clip-export input { width:76px; padding:6px; border:1px solid #514a5c; border-radius:5px; color:#eee; background:#211e27; }
-    .replay-clip-export button { background:#51266d; border-color:#a855d8; font-weight:700; }
+    .replay-clip-export { display:grid; grid-template-columns:minmax(0,1fr) minmax(145px,auto) minmax(145px,auto) auto; align-items:center; gap:8px 12px; margin:10px 0 6px; padding:11px 12px; border:1px solid #51465d; border-radius:9px; background:linear-gradient(110deg,rgba(185,23,255,.09),rgba(40,32,49,.72)); }
+    .replay-clip-export strong { grid-column:1/-1; color:#f2dcff; font-size:12px; letter-spacing:.2px; }
+    .replay-clip-export label { display:inline-flex; align-items:center; justify-content:space-between; gap:7px; min-width:0; color:#c9c1d1; font-size:11px; white-space:nowrap; }
+    .replay-clip-export input { box-sizing:border-box; width:76px; max-width:100%; padding:7px 8px; border:1px solid #514a5c; border-radius:6px; color:#eee; background:#211e27; font-variant-numeric:tabular-nums; }
+    .replay-clip-export button { min-height:34px; padding:7px 12px; background:#51266d; border-color:#a855d8; font-weight:800; white-space:nowrap; }
     .replay-clip-export button:disabled { opacity:.5; cursor:wait; }
-    #replayExportClipStatus { color:#aaa; font-size:10px; flex-basis:100%; }
+    #replayExportClipStatus { grid-column:1/-1; color:#aaa; font-size:10px; line-height:1.4; }
     .replay-gallery-card { display:grid; gap:6px; align-content:start; padding:7px; border:1px solid #413a49; border-radius:8px; background:#20202a; min-width:0; }
     .replay-gallery-card img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#101014; border-radius:5px; cursor:zoom-in; }
     .replay-gallery-card strong { color:#f2e8fa; font-size:11px; overflow-wrap:anywhere; }
@@ -1411,6 +1424,7 @@
             </div>
             <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
             <button type="button" id="replayHotkeysTopBtn" class="replay-hotkeys-cta">💡 Dicas &amp; atalhos</button>
+            <button type="button" id="replayImportTopBtn" class="replay-primary replay-import-cta" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
         </div>
@@ -1594,6 +1608,11 @@
               <details id="replayEventDetails" class="replay-event-details" open>
                 <summary>⚽ Lista de lances <span>clique para recolher</span></summary>
                 <div id="replayEventList" class="replay-event-list"></div>
+                <nav id="replayEventPagination" class="replay-event-pagination" aria-label="Paginação dos eventos do replay" hidden>
+                  <button type="button" id="replayEventPreviousPage" disabled>← Anterior</button>
+                  <span id="replayEventPageLabel" aria-live="polite">Página 1 de 1</span>
+                  <button type="button" id="replayEventNextPage" disabled>Próxima →</button>
+                </nav>
               </details>
               <section class="replay-heatmap-card replay-team-heatmap-card">
                 <h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor do time</span>
@@ -1626,6 +1645,7 @@
         <div class="replay-stage-grid">
           <section class="replay-field-panel" aria-label="Campo e linha do tempo">
             <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
+            <div id="replayAnnotationMount" class="replay-annotation-mount"></div>
             <div id="replayBoardMount" class="board-mount">
               <div class="board-wrap replay-board-wrap" id="replayBoard">
                 <canvas id="replayDrawLayer" aria-label="Anotações do replay"></canvas>
@@ -1656,7 +1676,7 @@
             <input id="roomCodeInput" type="text" maxlength="12" autocomplete="off" data-replay-placeholder="codePlaceholder" data-replay-aria="codePlaceholder" placeholder="Código da sala" aria-label="Código da sala">
             <button type="button" id="joinRoomButton" data-replay-i18n="join">ENTRAR</button>
             <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
-            <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
+            <button type="button" id="replayImportBtn" class="replay-primary replay-import-cta" data-replay-i18n="import">⬆ Importar .hbr2</button>
           </div>
         </div>
         <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-replay-i18n="roomStatus">Crie uma sala ou entre com um código de convite.</p>
