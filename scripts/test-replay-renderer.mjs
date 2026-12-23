@@ -194,8 +194,8 @@ assert.match(html, /data-replay-tool="focus"/,
   'the replay drawing bar must expose the Foco mode');
 assert.match(html, /Modo Pegar: reposicionar jogador ou bola/,
   'the replay help popout must explain how Pegar works');
-assert.match(html, /Modo Foco: destacar um objeto/,
-  'the replay help popout must explain how Foco works');
+assert.match(html, /Adicione vários focos no mesmo frame/,
+  'the replay help popout must explain multiple editable focus areas');
 assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
   'the Replay shortcuts summary must open the explanatory popout');
 assert.match(html, /replay-hotkey-group replay-help-wide/,

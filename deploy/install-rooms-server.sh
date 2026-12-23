@@ -4,7 +4,7 @@ set -euo pipefail
 APP_DIR="/opt/jojo-haxball-rooms"
 DATA_DIR="/var/lib/jojo-haxball-rooms"
 REPO_URL="https://github.com/JOJOMDS11/tacticalboardhaxball.git"
-BRANCH="feature/hbr2-original-stadium-rendering"
+BRANCH="${ROOMS_BRANCH:-${1:-main}}"
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Execute como root: sudo bash deploy/install-rooms-server.sh"
