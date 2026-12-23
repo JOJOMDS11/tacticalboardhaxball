@@ -122,6 +122,13 @@ assert.match(app, /createRoomChallenge\(\)/,
   'the room owner must be able to create a what-would-you-do challenge');
 assert.match(app, /renderPlayerDossier\(\)/,
   'the selected player must have a detailed event dossier');
+assert.match(app, /const assists=\(this\.analysis\.goalTimes\|\|\[\]\)\.flatMap/,
+  'the player dossier must list every recorded assist');
+assert.match(app, /goal\.assist/,'assist rows must be derived from HBR2 goal metadata');
+assert.match(app, /distance<=2/,'assist timecodes must resolve to the recorded assister kick when coordinates exist');
+assert.match(app, /assist\.estimated/,'assist rows must identify when only the goal timecode is available');
+assert.match(app, /setReplayCursorVisibility/,'Replay must support hiding and restoring room cursors');
+assert.match(app, /cameraSelect\?cameraSelect\.value:'ball'/,'MP4 export must fall back to following the ball');
 assert.match(app, /async exportReplayClip\(options=\{\}\)/,
   'Replay must export MP4 clips using explicit minute:second ranges');
 assert.match(app, /async exportReplayClip\(options=\{\}\)[\s\S]*?let output=null;[\s\S]*?output=new Output/,
