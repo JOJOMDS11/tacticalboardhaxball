@@ -1723,7 +1723,7 @@ class HBR2BoardReplay {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
     this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
-    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.calculateScale();
+    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
     this.createReplayMarkers();
     this.renderEventList();this.renderStats();
