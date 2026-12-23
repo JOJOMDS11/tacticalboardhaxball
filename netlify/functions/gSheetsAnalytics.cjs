@@ -11,10 +11,30 @@ function corsHeaders(origin) {
   return {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': allowed,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Vary': 'Origin',
     'Cache-Control': 'no-store'
+  };
+}
+
+function readRuntimeConfig() {
+  const secret = String(process.env.GOOGLE_SHEETS_SHARED_SECRET || '').trim();
+  const scriptUrl = String(process.env.GOOGLE_SHEETS_WEB_APP_URL || '').trim();
+  const webAppUrlConfigured = Boolean(scriptUrl);
+  const webAppUrlLooksValid = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(scriptUrl);
+  const sharedSecretConfigured = Boolean(secret);
+  const sharedSecretLengthValid = secret.length >= 32;
+  return {
+    secret,
+    scriptUrl,
+    diagnostics: {
+      webAppUrlConfigured,
+      webAppUrlLooksValid,
+      sharedSecretConfigured,
+      sharedSecretLengthValid
+    },
+    ready: webAppUrlLooksValid && sharedSecretLengthValid
   };
 }
 
@@ -25,6 +45,22 @@ exports.handler = async function(event) {
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers, body: '' };
   }
+
+  const config = readRuntimeConfig();
+
+  // Diagnóstico seguro: informa apenas se as variáveis estão disponíveis,
+  // nunca revela URL, segredo ou tamanho exato do segredo.
+  if (event.httpMethod === 'GET' && event.queryStringParameters?.health === '1') {
+    return {
+      statusCode: config.ready ? 200 : 503,
+      headers,
+      body: JSON.stringify({
+        success: config.ready,
+        configuration: config.diagnostics
+      })
+    };
+  }
+
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: JSON.stringify({ success: false, error: 'Método não permitido.' }) };
   }
@@ -32,10 +68,16 @@ exports.handler = async function(event) {
     return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Origem não permitida.' }) };
   }
 
-  const secret = String(process.env.GOOGLE_SHEETS_SHARED_SECRET || '');
-  const scriptUrl = String(process.env.GOOGLE_SHEETS_WEB_APP_URL || '').trim();
-  if (secret.length < 32 || !scriptUrl) {
-    return { statusCode: 503, headers, body: JSON.stringify({ success: false, error: 'Analytics ainda não configurado no servidor.' }) };
+  if (!config.ready) {
+    return {
+      statusCode: 503,
+      headers,
+      body: JSON.stringify({
+        success: false,
+        error: 'Configuração do Google Sheets incompleta no Netlify.',
+        configuration: config.diagnostics
+      })
+    };
   }
 
   try {
@@ -44,15 +86,15 @@ exports.handler = async function(event) {
       event.headers?.['X-Nf-Client-Connection-Ip'] || ''
     ).trim();
     const visitorHash = visitorIp
-      ? createHmac('sha256', secret).update(visitorIp).digest('hex')
+      ? createHmac('sha256', config.secret).update(visitorIp).digest('hex')
       : '';
 
     const body = new URLSearchParams({
-      secret,
+      secret: config.secret,
       event: 'visit',
       visitorHash
     });
-    const response = await fetch(scriptUrl, {
+    const response = await fetch(config.scriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
