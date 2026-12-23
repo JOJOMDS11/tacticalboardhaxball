@@ -2,21 +2,26 @@ import assert from 'node:assert/strict';
 import { encodeGifFrames } from '../src/replay/gif-encoder.js';
 
 function canvasFrom(seed) {
+  const width = 120, height = 80;
   return {
-    width: 2,
-    height: 2,
+    width,
+    height,
     getContext(type) {
       assert.equal(type, '2d');
       return {
         getImageData() {
-          const data = new Uint8ClampedArray(2 * 2 * 4);
-          for (let index = 0; index < 4; index += 1) {
-            data[index * 4] = (seed + index * 31) % 256;
-            data[index * 4 + 1] = (seed + index * 17) % 256;
-            data[index * 4 + 2] = (seed + index * 11) % 256;
+          const data = new Uint8ClampedArray(width * height * 4);
+          let state = seed >>> 0;
+          for (let index = 0; index < width * height; index += 1) {
+            state = (state * 1664525 + 1013904223) >>> 0;
+            data[index * 4] = state >>> 24;
+            state = (state * 1664525 + 1013904223) >>> 0;
+            data[index * 4 + 1] = state >>> 24;
+            state = (state * 1664525 + 1013904223) >>> 0;
+            data[index * 4 + 2] = state >>> 24;
             data[index * 4 + 3] = 255;
           }
-          return { width: 2, height: 2, data };
+          return { width, height, data };
         }
       };
     }
