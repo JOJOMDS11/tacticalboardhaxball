@@ -84,9 +84,9 @@ assert.match(annotationController, /this\.world\(event\)/,
   'drawing input must be converted from screen coordinates into HaxBall world coordinates');
 assert.match(annotationController, /focusShape/,
   'focus annotations must support independent area shapes');
-assert.match(annotationController, /this\.annotationMode==='shadow'/,
+assert.match(annotationController, /r\.annotationMode==='shadow'/,
   'Shadow must remain a separate right-button drag tool');
-assert.match(annotationController, /this\.annotationMode==='grab'/,
+assert.match(annotationController, /r\.annotationMode==='grab'/,
   'Pegar must remain a separate left-button drag tool');
 assert.match(annotationController, /this\.moveTarget\(world\)/,
   'the active marker must follow the pointer in world coordinates');
