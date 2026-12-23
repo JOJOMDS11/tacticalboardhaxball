@@ -65,3 +65,18 @@ Os testes automatizados cobrem cabeçalho/decodificação HBR2, renderizador, se
 
 O serviço de salas é atualizado separadamente na VPS; atualizar o site não reinicia automaticamente a API de salas. A produção só recebe as mudanças desta branch quando o PR for integrado e o deploy de produção for concluído.
 
+
+
+### Atualização da análise HBR2 e experiência do Replay
+
+- **Resumo por equipe:** jogadores em tabelas separadas para equipe verde (lado Red lógico) e equipe vermelha (lado Blue lógico). O MVP pode ser escolhido manualmente em qualquer linha ou voltar à sugestão automática.
+- **Uniformes:** opção para alternar entre as cores e listras registradas no replay e um uniforme padrão de uma cor para cada equipe.
+- **Mapas de calor:** o mapa individual fica logo abaixo da lista de jogadores. A intensidade azul representa a concentração de ações, sem mudar a cor conforme a equipe.
+- **Gols e assistências no campo:** o mapa de gols parte da posição de onde saiu o chute e traça o caminho até a linha do gol. Quando há assistência registrada, a jogada anterior também é desenhada entre o passe e o chute final.
+- **Eventos de defesa:** o filtro Defesa apresenta intervenções estimadas a partir de chutes que não terminaram em gol e da posição aproximada do goleiro. É uma estimativa, não uma marcação oficial do replay.
+- **Ajuda e novidades:** a barra do Replay tem acesso direto aos atalhos, e o painel de novidades tem seletor de idioma.
+- **Referências de desenvolvimento:** os arquivos de inspiração não fazem parte da versão final do projeto.
+
+### Redirecionamento do domínio Vercel
+
+O arquivo `vercel.json` redireciona todas as rotas de `tacticalboardhaxball.vercel.app` para `https://haxballboard.netlify.app`. O redirecionamento passa a valer assim que a configuração for implantada pelo Vercel.

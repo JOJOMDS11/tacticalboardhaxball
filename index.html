@@ -1045,6 +1045,53 @@
       .replay-sheet-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .replay-modal-inner { padding:15px; }
     }
+  
+    .replay-dock { background:linear-gradient(180deg,#24232c,#1c1b22); border-color:#4a3c56; box-shadow:0 8px 26px rgba(0,0,0,.18); padding:18px; }
+    .replay-dock-head { align-items:center; }
+    .replay-dock-head>div:first-child strong { font-size:17px; letter-spacing:.1px; }
+    .replay-subtitle { line-height:1.5; max-width:690px; }
+    .replay-actions { gap:8px; }
+    .replay-actions button { min-height:38px; padding:9px 13px; font-weight:700; border-radius:8px; transition:transform .12s ease,background .12s ease,border-color .12s ease; }
+    .replay-actions button:hover { transform:translateY(-1px); }
+    .replay-actions .replay-primary { background:linear-gradient(135deg,#a315d5,#7415a8); box-shadow:0 5px 16px rgba(145,36,192,.22); }
+    .replay-news-open { background:rgba(83,101,242,.14)!important; border-color:rgba(112,126,255,.55)!important; color:#e9eaff!important; }
+    .replay-hotkeys-cta { background:rgba(255,184,103,.14)!important; border-color:rgba(255,184,103,.55)!important; color:#ffd29b!important; }
+    .replay-analysis-columns { grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:start; gap:16px; }
+    .replay-analysis-players-column,.replay-analysis-events-column { min-width:0; }
+    .replay-heatmap-modebar { margin:7px 0 11px; }
+    .replay-heatmap-modebar button { padding:7px 11px; font-size:11px; font-weight:700; }
+    .replay-team-panel { margin:0 0 10px; overflow:hidden; border:1px solid #3f3d48; border-radius:9px; background:#1c1b23; }
+    .replay-team-panel-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border-bottom:1px solid #3d3947; font-size:12px; }
+    .replay-team-panel-head span { color:#aaa; font-size:10px; }
+    .replay-team-green .replay-team-panel-head { background:rgba(38,166,91,.13); border-color:rgba(38,166,91,.28); }
+    .replay-team-green .replay-team-panel-head strong { color:#8ee7ad; }
+    .replay-team-red .replay-team-panel-head { background:rgba(211,47,47,.13); border-color:rgba(211,47,47,.28); }
+    .replay-team-red .replay-team-panel-head strong { color:#ff9f9f; }
+    .replay-team-table-scroll { overflow-x:auto; }
+    .replay-team-panel .replay-table { min-width:560px; font-size:11px; }
+    .replay-team-panel .replay-table th,.replay-team-panel .replay-table td { padding:7px 6px; white-space:nowrap; }
+    .replay-player-select { max-width:125px; overflow:hidden; text-overflow:ellipsis; text-align:left; padding:2px 3px!important; background:transparent!important; border:0!important; color:#eee!important; font-weight:700; }
+    .replay-player-select:hover,.replay-player-select.active { color:#d9b2ff!important; text-decoration:underline; text-underline-offset:3px; }
+    .replay-mvp-pick { padding:3px 6px!important; border-radius:5px!important; border:1px solid #50465d!important; color:#bdb3c9!important; background:#282431!important; font-size:10px!important; white-space:nowrap; }
+    .replay-mvp-pick.active { border-color:#b17b36!important; background:#4b351d!important; color:#ffd27a!important; }
+    .replay-mvp-reset { margin-left:auto; padding:5px 8px!important; border:1px solid #554466!important; border-radius:6px!important; background:#292231!important; color:#d9c8e8!important; font-size:10px!important; }
+    .replay-player-heatmap-card,.replay-team-heatmap-card { margin-top:13px; padding:10px; border:1px solid #44414c; border-radius:9px; background:#1c1b23; }
+    .replay-heatmap-card h3 { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .replay-heatmap-canvas { width:100%; height:auto; display:block; border-radius:6px; background:#202936; }
+    .replay-heatmap-toggle { display:inline-flex; gap:5px; margin-left:auto; }
+    .replay-heatmap-toggle button { padding:4px 7px!important; border:1px solid #4a4652!important; border-radius:5px!important; font-size:10px!important; }
+    .replay-heatmap-toggle button.active { background:#27456d!important; border-color:#4e91e8!important; color:#e7f2ff!important; }
+    .replay-event-button.defense { border-left:3px solid #55d9bd; }
+    .replay-standard-uniform-toggle { display:inline-flex; align-items:center; gap:5px; margin-left:7px; padding:5px 8px; border:1px solid #4c4656; border-radius:6px; background:#211f29; color:#d6cce1; font-size:11px; cursor:pointer; }
+    .replay-standard-uniform-toggle input { accent-color:#a43bdb; }
+    .replay-news-title-wrap { min-width:0; flex:1; }
+    .replay-news-title-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .replay-news-title-row h2 { margin:0; }
+    .replay-news-language { display:inline-flex; flex:0 0 auto; }
+    .replay-news-language img { cursor:pointer; }
+    @media(max-width:900px) { .replay-analysis-columns { grid-template-columns:1fr; } .replay-team-panel .replay-table { min-width:560px; } }
+    @media(max-width:640px) { .replay-actions { width:100%; } .replay-actions button { flex:1 1 auto; } .replay-news-title-row { align-items:flex-start; } .replay-news-language { margin-top:2px; } }
+
   </style>
 </head>
 
@@ -1217,6 +1264,7 @@
             <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
             <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
+            <button type="button" id="replayHotkeysTopBtn" class="replay-hotkeys-cta">💡 Dicas &amp; atalhos</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
         </div>
@@ -1264,6 +1312,7 @@
             <button type="button" id="replayClearDrawBtn">Limpar</button>
             <label id="replayDrawColor1Label" class="active" for="replayDrawColor" data-replay-i18n="colorOne">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
             <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
+            <label class="replay-standard-uniform-toggle" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
             <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
           </div>
           <details class="replay-shortcuts">
@@ -1297,18 +1346,26 @@
             <button type="button" id="replayConnectMatchesBtn" data-replay-i18n="connect">Conectar partidas</button>
             <button type="button" id="replayDisconnectMatchesBtn" data-replay-i18n="disconnect" hidden>Desconectar</button>
           </div>
-          <div class="replay-heatmap-modebar" role="group" aria-label="Tipo de mapa">
-            <button type="button" data-heatmap-mode="movement" data-replay-i18n="movement" class="active">Movimentação</button>
-            <button type="button" data-heatmap-mode="goals" data-replay-i18n="goals">Gols</button>
-            <button type="button" data-heatmap-mode="shots" data-replay-i18n="shots">Chutes ao gol</button>
-            <button type="button" data-heatmap-mode="kicks" data-replay-i18n="kicks">Kicks</button>
-            <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
-          </div>
           <div class="replay-analysis-columns">
-            <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
-            <div>
+            <div class="replay-analysis-players-column">
+              <h3 data-replay-i18n="players">Jogadores</h3>
+              <div class="replay-heatmap-modebar" role="group" aria-label="Tipo de mapa">
+                <button type="button" data-heatmap-mode="movement" data-replay-i18n="movement" class="active">Movimentação</button>
+                <button type="button" data-heatmap-mode="goals" data-replay-i18n="goals">Gols</button>
+                <button type="button" data-heatmap-mode="shots" data-replay-i18n="shots">Chutes ao gol</button>
+                <button type="button" data-heatmap-mode="kicks" data-replay-i18n="kicks">Kicks</button>
+                <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
+              </div>
+              <div id="replayPlayerStats"></div>
+              <section class="replay-heatmap-card replay-player-heatmap-card">
+                <h3 id="replayPlayerHeatmapTitle" data-replay-i18n="individualHeatmapTitle">Mapa de calor individual</h3>
+                <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
+                <p class="replay-heatmap-caption" id="replayPlayerHeatmapCaption">Clique em um jogador da tabela para selecionar.</p>
+              </section>
+            </div>
+            <div class="replay-analysis-events-column">
               <div class="replay-events-heading">
-                <h3 data-replay-i18n="events">Eventos</h3>
+                <h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3>
                 <span class="replay-events-hint">Os lances abrem 10 segundos antes.</span>
               </div>
               <div class="replay-event-filters" role="group" aria-label="Filtrar eventos do replay">
@@ -1316,6 +1373,7 @@
                 <button type="button" data-replay-event-filter="kick">Chute</button>
                 <button type="button" data-replay-event-filter="shot_on_goal">Chute ao gol</button>
                 <button type="button" data-replay-event-filter="goal">Gol</button>
+                <button type="button" data-replay-event-filter="defense">Defesa</button>
               </div>
               <div class="replay-event-searchbar">
                 <input type="search" id="replayEventSearch" placeholder="Filtrar jogador..." aria-label="Filtrar eventos pelo jogador">
@@ -1324,21 +1382,14 @@
                 </select>
               </div>
               <div id="replayEventList" class="replay-event-list"></div>
+              <section class="replay-heatmap-card replay-team-heatmap-card">
+                <h3 data-replay-i18n="teamHeatmapTitle">Mapa de calor do time
+                  <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">Equipe verde</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">Equipe vermelha</button></span>
+                </h3>
+                <canvas id="replayTeamHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
+                <p class="replay-heatmap-caption">Azul mais intenso indica maior concentração de ações.</p>
+              </section>
             </div>
-          </div>
-          <div class="replay-heatmaps">
-            <section class="replay-heatmap-card">
-              <h3 data-replay-i18n="teamHeatmapTitle">Mapa de calor do time
-                <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">Vermelho</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">Azul</button></span>
-              </h3>
-              <canvas id="replayTeamHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
-              <p class="replay-heatmap-caption">Movimentação somada dos jogadores da equipe durante a partida.</p>
-            </section>
-            <section class="replay-heatmap-card">
-              <h3 id="replayPlayerHeatmapTitle" data-replay-i18n="individualHeatmapTitle">Mapa de calor individual</h3>
-              <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
-              <p class="replay-heatmap-caption" id="replayPlayerHeatmapCaption">Clique em um jogador da tabela para selecionar.</p>
-            </section>
           </div>
           <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
         </div>
@@ -1473,16 +1524,29 @@
 
   <dialog id="replayWhatsNewDialog" class="replay-modal">
     <div class="replay-modal-inner">
-      <div class="replay-modal-head"><div><h2>✨ NOVA NOVIDADE DO REPLAY</h2><p>O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
-      <div class="replay-news-grid">
-        <article class="replay-news-item"><strong>⚽ Replay fiel ao HBR2</strong><p>Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.</p></article>
-        <article class="replay-news-item"><strong>🔗 Conectar os dois tempos</strong><p>Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.</p></article>
-        <article class="replay-news-item"><strong>📊 Estatísticas por jogador</strong><p>Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma tabela.</p></article>
-        <article class="replay-news-item"><strong>🗺️ Mapas e eventos</strong><p>Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.</p></article>
-        <article class="replay-news-item"><strong>✍️ Desenho e salas</strong><p>Use duas cores de anotação, compartilhe o replay e acompanhe os cursores e desenhos permitidos na sala.</p></article>
-        <article class="replay-news-item"><strong>📋 Criador de súmulas</strong><p>Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.</p></article>
+      <div class="replay-modal-head">
+        <div class="replay-news-title-wrap">
+          <div class="replay-news-title-row"><h2 data-replay-i18n="newsTitle">✨ NOVA NOVIDADE DO REPLAY</h2>
+            <div class="language-selector replay-language-selector replay-news-language" aria-label="Idioma das novidades">
+              <img src="https://flagcdn.com/br.svg" alt="Português" data-lang="pt" title="Português">
+              <img src="https://flagcdn.com/us.svg" alt="English" data-lang="en" title="English">
+              <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" title="Türkçe">
+              <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" title="Español">
+            </div>
+          </div>
+          <p data-replay-i18n="newsIntro">O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.</p>
+        </div>
+        <form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form>
       </div>
-      <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary">Entendi, vamos jogar</button></form></div>
+      <div class="replay-news-grid">
+        <article class="replay-news-item"><strong data-replay-i18n="newsFidelityTitle">⚽ Replay fiel ao HBR2</strong><p data-replay-i18n="newsFidelityText">Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.</p></article>
+        <article class="replay-news-item"><strong data-replay-i18n="newsConnectTitle">🔗 Conectar os dois tempos</strong><p data-replay-i18n="newsConnectText">Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.</p></article>
+        <article class="replay-news-item"><strong data-replay-i18n="newsStatsTitle">📊 Estatísticas por jogador</strong><p data-replay-i18n="newsStatsText">Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma análise.</p></article>
+        <article class="replay-news-item"><strong data-replay-i18n="newsMapsTitle">🗺️ Mapas e eventos</strong><p data-replay-i18n="newsMapsText">Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.</p></article>
+        <article class="replay-news-item"><strong data-replay-i18n="newsDrawTitle">✍️ Desenho e salas</strong><p data-replay-i18n="newsDrawText">Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.</p></article>
+        <article class="replay-news-item"><strong data-replay-i18n="newsSheetsTitle">📋 Criador de súmulas</strong><p data-replay-i18n="newsSheetsText">Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.</p></article>
+      </div>
+      <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary" data-replay-i18n="newsDismiss">Entendi</button></form></div>
     </div>
   </dialog>
   <dialog id="replayHotkeysDialog" class="replay-modal">
