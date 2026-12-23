@@ -2017,7 +2017,7 @@ class HBR2BoardReplay {
       ctx.fillStyle=player.color||'rgba(255,255,255,255)';
       ctx.strokeStyle='black';
       ctx.lineWidth=lineWidth;
-      ctx.fill();
+      if((Number(player.colorValue)|0)!==-1)ctx.fill();
       ctx.stroke();
       return;
     }
@@ -2128,7 +2128,7 @@ class HBR2BoardReplay {
     this.ballPlayer={
       uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,
       radiusUnits:Number.isFinite(ballRadius)&&ballRadius>0?ballRadius:10,
-      size:12,isBall:true,color:ballColor
+      size:12,isBall:true,color:ballColor,colorValue:firstBallFrame.ballColor
     };
     this.createMarker(this.ballPlayer,'','Bola');
     this.resizeReplayMarkers();this.placeReplayPlayers();this.applyRecordedTeamColors(0);
@@ -2321,7 +2321,9 @@ class HBR2BoardReplay {
       }
       if(frame.ballColor!==null&&frame.ballColor!==undefined){
         const frameColor=this.haxballDiscColor(frame.ballColor);
-        if(frameColor!==this.ballPlayer.color){this.ballPlayer.color=frameColor;this.drawReplayAvatar(this.ballPlayer);}
+        if(frame.ballColor!==this.ballPlayer.colorValue||frameColor!==this.ballPlayer.color){
+          this.ballPlayer.colorValue=frame.ballColor;this.ballPlayer.color=frameColor;this.drawReplayAvatar(this.ballPlayer);
+        }
       }
     }else this.ballPlayer.el.hidden=true;
     this.applyRecordedTeamColors(frame.tick||0);this.placeReplayPlayers();
