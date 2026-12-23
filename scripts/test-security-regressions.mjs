@@ -59,6 +59,21 @@ async function waitForSaved(file,marker){
   try{
     const result=await post(test.base,'/api/rooms',' '.repeat(3*1024*1024+32));
     assert.equal(result.response.status,413);
+    assert.equal(result.response.headers.get('connection'),'close');
+    assert.equal((await fetch(test.base+'/health')).status,200);
+
+    const chunks=Array.from({length:49},()=>new Uint8Array(64*1024));
+    const chunkedBody=new ReadableStream({
+      start(controller){for(const chunk of chunks)controller.enqueue(chunk);controller.close();}
+    });
+    const chunked=await fetch(test.base+'/api/rooms',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:chunkedBody,
+      duplex:'half'
+    });
+    assert.equal(chunked.status,413,'chunked requests must also stop at the body size limit');
+    assert.equal(chunked.headers.get('connection'),'close');
     assert.equal((await fetch(test.base+'/health')).status,200);
   }finally{await stopServer(test.child);await rm(test.dataDir,{recursive:true,force:true});}
 }
