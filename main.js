@@ -626,6 +626,10 @@ Object.assign(replayTranslations.pt,{restoreBoard:"Restaurar quadro anterior",wh
 Object.assign(replayTranslations.en,{restoreBoard:"Restore previous board",whatsNew:"✨ Replay updates",downloadHighlight:"⬇ Download your highlight",playerStats:"📊 Players",markMoment:"📌 Mark moment (M)",challengeQuestion:"🧠 What would you do?",closeChallenge:"Close",createChallenge:"Create personal challenge",saveResponse:"Save my response",sendResponse:"Send my response to the room",endChallenge:"End challenge",minimizeGallery:"▁ Minimize gallery",createScoreSheet:"📋 Create match sheet",downloadLastGoal:"⬇ Download latest goal",showHotkeys:"💡 View shortcuts",play:"Play",previousFrame:"Previous frame",nextFrame:"Next frame",backFiveSeconds:"Back 5 seconds",forwardFiveSeconds:"Forward 5 seconds",shadowTool:"◐ Shadow",siteCamera:"Camera",passLanes:"Open/blocked passing lanes"});
 Object.assign(replayTranslations.tr,{restoreBoard:"Önceki tahtayı geri yükle",whatsNew:"✨ Replay yenilikleri",downloadHighlight:"⬇ Önemli anı indir",playerStats:"📊 Oyuncular",markMoment:"📌 Anı işaretle (M)",challengeQuestion:"🧠 Ne yapardın?",closeChallenge:"Kapat",createChallenge:"Kişisel meydan okuma oluştur",saveResponse:"Yanıtımı kaydet",sendResponse:"Yanıtımı odaya gönder",endChallenge:"Meydan okumayı bitir",minimizeGallery:"▁ Galeriyi küçült",createScoreSheet:"📋 Maç raporu oluştur",downloadLastGoal:"⬇ Son golü indir",showHotkeys:"💡 Kısayolları göster",play:"Oynat",previousFrame:"Önceki kare",nextFrame:"Sonraki kare",backFiveSeconds:"5 saniye geri",forwardFiveSeconds:"5 saniye ileri",shadowTool:"◐ Gölge",siteCamera:"Kamera",passLanes:"Açık/kapalı pas yolları"});
 Object.assign(replayTranslations.es,{restoreBoard:"Restaurar tablero anterior",whatsNew:"✨ Novedades del Replay",downloadHighlight:"⬇ Descargar jugada",playerStats:"📊 Jugadores",markMoment:"📌 Marcar jugada (M)",challengeQuestion:"🧠 ¿Qué harías?",closeChallenge:"Cerrar",createChallenge:"Crear desafío personal",saveResponse:"Guardar mi respuesta",sendResponse:"Enviar mi respuesta a la sala",endChallenge:"Finalizar desafío",minimizeGallery:"▁ Minimizar galería",createScoreSheet:"📋 Crear acta del partido",downloadLastGoal:"⬇ Descargar último gol",showHotkeys:"💡 Ver atajos",play:"Reproducir",previousFrame:"Frame anterior",nextFrame:"Siguiente frame",backFiveSeconds:"Retroceder 5 segundos",forwardFiveSeconds:"Avanzar 5 segundos",shadowTool:"◐ Sombra",siteCamera:"Cámara",passLanes:"Líneas de pase libres/bloqueadas"});
+Object.assign(replayTranslations.pt,{disableDraw:'✎ Desativar desenho'});
+Object.assign(replayTranslations.en,{disableDraw:'✎ Disable drawing'});
+Object.assign(replayTranslations.tr,{disableDraw:'✎ Çizimi kapat'});
+Object.assign(replayTranslations.es,{disableDraw:'✎ Desactivar dibujo'});
 const REPLAY_HOTKEY_STORAGE_KEY='jojo-hbr2-replay-hotkeys-v1';
 const REPLAY_HOTKEY_DEFAULTS=Object.freeze({undo:'Ctrl+Z',toggleDraw:'Ctrl+D',clear:'Ctrl+L',grab:'P',focus:'F',mark:'M',cameraToggle:'C',zoomIn:'1',zoomOut:'2',delete:'Delete',panUp:'W',panDown:'S',panLeft:'A',panRight:'D'});
 function readReplayHotkeys(){try{return{...REPLAY_HOTKEY_DEFAULTS,...JSON.parse(localStorage.getItem(REPLAY_HOTKEY_STORAGE_KEY)||'{}')};}catch(_){return{...REPLAY_HOTKEY_DEFAULTS};}}
@@ -1806,7 +1810,7 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationEraserSize=22;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryExpanded=true;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor1='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationEraserSize=22;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryExpanded=true;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.pauseOnBoardClick=false;this.replayShotLane=false;this.replayHotkeys=readReplayHotkeys();
     if(!this.fileInput||!this.importButton) return;
     this.annotationController=new ReplayAnnotationController(this);
@@ -2002,7 +2006,7 @@ class HBR2BoardReplay {
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
-    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
+    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor1=event.target.value;this.setAnnotationActiveColor(1);});
     document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
     const syncQuickColor=(quickId,mainId,index)=>{
       const quick=document.getElementById(quickId),picker=document.getElementById(mainId);
@@ -2010,7 +2014,7 @@ class HBR2BoardReplay {
         quick.value=picker.value;
         quick.addEventListener('input',event=>{
           picker.value=event.target.value;
-          if(index===1){this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);}
+          if(index===1){this.annotationColor1=event.target.value;this.setAnnotationActiveColor(1);}
           else{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);}
         });
         picker.addEventListener('input',()=>{quick.value=picker.value;});
@@ -2053,7 +2057,8 @@ class HBR2BoardReplay {
   setAnnotationActiveColor(index) {
     this.annotationActiveColor=index===2?2:1;
     const picker=document.getElementById(this.annotationActiveColor===2?'replayDrawColor2':'replayDrawColor');
-    if(picker)this.annotationColor=picker.value;
+    if(picker){if(this.annotationActiveColor===1)this.annotationColor1=picker.value;else this.annotationColor2=picker.value;}
+    this.annotationColor=this.annotationActiveColor===2?this.annotationColor2:this.annotationColor1;
     const quick=document.getElementById(this.annotationActiveColor===2?'replayQuickDrawColor2':'replayQuickDrawColor');
     if(quick&&picker)quick.value=picker.value;
     document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
