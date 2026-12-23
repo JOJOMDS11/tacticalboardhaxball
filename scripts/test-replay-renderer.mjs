@@ -86,9 +86,25 @@ assert.match(app, /\[\.\.\.\(this\.replayPlayers\|\|\[\]\),this\.ballPlayer\]/,
 assert.match(app, /this\.moveReplayShadowTarget\(point\)/,
   'the selected replay marker must actually follow the drag pointer');
 assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,this\.annotationStart,end,true\)/,
-  'the dragged replay marker must show the original-position ghost and movement trail');
+  'the dragged replay marker must show both origin and destination ghosts while moving');
 assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,start,end,false\)/,
-  'the completed Shadow drag must keep its trail on the annotation layer');
+  'the completed Shadow drag must keep both endpoint shadows and its trail on the annotation layer');
+assert.match(app, /drawGhost\(start,\.46\)[\s\S]*drawGhost\(end,\.34\)/,
+  'a completed Shadow must leave semitransparent copies at both the starting and ending positions');
+assert.match(app, /annotationMode==='grab'/,
+  'Pegar must be a distinct left-drag tool instead of reusing Shadow right-drag');
+assert.match(app, /manualMarkerPositions\.set\(String\(target\.replayId\)/,
+  'Pegar must keep the selected object active at its manually placed position');
+assert.match(app, /manualMarkerPositions\.get\(player\.replayId\)/,
+  'the current-frame player position must survive redraws and zoom changes');
+assert.match(app, /manualMarkerPositions\.get\('ball'\)/,
+  'the current-frame ball position must survive redraws and zoom changes');
+assert.match(app, /event\.key\.toLowerCase\(\)==='p'/,
+  'P must activate or deactivate Pegar');
+assert.match(app, /event\.key\.toLowerCase\(\)==='f'/,
+  'F must activate or deactivate Foco');
+assert.match(app, /setReplayFocus\(target\)/,
+  'Foco must select a player or ball and spotlight it');
 assert.doesNotMatch(app.slice(app.indexOf('drawReplayShadowAnnotation(player,start,end,preview=false)'), app.indexOf('startAnnotation(event)', app.indexOf('drawReplayShadowAnnotation(player,start,end,preview=false)'))), /Math\.atan2/,
   'Replay Shadow should match the Tactical Board ghost trail, not draw an arrow');
 assert.match(app, /\.tab\[data-tab="replays"\]\.active/,
@@ -159,6 +175,14 @@ assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor 
   'changing the replay language must preserve the Red/Blue heatmap selector buttons');
 assert.match(html, /data-replay-tool="shadow"/,
   'the replay drawing bar must expose the Shadow mode');
+assert.match(html, /data-replay-tool="grab"/,
+  'the replay drawing bar must expose the Pegar mode');
+assert.match(html, /data-replay-tool="focus"/,
+  'the replay drawing bar must expose the Foco mode');
+assert.match(html, /Modo Pegar: reposicionar jogador ou bola/,
+  'the replay help popout must explain how Pegar works');
+assert.match(html, /Modo Foco: destacar um objeto/,
+  'the replay help popout must explain how Foco works');
 assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
   'the Replay shortcuts summary must open the explanatory popout');
 assert.match(html, /replay-hotkey-group replay-help-wide/,

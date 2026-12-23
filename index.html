@@ -1099,8 +1099,16 @@
     @media(max-width:640px) { .replay-actions { width:100%; } .replay-actions button { flex:1 1 auto; } .replay-news-title-row { align-items:flex-start; } .replay-news-language { margin-top:2px; } }
 
   
-    #replayBoard.replay-shadow-mode #replayDrawLayer { z-index:4 !important; cursor:grab !important; pointer-events:auto !important; }
-    #replayBoard.replay-shadow-mode:active #replayDrawLayer { cursor:grabbing !important; }
+    #replayBoard.replay-shadow-mode #replayDrawLayer,
+    #replayBoard.replay-grab-mode #replayDrawLayer,
+    #replayBoard.replay-focus-mode #replayDrawLayer { z-index:4 !important; pointer-events:auto !important; }
+    #replayBoard.replay-shadow-mode #replayDrawLayer,
+    #replayBoard.replay-grab-mode #replayDrawLayer { cursor:grab !important; }
+    #replayBoard.replay-shadow-mode:active #replayDrawLayer,
+    #replayBoard.replay-grab-mode:active #replayDrawLayer { cursor:grabbing !important; }
+    #replayPlayers .replay-marker { transition:opacity .14s ease,filter .14s ease; }
+    #replayPlayers .replay-marker.replay-focus-dim { opacity:.15 !important; filter:grayscale(.9) !important; }
+    #replayPlayers .replay-marker.replay-focus-active { opacity:1 !important; filter:drop-shadow(0 0 9px #ffe08a) !important; z-index:8 !important; }
     .replay-team-green .replay-team-panel-head { background:rgba(211,47,47,.14)!important; border-color:rgba(211,47,47,.32)!important; }
     .replay-team-green .replay-team-panel-head strong { color:#ff9f9f!important; }
     .replay-team-red .replay-team-panel-head { background:rgba(40,119,219,.14)!important; border-color:rgba(40,119,219,.32)!important; }
@@ -1109,6 +1117,10 @@
     .replay-heatmap-toggle button[data-heatmap-team="blue"].active { background:rgba(44,111,195,.2)!important; border-color:#639eea!important; color:#d6e8ff!important; }
     .replay-annotation-toolbar button[data-replay-tool="shadow"] { border-color:#bb9653; color:#ffe0a5; }
     .replay-annotation-toolbar button[data-replay-tool="shadow"].active { background:#5b4525!important; border-color:#e6bd71!important; color:#fff0c9; }
+    .replay-annotation-toolbar button[data-replay-tool="grab"] { border-color:#5e9fcb; color:#c8eaff; }
+    .replay-annotation-toolbar button[data-replay-tool="grab"].active { background:#214b68!important; border-color:#8bcaff!important; color:#e8f7ff; }
+    .replay-annotation-toolbar button[data-replay-tool="focus"] { border-color:#8d8ac8; color:#dcd9ff; }
+    .replay-annotation-toolbar button[data-replay-tool="focus"].active { background:#3f3c70!important; border-color:#aaa6ff!important; color:#f3f1ff; }
 
   </style>
 </head>
@@ -1325,7 +1337,9 @@
             <button type="button" data-replay-tool="triangle">Triângulo</button>
             <button type="button" data-replay-tool="circle">Círculo</button>
             <button type="button" data-replay-tool="arrow">Seta</button>
-            <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre um jogador ou a bola para criar a sombra de movimento">Shadow</button>
+            <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre jogador ou bola para deixar sombras na origem e no destino">Shadow</button>
+            <button type="button" data-replay-tool="grab" title="P ou selecione Pegar; botão esquerdo + arraste para reposicionar jogador ou bola neste frame">Pegar</button>
+            <button type="button" data-replay-tool="focus" title="F ou selecione Foco; clique em jogador/bola para destacar">Foco</button>
             <button type="button" id="replayEraseBtn">Borracha</button>
             <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
@@ -1566,11 +1580,15 @@
           <div class="replay-hotkey-row"><span>Desfazer anotação</span><kbd>Ctrl + Z</kbd></div>
           <div class="replay-hotkey-row"><span>Ativar / desativar desenho</span><kbd>Ctrl + D</kbd></div>
           <div class="replay-hotkey-row"><span>Limpar anotações do replay</span><kbd>Ctrl + L</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar / desativar modo Pegar</span><kbd>P</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar / desativar modo Foco</span><kbd>F</kbd></div>
         </section>
         <section class="replay-hotkey-group"><h3>🖱️ Controles do mouse</h3>
           <div class="replay-hotkey-row"><span>Desenhar / usar a ferramenta selecionada</span><kbd>Botão esquerdo</kbd></div>
           <div class="replay-hotkey-row"><span>Modo Sombra: arrastar um jogador ou a bola</span><kbd>Botão direito + arrastar</kbd></div>
-          <div class="replay-hotkey-row"><span>Soltar o objeto e concluir o rastro</span><kbd>Soltar o botão</kbd></div>
+          <div class="replay-hotkey-row"><span>Soltar o objeto e concluir a sombra</span><kbd>Soltar o botão</kbd></div>
+          <div class="replay-hotkey-row"><span>Modo Pegar: reposicionar jogador ou bola</span><kbd>Botão esquerdo + arrastar</kbd></div>
+          <div class="replay-hotkey-row"><span>Modo Foco: destacar um objeto / limpar ao clicar no campo</span><kbd>Botão esquerdo</kbd></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>🎬 Botões de reprodução</h3>
           <div class="replay-help-item"><strong>▶ Reproduzir / pausar</strong><span>Inicia ou interrompe a partida no frame atual. A barra de tempo acompanha a reprodução.</span></div>
@@ -1583,7 +1601,9 @@
         <section class="replay-hotkey-group replay-help-wide"><h3>✍️ Ferramentas de anotação</h3>
           <div class="replay-help-item"><strong>Ativar desenho</strong><span>Habilita ou desabilita as ferramentas de anotação no campo.</span></div>
           <div class="replay-help-item"><strong>Livre, Linha, Quadrado, Triângulo, Círculo e Seta</strong><span>Desenha à mão livre ou marca formas e trajetórias para explicar a jogada.</span></div>
-          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Selecione Shadow, segure o botão direito sobre um jogador OU sobre a bola, arraste até a nova posição e solte. O objeto acompanha o cursor e deixa um rastro pontilhado com uma cópia semitransparente. Funciona nos dois tipos de marcador.</span></div>
+          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Selecione Shadow, segure o botão direito sobre um jogador OU sobre a bola, arraste e solte. O objeto acompanha o cursor; ficam duas cópias semitransparentes, uma na origem e outra no destino, ligadas por um rastro pontilhado.</span></div>
+          <div class="replay-help-item"><strong>Pegar</strong><span>Selecione Pegar ou pressione P. Com o botão esquerdo, arraste um jogador ou a bola até a posição desejada. O marcador ativo fica no destino nesse frame; ao avançar para outro frame, o Replay volta a seguir a gravação HBR2. Use “Restaurar posições do frame” para desfazer ajustes manuais.</span></div>
+          <div class="replay-help-item"><strong>Foco</strong><span>Selecione Foco ou pressione F. Clique em um jogador ou na bola para destacá-lo e reduzir a intensidade dos demais. Clique em outro objeto para trocar o foco ou no campo vazio para limpar. Esc também limpa o destaque.</span></div>
           <div class="replay-help-item"><strong>Borracha</strong><span>Apaga partes das anotações feitas no campo.</span></div>
           <div class="replay-help-item"><strong>Desfazer / Limpar</strong><span>Desfaz a última anotação ou remove todas as marcações do replay.</span></div>
           <div class="replay-help-item"><strong>Cor 1 / Cor 2</strong><span>Escolhe a cor usada nas linhas, formas e desenhos.</span></div>
