@@ -34,7 +34,7 @@ assert.match(main,/event\.stopImmediatePropagation\(\);this\.undoAnnotations\(\)
 assert.match(main,/portraitZoomFactor=1\.18/,'vertical video preview and export must apply the closer camera crop');
 assert.match(main,/cameraOffsetX:this\.cameraOffsetX,cameraOffsetY:this\.cameraOffsetY/,'camera movement must be synchronized with the shared room');
 assert.match(main,/if\(now-lastCursorAt<60\)return/,'shared pointer updates must be more responsive than the previous throttle');
-assert.match(main,/node\.isConnected/,'remote mouse markers must be restored after a room canvas reset');
+assert.match(main,/marker\.isConnected/,'remote mouse markers must be restored after a room canvas reset');
 assert.match(main,/heatmapPlayerCaption/,'individual heatmap captions must follow the chosen map and player');
 for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorTwo','passLanes','shotLaneToggle','pauseOnFieldClick','keeperInLine','clearShotLane']) assert.ok(main.includes(key),'missing localized replay label '+key);
 assert.doesNotMatch(html,/https:\/\/livepix\.gg\/jojos/,'no fixed phone-key PIX link should remain on the page');
