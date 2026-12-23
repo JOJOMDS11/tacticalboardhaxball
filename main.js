@@ -2532,6 +2532,16 @@ class HBR2BoardReplay {
       this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');
     }
   }
+  placeReplayPlayers() {
+    if(!this.replayBoard)return;
+    const rect=this.replayBoard.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
+      if(!player.el)return;
+      player.el.style.left=(player.x*rect.width-player.size/2)+'px';
+      player.el.style.top=(player.y*rect.height-player.size/2)+'px';
+    });
+  }
   createReplayMarkers() {
     this.replayPlayersLayer.innerHTML='';this.playerByReplayId.clear();this.kickFlashByMatchPlayer=new Map();
     (this.analysis?.kicks||[]).forEach(event=>{

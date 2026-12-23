@@ -138,6 +138,14 @@ assert.match(app, /if \(!container\) return;/,
   'legacy content loaders must tolerate removed video/tutorial containers');
 assert.match(app, /searchParams\.append\('parent', window\.location\.hostname\)/,
   'Twitch must allow the current Netlify preview hostname');
+assert.match(app, /placeReplayPlayers\(\)\s*\{/,
+  'the HBR2 replay renderer must position player and ball markers after every frame update');
+assert.match(app, /player\.el\.style\.left=\(player\.x\*rect\.width-player\.size\/2\)\+'px'/,
+  'replay player markers must be positioned from normalized HaxBall coordinates');
+assert.match(html, /<iframe class="stream-embed"\s+src="about:blank"/,
+  'the Twitch iframe must not load with a stale hard-coded preview parent before its dynamic URL is configured');
+assert.doesNotMatch(html, /parent=deploy-preview-4--haxballboard\.netlify\.app/,
+  'the Twitch embed must not retain the obsolete deploy-preview-4 parent hostname');
 const replayClassStart = app.indexOf('class HBR2BoardReplay');
 const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
 const replayClass = app.slice(replayClassStart, replayClassEnd);
