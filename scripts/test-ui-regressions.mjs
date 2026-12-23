@@ -48,6 +48,11 @@ assert.match(main,/renderReplayExportPreview\(\)/,'the preview must refresh from
 const renderer=main.slice(main.indexOf('renderReplayExportFrame(canvas,sourceCanvas'),main.indexOf('async loadMp4Encoder()'));
 assert.match(renderer,/cropWidth/,'vertical export must crop the source field to a 9:16 viewport');
 assert.match(renderer,/sitePosition/,'the URL must support corner positioning');
+assert.match(renderer,/portraitZoomFactor=1\.18/,'portrait export must add camera zoom around the focus');
+assert.doesNotMatch(renderer,/createLinearGradient|headerHeight|footerHeight|shadowBlur/,'desktop export must fill 16:9 without artificial borders or background panels');
+assert.match(main,/drawImage\(sourceCanvas,0,0,width,height\)/,'desktop MP4 must use the full replay board as its frame');
+assert.match(annotations,/event\.button===2\?\(r\.annotationColor2/,'right click must always use the stored Color 2');
+assert.match(annotations,/event\.button===2[\s\S]*?r\.annotationColor1/,'left click must always use the stored Color 1');
 assert.doesNotMatch(renderer,/jojoBrandImage|strokeText/,'MP4 must not include a JOJO watermark or outlined site URL');
 const moveRenderer=annotations.slice(annotations.indexOf("if(object.type==='move'||object.type==='shadow')"),annotations.indexOf("if(object.type==='focus')"));
 assert.doesNotMatch(moveRenderer,/fillText\(object\.playerName|strokeText\(object\.playerName/,'Pegar and Shadow must not duplicate the live player name');
