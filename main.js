@@ -2171,7 +2171,7 @@ class HBR2BoardReplay {
     rows.slice(0,100).forEach(item=>{
       const row=document.createElement('div');row.className='replay-dossier-event-row';
       const jump=document.createElement('button');jump.type='button';jump.className='replay-dossier-event';jump.textContent=this.formatTime((Number(item.tick)||0)/60)+' · '+item.type;
-      if(item.assist)jump.title=item.assistSource==='position'?'Timecode do toque registrado do assistente.':item.assistSource==='last-kick'?'A coordenada da assistência não foi registrada; exibindo o último chute do assistente antes do gol.':'O HBR2 não registrou um chute separado do assistente; exibindo o timecode do gol.';
+      if(item.assist)jump.title=item.assistSource==='position'?'Timecode do toque registrado do assistente.':item.assistSource==='last-kick'?'A coordenada da assistência não foi registrada; exibindo o último chute do assistente antes do gol.':item.assistSource==='goal'?'O HBR2 não registrou um chute separado do assistente; exibindo o timecode do gol.':'Timecode da assistência.';
       jump.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(Math.max(0,(Number(item.tick)||0)-600)));});row.appendChild(jump);
       if(item.goal){const download=document.createElement('button');download.type='button';download.className='replay-dossier-download';download.textContent='⬇ MP4';download.title='Baixar este gol em MP4';download.addEventListener('click',()=>this.exportReplayHighlight(item.tick,download));row.appendChild(download);}
       panel.appendChild(row);
