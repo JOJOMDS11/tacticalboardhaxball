@@ -2250,7 +2250,8 @@ class HBR2BoardReplay {
           const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===normalized)?'red':
             ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===normalized)?'blue':'');
           const logicalSide=this.mappedTeam(matchIndex,side);
-          if(!include(matchIndex,logicalSide,null,scorer))return;
+          const assistName=goal.assist&&typeof goal.assist==='object'?String(goal.assist.player||''):'';
+          if(!include(matchIndex,logicalSide,null,scorer)&&!(assistName&&include(matchIndex,logicalSide,null,assistName)))return;
           const frame=this.frames[this.findFrameByTick(Number(event.replayTick)||0)];
           const goalPoint=goal.ballCoord||(frame&&Number(frame.matchIndex)===matchIndex&&frame.ball?{x:frame.ball[0],y:frame.ball[1]}:null);
           let shotPoint=goal.shot||null;

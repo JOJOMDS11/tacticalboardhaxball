@@ -77,6 +77,8 @@ assert.match(app, /this\.estimatedSaveEvents\.push/,
   'goalkeeper interventions must be exposed as estimated defense events');
 assert.match(app, /goal\.assist\.shot/,
   'goal maps must include the recorded origin of an assist when available');
+assert.match(app, /assistName&&include\(matchIndex,logicalSide,null,assistName\)/,
+  'an assisting player must see their contribution in the individual goal map');
 assert.match(app, /this\.useDefaultUniform/,
   'the replay must support switching to a plain team uniform');
 assert.match(app, /if \(!container\) return;/,
