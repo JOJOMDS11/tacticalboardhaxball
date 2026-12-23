@@ -44,7 +44,10 @@ function event(httpMethod, body = {}, options = {}) {
     ['Stripe live secret', /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/],
     ['Private key block', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/]
   ];
-  const scannable = tracked.filter(file => /\.(?:js|mjs|cjs|html|json|sh|gs|md|txt|toml|yml|yaml|conf|example|gitignore)$/i.test(file));
+  const scannable = tracked.filter(file =>
+    /\.(?:js|mjs|cjs|html|json|sh|gs|md|txt|toml|yml|yaml|conf|example|gitignore)$/i.test(file) ||
+    file.startsWith('.env')
+  );
   const exposed = [];
   for (const file of scannable) {
     const filePath = path.join(root, file);
