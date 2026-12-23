@@ -2629,7 +2629,7 @@ class HBR2BoardReplay {
     const placed=[];
     players.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(player=>{
       const tag=player.nameTag,size=Number(player.size)||28,parentLeft=player.x*rect.width-size/2,parentTop=player.y*rect.height-size/2;
-      const width=Math.min(156,Math.max(44,String(player.name||'').length*6.2+12)),height=16,cx=player.x*rect.width,cy=player.y*rect.height,radius=size/2;
+      const width=Math.min(126,Math.max(30,String(player.name||'').length*5.5)),height=12,cx=player.x*rect.width,cy=player.y*rect.height,radius=size/2;
       const candidates=[];
       for(let step=0;step<3;step++){
         const offset=step*17;
@@ -3558,18 +3558,33 @@ class HBR2BoardReplay {
   applyRemoteRoomChallenge(challenge) {
     this.currentChallenge=challenge||null;
     const panel=document.getElementById('replayChallengePanel'),question=document.getElementById('replayChallengeQuestionText'),input=document.getElementById('replayChallengeQuestion'),create=document.getElementById('replayChallengeBtn'),submit=document.getElementById('replaySubmitChallengeBtn'),end=document.getElementById('replayEndChallengeBtn'),help=document.getElementById('replayChallengeHelp'),answer=document.getElementById('replayLocalChallengeAnswer'),save=document.getElementById('replayLocalChallengeSaveBtn');
-    const session=this.roomSession||roomSession,isHost=Boolean(session?.isHost),isLocal=Boolean(challenge?.local);if(panel)panel.hidden=true;
+    const openButton=document.getElementById('replayChallengeOpenBtn'),closeButton=document.getElementById('replayChallengeCloseBtn');
+    const session=this.roomSession||roomSession,isHost=Boolean(session?.isHost),isLocal=Boolean(challenge?.local);
     if(!challenge){
-      if(help)help.textContent=!session?'Sem sala? Crie um desafio pessoal. Para compartilhar, crie ou entre numa sala.':isHost?'Escolha a pergunta e publique o desafio para todos na sala.':'Aguardando o dono da sala abrir um desafio.';
-      if(input)input.hidden=Boolean(session&&!isHost);if(create){create.hidden=Boolean(session&&!isHost);create.textContent=session?'Abrir desafio para a sala':'Criar desafio pessoal';}
-      if(question){question.textContent='';question.hidden=true;}if(answer)answer.hidden=true;if(save)save.hidden=true;if(submit)submit.hidden=true;if(end)end.hidden=true;return;
+      if(panel)panel.hidden=true;
+      if(openButton){openButton.hidden=Boolean(session&&!isHost);openButton.textContent='🧠 O que você faria?';}
+      if(closeButton)closeButton.hidden=true;
+      if(help)help.textContent=!session?'Abra um desafio pessoal aqui. Para comparar propostas com outras pessoas, crie ou entre numa sala.':isHost?'Escolha o frame do lance, escreva a pergunta e abra o desafio para a sala.':'Aguardando o dono da sala abrir um desafio.';
+      if(input)input.hidden=Boolean(session&&!isHost);
+      if(create){create.hidden=Boolean(session&&!isHost);create.textContent=session?'Abrir desafio para a sala':'Criar desafio pessoal';}
+      if(question){question.textContent='';question.hidden=true;}
+      if(answer)answer.hidden=true;if(save)save.hidden=true;if(submit)submit.hidden=true;if(end)end.hidden=true;
+      return;
     }
-    if(help)help.textContent=isLocal?'Desafio pessoal: pense na decisão e registre sua resposta.':'Desafio compartilhado: faça suas marcações no campo e envie a proposta ao dono da sala.';
-    if(question){question.textContent=challenge.question||'';question.hidden=false;}if(input)input.hidden=true;if(create)create.hidden=true;
+    if(panel)panel.hidden=false;
+    if(openButton)openButton.hidden=true;
+    if(closeButton)closeButton.hidden=false;
     const matches=!challenge.fileHash||!this.currentReplayHash||challenge.fileHash===this.currentReplayHash;
-    if(this.analysis&&matches){this.pause();this.setFrame(Math.max(0,Math.min(this.frames.length-1,Number(challenge.frameIndex)||0)));}
+    if(help)help.textContent=!matches?'Este desafio pertence a outro arquivo HBR2. Abra o replay compartilhado para comparar as mesmas posições.':isLocal?'Desafio pessoal: pense na decisão e registre sua resposta.':'Desafio compartilhado: faça suas marcações no campo e envie a proposta ao dono da sala.';
+    if(question){question.textContent=challenge.question||'';question.hidden=false;}
+    if(input)input.hidden=true;if(create)create.hidden=true;
+    if(matches&&this.analysis){this.pause();this.setFrame(Math.max(0,Math.min(this.frames.length-1,Number(challenge.frameIndex)||0)));}
     if(answer)answer.hidden=!isLocal;if(save)save.hidden=!isLocal;
-    if(submit){submit.hidden=!challenge||isHost||isLocal;submit.disabled=Boolean(challenge&&!isLocal&&!isHost&&!session?.canDraw);submit.title=submit.disabled?'Peça ao dono da sala permissão para desenhar e responder.':'Enviar sua proposta ao dono da sala.';}
+    if(submit){
+      submit.hidden=!challenge||isHost||isLocal;
+      submit.disabled=Boolean(challenge&&!isLocal&&!isHost&&(!session?.canDraw||!matches));
+      submit.title=submit.disabled?'É necessário ter permissão de desenho e o mesmo replay para enviar uma proposta.':'Enviar suas marcações deste frame ao dono da sala.';
+    }
     if(end){end.hidden=!isLocal&&!isHost;end.textContent=isLocal?'Fechar desafio':'Encerrar desafio';}
   }
   saveLocalChallengeResponse() {
@@ -3599,9 +3614,14 @@ class HBR2BoardReplay {
     });
   }
   submitRoomChallengeResponse() {
-    const session=this.roomSession||roomSession;if(!session||!this.currentChallenge){this.setStatus('Não há desafio aberto na sala.',true);return;}
+    const session=this.roomSession||roomSession;
+    if(!session||!this.currentChallenge){this.setStatus('Não há desafio aberto na sala.',true);return;}
+    if(!session.canDraw){this.setStatus('O dono da sala precisa liberar sua permissão de desenho antes da resposta.',true);return;}
     const annotations=this.annotationObjects.filter(item=>item.frameIndex===this.currentChallenge.frameIndex&&item.matchIndex===this.currentChallenge.matchIndex);
-    session.publishReplayResponse({challengeId:this.currentChallenge.id,annotations}).then(()=>this.setStatus('Sua resposta foi enviada ao dono da sala.')).catch(error=>this.setStatus('Não foi possível enviar a resposta: '+error.message,true));
+    if(!annotations.length){this.setStatus('Faça pelo menos uma marcação no campo antes de enviar sua proposta.',true);return;}
+    session.publishReplayResponse({challengeId:this.currentChallenge.id,annotations})
+      .then(()=>this.setStatus('Sua proposta foi enviada. As marcações dos participantes ficam sobrepostas no mesmo frame para comparação.'))
+      .catch(error=>this.setStatus('Não foi possível enviar a resposta: '+error.message,true));
   }
   endRoomChallenge() {
     const session=this.roomSession||roomSession;
@@ -3611,10 +3631,42 @@ class HBR2BoardReplay {
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
+    const downloadDialog=document.getElementById('replayDownloadHelpDialog');
     document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayHotkeysInlineOpenBtn')?.addEventListener('click',()=>hotkeys?.showModal());
-    document.getElementById('replayHotkeysTopBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
+    document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>downloadDialog?.showModal());
+    document.getElementById('replayDownloadLastGoalBtn')?.addEventListener('click',event=>{
+      downloadDialog?.close();this.downloadLatestHighlight(event.currentTarget);
+    });
+    document.getElementById('replayConfigureDownloadBtn')?.addEventListener('click',()=>{
+      downloadDialog?.close();
+      const panel=document.getElementById('replayClipExport');
+      panel?.scrollIntoView({behavior:'smooth',block:'center'});
+      document.getElementById('replayClipStart')?.focus({preventScroll:true});
+    });
+    document.getElementById('replayGoToStatsBtn')?.addEventListener('click',()=>{
+      if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de abrir as estatísticas.',true);return;}
+      const target=document.getElementById('replayPlayerStats');
+      target?.scrollIntoView({behavior:'smooth',block:'center'});
+      target?.classList.add('replay-stats-jump-highlight');
+      window.setTimeout(()=>target?.classList.remove('replay-stats-jump-highlight'),1500);
+    });
+    document.getElementById('replayChallengeOpenBtn')?.addEventListener('click',event=>{
+      const panel=document.getElementById('replayChallengePanel');
+      if(panel)panel.hidden=false;
+      event.currentTarget.hidden=true;
+      document.getElementById('replayChallengeQuestion')?.focus();
+    });
+    document.getElementById('replayChallengeCloseBtn')?.addEventListener('click',()=>{
+      const panel=document.getElementById('replayChallengePanel'),openButton=document.getElementById('replayChallengeOpenBtn');
+      if(panel)panel.hidden=true;
+      if(openButton){
+        const session=this.roomSession||roomSession;
+        openButton.hidden=Boolean(session&&!session.isHost&&!this.currentChallenge);
+        openButton.textContent=this.currentChallenge?'🧠 Ver desafio':'🧠 O que você faria?';
+      }
+    });
     document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
     const versionKey='jojo-replay-whats-new-20261224';
     if(news){
@@ -4262,7 +4314,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('replayTimelineMount')?.appendChild(document.getElementById('replayControls'));
   const replayAnnotationMount=document.getElementById('replayAnnotationMount');
   if(replayAnnotationMount){
-    ['.replay-annotation-toolbar','.replay-annotation-extras','#replayHotkeysInlineOpenBtn']
+    ['.replay-annotation-toolbar','.replay-annotation-extras','#replayScorebar','#replayHotkeysInlineOpenBtn']
       .forEach(selector=>{const element=document.querySelector(selector);if(element)replayAnnotationMount.appendChild(element);});
   }
   document.getElementById('replayAnalysisMount')?.appendChild(document.getElementById('replayAnalysis'));
