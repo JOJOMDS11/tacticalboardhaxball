@@ -1606,7 +1606,7 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationSize=3;this.annotationDpr=1;
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
@@ -1743,6 +1743,7 @@ class HBR2BoardReplay {
     toggle?.addEventListener('click',()=>this.setAnnotationEnabled(!this.annotationEnabled));
     document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>this.setAnnotationTool(button.dataset.replayTool)));
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setAnnotationTool('eraser'));
+    document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undoAnnotations());
     document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clearAnnotations(true));
     document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;});
     document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;});
@@ -1781,10 +1782,28 @@ class HBR2BoardReplay {
   annotationPoint(event) {
     const rect=this.annotationCanvas.getBoundingClientRect();return{x:event.clientX-rect.left,y:event.clientY-rect.top};
   }
+  pushAnnotationHistory() {
+    if(!this.annotationCanvas?.width||!this.annotationCanvas?.height)return;
+    this.annotationHistory.push(this.annotationCanvas.toDataURL('image/png'));
+    if(this.annotationHistory.length>15)this.annotationHistory.shift();
+  }
+  undoAnnotations() {
+    if(!this.annotationHistory.length||!this.annotationCanvas||!this.annotationContext)return;
+    const previous=this.annotationHistory.pop();
+    const image=new Image();
+    image.onload=()=>{
+      const ctx=this.annotationContext;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+      ctx.drawImage(image,0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+      ctx.restore();if(this.annotationDpr)ctx.setTransform(this.annotationDpr,0,0,this.annotationDpr,0,0);
+      if(roomSession)roomPublishDrawing();
+    };
+    image.src=previous;
+  }
   startAnnotation(event) {
     if(!this.annotationEnabled||!this.analysis)return;
     if(!requireRoomDrawAccess())return;
-    event.preventDefault();const point=this.annotationPoint(event);
+    event.preventDefault();this.pushAnnotationHistory();const point=this.annotationPoint(event);
     this.annotationDrawing=true;this.annotationStart=point;this.annotationLast=point;
     try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
     const ctx=this.annotationContext;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;ctx.lineWidth=this.annotationSize;
@@ -1828,6 +1847,8 @@ class HBR2BoardReplay {
     if(roomSession)roomPublishDrawing();
   }
   clearAnnotations(publish=true) {
+    if(publish)this.pushAnnotationHistory();
+    else this.annotationHistory=[];
     if(this.annotationCanvas&&this.annotationContext){
       this.annotationContext.save();this.annotationContext.setTransform(1,0,0,1,0,0);
       this.annotationContext.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
@@ -1854,7 +1875,14 @@ class HBR2BoardReplay {
     if(!this.analysis||!document.getElementById('replays-tab')?.classList.contains('active'))return;
     const target=event.target;
     if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
-    if(event.ctrlKey||event.altKey||event.metaKey)return;
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
+      const key=event.key.toLowerCase();
+      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}
+      if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}
+      return;
+    }
+    if(event.altKey||event.metaKey)return;
     if(event.code==='Space'){event.preventDefault();this.togglePlayback();return;}
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
       event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;

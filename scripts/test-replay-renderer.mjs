@@ -44,6 +44,16 @@ assert.match(app, /this\.replayBoard\?\.classList\.remove\('replay-active'\)/,
   'closing replay must restore only the replay board');
 assert.match(app, /this\.replayPlayersLayer\.innerHTML=''/,
   'replay markers must be cleared only from the replay players layer');
+assert.match(app, /undoAnnotations\(\)/,
+  'replay drawing must support undo');
+assert.match(html, /id="replayUndoDrawBtn"/,
+  'replay drawing toolbar must expose the undo button');
+assert.match(html, /Ctrl\+Z/,
+  'the replay shortcut guide must explain undo to users');
+assert.match(html, /Ctrl\+D/,
+  'the replay shortcut guide must explain the drawing toggle');
+assert.match(html, /Ctrl\+L/,
+  'the replay shortcut guide must explain clearing annotations');
 const replayClassStart = app.indexOf('class HBR2BoardReplay');
 const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
 const replayClass = app.slice(replayClassStart, replayClassEnd);

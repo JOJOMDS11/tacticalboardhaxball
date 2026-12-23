@@ -1156,6 +1156,7 @@
             <button type="button" data-replay-tool="circle">Círculo</button>
             <button type="button" data-replay-tool="arrow">Seta</button>
             <button type="button" id="replayEraseBtn">Borracha</button>
+            <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
             <label for="replayDrawColor">Cor</label><input type="color" id="replayDrawColor" value="#b917ff">
             <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
@@ -1163,6 +1164,9 @@
           <details class="replay-shortcuts">
             <summary>⌨ Atalhos do replay — ver comandos</summary>
             <div class="replay-shortcut-grid">
+              <div><kbd>Ctrl+Z</kbd> Desfazer anotação</div>
+              <div><kbd>Ctrl+D</kbd> Ativar / desativar desenho</div>
+              <div><kbd>Ctrl+L</kbd> Limpar anotações</div>
               <div><kbd>Espaço</kbd> Pausar / continuar</div>
               <div><kbd>←</kbd> Voltar 5 segundos</div>
               <div><kbd>→</kbd> Avançar 5 segundos</div>
