@@ -1499,6 +1499,57 @@
     #replayHotkeysSavedStatus{margin-left:8px;color:#8de5b3;font-size:11px}
     @media(max-width:760px){.tactical-support-bar{width:100%;max-width:100%;flex-wrap:wrap;gap:7px}.tactical-support-bar .donations{flex-direction:column;gap:6px}.tactical-support-bar .links{flex-wrap:wrap}.replay-heatmap-mode-picker{align-items:flex-start;flex-direction:column}.replay-heatmap-mode-picker #replayHeatmapModeButtons{width:100%}}
 
+
+    /* JOJO Replay Studio — adaptação visual da referência Stitch, mantendo os controles reais. */
+    #replays-tab .replay-workspace{max-width:1480px}
+    #replays-tab .replay-workspace-head h2{font-size:clamp(24px,2.2vw,30px);letter-spacing:-.35px;color:#f4f4f5}
+    #replays-tab .replay-workspace-head p{font-size:13px;color:#a1a1aa}
+    #replays-tab .replay-dock{padding:18px;background:linear-gradient(180deg,#1f1f24,#18181b);border:1px solid #3a3a42;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+    #replays-tab .replay-dock-head{align-items:center;gap:16px}
+    #replays-tab .replay-dock-head>div:first-child strong{font-size:18px;letter-spacing:.1px;color:#f4f4f5}
+    #replays-tab .replay-subtitle{color:#a1a1aa}
+    #replays-tab .replay-actions{gap:8px}
+    #replays-tab .replay-language-selector{padding:7px 9px;background:#1f1f24;border:1px solid #3a3a42;border-radius:9px}
+    #replays-tab .replay-language-selector img{width:29px;height:20px;object-fit:cover;border-radius:3px}
+    #replays-tab .replay-news-open{background:rgba(255,184,103,.12)!important;border:1px solid rgba(255,184,103,.55)!important;color:#ffca85!important}
+    #replays-tab .replay-download-cta{background:rgba(88,101,242,.18)!important;border:1px solid rgba(88,101,242,.6)!important;color:#e1e4ff!important}
+    #replays-tab .replay-stats-cta{background:#26262c!important;border:1px solid #52525b!important;color:#f4f4f5!important}
+    #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:18px;align-items:start}
+    #replays-tab .replay-field-panel{min-width:0;padding:14px;border:1px solid #3a3a42;border-radius:12px;background:#18181b;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+    #replays-tab .replay-field-heading{gap:10px;padding-bottom:10px;border-bottom:1px solid #3a3a42}
+    #replays-tab .replay-field-heading>strong{font-size:14px;letter-spacing:.1px}
+    #replays-tab .replay-annotation-toolbar-v2{background:#1f1f24;border-color:#3a3a42;border-radius:10px}
+    #replays-tab .replay-tools-main{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:4px;scrollbar-width:thin}
+    #replays-tab .replay-tools-main>strong,#replays-tab .replay-tools-main .replay-tools-group{flex:0 0 auto;white-space:nowrap}
+    #replays-tab .replay-tools-main .replay-tools-group{display:flex;flex-wrap:nowrap;gap:5px}
+    #replays-tab .replay-tools-main button{flex:0 0 auto;white-space:nowrap}
+    #replays-tab .replay-tools-settings{align-items:center;gap:12px}
+    #replays-tab .replay-annotation-extras{background:#18181b;border-color:#3a3a42}
+    #replays-tab .replay-scorebar{border:1px solid #52525b;border-radius:10px;background:rgba(20,20,23,.94);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+    #replays-tab .replay-board-wrap{border:1px solid #52525b;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
+    #replays-tab .replay-room-sidebar .collaboration-dock{border:1px solid #3a3a42;border-radius:12px;background:#18181b;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+    #replays-tab .replay-room-sidebar .collaboration-head strong{font-size:15px;color:#f4f4f5}
+    #replays-tab .replay-room-sidebar .collaboration-head p{color:#a1a1aa}
+    #replays-tab .replay-room-sidebar .room-chat,#replays-tab .replay-room-sidebar .room-participants-panel{border-color:#3a3a42}
+    #replays-tab .replay-controls-inline{margin-top:12px}
+    #replays-tab .replay-transport{gap:7px;padding:11px;border:1px solid #3a3a42;border-radius:10px;background:#1f1f24}
+    #replays-tab .replay-timeline-row{padding:8px 10px;border:1px solid #3a3a42;border-radius:9px;background:#18181b}
+    #replays-tab .replay-donation-panel{border-color:#3a3a42;border-radius:10px;background:#1f1f24}
+    #replays-tab .replay-donation-actions .livepix-donation-link{border-color:#2f946b;background:rgba(31,139,91,.14);color:#a7f0ca}
+    #replays-tab .replay-mouse-visibility-toggle{border-color:#52525b!important;background:#26262c!important;color:#e4e4e7!important}
+    #replays-tab .replay-mouse-visibility-toggle.active{border-color:#b917ff!important;background:#4c1d63!important;color:#fff!important}
+    #replays-tab .replay-cursors-hidden{display:none!important}
+    @media(max-width:1120px){
+      #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:13px}
+      #replays-tab .replay-dock{padding:14px}
+    }
+    @media(max-width:820px){
+      #replays-tab .replay-stage-grid{grid-template-columns:minmax(0,1fr)}
+      #replays-tab .replay-room-sidebar .collaboration-dock{height:auto}
+      #replays-tab .replay-language-selector img{width:25px;height:18px}
+      #replays-tab .replay-tools-settings{align-items:flex-start}
+    }
+
   </style>
 </head>
 
@@ -1689,6 +1740,7 @@
             <button type="button" id="replayZoomOutBtn" title="Diminuir zoom (2)" data-replay-i18n="zoomOut">－ Zoom</button>
             <span id="replayZoomValue" class="replay-zoom-value">100%</span>
             <button type="button" id="replayCameraMoveToggle" data-replay-i18n="cameraPan" class="replay-camera-pan-toggle" aria-pressed="false" title="Ativar movimento da câmera com WASD ou setas">⌖ Mover câmera</button>
+            <button type="button" id="replayToggleMouseBtn" class="replay-mouse-visibility-toggle" aria-pressed="true" title="Ocultar cursores dos participantes">◉ Ocultar mouse</button>
             <label class="replay-follow-control" for="replayFollowTarget">Câmera
               <select id="replayFollowTarget" aria-label="Seguir bola ou jogador">
                 <option value="">Livre</option>
@@ -1991,7 +2043,7 @@
           <div class="replay-donation-actions">
             <button type="button" class="openPixDonationBtn" data-replay-i18n="donatePix">PIX · Gerar QR Code</button>
             <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">PayPal</a>
-            <button type="button" class="openPixDonationBtn" data-replay-i18n="donatePix">PIX · Gerar QR Code</button>
+            <a class="livepix-donation-link" href="https://livepix.gg/jojos" target="_blank" rel="noopener noreferrer">LivePix</a>
           </div>
           <p class="replay-donation-note">No PIX, escolha o valor e gere um QR Code exclusivo.</p>
         </section>
@@ -2108,7 +2160,7 @@
         <section class="replay-export-option-group">
           <strong>Quem a câmera deve acompanhar?</strong>
           <label class="replay-export-camera-label" for="replayExportFollowTarget">Câmera</label>
-          <select id="replayExportFollowTarget" aria-label="Quem a câmera deve acompanhar?"><option value="">Livre · campo inteiro</option><option value="ball">Seguir bola</option></select>
+          <select id="replayExportFollowTarget" aria-label="Quem a câmera deve acompanhar?"><option value="ball" selected>Seguir bola</option><option value="">Livre · campo inteiro</option></select>
           <p class="replay-export-option-hint">Você pode acompanhar a bola ou escolher qualquer jogador gravado no HBR2.</p>
         </section>
         <section class="replay-export-option-group replay-export-time-group">
