@@ -1823,6 +1823,7 @@ class HBR2BoardReplay {
     const button=document.getElementById('replayDrawToggle');
     if(button){button.textContent=this.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',this.annotationEnabled);}
     if(!this.annotationEnabled){
+      if(this.annotationShadowTarget)this.restoreAnnotationShadowBase();
       this.annotationDrawing=false;
       this.annotationShadowTarget=null;
       this.annotationShadowBaseCanvas=null;
@@ -1866,7 +1867,7 @@ class HBR2BoardReplay {
     };
     image.src=previous;
   }
-  findReplayShadowPlayer(point) {
+  findReplayShadowTarget(point) {
     if(!this.replayBoard)return null;
     const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
     let nearest=null,nearestDistance=Infinity;
@@ -1923,7 +1924,7 @@ class HBR2BoardReplay {
       if(event.button!==2)return;
       event.preventDefault();
       const point=this.annotationPoint(event);
-      const target=this.findReplayShadowPlayer(point);
+      const target=this.findReplayShadowTarget(point);
       if(!target){this.setStatus('Sombra: botão direito + arraste sobre um jogador ou a bola.',true);return;}
       this.pause();
       this.annotationShadowTarget=target;
@@ -2003,7 +2004,7 @@ class HBR2BoardReplay {
       else if(this.annotationMode==='circle'){const dx=point.x-start.x,dy=point.y-start.y;ctx.ellipse((start.x+point.x)/2,(start.y+point.y)/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);ctx.stroke();}
       ctx.restore();
     }
-    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowPlayer=null;
+    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;
     if(roomSession)roomPublishDrawing();
   }
   clearAnnotations(publish=true) {
