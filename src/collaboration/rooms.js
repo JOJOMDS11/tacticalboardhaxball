@@ -270,6 +270,12 @@ class RoomSession {
   async kickMember(uid) {
     return this.request('member.kick', { targetUid: uid });
   }
+  async clearMemberDrawings(uid) {
+    return this.request('member.drawings.clear', { targetUid: uid });
+  }
+  async publishActivity() {
+    return this.request('member.activity');
+  }
   async leave() {
     if (this.closed) return;
     try { await this.request('room.leave'); } catch (_) {}
