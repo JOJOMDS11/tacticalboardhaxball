@@ -1242,7 +1242,97 @@
     #replayPlayers .replay-marker.replay-proposed-active { opacity:1!important; filter:brightness(1.55) drop-shadow(0 0 12px #fff)!important; }
     .room-cursor-layer { pointer-events:none; }
     @media(max-width:640px) { .replay-gallery-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .replay-dossier-head { align-items:flex-start; } }
-  </style>
+  
+    .replay-download-cta,.replay-stats-cta,.replay-import-cta{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px!important;border-radius:8px!important;font-size:12px!important;font-weight:800!important;cursor:pointer;transition:filter .15s ease,transform .15s ease}
+    .replay-download-cta{border:1px solid #a34bd2!important;background:linear-gradient(135deg,#7d2caf,#4a1d68)!important;color:#fff!important;box-shadow:0 4px 14px rgba(147,49,195,.22)}
+    .replay-stats-cta{border:1px solid #536c9c!important;background:linear-gradient(135deg,#293d62,#1b293f)!important;color:#eaf2ff!important}
+    .replay-import-cta{border:1px solid #d56cff!important;background:linear-gradient(135deg,#a212df,#67108f)!important;color:#fff!important;box-shadow:0 5px 16px rgba(165,30,224,.3)}
+    .replay-download-cta:hover,.replay-stats-cta:hover,.replay-import-cta:hover{filter:brightness(1.14);transform:translateY(-1px)}
+    .replay-room-sidebar .collaboration-actions #replayImportBtn{min-height:43px;padding:11px 14px!important;border:1px solid #e09aff!important;background:linear-gradient(135deg,#a212df,#5c1483)!important;color:#fff!important;box-shadow:0 5px 18px rgba(158,31,210,.28);font-weight:900;letter-spacing:.25px}
+    .replay-annotation-toolbar-v2{display:grid;gap:10px;margin-top:10px;padding:13px;border:1px solid #494050;border-radius:10px;background:#1d1b24}
+    .replay-tools-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+    .replay-tools-main{padding-bottom:10px;border-bottom:1px solid #3b3542}
+    .replay-tools-main>strong{margin-right:3px;color:#f4e8ff;font-size:12px;white-space:nowrap}
+    .replay-tools-group{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding-left:8px;border-left:1px solid #494150}
+    .replay-annotation-toolbar-v2 button,.replay-annotation-extras button{min-height:32px;padding:6px 9px;border:1px solid #47414f;border-radius:7px;background:#292630;color:#e9e5ef;font-size:11px;font-weight:650;line-height:1.2;cursor:pointer;transition:background .12s ease,border-color .12s ease,transform .12s ease}
+    .replay-annotation-toolbar-v2 button:hover,.replay-annotation-extras button:hover{background:#393342;border-color:#78658c}
+    .replay-annotation-toolbar-v2 button:active,.replay-annotation-extras button:active{transform:scale(.97)}
+    .replay-annotation-toolbar-v2 button.active{color:#fff;background:#7c20a8;border-color:#c36bf0;box-shadow:0 2px 10px rgba(151,49,200,.18)}
+    .replay-annotation-toolbar-v2 #replayDrawToggle{color:#f3eaff;background:#63218a;border-color:#a84ed0;font-weight:800}
+    .replay-annotation-toolbar-v2 #replayDrawToggle.active{background:#16834f;border-color:#48d18c;color:#fff}
+    .replay-special-tools button[data-replay-tool="shadow"]{color:#ffd28e;background:#4a3520;border-color:#89623c}
+    .replay-special-tools button[data-replay-tool="grab"]{color:#d5e5ff;background:#263751;border-color:#536e9b}
+    .replay-special-tools button[data-replay-tool="focus"]{color:#edceff;background:#40264f;border-color:#8352a0}
+    .replay-edit-tools button:last-child{color:#ffb0b0;border-color:#77464c}
+    .replay-tools-settings{justify-content:space-between;gap:12px}
+    .replay-tool-colors{display:flex;align-items:center;gap:5px}
+    .replay-tool-colors label{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #48424f;border-radius:6px;background:#292630;color:#eee;font-size:11px;font-weight:700;cursor:pointer}
+    .replay-tool-colors label.active{border-color:#c16af0;background:#432354;color:#fff}
+    .replay-tool-colors input[type=color]{width:25px;height:26px;padding:1px;border:1px solid #555;border-radius:5px;background:#23212a;cursor:pointer}
+    .replay-color-swatch{width:12px;height:12px;border-radius:3px;background:#b917ff}
+    .replay-color-swatch-two{background:#ffb454}
+    .replay-standard-uniform-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #47414e;border-radius:6px;background:#292630;color:#e8e2ee;font-size:11px;cursor:pointer}
+    .replay-size-control{display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid #393440;border-radius:6px;background:#24212a}
+    .replay-size-control label{display:flex;gap:5px;align-items:center;color:#c9c2d0;font-size:11px;white-space:nowrap}
+    .replay-size-control output{color:#e4c3ff;font:600 11px/1.2 monospace}
+    .replay-size-control input[type=range]{width:78px;accent-color:#b917ff}
+    .replay-annotation-extras{display:grid;gap:9px;margin-top:8px;padding:11px;border:1px solid #3e3946;border-radius:9px;background:#191820}
+    .replay-focus-shapes,.replay-annotation-actions,.replay-gallery-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+    .replay-focus-shapes>span{color:#d7c5e5;font-size:11px;font-weight:800;margin-right:4px}
+    .replay-annotation-actions{padding-top:9px;border-top:1px solid #393440}
+    .replay-annotation-extras button.active{background:#7520a8;border-color:#bd63f2;color:#fff}
+    .replay-challenge-open{border-color:#9161b0!important;background:#33243f!important;color:#f3ddff!important;font-weight:800!important}
+    .replay-challenge-panel{margin-top:8px;padding:12px;border:1px solid #684880;border-radius:9px;background:linear-gradient(135deg,#211b2b,#1b2028)}
+    .replay-challenge-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .replay-challenge-head strong{color:#f5dcff;font-size:13px}
+    .replay-challenge-head button{min-height:27px;padding:4px 8px}
+    .replay-challenge-panel p{color:#bdb4c9;font-size:11px;line-height:1.45}
+    .replay-challenge-panel input,.replay-challenge-panel textarea{box-sizing:border-box;width:100%;margin:5px 0;padding:9px;border:1px solid #50445d;border-radius:6px;background:#13121a;color:#fff}
+    .replay-challenge-panel>button{margin:4px 5px 4px 0}
+    .replay-challenge-response{margin-top:6px;padding:7px 9px;border-left:3px solid var(--cursor-color,#b917ff);border-radius:5px;background:#29242f;color:#eee;font-size:11px}
+    .replay-scorebar{position:relative;z-index:1;top:auto;left:auto;transform:none;display:flex;align-items:center;width:fit-content;max-width:100%;min-width:260px;margin:12px auto 5px;padding:7px 15px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(16,22,29,.64);color:#fff;box-shadow:none;font:800 16px/1.1 Arial,sans-serif;pointer-events:none}
+    #replayScorebar[hidden]{display:none!important}
+    .replay-player-name{max-width:118px!important;width:max-content!important;height:auto!important;min-height:0!important;padding:0 1px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font:700 9px/1.1 Arial,sans-serif!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8)!important}
+    .replay-timeline-row{display:flex;align-items:center;gap:12px;margin-top:12px;min-height:28px;color:#e6e1ea;font:600 11px/1 Arial,sans-serif}
+    .replay-timeline-input-wrap{position:relative;flex:1;min-width:140px;display:flex;align-items:center;min-height:26px}
+    #replayTimeline{position:relative;z-index:1;appearance:none;-webkit-appearance:none;width:100%;height:24px;min-width:120px;margin:0;padding:0;background:transparent;border:0;outline:none;cursor:pointer}
+    #replayTimeline::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(to right,#b917ff 0 var(--replay-progress,0%),#48434f var(--replay-progress,0%) 100%);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+    #replayTimeline::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin-top:-4px;border:2px solid #fff;border-radius:50%;background:#b917ff;box-shadow:0 0 0 3px rgba(185,23,255,.22),0 2px 5px rgba(0,0,0,.45)}
+    #replayTimeline::-moz-range-track{height:8px;border:0;border-radius:99px;background:#48434f;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+    #replayTimeline::-moz-range-progress{height:8px;border-radius:99px;background:#b917ff}
+    #replayTimeline::-moz-range-thumb{width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#b917ff;box-shadow:0 0 0 3px rgba(185,23,255,.22)}
+    #replayTimelineMarkers{position:absolute;inset:0 3px;z-index:2;pointer-events:none}
+    .replay-timeline-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:8px;height:8px;padding:0!important;border:1px solid #17131c!important;border-radius:50%;pointer-events:auto;box-shadow:0 0 0 2px rgba(255,255,255,.22)}
+    .replay-timeline-marker.goal{width:13px;height:13px;border-radius:3px;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 2px rgba(255,255,255,.28),0 2px 5px rgba(0,0,0,.55)}
+    .replay-timeline-marker.goal.red{background:#f06c5e!important;border-color:#ffe0dc!important}
+    .replay-timeline-marker.goal.blue{background:#4d91ed!important;border-color:#d2e5ff!important}
+    .replay-timeline-marker.kick{width:12px;height:16px;border:0!important;background:transparent!important;color:#f5d9ff!important;font:900 15px/16px Arial,sans-serif;text-shadow:0 1px 3px #000,0 0 5px #d2a0ff;box-shadow:none}
+    .replay-timeline-marker:hover{z-index:5;filter:brightness(1.55)}
+    .replay-timeline-legend{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:1px 0 8px 4px;color:#bdb6c7;font-size:10px}
+    .replay-timeline-legend span{display:inline-flex;align-items:center;gap:5px}
+    .replay-timeline-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;transform:rotate(45deg)}
+    .replay-timeline-legend .goal-red{background:#f06c5e}.replay-timeline-legend .goal-blue{background:#4d91ed}
+    .replay-timeline-legend b{color:#f5d9ff;font-size:14px}
+    .replay-follow-control select{min-width:170px;max-width:min(240px,45vw);padding:6px 8px;border:1px solid #59466b;border-radius:7px;background:#211b2a;color:#f5eaff}
+    .replay-clip-export{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .replay-clip-export label{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;color:#bdb4c8;font-size:11px}
+    .replay-clip-export select{min-width:0;max-width:170px;padding:7px 8px;border:1px solid #51465e;border-radius:6px;background:#181720;color:#f4eaff;font-size:11px}
+    .replay-download-steps{display:grid;gap:9px;margin:5px 0 14px}
+    .replay-download-steps article{display:flex;align-items:flex-start;gap:11px;padding:10px;border:1px solid #44394e;border-radius:8px;background:#201d27}
+    .replay-download-steps article>b{display:flex;align-items:center;justify-content:center;flex:0 0 25px;height:25px;border-radius:7px;background:#7520a8;color:#fff}
+    .replay-download-steps article div{display:grid;gap:4px}
+    .replay-download-steps strong{color:#f1dcff;font-size:12px}
+    .replay-download-steps span,.replay-download-format-cards span{color:#bcb4c5;font-size:11px;line-height:1.45}
+    .replay-download-format-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+    .replay-download-format-cards>div{display:grid;gap:5px;padding:10px;border:1px solid #4b4154;border-radius:8px;background:#1d1b24}
+    .replay-download-format-cards strong{color:#f0e5ff;font-size:12px}
+    .replay-download-modal-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+    .replay-download-modal-actions button{min-height:38px;padding:8px 12px;border:1px solid #6c4c81;border-radius:7px;background:#2b2234;color:#fff;font-weight:700;cursor:pointer}
+    .replay-download-modal-actions button.primary{border-color:#b658e3;background:#7520a8}
+    .replay-download-note{color:#aaa1b4;font-size:10px;line-height:1.45}
+    .replay-stats-jump-highlight{outline:2px solid rgba(185,23,255,.65);outline-offset:5px;border-radius:8px}
+    @media(max-width:760px){.replay-tools-settings{align-items:flex-start}.replay-tools-group{padding-left:0;border-left:0}.replay-scorebar{min-width:230px;gap:8px;padding:6px 10px;font-size:14px}.replay-score-number{font-size:18px}.replay-score-clock{min-width:52px;font-size:14px;padding-left:8px}.replay-clip-export{grid-template-columns:repeat(2,minmax(0,1fr))}.replay-download-format-cards{grid-template-columns:1fr}.replay-follow-control select{min-width:140px}}
+</style>
 </head>
 
 <body>
@@ -1423,7 +1513,8 @@
               <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" title="Español">
             </div>
             <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
-            <button type="button" id="replayHotkeysTopBtn" class="replay-hotkeys-cta">💡 Dicas &amp; atalhos</button>
+            <button type="button" id="replayDownloadHelpBtn" class="replay-download-cta">⬇ Baixar seu lance</button>
+            <button type="button" id="replayGoToStatsBtn" class="replay-stats-cta">📊 Jogadores</button>
             <button type="button" id="replayImportTopBtn" class="replay-primary replay-import-cta" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
@@ -1466,6 +1557,11 @@
             </div>
             <span id="replayTotalTime">00:00</span>
           </div>
+          <div id="replayTimelineLegend" class="replay-timeline-legend" aria-label="Legenda da linha do tempo">
+            <span><i class="goal-red"></i> Gol RED</span>
+            <span><i class="goal-blue"></i> Gol BLUE</span>
+            <span><b>×</b> X pressionado</span>
+          </div>
           <div class="replay-clip-export" id="replayClipExport">
             <strong>🎬 Baixar highlight em MP4</strong>
             <label for="replayClipStart">De
@@ -1474,35 +1570,55 @@
             <label for="replayClipEnd">Até
               <input type="text" id="replayClipEnd" inputmode="numeric" maxlength="7" value="0:30" placeholder="0:55" aria-label="Fim em minutos e segundos">
             </label>
+            <label for="replayExportFormat">Formato
+              <select id="replayExportFormat" aria-label="Formato do vídeo">
+                <option value="landscape" selected>16:9 · Horizontal</option>
+                <option value="portrait">9:16 · Celular</option>
+              </select>
+            </label>
             <button type="button" id="replayExportClipBtn">⬇ Baixar MP4</button>
             <span id="replayExportClipStatus" role="status">Escolha início e fim em minuto:segundo · máximo 30 segundos · sem áudio original.</span>
           </div>
           <div class="replay-file-meta" id="replayFileMeta"></div>
-          <div class="replay-annotation-toolbar" aria-label="Ferramentas de anotação do replay">
-            <strong>Anotações</strong>
-            <button type="button" id="replayDrawToggle">✎ Ativar desenho</button>
-            <button type="button" data-replay-tool="free" class="active">Livre</button>
-            <button type="button" data-replay-tool="line">Linha</button>
-            <button type="button" data-replay-tool="square">Quadrado</button>
-            <button type="button" data-replay-tool="triangle">Triângulo</button>
-            <button type="button" data-replay-tool="circle">Círculo</button>
-            <button type="button" data-replay-tool="arrow">Seta</button>
-            <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre jogador ou bola para deixar sombras na origem e no destino">Shadow</button>
-            <button type="button" data-replay-tool="grab" title="P ou selecione Pegar; botão esquerdo + arraste para reposicionar jogador ou bola neste frame">Pegar</button>
-            <button type="button" data-replay-tool="focus" title="F ou selecione Foco; clique em jogador/bola ou arraste uma área">Foco</button>
-            <button type="button" id="replayEraseBtn">Borracha</button>
-            <button type="button" id="replayUndoDrawBtn">Desfazer</button>
-            <button type="button" id="replayClearDrawBtn">Limpar</button>
-            <label id="replayDrawColor1Label" class="active" for="replayDrawColor" data-replay-i18n="colorOne">Cor 1</label><input type="color" id="replayDrawColor" value="#b917ff">
-            <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
-            <label class="replay-standard-uniform-toggle" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
-            <div class="replay-size-control">
-              <label for="replayDrawSize">Traço <output id="replayDrawSizeValue">3 px</output></label>
-              <input type="range" id="replayDrawSize" min="1" max="20" value="3">
+          <div class="replay-annotation-toolbar replay-annotation-toolbar-v2" aria-label="Ferramentas de anotação do replay">
+            <div class="replay-tools-row replay-tools-main">
+              <strong>✎ Anotações</strong>
+              <button type="button" id="replayDrawToggle" class="replay-draw-toggle">● Ativar desenho</button>
+              <div class="replay-tools-group" aria-label="Ferramentas de desenho">
+                <button type="button" data-replay-tool="free" class="active">✎ Livre</button>
+                <button type="button" data-replay-tool="line">／ Linha</button>
+                <button type="button" data-replay-tool="square">□ Quadrado</button>
+                <button type="button" data-replay-tool="triangle">△ Triângulo</button>
+                <button type="button" data-replay-tool="circle">○ Círculo</button>
+                <button type="button" data-replay-tool="arrow">↗ Seta</button>
+              </div>
+              <div class="replay-tools-group replay-special-tools" aria-label="Modos especiais">
+                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre jogador ou bola para marcar origem e destino">◐ Shadow</button>
+                <button type="button" data-replay-tool="grab" title="P ou selecione Pegar; botão esquerdo + arraste para reposicionar jogador ou bola neste frame">✋ Pegar</button>
+                <button type="button" data-replay-tool="focus" title="F ou selecione Foco; clique em jogador/bola ou arraste uma área">◎ Foco</button>
+              </div>
+              <div class="replay-tools-group replay-edit-tools" aria-label="Editar anotações">
+                <button type="button" id="replayEraseBtn">Borracha</button>
+                <button type="button" id="replayUndoDrawBtn">↶ Desfazer</button>
+                <button type="button" id="replayClearDrawBtn">Limpar</button>
+              </div>
             </div>
-            <div class="replay-size-control">
-              <label for="replayEraserSize">Borracha <output id="replayEraserSizeValue">22 px</output></label>
-              <input type="range" id="replayEraserSize" min="8" max="72" value="22">
+            <div class="replay-tools-row replay-tools-settings">
+              <div class="replay-tool-colors">
+                <label id="replayDrawColor1Label" class="active" for="replayDrawColor" data-replay-i18n="colorOne"><span class="replay-color-swatch"></span> Cor 1</label>
+                <input type="color" id="replayDrawColor" value="#b917ff" aria-label="Cor 1">
+                <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo"><span class="replay-color-swatch replay-color-swatch-two"></span> Cor 2</label>
+                <input type="color" id="replayDrawColor2" value="#ffb454" aria-label="Cor 2">
+              </div>
+              <label class="replay-standard-uniform-toggle" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
+              <div class="replay-size-control">
+                <label for="replayDrawSize">Traço <output id="replayDrawSizeValue">3 px</output></label>
+                <input type="range" id="replayDrawSize" min="1" max="20" value="3">
+              </div>
+              <div class="replay-size-control">
+                <label for="replayEraserSize">Borracha <output id="replayEraserSizeValue">22 px</output></label>
+                <input type="range" id="replayEraserSize" min="8" max="72" value="22">
+              </div>
             </div>
           </div>
           <div class="replay-annotation-extras">
@@ -1524,9 +1640,13 @@
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn">📸 Salvar frame / foto</button>
+              <button type="button" id="replayChallengeOpenBtn" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
-              <strong>🧠 O que você faria?</strong>
+              <div class="replay-challenge-head">
+                <strong>🧠 O que você faria?</strong>
+                <button type="button" id="replayChallengeCloseBtn">Fechar</button>
+              </div>
               <p id="replayChallengeHelp">Crie um desafio pessoal ou abra uma sala para compartilhar a jogada com outras pessoas.</p>
               <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Ex.: Qual era a melhor decisão neste lance?">
               <button type="button" id="replayChallengeBtn">Criar desafio pessoal</button>
@@ -1645,20 +1765,18 @@
         <div class="replay-stage-grid">
           <section class="replay-field-panel" aria-label="Campo e linha do tempo">
             <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
-            <div id="replayAnnotationMount" class="replay-annotation-mount"></div>
+            <div id="replayAnnotationMount" class="replay-annotation-mount"><div class="replay-scorebar" id="replayScorebar" hidden>
+            <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
+            <b class="replay-score-number" id="replayScoreRed">0</b><span>–</span>
+            <b class="replay-score-number" id="replayScoreBlue">0</b>
+            <div class="replay-score-team blue"><span>BLUE</span><i class="replay-score-dot"></i></div>
+            <time class="replay-score-clock" id="replayClock">00:00</time>
+          </div></div>
             <div id="replayBoardMount" class="board-mount">
               <div class="board-wrap replay-board-wrap" id="replayBoard">
                 <canvas id="replayDrawLayer" aria-label="Anotações do replay"></canvas>
                 <div class="players-layer" id="replayPlayers"></div>
                 <div class="room-cursor-layer" id="replayCursorLayer" aria-hidden="true"></div>
-                <div class="replay-scorebar" id="replayScorebar" hidden>
-                  <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
-                  <b class="replay-score-number" id="replayScoreRed">0</b>
-                  <span>–</span>
-                  <b class="replay-score-number" id="replayScoreBlue">0</b>
-                  <div class="replay-score-team blue"><span>BLUE</span><i class="replay-score-dot"></i></div>
-                  <time class="replay-score-clock" id="replayClock">00:00</time>
-                </div>
               </div>
             </div>
             <div id="replayTimelineMount"></div>
@@ -1810,6 +1928,25 @@
       <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary" data-replay-i18n="newsDismiss">Entendi</button></form></div>
     </div>
   </dialog>
+  <dialog id="replayDownloadHelpDialog" class="replay-modal replay-download-dialog">
+    <div class="replay-modal-inner">
+      <div class="replay-modal-head"><div><h2>⬇ Baixar seu lance</h2><p>Transforme qualquer trecho do replay em um vídeo MP4.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
+      <div class="replay-download-steps">
+        <article><b>1</b><div><strong>Escolha o lance</strong><span>Use a timeline ou os eventos para localizar o gol. Você também pode definir o início e o fim manualmente.</span></div></article>
+        <article><b>2</b><div><strong>Escolha o formato</strong><span>16:9 horizontal para vídeo tradicional ou 9:16 vertical para celular, Reels e Shorts.</span></div></article>
+        <article><b>3</b><div><strong>Baixe pelo navegador</strong><span>O MP4 vai para o download normal do Chrome/Opera e aparece em Downloads (Ctrl + J). Não abre um salvamento separado.</span></div></article>
+      </div>
+      <div class="replay-download-format-cards">
+        <div><strong>16:9 · Horizontal</strong><span>Campo completo em enquadramento amplo.</span></div>
+        <div><strong>9:16 · Celular</strong><span>Campo ajustado ao centro e fundo preenchido para vídeo vertical.</span></div>
+      </div>
+      <div class="replay-modal-actions replay-download-modal-actions">
+        <button type="button" id="replayDownloadLastGoalBtn" class="primary">⬇ Baixar último lance</button>
+        <button type="button" id="replayConfigureDownloadBtn">Escolher trecho e formato</button>
+      </div>
+      <p class="replay-download-note">O HBR2 não contém áudio original. O MP4 exportado é silencioso e pode ter até 30 segundos.</p>
+    </div>
+  </dialog>
   <dialog id="replayHotkeysDialog" class="replay-modal">
     <div class="replay-modal-inner">
       <div class="replay-modal-head"><div><h2>⌨ Como usar o Replay</h2><p>Guia dos botões, ferramentas do campo, mouse e atalhos de teclado.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
@@ -1845,7 +1982,11 @@
           <div class="replay-help-item"><strong>−5s / +5s</strong><span>Avança ou volta cinco segundos na gravação.</span></div>
           <div class="replay-help-item"><strong>＋ Zoom / － Zoom</strong><span>Aproxima ou afasta a visualização do campo.</span></div>
           <div class="replay-help-item"><strong>Velocidade</strong><span>Escolhe a velocidade de reprodução entre 0,25× e 4×.</span></div>
-          <div class="replay-help-item"><strong>Exportar lance em MP4</strong><span>Escolha o início e exporte até 30 segundos do campo em vídeo. O HBR2 não inclui o áudio original, então o MP4 é silencioso.</span></div>
+          <div class="replay-help-item"><strong>Câmera — Livre, Seguir bola ou jogador</strong><span>Selecione Livre para manter o campo parado, Seguir bola para centralizar a bola ou escolha um jogador pelo nome. A câmera acompanha o alvo durante a reprodução e também na exportação.</span></div>
+          <div class="replay-help-item"><strong>Timeline e gols</strong><span>Losangos vermelhos e azuis marcam os gols de cada equipe; os sinais × indicam o botão X pressionado. Clique em uma marca para ir diretamente ao frame.</span></div>
+          <div class="replay-help-item"><strong>Eventos</strong><span>Filtre por chute, chute ao gol, gol ou defesa estimada. A lista mostra 15 ações por página e abre o lance 10 segundos antes do evento.</span></div>
+          <div class="replay-help-item"><strong>Exportar lance em MP4</strong><span>Defina início e fim (até 30 segundos) e escolha 16:9 horizontal ou 9:16 vertical. O download normal do navegador aparece em Downloads (Ctrl + J). O HBR2 não inclui áudio original, então o MP4 é silencioso.</span></div>
+          <div class="replay-help-item"><strong>Jogadores / estatísticas</strong><span>O botão Jogadores leva direto à tabela de estatísticas e à ficha individual.</span></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>✍️ Ferramentas de anotação</h3>
           <div class="replay-help-item"><strong>Ativar desenho</strong><span>Habilita ou desabilita as ferramentas de anotação no campo.</span></div>
@@ -1859,7 +2000,7 @@
           <div class="replay-help-item"><strong>Uniforme padrão</strong><span>Alterna entre o uniforme gravado no HBR2 e a representação padrão das equipes.</span></div>
           <div class="replay-help-item"><strong>Traço</strong><span>Ajusta a espessura das linhas e desenhos.</span></div>
           <div class="replay-help-item"><strong>Linhas de passe</strong><span>Selecione um jogador nas estatísticas e ative as linhas para ver companheiros livres ou bloqueados no frame atual. É uma leitura geométrica da posição, não uma previsão do passe.</span></div>
-          <div class="replay-help-item"><strong>Ficha do jogador</strong><span>Mostra passes, chutes, gols, defesas estimadas e toques sem passe identificado. Os dois últimos são estimativas quando o HBR2 não registra o evento de forma direta.</span></div>
+          <div class="replay-help-item"><strong>Ficha do jogador</strong><span>Mostra passes confirmados, chutes, gols, assistências, kicks e defesas estimadas. Leia as defesas como estimativas posicionais, não como eventos oficiais do HBR2.</span></div>
           <div class="replay-help-item"><strong>Salvar frame / Galeria</strong><span>Salva a imagem com o timecode e o estado editável. Você pode reabrir a captura e continuar a análise depois.</span></div>
           <div class="replay-help-item"><strong>Levar frame ao Quadro</strong><span>Copia posições dos jogadores e da bola para o Quadro Tático, sem alterar o replay original.</span></div>
           <div class="replay-help-item"><strong>Jogada animada</strong><span>Guarde vários passos no Quadro Tático e reproduza a sequência para demonstrar a movimentação.</span></div>
