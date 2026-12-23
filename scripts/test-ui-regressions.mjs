@@ -42,7 +42,12 @@ assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).leng
 assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
 assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
 assert.match(html,/class="replay-studio-layout"/,'Replay must use the Stitch two-column 8/4 page structure');
-assert.ok(html.indexOf('id="replayStudioAnnotationMount"')<html.indexOf('id="replayStudioFieldMount"'),'annotation panel must be mounted above the replay field');
+const replayFieldStart=html.indexOf('<section class="replay-field-panel"');
+const replayFieldEnd=html.indexOf('<aside class="replay-room-sidebar"',replayFieldStart);
+const replayFieldMarkup=html.slice(replayFieldStart,replayFieldEnd);
+assert.ok(replayFieldStart>=0&&replayFieldEnd>replayFieldStart,'replay field source must exist');
+assert.ok(replayFieldMarkup.indexOf('class="replay-field-heading"')<replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"'),'drawing controls must sit directly below the Tactical Board heading');
+assert.ok(replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"')<replayFieldMarkup.indexOf('class="replay-studio-score-core"'),'drawing controls must remain immediately above the replay field and scoreboard');
 assert.ok(html.indexOf('id="replayHotkeysInlineOpenBtn"')<html.indexOf('class="replay-annotation-toolbar replay-annotation-toolbar-v2"'),'annotation tools must sit below the Replay shortcuts button');
 assert.match(html,/id="replayAnnotationDock"/,'shortcuts and annotation controls must share one movable dock');
 assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedicated row above the field');
