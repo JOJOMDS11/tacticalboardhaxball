@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# This endpoint corresponds to the existing JOJOVendas VPS.
-EXPECTED_PUBLIC_IP="134.65.231.191"
+# Dedicated AWS EC2 endpoint using the reserved Elastic IP.
+EXPECTED_PUBLIC_IP="18.116.232.141"
 ROOMS_HOST="${EXPECTED_PUBLIC_IP}.sslip.io"
 WEB_ORIGINS="https://haxballboard.netlify.app,https://tacticalboardhaxball.netlify.app"
 SERVICE="jojo-haxball-rooms.service"
