@@ -26,6 +26,18 @@ assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay 
 assert.match(html,/id="replayHotkeysLampBtn"/,'the hotkeys lamp must sit above the replay score field');
 assert.match(html,/data-replay-hotkey="undo"/,'hotkeys must be editable');
 assert.match(main,/REPLAY_HOTKEY_STORAGE_KEY/,'custom shortcuts must persist in localStorage');
+assert.match(main,/annotationColor1='#b917ff'/,'Color 1 must be stored independently from Color 2');
+assert.match(annotations,/const usesColor2=event\.button===2/,'right mouse button must select Color 2 while drawing');
+assert.match(annotations,/strokeColor=event\.button===2\?\(r\.annotationColor2/,'right click must draw with Color 2');
+assert.match(annotations,/strokeColor=event\.button===2[\s\S]*?r\.annotationColor1/,'left click must draw with Color 1');
+assert.match(main,/event\.stopImmediatePropagation\(\);this\.undoAnnotations\(\)/,'replay Ctrl+Z must not also trigger the tactical-board undo handler');
+assert.match(main,/portraitZoomFactor=1\.18/,'vertical video preview and export must apply the closer camera crop');
+assert.match(main,/cameraOffsetX:this\.cameraOffsetX,cameraOffsetY:this\.cameraOffsetY/,'camera movement must be synchronized with the shared room');
+assert.match(main,/if\(now-lastCursorAt<60\)return/,'shared pointer updates must be more responsive than the previous throttle');
+assert.match(main,/node\.isConnected/,'remote mouse markers must be restored after a room canvas reset');
+assert.match(main,/heatmapPlayerCaption/,'individual heatmap captions must follow the chosen map and player');
+for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorTwo','passLanes','shotLaneToggle','pauseOnFieldClick','keeperInLine','clearShotLane']) assert.ok(main.includes(key),'missing localized replay label '+key);
+assert.doesNotMatch(html,/https:\/\/livepix\.gg\/jojos/,'no fixed phone-key PIX link should remain on the page');
 assert.match(html,/data-replay-tool="shot"/,'the replay must expose a shot-lane drawing tool');
 assert.match(annotations,/drawShotLane\(ctx\)/,'the shot lane must show the attack path toward goal');
 assert.match(html,/data-pix-amount="1\.50"[\s\S]*?data-pix-amount="4\.20"[\s\S]*?data-pix-amount="6\.66"/,'PIX dialog must expose the three requested amount presets');
