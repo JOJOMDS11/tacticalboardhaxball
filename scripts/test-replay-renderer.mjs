@@ -263,7 +263,10 @@ assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed in the
 assert.match(html, /id="drawOnBtn"/, 'the Tactical Board must have one visible drawing toggle');
 assert.match(html, /class="qt-mode-draw active" aria-pressed="true">Desenho ativo/, 'the visible drawing toggle must show its active state');
 assert.match(html, /id="drawOffBtn"[^>]*hidden/, 'the old separate Desativar desenho button must be hidden');
-const tacticalTopbar=html.slice(html.indexOf('class="config-group tactical-topbar"'),html.indexOf('class="tactical-toolbar-v2"'));
+const tacticalTopbarStart=html.indexOf('class="config-group tactical-topbar"');
+const tacticalToolbarStart=html.indexOf('class="toolbar tactical-toolbar-v2"',tacticalTopbarStart);
+assert.ok(tacticalTopbarStart>=0&&tacticalToolbarStart>tacticalTopbarStart,'the Tactical Board top bar must precede the drawing toolbar');
+const tacticalTopbar=html.slice(tacticalTopbarStart,tacticalToolbarStart);
 assert.doesNotMatch(tacticalTopbar, /openPixDonationBtn/, 'the QR generator belongs in Ajude o projeto, not the top bar');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
