@@ -79,6 +79,20 @@ assert.match(app, /goal\.assist\.shot/,
   'goal maps must include the recorded origin of an assist when available');
 assert.match(app, /assistName&&include\(matchIndex,logicalSide,null,assistName\)/,
   'an assisting player must see their contribution in the individual goal map');
+assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowPlayer,start,point/,
+  'the Shadow tool must draw a ghost player and a movement trajectory');
+assert.match(app, /\.tab\[data-tab="replays"\]\.active/,
+  'replay shortcuts must test the actual replay tab instead of a nonexistent element ID');
+assert.match(app, /stopImmediatePropagation\(\)/,
+  'the Space shortcut must prevent the browser from scrolling the page');
+assert.match(app, /createRadialGradient\(x,y,0,x,y,radius\)/,
+  'the activity heatmap must render soft radial football-style heat spots');
+assert.match(app, /255,218,58,0/,
+  'the football heatmap must fade from yellow/orange/red hot spots');
+assert.match(app, /const arrowTeam=mode==='team'\?String\(value\):/,
+  'team and player heatmaps must use the selected team direction');
+assert.match(app, /p=\{x:switched\?-Number\(x\):Number\(x\),y:Number\(y\)\}/,
+  'both team and player heatmaps must retain Red-left and Blue-right orientation across halftime');
 assert.match(app, /this\.useDefaultUniform/,
   'the replay must support switching to a plain team uniform');
 assert.match(app, /if \(!container\) return;/,
@@ -123,10 +137,14 @@ assert.match(html, /id="replayHotkeysTopBtn"/,
   'the replay toolbar must provide direct access to the full hotkey guide');
 assert.match(html, /replay-player-heatmap-card[\s\S]*?id="replayPlayerHeatmap"/,
   'the individual heatmap must live directly under the player tables');
-assert.match(html, /data-replay-i18n="teamRed">Equipe verde/,
-  'the HaxBall Red roster must be labelled as the green team in the analysis');
-assert.match(html, /data-replay-i18n="teamBlue">Equipe vermelha/,
-  'the HaxBall Blue roster must be labelled as the red team in the analysis');
+assert.match(html, /data-replay-i18n="teamRed">◀ RED TEAM/,
+  'the HaxBall Red team must be labelled on the left');
+assert.match(html, /data-replay-i18n="teamBlue">BLUE TEAM ▶/,
+  'the HaxBall Blue team must be labelled on the right');
+assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor do time<\/span>[\s\S]*?data-heatmap-team="red"/,
+  'changing the replay language must preserve the Red/Blue heatmap selector buttons');
+assert.match(html, /data-replay-tool="shadow"/,
+  'the replay drawing bar must expose the Shadow mode');
 
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');

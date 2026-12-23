@@ -1092,6 +1092,19 @@
     @media(max-width:900px) { .replay-analysis-columns { grid-template-columns:1fr; } .replay-team-panel .replay-table { min-width:560px; } }
     @media(max-width:640px) { .replay-actions { width:100%; } .replay-actions button { flex:1 1 auto; } .replay-news-title-row { align-items:flex-start; } .replay-news-language { margin-top:2px; } }
 
+  
+    #replayBoard.replay-shadow-mode #replayPlayers .replay-marker,
+    #replayBoard.replay-shadow-mode #replayPlayers .replay-player-name { pointer-events:none !important; }
+    #replayBoard.replay-shadow-mode #replayDrawLayer { cursor:crosshair !important; }
+    .replay-team-green .replay-team-panel-head { background:rgba(211,47,47,.14)!important; border-color:rgba(211,47,47,.32)!important; }
+    .replay-team-green .replay-team-panel-head strong { color:#ff9f9f!important; }
+    .replay-team-red .replay-team-panel-head { background:rgba(40,119,219,.14)!important; border-color:rgba(40,119,219,.32)!important; }
+    .replay-team-red .replay-team-panel-head strong { color:#9cc8ff!important; }
+    .replay-heatmap-toggle button[data-heatmap-team="red"].active { background:rgba(190,48,56,.2)!important; border-color:#dc6269!important; color:#ffd8da!important; }
+    .replay-heatmap-toggle button[data-heatmap-team="blue"].active { background:rgba(44,111,195,.2)!important; border-color:#639eea!important; color:#d6e8ff!important; }
+    .replay-annotation-toolbar button[data-replay-tool="shadow"] { border-color:#bb9653; color:#ffe0a5; }
+    .replay-annotation-toolbar button[data-replay-tool="shadow"].active { background:#5b4525!important; border-color:#e6bd71!important; color:#fff0c9; }
+
   </style>
 </head>
 
@@ -1307,6 +1320,7 @@
             <button type="button" data-replay-tool="triangle">Triângulo</button>
             <button type="button" data-replay-tool="circle">Círculo</button>
             <button type="button" data-replay-tool="arrow">Seta</button>
+            <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Arraste a partir de um jogador para marcar o movimento previsto">Shadow</button>
             <button type="button" id="replayEraseBtn">Borracha</button>
             <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
@@ -1383,11 +1397,11 @@
               </div>
               <div id="replayEventList" class="replay-event-list"></div>
               <section class="replay-heatmap-card replay-team-heatmap-card">
-                <h3 data-replay-i18n="teamHeatmapTitle">Mapa de calor do time
-                  <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">Equipe verde</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">Equipe vermelha</button></span>
+                <h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor do time</span>
+                  <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active" data-replay-i18n="teamRed">◀ RED TEAM</button><button type="button" data-heatmap-team="blue" data-replay-i18n="teamBlue">BLUE TEAM ▶</button></span>
                 </h3>
                 <canvas id="replayTeamHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
-                <p class="replay-heatmap-caption">Azul mais intenso indica maior concentração de ações.</p>
+                <p class="replay-heatmap-caption">Amarelo indica menor frequência · vermelho indica maior concentração de ações, no estilo dos mapas do Sofascore.</p>
               </section>
             </div>
           </div>
