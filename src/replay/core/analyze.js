@@ -19,13 +19,18 @@ function readReplayHeader(data) {
 //   bytes: ArrayBuffer / Uint8Array
 function isReplayFile(bytes) {
   var d = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  // A 12-byte header without any compressed replay payload is not a usable HBR2 file.
-  return d.length > 12 && 0x48 === d[0] && 0x42 === d[1] && 0x52 === d[2] && 0x32 === d[3]
+  return d.length >= 12 && 0x48 === d[0] && 0x42 === d[1] && 0x52 === d[2] && 0x32 === d[3]
 }
 
 function notAReplay() {
   var e = new Error('Not a HaxBall replay: no HBR2 header');
   e.code = 'not_a_replay';
+  return e
+}
+
+function incompleteReplay() {
+  var e = new Error('Corrupt HaxBall replay: compressed replay payload is missing');
+  e.code = 'corrupt_replay';
   return e
 }
 
@@ -89,6 +94,7 @@ export function createReplay(bytes, options) {
   try {
     kc.fj();
     if (!isReplayFile(bytes)) throw notAReplay();
+    if (bytes.byteLength <= 12) throw incompleteReplay();
     return new Jb(new Uint8Array(bytes), new fa)
   } catch (e) {
     throw normalizeDecoderError(e, maxInflatedBytes)
@@ -121,6 +127,7 @@ function analyze(bytes, options) {
   kc.fj();
   var data = new Uint8Array(bytes); // Jb czyta data.buffer od początku, więc kopia albo widok całego bufora
   if (!isReplayFile(data)) throw notAReplay(); // przed limitem długości: nagłówek innego pliku to śmieci
+  if (data.byteLength <= 12) throw incompleteReplay();
   var header = readReplayHeader(data),
     maxTicks = null != options.maxTicks ? options.maxTicks : DEFAULT_LIMITS.maxTicks;
   if (simulate && header.totalFrames > maxTicks) {
