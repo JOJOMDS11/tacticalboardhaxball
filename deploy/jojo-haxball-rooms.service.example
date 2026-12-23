@@ -15,6 +15,11 @@ Environment=ROOMS_ALLOWED_ORIGINS=https://haxballboard.netlify.app,https://tacti
 ExecStart=/usr/bin/node /opt/jojo-haxball-rooms/server/rooms-server.js
 Restart=always
 RestartSec=3
+MemoryHigh=192M
+MemoryMax=256M
+CPUQuota=100%
+TasksMax=64
+LimitNOFILE=256
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full

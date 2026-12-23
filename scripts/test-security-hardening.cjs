@@ -16,6 +16,7 @@ const root = path.join(__dirname, '..');
   const gitignore = fs.readFileSync(path.join(root, '.gitignore'), 'utf8');
   const netlify = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   const rooms = fs.readFileSync(path.join(root, 'server/rooms-server.js'), 'utf8');
+  const analytics = fs.readFileSync(path.join(root, 'netlify/functions/gSheetsAnalytics.cjs'), 'utf8');
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/hbr2-replay-build.yml'), 'utf8');
   const dependabot = fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8');
   const packageLock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
@@ -56,6 +57,11 @@ const root = path.join(__dirname, '..');
   assert.ok(!fs.existsSync(path.join(root, 'netlify/functions/postsManager.cjs')), 'the obsolete publishing API must be deleted');
   assert.ok(!fs.existsSync(path.join(root, 'public/guides.html')), 'the obsolete tutorials page must be deleted');
   assert.doesNotMatch(envExample + readme + security, /POSTS_ADMIN_SECRET|POSTS_ADMIN_ALLOWED_ORIGINS|postsManager/i);
+  assert.ok(!fs.existsSync(path.join(root, 'netlify/functions/gSheetsProxy.cjs')), 'obsolete unrestricted Google Apps Script proxy must be removed');
+  assert.ok(!fs.existsSync(path.join(root, 'netlify/functions/visitor-counter.cjs')), 'obsolete non-persistent visitor counter must be removed');
+  assert.ok(!fs.existsSync(path.join(root, 'netlify/functions/counter.json')), 'obsolete local counter data must be removed');
+  assert.match(analytics, /MAX_VISITS_PER_IP = 30/, 'Google Sheets analytics must apply a best-effort per-IP limit');
+  assert.match(analytics, /statusCode: 429/, 'analytics abuse must receive HTTP 429');
   assert.doesNotMatch(sitemap, /guides\.html/, 'the deleted tutorials page must leave the sitemap');
 
   // Keep the solo board, Twitch, HBR2 replay analyzer and the official YouTube channel link.
@@ -77,6 +83,17 @@ const root = path.join(__dirname, '..');
   assert.match(gitignore, /^!\.env\.production$/m, 'only the intentional public production endpoint stays tracked');
   assert.doesNotMatch(rooms, /ROOMS_ALLOWED_ORIGINS \|\| '\*'/, 'room server must not default to wildcard CORS');
   assert.match(rooms, /DEFAULT_ALLOWED_ORIGINS/, 'room server must have an explicit production origin allowlist');
+  const service = fs.readFileSync(path.join(root, 'deploy/jojo-haxball-rooms.service.example'), 'utf8');
+  const resourceDeploy = fs.readFileSync(path.join(root, 'deploy/apply-rooms-resource-limits.sh'), 'utf8');
+  const runtimeDeploy = fs.readFileSync(path.join(root, 'deploy/update-rooms-runtime.sh'), 'utf8');
+  assert.match(runtimeDeploy, /sleep 2[\s\S]*?systemctl restart/, 'runtime deploy must allow persistence to flush before restart');
+  assert.match(runtimeDeploy, /apply-rooms-resource-limits\.sh/, 'runtime deploy must install the resource limits helper');
+  assert.match(resourceDeploy, /rollback\(\)/, 'resource-limit deployment must restore the previous drop-in on failure');
+  assert.match(resourceDeploy, /sleep 2/, 'room persistence debounce must flush before service restart');
+  assert.match(resourceDeploy, /Nenhum dado de sala foi removido/);
+  for (const directive of ['MemoryHigh=192M','MemoryMax=256M','CPUQuota=100%','TasksMax=64','LimitNOFILE=256']) {
+    assert.ok(service.includes(directive), 'systemd service template must enforce ' + directive);
+  }
   assert.match(rooms, /'X-Frame-Options': 'DENY'/, 'room API responses must prevent framing');
   assert.match(netlify, /X-Content-Type-Options = "nosniff"/);
   assert.match(netlify, /frame-ancestors 'none'/);

@@ -73,9 +73,9 @@ A área de Replays também permite criar uma sala, compartilhar um convite, conv
 
 The Replays area also lets users create a room, share an invitation, chat and review the match together. The room owner can grant or revoke drawing access for each participant.
 
-As salas usam um serviço Node.js próprio, em `server/rooms-server.js`. Os dados são salvos na VPS, as salas expiram após 24 horas e a comunicação em tempo real usa Server-Sent Events (SSE).
+As salas usam um serviço Node.js próprio, em `server/rooms-server.js`. Os dados são salvos na VPS, as salas expiram após 30 minutos sem atividade e a comunicação em tempo real usa Server-Sent Events (SSE).
 
-Rooms run on a separate Node.js service in `server/rooms-server.js`. Room data is stored on the VPS, rooms expire after 24 hours, and real-time updates use Server-Sent Events (SSE).
+Rooms run on a separate Node.js service in `server/rooms-server.js`. Room data is stored on the VPS, rooms expire after 30 minutes of inactivity, and real-time updates use Server-Sent Events (SSE).
 
 ### Configurar o servidor / Set up the room server
 
@@ -111,10 +111,12 @@ The website and room server are deployed separately. A website commit does not a
 - Participantes desconectados mantêm a vaga por até **2 minutos** para reconexão; depois podem ser removidos para liberar a capacidade.
 - A sala expira após **30 minutos sem atividade**. A atividade válida renova o prazo.
 - Os cursores são limitados no servidor a uma atualização por participante a cada **100 ms**. Ações gerais e mensagens de chat também possuem limites por sessão.
+- O backend usa limites padrão de **20 salas**, **100 participantes** e **60 conexões SSE** para a VPS de 1 GiB. O servidor reaproveita a serialização de eventos entre clientes, encerra conexões com fila excessiva e limita atualizações de desenho. Os desenhos PNG possuem limites de dimensão, por sala e globais; o servidor também limita o tamanho da persistência.
+- O servidor rejeita requisições HTTP acima de **3 MB** e aplica tempos máximos para cabeçalhos e recebimento do corpo.
 - O SSE reconecta com espera exponencial limitada e reutiliza o token local da sessão. Ao reconectar, o servidor envia um snapshot completo para restaurar o estado.
 - A galeria pessoal de arquivos continua no navegador; este serviço não envia nem sincroniza a galeria local.
 
-Each room accepts up to **10 participants total**, including the owner. The owner and up to **two guests** may draw. Other participants can view, control shared playback and chat. Disconnected guests hold their seat for up to **2 minutes** for recovery. Rooms expire after **30 minutes without activity**. Cursor events, member actions and chat are rate-limited. SSE reconnects with bounded exponential backoff and restores the room from a fresh server snapshot. Personal replay galleries remain local to the browser.
+Each room accepts up to **10 participants total**, including the owner. The owner and up to **two guests** may draw. Other participants can view, control shared playback and chat. Disconnected guests hold their seat for up to **2 minutes** for recovery. Rooms expire after **30 minutes without activity**. Cursor events, member actions and chat are rate-limited. The default backend caps are **20 rooms**, **100 participants** and **60 SSE connections** for the 1 GiB VPS; events are serialized once for all room members, slow connections with excessive buffered data are closed for automatic reconnection, and drawing bursts are rate-limited; PNG drawings have image-dimension, per-room and global storage bounds, and persistence snapshots are size-limited. HTTP request bodies, headers and TCP connections are also bounded. SSE reconnects with bounded exponential backoff and restores the room from a fresh server snapshot. Personal replay galleries remain local to the browser.
 
 ### Armazenamento privado dos HBR2 / Private HBR2 storage
 

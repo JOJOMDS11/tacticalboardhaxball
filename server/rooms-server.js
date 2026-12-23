@@ -28,12 +28,17 @@ const ALLOWED_ORIGINS = (process.env.ROOMS_ALLOWED_ORIGINS
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
+const MAX_ROOM_DRAWING_CHARS = boundedPositiveInteger('ROOMS_MAX_ROOM_DRAWING_CHARS', 6_000_000, 12_000_000);
+const MAX_TOTAL_DRAWING_CHARS = boundedPositiveInteger('ROOMS_MAX_TOTAL_DRAWING_CHARS', 12_000_000, 24_000_000);
+const MAX_PERSISTED_ROOMS_BYTES = 64 * 1024 * 1024;
 const MAX_ROOM_MEMBERS = 10;
 const MAX_DRAWING_MEMBERS = 3;
-const MAX_ACTIVE_ROOMS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_ROOMS', 100, 500);
-const MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_PARTICIPANTS', 500, 5000);
-const MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger('ROOMS_MAX_RATE_LIMIT_ENTRIES', 5000, 20000);
-const MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger('ROOMS_MAX_PENDING_REPLAY_UPLOADS', 2000, 10000);
+// Defaults sized for the 1 GiB EC2 instance; environment overrides are clamped.
+const MAX_ACTIVE_ROOMS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_ROOMS', 20, 60);
+const MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_PARTICIPANTS', 100, 300);
+const MAX_ACTIVE_SSE_CONNECTIONS = boundedPositiveInteger('ROOMS_MAX_SSE_CONNECTIONS', 60, 120);
+const MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger('ROOMS_MAX_RATE_LIMIT_ENTRIES', 2500, 10000);
+const MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger('ROOMS_MAX_PENDING_REPLAY_UPLOADS', 100, 1000);
 const MEMBER_RECONNECT_GRACE_MS = 2 * 60 * 1000;
 const ROOM_TTL_MS = 30 * 60 * 1000;
 const CURSOR_MIN_INTERVAL_MS = 100;
@@ -55,9 +60,11 @@ const pixStatusRateLimits = new Map();
 const webhookRateLimits = new Map();
 const roomJoinRateLimits = new Map();
 const memberActionRateLimits = new Map();
+const memberDrawingRateLimits = new Map();
 const memberChatRateLimits = new Map();
 const replayUploadRateLimits = new Map();
 const pendingReplayUploads = new Map();
+const activeEventStreams = new Set();
 let persistTimer = null;
 let awsCredentialsCache = null;
 
@@ -191,6 +198,34 @@ function activeParticipantCount(now = Date.now()) {
     }
   }
   return count;
+}
+
+function drawingChars(record) {
+  if (record?.surfaces && typeof record.surfaces === 'object') {
+    return Object.values(record.surfaces).reduce((total, surface) => total + String(surface?.dataUrl || '').length, 0);
+  }
+  return String(record?.dataUrl || '').length;
+}
+function roomDrawingChars(room) {
+  return Object.values(room.drawings || {}).reduce((total, record) => total + drawingChars(record), 0);
+}
+function totalDrawingChars() {
+  let total = 0;
+  for (const room of rooms.values()) total += roomDrawingChars(room);
+  return total;
+}
+function isSafePngDataUrl(value) {
+  const prefix = 'data:image/png;base64,';
+  if (typeof value !== 'string' || !value.startsWith(prefix) || value.length > MAX_DRAWING_CHARS) return false;
+  const encoded = value.slice(prefix.length);
+  if (!encoded || encoded.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) return false;
+  const header = Buffer.from(encoded.slice(0, 32), 'base64');
+  if (header.length < 24) return false;
+  if (!header.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return false;
+  if (header.readUInt32BE(8) !== 13 || header.toString('ascii', 12, 16) !== 'IHDR') return false;
+  const width = header.readUInt32BE(16);
+  const height = header.readUInt32BE(20);
+  return width > 0 && height > 0 && width <= 4096 && height <= 4096 && width * height <= 16_777_216;
 }
 function awsEncode(value) {
   return encodeURIComponent(String(value)).replace(/[!'()*]/g, char =>
@@ -468,13 +503,30 @@ async function fetchApprovedDonationPayment(paymentId){
   if(!response.ok)return null;const payment=await response.json().catch(()=>null);
   if(!payment||!String(payment.description||'').startsWith('Doação JOJO Haxball'))return null;return payment;
 }
-function sendEvent(res, event, data) {
-  if (res.writableEnded || res.destroyed) return;
-  res.write('event: ' + event + '\n');
-  res.write('data: ' + JSON.stringify(data) + '\n\n');
+const MAX_SSE_BUFFERED_BYTES = 4 * 1024 * 1024;
+
+function encodeEventFrame(event, data) {
+  return 'event: ' + event + '\n' + 'data: ' + JSON.stringify(data) + '\n\n';
 }
+
+function writeEventFrame(res, frame) {
+  if (res.writableEnded || res.destroyed) return false;
+  // A slow client is disconnected and can reconnect from a fresh snapshot.
+  if (res.writableLength > MAX_SSE_BUFFERED_BYTES) {
+    res.end();
+    return false;
+  }
+  return res.write(frame);
+}
+
+function sendEvent(res, event, data) {
+  return writeEventFrame(res, encodeEventFrame(event, data));
+}
+
 function broadcast(room, event, data) {
-  for (const res of room.clients.values()) sendEvent(res, event, data);
+  // Serialize once per broadcast, not once per recipient.
+  const frame = encodeEventFrame(event, data);
+  for (const res of room.clients.values()) writeEventFrame(res, frame);
 }
 function broadcastMembers(room) {
   broadcast(room, 'members', membersList(room));
@@ -506,8 +558,12 @@ function schedulePersist() {
           online: false
         }))
       }));
+      const serialized = JSON.stringify(rows);
+      if (Buffer.byteLength(serialized) > MAX_PERSISTED_ROOMS_BYTES) {
+        throw new Error('snapshot exceeds the configured persistence size limit; previous file was preserved');
+      }
       const temp = DATA_FILE + '.tmp';
-      fs.writeFileSync(temp, JSON.stringify(rows), { mode: 0o600 });
+      fs.writeFileSync(temp, serialized, { mode: 0o600 });
       fs.renameSync(temp, DATA_FILE);
     } catch (error) {
       console.error('[rooms] persistence failed:', error.message);
@@ -517,6 +573,11 @@ function schedulePersist() {
 function loadPersistedRooms() {
   let sanitizedLegacyReplay = false;
   try {
+    const savedFileSize = fs.statSync(DATA_FILE).size;
+    if (savedFileSize > MAX_PERSISTED_ROOMS_BYTES) {
+      console.error('[rooms] saved rooms file exceeds the configured size limit; file preserved and not loaded.');
+      return;
+    }
     const rows = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     for (const saved of Array.isArray(rows) ? rows : []) {
       if (saved.replay?.file && !saved.replay.file.objectKey) sanitizedLegacyReplay = true;
@@ -628,20 +689,40 @@ function normalizeInitialState(input, uid) {
 }
 function readJson(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
+    const chunks = [];
+    let byteLength = 0;
+    let settled = false;
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    const declaredLength = Number(req.headers['content-length']);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      req.pause();
+      fail(Object.assign(new Error('A solicitação ultrapassou o limite permitido.'), { status: 413 }));
+      return;
+    }
     req.on('data', chunk => {
-      body += chunk;
-      if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
-        reject(Object.assign(new Error('A solicitação ultrapassou o limite permitido.'), { status: 413 }));
-        req.destroy();
+      if (settled) return;
+      byteLength += chunk.length;
+      if (byteLength > MAX_BODY_BYTES) {
+        req.pause();
+        fail(Object.assign(new Error('A solicitação ultrapassou o limite permitido.'), { status: 413 }));
+        return;
       }
+      chunks.push(chunk);
     });
     req.on('end', () => {
-      if (!body) return resolve({});
+      if (settled) return;
+      settled = true;
+      if (!byteLength) return resolve({});
+      const body = Buffer.concat(chunks, byteLength).toString('utf8');
       try { resolve(JSON.parse(body)); }
       catch { reject(Object.assign(new Error('JSON inválido.'), { status: 400 })); }
     });
-    req.on('error', reject);
+    req.on('error', error => fail(error));
+    req.on('aborted', () => fail(Object.assign(new Error('Solicitação interrompida.'), { status: 400 })));
   });
 }
 function getBearer(req) {
@@ -763,14 +844,20 @@ async function actionResponse(room, member, type, payload) {
   } else if (type === 'drawing.publish') {
     if (!mayDraw) throw Object.assign(new Error('Você não tem permissão para desenhar.'), { status: 403 });
     const dataUrl = String(payloadData.dataUrl || '');
-    if (!dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > MAX_DRAWING_CHARS) {
-      throw Object.assign(new Error('A imagem do desenho é inválida ou ultrapassa o limite.'), { status: 413 });
+    if (!isSafePngDataUrl(dataUrl)) {
+      throw Object.assign(new Error('A imagem do desenho precisa ser um PNG válido, ter dimensões seguras e respeitar o limite individual.'), { status: 413 });
     }
     const surface = payloadData.surface === 'replay' ? 'replay' : 'tactical';
     const previous = room.drawings[member.uid] || {};
     const surfaces = { ...(previous.surfaces || {}) };
     if (previous.dataUrl && !previous.surface && !surfaces.tactical) {
       surfaces.tactical = { dataUrl: previous.dataUrl, updatedAt: previous.updatedAt || 0, updatedBy: previous.updatedBy || member.uid };
+    }
+    const previousDataUrl = String(surfaces[surface]?.dataUrl || '');
+    const nextRoomDrawingChars = roomDrawingChars(room) - previousDataUrl.length + dataUrl.length;
+    const nextTotalDrawingChars = totalDrawingChars() - previousDataUrl.length + dataUrl.length;
+    if (nextRoomDrawingChars > MAX_ROOM_DRAWING_CHARS || nextTotalDrawingChars > MAX_TOTAL_DRAWING_CHARS) {
+      throw Object.assign(new Error('O limite de armazenamento de desenhos ativos foi atingido. Remova desenhos antigos ou tente novamente mais tarde.'), { status: 413 });
     }
     surfaces[surface] = { dataUrl, updatedAt: Date.now(), updatedBy: member.uid };
     room.drawings[member.uid] = {
@@ -1215,15 +1302,22 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && route.action === 'events') {
       const member = authorize(req, room);
       if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
+      const old = room.clients.get(member.uid);
+      if (old && old !== res) {
+        activeEventStreams.delete(old);
+        if (!old.writableEnded) old.end();
+      }
+      if (activeEventStreams.size >= MAX_ACTIVE_SSE_CONNECTIONS) {
+        return sendJson(res, 503, { error: 'O servidor atingiu o limite de conexões em tempo real. Tente novamente em instantes.' });
+      }
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
         'X-Accel-Buffering': 'no'
       });
+      activeEventStreams.add(res);
       res.write('retry: 2500\n\n');
-      const old = room.clients.get(member.uid);
-      if (old && old !== res && !old.writableEnded) old.end();
       room.clients.set(member.uid, res);
       member.online = true;
       member.disconnectedAt = 0;
@@ -1235,6 +1329,7 @@ const server = http.createServer(async (req, res) => {
       }, 25000);
       res.on('close', () => {
         clearInterval(heartbeat);
+        activeEventStreams.delete(res);
         if (room.clients.get(member.uid) === res) {
           room.clients.delete(member.uid);
           member.online = false;
@@ -1252,6 +1347,9 @@ const server = http.createServer(async (req, res) => {
       if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
       const body = await readJson(req);
       const type = String(body.type || '');
+      if (type === 'drawing.publish' && !consumeRateLimit(memberDrawingRateLimits, member.uid, 8, 10_000)) {
+        return sendJson(res, 429, { error: 'Muitas atualizações de desenho em sequência. Aguarde alguns segundos.' });
+      }
       if (type !== 'cursor.publish' && !consumeRateLimit(memberActionRateLimits, member.uid, 80, 10_000)) {
         return sendJson(res, 429, { error: 'Muitas ações em sequência. Aguarde um instante e tente novamente.' });
       }
@@ -1263,7 +1361,12 @@ const server = http.createServer(async (req, res) => {
     }
     return sendJson(res, 405, { error: 'Método não permitido.' });
   } catch (error) {
-    return sendJson(res, Number(error.status) || 500, { error: error.message || 'Erro interno da sala.' });
+    const status = Number(error.status) || 500;
+    if (status === 413) {
+      res.shouldKeepAlive = false;
+      res.setHeader('Connection', 'close');
+    }
+    return sendJson(res, status, { error: error.message || 'Erro interno da sala.' });
   }
 });
 
@@ -1285,6 +1388,12 @@ const cleanup = setInterval(() => {
   if (removedExpiredRoom) schedulePersist();
 }, 60 * 1000);
 cleanup.unref();
+
+server.headersTimeout = 10_000;
+server.requestTimeout = 20_000;
+server.keepAliveTimeout = 5_000;
+server.maxHeadersCount = 50;
+server.maxConnections = 150;
 
 server.listen(PORT, HOST, () => {
   console.log('[rooms] listening on http://' + HOST + ':' + PORT);

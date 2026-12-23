@@ -28,6 +28,12 @@ function notAReplay() {
   return e
 }
 
+function incompleteReplay() {
+  var e = new Error('Corrupt HaxBall replay: compressed replay payload is missing');
+  e.code = 'corrupt_replay';
+  return e
+}
+
 // Domyślne limity (TD-042, TD-043) z dużym zapasem dla strony: prawdziwe powtórki mają do ok.
 // 300 tys. ticków (1 h 22 min) i do ok. 5 MB po rozpakowaniu (stopień kompresji do 5,4).
 // Serwer API poda ostrzejsze (plan API: 500 tys. ticków, 50 MB). Infinity = bez limitu.
@@ -88,6 +94,7 @@ export function createReplay(bytes, options) {
   try {
     kc.fj();
     if (!isReplayFile(bytes)) throw notAReplay();
+    if (bytes.byteLength <= 12) throw incompleteReplay();
     return new Jb(new Uint8Array(bytes), new fa)
   } catch (e) {
     throw normalizeDecoderError(e, maxInflatedBytes)
@@ -120,6 +127,7 @@ function analyze(bytes, options) {
   kc.fj();
   var data = new Uint8Array(bytes); // Jb czyta data.buffer od początku, więc kopia albo widok całego bufora
   if (!isReplayFile(data)) throw notAReplay(); // przed limitem długości: nagłówek innego pliku to śmieci
+  if (data.byteLength <= 12) throw incompleteReplay();
   var header = readReplayHeader(data),
     maxTicks = null != options.maxTicks ? options.maxTicks : DEFAULT_LIMITS.maxTicks;
   if (simulate && header.totalFrames > maxTicks) {
