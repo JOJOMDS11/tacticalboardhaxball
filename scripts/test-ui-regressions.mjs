@@ -5,7 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
 
-assert.match(html,/\.tactical-support-bar\{[^}]*justify-content:center;flex-direction:column/,'donations and Discord must share a centered layout');
+assert.match(html,/\.tactical-support-bar\{[^}]*flex-direction:column[^}]*justify-content:center/,'donations and Discord must share a centered layout');
 assert.match(html,/id="replayQuickDrawColor"/,'quick color 1 must be available beside the replay field');
 assert.match(html,/id="replayQuickDrawColor2"/,'quick color 2 must be available beside the replay field');
 assert.match(html,/id="replayPauseOnBoardClickToggle"/,'pause-on-click must be a user option');
