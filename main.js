@@ -1890,13 +1890,20 @@ class HBR2BoardReplay {
     const isPlayer=event=>(event.playerId!=null&&aliases.has(String(event.playerId)))||names.has(this.normalizeRosterName(event.player));
     const passes=(this.analysis.passes||[]).filter(isPlayer),shots=(this.analysis.shots||[]).filter(isPlayer),kicks=(this.analysis.kicks||[]).filter(isPlayer);
     const goals=(this.analysis.goalTimes||[]).filter(event=>names.has(this.normalizeRosterName(event.player)));
+    const defenses=(this.estimatedSaveEvents||[]).filter(event=>isPlayer(event));
     const possibleMisses=kicks.filter(kick=>!passes.some(pass=>Math.abs(Number(pass.tick||0)-Number(kick.tick||0))<=5)&&!shots.some(shot=>Math.abs(Number(shot.tick||0)-Number(kick.tick||0))<=5));
     const head=document.createElement('div');head.className='replay-dossier-head';
     const title=document.createElement('strong');title.textContent='Ficha · '+metric.nick;
-    const totals=document.createElement('span');totals.textContent=passes.length+' passes registrados · '+shots.length+' chutes · '+goals.length+' gols · '+possibleMisses.length+' tentativas sem passe identificado';
+    const totals=document.createElement('span');totals.textContent=passes.length+' passes registrados · '+shots.length+' chutes · '+goals.length+' gols · '+defenses.length+' defesas estimadas · '+possibleMisses.length+' toques sem passe identificado';
     head.append(title,totals);panel.appendChild(head);
-    const note=document.createElement('p');note.className='replay-footnote';note.textContent='“Tentativa sem passe identificado” é estimativa: um kick sem evento de passe pode ser chute, corte ou outro toque; não confirma passe errado.';panel.appendChild(note);
-    const rows=[...passes.map(event=>({type:'Passe registrado',tick:event.tick})),...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),...goals.map(event=>({type:'Gol',tick:event.replayTick})),...possibleMisses.map(event=>({type:'Possível tentativa sem conclusão (estimativa)',tick:event.tick}))].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
+    const note=document.createElement('p');note.className='replay-footnote';note.textContent='“Toque sem passe identificado” e defesa são estimativas: o HBR2 não registra todos os passes errados nem confirma cada intervenção do goleiro.';panel.appendChild(note);
+    const rows=[
+      ...passes.map(event=>({type:'Passe registrado',tick:event.tick})),
+      ...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),
+      ...goals.map(event=>({type:'Gol',tick:event.replayTick})),
+      ...defenses.map(event=>({type:'Defesa estimada',tick:event.tick})),
+      ...possibleMisses.map(event=>({type:'Possível toque sem conclusão (estimativa)',tick:event.tick}))
+    ].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
     rows.slice(0,80).forEach(item=>{const button=document.createElement('button');button.type='button';button.className='replay-dossier-event';button.textContent=this.formatTime((Number(item.tick)||0)/60)+' · '+item.type;button.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(Math.max(0,(Number(item.tick)||0)-600)));});panel.appendChild(button);});
   }
   skipSeconds(seconds) {
