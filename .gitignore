@@ -26,3 +26,12 @@ data/
 *.backup
 *.bak
 .DS_Store
+
+# Local deploy state and hosting credentials
+.netlify/
+.vercel/
+.npmrc
+/backups/
+/secrets/
+*.backup-*
+*.bak-*
