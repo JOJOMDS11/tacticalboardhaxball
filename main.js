@@ -791,7 +791,9 @@ function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hb
 function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
 function roomPublishDrawing(){const surface=roomDrawingSurface();if(roomSession&&!applyingRemoteRoomState&&roomCanDraw())roomSession.publishDrawing(surface.draw.toDataURL('image/png'),surface.type).catch(e=>roomSetStatus(e.message,true));}
 function applyRemoteRoomState(state,session=roomSession){
- if(!state||!session||(window.hbr2BoardReplay?.analysis&&!document.querySelector('.tab[data-tab="tactical"].active')))return;
+ const isFrameTransfer=Object.keys(state?.players||{}).some(uid=>String(uid).startsWith('hbr2-'));
+ if(!state||!session||(window.hbr2BoardReplay?.analysis&&!document.querySelector('.tab[data-tab="tactical"].active')&&!isFrameTransfer))return;
+ if(isFrameTransfer&&!document.querySelector('.tab[data-tab="tactical"].active'))document.querySelector('.tab[data-tab="tactical"]')?.click();
  applyingRemoteRoomState=true;let configChanged=false;
  try{
   const cfg=state.config||{};
@@ -3186,7 +3188,8 @@ class HBR2BoardReplay {
     if(question){question.textContent=challenge?.question||'';question.hidden=!challenge;}
     if(input)input.hidden=Boolean(challenge)||!isHost;
     if(create)create.hidden=Boolean(challenge)||!isHost;
-    if(challenge&&this.analysis&&Number(challenge.fileHash===this.currentReplayHash||!challenge.fileHash)){
+    const matchesLoadedReplay=!challenge?.fileHash||!this.currentReplayHash||challenge.fileHash===this.currentReplayHash;
+    if(challenge&&this.analysis&&matchesLoadedReplay){
       this.pause();this.setFrame(Math.max(0,Math.min(this.frames.length-1,Number(challenge.frameIndex)||0)));
     }
     if(submit)submit.hidden=!challenge||isHost;
