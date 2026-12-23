@@ -504,7 +504,7 @@ const translations = {
     arrowBtn: "Seta",
     strokeSizeLabel: "Tamanho do Traço:",
     eraserSizeLabel: "Tamanho da Borracha:",
-    discordMessage: "ENTRE AGORA MESMO EM NOSSO DISCORD PARA PARTICIPAR DOS EVENTOS.",
+    discordMessage: "Discord",
     creditsLabel: "Feito por:",
     helpProject: "Ajude o projeto",
     teamSizeLabel: "Tamanho do Time:",
@@ -1770,8 +1770,11 @@ function updateActiveButtons(activeButtonId) {
   });
   if (activeButtonId) document.getElementById(activeButtonId)?.classList.add('active');
   const drawingIsActive=mode!==null&&!erasing&&!shadowsEnabled;
-  document.getElementById('drawOnBtn')?.classList.toggle('active',drawingIsActive);
-  document.getElementById('toggleShadowBtn')?.classList.toggle('active',Boolean(shadowsEnabled));
+  const drawButton=document.getElementById('drawOnBtn'),shadowButton=document.getElementById('toggleShadowBtn');
+  drawButton?.classList.toggle('active',drawingIsActive);
+  drawButton?.setAttribute('aria-pressed',String(drawingIsActive));
+  shadowButton?.classList.toggle('active',Boolean(shadowsEnabled));
+  shadowButton?.setAttribute('aria-pressed',String(Boolean(shadowsEnabled)));
 }
 
 // Event listeners dos botões
