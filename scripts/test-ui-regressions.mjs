@@ -5,7 +5,9 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
 
-assert.match(html,/\.tactical-support-bar\{[^}]*flex-direction:column[^}]*justify-content:center/,'donations and Discord must share a centered layout');
+assert.match(html,/\.tactical-support-bar\{width:max-content/,'the support strip must be compact and centered');
+assert.ok(html.indexOf('class="config-group tactical-topbar"')<html.indexOf('class="tactical-support-bar"')&&html.indexOf('class="tactical-support-bar"')<html.indexOf('class="toolbar tactical-toolbar-v2"'),'the support strip must sit between config and drawing tools');
+assert.doesNotMatch(html,/href="https:\/\/livepix\.gg\/jojos"/,'the main PIX action must not expose the fixed phone-key donation link');
 assert.match(html,/id="replayQuickDrawColor"/,'quick color 1 must be available beside the replay field');
 assert.match(html,/id="replayQuickDrawColor2"/,'quick color 2 must be available beside the replay field');
 assert.match(html,/id="replayPauseOnBoardClickToggle"/,'pause-on-click must be a user option');
