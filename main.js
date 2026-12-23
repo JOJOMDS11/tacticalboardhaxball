@@ -2173,7 +2173,11 @@ class HBR2BoardReplay {
     const toPoint=(x,y,matchIndex,side)=>{const p=this.normalizeAttackPosition(x,y,matchIndex,side);return worldToCanvasPoint(p.x,p.y,transform);};
     const include=(matchIndex,side,id,name)=>{
       if(!visibleSet.has(matchIndex))return false;
-      if(mode==='player')return String(id)===String(value)||(String(value)===String(this.selectedHeatPlayerId)&&String(name||'')===String(this.selectedHeatPlayerName||''));
+      if(mode==='player'){
+        const selected=this.playerMetrics?.find(player=>String(player.id)===String(value));
+        const ids=selected?.replayIds||new Set([String(value)]),names=selected?.replayNames||new Set([this.normalizeRosterName(this.selectedHeatPlayerName)]);
+        return ids.has(String(id))||names.has(this.normalizeRosterName(name));
+      }
       return this.mappedTeam(matchIndex,side)===String(value);
     };
     if(this.heatmapMode==='movement'){
@@ -2763,17 +2767,27 @@ class HBR2BoardReplay {
     const aggregate=new Map();
     matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
       const key=this.getAggregatePlayerKey(player,index);if(!key)return;
-      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:'',goals:0,assists:0,kicks:0,shots:0,passes:0,saves:0,isGoalkeeper:false};
+      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:'',goals:0,assists:0,kicks:0,shots:0,passes:0,saves:0,isGoalkeeper:false,replayIds:new Set(),replayNames:new Set()};
+      if(player.id!=null)entry.replayIds.add(String(player.id));
+      if(player.nick)entry.replayNames.add(this.normalizeRosterName(player.nick));
       entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
       const side=(match.redTeam||[]).includes(player.nick)?'red':((match.blueTeam||[]).includes(player.nick)?'blue':String(player.team||'').toLowerCase());
       if(side)entry.team=this.mappedTeam(index,side);
-      entry.shots=shotsById.get(String(player.id))||shotsByName.get(player.nick)||entry.shots;
-      entry.passes=passesById.get(String(player.id))||passesByName.get(player.nick)||entry.passes;
-      entry.saves=saves.get(String(player.id))||entry.saves;
+      entry.shots=entry.shots;
+      entry.passes=entry.passes;
+      entry.saves=entry.saves;
       if(keepers.get(index+':red')?.id===String(player.id)||keepers.get(index+':blue')?.id===String(player.id))entry.isGoalkeeper=true;
       aggregate.set(key,entry);
     }));
-    this.playerMetrics=Array.from(aggregate.values()).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0||player.saves>0);
+    this.playerMetrics=Array.from(aggregate.values()).map(player=>{
+      const ids=Array.from(player.replayIds),names=Array.from(player.replayNames);
+      const sum=(map,keys)=>keys.reduce((total,key)=>total+(map.get(String(key))||map.get(key)||0),0);
+      const idShots=sum(shotsById,ids),idPasses=sum(passesById,ids);
+      player.shots=idShots||sum(shotsByName,names);
+      player.passes=idPasses||sum(passesByName,names);
+      player.saves=sum(saves,ids);
+      return player;
+    }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0||player.saves>0);
     const impact=this.playerMetrics.map(player=>player.goals*2.3+player.assists*1.7+player.shots*.55+player.saves*2+
       Math.log1p(player.passes)*.42+Math.log1p(player.kicks)*.2);
     const mean=impact.length?impact.reduce((sum,value)=>sum+value,0)/impact.length:0;

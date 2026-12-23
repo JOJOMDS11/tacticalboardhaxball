@@ -65,6 +65,7 @@ assert.match(app, /connectedMatches\.swap/, 'connected second periods must rever
 assert.match(app, /this\.heatmapMode==='passes'/, 'the map renderer must support pass locations');
 assert.match(app, /collectGoalkeeperStats/, 'goalkeepers and possible saves must be estimated from positional data');
 assert.match(app, /getAggregatePlayerKey/, 'connected periods must aggregate players with stable IDs or matching nicknames');
+assert.match(app, /replayIds:new Set\(\),replayNames:new Set\(\)/, 'player identity aliases must preserve individual heatmaps across the two periods');
 assert.match(app, /annotationColor2/, 'replay annotations must support a real second colour');
 assert.match(app, /this\.setAnnotationActiveColor\(2\)/, 'the second colour must be independently selectable');
 assert.match(app, /event\.clientX-rect\.left\)\/zoom/, 'drawing input must compensate for camera zoom');
