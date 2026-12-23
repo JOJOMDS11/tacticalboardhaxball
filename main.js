@@ -892,7 +892,7 @@ function renderRoomMembers(members,session=roomSession){
 function renderRoomCursors(cursors,session=roomSession){
  const layer=roomDrawingSurface().cursor;if(!layer)return;layer.replaceChildren();
  Object.values(cursors||{}).forEach(cursor=>{
-  if(!cursor||cursor.uid===session?.uid)return;
+  if(!cursor)return;
   const marker=document.createElement('div');marker.className='room-cursor';
   marker.style.left=(Math.max(0,Math.min(1,Number(cursor.x)||0))*100)+'%';
   marker.style.top=(Math.max(0,Math.min(1,Number(cursor.y)||0))*100)+'%';
@@ -913,6 +913,9 @@ function roomCallbacks(){return{
   onAccess:(canDraw)=>{updateRoomDrawingAccess();if(!canDraw){drag=null;drawing=false;roomSetStatus(replayText('drawBlocked'),true);}},
   onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus(replayText('replayLoaded'));}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
   onReplayState:state=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=state;if(replay.analysis||state.closed)replay.applyRemoteReplayState(state);},
+  onReplayAnnotations:annotations=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomAnnotations=annotations;if(replay.analysis)replay.applyRemoteRoomAnnotations(annotations);},
+  onReplayChallenge:challenge=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallenge(challenge);},
+  onReplayResponses:responses=>{const replay=window.hbr2BoardReplay;if(replay)replay.applyRemoteRoomChallengeResponses(responses);},
   onExpired:()=>roomSetStatus('Esta sala expirou. Crie uma nova sala para continuar.',true),
   onError:error=>roomSetStatus('Conexão com a sala interrompida: '+error.message,true)
 };}
@@ -1767,6 +1770,7 @@ class HBR2BoardReplay {
             this.pendingRoomReplayState=null;
             this._loadingSharedReplay=false;
             if(pending)this.applyRemoteReplayState(pending);
+            if(this.pendingRoomAnnotations)this.applyRemoteRoomAnnotations(this.pendingRoomAnnotations);
             this.annotationController?.renderList();this.annotationController?.renderTimeline();finishLoad(this);
           }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);finishLoad(null);}
         }
@@ -3154,8 +3158,21 @@ class HBR2BoardReplay {
   }
   applyRemoteRoomChallengeResponses(responses) {
     this.challengeResponses=responses&&typeof responses==='object'?responses:{};
+    const merged={...(this.remoteAnnotationsByUid||{})};
+    Object.values(this.challengeResponses).forEach(response=>{
+      if(!response?.uid)return;
+      merged['challenge:'+response.uid]=(Array.isArray(response.annotations)?response.annotations:[]).map(item=>({
+        ...item,color:response.color||item.color,author:response.name||item.author,ownerUid:response.uid
+      }));
+    });
+    this.remoteAnnotationsByUid=merged;
+    this.annotationController?.applyRemote(merged);
     const list=document.getElementById('replayChallengeResponses');if(!list)return;list.replaceChildren();
-    Object.values(this.challengeResponses).forEach(response=>{const row=document.createElement('div');row.className='replay-challenge-response';row.textContent=(response.name||'Participante')+' · '+(response.annotations?.length||0)+' marcação(ões)';list.appendChild(row);});
+    Object.values(this.challengeResponses).forEach(response=>{
+      const row=document.createElement('div');row.className='replay-challenge-response';
+      row.textContent=(response.name||'Participante')+' · '+(response.annotations?.length||0)+' marcação(ões)';
+      list.appendChild(row);
+    });
   }
   submitRoomChallengeResponse() {
     if(!roomSession||!this.currentChallenge){this.setStatus('Não há desafio aberto na sala.',true);return;}

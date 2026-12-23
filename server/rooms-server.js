@@ -37,10 +37,11 @@ function tokensMatch(raw, storedHash) {
   const b = Buffer.from(storedHash, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);
 }
-function colorForUid(uid) {
+function colorForUid(uid, isHost = false) {
+  if (isHost) return CURSOR_COLORS[0];
   let hash = 0;
   for (const char of String(uid)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return CURSOR_COLORS[hash % CURSOR_COLORS.length];
+  return CURSOR_COLORS[1 + (hash % (CURSOR_COLORS.length - 1))];
 }
 function memberPublic(member, room) {
   return {
@@ -133,10 +134,16 @@ function loadPersistedRooms() {
       if (!saved.code || !saved.expiresAt || saved.expiresAt <= Date.now()) continue;
       const members = new Map();
       for (const member of saved.members || []) {
-        members.set(member.uid, { ...member, online: false, lastCursorAt: 0 });
+        members.set(member.uid, {
+          ...member,
+          color: member.uid === saved.hostUid ? CURSOR_COLORS[0] : colorForUid(member.uid),
+          online: false,
+          lastCursorAt: 0
+        });
       }
       rooms.set(saved.code, {
         ...saved,
+        replay: { file: null, state: null, annotations: {}, challenge: null, responses: {}, ...(saved.replay || {}) },
         members,
         clients: new Map(),
         cursors: new Map()
@@ -154,7 +161,7 @@ function createMember(room, name, isHost, resumeToken) {
     name: cleanName(name),
     tokenHash: hashToken(token),
     canDraw: Boolean(isHost),
-    color: colorForUid(uid),
+    color: colorForUid(uid, false),
     joinedAt: Date.now(),
     online: false,
     lastCursorAt: 0
@@ -258,7 +265,7 @@ function makeRoom(name, initialState) {
     state: null,
     drawings: {},
     chat: [],
-    replay: { file: null, state: null },
+    replay: { file: null, state: null, annotations: {}, challenge: null, responses: {} },
     members: new Map(),
     clients: new Map(),
     cursors: new Map()
@@ -268,7 +275,7 @@ function makeRoom(name, initialState) {
     name: room.hostName,
     tokenHash: hashToken(token),
     canDraw: true,
-    color: colorForUid(hostUid),
+    color: colorForUid(hostUid, true),
     joinedAt: Date.now(),
     online: false,
     lastCursorAt: 0
@@ -365,6 +372,60 @@ function actionResponse(room, member, type, payload) {
     room.chat.push({ id: randomBytes(8).toString('hex'), uid: member.uid, name: member.name, text: message, createdAt: Date.now() });
     room.chat = room.chat.slice(-200);
     broadcast(room, 'chat', room.chat.slice(-60));
+    schedulePersist();
+  } else if (type === 'replay.annotations') {
+    if (!mayDraw) throw Object.assign(new Error('Você não tem permissão para editar as anotações do replay.'), { status: 403 });
+    const annotations = Array.isArray(payloadData.annotations) ? payloadData.annotations.slice(-500) : [];
+    if (JSON.stringify(annotations).length > 1200000) {
+      throw Object.assign(new Error('As anotações ultrapassaram o limite de compartilhamento.'), { status: 413 });
+    }
+    room.replay.annotations = room.replay.annotations || {};
+    room.replay.annotations[member.uid] = annotations;
+    broadcast(room, 'replay-annotations', room.replay.annotations);
+    schedulePersist();
+  } else if (type === 'replay.challenge') {
+    if (member.uid !== room.hostUid) throw Object.assign(new Error('Somente o dono pode iniciar ou encerrar um desafio.'), { status: 403 });
+    const challenge = payloadData.challenge;
+    if (challenge === null || challenge === undefined) {
+      room.replay.challenge = null;
+      room.replay.responses = {};
+    } else {
+      const question = String(challenge.question || '').trim().slice(0, 240);
+      if (!question) throw Object.assign(new Error('Escreva a pergunta do desafio.'), { status: 400 });
+      room.replay.challenge = {
+        id: String(challenge.id || randomBytes(8).toString('hex')).slice(0, 100),
+        question,
+        frameIndex: Math.max(0, Math.floor(Number(challenge.frameIndex) || 0)),
+        matchIndex: Math.max(0, Math.floor(Number(challenge.matchIndex) || 0)),
+        tick: Math.max(0, Number(challenge.tick) || 0),
+        fileHash: String(challenge.fileHash || '').slice(0, 80),
+        createdAt: Date.now(),
+        createdBy: member.uid
+      };
+      room.replay.responses = {};
+    }
+    broadcast(room, 'replay-challenge', room.replay.challenge);
+    broadcast(room, 'replay-responses', room.replay.responses);
+    schedulePersist();
+  } else if (type === 'replay.response') {
+    if (!mayDraw) throw Object.assign(new Error('O dono da sala precisa liberar sua permissão para responder ao desafio.'), { status: 403 });
+    const challenge = room.replay.challenge;
+    if (!challenge || String(payloadData.challengeId || '') !== String(challenge.id)) {
+      throw Object.assign(new Error('Este desafio não está mais aberto.'), { status: 409 });
+    }
+    const annotations = Array.isArray(payloadData.annotations) ? payloadData.annotations.slice(-200) : [];
+    if (JSON.stringify(annotations).length > 600000) {
+      throw Object.assign(new Error('A resposta ultrapassou o limite de compartilhamento.'), { status: 413 });
+    }
+    room.replay.responses = room.replay.responses || {};
+    room.replay.responses[member.uid] = {
+      uid: member.uid,
+      name: member.name,
+      color: member.color,
+      annotations,
+      submittedAt: Date.now()
+    };
+    broadcast(room, 'replay-responses', room.replay.responses);
     schedulePersist();
   } else if (type === 'replay.file') {
     if (!mayDraw) throw Object.assign(new Error('Você não tem permissão para compartilhar um replay.'), { status: 403 });
