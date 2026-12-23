@@ -271,7 +271,7 @@ assert.ok(tacticalTopbarStart>=0&&tacticalToolbarStart>tacticalTopbarStart,'the 
 const tacticalTopbar=html.slice(tacticalTopbarStart,tacticalToolbarStart);
 const supportBarStart=html.indexOf('class="tactical-support-bar"');
 const supportBarEnd=html.indexOf('class="toolbar tactical-toolbar-v2"',supportBarStart);
-assert.ok(supportBarStart>tacticalTopbarStart&&supportBarEnd>supportBarStart&&supportBarEnd<tacticalToolbarStart,'the compact project-support strip must sit below the topbar and above drawing tools');
+assert.ok(supportBarStart>tacticalTopbarStart&&supportBarStart<tacticalToolbarStart&&supportBarEnd>supportBarStart,'the compact project-support strip must sit below the topbar and above drawing tools');
 assert.match(html.slice(supportBarStart,supportBarEnd),/openPixDonationBtn/,'the dynamic PIX QR generator must remain in the Ajude o projeto strip');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
