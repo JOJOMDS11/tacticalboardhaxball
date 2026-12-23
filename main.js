@@ -2758,11 +2758,11 @@ class HBR2BoardReplay {
     const shotsById=new Map(),shotsByName=new Map(),passesById=new Map(),passesByName=new Map();
     (this.analysis.shots||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
       if(item.playerId!=null){const key=String(item.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}
-      else if(item.player)shotsByName.set(item.player,(shotsByName.get(item.player)||0)+1);
+      else if(item.player){const name=this.normalizeRosterName(item.player);shotsByName.set(name,(shotsByName.get(name)||0)+1);}
     });
     (this.analysis.passes||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
       if(item.playerId!=null){const key=String(item.playerId);passesById.set(key,(passesById.get(key)||0)+1);}
-      else if(item.player)passesByName.set(item.player,(passesByName.get(item.player)||0)+1);
+      else if(item.player){const name=this.normalizeRosterName(item.player);passesByName.set(name,(passesByName.get(name)||0)+1);}
     });
     const aggregate=new Map();
     matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
