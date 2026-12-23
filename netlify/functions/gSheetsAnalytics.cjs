@@ -6,6 +6,28 @@ const ALLOWED_ORIGINS = new Set([
   'https://tacticalboardhaxball.netlify.app'
 ]);
 
+// Best-effort per-function-instance protection; serverless instances do not share memory.
+const VISIT_WINDOW_MS = 60_000;
+const MAX_VISITS_PER_IP = 30;
+const MAX_RATE_LIMIT_ENTRIES = 5_000;
+const visitRateLimits = new Map();
+
+function allowVisit(ip, now = Date.now()) {
+  const key = String(ip || 'unknown');
+  for (const [entryKey, entry] of visitRateLimits) {
+    if (now - entry.startedAt >= VISIT_WINDOW_MS) visitRateLimits.delete(entryKey);
+  }
+  let entry = visitRateLimits.get(key);
+  if (!entry) {
+    if (visitRateLimits.size >= MAX_RATE_LIMIT_ENTRIES) return false;
+    entry = { startedAt: now, count: 0 };
+    visitRateLimits.set(key, entry);
+  }
+  if (entry.count >= MAX_VISITS_PER_IP) return false;
+  entry.count += 1;
+  return true;
+}
+
 function corsHeaders(origin) {
   const allowed = ALLOWED_ORIGINS.has(origin) ? origin : 'https://haxballboard.netlify.app';
   return {
@@ -85,6 +107,9 @@ exports.handler = async function(event) {
       event.headers?.['x-nf-client-connection-ip'] ||
       event.headers?.['X-Nf-Client-Connection-Ip'] || ''
     ).trim();
+    if (!allowVisit(visitorIp)) {
+      return { statusCode: 429, headers, body: JSON.stringify({ success: false, error: 'Muitas visitas registradas deste endereço. Aguarde um minuto.' }) };
+    }
     const visitorHash = visitorIp
       ? createHmac('sha256', config.secret).update(visitorIp).digest('hex')
       : '';
