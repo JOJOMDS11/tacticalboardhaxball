@@ -1153,6 +1153,21 @@
     .replay-gallery-section select { background:#24212a; color:#eee; border:1px solid #514a5c; border-radius:6px; padding:5px 8px; }
     .replay-gallery-navigation { margin-bottom:8px; }
     .replay-gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:9px; }
+    .replay-gallery-dock { margin:10px 0 14px; }
+    .replay-gallery-dock header { margin-bottom:8px; }
+    .replay-gallery-dock .replay-gallery-toolbar { justify-content:flex-start; }
+    .replay-gallery-dock .replay-gallery-toolbar button { padding:7px 10px; }
+    .replay-gallery-dialog { width:min(1120px,94vw); max-width:1120px; max-height:90vh; overflow:auto; }
+    .replay-gallery-dialog .replay-modal-inner { max-height:86vh; overflow:auto; }
+    .replay-gallery-dialog-items { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+    .replay-gallery-dialog-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:8px 0 12px; color:#bcb4c7; font-size:12px; }
+    .replay-clip-export { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0 6px; padding:9px 10px; border:1px solid #51465d; border-radius:8px; background:rgba(185,23,255,.07); }
+    .replay-clip-export strong { color:#f2dcff; font-size:12px; }
+    .replay-clip-export label { display:inline-flex; align-items:center; gap:5px; color:#c9c1d1; font-size:11px; }
+    .replay-clip-export input { width:76px; padding:6px; border:1px solid #514a5c; border-radius:5px; color:#eee; background:#211e27; }
+    .replay-clip-export button { background:#51266d; border-color:#a855d8; font-weight:700; }
+    .replay-clip-export button:disabled { opacity:.5; cursor:wait; }
+    #replayExportClipStatus { color:#aaa; font-size:10px; flex-basis:100%; }
     .replay-gallery-card { display:grid; gap:6px; align-content:start; padding:7px; border:1px solid #413a49; border-radius:8px; background:#20202a; min-width:0; }
     .replay-gallery-card img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#101014; border-radius:5px; cursor:zoom-in; }
     .replay-gallery-card strong { color:#f2e8fa; font-size:11px; overflow-wrap:anywhere; }
@@ -1371,6 +1386,17 @@
               <option value="4">4×</option>
             </select>
           </div>
+          <div class="replay-clip-export" id="replayClipExport">
+            <strong>🎬 Exportar lance em MP4</strong>
+            <label for="replayClipStart">Início (segundos)
+              <input type="number" id="replayClipStart" min="0" step="0.1" value="0">
+            </label>
+            <label for="replayClipDuration">Duração
+              <input type="number" id="replayClipDuration" min="1" max="30" step="1" value="30">
+            </label>
+            <button type="button" id="replayExportClipBtn">Baixar vídeo</button>
+            <span id="replayExportClipStatus" role="status">Até 30 segundos · vídeo sem áudio (o HBR2 não armazena a faixa de áudio).</span>
+          </div>
           <div class="replay-timeline-row" id="replayTimelineRow" hidden>
             <span id="replayCurrentTime">00:00</span>
             <input type="range" id="replayTimeline" min="0" max="0" value="0" step="1" aria-label="Linha do tempo do replay">
@@ -1416,7 +1442,6 @@
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn">📸 Salvar frame / foto</button>
-              <button type="button" id="replayGalleryOpenBtn">Abrir Galeria</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
               <strong>🧠 O que você faria?</strong>
@@ -1432,6 +1457,21 @@
         </div>
         <div id="replayAnalysis" class="replay-analysis" hidden>
           <div id="replayMvpSummary" class="replay-score-summary"></div>
+          <section id="replayGallerySection" class="replay-gallery-section replay-gallery-dock">
+            <header><h3>🖼 Galeria de análises</h3><span id="replayGalleryCount">0 / 30 capturas</span></header>
+            <div class="replay-gallery-toolbar">
+              <label for="replayGalleryLimit">Limite
+                <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
+              </label>
+              <button type="button" id="replayGalleryOpenBtn">↗ Abrir Galeria</button>
+              <button type="button" id="replayGalleryExpandBtn" aria-expanded="false">⛶ Maximizar galeria</button>
+            </div>
+            <div class="replay-gallery-navigation" id="replayGalleryInlineNavigation" hidden>
+              <button type="button" id="replayGalleryInlinePreviousBtn">← Anterior</button>
+              <button type="button" id="replayGalleryInlineNextBtn">Próxima →</button>
+            </div>
+            <div id="replayGalleryItems" class="replay-gallery-items" hidden></div>
+          </section>
           <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" class="replay-sheet-cta">📋 Criar súmula</button></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div id="replayMatchConnect" class="replay-match-connect" hidden>
@@ -1488,19 +1528,24 @@
             </div>
           </div>
           <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
-          <section id="replayGallerySection" class="replay-gallery-section">
-            <header><h3>Galeria de análises</h3><span id="replayGalleryCount">0 / 30 capturas</span></header>
-            <label for="replayGalleryLimit">Limite de capturas
-              <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
-            </label>
+        </div>
+      </section>
+      <dialog id="replayGalleryDialog" class="replay-modal replay-gallery-dialog">
+        <div class="replay-modal-inner">
+          <div class="replay-modal-head">
+            <div><h2>🖼 Galeria de análises</h2><p>Suas capturas salvas, com opção de restaurar a análise ou excluir.</p></div>
+            <form method="dialog"><button class="replay-modal-close" aria-label="Fechar galeria">×</button></form>
+          </div>
+          <div class="replay-gallery-dialog-toolbar">
+            <span id="replayGalleryDialogCount">0 / 30 capturas</span>
             <div class="replay-gallery-navigation">
               <button type="button" id="replayGalleryPreviousBtn">← Anterior</button>
               <button type="button" id="replayGalleryNextBtn">Próxima →</button>
             </div>
-            <div id="replayGalleryItems" class="replay-gallery-items"></div>
-          </section>
+          </div>
+          <div id="replayGalleryDialogItems" class="replay-gallery-items replay-gallery-dialog-items"></div>
         </div>
-      </section>
+      </dialog>
         <div class="replay-stage-grid">
           <section class="replay-field-panel" aria-label="Campo e linha do tempo">
             <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
@@ -1691,6 +1736,7 @@
           <div class="replay-help-item"><strong>−5s / +5s</strong><span>Avança ou volta cinco segundos na gravação.</span></div>
           <div class="replay-help-item"><strong>＋ Zoom / － Zoom</strong><span>Aproxima ou afasta a visualização do campo.</span></div>
           <div class="replay-help-item"><strong>Velocidade</strong><span>Escolhe a velocidade de reprodução entre 0,25× e 4×.</span></div>
+          <div class="replay-help-item"><strong>Exportar lance em MP4</strong><span>Escolha o início e exporte até 30 segundos do campo em vídeo. O HBR2 não inclui o áudio original, então o MP4 é silencioso.</span></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>✍️ Ferramentas de anotação</h3>
           <div class="replay-help-item"><strong>Ativar desenho</strong><span>Habilita ou desabilita as ferramentas de anotação no campo.</span></div>

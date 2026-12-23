@@ -1,6 +1,6 @@
 import {
   buildReplayPassLanes, cloneReplayAnnotations, getFrameReplayAnnotations,
-  getLatestReplayMove, normalizeReplayAnnotation
+  getLatestReplayMove, getVisibleReplayAnnotations, normalizeReplayAnnotation
 } from './model.js';
 import { worldToCanvasPoint } from '../render/geometry.js';
 
@@ -75,6 +75,16 @@ export class ReplayAnnotationController {
   currentObjects(){
     const meta=this.frameMeta();
     return getFrameReplayAnnotations(this.allObjects(),meta.frameIndex,meta.matchIndex);
+  }
+  annotationKey(object){return String(object?.ownerUid||'')+'\u001f'+String(object?.id||'');}
+  capturePlaybackAnnotations(){
+    const r=this.r,keys=new Set(r.playbackAnnotationKeys||[]);
+    this.currentObjects().forEach(object=>keys.add(this.annotationKey(object)));
+    r.playbackAnnotationKeys=Array.from(keys);
+  }
+  visibleObjects(){
+    const meta=this.frameMeta();
+    return getVisibleReplayAnnotations(this.allObjects(),meta.frameIndex,meta.matchIndex,this.r.playbackAnnotationKeys);
   }
   point(event) {
     const rect=this.r.replayBoard.getBoundingClientRect();
@@ -226,7 +236,7 @@ export class ReplayAnnotationController {
     const rect=r.replayBoard.getBoundingClientRect(),dpr=r.annotationDpr||1;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
     ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-    const objects=this.currentObjects();
+    const objects=this.visibleObjects();
     if(r.focusShadeEnabled&&objects.some(item=>item.type==='focus'&&!item.playerId)){
       ctx.save();ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.rect(0,0,rect.width,rect.height);
       objects.filter(item=>item.type==='focus'&&!item.playerId).forEach(item=>{
@@ -355,7 +365,11 @@ export class ReplayAnnotationController {
   clear(publish=true) {
     const r=this.r;if(publish)this.snapshotUndo();else{r.annotationUndoStack=[];r.annotationRedoStack=[];}
     const meta=this.frameMeta();
-    r.annotationObjects=publish?r.annotationObjects.filter(item=>item.frameIndex!==meta.frameIndex||item.matchIndex!==meta.matchIndex):[];
+    const retained=new Set(r.playbackAnnotationKeys||[]);
+    r.annotationObjects=publish?r.annotationObjects.filter(item=>
+      (item.frameIndex!==meta.frameIndex||item.matchIndex!==meta.matchIndex)&&!retained.has(this.annotationKey(item))
+    ):[];
+    r.playbackAnnotationKeys=[];
     if(!publish)r.remoteAnnotationsByUid={};
     this.render();this.renderList();this.renderTimeline();if(publish)this.publish();
   }
@@ -370,7 +384,7 @@ export class ReplayAnnotationController {
     this.selectedId=null;r.annotationSelectedId=null;r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
   }
   applyFocus() {
-    const r=this.r,meta=this.frameMeta(),focused=new Set(this.allObjects().filter(item=>item.type==='focus'&&item.playerId&&item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex).map(item=>String(item.playerId)));
+    const r=this.r,focused=new Set(this.visibleObjects().filter(item=>item.type==='focus'&&item.playerId).map(item=>String(item.playerId)));
     [...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].forEach(player=>{
       if(!player?.el)return;const active=focused.has(String(player.replayId));
       player.el.classList.toggle('replay-focus-active',active);player.el.classList.toggle('replay-focus-dim',Boolean(focused.size&&!active));

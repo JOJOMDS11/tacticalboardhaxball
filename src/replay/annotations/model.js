@@ -38,6 +38,15 @@ export function getFrameReplayAnnotations(objects, frameIndex, matchIndex) {
     item && Number(item.frameIndex) === Number(frameIndex) && Number(item.matchIndex) === Number(matchIndex) && item.visible !== false
   );
 }
+export function getVisibleReplayAnnotations(objects, frameIndex, matchIndex, retainedKeys = []) {
+  const retained = new Set(Array.isArray(retainedKeys) ? retainedKeys : []);
+  return (Array.isArray(objects) ? objects : []).filter(item => {
+    if (!item || item.visible === false || Number(item.matchIndex) !== Number(matchIndex)) return false;
+    const current = Number(item.frameIndex) === Number(frameIndex);
+    const key = String(item.ownerUid || '') + '\u001f' + String(item.id || '');
+    return current || retained.has(key);
+  });
+}
 export function getLatestReplayMove(objects, playerId, frameIndex, matchIndex) {
   const matches = getFrameReplayAnnotations(objects, frameIndex, matchIndex).filter(item =>
     (item.type === 'move' || item.type === 'shadow') && item.appliedPosition !== false &&
