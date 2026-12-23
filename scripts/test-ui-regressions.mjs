@@ -119,7 +119,7 @@ assert.doesNotMatch(annotations,/r\.annotationMode==='shadow'&&event\.button===2
 assert.match(annotations,/r\.annotationMode==='ghost'/,'the Replay must support no-trail ghost movement');
 assert.match(annotations,/r\.annotationMode==='grab'/,'the Replay must have a dedicated player drag tool');
 assert.match(annotations,/const usesFocusRightClick=event\.button===2&&r\.annotationMode==='focus'/,'Focus mode must accept right-click for shape drawing');
-assert.match(annotations,/focusAnnotationAt\(world\)/,'right-click Focus must detect a drawn line under the pointer');
+assert.match(annotations,/focusAnnotationAt\(world\)/,'left-click Focus must detect a drawn line under the pointer');
 assert.match(annotations,/focusable=new Set\(\['line','arrow','shot','stroke','move','shadow'\]\)/,'Focus must support line and trajectory annotations');
 assert.match(annotations,/distanceToScreenSegment\(point,first,last\)/,'line hit-testing must follow the actual segment, not its bounding box');
 assert.match(main,/cameraPanMode=true/,'camera movement must be enabled by default');
