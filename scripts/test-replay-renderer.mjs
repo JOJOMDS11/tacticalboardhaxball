@@ -38,15 +38,24 @@ assert.match(app, /bg\.type==='hockey'\?'#555555':'#718C5A'/,
   'default grass and hockey surface colors must match the Replay Analyzer');
 assert.match(app, /const stroke=this\.replayColor\(segment\.color\);if\(!stroke\)return;/,
   'transparent stadium segments must stay invisible');
-assert.match(app, /board\.classList\.add\('replay-active'\)/,
-  'replay must activate its dedicated visual layer order');
-assert.match(app, /board\.classList\.remove\('replay-active'\)/,
-  'closing replay must restore the normal board layer order');
+assert.match(app, /this\.replayBoard\.classList\.add\('replay-active'\)/,
+  'replay must activate its own visual layer order without changing the tactical board');
+assert.match(app, /this\.replayBoard\?\.classList\.remove\('replay-active'\)/,
+  'closing replay must restore only the replay board');
+assert.match(app, /this\.replayPlayersLayer\.innerHTML=''/,
+  'replay markers must be cleared only from the replay players layer');
+const replayClassStart = app.indexOf('class HBR2BoardReplay');
+const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
+const replayClass = app.slice(replayClassStart, replayClassEnd);
+assert.doesNotMatch(replayClass, /\bboard\.(?:style|classList|insertBefore)/,
+  'replay renderer must not mutate the Tactical Board element');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-assert.match(html, /\.board-wrap\.replay-active #drawLayer \{ z-index: 1 !important; \}/,
-  'drawing annotations must remain above the stadium and below players');
-assert.match(html, /\.board-wrap\.replay-active \.players-layer \{ z-index: 3 !important; \}/,
-  'HaxBall avatars and ball must render above the drawing canvas');
+assert.match(html, /\.board-wrap\.replay-active #replayDrawLayer \{ z-index: 1 !important; \}/,
+  'replay annotations must remain above the replay stadium and below players');
+assert.match(html, /\.board-wrap\.replay-active #replayPlayers \{ z-index: 3 !important; \}/,
+  'replay avatars and ball must render above the replay drawing canvas');
+assert.match(html, /id="replayBoard"/,
+  'the replay must have a board element separate from the tactical board');
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
 assert.ok(app.includes("'+type+'tile.png"), 'the tile type must select grass or hockey texture');
