@@ -1768,15 +1768,15 @@
               <button type="button" data-focus-shape="square">Quadrado</button>
               <button type="button" data-focus-shape="triangle">Triângulo</button>
               <label><input type="checkbox" id="replayFocusShadeToggle"> Escurecer fora do foco</label>
-              <label title="Desativado por padrão para permitir desenhar sem interromper o replay"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar ao clicar no campo</label>
+              <label data-replay-i18n="pauseOnFieldClick" title="Desativado por padrão para permitir desenhar sem interromper o replay"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar ao clicar no campo</label>
             </div>
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool" data-replay-i18n="selectTool">Selecionar / mover</button>
               <button type="button" id="replayDeleteAnnotationBtn" data-replay-i18n="deleteTool">Excluir selecionada</button>
               <button type="button" id="replayMarkMomentBtn" data-replay-i18n="markMoment">📌 Marcar lance (M)</button>
               <button type="button" id="replayToBoardBtn" data-replay-i18n="toBoard">➡️ Levar frame ao Quadro</button>
-              <label><input type="checkbox" id="replayPassLinesToggle"> Linhas de passe livres/bloqueadas</label>
-              <label><input type="checkbox" id="replayShotLaneToggle"> Linha de chute · 1×1 com o goleiro</label>
+              <label data-replay-i18n="passLanes"><input type="checkbox" id="replayPassLinesToggle"> Linhas de passe livres/bloqueadas</label>
+              <label data-replay-i18n="shotLaneToggle"><input type="checkbox" id="replayShotLaneToggle"> Linha de chute · 1×1 com o goleiro</label>
             </div>
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
@@ -1921,10 +1921,10 @@
               <button type="button" id="replayHotkeysLampBtn" class="replay-hotkeys-lamp" aria-label="Abrir e personalizar atalhos" title="Atalhos e personalização">💡</button>
               <span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span>
               <div class="replay-quick-tools" aria-label="Atalhos rápidos de anotação">
-                <button type="button" data-replay-tool="shadow" title="Marcar a origem de Shadow">◐ Shadow</button>
-                <button type="button" data-replay-tool="grab" title="Reposicionar jogador ou bola">✋ Pegar</button>
-                <button type="button" data-replay-tool="focus" title="Destacar jogador ou área">◎ Foco</button>
-                <button type="button" data-replay-tool="free" title="Desenho livre">✎ Desenho</button>
+                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Marcar a origem de Shadow">◐ Shadow</button>
+                <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Reposicionar jogador ou bola">✋ Pegar</button>
+                <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="Destacar jogador ou área">◎ Foco</button>
+                <button type="button" data-replay-tool="free" data-replay-i18n="freeTool" title="Desenho livre">✎ Desenho</button>
                 <label>Cor 1 <input type="color" id="replayQuickDrawColor" value="#b917ff" aria-label="Cor 1 rápida"></label>
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
               </div>
