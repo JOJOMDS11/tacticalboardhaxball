@@ -630,6 +630,10 @@ Object.assign(replayTranslations.pt,{disableDraw:'✎ Desativar desenho'});
 Object.assign(replayTranslations.en,{disableDraw:'✎ Disable drawing'});
 Object.assign(replayTranslations.tr,{disableDraw:'✎ Çizimi kapat'});
 Object.assign(replayTranslations.es,{disableDraw:'✎ Desactivar dibujo'});
+Object.assign(replayTranslations.pt,{boardTab:"Quadro Tático",colorOne:"Cor 1",colorTwo:"Cor 2",individualHeatmapTitle:"Mapa de calor individual",teamHeatmapTitle:"Mapa de calor do time",heatmapPlayerCaption:"Mapa de {map} de {player}. Escolha outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.",heatmapPlayerSelect:"Selecione um jogador e escolha o tipo de mapa. A seta indica a direção do ataque.",pauseOnFieldClick:"Pausar ao clicar no campo",focusShade:"Escurecer fora do foco",defaultUniform:"Uniforme padrão",keeperInLine:"GOLEIRO NA LINHA",clearShotLane:"CHUTE LIVRE"});
+Object.assign(replayTranslations.en,{boardTab:"Tactical Board",colorOne:"Color 1",colorTwo:"Color 2",individualHeatmapTitle:"Individual heatmap",teamHeatmapTitle:"Team heatmap",heatmapPlayerCaption:"{map} heatmap for {player}. Choose another map or player above. The arrow shows the attack direction.",heatmapPlayerSelect:"Choose a player and a heatmap type. The arrow shows the attack direction.",pauseOnFieldClick:"Pause when clicking the field",focusShade:"Dim outside focus",defaultUniform:"Default uniform",keeperInLine:"GOALKEEPER IN THE WAY",clearShotLane:"OPEN SHOT"});
+Object.assign(replayTranslations.tr,{boardTab:"Taktik Tahtası",colorOne:"Renk 1",colorTwo:"Renk 2",individualHeatmapTitle:"Bireysel ısı haritası",teamHeatmapTitle:"Takım ısı haritası",heatmapPlayerCaption:"{player} için {map} haritası. Yukarıdan başka bir harita veya oyuncu seçin. Ok hücum yönünü gösterir.",heatmapPlayerSelect:"Bir oyuncu ve harita türü seçin. Ok hücum yönünü gösterir.",pauseOnFieldClick:"Sahaya tıklayınca duraklat",focusShade:"Odak dışını karart",defaultUniform:"Varsayılan forma",keeperInLine:"KALECİ ŞUT HATTINDA",clearShotLane:"ŞUT AÇIK"});
+Object.assign(replayTranslations.es,{boardTab:"Pizarra táctica",colorOne:"Color 1",colorTwo:"Color 2",individualHeatmapTitle:"Mapa de calor individual",teamHeatmapTitle:"Mapa de calor del equipo",heatmapPlayerCaption:"Mapa de {map} de {player}. Elige otro mapa o jugador arriba. La flecha muestra la dirección del ataque.",heatmapPlayerSelect:"Selecciona un jugador y un tipo de mapa. La flecha muestra la dirección del ataque.",pauseOnFieldClick:"Pausar al hacer clic en el campo",focusShade:"Oscurecer fuera del foco",defaultUniform:"Uniforme predeterminado",keeperInLine:"PORTERO EN LA TRAYECTORIA",clearShotLane:"TIRO LIBRE"});
 const REPLAY_HOTKEY_STORAGE_KEY='jojo-hbr2-replay-hotkeys-v1';
 const REPLAY_HOTKEY_DEFAULTS=Object.freeze({undo:'Ctrl+Z',toggleDraw:'Ctrl+D',clear:'Ctrl+L',grab:'P',focus:'F',mark:'M',cameraToggle:'C',zoomIn:'1',zoomOut:'2',delete:'Delete',panUp:'W',panDown:'S',panLeft:'A',panRight:'D'});
 function readReplayHotkeys(){try{return{...REPLAY_HOTKEY_DEFAULTS,...JSON.parse(localStorage.getItem(REPLAY_HOTKEY_STORAGE_KEY)||'{}')};}catch(_){return{...REPLAY_HOTKEY_DEFAULTS};}}
@@ -2572,11 +2576,11 @@ class HBR2BoardReplay {
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
-    const heatmapTitle={en:'Individual heatmap',es:'Mapa de calor individual',tr:'Bireysel ısı haritası'}[currentLang]||'Mapa de calor individual';
     const mapLabel=replayText(this.heatmapMode).toLowerCase();
-    if(title)title.textContent=heatmapTitle+' · '+mapLabel+(selected?' · '+selected.nick:'');
-    if(caption)caption.textContent=selected?'Mapa de '+mapLabel+' de '+selected.nick+'. Selecione outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.'
-      :'Selecione um jogador na lista e escolha o tipo de mapa. A seta indica a direção do ataque.';
+    if(title)title.textContent=replayText('individualHeatmapTitle')+' · '+mapLabel+(selected?' · '+selected.nick:'');
+    if(caption)caption.textContent=selected
+      ?replayText('heatmapPlayerCaption').replace('{map}',mapLabel).replace('{player}',selected.nick)
+      :replayText('heatmapPlayerSelect');
     document.querySelectorAll('[data-heatmap-mode]').forEach(button=>{const active=button.dataset.heatmapMode===this.heatmapMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
     const playerSelect=document.getElementById('replayHeatmapPlayerSelect');if(playerSelect)playerSelect.value=selected?String(selected.id):'';
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
