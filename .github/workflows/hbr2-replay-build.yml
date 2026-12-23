@@ -29,7 +29,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit
-      - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
+      - run: bash -n deploy/update-rooms-runtime.sh deploy/apply-rooms-resource-limits.sh deploy/configure-mercadopago-token.sh deploy/configure-donation-email.sh deploy/configure-rooms-s3-storage.sh
       - run: npm run test:security
       - run: npm run test:replay-header
       - run: npm run test:replay
