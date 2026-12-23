@@ -177,7 +177,30 @@ function analyze(bytes, options) {
     // czas gola: statystyki go nie zapisują, więc sprawdzamy, kiedy przybywa goli w bieżącym meczu
     var goalTimes = [],
       seenMatches = 0,
-      seenGoals = 0;
+      seenGoals = 0,
+      teamColorEvents = [],
+      lastTeamColorsSignature = null;
+    function snapshotTeamColors(state) {
+      var source = state && state.kb;
+      function team(value) {
+        if (!value) return null;
+        return {
+          angle: Number(value.hd) || 0,
+          textColor: Number(value.ed) >>> 0,
+          colors: (value.fb || []).map(function (color) { return Number(color) >>> 0; })
+        };
+      }
+      return source ? { red: team(source[1]), blue: team(source[2]) } : null;
+    }
+    function recordTeamColors(tick) {
+      var colors = snapshotTeamColors(rep.T);
+      if (!colors) return;
+      var signature = JSON.stringify(colors);
+      if (signature === lastTeamColorsSignature) return;
+      lastTeamColorsSignature = signature;
+      teamColorEvents.push({ tick: tick, teams: colors });
+    }
+    recordTeamColors(rep.Y);
     function watchGoals() {
       var match = stats.match;
       match.length !== seenMatches && (seenMatches = match.length, seenGoals = 0);
@@ -187,6 +210,7 @@ function analyze(bytes, options) {
       for (; null != rep.gg && rep.hg == rep.Y;) {
         var e = rep.gg;
         e.apply(rep.T);
+        recordTeamColors(rep.Y);
         for (var ecIdx = 0; ecIdx < eventCollectors.length; ecIdx++) eventCollectors[ecIdx].onEvent(e, rep.Y, rep.T);
         null != rep.fc && rep.fc(e);
         rep.Dl();
@@ -199,9 +223,18 @@ function analyze(bytes, options) {
       watchGoals();
       if (positionsEvery && 0 === rep.Y % positionsEvery) {
         var game = rep.T.K, // trwająca gra (null poza meczem); piłka to pierwszy dysk
-          players = [];
-        for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y]);
-        positions.push({ tick: rep.Y, ball: game && game.ta && game.ta.F ? discPos(game.ta.F[0]) : null, players: players })
+          players = [], ballDisc = game && game.ta && game.ta.F ? game.ta.F[0] : null;
+        for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y, ps[j].ea && ps[j].ea.w || '']);
+        var currentMatch = stats.match[stats.match.length - 1];
+        positions.push({
+          tick: rep.Y,
+          gameTicks: currentMatch ? currentMatch.gameTicks : -1,
+          matchIndex: Math.max(0, stats.match.length - 1),
+          ball: discPos(ballDisc),
+          ballRadius: ballDisc && Number.isFinite(ballDisc.Z) ? ballDisc.Z : null,
+          ballColor: ballDisc && Number.isFinite(ballDisc.R) ? ballDisc.R : null,
+          players: players
+        })
       }
       onProgress && 0 === steps % progressEvery && onProgress(rep.Y / target)
     }
@@ -218,13 +251,31 @@ function analyze(bytes, options) {
   result.simulateMs = performance.now() - t1;
   result.matches = stats.match;
   result.goalTimes = goalTimes;
+  result.teamColorEvents = teamColorEvents;
   result.positions = positionsEvery ? positions : void 0;
   result.playersAtEnd = rep.T.I.map(function (p) { return { id: p.V, team: p.ea && p.ea.$ } });
   result.playerList = stats.playerList; // nicki w kolejności, w jakiej indeksują player[] i playerPos
   result.playerPos = collectPlayerPos ? stats.playerPos : void 0; // [mecz][indeks w playerList] = [{x, y}] co tick meczu (heatmapy)
   // wejścia graczy w kolejności (z powtórzeniami): lista "Player To Follow" w odtwarzaczu
   // (kamera szuka gracza po id w bieżącym pokoju; indeks z tej listy nie pasuje do pokoju, TD-034)
-  result.playerEntries = stats.players.map(function (p) { return { id: p.V, name: p.w } });
+  result.playerEntries = stats.players.map(function (p) {
+    var colors = p.ea && p.ea.wm ? p.ea.wm : null;
+    return {
+      id: p.V,
+      name: p.w,
+      country: p.Kd || null,
+      number: Number.isFinite(p.Jb) ? p.Jb : null,
+      avatar: p.Xb == null ? null : String(p.Xb),
+      avatarOverride: p.Jd == null ? null : String(p.Jd),
+      team: p.ea && p.ea.w || '',
+      teamId: p.ea && Number.isFinite(p.ea.$) ? p.ea.$ : 0,
+      teamColors: colors ? {
+        angle: Number(colors.hd) || 0,
+        textColor: Number(colors.ed) >>> 0,
+        colors: (colors.fb || []).map(function (color) { return Number(color) >>> 0; })
+      } : null
+    };
+  });
   return result
 }
 

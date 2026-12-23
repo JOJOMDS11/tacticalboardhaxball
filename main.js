@@ -1,3 +1,6 @@
+import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/rooms.js';
+import { createReplayViewTransform, worldToNormalizedPosition, worldToCanvasPoint } from './src/replay/render/geometry.js';
+
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
 const x11Formations = {
   '442': {
@@ -383,9 +386,7 @@ async function addPost(tipo, titulo, conteudo, url) {
 // Inicialização das abas de vídeos e tutoriais
 document.addEventListener('DOMContentLoaded', () => {
   // Vídeos públicos
-  loadPublicPosts('video', 'publicVideosList');
   // Tutoriais públicos
-  loadPublicPosts('tutorial', 'publicTutorialsList');
 });
 
 // Funções para admin (chamadas nos botões)
@@ -408,6 +409,16 @@ window.addTutorial = function() {
     document.getElementById('tutorialContent').value = '';
   }
 };
+
+const twitchEmbed = document.querySelector('.stream-embed');
+if (twitchEmbed) {
+  const twitchUrl = new URL('https://player.twitch.tv/');
+  twitchUrl.searchParams.set('channel', 'jphmdx');
+  twitchUrl.searchParams.append('parent', window.location.hostname);
+  twitchUrl.searchParams.append('parent', 'tacticalboardhaxball.netlify.app');
+  twitchUrl.searchParams.set('muted', 'false');
+  twitchEmbed.src = twitchUrl.toString();
+}
 
 const board = document.getElementById("board");
 const draw = document.getElementById("drawLayer");
@@ -448,6 +459,9 @@ let blueShadowColor = '#4444ff';
 
 // Usar as configurações
 let players = [...gameConfigs[currentTeamSize][currentMapType].players];
+let roomSession=null, applyingRemoteRoomState=false, roomLastPlayerPublish=0;
+let latestRoomMembers=[], selectedRoomMemberUid=null;
+const remoteRoomDrawingLayers=new Map(); let latestRoomDrawings={};
 
 // Objeto com as traduções
 const translations = {
@@ -567,16 +581,31 @@ const translations = {
 
 
 const replayTranslations = {
-  pt:{title:"🎬 Replay HBR2 no Quadro Tático",hint:"Importe um arquivo .hbr2 para posicionar jogadores e bola neste mesmo campo.",import:"⬆ Importar .hbr2",importTab:"Importar Replay",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para arrastar marcadores e desenhar no campo."},
-  en:{title:"🎬 HBR2 replay on the Tactical Board",hint:"Import an .hbr2 file to place its players and ball on this same pitch.",import:"⬆ Import .hbr2",importTab:"Import Replay",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to drag markers and draw on the pitch."},
-  tr:{title:"🎬 HBR2 tekrarı Taktik Tahtada",hint:"Oyuncuları ve topu aynı sahada görüntülemek için .hbr2 dosyası yükleyin.",import:"⬆ .hbr2 yükle",importTab:"Replay yükle",close:"Replay'i kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Oynatma, kaydedilmiş konumları kullanır. Durdurulduğunda işaretçileri sürükleyebilirsiniz."},
-  es:{title:"🎬 Replay HBR2 en el cuadro táctico",hint:"Importa un archivo .hbr2 para mostrar jugadores y balón en este mismo campo.",import:"⬆ Importar .hbr2",importTab:"Importar replay",close:"Cerrar replay",restore:"Restaurar posiciones",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"La reproducción utiliza las posiciones grabadas. Pausa para mover marcadores y dibujar."}
+ pt:{boardTab:"Quadro Tático",streamTab:"Stream",replaysTab:"Replays",newOption:"NOVA OPÇÃO",videosTab:"Vídeos",shopTab:"Loja",title:"Sala de Replays",hint:"Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Fechar replay",restore:"Restaurar posições do frame",speed:"Velocidade",players:"Jogadores",events:"Eventos — clique para ir ao momento",footnote:"Os movimentos vêm dos frames gravados. Pause para analisar e desenhar no campo.",roomTitle:"Sala compartilhada",roomHint:"Crie uma sala e convide outras pessoas pelo link ou código.",namePlaceholder:"Seu nome",codePlaceholder:"Código da sala",create:"CRIAR SALA",join:"ENTRAR",roomStatus:"Crie uma sala ou entre com um código de convite.",permissionNotice:"Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.",invite:"Convite",copy:"Copiar convite",leave:"Sair da sala",participants:"Participantes",chat:"Chat da sala",messagePlaceholder:"Escreva uma mensagem...",send:"Enviar",owner:"Dono",online:"Online",offline:"Offline",canDraw:"Pode desenhar",viewOnly:"Somente visualizar",allowDraw:"Liberar desenho",revokeDraw:"Retirar desenho",creating:"Criando sala...",joining:"Entrando na sala...",createError:"Não foi possível criar a sala: ",joinError:"Não foi possível entrar na sala: ",inviteDetected:"Convite detectado. Informe seu nome e entre na sala.",connected:"Conectado à sala ",left:"Você saiu da sala. O quadro continua disponível localmente.",copied:"Link do convite copiado.",drawBlocked:"O dono da sala ainda não liberou sua permissão para desenhar.",permissionGranted:"Permissão de desenho liberada.",permissionRevoked:"Permissão de desenho retirada.",replayLoaded:"Replay compartilhado carregado na sala.",replayShared:"Replay carregado e compartilhado com a sala.",replayNotShared:"Replay local carregado, mas não foi possível compartilhar: ",videoTitle:"Vídeos JOJO Haxball",videoText:"Os vídeos e conteúdos do JOJO Haxball estão no nosso canal oficial.",videoLink:"ABRIR CANAL NO YOUTUBE",connectTitle:"Conectar tempos desta gravação",connectHint:"Um arquivo HBR2 pode conter dois tempos registrados como partidas separadas.",firstHalf:"Primeiro tempo",secondHalf:"Segundo tempo",connect:"Conectar partidas",disconnect:"Desconectar",movement:"Movimentação",goals:"Gols",shots:"Chutes ao gol",kicks:"Kicks",passes:"Passes",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"},
+ en:{boardTab:"Tactical Board",streamTab:"Stream",replaysTab:"Replays",newOption:"NEW OPTION",videosTab:"Videos",shopTab:"Shop",title:"Replay Room",hint:"Create or join a room to chat, draw and watch HBR2 replays together.",import:"⬆ Import .hbr2",importTab:"Replays",close:"Close replay",restore:"Restore frame positions",speed:"Speed",players:"Players",events:"Events — select one to jump to it",footnote:"Movement comes from recorded frames. Pause to analyse and draw on the pitch.",roomTitle:"Shared room",roomHint:"Create a room and invite others with its link or code.",namePlaceholder:"Your name",codePlaceholder:"Room code",create:"CREATE ROOM",join:"JOIN",roomStatus:"Create a room or join with an invite code.",permissionNotice:"View only: the room owner must grant you drawing permission.",invite:"Invite",copy:"Copy invite",leave:"Leave room",participants:"Participants",chat:"Room chat",messagePlaceholder:"Write a message...",send:"Send",owner:"Owner",online:"Online",offline:"Offline",canDraw:"Can draw",viewOnly:"View only",allowDraw:"Allow drawing",revokeDraw:"Remove drawing access",creating:"Creating room...",joining:"Joining room...",createError:"Could not create the room: ",joinError:"Could not join the room: ",inviteDetected:"Invite detected. Enter your name and join the room.",connected:"Connected to room ",left:"You left the room. The board is still available locally.",copied:"Invite link copied.",drawBlocked:"The room owner has not granted you permission to draw yet.",permissionGranted:"Drawing permission granted.",permissionRevoked:"Drawing permission removed.",replayLoaded:"Shared replay loaded in the room.",replayShared:"Replay loaded and shared with the room.",replayNotShared:"Replay loaded locally, but could not be shared: ",videoTitle:"JOJO Haxball Videos",videoText:"JOJO Haxball videos and content are published on our official channel.",videoLink:"OPEN YOUTUBE CHANNEL",connectTitle:"Connect periods from this replay",connectHint:"One HBR2 file can contain two periods recorded as separate matches.",firstHalf:"First period",secondHalf:"Second period",connect:"Connect matches",disconnect:"Disconnect",movement:"Movement",goals:"Goals",shots:"Shots on goal",kicks:"Kicks",passes:"Passes",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"},
+ tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ",connectTitle:"Bu tekrardaki devreleri birleştir",connectHint:"Tek bir HBR2 dosyası ayrı maçlar olarak kaydedilmiş iki devre içerebilir.",firstHalf:"İlk devre",secondHalf:"İkinci devre",connect:"Maçları birleştir",disconnect:"Ayır",movement:"Hareket",goals:"Goller",shots:"Kaleyi bulan şutlar",kicks:"Kicks",passes:"Paslar",zoomIn:"＋ Yakınlaştır",zoomOut:"－ Uzaklaştır"},
+ es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE",connectTitle:"Conectar los tiempos de esta grabación",connectHint:"Un archivo HBR2 puede contener dos tiempos guardados como partidos separados.",firstHalf:"Primer tiempo",secondHalf:"Segundo tiempo",connect:"Conectar partidos",disconnect:"Desconectar",movement:"Movimiento",goals:"Goles",shots:"Tiros a puerta",kicks:"Kicks",passes:"Pases",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"}
 };
+Object.assign(replayTranslations.pt,{allEvents:'Todos',kickFilter:'Chute',shotFilter:'Chute ao gol',goalFilter:'Gol',defenseFilter:'Defesa',eventSearch:'Filtrar jogador...',allPeriods:'Todos os tempos',firstPeriod:'Primeiro tempo',secondPeriod:'Segundo tempo',teamRed:'Equipe verde',teamBlue:'Equipe vermelha',newsTitle:'✨ NOVA NOVIDADE DO REPLAY',newsIntro:'O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.',newsFidelityTitle:'⚽ Replay fiel ao HBR2',newsFidelityText:'Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.',newsConnectTitle:'🔗 Conectar os dois tempos',newsConnectText:'Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.',newsStatsTitle:'📊 Estatísticas por jogador',newsStatsText:'Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma análise.',newsMapsTitle:'🗺️ Mapas e eventos',newsMapsText:'Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.',newsDrawTitle:'✍️ Desenho e salas',newsDrawText:'Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.',newsSheetsTitle:'📋 Criador de súmulas',newsSheetsText:'Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.',newsDismiss:'Entendi'});
+Object.assign(replayTranslations.en,{allEvents:'All',kickFilter:'Kick',shotFilter:'Shot on goal',goalFilter:'Goal',defenseFilter:'Save',eventSearch:'Filter player...',allPeriods:'All periods',firstPeriod:'First period',secondPeriod:'Second period',teamRed:'Green team',teamBlue:'Red team',newsTitle:'✨ REPLAY UPDATE',newsIntro:'The HBR2 Replay now includes a more complete analysis area. Here is what changed.',newsFidelityTitle:'⚽ HBR2-faithful replay',newsFidelityText:'The ball, players, uniforms and stadium are drawn from recorded data, without replacing the field with a generic model.',newsConnectTitle:'🔗 Connect both halves',newsConnectText:'When one file contains separate periods, connect them. Red and Blue sides are aligned even when teams switch sides, and the stats are combined.',newsStatsTitle:'📊 Player statistics',newsStatsText:'Goals, assists, shots on goal, passes, kicks, estimated saves and performance score are shown together.',newsMapsTitle:'🗺️ Heatmaps and events',newsMapsText:'Switch between movement, goals, shots, kicks and passes. Filter by player and period, then click an event to jump to 10 seconds before it.',newsDrawTitle:'✍️ Drawing and rooms',newsDrawText:'Pause the replay and draw the play to discuss tactics with your team. Mark runs, spaces and decisions on the field, then share it in the room.',newsSheetsTitle:'📋 Match report creator',newsSheetsText:'Create quick, complete or playful reports, edit emojis, choose player-name formats and save up to three templates.',newsDismiss:'Got it'});
+Object.assign(replayTranslations.tr,{allEvents:'Tümü',kickFilter:'Şut',shotFilter:'Kaleyi bulan şut',goalFilter:'Gol',defenseFilter:'Kurtarış',eventSearch:'Oyuncu ara...',allPeriods:'Tüm devreler',firstPeriod:'İlk devre',secondPeriod:'İkinci devre',teamRed:'Yeşil takım',teamBlue:'Kırmızı takım',newsTitle:'✨ REPLAY YENİLİĞİ',newsIntro:'HBR2 Replay artık daha kapsamlı bir analiz alanına sahip. Bu sürümdeki yenilikler:',newsFidelityTitle:'⚽ HBR2 ile uyumlu replay',newsFidelityText:'Top, oyuncular, formalar ve stadyum kaydedilen verilerden çizilir.',newsConnectTitle:'🔗 İki devreyi bağla',newsConnectText:'Aynı dosyadaki ayrı devreleri bağlayın. Takımlar taraf değiştirse bile hizalanır ve istatistikler birleştirilir.',newsStatsTitle:'📊 Oyuncu istatistikleri',newsStatsText:'Goller, asistler, kaleyi bulan şutlar, paslar, kicks ve tahmini kurtarışlar tek yerde.',newsMapsTitle:'🗺️ Isı haritaları ve olaylar',newsMapsText:'Hareket, gol, şut, kicks ve paslar arasında geçiş yapın; oyuncu ve devreye göre filtreleyin.',newsDrawTitle:'✍️ Çizim ve odalar',newsDrawText:'Replay’i duraklatın ve takımla taktikleri konuşmak için sahaya çizim yapın. Çizimleri odada paylaşın.',newsSheetsTitle:'📋 Maç raporu',newsSheetsText:'Hızlı, ayrıntılı veya eğlenceli raporlar oluşturun; emojileri düzenleyin ve üç şablona kadar kaydedin.',newsDismiss:'Anladım'});
+Object.assign(replayTranslations.es,{allEvents:'Todos',kickFilter:'Disparo',shotFilter:'A puerta',goalFilter:'Gol',defenseFilter:'Atajada',eventSearch:'Filtrar jugador...',allPeriods:'Todos los tiempos',firstPeriod:'Primer tiempo',secondPeriod:'Segundo tiempo',teamRed:'Equipo verde',teamBlue:'Equipo rojo',newsTitle:'✨ NOVEDADES DEL REPLAY',newsIntro:'El Replay HBR2 ahora incluye un área de análisis más completa. Estas son las novedades.',newsFidelityTitle:'⚽ Replay fiel a HBR2',newsFidelityText:'El balón, los jugadores, los uniformes y el estadio se dibujan a partir de los datos grabados.',newsConnectTitle:'🔗 Conectar los dos tiempos',newsConnectText:'Conecta los periodos separados dentro del mismo archivo. Los equipos se alinean incluso cuando cambian de lado y las estadísticas se suman.',newsStatsTitle:'📊 Estadísticas por jugador',newsStatsText:'Goles, asistencias, tiros a puerta, pases, kicks y atajadas estimadas en una sola tabla.',newsMapsTitle:'🗺️ Mapas y eventos',newsMapsText:'Alterna entre movimiento, goles, tiros, kicks y pases. Filtra por jugador y periodo; abre cada jugada diez segundos antes.',newsDrawTitle:'✍️ Dibujo y salas',newsDrawText:'Pausa el replay y dibuja la jugada para discutir la táctica con tu equipo. Comparte las anotaciones en la sala.',newsSheetsTitle:'📋 Creador de actas',newsSheetsText:'Crea actas rápidas, completas o divertidas; edita emojis, formatos de nombres y guarda hasta tres plantillas.',newsDismiss:'Entendido'});
+function replayText(key) {
+  return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
+}
 function translateReplayDock() {
   const texts = replayTranslations[currentLang] || replayTranslations.pt;
   document.querySelectorAll('[data-replay-i18n]').forEach(el => {
     const key = el.getAttribute('data-replay-i18n');
     if (texts[key]) el.textContent = texts[key];
+  });
+  document.querySelectorAll('[data-replay-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-replay-placeholder');
+    if (texts[key]) el.setAttribute('placeholder', texts[key]);
+  });
+  document.querySelectorAll('[data-replay-aria]').forEach(el => {
+    const key = el.getAttribute('data-replay-aria');
+    if (texts[key]) el.setAttribute('aria-label', texts[key]);
   });
 }
 
@@ -670,9 +699,8 @@ function updateTexts() {
   }
 
   document.querySelectorAll('.language-selector img').forEach(img => {
-    img.classList.remove('active');
+    img.classList.toggle('active',img.dataset.lang===currentLang||img.id==='flag-'+currentLang);
   });
-  document.getElementById(`flag-${currentLang}`).classList.add('active');
 
   // Traduzir também os blocos editoriais e a navegação da página.
   document.body.dataset.language = currentLang;
@@ -716,6 +744,12 @@ document.getElementById('flag-es').addEventListener('click', () => {
   updateTexts();
   statsTracker.trackLanguageChange('es');
 });
+document.querySelectorAll('.replay-language-selector').forEach(selector=>selector.addEventListener('click',event=>{
+  const flag=event.target.closest('img[data-lang]'),lang=flag?.dataset.lang;
+  if(!['pt','en','tr','es'].includes(lang))return;
+  currentLang=lang;try{localStorage.setItem('haxball-language',lang);}catch(_){}
+  updateTexts();statsTracker.trackLanguageChange(lang);
+}));
 
 // Event listeners para configurações de jogo
 document.getElementById('teamSizeSelect').addEventListener('change', (e) => {
@@ -745,7 +779,192 @@ document.getElementById('mapTypeSelect').addEventListener('change', (e) => {
   }
 });
 
+function roomSetStatus(message,isError=false){const el=document.getElementById('roomStatus');if(!el)return;el.textContent=message;el.classList.toggle('error',Boolean(isError));}
+function roomCanDraw(){return !roomSession||Boolean(roomSession.canDraw);}
+function requireRoomDrawAccess(){if(roomCanDraw())return true;roomSetStatus(replayText('drawBlocked'),true);return false;}
+function updateRoomDrawingAccess(){const readOnly=Boolean(roomSession&&!roomSession.canDraw);document.body.classList.toggle('room-readonly',readOnly);const notice=document.getElementById('roomPermissionNotice');if(notice)notice.hidden=!readOnly;}
+function roomSnapshot(){return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:window.hbr2BoardReplay?.analysis?[]:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})),primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
+function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
+function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
+function roomPublishDrawing(){const surface=roomDrawingSurface();if(roomSession&&!applyingRemoteRoomState&&roomCanDraw())roomSession.publishDrawing(surface.draw.toDataURL('image/png'),surface.type).catch(e=>roomSetStatus(e.message,true));}
+function applyRemoteRoomState(state,session=roomSession){
+ if(!state||!session||window.hbr2BoardReplay?.analysis)return;
+ applyingRemoteRoomState=true;let configChanged=false;
+ try{
+  const cfg=state.config||{};
+  if(cfg.updatedBy&&cfg.updatedBy!==session.uid){
+   const size=gameConfigs[cfg.teamSize]?cfg.teamSize:currentTeamSize,map=gameConfigs[size]?.[cfg.mapType]?cfg.mapType:currentMapType;
+   const red=['442','433','352','343'].includes(cfg.redFormation)?cfg.redFormation:'442',blue=['442','433','352','343'].includes(cfg.blueFormation)?cfg.blueFormation:'442';
+   configChanged=size!==currentTeamSize||map!==currentMapType||(size==='11x11'&&(red!==document.getElementById('redFormationSelect').value||blue!==document.getElementById('blueFormationSelect').value));
+   if(configChanged){document.getElementById('redFormationSelect').value=red;document.getElementById('blueFormationSelect').value=blue;changeGameConfig(size,map);}
+  }
+  const s=state.settings||{};
+  if(s.updatedBy&&s.updatedBy!==session.uid){
+   if(typeof s.primaryColor==='string')primaryColor=s.primaryColor;if(typeof s.secondaryColor==='string')secondaryColor=s.secondaryColor;
+   if(typeof s.redShadowColor==='string')redShadowColor=s.redShadowColor;if(typeof s.blueShadowColor==='string')blueShadowColor=s.blueShadowColor;
+   if(typeof s.shadowsEnabled==='boolean')shadowsEnabled=s.shadowsEnabled;
+   document.getElementById('primaryColorPicker').value=primaryColor;document.getElementById('secondaryColorPicker').value=secondaryColor;
+   document.getElementById('redShadowColorPicker').value=redShadowColor;document.getElementById('blueShadowColorPicker').value=blueShadowColor;updateTexts();
+  }
+  Object.entries(state.players||{}).forEach(([uid,item])=>{
+   if(!item||item.updatedBy===session.uid||(drag&&String(drag.p.uid)===String(uid)))return;
+   const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
+   p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
+   if(item.id!==undefined)p.id=String(item.id);
+   if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
+   p.el.textContent=p.id||'';
+  });
+  placePlayers();
+ }finally{applyingRemoteRoomState=false;}
+ if(configChanged&&roomSession)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus(e.message,true));
+}
+function roomDrawingSurface(){
+ const replay=window.hbr2BoardReplay;
+ return replay?.analysis&&replay.annotationCanvas
+  ?{type:'replay',board:replay.replayBoard,playersLayer:replay.replayPlayersLayer,draw:replay.annotationCanvas,cursor:document.getElementById('replayCursorLayer')}
+  :{type:'tactical',board,playersLayer,draw,cursor:document.getElementById('roomCursorLayer')};
+}
+function renderRoomDrawings(drawings,session=roomSession){
+ latestRoomDrawings=drawings||{};const active=new Set();const surface=roomDrawingSurface();
+ if(!surface.board||!surface.draw)return;
+ Object.entries(latestRoomDrawings).forEach(([uid,record])=>{
+  const selected=record?.surfaces?.[surface.type]||(!record?.surfaces&&((record?.surface||'tactical')===surface.type?record:null));
+  if(!selected?.dataUrl||uid===session?.uid)return;
+  active.add(uid);let layer=remoteRoomDrawingLayers.get(uid);
+  if(!layer){layer=document.createElement('canvas');layer.className='room-remote-drawing';layer.dataset.roomMember=uid;remoteRoomDrawingLayers.set(uid,layer);}
+  if(layer.parentElement!==surface.board)surface.board.insertBefore(layer,surface.playersLayer||null);
+  const stamp=String(selected.updatedAt||'')+'|'+surface.type+'|'+surface.draw.width+'x'+surface.draw.height;
+  if(layer.dataset.updatedAt===stamp)return;
+  layer.dataset.updatedAt=stamp;layer.width=surface.draw.width;layer.height=surface.draw.height;
+  const ctx=layer.getContext('2d');ctx.clearRect(0,0,layer.width,layer.height);
+  const img=new Image();img.onload=()=>{if(layer.isConnected)ctx.drawImage(img,0,0,layer.width,layer.height);};img.src=selected.dataUrl;
+ });
+ for(const [uid,layer] of remoteRoomDrawingLayers)if(!active.has(uid)){layer.remove();remoteRoomDrawingLayers.delete(uid);}
+}
+function clearRoomDrawingLayers(){
+ for(const layer of remoteRoomDrawingLayers.values())layer.remove();
+ remoteRoomDrawingLayers.clear();latestRoomDrawings={};
+ ['roomCursorLayer','replayCursorLayer'].forEach(id=>{const el=document.getElementById(id);if(el)el.replaceChildren();});
+}
+function renderRoomMembers(members,session=roomSession){
+ const list=document.getElementById('roomParticipants'),panel=document.getElementById('roomMemberPermissionPanel');
+ if(!list)return;
+ latestRoomMembers=Array.isArray(members)?members:[];
+ list.replaceChildren();
+ if(!latestRoomMembers.some(m=>m.uid===selectedRoomMemberUid&&!m.isHost))selectedRoomMemberUid=null;
+ latestRoomMembers.forEach(m=>{
+  const li=document.createElement('li');li.className='room-member-row '+(m.online?'online':'offline')+(m.uid===selectedRoomMemberUid?' selected':'');
+  const select=document.createElement('button');select.type='button';select.className='room-member-select';
+  const identity=document.createElement('strong');identity.textContent=m.name||'Convidado';
+  const details=document.createElement('span');
+  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.online?replayText('online'):replayText('offline'));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));
+  details.textContent=tags.join(' · ');select.append(identity,details);
+  select.addEventListener('click',()=>{selectedRoomMemberUid=m.uid===selectedRoomMemberUid?null:m.uid;renderRoomMembers(latestRoomMembers,session);});
+  li.appendChild(select);list.appendChild(li);
+ });
+ if(panel){
+  panel.replaceChildren();
+  const selected=latestRoomMembers.find(m=>m.uid===selectedRoomMemberUid&&!m.isHost);
+  if(!session?.isHost||!selected){panel.hidden=true;}
+  else{
+   panel.hidden=false;
+   const title=document.createElement('strong');title.textContent='Permissões de '+(selected.name||'participante');
+   const status=document.createElement('p');status.textContent=selected.canDraw?'Este participante pode desenhar no quadro compartilhado.':'Este participante está em somente visualização.';
+   const action=document.createElement('button');action.type='button';action.textContent=selected.canDraw?'Revogar permissão de desenho':'Permitir que desenhe';
+   action.disabled=!selected.online;
+   action.addEventListener('click',async()=>{
+    action.disabled=true;
+    try{
+     await session.setDrawPermission(selected.uid,!selected.canDraw);
+     selected.canDraw=!selected.canDraw;
+     roomSetStatus(selected.canDraw?'Permissão de desenho concedida.':'Permissão de desenho revogada.');
+     renderRoomMembers(latestRoomMembers,session);
+    }catch(error){roomSetStatus(error.message,true);action.disabled=false;}
+   });
+   panel.append(title,status,action);
+  }
+ }
+ updateRoomDrawingAccess();
+}
+function renderRoomCursors(cursors,session=roomSession){
+ const layer=roomDrawingSurface().cursor;if(!layer)return;layer.replaceChildren();
+ Object.values(cursors||{}).forEach(cursor=>{
+  if(!cursor||cursor.uid===session?.uid)return;
+  const marker=document.createElement('div');marker.className='room-cursor';
+  marker.style.left=(Math.max(0,Math.min(1,Number(cursor.x)||0))*100)+'%';
+  marker.style.top=(Math.max(0,Math.min(1,Number(cursor.y)||0))*100)+'%';
+  marker.style.setProperty('--cursor-color',cursor.color||'#B917FF');
+  const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
+  const label=document.createElement('span');label.className='room-cursor-label';label.textContent=cursor.name||'Convidado';
+  marker.append(arrow,label);layer.appendChild(marker);
+ });
+}
+function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
+function roomCallbacks(){return{
+  onBoardState:(state,session)=>applyRemoteRoomState(state,session),
+  onMembers:(members,session)=>renderRoomMembers(members,session),
+  onDrawings:(drawings,session)=>renderRoomDrawings(drawings,session),
+  onChat:renderRoomChat,
+  onCursors:(cursors,session)=>renderRoomCursors(cursors,session),
+  onPermission:(data)=>{const member=latestRoomMembers.find(m=>m.uid===data.uid);if(member){member.canDraw=Boolean(data.canDraw);renderRoomMembers(latestRoomMembers,roomSession);}},
+  onAccess:(canDraw)=>{updateRoomDrawingAccess();if(!canDraw){drag=null;drawing=false;roomSetStatus(replayText('drawBlocked'),true);}},
+  onReplayFile:(record,session)=>{const replay=window.hbr2BoardReplay,key=[record.uploadedBy,record.uploadedAt,record.size,record.name].join(':');if(!replay||replay.sharedReplayKey===key||(record.uploadedBy===session.uid&&replay.currentFile))return;try{replay.sharedReplayKey=key;replay.loadFile(session.fileFromRecord(record),{fromRoom:true});roomSetStatus(replayText('replayLoaded'));}catch(e){roomSetStatus('Não foi possível abrir o replay: '+e.message,true);}},
+  onReplayState:state=>{const replay=window.hbr2BoardReplay;if(!replay)return;replay.pendingRoomReplayState=state;if(replay.analysis||state.closed)replay.applyRemoteReplayState(state);},
+  onExpired:()=>roomSetStatus('Esta sala expirou. Crie uma nova sala para continuar.',true),
+  onError:error=>roomSetStatus('Conexão com a sala interrompida: '+error.message,true)
+};}
+async function attachRoomSession(session){roomSession=session;document.getElementById('activeRoomPanel').hidden=false;document.getElementById('roomCodeText').textContent=session.code;const url=new URL(location.href);url.searchParams.set('room',session.code);document.getElementById('roomInviteLink').value=url.toString();document.getElementById('roomCodeInput').value=session.code;document.getElementById('createRoomButton').disabled=true;document.getElementById('joinRoomButton').disabled=true;updateRoomDrawingAccess();if(session.canDraw){const surface=roomDrawingSurface();await session.publishDrawing(surface.draw.toDataURL('image/png'),surface.type);}if(window.hbr2BoardReplay?.analysis&&window.hbr2BoardReplay?.currentFile&&session.canDraw){const replay=window.hbr2BoardReplay;session.publishReplayState({frameIndex:replay.frameCursor,playing:replay.isPlaying,speed:replay.speed,zoom:replay.zoom,connectedMatches:replay.connectedMatches}).then(()=>session.publishReplayFile(replay.currentFile)).catch(e=>roomSetStatus(e.message,true));}roomSetStatus(replayText('connected')+session.code);}
+async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+function setupRoomCollaboration(){
+  const name=document.getElementById('roomNameInput');
+  try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
+  name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
+  const inviteCode=getRoomCodeFromUrl();
+  if(inviteCode){document.getElementById('roomCodeInput').value=inviteCode;roomSetStatus(replayText('inviteDetected'));requestAnimationFrame(()=>document.querySelector('[data-tab="replays"]')?.click());}
+  const buttons=[document.getElementById('createRoomButton'),document.getElementById('joinRoomButton')];
+  document.getElementById('createRoomButton').addEventListener('click',async()=>{
+    buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('creating'));
+    try{await attachRoomSession(await createRoom(name.value,roomSnapshot(),roomCallbacks()));}
+    catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('createError')+e.message,true);}
+  });
+  document.getElementById('joinRoomButton').addEventListener('click',async()=>{
+    buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('joining'));
+    try{await attachRoomSession(await joinRoom(document.getElementById('roomCodeInput').value,name.value,roomCallbacks()));}
+    catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('joinError')+e.message,true);}
+  });
+  document.getElementById('copyRoomInviteButton').addEventListener('click',async()=>{
+    const input=document.getElementById('roomInviteLink');
+    try{await navigator.clipboard.writeText(input.value);roomSetStatus(replayText('copied'));}
+    catch(_){input.focus();input.select();roomSetStatus(replayText('copy'));}
+  });
+  document.getElementById('leaveRoomButton').addEventListener('click',()=>leaveCollaborativeRoom().catch(e=>roomSetStatus(e.message,true)));
+  const send=async()=>{
+    const input=document.getElementById('roomMessageInput');
+    if(!roomSession||!input.value.trim())return;
+    try{await roomSession.sendChat(input.value);input.value='';}
+    catch(e){roomSetStatus('Falha no chat: '+e.message,true);}
+  };
+  document.getElementById('sendRoomMessageButton').addEventListener('click',send);
+  document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  window.addEventListener('resize',()=>{if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
+  let lastCursorAt=0;
+  const bindCursorTarget=target=>{
+   if(!target)return;
+   target.addEventListener('pointermove',event=>{
+    if(!roomSession)return;
+    const now=Date.now();if(now-lastCursorAt<70)return;
+    const rect=target.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    lastCursorAt=now;
+    roomSession.publishCursor({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}).catch(()=>{});
+   });
+   target.addEventListener('pointerleave',()=>{if(roomSession)setTimeout(()=>roomSession?.publishCursor(null).catch(()=>{}),60);});
+  };
+  bindCursorTarget(board);
+  bindCursorTarget(document.getElementById('replayBoard'));
+}
+
 function changeGameConfig(teamSize, mapType) {
+  if(roomSession&&!roomCanDraw()&&!applyingRemoteRoomState){roomSetStatus(replayText('drawBlocked'),true);populateSelects();return;}
   currentTeamSize = teamSize;
   currentMapType = mapType;
 
@@ -808,6 +1027,7 @@ function changeGameConfig(teamSize, mapType) {
 
   populateSelects();
   updateCurrentModeLabel();
+  if(roomSession&&!applyingRemoteRoomState){roomPublishBoard();roomPublishDrawing();}
 }
 
 document.querySelector('.discord-message a').addEventListener('click', () => {
@@ -830,11 +1050,13 @@ function undo() {
         ctx.clearRect(0, 0, draw.width, draw.height);
         ctx.drawImage(img, 0, 0);
         drawShadows(); // Redesenhar shadows após undo
+        roomPublishDrawing();
       };
       img.src = history[history.length - 1];
     } else {
       ctx.clearRect(0, 0, draw.width, draw.height);
       drawShadows(); // Desenhar apenas shadows se não há histórico
+      roomPublishDrawing();
     }
   }
 }
@@ -888,6 +1110,7 @@ window.addEventListener("resize", placePlayers);
 // Sistema de drag e shadow
 let drag = null;
 board.addEventListener("pointerdown", e => {
+  if(!requireRoomDrawAccess())return;
   const t = e.target.closest('.player');
   if (!t) return;
 
@@ -932,6 +1155,7 @@ window.addEventListener("pointermove", e => {
   drag.p.y = Math.max(minY, Math.min(drag.p.y, maxY));
 
   placePlayers();
+  if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&Date.now()-roomLastPlayerPublish>90){roomLastPlayerPublish=Date.now();roomSession.publishPlayer(drag.p).catch(e=>roomSetStatus(e.message,true));}
 
   // Se estiver arrastando com shadow, redesenhar o canvas com o shadow temporário
   if (dragginWithShadow && shadowOriginalPos) {
@@ -1019,7 +1243,9 @@ window.addEventListener("pointerup", e => {
     shadowOriginalPos = null;
   }
 
+  const movedPlayer=drag&&drag.p;
   drag = null;
+  if(movedPlayer&&roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis)roomSession.publishPlayer(movedPlayer).catch(e=>roomSetStatus(e.message,true));
 });
 
 // Funções de desenho
@@ -1132,6 +1358,7 @@ function drawShape(e) {
 }
 
 function startDraw(e) {
+  if(!requireRoomDrawAccess())return;
   if (erasing) {
     drawing = true;
     last = getPos(e);
@@ -1197,6 +1424,7 @@ function endDraw(e) {
       saveState(); // Salva o estado
     }
     drawing = false;
+    if(roomSession&&!applyingRemoteRoomState)roomPublishDrawing();
     last = null;
     startPos = null;
     ctx.globalCompositeOperation = "source-over";
@@ -1255,6 +1483,7 @@ window.addEventListener('keydown', (e) => {
 
 // Função para toggle modo de desenho
 function toggleDrawMode() {
+  if(!requireRoomDrawAccess())return;
   if (mode !== null && !erasing) {
     // Desenho está ativo, desativar
     mode = null;
@@ -1274,10 +1503,12 @@ function toggleDrawMode() {
     statsTracker.trackDraw();
   }
   updateTexts();
+  roomPublishSettings();
 }
 
 // Função para toggle modo shadow
 function toggleShadowMode() {
+  if(!requireRoomDrawAccess())return;
   if (shadowsEnabled) {
     // Shadow está ativo, desativar
     shadowsEnabled = false;
@@ -1292,16 +1523,19 @@ function toggleShadowMode() {
     console.log('Modo shadow ativado (Ctrl+S)');
   }
   updateTexts();
+  roomPublishSettings();
 }
 
 // Função para limpar tudo (desenhos + shadows)
 function clearEverything() {
+  if(!requireRoomDrawAccess())return;
   // Limpar desenhos
   ctx.clearRect(0, 0, draw.width, draw.height);
   history = [];
 
   // Limpar shadows
   shadows = [];
+  roomPublishDrawing();
 
   console.log('Tudo limpo: desenhos e shadows (Ctrl+Shift+C)');
 }
@@ -1351,62 +1585,22 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 
 // Sistema de Abas
 class TabSystem {
-  constructor() {
-    this.currentTab = 'tactical';
-    this.initTabs();
-  }
-
-  initTabs() {
-    const tabButtons = document.querySelectorAll('.tab');
-    const tabContents = document.querySelectorAll('.tab-content');
-
-    tabButtons.forEach(button => {
-      button.addEventListener('click', () => {
-        if (button.id === 'replayImportTabBtn') {
-          this.switchTab('tactical');
-          document.getElementById('hbr2FileInput')?.click();
-          return;
-        }
-        const tabName = button.dataset.tab;
-        if (tabName) this.switchTab(tabName);
-      });
+  constructor(){this.currentTab='tactical';this.initTabs();}
+  initTabs(){
+    document.querySelectorAll('.tab').forEach(button=>{
+      button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
     });
   }
-
-  switchTab(tabName) {
-    // Remover classe active de todas as abas
-    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-
-    // Adicionar classe active na aba selecionada
-    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
-    document.getElementById(`${tabName}-tab`).classList.add('active');
-
-    this.currentTab = tabName;
-
-    // Inicializar recursos específicos da aba
-    switch (tabName) {
-      case 'stream':
-        // Stream já é carregada via iframe, não precisa de inicialização especial
-        break;
-      case 'videos':
-        if (!this.videosInitialized && window.contentManager) {
-          window.contentManager.loadPublicVideos();
-          this.videosInitialized = true;
-        }
-        break;
-      case 'tutorials':
-        if (!this.tutorialsInitialized && window.contentManager) {
-          window.contentManager.loadPublicTutorials();
-          this.tutorialsInitialized = true;
-        }
-        break;
-      case 'loja':
-        // Loja é estática, não precisa de inicialização
-        break;
-    }
+  switchTab(tabName){
+    const activeButton=document.querySelector('[data-tab="' + tabName + '"]');
+    const activeContent=document.getElementById(tabName + '-tab');
+    if(!activeButton||!activeContent)return;
+    document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
+    activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
+    if(tabName==='replays')requestAnimationFrame(()=>{window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
+    if(tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }
-
 }
 
 // Sistema de Reprodutor HBR2
@@ -1415,8 +1609,11 @@ class HBR2BoardReplay {
   constructor() {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
-    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
-    this.scale={halfX:420,halfY:200}; this.positionsEvery=2;
+    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
+    this.scale={halfX:420,halfY:200}; this.zoom=1; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
+    this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
+    this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
   }
   init() {
     this.fileInput=document.getElementById('hbr2FileInput');
@@ -1425,7 +1622,43 @@ class HBR2BoardReplay {
     this.playButton=document.getElementById('replayPlayBtn');
     this.timeline=document.getElementById('replayTimeline');
     this.speedSelect=document.getElementById('replaySpeed');
+    this.replayBoard=document.getElementById('replayBoard');
+    this.replayPlayersLayer=document.getElementById('replayPlayers');
+    this.annotationCanvas=document.getElementById('replayDrawLayer');
+    this.annotationContext=this.annotationCanvas?.getContext('2d');
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
+    this.bindAnnotationTools();
+    this.bindScoreSheetTools();
+    this.bindReplayHelp();
+    this.replayBoard?.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
+    window.addEventListener('keydown',event=>this.handleReplayHotkeys(event));
+    document.querySelectorAll('[data-heatmap-team]').forEach(button=>button.addEventListener('click',()=>{
+      this.heatmapTeam=button.dataset.heatmapTeam;
+      document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
+      this.renderHeatmaps();
+    }));
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.addEventListener('click',()=>{
+      this.heatmapMode=button.dataset.heatmapMode||'movement';
+      document.querySelectorAll('[data-heatmap-mode]').forEach(item=>item.classList.toggle('active',item===button));
+      this.renderHeatmaps();
+    }));
+    document.getElementById('replayDefaultUniformToggle')?.addEventListener('change',event=>{
+      this.useDefaultUniform=Boolean(event.target.checked);
+      this.replayPlayers.forEach(player=>this.drawReplayAvatar(player));
+    });
+    document.getElementById('replayConnectMatchesBtn')?.addEventListener('click',()=>this.connectSelectedMatches());
+    document.getElementById('replayDisconnectMatchesBtn')?.addEventListener('click',()=>this.disconnectMatches());
+    document.getElementById('replayZoomInBtn')?.addEventListener('click',()=>this.adjustZoom(1));
+    document.getElementById('replayZoomOutBtn')?.addEventListener('click',()=>this.adjustZoom(-1));
+    document.querySelectorAll('[data-replay-event-filter]').forEach(button=>button.addEventListener('click',()=>{
+      this.activeEventFilter=button.dataset.replayEventFilter||'all';
+      document.querySelectorAll('[data-replay-event-filter]').forEach(item=>item.classList.toggle('active',item===button));
+      this.renderEventList();
+    }));
+    document.getElementById('replayEventSearch')?.addEventListener('input',event=>{this.activeEventSearch=event.target.value||'';this.renderEventList();});
+    document.getElementById('replayEventPeriodFilter')?.addEventListener('change',event=>{this.activeEventMatchFilter=event.target.value||'all';this.renderEventList();});
     this.importButton.addEventListener('click',()=>this.fileInput.click());
     this.fileInput.addEventListener('change',e=>{
       const file=e.target.files&&e.target.files[0];
@@ -1437,9 +1670,17 @@ class HBR2BoardReplay {
     document.getElementById('replayBackBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor-1);});
     document.getElementById('replayForwardBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor+1);});
     document.getElementById('replayResetFrameBtn').addEventListener('click',()=>{this.pause();this.setFrame(this.frameCursor);});
+    document.getElementById('replaySeekBackBtn').addEventListener('click',()=>this.skipSeconds(-5));
+    document.getElementById('replaySeekForwardBtn').addEventListener('click',()=>this.skipSeconds(5));
     this.timeline.addEventListener('input',()=>{this.pause();this.setFrame(Number(this.timeline.value));});
-    this.speedSelect.addEventListener('change',()=>{this.speed=Number(this.speedSelect.value)||1;});
-    board.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
+    this.speedSelect.addEventListener('change',()=>{
+      this.speed=Number(this.speedSelect.value)||1;
+      if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+        this._remotePlaybackOwner=roomSession.uid;
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+      }
+    });
+    this.resizeReplayAnnotations();
     const dropArea=document.getElementById('hbr2ReplayDock');
     dropArea.addEventListener('dragover',e=>{e.preventDefault();dropArea.classList.add('dragover');});
     dropArea.addEventListener('dragleave',()=>dropArea.classList.remove('dragover'));
@@ -1448,19 +1689,32 @@ class HBR2BoardReplay {
       const file=Array.from(e.dataTransfer.files||[]).find(f=>f.name.toLowerCase().endsWith('.hbr2'));
       if(file)this.loadFile(file);else this.setStatus('Arraste um arquivo .hbr2 válido para esta área.',true);
     });
+    if(!this.resizeHandler){
+      this.resizeHandler=()=>{
+        if(!this.analysis)return;
+        this.resizeReplayAnnotations();
+        this.calculateScale();
+        if(this.stadium)this.renderStadium();
+        this.resizeReplayMarkers();
+        this.applyFrame(this.frameCursor);
+      };
+      window.addEventListener('resize',this.resizeHandler);
+    }
   }
   setStatus(message,isError=false) {
     const el=document.getElementById('replayStatus');if(!el)return;
     el.textContent=message;el.style.color=isError?'#ff8b8b':'#aaa';
   }
   finishProgress(){document.getElementById('replayProgressWrap').hidden=true;}
-  async loadFile(file) {
-    if(!file.name.toLowerCase().endsWith('.hbr2')){this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
-    if(file.size>50*1024*1024){this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
+  async loadFile(file,options={}) {
+    this._loadingSharedReplay=Boolean(options.fromRoom);
+    if(!file.name.toLowerCase().endsWith('.hbr2')){this._loadingSharedReplay=false;this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
+    if(file.size>50*1024*1024){this._loadingSharedReplay=false;this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
-    this.analysis=null;this.frames=[];this.events=[];
+    this.analysis=null;this.frames=[];this.events=[];this.clearAnnotations(false);
+    document.getElementById('replayScorebar').hidden=true;
     document.getElementById('replayControls').hidden=true;
     document.getElementById('replayAnalysis').hidden=true;
     this.closeButton.disabled=true;
@@ -1484,88 +1738,965 @@ class HBR2BoardReplay {
           document.getElementById('replayProgressText').textContent=pct+'%';
           this.setStatus('Decodificando os frames reais da gravação… '+pct+'%');return;
         }
-        if(message.type==='error'){this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
+        if(message.type==='error'){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
         if(message.type==='complete'){
           this.finishProgress();
-          try{this.activateReplay(message.data,file.name,file.size);}
-          catch(error){this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
+          try{
+            this.activateReplay(message.data,file.name,file.size);
+            this.currentFile=file;
+            if(roomSession&&!options.fromRoom){
+              roomSession.publishReplayState({frameIndex:0,playing:false,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches,closed:false})
+                .then(()=>roomSession.publishReplayFile(file))
+                .then(()=>roomSetStatus('Replay carregado e compartilhado com a sala.'))
+                .catch(error=>roomSetStatus('Replay local carregado, mas não compartilhado: '+error.message,true));
+            }
+            const pending=this.pendingRoomReplayState;
+            this.pendingRoomReplayState=null;
+            this._loadingSharedReplay=false;
+            if(pending)this.applyRemoteReplayState(pending);
+          }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
         }
       };
-      this.worker.onerror=e=>{this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
+      this.worker.onerror=e=>{this._loadingSharedReplay=false;this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
       this.worker.postMessage({buffer},[buffer]);
-    } catch(error){this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
+    } catch(error){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
   }
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
-    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;
-    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.createReplayMarkers();this.calculateScale();
+    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;
+    this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
+    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
+    if(this.stadium)this.renderStadium();
+    this.createReplayMarkers();
     this.renderEventList();this.renderStats();
+    document.getElementById('replayScorebar').hidden=false;
+    if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
     this.timeline.max=String(this.frames.length-1);this.timeline.value='0';
-    document.getElementById('replayControls').hidden=false;document.getElementById('replayAnalysis').hidden=false;
+    document.getElementById('replayControls').hidden=false;document.getElementById('replayTimelineRow').hidden=false;document.getElementById('replayAnalysis').hidden=false;
+    document.getElementById('replayScorebar').hidden=false;
     document.getElementById('replayCloseBtn').disabled=false;
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
-    this.setStatus('Replay carregado com posições reais. Pause para arrastar jogadores e desenhar no mesmo campo.');
+    this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
     this.setFrame(0);
+  }
+  bindAnnotationTools() {
+    const toggle=document.getElementById('replayDrawToggle');
+    toggle?.addEventListener('click',()=>this.setAnnotationEnabled(!this.annotationEnabled));
+    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>this.setAnnotationTool(button.dataset.replayTool)));
+    document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setAnnotationTool('eraser'));
+    document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undoAnnotations());
+    document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clearAnnotations(true));
+    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
+    document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
+    document.getElementById('replayDrawColor1Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(1));
+    document.getElementById('replayDrawColor2Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(2));
+    document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;});
+    if(this.annotationCanvas){
+      this.annotationCanvas.style.pointerEvents='none';
+      this.annotationCanvas.addEventListener('pointerdown',event=>this.startAnnotation(event));
+      this.annotationCanvas.addEventListener('pointermove',event=>this.moveAnnotation(event));
+      this.annotationCanvas.addEventListener('pointerup',event=>this.endAnnotation(event));
+      this.annotationCanvas.addEventListener('pointercancel',event=>this.endAnnotation(event));
+      this.annotationCanvas.addEventListener('contextmenu',event=>event.preventDefault());
+    }
+  }
+  setAnnotationActiveColor(index) {
+    this.annotationActiveColor=index===2?2:1;
+    const picker=document.getElementById(this.annotationActiveColor===2?'replayDrawColor2':'replayDrawColor');
+    if(picker)this.annotationColor=picker.value;
+    document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
+    document.getElementById('replayDrawColor2Label')?.classList.toggle('active',this.annotationActiveColor===2);
+  }
+  setAnnotationEnabled(enabled) {
+    this.annotationEnabled=Boolean(enabled);
+    if(this.annotationCanvas){this.annotationCanvas.style.pointerEvents=this.annotationEnabled?'auto':'none';this.annotationCanvas.style.cursor=this.annotationEnabled?'crosshair':'default';}
+    const button=document.getElementById('replayDrawToggle');
+    if(button){button.textContent=this.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',this.annotationEnabled);}
+    if(!this.annotationEnabled)this.annotationDrawing=false;
+  }
+  setAnnotationTool(mode) {
+    this.annotationMode=mode;
+    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.classList.toggle('active',button.dataset.replayTool===mode));
+    document.getElementById('replayEraseBtn')?.classList.toggle('active',mode==='eraser');
+    this.setAnnotationEnabled(true);
+  }
+  resizeReplayAnnotations() {
+    if(!this.annotationCanvas||!this.replayBoard)return;
+    const rect=this.replayBoard.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    const dpr=Math.min(2,window.devicePixelRatio||1),width=Math.round(rect.width*dpr),height=Math.round(rect.height*dpr);
+    if(this.annotationCanvas.width===width&&this.annotationCanvas.height===height)return;
+    const old=this.annotationCanvas.width&&this.annotationCanvas.height?this.annotationCanvas.toDataURL('image/png'):null;
+    this.annotationCanvas.width=width;this.annotationCanvas.height=height;this.annotationDpr=dpr;
+    this.annotationContext=this.annotationCanvas.getContext('2d');this.annotationContext.setTransform(dpr,0,0,dpr,0,0);
+    if(old){const image=new Image();image.onload=()=>{if(this.annotationCanvas?.isConnected)this.annotationContext.drawImage(image,0,0,rect.width,rect.height);};image.src=old;}
+  }
+  annotationPoint(event) {
+    const rect=this.annotationCanvas.getBoundingClientRect(),zoom=Math.max(.01,Number(this.zoom)||1);
+    return{x:(event.clientX-rect.left)/zoom,y:(event.clientY-rect.top)/zoom};
+  }
+  pushAnnotationHistory() {
+    if(!this.annotationCanvas?.width||!this.annotationCanvas?.height)return;
+    this.annotationHistory.push(this.annotationCanvas.toDataURL('image/png'));
+    if(this.annotationHistory.length>15)this.annotationHistory.shift();
+  }
+  undoAnnotations() {
+    if(!this.annotationHistory.length||!this.annotationCanvas||!this.annotationContext)return;
+    const previous=this.annotationHistory.pop();
+    const image=new Image();
+    image.onload=()=>{
+      const ctx=this.annotationContext;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+      ctx.drawImage(image,0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+      ctx.restore();if(this.annotationDpr)ctx.setTransform(this.annotationDpr,0,0,this.annotationDpr,0,0);
+      if(roomSession)roomPublishDrawing();
+    };
+    image.src=previous;
+  }
+  startAnnotation(event) {
+    if(!this.annotationEnabled||!this.analysis)return;
+    if(!requireRoomDrawAccess())return;
+    event.preventDefault();this.pushAnnotationHistory();const point=this.annotationPoint(event);
+    this.annotationDrawing=true;this.annotationStart=point;this.annotationLast=point;
+    try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
+    const ctx=this.annotationContext;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;ctx.lineWidth=this.annotationSize;
+    if(this.annotationMode==='free'||this.annotationMode==='eraser'){
+      ctx.globalCompositeOperation=this.annotationMode==='eraser'?'destination-out':'source-over';
+      if(this.annotationMode==='eraser')ctx.lineWidth=this.annotationSize*5;
+      ctx.beginPath();ctx.moveTo(point.x,point.y);
+    }
+    ctx.restore();
+  }
+  moveAnnotation(event) {
+    if(!this.annotationDrawing||!['free','eraser'].includes(this.annotationMode))return;
+    const point=this.annotationPoint(event),ctx=this.annotationContext;
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.globalCompositeOperation=this.annotationMode==='eraser'?'destination-out':'source-over';
+    ctx.strokeStyle=this.annotationColor;ctx.lineWidth=this.annotationMode==='eraser'?this.annotationSize*5:this.annotationSize;
+    ctx.beginPath();ctx.moveTo(this.annotationLast.x,this.annotationLast.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore();
+    this.annotationLast=point;
+  }
+  endAnnotation(event) {
+    if(!this.annotationDrawing)return;
+    const point=event?this.annotationPoint(event):this.annotationLast,start=this.annotationStart,ctx=this.annotationContext;
+    if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
+      ctx.save();ctx.globalCompositeOperation='source-over';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;
+      ctx.lineWidth=this.annotationSize;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+      if(this.annotationMode==='line'||this.annotationMode==='arrow'){
+        ctx.moveTo(start.x,start.y);ctx.lineTo(point.x,point.y);ctx.stroke();
+        if(this.annotationMode==='arrow'){
+          const angle=Math.atan2(point.y-start.y,point.x-start.x),head=14;
+          ctx.beginPath();ctx.moveTo(point.x,point.y);
+          ctx.lineTo(point.x-head*Math.cos(angle-Math.PI/6),point.y-head*Math.sin(angle-Math.PI/6));
+          ctx.lineTo(point.x-head*Math.cos(angle+Math.PI/6),point.y-head*Math.sin(angle+Math.PI/6));
+          ctx.closePath();ctx.fill();
+        }
+      }else if(this.annotationMode==='square'){ctx.strokeRect(start.x,start.y,point.x-start.x,point.y-start.y);}
+      else if(this.annotationMode==='triangle'){ctx.moveTo(start.x,start.y);ctx.lineTo(point.x,point.y);ctx.lineTo((start.x+point.x)/2,start.y);ctx.closePath();ctx.stroke();}
+      else if(this.annotationMode==='circle'){const dx=point.x-start.x,dy=point.y-start.y;ctx.ellipse((start.x+point.x)/2,(start.y+point.y)/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);ctx.stroke();}
+      ctx.restore();
+    }
+    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;
+    if(roomSession)roomPublishDrawing();
+  }
+  clearAnnotations(publish=true) {
+    if(publish)this.pushAnnotationHistory();
+    else this.annotationHistory=[];
+    if(this.annotationCanvas&&this.annotationContext){
+      this.annotationContext.save();this.annotationContext.setTransform(1,0,0,1,0,0);
+      this.annotationContext.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+      this.annotationContext.restore();
+      if(this.annotationDpr)this.annotationContext.setTransform(this.annotationDpr,0,0,this.annotationDpr,0,0);
+    }
+    if(publish&&roomSession)roomPublishDrawing();
+  }
+  placeReplayPlayers() {
+    if(!this.replayBoard)return;
+    const rect=this.replayBoard.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
+      if(!player.el)return;
+      player.el.style.left=(player.x*rect.width-player.size/2)+'px';
+      player.el.style.top=(player.y*rect.height-player.size/2)+'px';
+    });
+  }
+  skipSeconds(seconds) {
+    if(!this.frames.length)return;
+    const frame=this.frames[this.frameCursor],targetTick=(Number(frame?.tick)||0)+(Number(seconds)||0)*60;
+    this.pause();this.setFrame(this.findFrameByTick(Math.max(0,targetTick)));
+  }
+  handleReplayHotkeys(event) {
+    if(!this.analysis||!document.getElementById('replays-tab')?.classList.contains('active'))return;
+    const target=event.target;if(target&&(/INPUT|TEXTAREA|SELECT/.test(target.tagName)||target.isContentEditable))return;
+    if(event.ctrlKey&&!event.altKey&&!event.metaKey){const key=event.key.toLowerCase();
+      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}return;}
+    if(event.altKey||event.metaKey)return;
+    if(event.code==='Space'){event.preventDefault();this.togglePlayback();return;}
+    if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
+    if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
+    if(event.key==='Home'){event.preventDefault();this.pause();this.setFrame(0);return;}
+    if(event.key==='End'){event.preventDefault();this.pause();this.setFrame(this.frames.length-1);return;}
+    if(event.key==='['||event.key===']'){event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
+      const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
+      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
+  }
+  updateScoreboard(frame) {
+    const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
+    const tick=Number(frame.tick)||0,matchIndex=Math.max(0,Number(frame.matchIndex)||0),matches=this.analysis?.matches||[];
+    let score=[0,0],clockTicks=Number(frame.gameTicks);
+    if(this.connectedMatches&&(matchIndex===this.connectedMatches.first||matchIndex===this.connectedMatches.second)){
+      const first=matches[this.connectedMatches.first]||{},second=matches[this.connectedMatches.second]||{};
+      if(matchIndex===this.connectedMatches.first){
+        const scored=(this.analysis.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+        score=scored.length?(scored[scored.length-1].currentScore||[0,0]):(first.scoreAtStart||[0,0]);
+      }else{
+        const initial=Array.isArray(first.scoreAtStart)?first.scoreAtStart:[0,0];
+        const firstFinal=[Number(initial[0])+Number(first.scoreRed||0),Number(initial[1])+Number(first.scoreBlue||0)];
+        const secondStart=Array.isArray(second.scoreAtStart)?second.scoreAtStart:[0,0];
+        const scored=(this.analysis.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+        const current=scored.length?(scored[scored.length-1].currentScore||secondStart):secondStart;
+        const delta=[Math.max(0,Number(current[0]||0)-Number(secondStart[0]||0)),Math.max(0,Number(current[1]||0)-Number(secondStart[1]||0))];
+        score=this.connectedMatches.swap?[firstFinal[0]+delta[1],firstFinal[1]+delta[0]]:[firstFinal[0]+delta[0],firstFinal[1]+delta[1]];
+        clockTicks=Math.max(0,Number(first.gameTicks)||0)+Math.max(0,Number(frame.gameTicks)||0);
+      }
+    }else{
+      const match=matches[matchIndex]||matches[0]||{};
+      const scored=(this.analysis?.goalTimes||[]).filter(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)<=tick);
+      score=scored.length?(scored[scored.length-1].currentScore||match.scoreAtStart||[0,0]):(match.scoreAtStart||[0,0]);
+    }
+    document.getElementById('replayScoreRed').textContent=String(Number(score[0])||0);
+    document.getElementById('replayScoreBlue').textContent=String(Number(score[1])||0);
+    document.getElementById('replayClock').textContent=this.formatTime(clockTicks>=0?clockTicks/60:tick/60);
+  }
+  getActualMatchIndices() {
+    const matches=this.analysis?.matches||[];
+    return matches.map((match,index)=>index).filter(index=>{
+      const match=matches[index]||{};
+      const hasBothTeams=(match.redTeam||[]).length>0&&(match.blueTeam||[]).length>0;
+      return Number(match.gameTicks)>0||hasBothTeams;
+    });
+  }
+  normalizeRosterName(value) {
+    return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+  }
+  getRoster(match,side) {
+    const names=(match?.[side+'Team']||[]).map(String);
+    const normalNames=new Set(names.map(name=>this.normalizeRosterName(name)).filter(Boolean));
+    const ids=new Set((match?.player||[]).filter(player=>normalNames.has(this.normalizeRosterName(player.nick))&&player.id!=null).map(player=>String(player.id)));
+    return {names:normalNames,ids};
+  }
+  compareRosters(a,b) {
+    const compare=(left,right)=>{
+      const first=left.ids.size>=2&&right.ids.size>=2?left.ids:left.names;
+      const second=left.ids.size>=2&&right.ids.size>=2?right.ids:right.names;
+      let common=0;for(const value of first)if(second.has(value))common++;
+      return {common,coverage:common/Math.max(1,Math.min(first.size,second.size)),required:Math.min(2,first.size,second.size)};
+    };
+    const ids=compare(a,b),names=compare({ids:new Set(),names:a.names},{ids:new Set(),names:b.names});
+    return ids.coverage>=names.coverage?ids:names;
+  }
+  getMatchOrientation(firstIndex,secondIndex) {
+    const matches=this.analysis?.matches||[],a=matches[firstIndex],b=matches[secondIndex];if(!a||!b)return null;
+    const ar=this.getRoster(a,'red'),ab=this.getRoster(a,'blue'),br=this.getRoster(b,'red'),bb=this.getRoster(b,'blue');
+    const direct=[this.compareRosters(ar,br),this.compareRosters(ab,bb)];
+    const swapped=[this.compareRosters(ar,bb),this.compareRosters(ab,br)];
+    const valid=pair=>pair.every(item=>item.required>0&&item.common>=item.required&&item.coverage>=.6);
+    const directScore=Math.min(direct[0].coverage,direct[1].coverage);
+    const swappedScore=Math.min(swapped[0].coverage,swapped[1].coverage);
+    if(valid(swapped)&&(!valid(direct)||swappedScore>=directScore))return {swap:true,score:swappedScore};
+    if(valid(direct))return {swap:false,score:directScore};
+    return null;
+  }
+  detectConnectableMatches() {
+    const indices=this.getActualMatchIndices(),candidates=[];
+    for(let i=0;i<indices.length;i++)for(let j=i+1;j<indices.length;j++){
+      const first=indices[i],second=indices[j],orientation=this.getMatchOrientation(first,second);
+      if(orientation)candidates.push({first,second,swap:orientation.swap,score:orientation.score});
+    }
+    candidates.sort((a,b)=>b.score-a.score||(a.second-a.first)-(b.second-b.first));
+    this.connectionCandidates=candidates;return candidates;
+  }
+  renderMatchConnectionControls() {
+    const wrap=document.getElementById('replayMatchConnect');
+    const firstSelect=document.getElementById('replayConnectFirstMatch'),secondSelect=document.getElementById('replayConnectSecondMatch');
+    const connectButton=document.getElementById('replayConnectMatchesBtn'),disconnectButton=document.getElementById('replayDisconnectMatchesBtn');
+    const hint=document.getElementById('replayMatchConnectHint');
+    if(!wrap||!firstSelect||!secondSelect||!connectButton||!disconnectButton)return;
+    const indices=this.getActualMatchIndices();wrap.hidden=indices.length<2;if(wrap.hidden)return;
+    const fill=select=>{
+      const selected=select.value;select.replaceChildren();
+      indices.forEach((index,order)=>{
+        const match=this.analysis.matches[index]||{},option=document.createElement('option');option.value=String(index);
+        option.textContent='Partida '+(order+1)+' · '+((match.redTeam||[]).slice(0,2).join(', ')||'Red')+' × '+((match.blueTeam||[]).slice(0,2).join(', ')||'Blue');
+        select.appendChild(option);
+      });
+      if(indices.includes(Number(selected)))select.value=selected;
+    };
+    fill(firstSelect);fill(secondSelect);
+    const suggestion=this.connectionCandidates[0]||null;
+    if(!this.connectedMatches&&suggestion){firstSelect.value=String(suggestion.first);secondSelect.value=String(suggestion.second);}
+    if(this.connectedMatches){
+      firstSelect.value=String(this.connectedMatches.first);secondSelect.value=String(this.connectedMatches.second);
+      connectButton.hidden=true;disconnectButton.hidden=false;
+      hint.textContent='Tempos conectados. O segundo foi '+(this.connectedMatches.swap?'invertido (Red ↔ Blue).':'mantido nos mesmos lados.')+' Os dados agora formam uma única partida.';
+    }else{
+      connectButton.hidden=false;disconnectButton.hidden=true;
+      hint.textContent=suggestion
+        ?'Elencos compatíveis detectados neste mesmo HBR2'+(suggestion.swap?' com Red ↔ Blue invertidos.':' .')+' Conecte para somar os tempos.'
+        :'O arquivo contém '+indices.length+' partidas. Escolha os dois períodos da mesma partida para unir as estatísticas.';
+    }
+  }
+  connectSelectedMatches() {
+    const selectedFirst=Number(document.getElementById('replayConnectFirstMatch')?.value);
+    const selectedSecond=Number(document.getElementById('replayConnectSecondMatch')?.value);
+    if(!Number.isInteger(selectedFirst)||!Number.isInteger(selectedSecond)||selectedFirst===selectedSecond){this.setStatus('Selecione duas partidas diferentes para conectar.',true);return;}
+    const first=Math.min(selectedFirst,selectedSecond),second=Math.max(selectedFirst,selectedSecond);
+    const orientation=this.getMatchOrientation(first,second)||{swap:false};
+    this.connectedMatches={first,second,swap:orientation.swap};
+    this.renderStats();this.renderEventList();this.renderHeatmaps();
+    if(roomSession)roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    this.setStatus('Tempos conectados. Placar, estatísticas e mapas foram somados.');
+    const frame=this.frames[this.frameCursor];if(frame)this.updateScoreboard(frame);
+  }
+  disconnectMatches() {
+    this.connectedMatches=null;this.renderStats();this.renderEventList();this.renderHeatmaps();
+    if(roomSession)roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:null}).catch(error=>roomSetStatus(error.message,true));
+    this.setStatus('Partidas separadas novamente.');
+  }
+  getVisibleMatchIndices() {
+    return this.connectedMatches?[this.connectedMatches.first,this.connectedMatches.second]:this.getActualMatchIndices();
+  }
+  mappedTeam(matchIndex,recordedTeam) {
+    const team=String(recordedTeam||'').toLowerCase();
+    if((team==='red'||team==='blue')&&this.connectedMatches?.swap&&matchIndex===this.connectedMatches.second)return team==='red'?'blue':'red';
+    return team;
+  }
+  getMatchStadium(matchIndex) {
+    const match=this.analysis?.matches?.[matchIndex];
+    return match?.stadium||(this.analysis?.matches||[]).map(item=>item.stadium).find(Boolean)||this.stadium;
+  }
+  getAttackDirection(matchIndex,recordedTeam) {
+    const goals=this.getMatchStadium(matchIndex)?.goals||[];
+    const opponent=String(recordedTeam||'').toLowerCase()==='red'?'blue':'red';
+    const target=goals.filter(goal=>String(goal.team||'').toLowerCase()===opponent);
+    if(target.length){
+      const xs=target.flatMap(goal=>[Number(goal.p0?.[0]),Number(goal.p1?.[0])]).filter(Number.isFinite);
+      if(xs.length)return xs.reduce((sum,x)=>sum+x,0)/xs.length<0?-1:1;
+    }
+    return String(recordedTeam||'').toLowerCase()==='blue'?-1:1;
+  }
+  normalizeAttackPosition(x,y,matchIndex,recordedTeam) {
+    return {x:this.getAttackDirection(matchIndex,recordedTeam)<0?-Number(x):Number(x),y:Number(y)};
+  }
+  adjustZoom(direction) { this.setReplayZoom(this.zoom+(direction>0?.15:-.15),false); }
+  setReplayZoom(value,fromRoom=false) {
+    this.zoom=Math.max(.65,Math.min(2.4,Math.round((Number(value)||1)*100)/100));
+    if(this.replayBoard)this.replayBoard.style.setProperty('--replay-zoom',String(this.zoom));
+    if(this.analysis){this.calculateScale();if(this.stadium)this.renderStadium();this.resizeReplayMarkers();this.applyFrame(this.frameCursor);}
+    const label=document.getElementById('replayZoomValue');if(label)label.textContent=Math.round(this.zoom*100)+'%';
+    if(roomSession&&!fromRoom&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    }
+  }
+  drawHeatmapStadium(ctx,width,height,matchIndex) {
+    const stadium=this.getMatchStadium(matchIndex)||{};
+    const hx=Math.max(1,Number(stadium.width)||this.scale.halfX),hy=Math.max(1,Number(stadium.height)||this.scale.halfY);
+    const transform=createReplayViewTransform(width,height,hx,hy,16,1);
+    ctx.save();ctx.fillStyle='#202936';ctx.fillRect(0,0,width,height);
+    const bg=stadium.bg||{},fieldW=Math.min(Number(bg.width)||hx,hx),fieldH=Math.min(Number(bg.height)||hy,hy);
+    const left=transform.originX-fieldW*transform.scale,top=transform.originY-fieldH*transform.scale;
+    const right=transform.originX+fieldW*transform.scale,bottom=transform.originY+fieldH*transform.scale;
+    ctx.fillStyle=bg.type==='hockey'?'#27313d':'#27323e';ctx.fillRect(left,top,right-left,bottom-top);
+    const vertices=stadium.vertexes||[];
+    (stadium.segments||[]).forEach(segment=>{
+      if(segment.vis===false)return;
+      const a=vertices[Number(segment.v0)],b=vertices[Number(segment.v1)];if(!a||!b)return;
+      const p0=worldToCanvasPoint(a.x,a.y,transform),p1=worldToCanvasPoint(b.x,b.y,transform);ctx.beginPath();ctx.moveTo(p0.x,p0.y);
+      const center=segment.center,radius=Number(segment.radius);
+      if(Array.isArray(center)&&Number.isFinite(radius)&&radius>0&&segment.curveF!==null&&segment.curveF!==undefined){
+        const cp=worldToCanvasPoint(center[0],center[1],transform);
+        ctx.arc(cp.x,cp.y,radius*transform.scale,Math.atan2(p0.y-cp.y,p0.x-cp.x),Math.atan2(p1.y-cp.y,p1.x-cp.x),false);
+      }else ctx.lineTo(p1.x,p1.y);
+      ctx.strokeStyle=this.replayColor(segment.color)||'rgba(215,224,235,.62)';ctx.lineWidth=Math.max(1,1.5*transform.scale);ctx.stroke();
+    });
+    if(!vertices.length){ctx.strokeStyle='rgba(210,220,232,.62)';ctx.lineWidth=1.5;ctx.strokeRect(left,top,right-left,bottom-top);ctx.beginPath();ctx.moveTo(width/2,top);ctx.lineTo(width/2,bottom);ctx.stroke();ctx.beginPath();ctx.arc(width/2,height/2,Math.min(height*.2,width*.12),0,Math.PI*2);ctx.stroke();}
+    ctx.restore();return transform;
+  }
+  drawHeatmapArrow(ctx,width,height) {
+    const y=19,x0=width-116,x1=width-29;ctx.save();
+    ctx.strokeStyle='#f2c879';ctx.fillStyle='#f2c879';ctx.lineWidth=2.3;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-9,y-6);ctx.lineTo(x1-9,y+6);ctx.closePath();ctx.fill();
+    ctx.font='bold 10px Arial';ctx.textAlign='right';ctx.fillText('ATAQUE',x0-7,y+3);ctx.restore();
+  }
+  collectGoalkeeperStats(matchIndices) {
+    const keepers=new Map(),saves=new Map(),matches=this.analysis?.matches||[];
+    this.estimatedSaveEvents=[];
+    for(const matchIndex of matchIndices){
+      const match=matches[matchIndex]||{},stadium=this.getMatchStadium(matchIndex),goals=stadium?.goals||[];
+      for(const side of ['red','blue']){
+        const ownGoal=goals.find(goal=>String(goal.team||'').toLowerCase()===side);if(!ownGoal)continue;
+        const gx=(Number(ownGoal.p0?.[0])+Number(ownGoal.p1?.[0]))/2;
+        const gy0=Math.min(Number(ownGoal.p0?.[1]),Number(ownGoal.p1?.[1]));
+        const gy1=Math.max(Number(ownGoal.p0?.[1]),Number(ownGoal.p1?.[1]));
+        if(![gx,gy0,gy1].every(Number.isFinite))continue;
+        const hx=Math.max(1,Number(stadium.width)||this.scale.halfX),totals=new Map(),zones=new Map();
+        this.frames.forEach(frame=>{
+          if(Number(frame.matchIndex)!==matchIndex)return;
+          (frame.players||[]).forEach(row=>{
+            if(String(row[3]||'').toLowerCase()!==side||row[0]==null)return;
+            const id=String(row[0]),x=Number(row[1]),y=Number(row[2]);if(!Number.isFinite(x)||!Number.isFinite(y))return;
+            totals.set(id,(totals.get(id)||0)+1);
+            if(Math.abs(x-gx)<=Math.max(55,hx*.24)&&y>=gy0-70&&y<=gy1+70)zones.set(id,(zones.get(id)||0)+1);
+          });
+        });
+        const ranked=[...totals.entries()].map(([id,total])=>({id,total,ratio:(zones.get(id)||0)/Math.max(1,total)}))
+          .filter(item=>item.total>=5).sort((a,b)=>b.ratio-a.ratio);
+        const best=ranked[0];
+        if(best&&best.ratio>=.12){
+          const entry=(match.player||[]).find(player=>String(player.id)===best.id);
+          keepers.set(matchIndex+':'+side,{id:best.id,nick:entry?.nick||'Goleiro',team:this.mappedTeam(matchIndex,side),ratio:best.ratio});
+        }
+      }
+    }
+    for(const shot of (this.analysis?.shots||[])){
+      const matchIndex=Number(shot.match)||0;if(!matchIndices.includes(matchIndex)||!shot.to)continue;
+      const defendingSide=String(shot.team||'').toLowerCase()==='red'?'blue':'red';
+      const keeper=keepers.get(matchIndex+':'+defendingSide);if(!keeper)continue;
+      const scored=(this.analysis.goalTimes||[]).some(goal=>Number(goal.match)===matchIndex&&Number(goal.replayTick)>=Number(shot.tick)&&Number(goal.replayTick)-Number(shot.tick)<=150);
+      if(scored)continue;
+      const frameIndex=this.findFrameByTick(Number(shot.tick)||0);let nearestDistance=Infinity,nearest=null;
+      for(let offset=-2;offset<=2;offset++){
+        const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,frameIndex+offset))];
+        if(!frame||Number(frame.matchIndex)!==matchIndex)continue;
+        const row=(frame.players||[]).find(player=>String(player[0])===keeper.id);if(!row)continue;
+        const distance=Math.hypot(Number(row[1])-Number(shot.to.x),Number(row[2])-Number(shot.to.y));
+        if(distance<nearestDistance){nearestDistance=distance;nearest=row;}
+      }
+      if(nearest&&nearestDistance<=72){
+        saves.set(keeper.id,(saves.get(keeper.id)||0)+1);
+        this.estimatedSaveEvents.push({match:matchIndex,tick:Number(shot.tick)||0,player:keeper.nick,playerId:keeper.id,
+          team:defendingSide,x:Number(nearest[1]),y:Number(nearest[2]),shotFrom:shot.from||null,shotTo:shot.to||null});
+      }
+    }
+    this.goalkeepersByMatch=keepers;this.savesByPlayer=saves;return {keepers,saves};
+  }
+
+  drawHeatmap(canvas,mode,value) {
+    if(!canvas)return;
+    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+    const visible=this.getVisibleMatchIndices(),visibleSet=new Set(visible);
+    const transform=this.drawHeatmapStadium(ctx,w,h,visible[0]??0);
+    const binsX=42,binsY=18,density=new Float32Array(binsX*binsY),events=[];
+    const toPoint=(x,y,matchIndex,side)=>{const p=this.normalizeAttackPosition(x,y,matchIndex,side);return worldToCanvasPoint(p.x,p.y,transform);};
+    const include=(matchIndex,side,id,name)=>{
+      if(!visibleSet.has(matchIndex))return false;
+      if(mode==='player'){
+        const selected=this.playerMetrics?.find(player=>String(player.id)===String(value));
+        const ids=selected?.replayIds||new Set([String(value)]),names=selected?.replayNames||new Set([this.normalizeRosterName(this.selectedHeatPlayerName)]);
+        return ids.has(String(id))||names.has(this.normalizeRosterName(name));
+      }
+      return this.mappedTeam(matchIndex,side)===String(value);
+    };
+    if(this.heatmapMode==='movement'){
+      const stride=Math.max(1,Math.floor(this.frames.length/2200));
+      for(let index=0;index<this.frames.length;index+=stride){
+        const frame=this.frames[index],matchIndex=Number(frame.matchIndex)||0;if(!visibleSet.has(matchIndex))continue;
+        for(const row of frame.players||[]){
+          const side=String(row[3]||'').toLowerCase();if(!include(matchIndex,side,row[0],''))continue;
+          const point=toPoint(Number(row[1]),Number(row[2]),matchIndex,side);
+          const bx=Math.max(0,Math.min(binsX-1,Math.floor(point.x/w*binsX))),by=Math.max(0,Math.min(binsY-1,Math.floor(point.y/h*binsY)));
+          density[by*binsX+bx]++;
+        }
+      }
+      let max=0;for(const amount of density)if(amount>max)max=amount;
+      const cellW=w/binsX,cellH=h/binsY,radius=Math.max(cellW,cellH)*1.65;
+      for(let by=0;by<binsY;by++)for(let bx=0;bx<binsX;bx++){
+        const count=density[by*binsX+bx];if(!count||!max)continue;
+        const intensity=Math.pow(count/max,.62),x=(bx+.5)*cellW,y=(by+.5)*cellH;
+        const color=[28,126,255];
+        const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
+        gradient.addColorStop(0,'rgba('+color.join(',')+','+(.10+intensity*.58)+')');
+        gradient.addColorStop(.48,'rgba(53,158,255,'+(.06+intensity*.27)+')');
+        gradient.addColorStop(1,'rgba('+color.join(',')+',0)');
+        ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+      }
+      if(!max){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
+    }else{
+      let allEvents=this.heatmapMode==='shots'?(this.analysis?.shots||[]):this.heatmapMode==='kicks'?(this.analysis?.kicks||[]):
+        this.heatmapMode==='passes'?(this.analysis?.passes||[]):(this.analysis?.goalTimes||[]);
+      if(this.heatmapMode==='passes'&&!allEvents.length){
+        allEvents=[];
+        visible.forEach(matchIndex=>{
+          const match=this.analysis?.matches?.[matchIndex]||{};
+          (match.passes||[]).forEach(pass=>{
+            if(!pass||typeof pass!=='object')return;
+            const player=String(pass.player||''),nameKey=this.normalizeRosterName(player),from=pass.lastShot,to=pass.shot;
+            if(!from||!to||![from.x,from.y,to.x,to.y].every(value=>Number.isFinite(Number(value))))return;
+            const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===nameKey)?'red':
+              ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===nameKey)?'blue':'');
+            const playerRecord=(match.player||[]).find(item=>this.normalizeRosterName(item.nick)===nameKey);
+            allEvents.push({match:matchIndex,player,playerId:playerRecord?.id,team:side,from:{x:Number(from.x),y:Number(from.y)},to:{x:Number(to.x),y:Number(to.y)}});
+          });
+        });
+      }
+      allEvents.forEach(event=>{
+        const matchIndex=Number(event.match)||0;if(!visibleSet.has(matchIndex))return;
+        if(this.heatmapMode==='goals'){
+          const match=this.analysis.matches[matchIndex]||{},goal=(match.goals||[])[Number(event.goal)]||{};
+          const scorer=String(event.player||goal.scorer||'').replace(/\s*\(own goal\)$/i,'');
+          const normalized=this.normalizeRosterName(scorer);
+          const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===normalized)?'red':
+            ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===normalized)?'blue':'');
+          const logicalSide=this.mappedTeam(matchIndex,side);
+          const assistName=goal.assist&&typeof goal.assist==='object'?String(goal.assist.player||''):'';
+          if(!include(matchIndex,logicalSide,null,scorer)&&!(assistName&&include(matchIndex,logicalSide,null,assistName)))return;
+          const frame=this.frames[this.findFrameByTick(Number(event.replayTick)||0)];
+          const goalPoint=goal.ballCoord||(frame&&Number(frame.matchIndex)===matchIndex&&frame.ball?{x:frame.ball[0],y:frame.ball[1]}:null);
+          let shotPoint=goal.shot||null;
+          if(!shotPoint){
+            const candidate=(this.analysis.kicks||[]).filter(kick=>Number(kick.match)===matchIndex&&
+              this.normalizeRosterName(kick.player)===normalized&&Number(kick.tick)<=Number(event.replayTick||0))
+              .sort((a,b)=>Number(b.tick)-Number(a.tick))[0];
+            if(candidate)shotPoint={x:candidate.x,y:candidate.y};
+          }
+          if(!shotPoint||!goalPoint)return;
+          const assistPoint=goal.assist&&typeof goal.assist==='object'&&goal.assist.shot?goal.assist.shot:null;
+          events.push({kind:'goal',from:toPoint(shotPoint.x,shotPoint.y,matchIndex,side),
+            to:toPoint(goalPoint.x,goalPoint.y,matchIndex,side),
+            assist:assistPoint?toPoint(assistPoint.x,assistPoint.y,matchIndex,side):null});
+        }else{
+          const side=String(event.team||'').toLowerCase();if(!include(matchIndex,side,event.playerId,event.player))return;
+          const from=event.from||((Number.isFinite(Number(event.x))&&Number.isFinite(Number(event.y)))?{x:event.x,y:event.y}:null);
+          if(!from)return;events.push({kind:this.heatmapMode,from:toPoint(from.x,from.y,matchIndex,side),to:event.to?toPoint(event.to.x,event.to.y,matchIndex,side):null});
+        }
+      });
+      events.forEach(event=>{
+        ctx.save();
+        if(event.kind==='shots'){
+          ctx.strokeStyle='#ffbf69';ctx.fillStyle='#ffbf69';ctx.lineWidth=2.3;
+          if(event.to){ctx.beginPath();ctx.moveTo(event.from.x,event.from.y);ctx.lineTo(event.to.x,event.to.y);ctx.stroke();}
+          ctx.beginPath();ctx.arc(event.from.x,event.from.y,4,0,Math.PI*2);ctx.fill();
+          if(event.to){ctx.beginPath();ctx.arc(event.to.x,event.to.y,4,0,Math.PI*2);ctx.fill();}
+        }else if(event.kind==='passes'){
+          ctx.strokeStyle='#62d6b1';ctx.fillStyle='#62d6b1';ctx.lineWidth=1.7;
+          if(event.to){ctx.beginPath();ctx.moveTo(event.from.x,event.from.y);ctx.lineTo(event.to.x,event.to.y);ctx.stroke();
+            const angle=Math.atan2(event.to.y-event.from.y,event.to.x-event.from.x),head=7;
+            ctx.beginPath();ctx.moveTo(event.to.x,event.to.y);ctx.lineTo(event.to.x-head*Math.cos(angle-.55),event.to.y-head*Math.sin(angle-.55));
+            ctx.lineTo(event.to.x-head*Math.cos(angle+.55),event.to.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();}
+        }else if(event.kind==='kicks'){ctx.fillStyle='#9eb8ff';ctx.beginPath();ctx.arc(event.from.x,event.from.y,3.6,0,Math.PI*2);ctx.fill();}
+        else if(event.kind==='goal'){
+          ctx.lineCap='round';ctx.lineJoin='round';
+          if(event.assist){ctx.strokeStyle='rgba(83,220,195,.9)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(event.assist.x,event.assist.y);ctx.lineTo(event.from.x,event.from.y);ctx.stroke();
+            ctx.fillStyle='#53dcc3';ctx.beginPath();ctx.arc(event.assist.x,event.assist.y,5.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#102a31';ctx.lineWidth=1.5;ctx.stroke();}
+          ctx.strokeStyle='#ffd166';ctx.fillStyle='#ffd166';ctx.lineWidth=2.8;ctx.beginPath();ctx.moveTo(event.from.x,event.from.y);ctx.lineTo(event.to.x,event.to.y);ctx.stroke();
+          const angle=Math.atan2(event.to.y-event.from.y,event.to.x-event.from.x),head=9;
+          ctx.beginPath();ctx.moveTo(event.to.x,event.to.y);ctx.lineTo(event.to.x-head*Math.cos(angle-.55),event.to.y-head*Math.sin(angle-.55));
+          ctx.lineTo(event.to.x-head*Math.cos(angle+.55),event.to.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
+          ctx.fillStyle='#ffcf55';ctx.strokeStyle='#33230c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(event.from.x,event.from.y,6,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.fillStyle='#30220b';ctx.font='bold 8px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('G',event.from.x,event.from.y);
+        }
+        ctx.restore();
+      });
+      if(!events.length){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Nenhum evento registrado para este filtro',w/2,h/2);}
+    }
+    this.drawHeatmapArrow(ctx,w,h);
+  }
+  renderHeatmaps() {
+    const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
+    const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
+    if(title)title.textContent=replayText('individualHeatmapTitle')+(selected?' · '+selected.nick:'');
+    if(caption)caption.textContent=selected?'Exibindo '+({movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos')+' de '+selected.nick+'. A seta indica a direção do ataque.'
+      :'Selecione um jogador na tabela. A seta indica a direção do ataque.';
+    this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
+    this.drawHeatmap(document.getElementById('replayPlayerHeatmap'),'player',this.selectedHeatPlayerId);
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.classList.toggle('active',button.dataset.heatmapMode===this.heatmapMode));
   }
   captureBoard() {
     if(this.snapshot)return;
-    this.snapshot={players:players.slice(),backgroundImage:board.style.backgroundImage,
-      teamSizeDisabled:document.getElementById('teamSizeSelect').disabled,mapTypeDisabled:document.getElementById('mapTypeSelect').disabled};
-    document.getElementById('teamSizeSelect').disabled=true;document.getElementById('mapTypeSelect').disabled=true;
+    this.snapshot={backgroundImage:this.replayBoard.style.backgroundImage,backgroundColor:this.replayBoard.style.backgroundColor};
+    this.replayBoard.classList.add('replay-active');
   }
   createMarker(p,label,title) {
-    const el=document.createElement('div');el.className='player replay-marker '+p.team;
-    el.textContent=label;el.title=title||label;el.dataset.uid=String(p.uid);
-    el.style.setProperty('--size',(p.size||28)+'px');p.el=el;playersLayer.appendChild(el);
+    const el=document.createElement('div');
+    el.className='player replay-marker '+p.team;
+    el.title=title||[p.name,p.country,p.team].filter(Boolean).join(' · ')||label;
+    el.dataset.uid=String(p.uid);
+    if(p.country)el.dataset.country=p.country;
+    el.style.background='transparent';
+    el.style.border='none';
+    const avatar=document.createElement('canvas');
+    avatar.className='replay-avatar-canvas';
+    avatar.width=96;avatar.height=96;
+    avatar.setAttribute('aria-hidden','true');
+    el.appendChild(avatar);
+    p.avatarCanvas=avatar;
+    if(!p.isBall&&p.name){
+      const nameTag=document.createElement('span');
+      nameTag.className='replay-player-name';
+      nameTag.textContent=p.name;
+      el.appendChild(nameTag);
+    }
+    el.style.setProperty('--size',(p.size||28)+'px');
+    p.el=el;
+    this.replayPlayersLayer.appendChild(el);
+    this.drawReplayAvatar(p);
+  }
+  drawReplayAvatar(player) {
+    const canvas=player.avatarCanvas;
+    if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const width=canvas.width,height=canvas.height,cx=width/2,cy=height/2;
+    ctx.clearRect(0,0,width,height);
+
+    // Original HBRA renderer: canvas.arc(disc.x, disc.y, disc.radius) + N.lc(disc.color) + black stroke.
+    if(player.isBall){
+      const size=Math.max(1,Number(player.size)||20);
+      const lineWidth=Math.max(1,width/size);
+      ctx.beginPath();
+      ctx.arc(cx,cy,Math.max(0,cx-lineWidth/2),0,Math.PI*2,false);
+      ctx.fillStyle=player.color||'rgba(255,255,255,255)';
+      ctx.strokeStyle='black';
+      ctx.lineWidth=lineWidth;
+      if((Number(player.colorValue)|0)!==-1)ctx.fill();
+      ctx.stroke();
+      return;
+    }
+
+    const radius=43;
+    ctx.save();
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
+    const recordedPalette=player.renderedPalette||player.teamColors||{};
+    const palette=this.useDefaultUniform
+      ?{colors:[player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#7b8491'],angle:0,textColor:'#ffffff'}
+      :recordedPalette;
+    const colors=Array.isArray(palette.colors)&&palette.colors.length
+      ?palette.colors.map(value=>this.replayColor(value)).filter(Boolean)
+      :[player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#7b8491'];
+    const angle=(Number(palette.angle)||0)*Math.PI/128;
+    ctx.translate(cx,cy);ctx.rotate(angle);
+    const stripeWidth=(radius*2)/colors.length;
+    colors.forEach((color,index)=>{
+      ctx.fillStyle=color;
+      ctx.fillRect(-radius+index*stripeWidth,-radius,stripeWidth+2,radius*2);
+    });
+    ctx.restore();
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
+    const display=player.avatarOverride!=null&&player.avatarOverride!==''?String(player.avatarOverride)
+      :(player.avatar!=null&&player.avatar!==''?String(player.avatar)
+      :(Number(player.number)>0?String(player.number):''));
+    const textColor=this.replayColor(palette.textColor)||'#ffffff';
+    if(display){
+      const clean=Array.from(display).slice(0,12).join('');
+      let fontSize=48;
+      ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';
+      while(fontSize>11&&ctx.measureText(clean).width>width-12){fontSize-=2;ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';}
+      ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
+      ctx.lineWidth=2.5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(clean,cx,cy+16);
+      ctx.fillStyle=textColor;ctx.fillText(clean,cx,cy+16);
+    }
+    ctx.restore();
+    ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
+    ctx.strokeStyle='#080a0d';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,radius-2,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,.38)';ctx.lineWidth=1;ctx.stroke();
+  }
+  haxballDiscColor(value) {
+    if(typeof value==='number'&&Number.isFinite(value)){
+      const color=value>>>0;
+      return 'rgba('+[(color&0xff0000)>>>16,(color&0x00ff00)>>>8,color&0x0000ff].join(',')+',255)';
+    }
+    return this.replayColor(value)||'rgba(255,255,255,255)';
+  }
+  replayColor(value) {
+    if(value===null||value===undefined||value===''||String(value).toLowerCase()==='transparent')return null;
+    if(typeof value==='number')return '#'+(value>>>0).toString(16).padStart(6,'0').slice(-6);
+    const raw=String(value).replace(/^#/,'');
+    if(!/^[0-9a-f]{3,8}$/i.test(raw))return null;
+    return '#'+raw.padStart(6,'0').slice(-6);
+  }
+  resizeReplayMarkers() {
+    if(!this.viewTransform)return;
+    const playerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
+    const ballRadius=Number(this.stadium&&this.stadium.ballPhysics&&this.stadium.ballPhysics.radius);
+    this.replayPlayers.forEach(player=>{
+      const radius=Number.isFinite(player.radiusUnits)&&player.radiusUnits>0?player.radiusUnits:
+        (Number.isFinite(playerRadius)&&playerRadius>0?playerRadius:15);
+      player.size=Math.max(1,radius*2*this.viewTransform.scale);
+      player.el.style.setProperty('--size',player.size+'px');
+    });
+    if(this.ballPlayer){
+      const radius=Number.isFinite(this.ballPlayer.radiusUnits)&&this.ballPlayer.radiusUnits>0?this.ballPlayer.radiusUnits:
+        (Number.isFinite(ballRadius)&&ballRadius>0?ballRadius:10);
+      this.ballPlayer.size=Math.max(1,radius*2*this.viewTransform.scale);
+      this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');
+    }
   }
   createReplayMarkers() {
-    playersLayer.innerHTML='';this.playerByReplayId.clear();
+    this.replayPlayersLayer.innerHTML='';this.playerByReplayId.clear();this.kickFlashByMatchPlayer=new Map();
+    (this.analysis?.kicks||[]).forEach(event=>{
+      const id=event.playerId!=null?'id:'+String(event.playerId):'name:'+this.normalizeRosterName(event.player);
+      const key=String(Number(event.match)||0)+':'+id;
+      if(!this.kickFlashByMatchPlayer.has(key))this.kickFlashByMatchPlayer.set(key,[]);
+      this.kickFlashByMatchPlayer.get(key).push(event);
+    });
+    this.kickFlashByMatchPlayer.forEach(events=>events.sort((a,b)=>Number(a.tick||0)-Number(b.tick||0)));
     const entries=this.analysis.playerEntries||[],teamByName=new Map();
-    (this.analysis.matches||[]).forEach(m=>{
-      (m.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
-      (m.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
+    (this.analysis.matches||[]).forEach(match=>{
+      (match.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
+      (match.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
     });
-    const teamById=new Map((this.analysis.playersAtEnd||[]).map(p=>[
-      String(p.id),p.team==='Blue'?'blue':(p.team==='Red'?'red':'spectator')
+    const teamById=new Map((this.analysis.playersAtEnd||[]).map(player=>[
+      String(player.id),Number(player.team)===1?'red':(Number(player.team)===2?'blue':'spectator')
     ]));
-    const size=entries.length>12?22:28;
-    this.replayPlayers=entries.map((entry,i)=>{
-      const name=entry.name||('Player '+entry.id),team=teamByName.get(name)||teamById.get(String(entry.id))||'spectator';
-      return {uid:entry.id,replayId:String(entry.id),name,id:name.length>4?name.slice(0,3).toUpperCase():name,team,x:.5,y:.5,size,isBall:false};
+    const playerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
+    const radiusUnits=Number.isFinite(playerRadius)&&playerRadius>0?playerRadius:15;
+    this.replayPlayers=entries.map(entry=>{
+      const recordedTeam=String(entry.team||'').toLowerCase();
+      const team=recordedTeam==='red'?'red':(recordedTeam==='blue'?'blue':
+        teamByName.get(entry.name)||teamById.get(String(entry.id))||'spectator');
+      const number=entry.number===null||entry.number===undefined?null:Number(entry.number);
+      const colors=entry.teamColors||{};
+      return {
+        uid:entry.id,replayId:String(entry.id),name:entry.name||('Player '+entry.id),
+        country:entry.country||'',number:Number.isFinite(number)?number:null,
+        avatar:entry.avatar==null?null:String(entry.avatar),
+        avatarOverride:entry.avatarOverride==null?null:String(entry.avatarOverride),
+        team,teamId:Number(entry.teamId)||0,
+        teamColors:{angle:Number(colors.angle)||0,textColor:Number(colors.textColor)>>>0,
+          colors:Array.isArray(colors.colors)?colors.colors.slice():[]},
+        renderedPalette:null,radiusUnits,x:.5,y:.5,size:28,isBall:false
+      };
     });
-    this.replayPlayers.forEach(p=>{this.playerByReplayId.set(p.replayId,p);this.createMarker(p,p.id,p.name);});
-    this.ballPlayer={uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,size:12,isBall:true};
-    this.createMarker(this.ballPlayer,'','Bola');players=[...this.replayPlayers,this.ballPlayer];placePlayers();
+    this.replayPlayers.forEach(player=>{
+      this.playerByReplayId.set(player.replayId,player);
+      this.createMarker(player,player.number==null?'':String(player.number),player.name);
+    });
+    const ballPhysics=this.stadium&&this.stadium.ballPhysics||{};
+    const firstBallFrame=(this.frames||[]).find(frame=>Array.isArray(frame.ball))||{};
+    const ballRadius=Number(firstBallFrame.ballRadius||ballPhysics.radius);
+    const ballColor=this.haxballDiscColor(firstBallFrame.ballColor!==null&&firstBallFrame.ballColor!==undefined?firstBallFrame.ballColor:ballPhysics.color);
+    this.ballPlayer={
+      uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,
+      radiusUnits:Number.isFinite(ballRadius)&&ballRadius>0?ballRadius:10,
+      size:12,isBall:true,color:ballColor,colorValue:firstBallFrame.ballColor
+    };
+    this.createMarker(this.ballPlayer,'','Bola');
+    this.resizeReplayMarkers();this.placeReplayPlayers();this.applyRecordedTeamColors(0);
+  }
+  ensureReplayStadiumTexture(type) {
+    if(this.stadiumTextureImages.has(type))return this.stadiumTextureImages.get(type);
+    const image=new Image(128,128);
+    image.crossOrigin='anonymous';
+    this.stadiumTextureImages.set(type,image);
+    image.onload=()=>{
+      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    };
+    image.onerror=()=>{
+      this.stadiumTextureImages.set(type,null);
+      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    };
+    image.src='https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'+type+'tile.png';
+    return image;
+  }
+  drawReplayFieldPattern(ctx,x,y,width,height,type) {
+    ctx.save();
+    const radius=Math.max(0,Math.min(Number(this.stadium?.bg?.cornerRadius)||0,width/2,height/2));
+    ctx.beginPath();
+    if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,width,height,radius);
+    else{
+      ctx.moveTo(x+radius,y);ctx.lineTo(x+width-radius,y);
+      ctx.quadraticCurveTo(x+width,y,x+width,y+radius);ctx.lineTo(x+width,y+height-radius);
+      ctx.quadraticCurveTo(x+width,y+height,x+width-radius,y+height);ctx.lineTo(x+radius,y+height);
+      ctx.quadraticCurveTo(x,y+height,x,y+height-radius);ctx.lineTo(x,y+radius);
+      ctx.quadraticCurveTo(x,y,x+radius,y);ctx.closePath();
+    }
+    const source=this.ensureReplayStadiumTexture(type);
+    const sourceReady=source&&source.complete&&source.naturalWidth>0&&source.naturalHeight>0;
+    if(sourceReady){
+      const tileSize=Math.max(1,Math.round(128*this.viewTransform.scale));
+      const tile=document.createElement('canvas');tile.width=tileSize;tile.height=tileSize;
+      const tileContext=tile.getContext('2d');
+      tileContext.drawImage(source,0,0,tileSize,tileSize);
+      ctx.fillStyle=ctx.createPattern(tile,'repeat');
+      ctx.fill();
+      if(type==='grass'){
+        ctx.strokeStyle='#C7E6BD';ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+        const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+        const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+        ctx.beginPath();ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);
+        if(kick>0)ctx.moveTo(centerX+kick,centerY),ctx.arc(centerX,centerY,kick,0,Math.PI*2);
+        ctx.stroke();
+      }else{
+        ctx.strokeStyle='#E9CC6E';ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+        const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+        ctx.beginPath();ctx.setLineDash([12*this.viewTransform.scale,12*this.viewTransform.scale]);
+        ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);ctx.stroke();ctx.setLineDash([]);
+        const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+        ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,false);ctx.stroke();
+        ctx.strokeStyle='#E18977';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,true);ctx.stroke();
+        const goalLine=Math.max(0,Number(this.stadium.bg.goalLine)||0);
+        const faceoffX=Math.max(0,(Number(this.stadium.bg.width)||0)-goalLine)*this.viewTransform.scale;
+        ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.moveTo(centerX-faceoffX,y);ctx.lineTo(centerX-faceoffX,y+height);ctx.stroke();
+        ctx.strokeStyle='#E18977';ctx.beginPath();ctx.moveTo(centerX+faceoffX,y);ctx.lineTo(centerX+faceoffX,y+height);ctx.stroke();
+      }
+    }else if(type==='grass'){
+      const tile=document.createElement('canvas');tile.width=48;tile.height=48;
+      const t=tile.getContext('2d');t.fillStyle='#5f8f50';t.fillRect(0,0,48,48);
+      t.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<48;i+=8)t.fillRect(i,0,3,48);
+      t.fillStyle='rgba(13,47,18,.045)';for(let i=4;i<48;i+=8)t.fillRect(i,0,3,48);
+      ctx.fillStyle=ctx.createPattern(tile,'repeat');ctx.fill();
+      ctx.strokeStyle='#C7E6BD';ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+      const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+      ctx.beginPath();ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);
+      const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+      if(kick>0)ctx.moveTo(centerX+kick,centerY),ctx.arc(centerX,centerY,kick,0,Math.PI*2);
+      ctx.stroke();
+    }else{
+      ctx.fillStyle='#EDF2F7';ctx.fill();ctx.strokeStyle='#E9CC6E';
+      ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+      const centerX=this.viewTransform.originX,centerY=this.viewTransform.originY;
+      ctx.beginPath();ctx.setLineDash([12*this.viewTransform.scale,12*this.viewTransform.scale]);
+      ctx.moveTo(centerX,y);ctx.lineTo(centerX,y+height);ctx.stroke();ctx.setLineDash([]);
+      const kick=Math.max(0,Number(this.stadium.bg.kickOffRadius)||0)*this.viewTransform.scale;
+      ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,false);ctx.stroke();
+      ctx.strokeStyle='#E18977';ctx.beginPath();ctx.arc(centerX,centerY,kick,-Math.PI/2,Math.PI/2,true);ctx.stroke();
+      const goalLine=Math.max(0,Number(this.stadium.bg.goalLine)||0);
+      const faceoffX=Math.max(0,(Number(this.stadium.bg.width)||0)-goalLine)*this.viewTransform.scale;
+      ctx.strokeStyle='#85ACF3';ctx.beginPath();ctx.moveTo(centerX-faceoffX,y);ctx.lineTo(centerX-faceoffX,y+height);ctx.stroke();
+      ctx.strokeStyle='#E18977';ctx.beginPath();ctx.moveTo(centerX+faceoffX,y);ctx.lineTo(centerX+faceoffX,y+height);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  renderStadium() {
+
+    if(!this.stadium)return;
+    if(!this.stadiumCanvas){
+      const canvas=document.createElement('canvas');canvas.className='replay-stadium-layer';
+      canvas.style.position='absolute';canvas.style.inset='0';canvas.style.width='100%';canvas.style.height='100%';
+      canvas.style.zIndex='0';canvas.style.pointerEvents='none';this.replayBoard.insertBefore(canvas,this.replayBoard.firstChild);
+      this.stadiumCanvas=canvas;
+    }
+    this.replayBoard.style.backgroundImage='none';
+    const rect=this.replayBoard.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
+    this.viewTransform=createReplayViewTransform(width,height,this.scale.halfX,this.scale.halfY,12,this.zoom);
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    this.stadiumCanvas.width=Math.round(width*dpr);this.stadiumCanvas.height=Math.round(height*dpr);
+    const ctx=this.stadiumCanvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    const bg=this.stadium.bg||{};
+    const bgColor=this.replayColor(bg.color)||(bg.type==='hockey'?'#555555':'#718C5A');
+    ctx.fillStyle=bgColor;ctx.fillRect(0,0,width,height);
+    const halfWidth=Math.max(0,Number(bg.width)||0),halfHeight=Math.max(0,Number(bg.height)||0);
+    if(halfWidth>0&&halfHeight>0&&(bg.type==='grass'||bg.type==='hockey')){
+      const left=this.viewTransform.originX-halfWidth*this.viewTransform.scale;
+      const top=this.viewTransform.originY-halfHeight*this.viewTransform.scale;
+      this.drawReplayFieldPattern(ctx,left,top,halfWidth*2*this.viewTransform.scale,halfHeight*2*this.viewTransform.scale,bg.type);
+    }
+    const point=(x,y)=>worldToCanvasPoint(Number(x)||0,Number(y)||0,this.viewTransform);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    const vertices=this.stadium.vertexes||[];
+    (this.stadium.segments||[]).forEach(segment=>{
+      if(segment.vis===false)return;
+      const stroke=this.replayColor(segment.color);if(!stroke)return;
+      const a=vertices[Number(segment.v0)],b=vertices[Number(segment.v1)];if(!a||!b)return;
+      const p0=point(a.x,a.y),p1=point(b.x,b.y);ctx.beginPath();ctx.moveTo(p0.x,p0.y);
+      const center=segment.center,radius=Number(segment.radius);
+      if(Array.isArray(center)&&Number.isFinite(Number(center[0]))&&Number.isFinite(Number(center[1]))&&
+        Number.isFinite(radius)&&radius>0&&segment.curveF!==null&&segment.curveF!==undefined){
+        const cp=point(center[0],center[1]);
+        ctx.arc(cp.x,cp.y,radius*this.viewTransform.scale,Math.atan2(p0.y-cp.y,p0.x-cp.x),
+          Math.atan2(p1.y-cp.y,p1.x-cp.x),false);
+      }else ctx.lineTo(p1.x,p1.y);
+      ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,3*this.viewTransform.scale);ctx.stroke();
+    });
+    (this.stadium.joints||[]).forEach(joint=>{
+      const stroke=this.replayColor(joint.color);if(!stroke)return;
+      const discs=this.stadium.discs||[],a=discs[Number(joint.d0)-1],b=discs[Number(joint.d1)-1];
+      if(!a||!b||!Array.isArray(a.pos)||!Array.isArray(b.pos))return;
+      const p0=point(a.pos[0],a.pos[1]),p1=point(b.pos[0],b.pos[1]);
+      ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);
+      ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,2*this.viewTransform.scale);ctx.stroke();
+    });
+    (this.stadium.discs||[]).forEach(disc=>{
+      const radius=Number(disc.radius);if(!Array.isArray(disc.pos)||!Number.isFinite(radius)||radius<0||radius===0)return;
+      const fill=this.replayColor(disc.color),p=point(disc.pos[0],disc.pos[1]),r=radius*this.viewTransform.scale;
+      ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);
+      if(fill){ctx.fillStyle=fill;ctx.fill();}
+      ctx.strokeStyle='#000';ctx.lineWidth=Math.max(1,1.5*this.viewTransform.scale);ctx.stroke();
+    });
+    this.resizeReplayMarkers();
   }
   calculateScale() {
-    let maxX=0,maxY=0;
-    this.frames.forEach(frame=>{
-      if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
-      (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});
-    });
-    const stadium=(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
-    const w=Number(stadium.width||0),h=Number(stadium.height||0);
-    this.scale.halfX=Math.max(1,w?(w>maxX*1.4?w/2:w):maxX*1.08||420);
-    this.scale.halfY=Math.max(1,h?(h>maxY*1.4?h/2:h):maxY*1.08||200);
+    let maxX=0,maxY=0;this.frames.forEach(frame=>{if(frame.ball){maxX=Math.max(maxX,Math.abs(frame.ball[0]||0));maxY=Math.max(maxY,Math.abs(frame.ball[1]||0));}
+      (frame.players||[]).forEach(p=>{maxX=Math.max(maxX,Math.abs(p[1]||0));maxY=Math.max(maxY,Math.abs(p[2]||0));});});
+    const stadium=this.stadium||(this.analysis.matches||[]).map(m=>m.stadiumSummary||m.stadium).find(Boolean)||{};
+    this.scale.halfX=Math.max(1,Number(stadium.width)||maxX*1.08||420);this.scale.halfY=Math.max(1,Number(stadium.height)||maxY*1.08||200);
+    const rect=this.replayBoard.getBoundingClientRect();this.viewTransform=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom);
   }
   toBoardPosition(x,y) {
-    const edge=.035;
-    return {x:Math.max(edge,Math.min(1-edge,.5+x/(2*this.scale.halfX))),
-      y:Math.max(edge,Math.min(1-edge,.5+y/(2*this.scale.halfY)))};
+    if(!this.viewTransform){
+      const rect=this.replayBoard.getBoundingClientRect();
+      this.viewTransform=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12);
+    }
+    return worldToNormalizedPosition(x,y,this.viewTransform);
   }
   applyFrame(index) {
     const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,index))];if(!frame)return;
-    const positions=new Map((frame.players||[]).map(row=>[String(row[0]),[row[1],row[2]]]));
-    this.replayPlayers.forEach(p=>{
-      const point=positions.get(p.replayId);
-      if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){p.el.hidden=true;return;}
-      p.el.hidden=false;const pos=this.toBoardPosition(point[0],point[1]);p.x=pos.x;p.y=pos.y;
+    const positions=new Map((frame.players||[]).map(row=>[String(row[0]),row]));
+    const frameMatchIndex=Number(frame.matchIndex)||0,frameTick=Number(frame.tick)||0;
+    this.replayPlayers.forEach(player=>{
+      const position=positions.get(player.replayId);
+      if(!position||!Number.isFinite(position[1])||!Number.isFinite(position[2])){player.el.hidden=true;return;}
+      player.el.hidden=false;
+      const recordedTeam=position[3]==='Red'?'red':(position[3]==='Blue'?'blue':'spectator');
+      if(player.team!==recordedTeam){
+        player.team=recordedTeam;player.el.classList.remove('red','blue','spectator');player.el.classList.add(recordedTeam);
+      }
+      const normalized=this.toBoardPosition(position[1],position[2]);player.x=normalized.x;player.y=normalized.y;
+      const kickEvents=this.kickFlashByMatchPlayer.get(frameMatchIndex+':id:'+player.replayId)||
+        this.kickFlashByMatchPlayer.get(frameMatchIndex+':name:'+this.normalizeRosterName(player.name))||[];
+      let recentKick=null;
+      for(let kickIndex=kickEvents.length-1;kickIndex>=0;kickIndex--){
+        const candidate=kickEvents[kickIndex],kickTick=Number(candidate.tick)||0;
+        if(kickTick>frameTick)continue;
+        if(frameTick-kickTick<=18)recentKick=candidate;
+        break;
+      }
+      if(recentKick&&player.lastKickBlinkTick!==Number(recentKick.tick)){
+        player.lastKickBlinkTick=Number(recentKick.tick);
+        player.el.classList.remove('replay-kick-flash');void player.el.offsetWidth;player.el.classList.add('replay-kick-flash');
+      }else if(!recentKick)player.lastKickBlinkTick=null;
     });
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
-      this.ballPlayer.el.hidden=false;const pos=this.toBoardPosition(frame.ball[0],frame.ball[1]);this.ballPlayer.x=pos.x;this.ballPlayer.y=pos.y;
+      this.ballPlayer.el.hidden=false;
+      const normalized=this.toBoardPosition(frame.ball[0],frame.ball[1]);
+      this.ballPlayer.x=normalized.x;this.ballPlayer.y=normalized.y;
+      const frameRadius=Number(frame.ballRadius);
+      if(Number.isFinite(frameRadius)&&frameRadius>0&&Math.abs(frameRadius-this.ballPlayer.radiusUnits)>.001){
+        this.ballPlayer.radiusUnits=frameRadius;
+        this.ballPlayer.size=Math.max(1,frameRadius*2*this.viewTransform.scale);
+        this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');
+        this.drawReplayAvatar(this.ballPlayer);
+      }
+      if(frame.ballColor!==null&&frame.ballColor!==undefined){
+        const frameColor=this.haxballDiscColor(frame.ballColor);
+        if(frame.ballColor!==this.ballPlayer.colorValue||frameColor!==this.ballPlayer.color){
+          this.ballPlayer.colorValue=frame.ballColor;this.ballPlayer.color=frameColor;this.drawReplayAvatar(this.ballPlayer);
+        }
+      }
     }else this.ballPlayer.el.hidden=true;
-    placePlayers();
+    this.applyRecordedTeamColors(frame.tick||0);this.placeReplayPlayers();
+  }
+  applyRecordedTeamColors(tick) {
+    const events=this.analysis&&this.analysis.teamColorEvents||[];
+    let active=null;
+    for(const change of events){if(Number(change.tick||0)>tick)break;active=change.teams||null;}
+    this.replayPlayers.forEach(player=>{
+      const activePalette=active&&active[player.team];
+      const palette=activePalette&&Array.isArray(activePalette.colors)&&activePalette.colors.length?activePalette:player.teamColors;
+      player.renderedPalette=palette;this.drawReplayAvatar(player);
+    });
   }
   setFrame(index,fromPlayback=false) {
     if(!this.frames.length)return;
@@ -1574,13 +2705,27 @@ class HBR2BoardReplay {
     this.applyFrame(this.frameCursor);
     const frame=this.frames[this.frameCursor];this.timeline.value=String(this.frameCursor);
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
+    this.updateScoreboard(frame);
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying)this.pause();
+    if(!fromPlayback&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    }
   }
   togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
   play() {
     if(!this.frames.length)return;
     if(this.frameCursor>=this.frames.length-1){this.frameCursor=0;this.playCursor=0;this.setFrame(0);}
     this.isPlaying=true;this.playButton.textContent='⏸';this.lastAnimationTime=performance.now();
+    if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    }
+    if(this.roomSyncTimer)clearInterval(this.roomSyncTimer);
+    if(roomSession)this.roomSyncTimer=setInterval(()=>{
+      if(this.isPlaying&&roomSession&&this._remotePlaybackOwner===roomSession.uid)
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:true,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    },2000);
     const animate=now=>{
       if(!this.isPlaying)return;
       const delta=Math.max(0,Math.min(100,now-this.lastAnimationTime));this.lastAnimationTime=now;
@@ -1590,22 +2735,80 @@ class HBR2BoardReplay {
     };
     this.animationId=requestAnimationFrame(animate);
   }
-  pause(){this.isPlaying=false;if(this.animationId)cancelAnimationFrame(this.animationId);this.animationId=null;if(this.playButton)this.playButton.textContent='▶';}
+  pause(){
+    const wasPlaying=this.isPlaying;this.isPlaying=false;
+    if(this.animationId)cancelAnimationFrame(this.animationId);this.animationId=null;
+    if(this.roomSyncTimer)clearInterval(this.roomSyncTimer);this.roomSyncTimer=null;
+    if(this.playButton)this.playButton.textContent='▶';
+    if(wasPlaying&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
+      this._remotePlaybackOwner=roomSession.uid;
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches}).catch(error=>roomSetStatus(error.message,true));
+    }
+  }
+  applyRemoteReplayState(state){
+    if(!state)return;
+    if(state.closed){if(this.analysis){this._applyingRemoteReplay=true;try{this.closeReplay({fromRoom:true});}finally{this._applyingRemoteReplay=false;}}else this.pendingRoomReplayState=state;return;}
+    if(!this.analysis||!this.frames.length)return;this._applyingRemoteReplay=true;
+    try{
+      this._remotePlaybackOwner=state.updatedBy||null;this.speed=Math.max(.1,Math.min(8,Number(state.speed)||1));
+      if(this.speedSelect){const option=Array.from(this.speedSelect.options).find(item=>Number(item.value)===this.speed);if(option)this.speedSelect.value=option.value;}
+      if(Object.prototype.hasOwnProperty.call(state,'connectedMatches')){
+        const candidate=state.connectedMatches,first=Number(candidate?.first),second=Number(candidate?.second);
+        const pair=candidate&&Number.isInteger(first)&&Number.isInteger(second)&&first!==second&&this.analysis.matches?.[first]&&this.analysis.matches?.[second]
+          ?{first,second,swap:Boolean(candidate.swap)}:null;
+        const changed=JSON.stringify(pair)!==JSON.stringify(this.connectedMatches);this.connectedMatches=pair;
+        if(changed){this.renderStats();this.renderEventList();}
+      }
+      if(Number.isFinite(Number(state.zoom)))this.setReplayZoom(Number(state.zoom),true);
+      const elapsed=state.playing?Math.max(0,Date.now()-Number(state.updatedAt||Date.now()))/1000*(60/this.positionsEvery)*this.speed:0;
+      const target=Math.max(0,Math.min(this.frames.length-1,(Number(state.frameIndex)||0)+elapsed));this.playCursor=target;this.setFrame(target,true);
+      if(state.playing){if(!this.isPlaying)this.play();}else this.pause();
+    }finally{this._applyingRemoteReplay=false;}
+  }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   buildReplayEvents() {
-    const goals=(this.analysis.goalTimes||[]).map(g=>({type:'goal',tick:Number(g.replayTick||0),player:g.player||'',data:g}));
-    const shots=(this.analysis.shots||[]).map(s=>({type:'shot',tick:Number(s.tick||0),player:s.player||'',data:s}));
-    this.events=[...goals,...shots].sort((a,b)=>a.tick-b.tick);
+    const kicks=(this.analysis.kicks||[]).map(event=>({
+      type:'kick',tick:Number(event.tick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    const shots=(this.analysis.shots||[]).map(event=>({
+      type:'shot_on_goal',tick:Number(event.tick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    const goals=(this.analysis.goalTimes||[]).map(event=>({
+      type:'goal',tick:Number(event.replayTick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    const defenses=(this.estimatedSaveEvents||[]).map(event=>({
+      type:'defense',tick:Number(event.tick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    this.events=[...kicks,...shots,...goals,...defenses].sort((a,b)=>a.tick-b.tick);
   }
   renderEventList() {
-    const list=document.getElementById('replayEventList');list.replaceChildren();
-    if(!this.events.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=currentLang==='en'?'No goals or shots detected.':'Nenhum gol ou chute detectado.';list.appendChild(p);return;}
-    this.events.forEach(event=>{
-      const button=document.createElement('button');button.type='button';
-      button.className='replay-event-button '+event.type;
-      const label=event.type==='goal'?(currentLang==='en'?'GOAL':'GOL'):(currentLang==='en'?'SHOT':'CHUTE');
-      button.textContent=label+' · '+(event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado'))+' · '+this.formatTime(event.tick/60);
-      button.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(event.tick));});
+    const list=document.getElementById('replayEventList');if(!list)return;list.replaceChildren();
+    const indices=this.getVisibleMatchIndices(),actual=this.getActualMatchIndices();
+    const periodSelect=document.getElementById('replayEventPeriodFilter');
+    if(periodSelect){periodSelect.hidden=!this.connectedMatches;if(!this.connectedMatches)this.activeEventMatchFilter='all';periodSelect.value=this.activeEventMatchFilter;}
+    const base=this.events.filter(event=>indices.includes(event.match));
+    const typeLabels={all:replayText('allEvents'),kick:replayText('kickFilter'),shot_on_goal:replayText('shotFilter'),goal:replayText('goalFilter'),defense:replayText('defenseFilter')};
+    document.querySelectorAll('[data-replay-event-filter]').forEach(button=>{
+      const type=button.dataset.replayEventFilter||'all',count=base.filter(event=>type==='all'||event.type===type).length;
+      button.textContent=typeLabels[type]+' ('+count+')';
+    });
+    const search=this.normalizeRosterName(this.activeEventSearch);
+    const visible=base.filter(event=>{
+      if(this.activeEventFilter!=='all'&&event.type!==this.activeEventFilter)return false;
+      if(this.activeEventMatchFilter==='first'&&this.connectedMatches&&event.match!==this.connectedMatches.first)return false;
+      if(this.activeEventMatchFilter==='second'&&this.connectedMatches&&event.match!==this.connectedMatches.second)return false;
+      if(search&&!this.normalizeRosterName(event.player).includes(search))return false;
+      return true;
+    });
+    if(!visible.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=base.length?'Nenhum evento corresponde aos filtros.':'Nenhum chute ou gol foi detectado no replay.';list.appendChild(p);return;}
+    visible.forEach(event=>{
+      const button=document.createElement('button');button.type='button';button.className='replay-event-button '+event.type;
+      const label=typeLabels[event.type]||'EVENTO',player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
+      const period=this.connectedMatches?(event.match===this.connectedMatches.first?replayText('firstPeriod'):replayText('secondPeriod')):
+        'Partida '+(actual.indexOf(event.match)+1);
+      button.textContent=label+' · '+player+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';
+      button.title='Abrir a jogada desde 10 segundos antes do evento';
+      button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
       list.appendChild(button);
     });
   }
@@ -1614,44 +2817,369 @@ class HBR2BoardReplay {
     while(low<high){const mid=(low+high)>>1;if((this.frames[mid].tick||0)<tick)low=mid+1;else high=mid;}
     return low;
   }
+  getAggregatePlayerKey(player,matchIndex) {
+    const id=player?.id!=null?String(player.id):null,name=this.normalizeRosterName(player?.nick);
+    if(!this.connectedMatches)return id?'id:'+id:'name:'+name;
+    const firstIndex=this.connectedMatches.first,first=this.analysis?.matches?.[firstIndex]||{},source=this.analysis?.matches?.[matchIndex]||{};
+    const sourceSide=(source.redTeam||[]).some(nick=>this.normalizeRosterName(nick)===name)?'red':
+      ((source.blueTeam||[]).some(nick=>this.normalizeRosterName(nick)===name)?'blue':'');
+    const logicalSide=this.mappedTeam(matchIndex,sourceSide);
+    const rosterKey=(side,nick)=>'roster:'+side+':'+this.normalizeRosterName(nick);
+    if(name&&logicalSide){
+      if(matchIndex===firstIndex)return rosterKey(logicalSide,player.nick);
+      const candidates=(first.player||[]).filter(candidate=>{
+        const candidateName=this.normalizeRosterName(candidate.nick);
+        const side=(first.redTeam||[]).some(nick=>this.normalizeRosterName(nick)===candidateName)?'red':
+          ((first.blueTeam||[]).some(nick=>this.normalizeRosterName(nick)===candidateName)?'blue':'');
+        return this.mappedTeam(firstIndex,side)===logicalSide&&
+          (candidateName===name||(id&&candidate.id!=null&&String(candidate.id)===id));
+      });
+      if(candidates.length===1)return rosterKey(logicalSide,candidates[0].nick);
+      return rosterKey(logicalSide,player.nick);
+    }
+    return id?'id:'+id:'name:'+name;
+  }
   renderStats() {
-    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats');
-    cards.replaceChildren();tableWrap.replaceChildren();
-    (this.analysis.matches||[]).forEach((m,index)=>{
-      const total=(m.possRed||0)+(m.possBlue||0),red=total?Math.round(100*m.possRed/total):0,blue=total?100-red:0;
-      const values=[
-        [currentLang==='en'?'Match':'Partida',String(index+1)],
-        ['Placar',String(m.scoreRed||0)+' × '+String(m.scoreBlue||0)],
-        ['Chutes',String(m.shotsRed||0)+' × '+String(m.shotsBlue||0)],
-        ['Passes',String(m.passesRed||0)+' × '+String(m.passesBlue||0)],
-        ['Posse',red+'% × '+blue+'%'],
-        ['Kicks',String(m.kicksRed||0)+' × '+String(m.kicksBlue||0)]
-      ];
-      values.forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const b=document.createElement('b');b.textContent=value;const s=document.createElement('span');s.textContent=label;card.append(b,s);cards.appendChild(card);});
-      if(index===0){
-        const table=document.createElement('table');table.className='replay-table';
-        const head=document.createElement('tr');
-        ['Jogador','Equipe','Gols','Assist.','Kicks'].forEach(t=>{const th=document.createElement('th');th.textContent=t;head.appendChild(th);});
-        table.appendChild(head);
-        (m.player||[]).forEach(p=>{const row=document.createElement('tr');[p.nick||'',p.team||'',p.goals||0,p.assists||0,p.kicks||0].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);row.appendChild(td);});table.appendChild(row);});
-        if(m.spaceMode){const row=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Toques na bola registrados: '+(m.touches||[]).length;row.appendChild(td);table.appendChild(row);}
-        tableWrap.appendChild(table);
+    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
+    if(!cards||!tableWrap)return;cards.replaceChildren();tableWrap.replaceChildren();
+    this.detectConnectableMatches();this.renderMatchConnectionControls();
+    const all=this.analysis?.matches||[],indices=this.getVisibleMatchIndices(),matches=indices.map(index=>({index,match:all[index]||{}}));
+    const first=matches[0]?.match||{},second=matches[1]?.match||{},connected=Boolean(this.connectedMatches),swap=Boolean(this.connectedMatches?.swap);
+    const totalShots=matches.reduce((sum,item)=>sum+(Number(item.match.shotsRed)||0)+(Number(item.match.shotsBlue)||0),0);
+    const totalKicks=matches.reduce((sum,item)=>sum+(Number(item.match.kicksRed)||0)+(Number(item.match.kicksBlue)||0),0);
+    const totalPasses=matches.reduce((sum,item)=>sum+(Number(item.match.passesRed)||0)+(Number(item.match.passesBlue)||0),0);
+    const redPoss=matches.reduce((sum,item)=>sum+(connected&&swap&&item.index===this.connectedMatches.second?(Number(item.match.possBlue)||0):(Number(item.match.possRed)||0)),0);
+    const bluePoss=matches.reduce((sum,item)=>sum+(connected&&swap&&item.index===this.connectedMatches.second?(Number(item.match.possRed)||0):(Number(item.match.possBlue)||0)),0);
+    const poss=redPoss+bluePoss,redPct=poss?Math.round(100*redPoss/poss):0,realCount=this.getActualMatchIndices().length;
+    let scoreRed=0,scoreBlue=0;
+    if(connected){
+      const initial=Array.isArray(first.scoreAtStart)?first.scoreAtStart:[0,0];
+      scoreRed=Number(initial[0])+(Number(first.scoreRed)||0)+(swap?(Number(second.scoreBlue)||0):(Number(second.scoreRed)||0));
+      scoreBlue=Number(initial[1])+(Number(first.scoreBlue)||0)+(swap?(Number(second.scoreRed)||0):(Number(second.scoreBlue)||0));
+    }else{
+      const last=matches[matches.length-1]?.match||{};
+      scoreRed=Number(last.scoreAtStart?.[0]||0)+(Number(last.scoreRed)||0);scoreBlue=Number(last.scoreAtStart?.[1]||0)+(Number(last.scoreBlue)||0);
+    }
+    [['Partidas',connected?'1 · 2 tempos':String(realCount)],['Placar combinado',scoreRed+' × '+scoreBlue],
+     ['Chutes ao gol',String(totalShots)],['Passes',String(totalPasses)],['Posse',redPct+'% × '+(100-redPct)+'%'],['Kicks',String(totalKicks)]]
+      .forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const bold=document.createElement('b');bold.textContent=value;const caption=document.createElement('span');caption.textContent=label;card.append(bold,caption);cards.appendChild(card);});
+    const {keepers,saves}=this.collectGoalkeeperStats(indices);
+    this.buildReplayEvents();this.renderEventList();
+    const aggregate=new Map();
+    matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
+      const key=this.getAggregatePlayerKey(player,index);if(!key)return;
+      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:'',goals:0,assists:0,kicks:0,shots:0,passes:0,saves:0,isGoalkeeper:false,replayIds:new Set(),replayNames:new Set()};
+      if(player.id!=null)entry.replayIds.add(String(player.id));
+      if(player.nick)entry.replayNames.add(this.normalizeRosterName(player.nick));
+      entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
+      const playerName=this.normalizeRosterName(player.nick);
+      entry.shots+=(this.analysis.shots||[]).filter(event=>Number(event.match||0)===index&&
+        ((event.playerId!=null&&player.id!=null&&String(event.playerId)===String(player.id))||this.normalizeRosterName(event.player)===playerName)).length;
+      entry.passes+=(match.passes||[]).filter(pass=>{
+        const passer=typeof pass==='string'?pass:pass?.player;return this.normalizeRosterName(passer)===playerName;
+      }).length;
+      const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===playerName)?'red':
+        ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===playerName)?'blue':String(player.team||'').toLowerCase());
+      if(side)entry.team=this.mappedTeam(index,side);
+      if(keepers.get(index+':red')?.id===String(player.id)||keepers.get(index+':blue')?.id===String(player.id))entry.isGoalkeeper=true;
+      aggregate.set(key,entry);
+    }));
+    this.playerMetrics=Array.from(aggregate.values()).map(player=>{
+      const ids=Array.from(player.replayIds);player.saves=ids.reduce((total,id)=>total+(saves.get(String(id))||0),0);return player;
+    }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0||player.saves>0);
+    const impact=this.playerMetrics.map(player=>player.goals*2.3+player.assists*1.7+player.shots*.55+player.saves*2+
+      Math.log1p(player.passes)*.42+Math.log1p(player.kicks)*.2);
+    const mean=impact.length?impact.reduce((sum,value)=>sum+value,0)/impact.length:0;
+    const deviation=impact.length?Math.sqrt(impact.reduce((sum,value)=>sum+(value-mean)**2,0)/impact.length):0;
+    this.playerMetrics.forEach((player,index)=>{player.jojoScore=Math.round(Math.max(1,Math.min(9.8,6+(deviation>.05?(impact[index]-mean)/deviation*1.15:0)))*10)/10;});
+    this.playerMetrics.sort((a,b)=>b.jojoScore-a.jojoScore||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||b.shots-a.shots);
+    const automaticMvp=this.playerMetrics[0]||null;
+    const selectedMvp=this.playerMetrics.find(player=>String(player.id)===String(this.manualMvpPlayerId));
+    const mvp=selectedMvp||automaticMvp;
+    this.currentScoreline={red:scoreRed,blue:scoreBlue};
+    if(mvpSummary){
+      mvpSummary.replaceChildren();
+      const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP · '+mvp.nick:'🏆 MVP · —';
+      const detail=document.createElement('span');detail.textContent=mvp?(selectedMvp?'MVP escolhido manualmente':'MVP sugerido pela análise de desempenho'):'Nenhuma participação registrada.';
+      mvpSummary.append(heading,detail);
+      if(selectedMvp){
+        const reset=document.createElement('button');reset.type='button';reset.className='replay-mvp-reset';reset.textContent='Usar sugestão automática';
+        reset.addEventListener('click',()=>{this.manualMvpPlayerId=null;this.renderStats();});mvpSummary.append(reset);
       }
+    }
+    const renderTeamTable=(side,label,skin)=>{
+      const group=this.playerMetrics.filter(player=>player.team===side);
+      const panel=document.createElement('section');panel.className='replay-team-panel '+skin;
+      const bar=document.createElement('div');bar.className='replay-team-panel-head';
+      const title=document.createElement('strong');title.textContent=label;
+      const total=document.createElement('span');total.textContent=(side==='red'?scoreRed:scoreBlue)+' gols · '+group.length+' jogadores';
+      bar.append(title,total);panel.appendChild(bar);
+      if(!group.length){const empty=document.createElement('p');empty.className='replay-footnote';empty.textContent='Nenhum jogador com participação registrada.';panel.appendChild(empty);tableWrap.appendChild(panel);return;}
+      const scroll=document.createElement('div');scroll.className='replay-team-table-scroll';
+      const table=document.createElement('table');table.className='replay-table';
+      const head=document.createElement('tr');
+      ['Jogador','Gols','Assist.','Chutes ao gol','Passes','Kicks','Defesas','JojoScore','MVP'].forEach(labelText=>{const th=document.createElement('th');th.textContent=labelText;head.appendChild(th);});
+      const thead=document.createElement('thead');thead.appendChild(head);table.appendChild(thead);
+      const tbody=document.createElement('tbody');
+      group.forEach(player=>{
+        const isMvp=Boolean(mvp&&String(mvp.id)===String(player.id));
+        const row=document.createElement('tr');if(isMvp)row.classList.add('mvp-row');
+        const nameCell=document.createElement('td'),select=document.createElement('button');
+        select.type='button';select.className='replay-player-select'+(String(this.selectedHeatPlayerId)===String(player.id)?' active':'');
+        select.textContent=player.nick;
+        select.addEventListener('click',()=>{
+          this.selectedHeatPlayerId=player.id;this.selectedHeatPlayerName=player.nick;
+          tableWrap.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));
+          this.renderHeatmaps();
+        });
+        nameCell.appendChild(select);
+        if(player.isGoalkeeper){const tag=document.createElement('span');tag.className='replay-gk-tag';tag.textContent='GOL';tag.title='Goleiro estimado pelo posicionamento recorrente na área';nameCell.appendChild(tag);}
+        row.appendChild(nameCell);
+        [player.goals,player.assists,player.shots,player.passes,player.kicks,player.saves,player.jojoScore.toFixed(1)+' / 10'].forEach(value=>{
+          const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);
+        });
+        const actionCell=document.createElement('td'),pick=document.createElement('button');
+        pick.type='button';pick.className='replay-mvp-pick'+(isMvp?' active':'');pick.textContent=isMvp?'🏆 MVP':'☆';
+        pick.title=isMvp?'MVP atual':'Definir '+player.nick+' como MVP';pick.setAttribute('aria-label',pick.title);
+        pick.addEventListener('click',()=>{this.manualMvpPlayerId=player.id;this.renderStats();});
+        actionCell.appendChild(pick);row.appendChild(actionCell);tbody.appendChild(row);
+      });
+      table.appendChild(tbody);scroll.appendChild(table);panel.appendChild(scroll);tableWrap.appendChild(panel);
+    };
+    renderTeamTable('red','🟢 Equipe verde','replay-team-green');
+    renderTeamTable('blue','🔴 Equipe vermelha','replay-team-red');
+    if(!this.playerMetrics.length){
+      const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou participação nesta partida.';
+      tableWrap.appendChild(note);this.selectedHeatPlayerId=null;this.selectedHeatPlayerName='';
+    }
+    if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId))){
+      this.selectedHeatPlayerId=mvp?.id??null;this.selectedHeatPlayerName=mvp?.nick||'';
+    }
+    this.renderHeatmaps();
+  }
+  bindReplayHelp() {
+    const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
+    document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    document.getElementById('replayHotkeysTopBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
+    document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
+    const versionKey='jojo-replay-whats-new-20261224';
+    if(news){
+      news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
+      let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
+      if(!alreadyRead)setTimeout(()=>{if(!news.open)news.showModal();},650);
+    }
+  }
+  bindScoreSheetTools() {
+    const dialog=document.getElementById('replayScoreSheetDialog');
+    document.getElementById('replayCreateSheetBtn')?.addEventListener('click',()=>{
+      if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de criar a súmula.',true);return;}
+      this.prepareScoreSheetDialog();dialog?.showModal();
+    });
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.addEventListener('click',()=>this.setScoreSheetPreset(button.dataset.sheetPreset)));
+    document.querySelectorAll('[data-sheet-section]').forEach(input=>input.addEventListener('change',()=>this.updateScoreSheetPreview()));
+    document.querySelectorAll('[data-sheet-emoji]').forEach(button=>button.addEventListener('click',()=>{
+      const choices=['👥','⚽','🅰️','🥅','🏆','🪵','🧤','📍','⭐','🔥','🎯','💥','🤝','🛡️','📌'];
+      const current=button.textContent.trim(),index=choices.indexOf(current);
+      button.textContent=choices[(index+1+choices.length)%choices.length];this.updateScoreSheetPreview();
+    }));
+    ['replaySheetTitle','replaySheetTeamRed','replaySheetTeamBlue','replaySheetScoreRed','replaySheetScoreBlue','replaySheetPlayerFormat','replaySheetPositions','replaySheetTemplateName'].forEach(id=>{
+      document.getElementById(id)?.addEventListener('input',()=>this.updateScoreSheetPreview());
+      document.getElementById(id)?.addEventListener('change',()=>this.updateScoreSheetPreview());
+    });
+    document.getElementById('replaySheetPreviewBtn')?.addEventListener('click',()=>this.updateScoreSheetPreview());
+    document.getElementById('replaySheetCopyBtn')?.addEventListener('click',()=>this.copyScoreSheet());
+    document.getElementById('replaySheetSaveBtn')?.addEventListener('click',()=>this.saveScoreSheetTemplate());
+    this.renderSavedScoreSheetTemplates();
+  }
+  prepareScoreSheetDialog() {
+    const line=this.currentScoreline||{red:0,blue:0};
+    const red=document.getElementById('replaySheetScoreRed'),blue=document.getElementById('replaySheetScoreBlue');
+    if(red)red.value=String(line.red||0);if(blue)blue.value=String(line.blue||0);
+    this.updateScoreSheetPreview();this.renderSavedScoreSheetTemplates();
+  }
+  setScoreSheetPreset(preset) {
+    this.scoreSheetPreset=['quick','complete','funny'].includes(preset)?preset:'quick';
+    const presets={
+      quick:{lineup:true,goals:true,assists:false,ownGoals:false,mvp:true,bagre:false,cleanSheets:false,positions:false},
+      complete:{lineup:true,goals:true,assists:true,ownGoals:true,mvp:true,bagre:true,cleanSheets:true,positions:true},
+      funny:{lineup:true,goals:true,assists:true,ownGoals:true,mvp:true,bagre:true,cleanSheets:true,positions:false}
+    };
+    Object.entries(presets[this.scoreSheetPreset]).forEach(([key,value])=>{
+      const input=document.querySelector('[data-sheet-section="'+key+'"]');if(input)input.checked=value;
+    });
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.classList.toggle('active',button.dataset.sheetPreset===this.scoreSheetPreset));
+    this.updateScoreSheetPreview();
+  }
+  getScoreSheetOptions() {
+    const sections={},emojis={};
+    document.querySelectorAll('[data-sheet-section]').forEach(input=>sections[input.dataset.sheetSection]=Boolean(input.checked));
+    document.querySelectorAll('[data-sheet-emoji]').forEach(button=>emojis[button.dataset.sheetEmoji]=button.textContent.trim());
+    return {
+      preset:this.scoreSheetPreset||'quick',sections,emojis,
+      title:document.getElementById('replaySheetTitle')?.value.trim()||'Súmula da partida',
+      red:document.getElementById('replaySheetTeamRed')?.value.trim()||'RED',
+      blue:document.getElementById('replaySheetTeamBlue')?.value.trim()||'BLUE',
+      scoreRed:Math.max(0,Number(document.getElementById('replaySheetScoreRed')?.value)||0),
+      scoreBlue:Math.max(0,Number(document.getElementById('replaySheetScoreBlue')?.value)||0),
+      playerFormat:document.getElementById('replaySheetPlayerFormat')?.value||'name',
+      positions:document.getElementById('replaySheetPositions')?.value||''
+    };
+  }
+  getScoreSheetText() {
+    const options=this.getScoreSheetOptions(),players=this.playerMetrics||[];
+    const normalize=name=>this.normalizeRosterName(name),positionMap=new Map();
+    options.positions.split(/\r?\n/).forEach(line=>{
+      const parts=line.split('|');if(parts.length<2)return;
+      const name=normalize(parts.shift()),position=parts.join('|').trim().toUpperCase();
+      if(name&&position)positionMap.set(name,position);
+    });
+    const formatPlayer=player=>{
+      const position=positionMap.get(normalize(player.nick))||(player.isGoalkeeper?'GOL':'POS');
+      if(options.playerFormat==='name-position')return player.nick+' ['+position+']';
+      if(options.playerFormat==='position-name')return position+' '+player.nick;
+      return player.nick;
+    };
+    const roster={red:new Map(),blue:new Map()};
+    this.getVisibleMatchIndices().forEach(index=>{
+      const match=this.analysis?.matches?.[index]||{};
+      ['red','blue'].forEach(side=>{
+        const logical=this.mappedTeam(index,side);
+        (match[side+'Team']||[]).forEach(name=>{
+          const key=normalize(name);if(key&&!roster[logical].has(key)){
+            const metric=players.find(player=>normalize(player.nick)===key&&player.team===logical);
+            roster[logical].set(key,metric||{nick:String(name),team:logical,isGoalkeeper:false,jojoScore:0,goals:0,assists:0});
+          }
+        });
+      });
+    });
+    const redPlayers=Array.from(roster.red.values()),bluePlayers=Array.from(roster.blue.values());
+    const list=items=>items.length?items.map(formatPlayer).join(', '):'—';
+    const section=key=>Boolean(options.sections[key]),emoji=key=>options.emojis[key]||'📌';
+    const lines=[];
+    if(options.preset==='quick'){
+      lines.push('🏆 '+options.title,'────────────────────────────────',
+        '🟢 '+options.red+' '+options.scoreRed+' × '+options.scoreBlue+' '+options.blue+' 🔴',
+        '────────────────────────────────');
+      if(section('lineup'))lines.push('🟢 '+options.red,emoji('lineup')+' '+list(redPlayers),'','🔴 '+options.blue,emoji('lineup')+' '+list(bluePlayers));
+    }else if(options.preset==='funny'){
+      lines.push('🤪 '+options.title,'','🔥 '+options.red+' '+options.scoreRed+' × '+options.scoreBlue+' '+options.blue+' 🔥','');
+      if(section('lineup'))lines.push('🟢 '+options.red,emoji('lineup')+' '+list(redPlayers),'','🔴 '+options.blue,emoji('lineup')+' '+list(bluePlayers),'');
+    }else{
+      lines.push('📋 '+options.title,'🟢 '+options.red+' '+options.scoreRed+'-'+options.scoreBlue+' '+options.blue+' 🔴','');
+      if(section('lineup'))lines.push(emoji('lineup')+' '+options.red+': '+list(redPlayers),emoji('lineup')+' '+options.blue+': '+list(bluePlayers),'');
+    }
+    const teamEmoji=team=>team==='red'?'🟢':'🔴';
+    if(section('goals')){
+      const scorers=players.filter(player=>player.goals>0).map(player=>teamEmoji(player.team)+' '+player.nick+' ×'+player.goals);
+      lines.push(emoji('goals')+' Gols: '+(scorers.join(' · ')||'—'));
+    }
+    if(section('assists')){
+      const assists=players.filter(player=>player.assists>0).map(player=>teamEmoji(player.team)+' '+player.nick+' ×'+player.assists);
+      lines.push(emoji('assists')+' Assistências: '+(assists.join(' · ')||'—'));
+    }
+    if(section('ownGoals')){
+      const ownGoals=[];
+      this.getVisibleMatchIndices().forEach(index=>(this.analysis?.matches?.[index]?.goals||[]).forEach(goal=>{
+        const scorer=String(goal.scorer||'');if(/\(own goal\)/i.test(scorer))ownGoals.push(scorer.replace(/\s*\(own goal\)/i,''));
+      }));
+      lines.push(emoji('ownGoals')+' Gols contra: '+(ownGoals.join(', ')||'—'));
+    }
+    if(section('mvp')){
+      const mvp=players[0];lines.push(emoji('mvp')+' MVP: '+(mvp?mvp.nick+' ('+mvp.jojoScore.toFixed(1)+'/10)':'—'));
+    }
+    if(section('bagre')){
+      const bagre=players.length?players[players.length-1]:null;lines.push(emoji('bagre')+' Bagre: '+(bagre?bagre.nick+' ('+bagre.jojoScore.toFixed(1)+'/10)':'—'));
+    }
+    if(section('cleanSheets')){
+      const keepers=players.filter(player=>player.isGoalkeeper&&
+        ((player.team==='red'&&options.scoreBlue===0)||(player.team==='blue'&&options.scoreRed===0)));
+      lines.push(emoji('cleanSheets')+' Clean sheets: '+(keepers.map(player=>player.nick+' ('+(player.team==='red'?options.red:options.blue)+')').join(', ')||'—'));
+    }
+    if(section('positions')){
+      const assigned=players.filter(player=>positionMap.has(normalize(player.nick)));
+      lines.push(emoji('positions')+' Posições: '+(assigned.map(formatPlayer).join(', ')||'Adicione jogadores em “Nome | POS”.'));
+    }
+    if(options.preset==='funny'){
+      const mvp=players[0],bagre=players.length?players[players.length-1]:null;
+      lines.push('','🎤 Resenha final: '+(mvp?mvp.nick+' carregou o lobby.':'ninguém dominou hoje.')+
+        (bagre?' '+bagre.nick+', hoje o replay não perdoou.':''));
+    }
+    return lines.join('\n').replace(/\n{3,}/g,'\n\n');
+  }
+  updateScoreSheetPreview() {
+    const preview=document.getElementById('replaySheetPreview');if(preview)preview.textContent=this.getScoreSheetText();
+  }
+  async copyScoreSheet() {
+    const value=this.getScoreSheetText();
+    try{await navigator.clipboard.writeText(value);this.setStatus('Súmula copiada.');}
+    catch(_){
+      const preview=document.getElementById('replaySheetPreview'),range=document.createRange(),selection=window.getSelection();
+      if(preview&&selection){range.selectNodeContents(preview);selection.removeAllRanges();selection.addRange(range);document.execCommand('copy');selection.removeAllRanges();this.setStatus('Súmula copiada.');}
+      else this.setStatus('Não foi possível copiar automaticamente; selecione a prévia.',true);
+    }
+  }
+  readScoreSheetTemplates() {
+    try{const value=JSON.parse(localStorage.getItem('jojo-replay-score-templates')||'[]');return Array.isArray(value)?value.slice(0,3):[];}catch(_){return [];}
+  }
+  renderSavedScoreSheetTemplates() {
+    const wrap=document.getElementById('replaySheetSavedTemplates'),count=document.getElementById('replaySheetTemplateCount');if(!wrap)return;
+    const templates=this.readScoreSheetTemplates();if(count)count.textContent=templates.length+'/3';wrap.replaceChildren();
+    if(!templates.length){const empty=document.createElement('p');empty.className='replay-footnote';empty.textContent='Nenhum template salvo.';wrap.appendChild(empty);return;}
+    templates.forEach((template,index)=>{
+      const row=document.createElement('div');row.className='replay-sheet-template-row';
+      const load=document.createElement('button');load.type='button';load.className='replay-sheet-template-load';load.textContent=template.name||('Template '+(index+1));
+      load.addEventListener('click',()=>this.loadScoreSheetTemplate(index));
+      const remove=document.createElement('button');remove.type='button';remove.textContent='✕';remove.title='Excluir template';
+      remove.addEventListener('click',()=>{const next=this.readScoreSheetTemplates();next.splice(index,1);localStorage.setItem('jojo-replay-score-templates',JSON.stringify(next));this.renderSavedScoreSheetTemplates();});
+      row.append(load,remove);wrap.appendChild(row);
     });
   }
-  closeReplay() {
-    this.pause();if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
-    this.restoreBoard();document.getElementById('replayControls').hidden=true;document.getElementById('replayAnalysis').hidden=true;
+  loadScoreSheetTemplate(index) {
+    const template=this.readScoreSheetTemplates()[index];if(!template)return;
+    this.scoreSheetPreset=template.preset||'quick';
+    Object.entries(template.sections||{}).forEach(([key,value])=>{const input=document.querySelector('[data-sheet-section="'+key+'"]');if(input)input.checked=Boolean(value);});
+    Object.entries(template.emojis||{}).forEach(([key,value])=>{const button=document.querySelector('[data-sheet-emoji="'+key+'"]');if(button)button.textContent=value;});
+    const fields={replaySheetTitle:template.title,replaySheetTeamRed:template.red,replaySheetTeamBlue:template.blue,
+      replaySheetScoreRed:template.scoreRed,replaySheetScoreBlue:template.scoreBlue,replaySheetPlayerFormat:template.playerFormat,
+      replaySheetPositions:template.positions,replaySheetTemplateName:template.name};
+    Object.entries(fields).forEach(([id,value])=>{const element=document.getElementById(id);if(element&&value!==undefined)element.value=String(value);});
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.classList.toggle('active',button.dataset.sheetPreset===this.scoreSheetPreset));
+    this.updateScoreSheetPreview();
+  }
+  saveScoreSheetTemplate() {
+    const name=document.getElementById('replaySheetTemplateName')?.value.trim();
+    if(!name){this.setStatus('Dê um nome ao template antes de salvar.',true);return;}
+    const templates=this.readScoreSheetTemplates(),existing=templates.findIndex(item=>String(item.name||'').toLowerCase()===name.toLowerCase());
+    if(existing<0&&templates.length>=3){this.setStatus('Limite de 3 templates salvos. Exclua um para salvar outro.',true);return;}
+    const template={...this.getScoreSheetOptions(),name};
+    if(existing>=0)templates[existing]=template;else templates.push(template);
+    try{localStorage.setItem('jojo-replay-score-templates',JSON.stringify(templates));this.renderSavedScoreSheetTemplates();this.setStatus('Template salvo.');}
+    catch(_){this.setStatus('Não foi possível salvar o template neste navegador.',true);}
+  }
+  closeReplay(options={}) {
+    const wasApplyingRemote=this._applyingRemoteReplay;
+    this._applyingRemoteReplay=true;
+    try{this.pause();}finally{this._applyingRemoteReplay=wasApplyingRemote;}
+    if(roomSession&&!options.fromRoom&&!wasApplyingRemote&&!this._loadingSharedReplay){
+      roomSession.publishReplayState({frameIndex:this.frameCursor,playing:false,speed:this.speed,closed:true})
+        .catch(error=>roomSetStatus('Replay fechado localmente, mas não foi possível sincronizar o fechamento: '+error.message,true));
+    }
+    if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
+    this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;
+    this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
     this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
   restoreBoard() {
-    if(!this.snapshot)return;
-    playersLayer.innerHTML='';players=this.snapshot.players;
-    players.forEach(p=>{if(p.el)playersLayer.appendChild(p.el);});
-    board.style.backgroundImage=this.snapshot.backgroundImage;
-    document.getElementById('teamSizeSelect').disabled=this.snapshot.teamSizeDisabled;
-    document.getElementById('mapTypeSelect').disabled=this.snapshot.mapTypeDisabled;
-    placePlayers();this.snapshot=null;
+    this.replayPlayersLayer?.replaceChildren();
+    if(this.stadiumCanvas){this.stadiumCanvas.remove();this.stadiumCanvas=null;}
+    if(this.snapshot){
+      this.replayBoard.style.backgroundImage=this.snapshot.backgroundImage||'';
+      this.replayBoard.style.backgroundColor=this.snapshot.backgroundColor||'';
+    }
+    this.replayBoard?.classList.remove('replay-active');
+    this.stadium=null;this.viewTransform=null;this.replayPlayers=[];this.ballPlayer=null;this.playerByReplayId.clear();
+    this.snapshot=null;
   }
 }
 
@@ -1685,6 +3213,7 @@ document.getElementById("clearBtn").onclick = () => {
   ctx.clearRect(0, 0, draw.width, draw.height);
   history = [];
   shadows = []; // Limpar shadows também
+  roomPublishDrawing();
 };
 document.getElementById("freeBtn").onclick = () => {
   erasing = false;
@@ -1726,15 +3255,19 @@ document.getElementById("arrowBtn").onclick = () => {
 // Event listeners para seletores de cor
 document.getElementById("primaryColorPicker").addEventListener('change', (e) => {
   primaryColor = e.target.value;
+  roomPublishSettings();
 });
 document.getElementById("secondaryColorPicker").addEventListener('change', (e) => {
   secondaryColor = e.target.value;
+  roomPublishSettings();
 });
 document.getElementById("redShadowColorPicker").addEventListener('change', (e) => {
   redShadowColor = e.target.value;
+  roomPublishSettings();
 });
 document.getElementById("blueShadowColorPicker").addEventListener('change', (e) => {
   blueShadowColor = e.target.value;
+  roomPublishSettings();
 });
 
 // Event listener para botão de tips
@@ -1928,6 +3461,7 @@ class ContentManager {
 
   loadAdminVideos() {
     const container = document.getElementById('videosList');
+    if (!container) return;
     container.innerHTML = this.videos.map(video => `
       <div class="content-item">
         <h3>${this.escapeHtml(video.title)}</h3>
@@ -1940,6 +3474,7 @@ class ContentManager {
 
   loadPublicVideos() {
     const container = document.getElementById('publicVideosList');
+    if (!container) return;
     if (this.videos.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #aaa;">Nenhum vídeo disponível no momento.</p>';
       return;
@@ -1990,6 +3525,7 @@ class ContentManager {
 
   loadAdminTutorials() {
     const container = document.getElementById('tutorialsList');
+    if (!container) return;
     container.innerHTML = this.tutorials.map(tutorial => `
       <div class="content-item">
         <h3>${this.escapeHtml(tutorial.title)}</h3>
@@ -2002,6 +3538,7 @@ class ContentManager {
 
   loadPublicTutorials() {
     const container = document.getElementById('publicTutorialsList');
+    if (!container) return;
     if (this.tutorials.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #aaa;">Nenhum tutorial disponível no momento.</p>';
       return;
@@ -2061,6 +3598,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Importador real HBR2 integrado ao Quadro Tático existente.
   window.hbr2BoardReplay = new HBR2BoardReplay();
   window.hbr2BoardReplay.init();
+  document.getElementById('replayTimelineMount')?.appendChild(document.getElementById('replayTimelineRow'));
+  document.getElementById('replayAnalysisMount')?.appendChild(document.getElementById('replayAnalysis'));
+  setupRoomCollaboration();
 
   // Inicializar ContentManager
   contentManager = new ContentManager();

@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const client = await readFile(new URL('../src/collaboration/rooms.js', import.meta.url), 'utf8');
+const serverSource = await readFile(new URL('../server/rooms-server.js', import.meta.url), 'utf8');
+const app = await readFile(new URL('../main.js', import.meta.url), 'utf8');
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+assert.match(client, /VITE_ROOMS_API_URL/);
+assert.doesNotMatch(client, /firebase|signInAnonymously|Realtime Database/i);
+assert.match(client, /publishCursor/);
+assert.match(client, /setDrawPermission/);
+assert.match(serverSource, /permission\.set/);
+assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
+assert.match(serverSource, /connectedMatches: s\.connectedMatches/, 'room replay state must synchronize the selected first and second periods');
+assert.match(serverSource, /member\.uid !== room\.hostUid/);
+assert.match(serverSource, /!mayDraw/);
+assert.match(serverSource, /text\/event-stream/);
+assert.match(serverSource, /Authorization/);
+assert.match(serverSource, /MAX_REPLAY_BYTES/);
+assert.match(app, /\.setDrawPermission/);
+assert.match(app, /roomSession\.publishCursor/);
+assert.match(app, /roomCanDraw/);
+assert.match(app, /playing:this\.isPlaying,speed:this\.speed,zoom:this\.zoom/, 'replay camera zoom must be synchronized to room members');
+assert.match(app, /renderRoomCursors/);
+assert.match(app, /selectedRoomMemberUid/);
+assert.match(app, /renderHeatmaps/);
+assert.match(app, /this\.replayPlayersLayer\.innerHTML/);
+assert.match(client, /surface === 'replay'/);
+assert.match(serverSource, /surfaces\[surface\]/);
+assert.match(html, /id="replayBoard"/);
+assert.match(html, /id="replayScorebar"/);
+assert.match(html, /data-heatmap-team=/);
+assert.match(html, /data-tab="replays"/);
+assert.match(html, /id="roomMessages"/);
+assert.match(html, /id="roomCursorLayer"/);
+assert.doesNotMatch(html, /Tutoriais e dicas/);
+
+const portServer = createServer();
+await new Promise(resolve => portServer.listen(0, '127.0.0.1', resolve));
+const port = portServer.address().port;
+await new Promise(resolve => portServer.close(resolve));
+const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-rooms-test-'));
+const child = spawn(process.execPath, [new URL('../server/rooms-server.js', import.meta.url).pathname], {
+  env: { ...process.env, ROOMS_HOST: '127.0.0.1', ROOMS_PORT: String(port), ROOMS_DATA_DIR: dataDir, ROOMS_ALLOWED_ORIGINS: '*' },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let logs = '';
+child.stdout.on('data', chunk => { logs += chunk.toString(); });
+child.stderr.on('data', chunk => { logs += chunk.toString(); });
+const base = 'http://127.0.0.1:' + port;
+async function waitForServer() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const response = await fetch(base + '/health');
+      if (response.ok) return;
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('Rooms server did not start: ' + logs);
+}
+async function post(url, body, token) {
+  const response = await fetch(base + url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: JSON.stringify(body || {})
+  });
+  return { response, data: await response.json() };
+}
+try {
+  await waitForServer();
+  const created = await post('/api/rooms', { name: 'Dono', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
+  assert.equal(created.response.status, 201);
+  const code = created.data.code;
+  const hostToken = created.data.member.token;
+  const joined = await post('/api/rooms/' + code + '/join', { name: 'Convidado' });
+  assert.equal(joined.response.status, 200);
+  const guestToken = joined.data.member.token;
+  assert.equal(joined.data.member.canDraw, false);
+
+  const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1 } }
+  }, guestToken);
+  assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
+
+  const denied = await post('/api/rooms/' + code + '/actions', {
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
+  }, guestToken);
+  assert.equal(denied.response.status, 403, 'participants cannot draw until the host grants permission');
+
+  const grant = await post('/api/rooms/' + code + '/actions', {
+    type: 'permission.set', payload: { targetUid: joined.data.member.uid, canDraw: true }
+  }, hostToken);
+  assert.equal(grant.response.status, 200);
+  const allowed = await post('/api/rooms/' + code + '/actions', {
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'tactical' }
+  }, guestToken);
+  assert.equal(allowed.response.status, 200, 'granted participants can draw on the tactical board');
+  const allowedReplay = await post('/api/rooms/' + code + '/actions', {
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'replay' }
+  }, guestToken);
+  assert.equal(allowedReplay.response.status, 200, 'granted participants can draw on the replay without replacing the tactical drawing');
+
+  const cursor = await post('/api/rooms/' + code + '/actions', {
+    type: 'cursor.publish', payload: { cursor: { x: 0.4, y: 0.6 } }
+  }, guestToken);
+  assert.equal(cursor.response.status, 200);
+
+  const chat = await post('/api/rooms/' + code + '/actions', {
+    type: 'chat.send', payload: { text: 'Teste de chat' }
+  }, guestToken);
+  assert.equal(chat.response.status, 200);
+
+  const revoked = await post('/api/rooms/' + code + '/actions', {
+    type: 'permission.set', payload: { targetUid: joined.data.member.uid, canDraw: false }
+  }, hostToken);
+  assert.equal(revoked.response.status, 200);
+  const deniedAgain = await post('/api/rooms/' + code + '/actions', {
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
+  }, guestToken);
+  assert.equal(deniedAgain.response.status, 403);
+
+  const forged = await post('/api/rooms/' + code + '/actions', {
+    type: 'permission.set', payload: { targetUid: created.data.member.uid, canDraw: false }
+  }, guestToken);
+  assert.equal(forged.response.status, 403, 'only the room host can change drawing permissions');
+
+  const events = await fetch(base + '/api/rooms/' + code + '/events', {
+    headers: { Authorization: 'Bearer ' + hostToken, Accept: 'text/event-stream' }
+  });
+  assert.equal(events.status, 200);
+  const reader = events.body.getReader();
+  let eventText = '';
+  for (let i = 0; i < 5 && !eventText.includes('event: snapshot'); i++) {
+    const part = await reader.read();
+    if (part.done) break;
+    eventText += new TextDecoder().decode(part.value);
+  }
+  assert.match(eventText, /event: snapshot/);
+  const snapshotEvent = eventText.split('\n\n').find(block =>
+    block.split('\n').some(line => line.trim() === 'event: snapshot')
+  );
+  assert.ok(snapshotEvent, 'room snapshot event should be present');
+  const snapshotDataLine = snapshotEvent.split('\n').find(line => line.startsWith('data:'));
+  assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
+  const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
+  const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
+  assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(drawings.replay.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.notEqual(drawings.tactical.updatedAt, undefined);
+  assert.notEqual(drawings.replay.updatedAt, undefined);
+  await reader.cancel();
+} finally {
+  child.kill('SIGTERM');
+  await new Promise(resolve => setTimeout(resolve, 150));
+  await rm(dataDir, { recursive: true, force: true });
+}
+console.log('Self-hosted room auth, host permissions, drawing access, cursor, chat and SSE tests passed.');
