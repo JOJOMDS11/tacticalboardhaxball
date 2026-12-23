@@ -1766,7 +1766,7 @@ function showModeConflictMessage(requestedMode) {
 
 // Função para gerenciar o estado ativo dos botões
 function updateActiveButtons(activeButtonId) {
-  document.querySelectorAll('.shape-menu button, #drawOnBtn, #eraseBtn, #drawOffBtn').forEach(btn => {
+  document.querySelectorAll('.shape-menu button, .tactical-mode-buttons button, #drawOnBtn, #eraseBtn, #drawOffBtn, #toggleShadowBtn').forEach(btn => {
     btn.classList.remove('active');
   });
   if (activeButtonId) {
@@ -3533,12 +3533,17 @@ class HBR2BoardReplay {
       const desired=target.value||this.followTargetId||source.value||'';
       target.replaceChildren();
       Array.from(source.options||[]).forEach(option=>{
-        const copy=document.createElement('option');copy.value=option.value;copy.textContent=option.value===''?'Livre · campo inteiro':option.value==='ball'?'Seguir bola':option.textContent.replace(/^Seguir\s+/,'Seguir ');
+        const copy=document.createElement('option');copy.value=option.value;
+        copy.textContent=option.value===''?'Livre · campo inteiro':option.value==='ball'?'Seguir bola':option.textContent;
         target.appendChild(copy);
       });
-      if(!Array.from(target.options).some(option=>option.value==='')){const option=document.createElement('option');option.value='';option.textContent='Livre · campo inteiro';target.insertBefore(option,target.firstChild);}
+      if(!Array.from(target.options).some(option=>option.value==='')){
+        const option=document.createElement('option');option.value='';option.textContent='Livre · campo inteiro';target.insertBefore(option,target.firstChild);
+      }
       target.value=Array.from(target.options).some(option=>option.value===desired)?desired:'';
     }
+    const format=document.getElementById('replayExportFormat');
+    document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>{input.checked=input.value===(format?.value||'landscape');});
     if(dialog&&!dialog.open){
       if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
     }
@@ -3824,20 +3829,13 @@ class HBR2BoardReplay {
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
-    const downloadDialog=document.getElementById('replayDownloadHelpDialog');
     document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayHotkeysInlineOpenBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
-    document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>downloadDialog?.showModal());
-    document.getElementById('replayDownloadLastGoalBtn')?.addEventListener('click',event=>{
-      downloadDialog?.close();this.downloadLatestHighlight(event.currentTarget);
-    });
-    document.getElementById('replayConfigureDownloadBtn')?.addEventListener('click',()=>{
-      downloadDialog?.close();
-      const panel=document.getElementById('replayClipExport');
-      panel?.scrollIntoView({behavior:'smooth',block:'center'});
-      document.getElementById('replayClipStart')?.focus({preventScroll:true});
-    });
+    document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>this.openReplayDownloadDialog());
+    document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>input.addEventListener('change',()=>{
+      if(input.checked){const format=document.getElementById('replayExportFormat');if(format)format.value=input.value;}
+    }));
     document.getElementById('replayGoToStatsBtn')?.addEventListener('click',()=>{
       if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de abrir as estatísticas.',true);return;}
       const target=document.getElementById('replayPlayerStats');
@@ -4158,6 +4156,12 @@ document.getElementById("arrowBtn").onclick = () => {
   draw.style.pointerEvents = "auto";
   updateActiveButtons('arrowBtn');
 };
+document.getElementById('sizePicker')?.addEventListener('input',event=>{
+  const output=document.getElementById('qtStrokeSizeValue');if(output)output.textContent=event.target.value+' px';
+});
+document.getElementById('eraserSizePicker')?.addEventListener('input',event=>{
+  const output=document.getElementById('qtEraserSizeValue');if(output)output.textContent=event.target.value+' px';
+});
 
 // Event listeners para seletores de cor
 document.getElementById("primaryColorPicker").addEventListener('change', (e) => {
