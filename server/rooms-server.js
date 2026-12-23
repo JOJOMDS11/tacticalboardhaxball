@@ -103,7 +103,7 @@ async function sendDonationApprovalEmail(payment){
   const subject='PIX aprovado · JOJO Haxball · R$ '+amount.toFixed(2).replace('.',',');
   const html='<h2>Doação PIX aprovada</h2><p><b>Valor:</b> R$ '+amount.toFixed(2).replace('.',',')+'</p><p><b>Nome:</b> '+escapeEmailHtml(donor)+'</p><p><b>Mensagem:</b><br>'+escapeEmailHtml(message||'Sem mensagem').replace(/\n/g,'<br>')+'</p><p><b>Pagamento:</b> '+escapeEmailHtml(id)+'</p>';
   try{
-    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({from,to:[to],subject,html}),signal:AbortSignal.timeout(12000)});
+    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json',Accept:'application/json','User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'},body:JSON.stringify({from,to:[to],subject,html}),signal:AbortSignal.timeout(12000)});
     if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error('Resend HTTP '+response.status+' '+detail.slice(0,240));}
     records[id]={state:'sent',sentAt:Date.now()};writeDonationNotificationLog(records);return true;
   }catch(error){records[id]={state:'failed',failedAt:Date.now(),reason:String(error.message||error).slice(0,300)};writeDonationNotificationLog(records);console.error('[donations] approval email failed:',error.message);return false;}
