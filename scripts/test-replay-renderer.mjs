@@ -129,8 +129,22 @@ assert.doesNotMatch(app, /showSaveFilePicker|createWritable/,
   'MP4 export must use the normal browser download instead of writing directly to a selected folder');
 assert.match(app, /link\.download=fileName;link\.type='video\/mp4'/,
   'MP4 export must create a correctly typed download visible in Ctrl+J');
-assert.match(app, /renderReplayExportFrame\(canvas,frameCanvas,orientation\)/,
-  'MP4 export must render the selected horizontal or vertical layout');
+assert.match(app, /renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink\)/,
+  'MP4 export must render the selected horizontal or vertical layout with the optional site link');
+assert.match(app, /jojoLogoUrl/,'the Replay and browser tab must use the actual JOJOS logo asset');
+assert.match(app, /context\.globalAlpha=\.14;[\s\S]*?context\.drawImage\(jojoBrandImage/,
+  'MP4 output must apply the faint JOJOS logo watermark');
+assert.match(app, /if\(showSiteLink\)/,'the site URL must be optional in the MP4');
+assert.doesNotMatch(app.slice(app.indexOf('  renderReplayExportFrame('),app.indexOf('  async loadMp4Encoder()')), /replayScoreRed|replayScoreBlue|RED\s+.*BLUE/,
+  'the MP4 frame must not show the match scoreboard');
+assert.match(app, /this\.followTargetId=exportFollowTarget/,
+  'MP4 export must apply the selected free, ball or player camera target');
+assert.match(app, /this\.followTargetId=originalFollowTarget/,
+  'MP4 export must restore the viewer camera after completing');
+assert.match(app, /getPixDonationStatus\(id\)/,
+  'PIX status must be checked by the backend after QR creation');
+assert.match(app, /if\(current\.approved\|\|current\.status==='approved'\)/,
+  'the PIX thank-you must only appear after Mercado Pago reports approved');
 assert.match(app, /canvas\.width=orientation==='portrait'\?1080:1280/);
 assert.match(app, /canvas\.height=orientation==='portrait'\?1920:720/);
 assert.doesNotMatch(app, /context\.fillStyle='rgba\(12,15,20,\.9\)'/,
@@ -223,7 +237,22 @@ assert.match(html, /id="replayImportBtn"/, 'Replay import must remain available 
 assert.match(html, /id="replayGoToStatsBtn"/, 'Replay must offer a shortcut to the player statistics');
 assert.match(html, /id="replayExportFormat"/, 'MP4 export must let users select horizontal or vertical format');
 assert.match(html, /id="replayChallengeOpenBtn"/, 'Replay must expose the challenge launcher');
-assert.match(html, /id="replayTimelineLegend"/, 'Replay timeline must explain goal colours and X markers');
+assert.match(html, /id="replayTimelineLegend"/, 'Replay timeline must explain RED and BLUE goals only');
+assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
+  'the Replay timeline must not show X-pressed markers or a legend entry');
+assert.match(html, /id="replayExportFollowTarget"/, 'MP4 popout must allow the user to select a follow target');
+assert.match(html, /name="replayExportFormatChoice"/, 'MP4 popout must offer horizontal and vertical choices');
+assert.match(html, /id="replayExportShowSiteLink"/, 'MP4 popout must allow hiding the site address');
+assert.match(html, /id="pixDonationThanksDialog"/, 'the PIX flow must include a separate thank-you message after payment approval');
+assert.match(html, /🅿️[\s\S]*?💜/, 'the payment thank-you must use the requested PIX sign and purple heart');
+assert.match(html, /class="qt-pix-live-button"/, 'the main Tactical Board toolbar must expose the live PIX QR action');
+assert.match(html, /class="tactical-topbar"/, 'the main Tactical Board controls must be reorganized into the new top toolbar');
+assert.match(html, /id="grabBoardBtn"/, 'the Tactical Board toolbar must retain Pegar');
+assert.match(html, /id="focusBoardBtn"/, 'the Tactical Board toolbar must retain Foco');
+assert.match(html, /id="redShadowColorPicker"/, 'the Tactical Board toolbar must retain Shadow Red color');
+assert.match(html, /id="blueShadowColorPicker"/, 'the Tactical Board toolbar must retain Shadow Blue color');
+assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed as the browser tab icon');
+assert.doesNotMatch(html, /id="replayClipExport"/, 'MP4 controls must no longer clutter the Replay timeline');
 assert.match(html, /#replayScorebar/, 'the scoreboard must be docked in the Replay controls area');
 assert.match(html, /id="replayAnnotationMount"/, 'annotation tools must be mounted above the replay board');
 assert.match(html, /id="replayEventPagination"/, 'replay events must provide pagination controls');
