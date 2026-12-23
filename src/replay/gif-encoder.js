@@ -74,7 +74,7 @@ function lzwEncode(indexes) {
       if (nextCode < 4096) {
         dictionary.set(key, nextCode);
         nextCode += 1;
-        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize += 1;
+        if (nextCode > (1 << codeSize) && codeSize < 12) codeSize += 1;
       } else {
         emit(clearCode);
         reset();
