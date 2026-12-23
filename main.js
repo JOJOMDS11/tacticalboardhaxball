@@ -4244,7 +4244,7 @@ class HBR2BoardReplay {
     }
     if(this.worker)this.worker.terminate();this.worker=null;this.analysis=null;this.frames=[];this.events=[];
     this.currentFile=null;this.pendingRoomReplayState=null;this.sharedReplayKey=null;this.playbackAnnotationKeys=[];
-    this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
+    this.restoreBoard();this.clearAnnotations(false);document.getElementById('replayScorebar').hidden=true;const saveFrameButton=document.getElementById('replaySaveFrameBtn');if(saveFrameButton)saveFrameButton.hidden=true;document.getElementById('replayControls').hidden=true;document.getElementById('replayTimelineRow').hidden=true;document.getElementById('replayAnalysis').hidden=true;if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);
     this.closeButton.disabled=true;this.finishProgress();this.setStatus('Replay fechado. O quadro tático original foi restaurado.');
   }
   restoreBoard() {
