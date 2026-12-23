@@ -357,6 +357,10 @@ export class ReplayAnnotationController {
       const a=object.p1||object.points?.[0],b=object.p2||object.points?.[object.points.length-1];
       if(!a||!b)continue;
       const first=this.screen(a),last=this.screen(b);
+      if(['line','arrow','shot'].includes(object.type)){
+        if(this.distanceToScreenSegment(point,first,last)<=pad+Math.max(3,Number(object.width)||3))return object;
+        continue;
+      }
       const left=Math.min(first.x,last.x)-pad,right=Math.max(first.x,last.x)+pad;
       const top=Math.min(first.y,last.y)-pad,bottom=Math.max(first.y,last.y)+pad;
       if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom)return object;
@@ -376,13 +380,47 @@ export class ReplayAnnotationController {
     r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
     return true;
   }
+  focusAnnotationAt(world) {
+    const r=this.r;
+    const focusable=new Set(['line','arrow','shot','stroke','move','shadow']);
+    const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>focusable.has(item.type)));
+    if(!selected)return false;
+    const points=selected.type==='stroke'?(selected.points||[]):[
+      selected.p1||selected.origin,selected.p2||selected.dest
+    ];
+    const valid=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y)));
+    if(!valid.length)return false;
+    const scale=Math.max(.0001,Number(r.viewTransform?.scale)||1),padding=24/scale;
+    const xs=valid.map(point=>Number(point.x)),ys=valid.map(point=>Number(point.y));
+    const p1={x:Math.min(...xs)-padding,y:Math.min(...ys)-padding};
+    const p2={x:Math.max(...xs)+padding,y:Math.max(...ys)+padding};
+    if(r.pauseOnBoardClick)r.pause();
+    this.snapshotUndo();
+    this.add(this.make('focus',{focusShape:r.annotationFocusShape||'circle',p1,p2,color:'#ffe08a'}));
+    r.setStatus('Foco aplicado à linha.');
+    return true;
+  }
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
-    if(event.button!==0&&!usesColor2)return;
+    const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
+    if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
+      if(event.button===2){
+        if(this.focusAnnotationAt(world))return;
+        const target=this.targetAt(screen);
+        if(target){
+          if(r.pauseOnBoardClick)r.pause();
+          this.snapshotUndo();
+          const center=this.targetWorld(target),radius=target.isBall?17:25;
+          this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));
+          return;
+        }
+        r.setStatus('Foco: clique com o botão direito sobre um jogador ou uma linha desenhada.',true);
+        return;
+      }
       const target=this.targetAt(screen);if(r.pauseOnBoardClick)r.pause();this.snapshotUndo();
       if(target){const center=this.targetWorld(target),radius=target.isBall?17:25;
         this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));return;}

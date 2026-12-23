@@ -107,6 +107,15 @@ assert.match(annotations,/event\.button===2&&\['free','line','arrow','square','t
 assert.doesNotMatch(annotations,/r\.annotationMode==='shadow'&&event\.button===2/,'Shadow must not require the browser right-click button');
 assert.match(annotations,/r\.annotationMode==='ghost'/,'the Replay must support no-trail ghost movement');
 assert.match(annotations,/r\.annotationMode==='grab'/,'the Replay must have a dedicated player drag tool');
+assert.match(annotations,/const usesFocusRightClick=event\.button===2&&r\.annotationMode==='focus'/,'Focus mode must accept right-click targeting');
+assert.match(annotations,/focusAnnotationAt\(world\)/,'right-click Focus must detect a drawn line under the pointer');
+assert.match(annotations,/focusable=new Set\(\['line','arrow','shot','stroke','move','shadow'\]\)/,'Focus must support line and trajectory annotations');
+assert.match(annotations,/distanceToScreenSegment\(point,first,last\)/,'line hit-testing must follow the actual segment, not its bounding box');
+assert.match(main,/cameraPanMode=true/,'camera movement must be enabled by default');
+assert.match(main,/this\.setCameraPanMode\(this\.cameraPanMode,false\)/,'the camera button must reflect the default active state without a startup status message');
+assert.match(main,/setCameraPanMode\(enabled,announce=true\)/,'camera movement must remain manually toggleable');
+assert.match(main,/if\(this\.cameraPanMode&&announce\)/,'camera activation announcements must be optional');
+assert.match(main,/if\(event\.key==='Escape'&&\(this\.annotationSelectedId\|\|this\.focusedReplayTarget\)\)/,'Escape must not silently disable the always-on camera movement mode');
 assert.match(main,/passLinesEnabled:Boolean\(this\.replayPassLines\)/,'pass-lane mode must be part of the shared room state');
 assert.match(main,/shotLaneEnabled:Boolean\(this\.replayShotLane\)/,'shot-lane mode must be part of the shared room state');
 assert.match(main,/annotationLoop:/,'the captured loop must be part of the shared room state');

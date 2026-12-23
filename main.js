@@ -1815,7 +1815,7 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
-    this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=false; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=true; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.followTargetId='';this.showReplayCursors=true;this.eventPage=0;this.eventPageSize=15;this.deferredRoomPlaybackState=null;this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
@@ -1866,6 +1866,7 @@ class HBR2BoardReplay {
     }));
     document.getElementById('replayShotLaneToggle')?.addEventListener('change',event=>{this.replayShotLane=Boolean(event.target.checked);this.annotationController?.render();this.publishSharedReplayState();});
     document.getElementById('replayCameraMoveToggle')?.addEventListener('click',()=>this.setCameraPanMode(!this.cameraPanMode));
+    this.setCameraPanMode(this.cameraPanMode,false);
     document.getElementById('replayToggleMouseBtn')?.addEventListener('click',()=>this.setReplayCursorVisibility(!this.showReplayCursors));
     let savedReplayCursorVisibility='true';
     try{savedReplayCursorVisibility=localStorage.getItem('hbr-replay-show-cursors')??'true';}catch(_){}
@@ -2224,7 +2225,7 @@ class HBR2BoardReplay {
     if(replayShortcutMatches(event,keys.focus)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;}
     if(replayShortcutMatches(event,keys.mark)){event.preventDefault();this.markCurrentMoment();return;}
     if(replayShortcutMatches(event,keys.delete)||event.key==='Backspace'){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.annotationController?.deleteAtPointer();return;}
-    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget||this.cameraPanMode)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.setCameraPanMode(false);this.annotationController?.renderList();this.annotationController?.render();return;}
+    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.annotationController?.renderList();this.annotationController?.render();return;}
     if(replayShortcutMatches(event,keys.zoomIn)){event.preventDefault();this.adjustZoom(1);return;}
     if(replayShortcutMatches(event,keys.zoomOut)){event.preventDefault();this.adjustZoom(-1);return;}
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
@@ -3035,12 +3036,12 @@ class HBR2BoardReplay {
     if(focused?.el){focused.el.classList.remove('replay-focus-pulse');void focused.el.offsetWidth;focused.el.classList.add('replay-focus-pulse');window.setTimeout(()=>focused.el?.classList.remove('replay-focus-pulse'),1000);}
     this.setStatus('Câmera focando '+(metric.nick||'jogador')+'.');return true;
   }
-  setCameraPanMode(enabled){
+  setCameraPanMode(enabled,announce=true){
     this.cameraPanMode=Boolean(enabled);
     const button=document.getElementById('replayCameraMoveToggle');
     if(button){button.classList.toggle('active',this.cameraPanMode);button.setAttribute('aria-pressed',String(this.cameraPanMode));}
     this.replayBoard?.classList.toggle('replay-camera-pan-active',this.cameraPanMode);
-    if(this.cameraPanMode)this.setStatus(replayText('cameraPanStatus'));
+    if(this.cameraPanMode&&announce)this.setStatus(replayText('cameraPanStatus'));
   }
   setReplayCursorVisibility(visible,persist=true){
     this.showReplayCursors=Boolean(visible);
