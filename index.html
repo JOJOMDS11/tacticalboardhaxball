@@ -216,7 +216,7 @@
     .replay-follow-control { display:inline-flex; align-items:center; gap:5px; color:#c9c1d1; font-size:11px; }
     .replay-follow-control select { min-width:120px; max-width:190px; }
     .replay-donation-panel { margin-top:14px; padding:11px; border:1px solid #51465d; border-radius:9px; background:#191820; }
-    .replay-donation-panel strong { display:block; margin-bottom:8px; color:#f1ddff; font-size:12px; }
+    .replay-donation-panel strong { display:block; margin-bottom:11px; color:#f1ddff; font-size:19px; line-height:1.2; font-weight:950; letter-spacing:.25px; text-shadow:0 2px 14px rgba(185,23,255,.2); }
     .replay-donation-actions { display:flex; flex-wrap:wrap; gap:7px; }
     .replay-donation-actions a,.replay-donation-actions button { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:7px 10px; border:1px solid #654a78; border-radius:7px; background:#33253d; color:#f5eaff; font-size:11px; font-weight:700; text-decoration:none; cursor:pointer; }
     .replay-donation-actions .openPixDonationBtn { border-color:#258b62; background:#135d42; color:#eafff4; }
@@ -1406,12 +1406,12 @@
     .replay-export-watermark-option b{color:#f0e5ff;font-size:11px}
     .replay-export-watermark-option small{color:#aaa1b4;font-size:10px;line-height:1.45}
     .replay-export-download-button{width:100%;min-height:44px;padding:11px 14px;border:1px solid #d56cff!important;border-radius:8px;background:linear-gradient(135deg,#a212df,#67108f)!important;color:#fff!important;font-size:13px;font-weight:900;box-shadow:0 5px 16px rgba(165,30,224,.28);cursor:pointer}
-    .replay-export-preview-panel{display:grid;gap:8px;grid-column:1/-1;padding:11px;border:1px solid #44394e;border-radius:9px;background:#17151d}
+    .replay-export-preview-panel{display:grid;justify-items:stretch;gap:8px;grid-column:1/-1;padding:11px;border:1px solid #44394e;border-radius:9px;background:#17151d}
     .replay-export-preview-panel>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .replay-export-preview-panel strong{color:#f1dcff;font-size:12px}
     .replay-export-preview-panel small{color:#aaa1b4;font-size:10px}
-    .replay-export-preview-stage{display:flex;align-items:center;justify-content:center;min-height:90px;max-height:330px;overflow:hidden}
-    #replayExportPreview{display:block;max-width:100%;max-height:320px;width:100%;height:auto;object-fit:contain;background:#111;border-radius:7px}
+    .replay-export-preview-stage{display:grid;place-items:center;justify-items:center;align-items:center;width:100%;min-height:90px;max-height:330px;overflow:hidden;margin:0 auto}
+    #replayExportPreview{display:block;position:relative;left:auto!important;top:auto!important;float:none;margin:0 auto;justify-self:center;align-self:center;max-width:100%;max-height:320px;width:100%;height:auto;object-fit:contain;background:#111;border-radius:7px}
     #replayExportSitePosition{width:100%;padding:9px;border:1px solid #59466b;border-radius:7px;background:#15131c;color:#f5eaff}
     .replay-export-position-group{align-content:start}
 
@@ -1526,7 +1526,14 @@
     #replays-tab .replay-field-heading>strong{font-size:14px;color:#f4f4f5}
     #replays-tab .replay-studio-score-core{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 11px;padding:9px 10px;background:#202027;border:1px solid #3a3a42;border-radius:9px}
     #replays-tab #replayStudioScorebarMount{min-width:175px;flex:0 0 auto}
+    #replays-tab #replayStudioScorebarMount{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-width:0}
     #replays-tab #replayStudioScorebarMount .replay-scorebar{margin:0}
+    #replays-tab #replaySaveFrameBtn{min-height:34px;padding:7px 12px;border:1px solid #76528c;border-radius:7px;background:#2a2033;color:#f4e7ff;font-size:11px;font-weight:800;cursor:pointer}
+    #replays-tab .replay-focus-pulse{animation:replay-player-focus 1s ease-out}
+    @keyframes replay-player-focus{0%,100%{filter:none}20%,55%{filter:drop-shadow(0 0 12px #d58aff) brightness(1.5)}}
+    #replays-tab .room-participants-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #replays-tab .room-participant-count{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:3px 8px;border:1px solid #75548a;border-radius:999px;background:#2c2035;color:#f1d7ff;font-size:11px;font-weight:900}
+    #replays-tab .room-member-permission .room-kick-member{margin-left:6px;border-color:#8d4a58;background:#40242c;color:#ffe5e9}
     #replays-tab #replayStudioCoreToolsMount{min-width:0;flex:1}
     #replays-tab #replayStudioQuickTools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin:0}
     #replays-tab #replayStudioQuickTools button{min-height:32px;padding:6px 10px;border:1px solid #47414f;border-radius:7px;background:#292630;color:#e9e5ef;font-size:11px;font-weight:650;white-space:nowrap}
@@ -1771,9 +1778,6 @@
         </section></div>
         <div class="replay-studio-layout">
           <main class="replay-studio-left-column">
-            <section class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação">
-              <div id="replayStudioAnnotationMount"></div>
-            </section>
             <div id="replayStudioFieldMount"></div>
           </main>
           <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
@@ -1824,6 +1828,7 @@
           </div>
 
           <div class="replay-file-meta" id="replayFileMeta"></div>
+          <button type="button" id="replayHotkeysInlineOpenBtn" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
           <div class="replay-annotation-toolbar replay-annotation-toolbar-v2" aria-label="Ferramentas de anotação do replay">
             <div class="replay-tools-row replay-tools-main">
               <strong>✎ Anotações</strong>
@@ -1886,7 +1891,7 @@
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
-              <button type="button" id="replaySaveFrameBtn" data-replay-i18n="saveFrame">📸 Salvar frame / foto</button>
+              <button type="button" id="replaySaveFrameBtn" data-replay-i18n="saveFrame" hidden>📸 Salvar frame / foto</button>
               <button type="button" id="replayChallengeOpenBtn" data-replay-i18n="challengeQuestion" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
@@ -1905,8 +1910,7 @@
               <div id="replayChallengeResponses"></div>
             </section>
           </div>
-          <button type="button" id="replayHotkeysInlineOpenBtn" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
-        </div>
+                  </div>
         <div id="replayAnalysis" class="replay-analysis replay-studio-analysis" hidden>
           <div id="replayMvpSummary" class="replay-score-summary"></div>
           <section id="replayGallerySection" class="replay-gallery-section replay-gallery-dock">
@@ -1975,6 +1979,7 @@
                 <button type="button" data-replay-event-filter="shot_on_goal" data-replay-i18n="shotFilter">Chute ao gol</button>
                 <button type="button" data-replay-event-filter="goal" data-replay-i18n="goalFilter">Gol</button>
                 <button type="button" data-replay-event-filter="defense" data-replay-i18n="defenseFilter">Defesa</button>
+                <button type="button" data-replay-event-filter="assist" data-replay-i18n="assistFilter">Assistência</button>
               </div>
               <div class="replay-event-searchbar">
                 <input type="search" id="replayEventSearch" placeholder="Filtrar jogador..." aria-label="Filtrar eventos pelo jogador">
@@ -2078,7 +2083,7 @@
           </div>
           <div class="room-content-grid">
             <section class="room-participants-panel">
-              <h3 data-replay-i18n="participants">Participantes</h3>
+              <h3 class="room-participants-heading"><span data-replay-i18n="participants">Participantes</span><strong id="roomParticipantCount" class="room-participant-count">0/10</strong></h3>
               <ul id="roomParticipants" class="room-participants"></ul>
               <div id="roomMemberPermissionPanel" class="room-member-permission" hidden></div>
             </section>
@@ -2093,7 +2098,7 @@
           </div>
         </div>
         <section class="replay-donation-panel" aria-label="Apoie o projeto">
-          <strong>☕ Apoie o JOJO Haxball</strong>
+          <strong data-replay-i18n="supportTitle">☕ APOIE O JOJO HAXBALL</strong>
           <div class="replay-donation-actions">
             <button type="button" class="openPixDonationBtn" data-replay-i18n="donatePix">PIX · Gerar QR Code</button>
             <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">PayPal</a>
@@ -2236,9 +2241,13 @@
           <input type="checkbox" id="replayExportShowSiteLink" checked>
           <span><b>Mostrar endereço do site no vídeo</b><small>haxballboard.netlify.app · sem marca-d’água. Você pode ocultar o endereço.</small></span>
         </label>
+        <label class="replay-export-watermark-option replay-export-drawings-option">
+          <input type="checkbox" id="replayExportIncludeDrawings">
+          <span><b>Adicionar desenhos na tela no vídeo</b><small>Marque para incluir anotações, setas, linhas e marcações. Desmarcado, o MP4 sai limpo.</small></span>
+        </label>
       </div>
       <section class="replay-export-preview-panel" aria-label="Prévia do vídeo">
-        <div><strong>Prévia antes de baixar</strong><small>Atualiza ao mudar formato, câmera ou posição do endereço.</small></div>
+        <div><strong>Prévia antes de baixar</strong><small>Atualiza ao mudar formato, câmera, endereço ou desenhos.</small></div>
         <div class="replay-export-preview-stage"><canvas id="replayExportPreview" width="1280" height="720" aria-label="Prévia do vídeo que será exportado"></canvas></div>
       </section>
       <button type="button" id="replayExportClipBtn" data-replay-i18n="downloadMp4" class="replay-export-download-button">⬇ Baixar vídeo MP4</button>

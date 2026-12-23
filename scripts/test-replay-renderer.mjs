@@ -173,8 +173,8 @@ assert.match(app, /if\(!session\.canDraw\)/,
   'a replay challenge response must require drawing permission');
 assert.match(app, /loadMp4Encoder\(\)/,
   'MP4 exporter must try bundled ESM CDN mirrors');
-assert.match(app, /exportReplayHighlight\(event\.tick,download\)/,
-  'goal entries must offer a direct MP4 highlight action');
+assert.match(app, /exportReplayHighlight\(event\.goalTick\?\?event\.tick,download\)/,
+  'goal and assist entries must download the related scoring highlight');
 assert.match(app, /saveLocalChallengeResponse\(\)/,
   'what-would-you-do must support a local challenge without a room');
 assert.match(app, /O HBR2 só contabiliza passes quando registra uma recepção da mesma equipe/,

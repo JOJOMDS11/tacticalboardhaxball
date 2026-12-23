@@ -243,7 +243,8 @@ export class ReplayAnnotationController {
     const aliases=metric.replayIds||new Set([String(metric.id)]),names=metric.replayNames||new Set();
     const shooter=r.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name)));
     if(!shooter||shooter.el?.hidden||!['red','blue'].includes(shooter.team))return;
-    const origin=this.targetWorld(shooter),goalX=shooter.team==='red'?r.scale.halfX:-r.scale.halfX,goal={x:goalX,y:0};
+    const ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);if(!ball||ball.el?.hidden)return;
+    const origin=this.targetWorld(ball),goalX=shooter.team==='red'?r.scale.halfX:-r.scale.halfX,goal={x:goalX,y:0};
     const opponents=(r.replayPlayers||[]).filter(player=>!player.el?.hidden&&player.team!==shooter.team&&player.team!=='spectator'&&!player.isBall);
     const vx=goal.x-origin.x,vy=goal.y-origin.y,length2=vx*vx+vy*vy;
     let blocker=null,closest=Infinity;
