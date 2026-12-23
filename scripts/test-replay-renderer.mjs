@@ -46,6 +46,12 @@ assert.match(app, /this\.replayPlayersLayer\.innerHTML=''/,
   'replay markers must be cleared only from the replay players layer');
 assert.match(app, /undoAnnotations\(\)/,
   'replay drawing must support undo');
+const replayClassStart = app.indexOf('class HBR2BoardReplay');
+const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
+const replayClass = app.slice(replayClassStart, replayClassEnd);
+assert.doesNotMatch(replayClass, /\bboard\.(?:style|classList|insertBefore)/,
+  'replay renderer must not mutate the Tactical Board element');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(html, /id="replayUndoDrawBtn"/,
   'replay drawing toolbar must expose the undo button');
 assert.match(html, /Ctrl\+Z/,
@@ -54,12 +60,6 @@ assert.match(html, /Ctrl\+D/,
   'the replay shortcut guide must explain the drawing toggle');
 assert.match(html, /Ctrl\+L/,
   'the replay shortcut guide must explain clearing annotations');
-const replayClassStart = app.indexOf('class HBR2BoardReplay');
-const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
-const replayClass = app.slice(replayClassStart, replayClassEnd);
-assert.doesNotMatch(replayClass, /\bboard\.(?:style|classList|insertBefore)/,
-  'replay renderer must not mutate the Tactical Board element');
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 assert.match(html, /\.board-wrap\.replay-active #replayDrawLayer \{ z-index: 1 !important; \}/,
   'replay annotations must remain above the replay stadium and below players');
 assert.match(html, /\.board-wrap\.replay-active #replayPlayers \{ z-index: 3 !important; \}/,
