@@ -1627,7 +1627,7 @@
         <button type="button" id="tacticalAddStepBtn">＋ Adicionar passo</button>
         <button type="button" id="tacticalPlayStepsBtn">▶ Reproduzir passos</button>
         <button type="button" id="tacticalClearStepsBtn">Limpar passos</button>
-        <button type="button" id="replayRestoreBoardBtn" hidden>Restaurar quadro anterior</button>
+        <button type="button" id="replayRestoreBoardBtn" data-replay-i18n="restoreBoard" hidden>Restaurar quadro anterior</button>
         <span id="tacticalStepsStatus">Adicione posições para montar uma jogada.</span>
       </div>
       <div id="tacticalBoardMount" class="board-mount">
@@ -1666,9 +1666,9 @@
               <img src="https://flagcdn.com/tr.svg" alt="Türkçe" data-lang="tr" title="Türkçe">
               <img src="https://flagcdn.com/es.svg" alt="Español" data-lang="es" title="Español">
             </div>
-            <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
-            <button type="button" id="replayDownloadHelpBtn" class="replay-download-cta">⬇ Baixar seu lance</button>
-            <button type="button" id="replayGoToStatsBtn" class="replay-stats-cta">📊 Jogadores</button>
+            <button type="button" id="replayWhatsNewOpenBtn" data-replay-i18n="whatsNew" class="replay-news-open">✨ Novidades do Replay</button>
+            <button type="button" id="replayDownloadHelpBtn" data-replay-i18n="downloadHighlight" class="replay-download-cta">⬇ Baixar seu lance</button>
+            <button type="button" id="replayGoToStatsBtn" data-replay-i18n="playerStats" class="replay-stats-cta">📊 Jogadores</button>
             <button type="button" id="replayImportTopBtn" class="replay-primary replay-import-cta" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
@@ -1679,12 +1679,12 @@
         </div>
         <div id="replayControls" class="replay-controls-inline" hidden>
           <div class="replay-transport">
-            <button type="button" id="replayPlayBtn" aria-label="Reproduzir">▶</button>
-            <button type="button" id="replayBackBtn" aria-label="Voltar um frame">◀|</button>
-            <button type="button" id="replayForwardBtn" aria-label="Avançar um frame">|▶</button>
+            <button type="button" id="replayPlayBtn" aria-label="Reproduzir" data-replay-aria="play">▶</button>
+            <button type="button" id="replayBackBtn" aria-label="Voltar um frame" data-replay-aria="previousFrame">◀|</button>
+            <button type="button" id="replayForwardBtn" aria-label="Avançar um frame" data-replay-aria="nextFrame">|▶</button>
             <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Frame atual</button>
-            <button type="button" id="replaySeekBackBtn" title="Voltar 5 segundos">−5s</button>
-            <button type="button" id="replaySeekForwardBtn" title="Avançar 5 segundos">+5s</button>
+            <button type="button" id="replaySeekBackBtn" title="Voltar 5 segundos" data-replay-aria="backFiveSeconds">−5s</button>
+            <button type="button" id="replaySeekForwardBtn" title="Avançar 5 segundos" data-replay-aria="forwardFiveSeconds">+5s</button>
             <button type="button" id="replayZoomInBtn" title="Aumentar zoom (1)" data-replay-i18n="zoomIn">＋ Zoom</button>
             <button type="button" id="replayZoomOutBtn" title="Diminuir zoom (2)" data-replay-i18n="zoomOut">－ Zoom</button>
             <span id="replayZoomValue" class="replay-zoom-value">100%</span>
@@ -1773,7 +1773,7 @@
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool" data-replay-i18n="selectTool">Selecionar / mover</button>
               <button type="button" id="replayDeleteAnnotationBtn" data-replay-i18n="deleteTool">Excluir selecionada</button>
-              <button type="button" id="replayMarkMomentBtn">📌 Marcar lance (M)</button>
+              <button type="button" id="replayMarkMomentBtn" data-replay-i18n="markMoment">📌 Marcar lance (M)</button>
               <button type="button" id="replayToBoardBtn" data-replay-i18n="toBoard">➡️ Levar frame ao Quadro</button>
               <label><input type="checkbox" id="replayPassLinesToggle"> Linhas de passe livres/bloqueadas</label>
               <label><input type="checkbox" id="replayShotLaneToggle"> Linha de chute · 1×1 com o goleiro</label>
@@ -1782,21 +1782,21 @@
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn" data-replay-i18n="saveFrame">📸 Salvar frame / foto</button>
-              <button type="button" id="replayChallengeOpenBtn" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
+              <button type="button" id="replayChallengeOpenBtn" data-replay-i18n="challengeQuestion" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
               <div class="replay-challenge-head">
                 <strong>🧠 O que você faria?</strong>
-                <button type="button" id="replayChallengeCloseBtn">Fechar</button>
+                <button type="button" id="replayChallengeCloseBtn" data-replay-i18n="closeChallenge">Fechar</button>
               </div>
               <p id="replayChallengeHelp">Crie um desafio pessoal ou abra uma sala para compartilhar a jogada com outras pessoas.</p>
               <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Ex.: Qual era a melhor decisão neste lance?">
-              <button type="button" id="replayChallengeBtn">Criar desafio pessoal</button>
+              <button type="button" id="replayChallengeBtn" data-replay-i18n="createChallenge">Criar desafio pessoal</button>
               <p id="replayChallengeQuestionText" hidden></p>
               <textarea id="replayLocalChallengeAnswer" rows="2" placeholder="Escreva sua decisão e o motivo..." hidden></textarea>
-              <button type="button" id="replayLocalChallengeSaveBtn" hidden>Registrar minha resposta</button>
-              <button type="button" id="replaySubmitChallengeBtn" hidden>Enviar minha resposta à sala</button>
-              <button type="button" id="replayEndChallengeBtn" hidden>Encerrar desafio</button>
+              <button type="button" id="replayLocalChallengeSaveBtn" data-replay-i18n="saveResponse" hidden>Registrar minha resposta</button>
+              <button type="button" id="replaySubmitChallengeBtn" data-replay-i18n="sendResponse" hidden>Enviar minha resposta à sala</button>
+              <button type="button" id="replayEndChallengeBtn" data-replay-i18n="endChallenge" hidden>Encerrar desafio</button>
               <div id="replayChallengeResponses"></div>
             </section>
           </div>
@@ -1811,15 +1811,15 @@
                 <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
               </label>
               <button type="button" id="replayGalleryOpenBtn" data-replay-i18n="openGallery">↗ Abrir Galeria</button>
-              <button type="button" id="replayGalleryExpandBtn" aria-expanded="true">▁ Minimizar galeria</button>
+              <button type="button" id="replayGalleryExpandBtn" data-replay-i18n="minimizeGallery" aria-expanded="true">▁ Minimizar galeria</button>
             </div>
             <div class="replay-gallery-navigation" id="replayGalleryInlineNavigation">
-              <button type="button" id="replayGalleryInlinePreviousBtn">← Anterior</button>
-              <button type="button" id="replayGalleryInlineNextBtn">Próxima →</button>
+              <button type="button" id="replayGalleryInlinePreviousBtn" data-replay-i18n="previous">← Anterior</button>
+              <button type="button" id="replayGalleryInlineNextBtn" data-replay-i18n="next">Próxima →</button>
             </div>
             <div id="replayGalleryItems" class="replay-gallery-items"></div>
           </section>
-          <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" class="replay-sheet-cta">📋 Criar súmula</button></div>
+          <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" data-replay-i18n="createScoreSheet" class="replay-sheet-cta">📋 Criar súmula</button></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div id="replayMatchConnect" class="replay-match-connect" hidden>
             <div><strong data-replay-i18n="connectTitle">Conectar tempos desta gravação</strong><p id="replayMatchConnectHint" data-replay-i18n="connectHint">O mesmo arquivo HBR2 pode conter dois períodos como partidas separadas.</p></div>
@@ -1989,7 +1989,7 @@
         <section class="replay-donation-panel" aria-label="Apoie o projeto">
           <strong>☕ Apoie o JOJO Haxball</strong>
           <div class="replay-donation-actions">
-            <button type="button" class="openPixDonationBtn">PIX · Gerar QR Code</button>
+            <button type="button" class="openPixDonationBtn" data-replay-i18n="donatePix">PIX · Gerar QR Code</button>
             <a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">PayPal</a>
             <a href="https://livepix.gg/jojos" target="_blank" rel="noopener noreferrer">LivePix</a>
           </div>
@@ -2087,9 +2087,9 @@
         <article class="replay-news-item"><strong data-replay-i18n="newsMapsTitle">🗺️ Mapas e eventos</strong><p data-replay-i18n="newsMapsText">Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.</p></article>
         <article class="replay-news-item"><strong data-replay-i18n="newsDrawTitle">✍️ Desenho e salas</strong><p data-replay-i18n="newsDrawText">Pause o replay e desenhe a jogada para discutir a estratégia com seu time. Marque trajetórias, espaços e decisões diretamente no campo; compartilhe tudo na sala.</p></article>
         <article class="replay-news-item"><strong data-replay-i18n="newsSheetsTitle">📋 Criador de súmulas</strong><p data-replay-i18n="newsSheetsText">Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.</p></article>
-        <article class="replay-news-item replay-news-highlight"><strong>🎬 Baixe seu highlight</strong><p>Exporte o último gol do replay em MP4. Também dá para baixar cada gol diretamente na ficha ou na lista de eventos.</p><button type="button" id="replayNewsDownloadHighlightBtn">⬇ Baixar último gol</button></article>
+        <article class="replay-news-item replay-news-highlight"><strong>🎬 Baixe seu highlight</strong><p>Exporte o último gol do replay em MP4. Também dá para baixar cada gol diretamente na ficha ou na lista de eventos.</p><button type="button" id="replayNewsDownloadHighlightBtn" data-replay-i18n="downloadLastGoal">⬇ Baixar último gol</button></article>
       </div>
-      <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary" data-replay-i18n="newsDismiss">Entendi</button></form></div>
+      <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" data-replay-i18n="showHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary" data-replay-i18n="newsDismiss">Entendi</button></form></div>
     </div>
   </dialog>
   <dialog id="replayDownloadHelpDialog" class="replay-modal replay-download-dialog">
