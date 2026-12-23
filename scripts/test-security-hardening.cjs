@@ -92,9 +92,9 @@ function event(httpMethod, body = {}, options = {}) {
   assert.match(dependabot, /package-ecosystem: npm/, 'Dependabot must monitor npm dependencies');
   assert.match(dependabot, /package-ecosystem: github-actions/, 'Dependabot must monitor GitHub Actions');
   assert.match(dependabot, /interval: weekly/g, 'dependency updates must run weekly');
-  assert.match(packageLock.packages['node_modules/vite'].version, /^7\\./, 'Vite must stay on the maintained major line');
-  assert.match(packageLock.packages['node_modules/rollup'].version, /^4\\./, 'Rollup must stay on the compatible major line');
-  assert.match(workflow, /npm audit\\n/, 'CI must fail on all npm audit findings');
+  assert.match(packageLock.packages['node_modules/vite'].version, /^7\./, 'Vite must stay on the maintained major line');
+  assert.match(packageLock.packages['node_modules/rollup'].version, /^4\./, 'Rollup must stay on the compatible major line');
+  assert.match(workflow, /npm audit(?:\\s|$)/, 'CI must fail on all npm audit findings');
   assert.match(workflow, /permissions:\s+contents: read/, 'CI must use minimum repository permissions');
   assert.match(workflow, /persist-credentials: false/, 'CI must not leave the checkout token in Git config');
   assert.match(manager, /HttpOnly; Secure; SameSite=Strict/, 'admin session cookie must use secure attributes');
