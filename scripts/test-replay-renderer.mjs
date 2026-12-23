@@ -79,7 +79,7 @@ assert.match(app, /goal\.assist\.shot/,
   'goal maps must include the recorded origin of an assist when available');
 assert.match(app, /assistName&&include\(matchIndex,logicalSide,null,assistName\)/,
   'an assisting player must see their contribution in the individual goal map');
-assert.match(app, /event\.button!==(shadowMode\?2:0)/,
+assert.match(app, /event\.button!==\(shadowMode\?2:0\)/,
   'Shadow must use right-drag and Pegar must use left-drag, matching the selected tool');
 assert.match(app, /\[\.\.\.\(this\.replayPlayers\|\|\[\]\),this\.ballPlayer\]/,
   'Replay Shadow must let users drag both players and the ball');
