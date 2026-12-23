@@ -30,6 +30,10 @@ const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
 const MAX_ROOM_MEMBERS = 10;
 const MAX_DRAWING_MEMBERS = 3;
+const MAX_ACTIVE_ROOMS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_ROOMS', 100, 500);
+const MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger('ROOMS_MAX_ACTIVE_PARTICIPANTS', 500, 5000);
+const MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger('ROOMS_MAX_RATE_LIMIT_ENTRIES', 5000, 20000);
+const MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger('ROOMS_MAX_PENDING_REPLAY_UPLOADS', 2000, 10000);
 const MEMBER_RECONNECT_GRACE_MS = 2 * 60 * 1000;
 const ROOM_TTL_MS = 30 * 60 * 1000;
 const CURSOR_MIN_INTERVAL_MS = 100;
@@ -37,6 +41,13 @@ const S3_UPLOAD_URL_TTL_SECONDS = 15 * 60;
 const S3_DOWNLOAD_URL_TTL_SECONDS = 15 * 60;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CURSOR_COLORS = ['#B917FF', '#28C7FA', '#FFB454', '#45D483', '#FF6685', '#A5B4FC', '#F4D35E', '#F78C6B', '#23C7A5', '#A3E635', '#818CF8', '#FB7185', '#E879F9', '#FBBF24', '#67E8F9', '#C4B5FD'];
+
+function boundedPositiveInteger(name, fallback, maximum) {
+  const parsed = Number(process.env[name]);
+  return Number.isSafeInteger(parsed) && parsed >= 1
+    ? Math.min(parsed, maximum)
+    : fallback;
+}
 
 const rooms = new Map();
 const pixRateLimits = new Map();
@@ -117,21 +128,69 @@ function clientIp(req) {
   }
   return remote;
 }
-function consumeRateLimit(map, key, limit, windowMs, now = Date.now()) {
-  const id = String(key || 'unknown');
-  const previous = map.get(id);
-  if (!previous || now - previous.startedAt >= windowMs) {
-    map.set(id, { startedAt: now, count: 1 });
-    return true;
-  }
-  if (previous.count >= limit) return false;
-  previous.count += 1;
-  if (map.size > 5000) {
-    for (const [entryKey, entry] of map) {
-      if (now - entry.startedAt >= windowMs) map.delete(entryKey);
+function pruneRateLimitMap(map, now = Date.now()) {
+  for (const [entryKey, entry] of map) {
+    const entryWindowMs = Number(entry.windowMs) || 0;
+    if (entryWindowMs > 0 && now - entry.startedAt >= entryWindowMs) {
+      map.delete(entryKey);
     }
   }
+}
+
+function consumeRateLimit(map, key, limit, windowMs, now = Date.now()) {
+  const id = String(key || 'unknown');
+  let previous = map.get(id);
+
+  if (previous && now - previous.startedAt >= (Number(previous.windowMs) || windowMs)) {
+    map.delete(id);
+    previous = null;
+  }
+
+  if (!previous) {
+    if (map.size >= MAX_RATE_LIMIT_ENTRIES) {
+      pruneRateLimitMap(map, now);
+      // Fail closed: never evict a still-active entry to make room for a new key.
+      if (map.size >= MAX_RATE_LIMIT_ENTRIES) return false;
+    }
+    map.set(id, { startedAt: now, count: 1, windowMs });
+    return true;
+  }
+
+  if (previous.count >= limit) return false;
+  previous.count += 1;
   return true;
+}
+
+function prunePendingReplayUploads(now = Date.now()) {
+  for (const [key, item] of pendingReplayUploads) {
+    if (item.expiresAt <= now) pendingReplayUploads.delete(key);
+  }
+}
+
+function activeRoomCount(now = Date.now()) {
+  let count = 0;
+  for (const room of rooms.values()) {
+    if (room.expiresAt > now) count += 1;
+  }
+  return count;
+}
+
+function activeParticipantCount(now = Date.now()) {
+  let count = 0;
+  for (const room of rooms.values()) {
+    if (room.expiresAt <= now) continue;
+    for (const [uid, member] of room.members) {
+      const disconnectedAt = Number(member.disconnectedAt) || 0;
+      if (
+        uid === room.hostUid ||
+        member.online ||
+        (disconnectedAt > 0 && now - disconnectedAt < MEMBER_RECONNECT_GRACE_MS)
+      ) {
+        count += 1;
+      }
+    }
+  }
+  return count;
 }
 function awsEncode(value) {
   return encodeURIComponent(String(value)).replace(/[!'()*]/g, char =>
@@ -601,6 +660,14 @@ function requireDraw(member) {
   return member.uid === member.roomHostUid || Boolean(member.canDraw);
 }
 function makeRoom(name, initialState) {
+  const now = Date.now();
+  if (activeRoomCount(now) >= MAX_ACTIVE_ROOMS) {
+    throw Object.assign(new Error('O servidor atingiu o limite de salas ativas. Tente novamente mais tarde.'), { status: 503 });
+  }
+  if (activeParticipantCount(now) >= MAX_ACTIVE_PARTICIPANTS) {
+    throw Object.assign(new Error('O servidor atingiu o limite global de participantes. Tente novamente mais tarde.'), { status: 503 });
+  }
+
   let code = randomCode();
   while (rooms.has(code)) code = randomCode();
   const hostUid = randomBytes(10).toString('hex');
@@ -609,9 +676,9 @@ function makeRoom(name, initialState) {
     code,
     hostUid,
     hostName: cleanName(name),
-    createdAt: Date.now(),
-    lastActivityAt: Date.now(),
-    expiresAt: Date.now() + ROOM_TTL_MS,
+    createdAt: now,
+    lastActivityAt: now,
+    expiresAt: now + ROOM_TTL_MS,
     state: null,
     drawings: {},
     chat: [],
@@ -626,9 +693,9 @@ function makeRoom(name, initialState) {
     tokenHash: hashToken(token),
     canDraw: true,
     color: colorForUid(hostUid, true),
-    joinedAt: Date.now(),
+    joinedAt: now,
     online: false,
-    disconnectedAt: Date.now(),
+    disconnectedAt: now,
     lastCursorAt: 0
   };
   room.members.set(hostUid, member);
@@ -1101,11 +1168,18 @@ const server = http.createServer(async (req, res) => {
       if (!name.toLowerCase().endsWith('.hbr2') || !Number.isInteger(size) || size < 1 || size > MAX_REPLAY_BYTES) {
         return sendJson(res, 413, { error: 'Arquivo HBR2 inválido ou acima do limite de 8 MB.' });
       }
+      prunePendingReplayUploads();
+      if (pendingReplayUploads.size >= MAX_PENDING_REPLAY_UPLOADS) {
+        return sendJson(res, 503, { error: 'O servidor atingiu o limite temporário de envios de replay. Tente novamente mais tarde.' });
+      }
       const objectKey = 'rooms/' + room.code + '/' + randomUUID() + '.hbr2';
       const signed = await presignS3Post(objectKey, S3_UPLOAD_URL_TTL_SECONDS);
+      prunePendingReplayUploads();
+      if (pendingReplayUploads.size >= MAX_PENDING_REPLAY_UPLOADS) {
+        return sendJson(res, 503, { error: 'O servidor atingiu o limite temporário de envios de replay. Tente novamente mais tarde.' });
+      }
       pendingReplayUploads.set(objectKey, { roomCode: room.code, uid: member.uid, name, size, expiresAt: Date.now() + S3_UPLOAD_URL_TTL_SECONDS * 1000 });
       touchRoom(room);
-      for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= Date.now()) pendingReplayUploads.delete(key);
       return sendJson(res, 200, { uploadUrl: signed.url, fields: signed.fields, objectKey, expiresIn: S3_UPLOAD_URL_TTL_SECONDS });
     }
     if (req.method === 'GET' && route.action === 'replay-download') {
@@ -1125,6 +1199,9 @@ const server = http.createServer(async (req, res) => {
       const resumed = resumeMember(room, body.name, body.resumeToken);
       if (!resumed && room.members.size >= MAX_ROOM_MEMBERS) {
         return sendJson(res, 409, { error: 'Esta sala já atingiu o limite de 10 participantes.' });
+      }
+      if (!resumed && activeParticipantCount() >= MAX_ACTIVE_PARTICIPANTS) {
+        return sendJson(res, 503, { error: 'O servidor atingiu o limite global de participantes. Tente novamente mais tarde.' });
       }
       const created = resumed || createMember(room, body.name, false);
       touchRoom(room);
@@ -1204,7 +1281,7 @@ const cleanup = setInterval(() => {
     removedExpiredRoom = true;
     if (room.replay.file?.objectKey) void deleteReplayObject(room.replay.file.objectKey);
   }
-  for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= now) pendingReplayUploads.delete(key);
+  prunePendingReplayUploads(now);
   if (removedExpiredRoom) schedulePersist();
 }, 60 * 1000);
 cleanup.unref();

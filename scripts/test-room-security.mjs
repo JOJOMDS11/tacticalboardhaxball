@@ -43,6 +43,14 @@ assert.match(serverSource, /Authorization/);
 assert.match(serverSource, /MAX_REPLAY_BYTES/);
 assert.match(serverSource, /MAX_ROOM_MEMBERS = 10/);
 assert.match(serverSource, /MAX_DRAWING_MEMBERS = 3/);
+assert.match(serverSource, /MAX_ACTIVE_ROOMS = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger/);
+assert.match(serverSource, /MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger/);
+assert.match(serverSource, /entry[.]windowMs/, 'each rate-limit entry must retain its own window duration');
+assert.match(serverSource, /Fail closed: never evict a still-active entry/, 'full rate-limit maps must reject new keys instead of evicting active limits');
+assert.match(serverSource, /function activeRoomCount/);
+assert.match(serverSource, /function activeParticipantCount/);
 assert.ok(serverSource.includes('ROOM_TTL_MS = 30 * 60 * 1000'), 'room TTL must be 30 minutes');
 assert.match(serverSource, /async function presignS3Post/);
 assert.ok(serverSource.includes('function clientIp(req)'), 'PIX limiter must resolve the real IP behind the local proxy');
@@ -329,4 +337,117 @@ try {
   await new Promise(resolve => setTimeout(resolve, 150));
   await rm(dataDir, { recursive: true, force: true });
 }
-console.log('Room auth, 10-member cap, 3-drawer cap, host-only ejection, 30-minute idle expiry, SSE retry, cursor throttling, private S3 fail-closed behaviour and PIX rate limits passed.');
+
+async function withTemporaryRoomsServer(overrides, run) {
+  const listener = createServer();
+  await new Promise(resolve => listener.listen(0, '127.0.0.1', resolve));
+  const testPort = listener.address().port;
+  await new Promise(resolve => listener.close(resolve));
+  const testDataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-rooms-capacity-'));
+  const testChild = spawn(process.execPath, [new URL('../server/rooms-server.js', import.meta.url).pathname], {
+    env: {
+      ...process.env,
+      ROOMS_HOST: '127.0.0.1',
+      ROOMS_PORT: String(testPort),
+      ROOMS_DATA_DIR: testDataDir,
+      ROOMS_ALLOWED_ORIGINS: 'https://haxballboard.netlify.app,https://tacticalboardhaxball.netlify.app',
+      MERCADOPAGO_ACCESS_TOKEN: '',
+      ...overrides
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let testLogs = '';
+  testChild.stdout.on('data', chunk => { testLogs += chunk.toString(); });
+  testChild.stderr.on('data', chunk => { testLogs += chunk.toString(); });
+  const testBase = 'http://127.0.0.1:' + testPort;
+
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      try {
+        const response = await fetch(testBase + '/health');
+        if (response.ok) {
+          ready = true;
+          break;
+        }
+      } catch (_) {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.ok(ready, 'capacity test rooms server must start: ' + testLogs);
+    await run(testBase);
+  } finally {
+    testChild.kill('SIGTERM');
+    await new Promise(resolve => setTimeout(resolve, 150));
+    await rm(testDataDir, { recursive: true, force: true });
+  }
+}
+
+async function capacityPost(testBase, url, body) {
+  const response = await fetch(testBase + url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  return { response, data: await response.json() };
+}
+
+await withTemporaryRoomsServer({
+  ROOMS_MAX_ACTIVE_ROOMS: '2',
+  ROOMS_MAX_ACTIVE_PARTICIPANTS: '20',
+  ROOMS_MAX_RATE_LIMIT_ENTRIES: '20'
+}, async testBase => {
+  const first = await capacityPost(testBase, '/api/rooms', { name: 'Sala 1' });
+  const second = await capacityPost(testBase, '/api/rooms', { name: 'Sala 2' });
+  const third = await capacityPost(testBase, '/api/rooms', { name: 'Sala 3' });
+  assert.equal(first.response.status, 201);
+  assert.equal(second.response.status, 201);
+  assert.equal(third.response.status, 503, 'the server must reject room creation after the global active-room cap');
+});
+
+await withTemporaryRoomsServer({
+  ROOMS_MAX_ACTIVE_ROOMS: '10',
+  ROOMS_MAX_ACTIVE_PARTICIPANTS: '3',
+  ROOMS_MAX_RATE_LIMIT_ENTRIES: '20'
+}, async testBase => {
+  const first = await capacityPost(testBase, '/api/rooms', { name: 'Sala A' });
+  const second = await capacityPost(testBase, '/api/rooms', { name: 'Sala B' });
+  assert.equal(first.response.status, 201);
+  assert.equal(second.response.status, 201);
+
+  const allowedJoin = await capacityPost(testBase, '/api/rooms/' + first.data.code + '/join', { name: 'Terceiro participante' });
+  assert.equal(allowedJoin.response.status, 200, 'the global participant limit must allow its final available slot');
+
+  const blockedJoin = await capacityPost(testBase, '/api/rooms/' + second.data.code + '/join', { name: 'Quarto participante' });
+  assert.equal(blockedJoin.response.status, 503, 'the server must reject joins after the global participant cap');
+});
+
+await withTemporaryRoomsServer({
+  ROOMS_MAX_ACTIVE_ROOMS: '10',
+  ROOMS_MAX_ACTIVE_PARTICIPANTS: '20',
+  ROOMS_MAX_RATE_LIMIT_ENTRIES: '2'
+}, async testBase => {
+  for (const ip of ['198.51.100.10', '198.51.100.11']) {
+    const response = await fetch(testBase + '/api/donations/pix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+      body: JSON.stringify({ amount: 10, email: 'jojo@example.com' })
+    });
+    assert.equal(response.status, 503, 'rate-limit maps must accept entries up to their configured capacity');
+  }
+
+  const knownKeyStillWorks = await fetch(testBase + '/api/donations/pix', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.10' },
+    body: JSON.stringify({ amount: 10, email: 'jojo@example.com' })
+  });
+  assert.equal(knownKeyStillWorks.status, 503, 'a full map must preserve an existing active rate-limit entry');
+
+  const excessKey = await fetch(testBase + '/api/donations/pix', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.12' },
+    body: JSON.stringify({ amount: 10, email: 'jojo@example.com' })
+  });
+  assert.equal(excessKey.status, 429, 'a full rate-limit map must fail closed for new keys');
+});
+
+console.log('Room auth, global capacity caps, bounded rate-limit maps, 10-member cap, 3-drawer cap, host-only ejection, 30-minute idle expiry, SSE retry, cursor throttling, private S3 fail-closed behaviour and PIX rate limits passed.');
