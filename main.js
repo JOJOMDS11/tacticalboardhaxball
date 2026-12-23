@@ -2287,11 +2287,8 @@ class HBR2BoardReplay {
     const transform=this.drawHeatmapStadium(ctx,w,h,visible[0]??0);
     const binsX=42,binsY=18,density=new Float32Array(binsX*binsY),events=[];
     const toPoint=(x,y,matchIndex,side)=>{
-      let p;
-      if(mode==='team'){
-        const switched=Boolean(this.connectedMatches?.swap&&matchIndex===this.connectedMatches.second);
-        p={x:switched?-Number(x):Number(x),y:Number(y)};
-      }else p=this.normalizeAttackPosition(x,y,matchIndex,side);
+      const switched=Boolean(this.connectedMatches?.swap&&matchIndex===this.connectedMatches.second);
+      const p={x:switched?-Number(x):Number(x),y:Number(y)};
       return worldToCanvasPoint(p.x,p.y,transform);
     };
     const include=(matchIndex,side,id,name)=>{
@@ -2407,7 +2404,8 @@ class HBR2BoardReplay {
       });
       if(!events.length){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Nenhum evento registrado para este filtro',w/2,h/2);}
     }
-    this.drawHeatmapArrow(ctx,w,h,mode==='team'?String(value):'red');
+    const arrowTeam=mode==='team'?String(value):(this.playerMetrics?.find(player=>String(player.id)===String(value))?.team||'red');
+    this.drawHeatmapArrow(ctx,w,h,arrowTeam);
   }
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));

@@ -89,8 +89,10 @@ assert.match(app, /createRadialGradient\(x,y,0,x,y,radius\)/,
   'the activity heatmap must render soft radial football-style heat spots');
 assert.match(app, /255,218,58,0/,
   'the football heatmap must fade from yellow/orange/red hot spots');
-assert.match(app, /mode==='team'\?String\(value\):'red'/,
-  'team heatmaps must keep their Red-left and Blue-right directions');
+assert.match(app, /const arrowTeam=mode==='team'\?String\(value\):/,
+  'team and player heatmaps must use the selected team direction');
+assert.match(app, /p=\{x:switched\?-Number\(x\):Number\(x\),y:Number\(y\)\}/,
+  'both team and player heatmaps must retain Red-left and Blue-right orientation across halftime');
 assert.match(app, /this\.useDefaultUniform/,
   'the replay must support switching to a plain team uniform');
 assert.match(app, /if \(!container\) return;/,
