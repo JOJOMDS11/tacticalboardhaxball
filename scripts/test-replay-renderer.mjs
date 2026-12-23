@@ -87,7 +87,7 @@ assert.match(app, /this\.moveReplayShadowTarget\(point\)/,
   'the selected replay marker must actually follow the drag pointer');
 assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,this\.annotationStart,end,true\)/,
   'the dragged replay marker must show both origin and destination ghosts while moving');
-assert.match(app, /drawReplayShadowAnnotation\(this\.annotationShadowTarget,start,end,false\)/,
+assert.match(app, /drawReplayShadowAnnotation\(target,start,end,false\)/,
   'the completed Shadow drag must keep both endpoint shadows and its trail on the annotation layer');
 assert.match(app, /drawGhost\(start,\.46\)[\s\S]*drawGhost\(end,\.34\)/,
   'a completed Shadow must leave semitransparent copies at both the starting and ending positions');
