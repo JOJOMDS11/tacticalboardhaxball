@@ -1,12 +1,15 @@
 import { analyzeReplay } from './core/analyze.js';
 
 function createShotCollector() {
-  const pending = [];
+  const pendingKicks = [];
+  const pendingShots = [];
+  const kicks = [];
   const shots = [];
   let room = null;
   let base = null;
   let wrapped = null;
   return {
+    kicks,
     shots,
     attach(target) {
       room = target;
@@ -15,21 +18,33 @@ function createShotCollector() {
       wrapped = Object.create(base);
       wrapped.onKick = (...args) => {
         const beforeMatches = base.match || [];
-        const before = beforeMatches.length ? (beforeMatches[beforeMatches.length - 1].shots || []).length : 0;
+        const matchBefore = beforeMatches.length ? beforeMatches[beforeMatches.length - 1] : null;
+        const beforeKicks = matchBefore && matchBefore.kicks ? matchBefore.kicks.length : 0;
+        const beforeShots = matchBefore && matchBefore.shots ? matchBefore.shots.length : 0;
         const result = base.onKick(...args);
         const afterMatches = base.match || [];
         const match = afterMatches.length ? afterMatches[afterMatches.length - 1] : null;
-        const after = match && match.shots ? match.shots.length : before;
-        if (after > before) {
-          const shot = match.shots[after - 1];
-          pending.push({ player: shot.player, playerId: args[0] && args[0].V != null ? args[0].V : null, from: shot.from, to: shot.to, team: args[0] && args[0].ea ? args[0].ea.w : null });
+        const matchIndex = Math.max(0, afterMatches.length - 1);
+        const playerDisc = args[0];
+        const playerId = playerDisc && playerDisc.V != null ? playerDisc.V : null;
+        const team = playerDisc && playerDisc.ea ? playerDisc.ea.w : '';
+        const afterKicks = match && match.kicks ? match.kicks.length : beforeKicks;
+        const afterShots = match && match.shots ? match.shots.length : beforeShots;
+        for (let index = beforeKicks; index < afterKicks; index++) {
+          const kick = match.kicks[index];
+          pendingKicks.push({ match: matchIndex, player: kick.player || '', playerId, team, x: kick.x, y: kick.y });
+        }
+        for (let index = beforeShots; index < afterShots; index++) {
+          const shot = match.shots[index];
+          pendingShots.push({ match: matchIndex, player: shot.player || '', playerId, team, from: shot.from, to: shot.to });
         }
         return result;
       };
       room.statsListener = wrapped;
     },
     onTick(tick) {
-      while (pending.length) shots.push({ ...pending.shift(), tick });
+      while (pendingKicks.length) kicks.push({ ...pendingKicks.shift(), tick });
+      while (pendingShots.length) shots.push({ ...pendingShots.shift(), tick });
     },
     detach() {
       if (room && room.statsListener === wrapped) room.statsListener = base;
@@ -87,6 +102,7 @@ self.onmessage = (event) => {
       possRed: match.possRed || 0,
       possBlue: match.possBlue || 0,
       goals: match.goals || [],
+      passes: match.passes || [],
       touches: match.touches || [],
       spaceMode: !!match.spaceMode,
       player: (match.player || []).map(p => ({
@@ -112,6 +128,7 @@ self.onmessage = (event) => {
         teamColorEvents: result.teamColorEvents || [],
         matches,
         goalTimes,
+        kicks: shotCollector.kicks,
         shots: shotCollector.shots
       }
     });

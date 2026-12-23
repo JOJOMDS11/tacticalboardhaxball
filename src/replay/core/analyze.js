@@ -223,14 +223,16 @@ function analyze(bytes, options) {
       watchGoals();
       if (positionsEvery && 0 === rep.Y % positionsEvery) {
         var game = rep.T.K, // trwająca gra (null poza meczem); piłka to pierwszy dysk
-          players = [];
+          players = [], ballDisc = game && game.ta && game.ta.F ? game.ta.F[0] : null;
         for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y, ps[j].ea && ps[j].ea.w || '']);
         var currentMatch = stats.match[stats.match.length - 1];
         positions.push({
           tick: rep.Y,
           gameTicks: currentMatch ? currentMatch.gameTicks : -1,
           matchIndex: Math.max(0, stats.match.length - 1),
-          ball: game && game.ta && game.ta.F ? discPos(game.ta.F[0]) : null,
+          ball: discPos(ballDisc),
+          ballRadius: ballDisc && Number.isFinite(ballDisc.Z) ? ballDisc.Z : null,
+          ballColor: ballDisc && Number.isFinite(ballDisc.R) ? ballDisc.R : null,
           players: players
         })
       }

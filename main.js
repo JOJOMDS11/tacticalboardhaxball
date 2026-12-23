@@ -410,6 +410,16 @@ window.addTutorial = function() {
   }
 };
 
+const twitchEmbed = document.querySelector('.stream-embed');
+if (twitchEmbed) {
+  const twitchUrl = new URL('https://player.twitch.tv/');
+  twitchUrl.searchParams.set('channel', 'jphmdx');
+  twitchUrl.searchParams.append('parent', window.location.hostname);
+  twitchUrl.searchParams.append('parent', 'tacticalboardhaxball.netlify.app');
+  twitchUrl.searchParams.set('muted', 'false');
+  twitchEmbed.src = twitchUrl.toString();
+}
+
 const board = document.getElementById("board");
 const draw = document.getElementById("drawLayer");
 const playersLayer = document.getElementById("players");
@@ -1590,7 +1600,7 @@ class HBR2BoardReplay {
   constructor() {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
-    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[];
+    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';
     this.scale={halfX:420,halfY:200}; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
@@ -1616,6 +1626,11 @@ class HBR2BoardReplay {
       this.heatmapTeam=button.dataset.heatmapTeam;
       document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
       this.renderHeatmaps();
+    }));
+    document.querySelectorAll('[data-replay-event-filter]').forEach(button=>button.addEventListener('click',()=>{
+      this.activeEventFilter=button.dataset.replayEventFilter||'all';
+      document.querySelectorAll('[data-replay-event-filter]').forEach(item=>item.classList.toggle('active',item===button));
+      this.renderEventList();
     }));
     this.importButton.addEventListener('click',()=>this.fileInput.click());
     this.fileInput.addEventListener('change',e=>{
@@ -1917,22 +1932,36 @@ class HBR2BoardReplay {
     ctx.beginPath();ctx.arc(w/2,h/2,Math.min(fieldH*.2,fieldW*.12),0,Math.PI*2);ctx.stroke();
     ctx.strokeRect(left,top+fieldH*.27,fieldW*.16,fieldH*.46);
     ctx.strokeRect(w-left-fieldW*.16,top+fieldH*.27,fieldW*.16,fieldH*.46);
-    const color=mode==='player'?'rgba(255,80,55,.32)':value==='blue'?'rgba(70,150,255,.3)':'rgba(255,75,75,.3)';
-    let count=0;ctx.globalCompositeOperation='lighter';
-    for(let index=0;index<this.frames.length;index+=4){
+
+    const binsX=40,binsY=15,density=new Uint32Array(binsX*binsY);
+    const stride=Math.max(1,Math.floor(this.frames.length/1800));
+    for(let index=0;index<this.frames.length;index+=stride){
       const frame=this.frames[index];
       for(const row of frame.players||[]){
         if(mode==='player'&&String(row[0])!==String(value))continue;
         if(mode==='team'&&String(row[3]||'').toLowerCase()!==String(value))continue;
-        const x=left+Math.max(0,Math.min(1,(Number(row[1])+this.scale.halfX)/(this.scale.halfX*2)))*fieldW;
-        const y=top+Math.max(0,Math.min(1,(Number(row[2])+this.scale.halfY)/(this.scale.halfY*2)))*fieldH;
-        const radius=22,gradient=ctx.createRadialGradient(x,y,1,x,y,radius);
-        gradient.addColorStop(0,color);gradient.addColorStop(1,'rgba(0,0,0,0)');
-        ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);count++;
+        const px=(Number(row[1])+this.scale.halfX)/(this.scale.halfX*2);
+        const py=(Number(row[2])+this.scale.halfY)/(this.scale.halfY*2);
+        if(!Number.isFinite(px)||!Number.isFinite(py)||px<0||px>1||py<0||py>1)continue;
+        const bx=Math.min(binsX-1,Math.floor(px*binsX)),by=Math.min(binsY-1,Math.floor(py*binsY));
+        density[by*binsX+bx]++;
       }
     }
+    let max=0;for(const value of density)if(value>max)max=value;
+    const color=mode==='player'?[255,106,72]:(value==='blue'?[75,155,255]:[255,92,82]);
+    const cellW=fieldW/binsX,cellH=fieldH/binsY,radius=Math.max(cellW,cellH)*1.65;
     ctx.globalCompositeOperation='source-over';
-    if(!count){ctx.fillStyle='#d4d0d8';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
+    for(let by=0;by<binsY;by++)for(let bx=0;bx<binsX;bx++){
+      const count=density[by*binsX+bx];if(!count||!max)continue;
+      const intensity=Math.pow(count/max,.58);
+      const x=left+(bx+.5)*cellW,y=top+(by+.5)*cellH;
+      const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
+      gradient.addColorStop(0,'rgba('+color.join(',')+','+(0.20+intensity*.24)+')');
+      gradient.addColorStop(1,'rgba('+color.join(',')+',0)');
+      ctx.fillStyle=gradient;ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+    }
+    ctx.globalCompositeOperation='source-over';
+    if(!max){ctx.fillStyle='#d4d0d8';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
   }
   renderHeatmaps() {
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
@@ -1976,49 +2005,64 @@ class HBR2BoardReplay {
     const canvas=player.avatarCanvas;
     if(!canvas)return;
     const ctx=canvas.getContext('2d');
-    const width=canvas.width,height=canvas.height,cx=width/2,cy=height/2,radius=43;
+    const width=canvas.width,height=canvas.height,cx=width/2,cy=height/2;
     ctx.clearRect(0,0,width,height);
+
+    // Original HBRA renderer: canvas.arc(disc.x, disc.y, disc.radius) + N.lc(disc.color) + black stroke.
+    if(player.isBall){
+      const size=Math.max(1,Number(player.size)||20);
+      const lineWidth=Math.max(1,width/size);
+      ctx.beginPath();
+      ctx.arc(cx,cy,Math.max(0,cx-lineWidth/2),0,Math.PI*2,false);
+      ctx.fillStyle=player.color||'rgba(255,255,255,255)';
+      ctx.strokeStyle='black';
+      ctx.lineWidth=lineWidth;
+      ctx.fill();
+      ctx.stroke();
+      return;
+    }
+
+    const radius=43;
     ctx.save();
     ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
-    if(player.isBall){
-      // Disco HaxBall sem textura inventada: posição, cor e raio são os dados físicos do HBR2.
-      ctx.fillStyle=player.color||'#f4f4f5';ctx.fill();
-      ctx.restore();
-    }else{
-      const palette=player.renderedPalette||player.teamColors||{};
-      const colors=Array.isArray(palette.colors)&&palette.colors.length
-        ?palette.colors.map(value=>this.replayColor(value)).filter(Boolean)
-        :[player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#7b8491'];
-      const angle=(Number(palette.angle)||0)*Math.PI/128;
-      ctx.translate(cx,cy);ctx.rotate(angle);
-      const stripeWidth=(radius*2)/colors.length;
-      colors.forEach((color,index)=>{
-        ctx.fillStyle=color;
-        ctx.fillRect(-radius+index*stripeWidth,-radius,stripeWidth+2,radius*2);
-      });
-      ctx.restore();
-      ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
-      const display=player.avatarOverride!=null&&player.avatarOverride!==''?String(player.avatarOverride)
-        :(player.avatar!=null&&player.avatar!==''?String(player.avatar)
-        :(Number(player.number)>0?String(player.number):''));
-      const textColor=this.replayColor(palette.textColor)||'#ffffff';
-      if(display){
-        const clean=Array.from(display).slice(0,12).join('');
-        let fontSize=48;
-        ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';
-        while(fontSize>11&&ctx.measureText(clean).width>width-12){fontSize-=2;ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';}
-        ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
-        ctx.lineWidth=2.5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(clean,cx,cy+16);
-        ctx.fillStyle=textColor;ctx.fillText(clean,cx,cy+16);
-      }
-      ctx.restore();
+    const palette=player.renderedPalette||player.teamColors||{};
+    const colors=Array.isArray(palette.colors)&&palette.colors.length
+      ?palette.colors.map(value=>this.replayColor(value)).filter(Boolean)
+      :[player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#7b8491'];
+    const angle=(Number(palette.angle)||0)*Math.PI/128;
+    ctx.translate(cx,cy);ctx.rotate(angle);
+    const stripeWidth=(radius*2)/colors.length;
+    colors.forEach((color,index)=>{
+      ctx.fillStyle=color;
+      ctx.fillRect(-radius+index*stripeWidth,-radius,stripeWidth+2,radius*2);
+    });
+    ctx.restore();
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
+    const display=player.avatarOverride!=null&&player.avatarOverride!==''?String(player.avatarOverride)
+      :(player.avatar!=null&&player.avatar!==''?String(player.avatar)
+      :(Number(player.number)>0?String(player.number):''));
+    const textColor=this.replayColor(palette.textColor)||'#ffffff';
+    if(display){
+      const clean=Array.from(display).slice(0,12).join('');
+      let fontSize=48;
+      ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';
+      while(fontSize>11&&ctx.measureText(clean).width>width-12){fontSize-=2;ctx.font='900 '+fontSize+'px "Arial Black", Arial, sans-serif';}
+      ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
+      ctx.lineWidth=2.5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(clean,cx,cy+16);
+      ctx.fillStyle=textColor;ctx.fillText(clean,cx,cy+16);
     }
+    ctx.restore();
     ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
-    ctx.strokeStyle=player.isBall?'#242a31':'#080a0d';ctx.lineWidth=3;ctx.stroke();
-    if(!player.isBall){
-      ctx.beginPath();ctx.arc(cx,cy,radius-2,0,Math.PI*2);
-      ctx.strokeStyle='rgba(255,255,255,.38)';ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle='#080a0d';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,radius-2,0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,255,255,.38)';ctx.lineWidth=1;ctx.stroke();
+  }
+  haxballDiscColor(value) {
+    if(typeof value==='number'&&Number.isFinite(value)){
+      const color=value>>>0;
+      return 'rgba('+[(color&0xff0000)>>>16,(color&0x00ff00)>>>8,color&0x0000ff].join(',')+',255)';
     }
+    return this.replayColor(value)||'rgba(255,255,255,255)';
   }
   replayColor(value) {
     if(value===null||value===undefined||value===''||String(value).toLowerCase()==='transparent')return null;
@@ -2078,8 +2122,9 @@ class HBR2BoardReplay {
       this.createMarker(player,player.number==null?'':String(player.number),player.name);
     });
     const ballPhysics=this.stadium&&this.stadium.ballPhysics||{};
-    const ballRadius=Number(ballPhysics.radius);
-    const ballColor=this.replayColor(ballPhysics.color)||'#f4f4f5';
+    const firstBallFrame=(this.frames||[]).find(frame=>Array.isArray(frame.ball))||{};
+    const ballRadius=Number(firstBallFrame.ballRadius||ballPhysics.radius);
+    const ballColor=this.haxballDiscColor(firstBallFrame.ballColor!==null&&firstBallFrame.ballColor!==undefined?firstBallFrame.ballColor:ballPhysics.color);
     this.ballPlayer={
       uid:'replay-ball',replayId:'ball',name:'Bola',id:'',team:'ball',x:.5,y:.5,
       radiusUnits:Number.isFinite(ballRadius)&&ballRadius>0?ballRadius:10,
@@ -2264,8 +2309,20 @@ class HBR2BoardReplay {
       const normalized=this.toBoardPosition(position[1],position[2]);player.x=normalized.x;player.y=normalized.y;
     });
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
-      this.ballPlayer.el.hidden=false;const normalized=this.toBoardPosition(frame.ball[0],frame.ball[1]);
+      this.ballPlayer.el.hidden=false;
+      const normalized=this.toBoardPosition(frame.ball[0],frame.ball[1]);
       this.ballPlayer.x=normalized.x;this.ballPlayer.y=normalized.y;
+      const frameRadius=Number(frame.ballRadius);
+      if(Number.isFinite(frameRadius)&&frameRadius>0&&Math.abs(frameRadius-this.ballPlayer.radiusUnits)>.001){
+        this.ballPlayer.radiusUnits=frameRadius;
+        this.ballPlayer.size=Math.max(1,frameRadius*2*this.viewTransform.scale);
+        this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');
+        this.drawReplayAvatar(this.ballPlayer);
+      }
+      if(frame.ballColor!==null&&frame.ballColor!==undefined){
+        const frameColor=this.haxballDiscColor(frame.ballColor);
+        if(frameColor!==this.ballPlayer.color){this.ballPlayer.color=frameColor;this.drawReplayAvatar(this.ballPlayer);}
+      }
     }else this.ballPlayer.el.hidden=true;
     this.applyRecordedTeamColors(frame.tick||0);this.placeReplayPlayers();
   }
@@ -2349,19 +2406,39 @@ class HBR2BoardReplay {
   }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   buildReplayEvents() {
-    const goals=(this.analysis.goalTimes||[]).map(g=>({type:'goal',tick:Number(g.replayTick||0),player:g.player||'',data:g}));
-    const shots=(this.analysis.shots||[]).map(s=>({type:'shot',tick:Number(s.tick||0),player:s.player||'',data:s}));
-    this.events=[...goals,...shots].sort((a,b)=>a.tick-b.tick);
+    const kicks=(this.analysis.kicks||[]).map(event=>({
+      type:'kick',tick:Number(event.tick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    const shots=(this.analysis.shots||[]).map(event=>({
+      type:'shot_on_goal',tick:Number(event.tick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    const goals=(this.analysis.goalTimes||[]).map(event=>({
+      type:'goal',tick:Number(event.replayTick||0),player:event.player||'',match:Number(event.match)||0,data:event
+    }));
+    this.events=[...kicks,...shots,...goals].sort((a,b)=>a.tick-b.tick);
   }
   renderEventList() {
     const list=document.getElementById('replayEventList');list.replaceChildren();
-    if(!this.events.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=currentLang==='en'?'No goals or shots detected.':'Nenhum gol ou chute detectado.';list.appendChild(p);return;}
-    this.events.forEach(event=>{
+    const visible=this.events.filter(event=>this.activeEventFilter==='all'||event.type===this.activeEventFilter);
+    if(!visible.length){
+      const p=document.createElement('p');p.className='replay-footnote';
+      p.textContent=this.events.length?'Nenhum evento deste tipo.':'Nenhum chute ou gol foi detectado no replay.';
+      list.appendChild(p);return;
+    }
+    visible.forEach(event=>{
       const button=document.createElement('button');button.type='button';
       button.className='replay-event-button '+event.type;
-      const label=event.type==='goal'?(currentLang==='en'?'GOAL':'GOL'):(currentLang==='en'?'SHOT':'CHUTE');
-      button.textContent=label+' · '+(event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado'))+' · '+this.formatTime(event.tick/60);
-      button.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(event.tick));});
+      const labels={kick:'CHUTE',shot_on_goal:'CHUTE AO GOL',goal:'GOL'};
+      const label=labels[event.type]||'EVENTO';
+      const player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
+      button.textContent=label+' · '+player+' · '+this.formatTime(event.tick/60)+' · −10s';
+      button.title='Abrir a jogada desde 10 segundos antes do evento';
+      button.addEventListener('click',()=>{
+        const preRollTick=Math.max(0,event.tick-600);
+        this.pause();
+        this.setFrame(this.findFrameByTick(preRollTick));
+        this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');
+      });
       list.appendChild(button);
     });
   }
@@ -2371,7 +2448,8 @@ class HBR2BoardReplay {
     return low;
   }
   renderStats() {
-    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
+    const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats');
+    const mvpSummary=document.getElementById('replayMvpSummary');
     cards.replaceChildren();tableWrap.replaceChildren();
     const matches=this.analysis?.matches||[],lastMatch=matches[matches.length-1]||{};
     const totalShots=matches.reduce((sum,m)=>sum+(Number(m.shotsRed)||0)+(Number(m.shotsBlue)||0),0);
@@ -2380,38 +2458,69 @@ class HBR2BoardReplay {
     const redPoss=matches.reduce((sum,m)=>sum+(Number(m.possRed)||0),0),bluePoss=matches.reduce((sum,m)=>sum+(Number(m.possBlue)||0),0);
     const possessionTotal=redPoss+bluePoss,redPct=possessionTotal?Math.round(100*redPoss/possessionTotal):0;
     [['Partidas',String(matches.length)],['Placar final',String(lastMatch.scoreRed||0)+' × '+String(lastMatch.scoreBlue||0)],
-     ['Chutes',String(totalShots)],['Passes',String(totalPasses)],['Posse',redPct+'% × '+(100-redPct)+'%'],['Kicks',String(totalKicks)]]
+     ['Chutes ao gol',String(totalShots)],['Passes',String(totalPasses)],['Posse',redPct+'% × '+(100-redPct)+'%'],['Kicks',String(totalKicks)]]
       .forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const bold=document.createElement('b');bold.textContent=value;const caption=document.createElement('span');caption.textContent=label;card.append(bold,caption);cards.appendChild(card);});
-    const shotsById=new Map(),shotsByName=new Map();
-    (this.analysis.shots||[]).forEach(shot=>{if(shot.playerId!=null){const key=String(shot.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}else if(shot.player){const key=String(shot.player);shotsByName.set(key,(shotsByName.get(key)||0)+1);}});
+
+    const shotsById=new Map(),shotsByName=new Map(),passesByName=new Map();
+    (this.analysis.shots||[]).forEach(shot=>{
+      if(shot.playerId!=null){const key=String(shot.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}
+      else if(shot.player){shotsByName.set(shot.player,(shotsByName.get(shot.player)||0)+1);}
+    });
+    matches.forEach(match=>(match.passes||[]).forEach(pass=>{
+      const name=typeof pass==='string'?pass:(pass&&pass.player)||'';
+      if(name)passesByName.set(name,(passesByName.get(name)||0)+1);
+    }));
     const aggregate=new Map();
     matches.forEach(match=>(match.player||[]).forEach(player=>{
       const key=player.id!=null?String(player.id):String(player.nick||'');if(!key)return;
-      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:player.team||'',goals:0,assists:0,kicks:0,shots:0};
-      entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;if(player.team)entry.team=player.team;aggregate.set(key,entry);
+      const entry=aggregate.get(key)||{id:player.id!=null?player.id:key,nick:player.nick||'Jogador',team:player.team||'',goals:0,assists:0,kicks:0,shots:0,passes:0};
+      entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
+      entry.passes=passesByName.get(player.nick)||0;
+      if(player.team)entry.team=player.team;
+      aggregate.set(key,entry);
     }));
     this.playerMetrics=Array.from(aggregate.values()).map(player=>{
       player.shots=shotsById.get(String(player.id))||shotsByName.get(player.nick)||0;
-      player.jojoScore=player.goals*10+player.assists*6+player.shots*3+player.kicks*.2;return player;
-    }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0)
+      const impact=player.goals*1.35+player.assists*.85+player.shots*.28+player.passes*.06+player.kicks*.025;
+      player.jojoScore=Math.round(Math.max(1,Math.min(10,5.5+impact))*10)/10;
+      return player;
+    }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0)
       .sort((a,b)=>b.jojoScore-a.jojoScore||b.goals-a.goals||b.assists-a.assists||b.shots-a.shots);
     const mvp=this.playerMetrics[0]||null;
-    if(mvpSummary){mvpSummary.replaceChildren();const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP JOJO · '+mvp.nick:'🏆 MVP JOJO · sem dados de participação';
-      const score=document.createElement('span');score.textContent=mvp?'JojoScore '+mvp.jojoScore.toFixed(1)+' · brincadeira: gols × 10 + assistências × 6 + chutes × 3 + kicks × 0,2':'JojoScore é uma nota de meme, não uma estatística oficial.';mvpSummary.append(heading,score);}
+    if(mvpSummary){
+      mvpSummary.replaceChildren();
+      const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP JOJO · '+mvp.nick:'🏆 MVP JOJO · —';
+      const score=document.createElement('span');score.textContent=mvp?'JojoScore '+mvp.jojoScore.toFixed(1)+' / 10':'Nenhuma participação registrada.';
+      mvpSummary.append(heading,score);
+    }
     if(this.playerMetrics.length){
-      const table=document.createElement('table');table.className='replay-table';const head=document.createElement('tr');
-      ['Jogador','Equipe','Gols','Assist.','Chutes','Kicks','JojoScore'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.appendChild(th);});table.appendChild(head);
+      const table=document.createElement('table');table.className='replay-table';
+      const head=document.createElement('tr');
+      ['Jogador','Equipe','Gols','Assist.','Chutes ao gol','Passes','Kicks','JojoScore'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.appendChild(th);});
+      table.appendChild(head);
       this.playerMetrics.forEach((player,index)=>{
         const row=document.createElement('tr');if(index===0)row.classList.add('mvp-row');
         const nameCell=document.createElement('td'),select=document.createElement('button');select.type='button';
-        select.className='replay-player-select'+(String(this.selectedHeatPlayerId)===String(player.id)?' active':'');select.textContent=player.nick;
-        select.addEventListener('click',()=>{this.selectedHeatPlayerId=player.id;table.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));this.renderHeatmaps();});
-        nameCell.appendChild(select);if(index===0){const tag=document.createElement('span');tag.className='replay-mvp-tag';tag.textContent='MVP';nameCell.appendChild(tag);}row.appendChild(nameCell);
-        [player.team||'—',player.goals,player.assists,player.shots,player.kicks,player.jojoScore.toFixed(1)].forEach(value=>{const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);});table.appendChild(row);
+        select.className='replay-player-select'+(String(this.selectedHeatPlayerId)===String(player.id)?' active':'');
+        select.textContent=player.nick;
+        select.addEventListener('click',()=>{
+          this.selectedHeatPlayerId=player.id;
+          table.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));
+          this.renderHeatmaps();
+        });
+        nameCell.appendChild(select);
+        if(index===0){const tag=document.createElement('span');tag.className='replay-mvp-tag';tag.textContent='MVP';nameCell.appendChild(tag);}
+        row.appendChild(nameCell);
+        [player.team||'—',player.goals,player.assists,player.shots,player.passes,player.kicks,player.jojoScore.toFixed(1)+' / 10']
+          .forEach(value=>{const cell=document.createElement('td');cell.textContent=String(value);row.appendChild(cell);});
+        table.appendChild(row);
       });
       tableWrap.appendChild(table);
       if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId)))this.selectedHeatPlayerId=mvp?.id??null;
-    }else{const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou kicks, chutes ou participação em gol nesta partida.';tableWrap.appendChild(note);this.selectedHeatPlayerId=null;}
+    }else{
+      const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhum jogador registrou participação nesta partida.';
+      tableWrap.appendChild(note);this.selectedHeatPlayerId=null;
+    }
     this.renderHeatmaps();
   }
   closeReplay(options={}) {
@@ -2718,6 +2827,7 @@ class ContentManager {
 
   loadAdminVideos() {
     const container = document.getElementById('videosList');
+    if (!container) return;
     container.innerHTML = this.videos.map(video => `
       <div class="content-item">
         <h3>${this.escapeHtml(video.title)}</h3>
@@ -2730,6 +2840,7 @@ class ContentManager {
 
   loadPublicVideos() {
     const container = document.getElementById('publicVideosList');
+    if (!container) return;
     if (this.videos.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #aaa;">Nenhum vídeo disponível no momento.</p>';
       return;
@@ -2780,6 +2891,7 @@ class ContentManager {
 
   loadAdminTutorials() {
     const container = document.getElementById('tutorialsList');
+    if (!container) return;
     container.innerHTML = this.tutorials.map(tutorial => `
       <div class="content-item">
         <h3>${this.escapeHtml(tutorial.title)}</h3>
@@ -2792,6 +2904,7 @@ class ContentManager {
 
   loadPublicTutorials() {
     const container = document.getElementById('publicTutorialsList');
+    if (!container) return;
     if (this.tutorials.length === 0) {
       container.innerHTML = '<p style="text-align: center; color: #aaa;">Nenhum tutorial disponível no momento.</p>';
       return;

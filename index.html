@@ -226,7 +226,8 @@
     .replay-heatmap-toggle { display:flex; gap:5px; }
     .replay-heatmap-toggle button { padding:4px 8px; font-size:11px; }
     .replay-heatmap-toggle button.active { background:#67218f!important; border-color:#b55be9!important; }
-    .replay-heatmap-canvas { display:block; width:100%; aspect-ratio:2.65/1; height:auto; border-radius:6px; background:#283b2a; }
+    .replay-heatmap-canvas { position:relative; inset:auto; display:block; width:100%; max-width:100%; height:auto; aspect-ratio:8/3; z-index:auto; border-radius:6px; background:#283b2a; }
+    .replay-heatmap-card { position:relative; overflow:hidden; }
     .replay-heatmap-caption { margin:6px 0 0; color:#a9a3b1; font-size:11px; }
     .replay-player-select { display:inline-flex; padding:3px 5px; border:0; border-radius:4px; background:transparent; color:#f4f0fa; text-align:left; cursor:pointer; }
     .replay-player-select:hover,.replay-player-select.active { background:#3c2850; color:#fff; }
@@ -244,7 +245,12 @@
     .room-member-permission p { margin:5px 0 8px; color:#bcb3c5; font-size:11px; }
     .room-member-permission button { background:#6c2798!important; border-color:#a64ad8!important; font-weight:700; }
     .room-member-permission[hidden] { display:none!important; }
-    .replay-event-list { color:#ddd; }
+    .replay-events-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+    .replay-events-hint { color:#aaa; font-size:10px; }
+    .replay-event-filters { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 8px; }
+    .replay-event-filters button { padding:5px 8px; font-size:10px; background:#282630; border:1px solid #484250; color:#ccc; }
+    .replay-event-filters button.active { color:#fff; border-color:#b45be2; background:#51266a; }
+    .replay-event-list { color:#ddd; display:flex; flex-direction:column; gap:5px; }
     .replay-event-list .replay-footnote { color:#c1bacb; }
 
     .collaboration-dock { width:100%; box-sizing:border-box; margin:12px 0; padding:13px; border:1px solid #454545; border-radius:10px; background:#222; color:#eee; }
@@ -1183,7 +1189,19 @@
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div class="replay-analysis-columns">
             <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
-            <div><h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3><div id="replayEventList" class="replay-event-list"></div></div>
+            <div>
+              <div class="replay-events-heading">
+                <h3 data-replay-i18n="events">Eventos</h3>
+                <span class="replay-events-hint">Os lances abrem 10 segundos antes.</span>
+              </div>
+              <div class="replay-event-filters" role="group" aria-label="Filtrar eventos do replay">
+                <button type="button" data-replay-event-filter="all" class="active">Todos</button>
+                <button type="button" data-replay-event-filter="kick">Chute</button>
+                <button type="button" data-replay-event-filter="shot_on_goal">Chute ao gol</button>
+                <button type="button" data-replay-event-filter="goal">Gol</button>
+              </div>
+              <div id="replayEventList" class="replay-event-list"></div>
+            </div>
           </div>
           <div class="replay-heatmaps">
             <section class="replay-heatmap-card">
@@ -1273,7 +1291,7 @@
       <div class="stream-container">
         <h2>🔴 LIVE STREAM - JOJO HAXBALL</h2>
         <iframe class="stream-embed"
-          src="https://player.twitch.tv/?channel=jphmdx&parent=tacticalboardhaxball.netlify.app&muted=false"
+          src="https://player.twitch.tv/?channel=jphmdx&muted=false"
           allowfullscreen>
         </iframe>
         <p style="margin-top: 15px; color: #aaa;">

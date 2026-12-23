@@ -46,6 +46,20 @@ assert.match(app, /this\.replayPlayersLayer\.innerHTML=''/,
   'replay markers must be cleared only from the replay players layer');
 assert.match(app, /undoAnnotations\(\)/,
   'replay drawing must support undo');
+assert.match(app, /event\.tick-600/,
+  'event playback must begin ten seconds before the selected kick, shot or goal');
+assert.match(app, /shot_on_goal/,
+  'the event list must distinguish shots at goal from ordinary kicks');
+assert.match(app, /haxballDiscColor\(frame\.ballColor\)/,
+  'the ball must use the recorded HBR2 disc colour');
+assert.match(app, /frame\.ballRadius/,
+  'the ball must use the recorded HBR2 physical radius');
+assert.match(app, /JojoScore.*\/ 10/,
+  'player performance rating must use a 1–10 scale');
+assert.match(app, /if \(!container\) return;/,
+  'legacy content loaders must tolerate removed video/tutorial containers');
+assert.match(app, /searchParams\.append\('parent', window\.location\.hostname\)/,
+  'Twitch must allow the current Netlify preview hostname');
 const replayClassStart = app.indexOf('class HBR2BoardReplay');
 const replayClassEnd = app.indexOf('// Inicializar sistema de abas', replayClassStart);
 const replayClass = app.slice(replayClassStart, replayClassEnd);
@@ -66,6 +80,10 @@ assert.match(html, /\.board-wrap\.replay-active #replayPlayers \{ z-index: 3 !im
   'replay avatars and ball must render above the replay drawing canvas');
 assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
+assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
+  'heatmap canvases must remain inside their statistics cards');
+assert.match(html, /data-replay-event-filter="shot_on_goal"/,
+  'the event panel must offer a shot-on-goal filter');
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
 assert.ok(app.includes("'+type+'tile.png"), 'the tile type must select grass or hockey texture');
