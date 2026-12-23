@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {buildReplayPassLanes,cloneReplayAnnotations,getFrameReplayAnnotations,getLatestReplayMove,normalizeReplayAnnotation,pointToSegmentDistance} from '../src/replay/annotations/model.js';
+const objects=cloneReplayAnnotations([
+ {id:'move-a',type:'move',frameIndex:4,matchIndex:1,playerId:'7',origin:{x:0,y:0},dest:{x:20,y:10}},
+ {id:'focus-b',type:'focus',focusShape:'circle',frameIndex:4,matchIndex:1,p1:{x:4,y:5},p2:{x:12,y:14}},
+ {id:'other-frame',type:'shadow',frameIndex:5,matchIndex:1,playerId:'7',origin:{x:0,y:0},dest:{x:2,y:2}},
+ {id:'bookmark',type:'bookmark',label:'Erro',frameIndex:4,matchIndex:1,p1:{x:0,y:0}},
+ {id:'wrong-type',type:'invalid'}
+]);
+assert.equal(objects.length,4,'unknown annotation types must be rejected');
+assert.equal(getFrameReplayAnnotations(objects,4,1).length,3,'annotations must stay attached to their exact frame');
+assert.equal(getLatestReplayMove(objects,'7',4,1).dest.x,20,'the proposed position must be recoverable');
+assert.equal(getLatestReplayMove(objects,'7',5,1).dest.x,2,'another frame must keep its own proposed position');
+assert.equal(pointToSegmentDistance({x:5,y:4},{x:0,y:0},{x:10,y:0}),4);
+const lanes=buildReplayPassLanes([
+ {id:'a',name:'Fonte',team:'red',x:0,y:0,radius:15},
+ {id:'b',name:'Livre',team:'red',x:100,y:0,radius:15},
+ {id:'c',name:'Livre 2',team:'red',x:100,y:100,radius:15},
+ {id:'x',name:'Adversário',team:'blue',x:50,y:0,radius:15}
+],'a');
+assert.equal(lanes.length,2);
+assert.equal(lanes.find(lane=>lane.targetId==='b').blocked,true);
+assert.equal(lanes.find(lane=>lane.targetId==='c').blocked,false);
+assert.equal(normalizeReplayAnnotation({type:'focus',p1:{x:'NaN',y:2}}).p1,undefined);
+console.log('Replay annotation model tests passed.');

@@ -1,5 +1,7 @@
 import { createRoom, joinRoom, getRoomCodeFromUrl } from './src/collaboration/rooms.js';
 import { createReplayViewTransform, worldToNormalizedPosition, worldToCanvasPoint } from './src/replay/render/geometry.js';
+import { ReplayAnnotationController } from './src/replay/annotations/controller.js';
+import { deleteReplayGalleryItem, getReplayGalleryItem, listReplayGallery, saveReplayGalleryItem } from './src/replay/annotations/storage.js';
 
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
 const x11Formations = {
@@ -1626,10 +1628,13 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
+    this.annotationController=new ReplayAnnotationController(this);
+    this.canDrawReplay=()=>requireRoomDrawAccess();
     this.bindAnnotationTools();
+    this.bindTacticalBoardTools();
     this.bindScoreSheetTools();
     this.bindReplayHelp();
     this.replayBoard?.setAttribute('tabindex','-1');
@@ -1717,12 +1722,13 @@ class HBR2BoardReplay {
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
-    this.analysis=null;this.frames=[];this.events=[];this.resetManualReplayPositions();this.setReplayFocus(null);this.clearAnnotations(false);
+    this.analysis=null;this.frames=[];this.events=[];this.annotationObjects=[];this.remoteAnnotationsByUid={};this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationController&&(this.annotationController.selectedId=null);this.clearAnnotations(false);
     document.getElementById('replayScorebar').hidden=true;
     document.getElementById('replayControls').hidden=true;
     document.getElementById('replayAnalysis').hidden=true;
     this.closeButton.disabled=true;
     this.setStatus('Lendo arquivo HBR2…');
+    let finishLoad;const loadComplete=new Promise(resolve=>{finishLoad=resolve;});
     document.getElementById('replayProgressWrap').hidden=false;
     document.getElementById('replayProgressBar').style.width='0%';
     document.getElementById('replayProgressText').textContent='0%';
@@ -1730,6 +1736,8 @@ class HBR2BoardReplay {
       const buffer=await file.arrayBuffer();
       if(buffer.byteLength<12)throw new Error('O arquivo é muito pequeno para ser um replay HBR2.');
       const bytes=new Uint8Array(buffer);
+      if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',buffer);this.currentReplayHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');}
+      else this.currentReplayHash=String(file.size)+'-'+file.lastModified+'-'+file.name;
       if(bytes[0]!==72||bytes[1]!==66||bytes[2]!==82||bytes[3]!==50)throw new Error('O arquivo não contém o cabeçalho HBR2. Selecione um replay do HaxBall.');
       const version=new DataView(buffer).getUint32(4,false);
       if(![1,2,3].includes(version))throw new Error('Versão HBR2 não suportada: '+version);
@@ -1742,7 +1750,7 @@ class HBR2BoardReplay {
           document.getElementById('replayProgressText').textContent=pct+'%';
           this.setStatus('Decodificando os frames reais da gravação… '+pct+'%');return;
         }
-        if(message.type==='error'){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);return;}
+        if(message.type==='error'){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(message.message||'Falha ao decodificar o replay.',true);finishLoad(null);return;}
         if(message.type==='complete'){
           this.finishProgress();
           try{
@@ -1758,12 +1766,14 @@ class HBR2BoardReplay {
             this.pendingRoomReplayState=null;
             this._loadingSharedReplay=false;
             if(pending)this.applyRemoteReplayState(pending);
-          }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);}
+            this.annotationController?.renderList();this.annotationController?.renderTimeline();finishLoad(this);
+          }catch(error){this._loadingSharedReplay=false;this.setStatus(error.message||'Não foi possível exibir os dados do replay.',true);finishLoad(null);}
         }
       };
-      this.worker.onerror=e=>{this._loadingSharedReplay=false;this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);};
+      this.worker.onerror=e=>{this._loadingSharedReplay=false;this.finishProgress();this.setStatus('Erro no decodificador: '+(e.message||'falha no worker.'),true);finishLoad(null);};
       this.worker.postMessage({buffer},[buffer]);
-    } catch(error){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);}
+      return await loadComplete;
+    } catch(error){this._loadingSharedReplay=false;this.finishProgress();this.setStatus(error.message||'Não foi possível abrir o arquivo.',true);finishLoad(null);return null;}
   }
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
@@ -1785,25 +1795,25 @@ class HBR2BoardReplay {
     this.setFrame(0);
   }
   bindAnnotationTools() {
-    const toggle=document.getElementById('replayDrawToggle');
-    toggle?.addEventListener('click',()=>this.setAnnotationEnabled(!this.annotationEnabled));
-    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>this.setAnnotationTool(button.dataset.replayTool)));
-    document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setAnnotationTool('eraser'));
-    document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undoAnnotations());
-    document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clearAnnotations(true));
+    this.annotationController?.bind();
     document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
     document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
     document.getElementById('replayDrawColor1Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(1));
     document.getElementById('replayDrawColor2Label')?.addEventListener('click',()=>this.setAnnotationActiveColor(2));
     document.getElementById('replayDrawSize')?.addEventListener('input',event=>{this.annotationSize=Number(event.target.value)||3;});
-    if(this.annotationCanvas){
-      this.annotationCanvas.style.pointerEvents='none';
-      this.annotationCanvas.addEventListener('pointerdown',event=>this.startAnnotation(event));
-      this.annotationCanvas.addEventListener('pointermove',event=>this.moveAnnotation(event));
-      this.annotationCanvas.addEventListener('pointerup',event=>this.endAnnotation(event));
-      this.annotationCanvas.addEventListener('pointercancel',event=>this.endAnnotation(event));
-      this.annotationCanvas.addEventListener('contextmenu',event=>event.preventDefault());
-    }
+    document.getElementById('replaySaveFrameBtn')?.addEventListener('click',()=>this.saveGalleryCapture());
+    document.getElementById('replayGalleryOpenBtn')?.addEventListener('click',()=>{this.renderGallery();document.getElementById('replayGalleryDialog')?.showModal();});
+    document.getElementById('replayGalleryLimit')?.addEventListener('change',event=>{this.galleryLimit=Math.max(5,Math.min(100,Number(event.target.value)||30));try{localStorage.setItem('hbr-gallery-limit',String(this.galleryLimit));}catch(_){}this.renderGallery();});
+    document.getElementById('replayGalleryPreviousBtn')?.addEventListener('click',()=>this.restoreGalleryStep(-1));
+    document.getElementById('replayGalleryNextBtn')?.addEventListener('click',()=>this.restoreGalleryStep(1));
+    document.getElementById('replayToBoardBtn')?.addEventListener('click',()=>this.sendFrameToTacticalBoard());
+    document.getElementById('replayMarkMomentBtn')?.addEventListener('click',()=>this.markCurrentMoment());
+    document.getElementById('replayChallengeBtn')?.addEventListener('click',()=>this.createRoomChallenge());
+    document.getElementById('replaySubmitChallengeBtn')?.addEventListener('click',()=>this.submitRoomChallengeResponse());
+    document.getElementById('replayEndChallengeBtn')?.addEventListener('click',()=>this.endRoomChallenge());
+    document.getElementById('replayPassLinesToggle')?.addEventListener('change',event=>{this.replayPassLines=Boolean(event.target.checked);this.annotationController?.render();});
+    try{this.galleryLimit=Math.max(5,Math.min(100,Number(localStorage.getItem('hbr-gallery-limit'))||30));}catch(_){}
+    const limit=document.getElementById('replayGalleryLimit');if(limit)limit.value=String(this.galleryLimit);
   }
   setAnnotationActiveColor(index) {
     this.annotationActiveColor=index===2?2:1;
@@ -1812,278 +1822,65 @@ class HBR2BoardReplay {
     document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
     document.getElementById('replayDrawColor2Label')?.classList.toggle('active',this.annotationActiveColor===2);
   }
-  setAnnotationEnabled(enabled) {
-    this.annotationEnabled=Boolean(enabled);
-    const shadowMode=this.annotationEnabled&&this.annotationMode==='shadow';
-    const grabMode=this.annotationEnabled&&this.annotationMode==='grab';
-    const focusMode=this.annotationEnabled&&this.annotationMode==='focus';
-    if(this.annotationCanvas){
-      this.annotationCanvas.style.pointerEvents=this.annotationEnabled?'auto':'none';
-      this.annotationCanvas.style.cursor=shadowMode||grabMode?'grab':this.annotationEnabled?'crosshair':'default';
-    }
-    this.replayBoard?.classList.toggle('replay-shadow-mode',shadowMode);
-    this.replayBoard?.classList.toggle('replay-grab-mode',grabMode);
-    this.replayBoard?.classList.toggle('replay-focus-mode',focusMode);
-    const button=document.getElementById('replayDrawToggle');
-    if(button){button.textContent=this.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',this.annotationEnabled);}
-    if(!this.annotationEnabled){
-      if(this.annotationShadowTarget&&this.annotationShadowBaseCanvas)this.restoreAnnotationShadowBase();
-      this.annotationDrawing=false;
-      this.annotationShadowTarget=null;
-      this.annotationShadowBaseCanvas=null;
-      this.focusedReplayTarget=null;
-      this.applyReplayFocus();
-    }
-  }
-  setAnnotationTool(mode) {
-    this.annotationMode=mode;
-    if(mode!=='focus'){this.focusedReplayTarget=null;this.applyReplayFocus();}
-    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.classList.toggle('active',button.dataset.replayTool===mode));
-    document.getElementById('replayEraseBtn')?.classList.toggle('active',mode==='eraser');
-    this.setAnnotationEnabled(true);
-  }
+  setAnnotationEnabled(enabled) { this.annotationController?.setEnabled(enabled); }
+  setAnnotationTool(mode) { this.annotationController?.setTool(mode); }
   resizeReplayAnnotations() {
     if(!this.annotationCanvas||!this.replayBoard)return;
     const rect=this.replayBoard.getBoundingClientRect();if(!rect.width||!rect.height)return;
     const dpr=Math.min(2,window.devicePixelRatio||1),width=Math.round(rect.width*dpr),height=Math.round(rect.height*dpr);
-    if(this.annotationCanvas.width===width&&this.annotationCanvas.height===height)return;
-    const old=this.annotationCanvas.width&&this.annotationCanvas.height?this.annotationCanvas.toDataURL('image/png'):null;
-    this.annotationCanvas.width=width;this.annotationCanvas.height=height;this.annotationDpr=dpr;
-    this.annotationContext=this.annotationCanvas.getContext('2d');this.annotationContext.setTransform(dpr,0,0,dpr,0,0);
-    if(old){const image=new Image();image.onload=()=>{if(this.annotationCanvas?.isConnected)this.annotationContext.drawImage(image,0,0,rect.width,rect.height);};image.src=old;}
-  }
-  annotationPoint(event) {
-    const rect=this.annotationCanvas.getBoundingClientRect(),zoom=Math.max(.01,Number(this.zoom)||1);
-    return{x:(event.clientX-rect.left)/zoom,y:(event.clientY-rect.top)/zoom};
-  }
-  pushAnnotationHistory() {
-    if(!this.annotationCanvas?.width||!this.annotationCanvas?.height)return;
-    this.annotationHistory.push(this.annotationCanvas.toDataURL('image/png'));
-    if(this.annotationHistory.length>15)this.annotationHistory.shift();
-  }
-  undoAnnotations() {
-    if(!this.annotationHistory.length||!this.annotationCanvas||!this.annotationContext)return;
-    const previous=this.annotationHistory.pop();
-    const image=new Image();
-    image.onload=()=>{
-      const ctx=this.annotationContext;ctx.save();ctx.setTransform(1,0,0,1,0,0);
-      ctx.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
-      ctx.drawImage(image,0,0,this.annotationCanvas.width,this.annotationCanvas.height);
-      ctx.restore();if(this.annotationDpr)ctx.setTransform(this.annotationDpr,0,0,this.annotationDpr,0,0);
-      if(roomSession)roomPublishDrawing();
-    };
-    image.src=previous;
-  }
-  findReplayShadowTarget(point) {
-    if(!this.replayBoard)return null;
-    const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
-    let nearest=null,nearestDistance=Infinity;
-    [...(this.replayPlayers||[]),this.ballPlayer].forEach(player=>{
-      if(!player||!player.el||player.el.hidden)return;
-      const distance=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
-      if(distance<nearestDistance){nearestDistance=distance;nearest=player;}
-    });
-    const hitRadius=nearest?.isBall?Math.max(14,(Number(nearest.size)||10)*.9):Math.max(22,(Number(nearest?.size)||28)*.9);
-    return nearest&&nearestDistance<=hitRadius?nearest:null;
-  }
-  moveReplayShadowTarget(point) {
-    const target=this.annotationShadowTarget;
-    if(!target||!this.replayBoard)return null;
-    const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
-    if(!width||!height)return null;
-    const half=Math.max(2,(Number(target.size)||28)/2);
-    const x=Math.max(half,Math.min(width-half,point.x));
-    const y=Math.max(half,Math.min(height-half,point.y));
-    target.x=x/width;target.y=y/height;
-    this.placeReplayPlayers();
-    return{x,y};
-  }
-  restoreAnnotationShadowBase() {
-    if(!this.annotationCanvas||!this.annotationContext||!this.annotationShadowBaseCanvas)return;
-    const ctx=this.annotationContext;
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);
-    ctx.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
-    ctx.drawImage(this.annotationShadowBaseCanvas,0,0);
-    ctx.restore();
-  }
-  drawReplayShadowAnnotation(player,start,end,preview=false) {
-    if(!player||!start||!end||!this.annotationContext)return;
-    if(Math.hypot(end.x-start.x,end.y-start.y)<2)return;
-    const palette=player.renderedPalette||player.teamColors||{};
-    const recordedColor=Array.isArray(palette.colors)?this.replayColor(palette.colors[0]):null;
-    const color=player.isBall?(player.color||'#f4f4f4'):(recordedColor||(player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#b98be8'));
-    const size=Math.max(player.isBall?6:18,Number(player.size)||(player.isBall?10:28)),ctx=this.annotationContext;
-    ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=Math.max(2,this.annotationSize);
-    ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);
-    const drawGhost=(point,alpha)=>{
-      ctx.save();ctx.globalAlpha=alpha;
-      if(player.avatarCanvas)ctx.drawImage(player.avatarCanvas,point.x-size*.62,point.y-size*.62,size*1.24,size*1.24);
-      else{ctx.beginPath();ctx.arc(point.x,point.y,size/2,0,Math.PI*2);ctx.fill();}
-      ctx.globalAlpha=Math.min(1,alpha+.35);ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.setLineDash([3,3]);
-      ctx.beginPath();ctx.arc(point.x,point.y,size*.62,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      ctx.restore();
-    };
-    // Keep semitransparent copies at both positions, not only at the destination.
-    drawGhost(start,.46);
-    drawGhost(end,.34);
-    ctx.restore();
-  }
-  startAnnotation(event) {
-    if(!this.annotationEnabled||!this.analysis)return;
-    if(this.annotationMode==='focus'){
-      if(event.button!==0)return;
-      event.preventDefault();
-      const target=this.findReplayShadowTarget(this.annotationPoint(event));
-      if(target)this.setReplayFocus(target);
-      else{this.focusedReplayTarget=null;this.applyReplayFocus();this.setStatus('Foco removido.');}
-      return;
+    if(this.annotationCanvas.width!==width||this.annotationCanvas.height!==height){
+      this.annotationCanvas.width=width;this.annotationCanvas.height=height;this.annotationDpr=dpr;
+      this.annotationContext=this.annotationCanvas.getContext('2d');
     }
-    if(!requireRoomDrawAccess())return;
-    if(this.annotationMode==='shadow'||this.annotationMode==='grab'){
-      const shadowMode=this.annotationMode==='shadow';
-      if(event.button!==(shadowMode?2:0))return;
-      event.preventDefault();
-      const point=this.annotationPoint(event);
-      const target=this.findReplayShadowTarget(point);
-      if(!target){this.setStatus(shadowMode?'Sombra: botão direito + arraste sobre um jogador ou a bola.':'Pegar: clique e arraste com o botão esquerdo sobre um jogador ou a bola.',true);return;}
-      this.pause();
-      this.annotationShadowTarget=target;
-      const start={x:target.x*this.replayBoard.clientWidth,y:target.y*this.replayBoard.clientHeight};
-      this.annotationStart=start;
-      this.annotationLast=point;
-      if(shadowMode){
-        this.pushAnnotationHistory();
-        const base=document.createElement('canvas');
-        base.width=this.annotationCanvas.width;base.height=this.annotationCanvas.height;
-        base.getContext('2d').drawImage(this.annotationCanvas,0,0);
-        this.annotationShadowBaseCanvas=base;
-      }else{
-        this.annotationShadowBaseCanvas=null;
-      }
-      this.annotationDrawing=true;
-      try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
-      return;
-    }
-    event.preventDefault();
-    const point=this.annotationPoint(event);
-    this.pushAnnotationHistory();
-    this.annotationDrawing=true;this.annotationStart=point;this.annotationLast=point;
-    try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
-    const ctx=this.annotationContext;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;ctx.lineWidth=this.annotationSize;
-    if(this.annotationMode==='free'||this.annotationMode==='eraser'){
-      ctx.globalCompositeOperation=this.annotationMode==='eraser'?'destination-out':'source-over';
-      if(this.annotationMode==='eraser')ctx.lineWidth=this.annotationSize*5;
-      ctx.beginPath();ctx.moveTo(point.x,point.y);
-    }
-    ctx.restore();
+    this.annotationController?.render();
   }
-  moveAnnotation(event) {
-    if(!this.annotationDrawing)return;
-    if((this.annotationMode==='shadow'||this.annotationMode==='grab')&&this.annotationShadowTarget){
-      const point=this.annotationPoint(event),end=this.moveReplayShadowTarget(point);
-      if(!end)return;
-      if(this.annotationMode==='shadow'){
-        this.restoreAnnotationShadowBase();
-        this.drawReplayShadowAnnotation(this.annotationShadowTarget,this.annotationStart,end,true);
-      }
-      this.annotationLast=point;
-      return;
-    }
-    if(!['free','eraser'].includes(this.annotationMode))return;
-    const point=this.annotationPoint(event),ctx=this.annotationContext;
-    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.globalCompositeOperation=this.annotationMode==='eraser'?'destination-out':'source-over';
-    ctx.strokeStyle=this.annotationColor;ctx.lineWidth=this.annotationMode==='eraser'?this.annotationSize*5:this.annotationSize;
-    ctx.beginPath();ctx.moveTo(this.annotationLast.x,this.annotationLast.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore();
-    this.annotationLast=point;
-  }
-  endAnnotation(event) {
-    if(!this.annotationDrawing)return;
-    if((this.annotationMode==='shadow'||this.annotationMode==='grab')&&this.annotationShadowTarget){
-      const mode=this.annotationMode,target=this.annotationShadowTarget;
-      const point=event?this.annotationPoint(event):this.annotationLast;
-      const end=this.moveReplayShadowTarget(point||this.annotationLast),start=this.annotationStart;
-      const moved=Boolean(start&&end&&Math.hypot(end.x-start.x,end.y-start.y)>=3);
-      if(mode==='shadow'){
-        this.restoreAnnotationShadowBase();
-        if(moved)this.drawReplayShadowAnnotation(target,start,end,false);
-        else if(this.annotationHistory.length)this.annotationHistory.pop();
-      }
-      if(moved){
-        this.manualPositionFrameIndex=this.frameCursor;
-        this.manualMarkerPositions.set(String(target.replayId),{x:target.x,y:target.y});
-        this.setStatus(mode==='grab'
-          ?'Objeto reposicionado neste frame. Avançar para outro frame retoma a posição gravada.'
-          :'Sombra marcada na origem e no destino. O objeto fica na posição final neste frame.');
-      }else if(mode==='grab'){
-        this.setStatus('Nenhuma alteração de posição.');
-      }
-      this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;
-      this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;
-      if(roomSession&&mode==='shadow')roomPublishDrawing();
-      return;
-    }
-    const point=event?this.annotationPoint(event):this.annotationLast,start=this.annotationStart,ctx=this.annotationContext;
-    if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
-      ctx.save();ctx.globalCompositeOperation='source-over';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;
-      ctx.lineWidth=this.annotationSize;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
-      if(this.annotationMode==='line'||this.annotationMode==='arrow'){
-        ctx.moveTo(start.x,start.y);ctx.lineTo(point.x,point.y);ctx.stroke();
-        if(this.annotationMode==='arrow'){
-          const angle=Math.atan2(point.y-start.y,point.x-start.x),head=14;
-          ctx.beginPath();ctx.moveTo(point.x,point.y);
-          ctx.lineTo(point.x-head*Math.cos(angle-Math.PI/6),point.y-head*Math.sin(angle-Math.PI/6));
-          ctx.lineTo(point.x-head*Math.cos(angle+Math.PI/6),point.y-head*Math.sin(angle+Math.PI/6));
-          ctx.closePath();ctx.fill();
-        }
-      }else if(this.annotationMode==='square'){ctx.strokeRect(start.x,start.y,point.x-start.x,point.y-start.y);}
-      else if(this.annotationMode==='triangle'){ctx.moveTo(start.x,start.y);ctx.lineTo(point.x,point.y);ctx.lineTo((start.x+point.x)/2,start.y);ctx.closePath();ctx.stroke();}
-      else if(this.annotationMode==='circle'){const dx=point.x-start.x,dy=point.y-start.y;ctx.ellipse((start.x+point.x)/2,(start.y+point.y)/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);ctx.stroke();}
-      ctx.restore();
-    }
-    this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;
-    if(roomSession)roomPublishDrawing();
-  }
-  clearAnnotations(publish=true) {
-    if(publish)this.pushAnnotationHistory();
-    else this.annotationHistory=[];
-    if(this.annotationCanvas&&this.annotationContext){
-      this.annotationContext.save();this.annotationContext.setTransform(1,0,0,1,0,0);
-      this.annotationContext.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
-      this.annotationContext.restore();
-      if(this.annotationDpr)this.annotationContext.setTransform(this.annotationDpr,0,0,this.annotationDpr,0,0);
-    }
-    if(publish&&roomSession)roomPublishDrawing();
-  }
-  placeReplayPlayers() {
-    if(!this.replayBoard)return;
-    const rect=this.replayBoard.getBoundingClientRect();if(!rect.width||!rect.height)return;
-    [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
-      if(!player.el)return;
-      player.el.style.left=(player.x*rect.width-player.size/2)+'px';
-      player.el.style.top=(player.y*rect.height-player.size/2)+'px';
-    });
-  }
-  resetManualReplayPositions() {
-    this.manualMarkerPositions.clear();
-    this.manualPositionFrameIndex=null;
-    if(this.analysis)this.applyFrame(this.frameCursor);
-  }
-  applyReplayFocus() {
-    const focused=String(this.focusedReplayTarget||'');
-    [...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
-      if(!player?.el)return;
-      const active=Boolean(focused&&String(player.replayId)===focused);
-      player.el.classList.toggle('replay-focus-active',active);
-      player.el.classList.toggle('replay-focus-dim',Boolean(focused&&!active));
-    });
-  }
+  annotationPoint(event) { return this.annotationController?.point(event)||{x:0,y:0}; }
+  annotationPointWorld(event) { return this.annotationController?.world(event)||{x:0,y:0}; }
+  getReplayTargetWorld(target,original=false) { return this.annotationController?.targetWorld(target,original)||{x:0,y:0}; }
+  pushAnnotationHistory() { this.annotationController?.snapshotUndo(); }
+  undoAnnotations() { this.annotationController?.undo(); }
+  publishAnnotationObjects() { this.annotationController?.publish(); }
+  applyRemoteRoomAnnotations(data) { this.annotationController?.applyRemote(data); }
+  renderAnnotationObjects() { this.annotationController?.render(); }
+  renderAnnotationList() { this.annotationController?.renderList(); }
+  renderAnnotationTimelineMarkers() { this.annotationController?.renderTimeline(); }
+  startAnnotation(event) { this.annotationController?.start(event); }
+  moveAnnotation(event) { this.annotationController?.move(event); }
+  endAnnotation(event) { this.annotationController?.end(event); }
+  clearAnnotations(publish=true) { this.annotationController?.clear(publish); }
+  resetManualReplayPositions() { this.annotationController?.resetMoves(); }
+  deleteSelectedAnnotation() { this.annotationController?.deleteSelected(); }
+  applyReplayFocus() { this.annotationController?.applyFocus(); }
   setReplayFocus(target) {
-    const next=target?String(target.replayId):null;
-    this.focusedReplayTarget=next&&next===this.focusedReplayTarget?null:next;
-    this.applyReplayFocus();
-    this.setStatus(this.focusedReplayTarget?'Foco ativo: '+(target?.name||'objeto')+'. Clique em outro objeto para trocar ou no campo vazio para limpar.':'Foco removido.');
+    if(!target)return;const world=this.getReplayTargetWorld(target),radius=target.isBall?17:25;
+    this.annotationController?.snapshotUndo();
+    this.annotationController?.add(this.annotationController.make('focus',{
+      focusShape:'circle',p1:{x:world.x-radius,y:world.y-radius},p2:{x:world.x+radius,y:world.y+radius},
+      playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'
+    }));
+  }
+  markCurrentMoment() {
+    if(!this.analysis)return;const label=window.prompt('Etiqueta do lance (ex.: erro, boa jogada, pressão):','Boa jogada');if(!label||!label.trim())return;
+    const frame=this.frames[this.frameCursor]||{},point={x:0,y:-this.scale.halfY*.86};
+    this.annotationController?.snapshotUndo();this.annotationController?.add(this.annotationController.make('bookmark',{label:label.trim().slice(0,60),p1:point,color:'#ffd166'}));
+    this.setStatus('Lance marcado em '+this.formatTime((Number(frame.tick)||0)/60)+'.');
+  }
+  renderPlayerDossier() {
+    const panel=document.getElementById('replayPlayerDossier');if(!panel)return;panel.replaceChildren();
+    const metric=this.playerMetrics?.find(item=>String(item.id)===String(this.selectedHeatPlayerId));
+    if(!metric){const empty=document.createElement('p');empty.textContent='Selecione um jogador na tabela para abrir a ficha.';panel.appendChild(empty);return;}
+    const aliases=metric.replayIds||new Set([String(metric.id)]),names=metric.replayNames||new Set([this.normalizeRosterName(metric.nick)]);
+    const isPlayer=event=>(event.playerId!=null&&aliases.has(String(event.playerId)))||names.has(this.normalizeRosterName(event.player));
+    const passes=(this.analysis.passes||[]).filter(isPlayer),shots=(this.analysis.shots||[]).filter(isPlayer),kicks=(this.analysis.kicks||[]).filter(isPlayer);
+    const goals=(this.analysis.goalTimes||[]).filter(event=>names.has(this.normalizeRosterName(event.player)));
+    const possibleMisses=kicks.filter(kick=>!passes.some(pass=>Math.abs(Number(pass.tick||0)-Number(kick.tick||0))<=5)&&!shots.some(shot=>Math.abs(Number(shot.tick||0)-Number(kick.tick||0))<=5));
+    const head=document.createElement('div');head.className='replay-dossier-head';
+    const title=document.createElement('strong');title.textContent='Ficha · '+metric.nick;
+    const totals=document.createElement('span');totals.textContent=passes.length+' passes registrados · '+shots.length+' chutes · '+goals.length+' gols · '+possibleMisses.length+' tentativas sem passe identificado';
+    head.append(title,totals);panel.appendChild(head);
+    const note=document.createElement('p');note.className='replay-footnote';note.textContent='“Tentativa sem passe identificado” é estimativa: um kick sem evento de passe pode ser chute, corte ou outro toque; não confirma passe errado.';panel.appendChild(note);
+    const rows=[...passes.map(event=>({type:'Passe registrado',tick:event.tick})),...shots.map(event=>({type:'Chute ao gol',tick:event.tick})),...goals.map(event=>({type:'Gol',tick:event.replayTick})),...possibleMisses.map(event=>({type:'Possível tentativa sem conclusão (estimativa)',tick:event.tick}))].sort((a,b)=>Number(a.tick||0)-Number(b.tick||0));
+    rows.slice(0,80).forEach(item=>{const button=document.createElement('button');button.type='button';button.className='replay-dossier-event';button.textContent=this.formatTime((Number(item.tick)||0)/60)+' · '+item.type;button.addEventListener('click',()=>{this.pause();this.setFrame(this.findFrameByTick(Math.max(0,(Number(item.tick)||0)-600)));});panel.appendChild(button);});
   }
   skipSeconds(seconds) {
     if(!this.frames.length)return;
@@ -2116,9 +1913,11 @@ class HBR2BoardReplay {
     if(!event.shiftKey&&event.key.toLowerCase()==='f'){
       event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;
     }
-    if(event.key==='Escape'&&this.focusedReplayTarget){
-      event.preventDefault();this.focusedReplayTarget=null;this.applyReplayFocus();return;
+    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget)){
+      event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.annotationController?.renderList();this.annotationController?.render();return;
     }
+    if(event.key==='Delete'&&this.annotationSelectedId){event.preventDefault();this.deleteSelectedAnnotation();return;}
+    if(!event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();this.markCurrentMoment();return;}
     if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
     if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
@@ -2874,55 +2673,32 @@ class HBR2BoardReplay {
   }
   applyFrame(index) {
     const frameIndex=Math.max(0,Math.min(this.frames.length-1,Math.round(Number(index)||0)));
-    if(this.manualPositionFrameIndex!==frameIndex){this.manualMarkerPositions.clear();this.manualPositionFrameIndex=frameIndex;}
     const frame=this.frames[frameIndex];if(!frame)return;
     const positions=new Map((frame.players||[]).map(row=>[String(row[0]),row]));
     const frameMatchIndex=Number(frame.matchIndex)||0,frameTick=Number(frame.tick)||0;
     this.replayPlayers.forEach(player=>{
       const position=positions.get(player.replayId);
       if(!position||!Number.isFinite(position[1])||!Number.isFinite(position[2])){player.el.hidden=true;return;}
-      player.el.hidden=false;
-      const recordedTeam=position[3]==='Red'?'red':(position[3]==='Blue'?'blue':'spectator');
-      if(player.team!==recordedTeam){
-        player.team=recordedTeam;player.el.classList.remove('red','blue','spectator');player.el.classList.add(recordedTeam);
-      }
-      const normalized=this.toBoardPosition(position[1],position[2]);
-      const manual=this.manualMarkerPositions.get(player.replayId);
-      player.x=manual?manual.x:normalized.x;player.y=manual?manual.y:normalized.y;
-      const kickEvents=this.kickFlashByMatchPlayer.get(frameMatchIndex+':id:'+player.replayId)||
-        this.kickFlashByMatchPlayer.get(frameMatchIndex+':name:'+this.normalizeRosterName(player.name))||[];
-      let recentKick=null;
-      for(let kickIndex=kickEvents.length-1;kickIndex>=0;kickIndex--){
-        const candidate=kickEvents[kickIndex],kickTick=Number(candidate.tick)||0;
-        if(kickTick>frameTick)continue;
-        if(frameTick-kickTick<=18)recentKick=candidate;
-        break;
-      }
-      if(recentKick&&player.lastKickBlinkTick!==Number(recentKick.tick)){
-        player.lastKickBlinkTick=Number(recentKick.tick);
-        player.el.classList.remove('replay-kick-flash');void player.el.offsetWidth;player.el.classList.add('replay-kick-flash');
-      }else if(!recentKick)player.lastKickBlinkTick=null;
+      player.el.hidden=false;const team=position[3]==='Red'?'red':(position[3]==='Blue'?'blue':'spectator');
+      if(player.team!==team){player.team=team;player.el.classList.remove('red','blue','spectator');player.el.classList.add(team);}
+      const real={x:Number(position[1]),y:Number(position[2])},move=this.annotationController?.restorePosition(player,frameIndex,frameMatchIndex);
+      const world=move?.dest||real,normalized=this.toBoardPosition(world.x,world.y);
+      player.realWorldPosition=real;player.worldPosition=world;player.x=normalized.x;player.y=normalized.y;
+      player.el.classList.toggle('replay-proposed-active',Boolean(move));
+      const events=this.kickFlashByMatchPlayer.get(frameMatchIndex+':id:'+player.replayId)||this.kickFlashByMatchPlayer.get(frameMatchIndex+':name:'+this.normalizeRosterName(player.name))||[];
+      let recent=null;for(let i=events.length-1;i>=0;i--){const e=events[i],tick=Number(e.tick)||0;if(tick>frameTick)continue;if(frameTick-tick<=18)recent=e;break;}
+      if(recent&&player.lastKickBlinkTick!==Number(recent.tick)){player.lastKickBlinkTick=Number(recent.tick);player.el.classList.remove('replay-kick-flash');void player.el.offsetWidth;player.el.classList.add('replay-kick-flash');}
+      else if(!recent)player.lastKickBlinkTick=null;
     });
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
-      this.ballPlayer.el.hidden=false;
-      const normalized=this.toBoardPosition(frame.ball[0],frame.ball[1]);
-      const manualBall=this.manualMarkerPositions.get('ball');
-      this.ballPlayer.x=manualBall?manualBall.x:normalized.x;this.ballPlayer.y=manualBall?manualBall.y:normalized.y;
-      const frameRadius=Number(frame.ballRadius);
-      if(Number.isFinite(frameRadius)&&frameRadius>0&&Math.abs(frameRadius-this.ballPlayer.radiusUnits)>.001){
-        this.ballPlayer.radiusUnits=frameRadius;
-        this.ballPlayer.size=Math.max(1,frameRadius*2*this.viewTransform.scale);
-        this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');
-        this.drawReplayAvatar(this.ballPlayer);
-      }
-      if(frame.ballColor!==null&&frame.ballColor!==undefined){
-        const frameColor=this.haxballDiscColor(frame.ballColor);
-        if(frame.ballColor!==this.ballPlayer.colorValue||frameColor!==this.ballPlayer.color){
-          this.ballPlayer.colorValue=frame.ballColor;this.ballPlayer.color=frameColor;this.drawReplayAvatar(this.ballPlayer);
-        }
-      }
+      this.ballPlayer.el.hidden=false;const real={x:Number(frame.ball[0]),y:Number(frame.ball[1])};
+      const move=this.annotationController?.restorePosition(this.ballPlayer,frameIndex,frameMatchIndex),world=move?.dest||real,normalized=this.toBoardPosition(world.x,world.y);
+      this.ballPlayer.realWorldPosition=real;this.ballPlayer.worldPosition=world;this.ballPlayer.x=normalized.x;this.ballPlayer.y=normalized.y;this.ballPlayer.el.classList.toggle('replay-proposed-active',Boolean(move));
+      const radius=Number(frame.ballRadius);if(Number.isFinite(radius)&&radius>0&&Math.abs(radius-this.ballPlayer.radiusUnits)>.001){this.ballPlayer.radiusUnits=radius;this.ballPlayer.size=Math.max(1,radius*2*this.viewTransform.scale);this.ballPlayer.el.style.setProperty('--size',this.ballPlayer.size+'px');this.drawReplayAvatar(this.ballPlayer);}
+      if(frame.ballColor!==null&&frame.ballColor!==undefined){const color=this.haxballDiscColor(frame.ballColor);if(frame.ballColor!==this.ballPlayer.colorValue||color!==this.ballPlayer.color){this.ballPlayer.colorValue=frame.ballColor;this.ballPlayer.color=color;this.drawReplayAvatar(this.ballPlayer);}}
     }else this.ballPlayer.el.hidden=true;
     this.applyRecordedTeamColors(frame.tick||0);this.placeReplayPlayers();this.applyReplayFocus();
+    this.annotationController?.render();this.annotationController?.renderList();this.annotationController?.renderTimeline();
   }
   applyRecordedTeamColors(tick) {
     const events=this.analysis&&this.analysis.teamColorEvents||[];
@@ -3166,7 +2942,7 @@ class HBR2BoardReplay {
         select.addEventListener('click',()=>{
           this.selectedHeatPlayerId=player.id;this.selectedHeatPlayerName=player.nick;
           tableWrap.querySelectorAll('.replay-player-select').forEach(button=>button.classList.toggle('active',button===select));
-          this.renderHeatmaps();
+          this.renderHeatmaps();this.renderPlayerDossier();
         });
         nameCell.appendChild(select);
         if(player.isGoalkeeper){const tag=document.createElement('span');tag.className='replay-gk-tag';tag.textContent='GOL';tag.title='Goleiro estimado pelo posicionamento recorrente na área';nameCell.appendChild(tag);}
@@ -3191,7 +2967,7 @@ class HBR2BoardReplay {
     if(this.selectedHeatPlayerId==null||!this.playerMetrics.some(player=>String(player.id)===String(this.selectedHeatPlayerId))){
       this.selectedHeatPlayerId=mvp?.id??null;this.selectedHeatPlayerName=mvp?.nick||'';
     }
-    this.renderHeatmaps();
+    this.renderHeatmaps();this.renderPlayerDossier();
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
