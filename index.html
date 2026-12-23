@@ -1673,14 +1673,16 @@
           <div class="replay-hotkey-row"><span>Ativar / desativar desenho</span><kbd>Ctrl + D</kbd></div>
           <div class="replay-hotkey-row"><span>Limpar anotações do replay</span><kbd>Ctrl + L</kbd></div>
           <div class="replay-hotkey-row"><span>Ativar / desativar modo Pegar</span><kbd>P</kbd></div>
-          <div class="replay-hotkey-row"><span>Ativar / desativar modo Foco</span><kbd>F</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar Foco</span><kbd>F</kbd></div>
+          <div class="replay-hotkey-row"><span>Marcar lance no timecode atual</span><kbd>M</kbd></div>
+          <div class="replay-hotkey-row"><span>Excluir anotação selecionada</span><kbd>Delete</kbd></div>
         </section>
         <section class="replay-hotkey-group"><h3>🖱️ Controles do mouse</h3>
           <div class="replay-hotkey-row"><span>Desenhar / usar a ferramenta selecionada</span><kbd>Botão esquerdo</kbd></div>
           <div class="replay-hotkey-row"><span>Modo Sombra: arrastar um jogador ou a bola</span><kbd>Botão direito + arrastar</kbd></div>
           <div class="replay-hotkey-row"><span>Soltar o objeto e concluir a sombra</span><kbd>Soltar o botão</kbd></div>
           <div class="replay-hotkey-row"><span>Modo Pegar: reposicionar jogador ou bola</span><kbd>Botão esquerdo + arrastar</kbd></div>
-          <div class="replay-hotkey-row"><span>Modo Foco: destacar um objeto / limpar ao clicar no campo</span><kbd>Botão esquerdo</kbd></div>
+          <div class="replay-hotkey-row"><span>Foco: clique no jogador ou arraste para desenhar uma área</span><kbd>Botão esquerdo</kbd></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>🎬 Botões de reprodução</h3>
           <div class="replay-help-item"><strong>▶ Reproduzir / pausar</strong><span>Inicia ou interrompe a partida no frame atual. A barra de tempo acompanha a reprodução.</span></div>
@@ -1693,14 +1695,20 @@
         <section class="replay-hotkey-group replay-help-wide"><h3>✍️ Ferramentas de anotação</h3>
           <div class="replay-help-item"><strong>Ativar desenho</strong><span>Habilita ou desabilita as ferramentas de anotação no campo.</span></div>
           <div class="replay-help-item"><strong>Livre, Linha, Quadrado, Triângulo, Círculo e Seta</strong><span>Desenha à mão livre ou marca formas e trajetórias para explicar a jogada.</span></div>
-          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Selecione Shadow, segure o botão direito sobre um jogador OU sobre a bola, arraste e solte. O objeto acompanha o cursor; ficam duas cópias semitransparentes, uma na origem e outra no destino, ligadas por um rastro pontilhado.</span></div>
-          <div class="replay-help-item"><strong>Pegar</strong><span>Selecione Pegar ou pressione P. Com o botão esquerdo, arraste um jogador ou a bola até a posição desejada. O marcador ativo fica no destino nesse frame; ao avançar para outro frame, o Replay volta a seguir a gravação HBR2. Use “Restaurar posições do frame” para desfazer ajustes manuais.</span></div>
-          <div class="replay-help-item"><strong>Foco</strong><span>Selecione Foco ou pressione F. Clique em um jogador ou na bola para destacá-lo e reduzir a intensidade dos demais. Clique em outro objeto para trocar o foco ou no campo vazio para limpar. Esc também limpa o destaque.</span></div>
+          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Use o botão direito para arrastar um jogador ou a bola. A marcação guarda o nome do jogador e mostra origem, destino e rastro pontilhado. Ela continua no frame mesmo ao selecionar outra ferramenta.</span></div>
+          <div class="replay-help-item"><strong>Pegar</strong><span>Arraste com o botão esquerdo. A posição real fica escura e a posição proposta fica clara e ativa. O deslocamento usa coordenadas do campo e fica preso a este frame; o HBR2 original não é alterado.</span></div>
+          <div class="replay-help-item"><strong>Foco</strong><span>Adicione vários focos no mesmo frame. Clique em um jogador ou na bola para acompanhá-lo, ou arraste no campo para desenhar círculo, quadrado ou triângulo. A opção “Escurecer fora do foco” destaca as áreas marcadas. Mudar de ferramenta não apaga os focos.</span></div>
           <div class="replay-help-item"><strong>Borracha</strong><span>Apaga partes das anotações feitas no campo.</span></div>
           <div class="replay-help-item"><strong>Desfazer / Limpar</strong><span>Desfaz a última anotação ou remove todas as marcações do replay.</span></div>
           <div class="replay-help-item"><strong>Cor 1 / Cor 2</strong><span>Escolhe a cor usada nas linhas, formas e desenhos.</span></div>
           <div class="replay-help-item"><strong>Uniforme padrão</strong><span>Alterna entre o uniforme gravado no HBR2 e a representação padrão das equipes.</span></div>
           <div class="replay-help-item"><strong>Traço</strong><span>Ajusta a espessura das linhas e desenhos.</span></div>
+          <div class="replay-help-item"><strong>Linhas de passe</strong><span>Selecione um jogador nas estatísticas e ative as linhas para ver companheiros livres ou bloqueados no frame atual. É uma leitura geométrica da posição, não uma previsão do passe.</span></div>
+          <div class="replay-help-item"><strong>Ficha do jogador</strong><span>Mostra passes, chutes, gols, defesas estimadas e toques sem passe identificado. Os dois últimos são estimativas quando o HBR2 não registra o evento de forma direta.</span></div>
+          <div class="replay-help-item"><strong>Salvar frame / Galeria</strong><span>Salva a imagem com o timecode e o estado editável. Você pode reabrir a captura e continuar a análise depois.</span></div>
+          <div class="replay-help-item"><strong>Levar frame ao Quadro</strong><span>Copia posições dos jogadores e da bola para o Quadro Tático, sem alterar o replay original.</span></div>
+          <div class="replay-help-item"><strong>Jogada animada</strong><span>Guarde vários passos no Quadro Tático e reproduza a sequência para demonstrar a movimentação.</span></div>
+          <div class="replay-help-item"><strong>O que você faria?</strong><span>O dono da sala abre um desafio em um frame. Participantes com permissão de desenho enviam propostas para comparar a solução.</span></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>🤝 Sala compartilhada</h3>
           <div class="replay-help-item"><strong>Criar sala</strong><span>Abre uma sala e gera um convite que você pode copiar e enviar para outra pessoa.</span></div>
