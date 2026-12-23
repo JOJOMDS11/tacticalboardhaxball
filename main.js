@@ -2145,7 +2145,7 @@ class HBR2BoardReplay {
           .filter(kick=>kick.distance<=2)
           .sort((a,b)=>a.distance-b.distance||Number(b.tick)-Number(a.tick))[0]||null;
       }
-      const scorer=String(goal.scorer||goalEvent.player||'').replace(/\\s*\\(own goal\\)$/i,'');
+      const scorer=String(goal.scorer||goalEvent.player||'').replace(' (own goal)','');
       return [{tick:assistKick?Number(assistKick.tick):Number(goalEvent.replayTick||0),goalTick:Number(goalEvent.replayTick||0),scorer,exact:Boolean(assistKick)}];
     });
     const defenses=(this.estimatedSaveEvents||[]).filter(event=>isPlayer(event));
