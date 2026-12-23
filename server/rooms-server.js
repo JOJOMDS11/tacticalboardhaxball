@@ -811,30 +811,46 @@ async function actionResponse(room, member, type, payload) {
       updatedAt: Date.now()
     };
     if (rawLoop) {
-      room.replay.annotations = room.replay.annotations || {};
-      if (annotationLoop.enabled) {
-        for (const [uid, list] of Object.entries(room.replay.annotations)) {
-          room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item =>
-            item && Number(item.matchIndex) === annotationLoop.matchIndex &&
-            Number(item.frameIndex) >= annotationLoop.startFrame && Number(item.frameIndex) <= annotationLoop.endFrame
-              ? { ...item, loopStartFrame: annotationLoop.startFrame, loopEndFrame: annotationLoop.endFrame }
-              : item
-          );
+      const loopChanged = !previousLoop ||
+        Number(previousLoop.startFrame) !== Number(annotationLoop.startFrame) ||
+        Number(previousLoop.endFrame) !== Number(annotationLoop.endFrame) ||
+        Number(previousLoop.matchIndex) !== Number(annotationLoop.matchIndex) ||
+        Boolean(previousLoop.enabled) !== Boolean(annotationLoop.enabled) ||
+        Boolean(previousLoop.capturing) !== Boolean(annotationLoop.capturing);
+      if (loopChanged && (annotationLoop.enabled || previousLoop?.enabled || previousLoop?.capturing)) {
+        room.replay.annotations = room.replay.annotations || {};
+        let annotationsChanged = false;
+        if (previousLoop?.enabled && (
+          !annotationLoop.enabled ||
+          Number(previousLoop.startFrame) !== Number(annotationLoop.startFrame) ||
+          Number(previousLoop.endFrame) !== Number(annotationLoop.endFrame) ||
+          Number(previousLoop.matchIndex) !== Number(annotationLoop.matchIndex)
+        )) {
+          for (const [uid, list] of Object.entries(room.replay.annotations)) {
+            room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item => {
+              if (!item || Number(item.matchIndex) !== Number(previousLoop.matchIndex) ||
+                  Number(item.loopStartFrame) !== Number(previousLoop.startFrame) ||
+                  Number(item.loopEndFrame) !== Number(previousLoop.endFrame)) return item;
+              const copy = { ...item };
+              delete copy.loopStartFrame;
+              delete copy.loopEndFrame;
+              annotationsChanged = true;
+              return copy;
+            });
+          }
         }
-        broadcast(room, 'replay-annotations', room.replay.annotations);
-      } else if (previousLoop && (previousLoop.enabled || previousLoop.capturing) && !annotationLoop.capturing) {
-        for (const [uid, list] of Object.entries(room.replay.annotations)) {
-          room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item => {
-            if (!item || Number(item.matchIndex) !== Number(previousLoop.matchIndex) ||
-                Number(item.loopStartFrame) !== Number(previousLoop.startFrame) ||
-                Number(item.loopEndFrame) !== Number(previousLoop.endFrame)) return item;
-            const copy = { ...item };
-            delete copy.loopStartFrame;
-            delete copy.loopEndFrame;
-            return copy;
-          });
+        if (annotationLoop.enabled) {
+          for (const [uid, list] of Object.entries(room.replay.annotations)) {
+            room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item => {
+              if (!item || Number(item.matchIndex) !== annotationLoop.matchIndex ||
+                  Number(item.frameIndex) < annotationLoop.startFrame || Number(item.frameIndex) > annotationLoop.endFrame ||
+                  (Number(item.loopStartFrame) === annotationLoop.startFrame && Number(item.loopEndFrame) === annotationLoop.endFrame)) return item;
+              annotationsChanged = true;
+              return { ...item, loopStartFrame: annotationLoop.startFrame, loopEndFrame: annotationLoop.endFrame };
+            });
+          }
         }
-        broadcast(room, 'replay-annotations', room.replay.annotations);
+        if (annotationsChanged) broadcast(room, 'replay-annotations', room.replay.annotations);
       }
     }
     broadcast(room, 'replay-state', room.replay.state);
