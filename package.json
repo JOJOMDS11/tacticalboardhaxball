@@ -39,7 +39,7 @@
     "vite": "^7.3.8"
   },
   "dependencies": {
-    "pako": "^1.0.11"
+    "pako": "^3.0.3"
   },
   "overrides": {
     "rollup": "^4.59.0",
