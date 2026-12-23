@@ -4838,6 +4838,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replaySaveFrameBtn'),scorebarMount);
   byId('replayAnnotationMount')?.remove();
   move(byId('replayAnnotationDock'),byId('replayStudioAnnotationMount'));
+  move(document.querySelector('#replayAnnotationDock .replay-annotation-extras'),byId('replayStudioAnnotationActionsMount'));
   const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;
   move(byId('replayStudioQuickTools'),byId('replayStudioCoreToolsMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
