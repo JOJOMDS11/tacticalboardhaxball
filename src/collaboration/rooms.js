@@ -165,11 +165,11 @@ class RoomSession {
   async publishPlayer(player) {
     return this.request('player.publish', { player });
   }
-  async publishDrawing(dataUrl) {
+  async publishDrawing(dataUrl, surface = 'tactical') {
     if (typeof dataUrl !== 'string' || dataUrl.length > 1800000) {
       throw new Error('O desenho passou do limite de compartilhamento.');
     }
-    return this.request('drawing.publish', { dataUrl });
+    return this.request('drawing.publish', { dataUrl, surface: surface === 'replay' ? 'replay' : 'tactical' });
   }
   async sendChat(value) {
     const text = String(value || '').trim().slice(0, 500);

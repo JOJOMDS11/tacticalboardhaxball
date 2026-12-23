@@ -343,7 +343,20 @@ function actionResponse(room, member, type, payload) {
     if (!dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > MAX_DRAWING_CHARS) {
       throw Object.assign(new Error('A imagem do desenho é inválida ou ultrapassa o limite.'), { status: 413 });
     }
-    room.drawings[member.uid] = { dataUrl, updatedAt: Date.now(), updatedBy: member.uid };
+    const surface = payloadData.surface === 'replay' ? 'replay' : 'tactical';
+    const previous = room.drawings[member.uid] || {};
+    const surfaces = { ...(previous.surfaces || {}) };
+    if (previous.dataUrl && !previous.surface && !surfaces.tactical) {
+      surfaces.tactical = { dataUrl: previous.dataUrl, updatedAt: previous.updatedAt || 0, updatedBy: previous.updatedBy || member.uid };
+    }
+    surfaces[surface] = { dataUrl, updatedAt: Date.now(), updatedBy: member.uid };
+    room.drawings[member.uid] = {
+      surfaces,
+      dataUrl,
+      surface,
+      updatedAt: surfaces[surface].updatedAt,
+      updatedBy: member.uid
+    };
     broadcast(room, 'drawings', room.drawings);
     schedulePersist();
   } else if (type === 'chat.send') {
