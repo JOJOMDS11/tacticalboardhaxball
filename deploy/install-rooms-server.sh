@@ -34,7 +34,12 @@ install -d -o www-data -g www-data -m 0750 "${DATA_DIR}"
 install -m 0644 "${APP_DIR}/deploy/jojo-haxball-rooms.service.example" /etc/systemd/system/jojo-haxball-rooms.service
 sed -i "s|/usr/bin/node|${NODE_BIN}|g" /etc/systemd/system/jojo-haxball-rooms.service
 systemctl daemon-reload
-systemctl enable --now jojo-haxball-rooms.service
+systemctl enable jojo-haxball-rooms.service
+if systemctl is-active --quiet jojo-haxball-rooms.service; then
+  systemctl restart jojo-haxball-rooms.service
+else
+  systemctl start jojo-haxball-rooms.service
+fi
 sleep 1
 curl --fail --silent http://127.0.0.1:3400/health
 echo

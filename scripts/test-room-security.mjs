@@ -26,6 +26,14 @@ assert.match(app, /\.setDrawPermission/);
 assert.match(app, /roomSession\.publishCursor/);
 assert.match(app, /roomCanDraw/);
 assert.match(app, /renderRoomCursors/);
+assert.match(app, /selectedRoomMemberUid/);
+assert.match(app, /renderHeatmaps/);
+assert.match(app, /this\.replayPlayersLayer\.innerHTML/);
+assert.match(client, /surface === 'replay'/);
+assert.match(serverSource, /surfaces\[surface\]/);
+assert.match(html, /id="replayBoard"/);
+assert.match(html, /id="replayScorebar"/);
+assert.match(html, /data-heatmap-team=/);
 assert.match(html, /data-tab="replays"/);
 assert.match(html, /id="roomMessages"/);
 assert.match(html, /id="roomCursorLayer"/);
@@ -88,9 +96,13 @@ try {
   }, hostToken);
   assert.equal(grant.response.status, 200);
   const allowed = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=' }
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'tactical' }
   }, guestToken);
-  assert.equal(allowed.response.status, 200, 'granted participants can draw');
+  assert.equal(allowed.response.status, 200, 'granted participants can draw on the tactical board');
+  const allowedReplay = await post('/api/rooms/' + code + '/actions', {
+    type: 'drawing.publish', payload: { dataUrl: 'data:image/png;base64,aGVsbG8=', surface: 'replay' }
+  }, guestToken);
+  assert.equal(allowedReplay.response.status, 200, 'granted participants can draw on the replay without replacing the tactical drawing');
 
   const cursor = await post('/api/rooms/' + code + '/actions', {
     type: 'cursor.publish', payload: { cursor: { x: 0.4, y: 0.6 } }
@@ -128,6 +140,16 @@ try {
     eventText += new TextDecoder().decode(part.value);
   }
   assert.match(eventText, /event: snapshot/);
+  const snapshotEnd = eventText.indexOf('\n\n');
+  const snapshotEvent = snapshotEnd >= 0 ? eventText.slice(0, snapshotEnd) : eventText;
+  const snapshotDataLine = snapshotEvent.split('\n').find(line => line.startsWith('data:'));
+  assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
+  const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
+  const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
+  assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(drawings.replay.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.notEqual(drawings.tactical.updatedAt, undefined);
+  assert.notEqual(drawings.replay.updatedAt, undefined);
   await reader.cancel();
 } finally {
   child.kill('SIGTERM');
