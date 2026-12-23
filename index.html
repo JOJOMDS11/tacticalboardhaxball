@@ -1087,6 +1087,13 @@
 
 
     .replay-annotation-extras,.tactical-animation-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; padding:10px; border:1px solid #403849; border-radius:8px; background:#191820; color:#e6e0ec; }
+    .replay-capture-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-left:8px; padding:6px 9px; border:1px solid #5a4869; border-radius:8px; background:rgba(83,48,105,.22); }
+    .replay-capture-controls strong { color:#f0d8ff; font-size:11px; }
+    .replay-capture-time { min-width:42px; color:#fff; font:700 12px ui-monospace,monospace; }
+    .replay-capture-controls button { padding:5px 8px; font-size:10px; }
+    .replay-capture-controls button:disabled { opacity:.45; cursor:not-allowed; }
+    .replay-capture-controls #replayCaptureStatus { flex-basis:100%; color:#aaa1b5; font-size:10px; }
+
     .replay-focus-shapes,.replay-annotation-actions,.replay-gallery-toolbar,.replay-gallery-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
     .replay-annotation-extras button,.tactical-animation-toolbar button { padding:6px 9px; font-size:11px; }
     .replay-focus-shapes span,.tactical-animation-toolbar strong { color:#f0d8ff; font-size:12px; font-weight:700; }
@@ -1784,6 +1791,14 @@
                 <input type="color" id="replayDrawColor" value="#b917ff" aria-label="Cor 1">
                 <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo"><span class="replay-color-swatch replay-color-swatch-two"></span> Cor 2</label>
                 <input type="color" id="replayDrawColor2" value="#ffb454" aria-label="Cor 2">
+              </div>
+              <div class="replay-capture-controls" aria-label="Captura de jogada">
+                <strong>🎬 Captura de jogada</strong>
+                <span id="replayCaptureElapsed" class="replay-capture-time">00:00</span>
+                <button type="button" id="replayCaptureStartBtn">● Iniciar</button>
+                <button type="button" id="replayCapturePauseBtn" hidden>Ⅱ Pausar</button>
+                <button type="button" id="replayCaptureGifBtn" disabled>GIF da jogada</button>
+                <span id="replayCaptureStatus" role="status" aria-live="polite">Salve um frame e registre os movimentos para montar o GIF.</span>
               </div>
               <label class="replay-standard-uniform-toggle" data-replay-i18n="defaultUniform" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
               <div class="replay-size-control">
