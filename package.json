@@ -16,7 +16,10 @@
     "start:rooms": "node server/rooms-server.js",
     "test:clip-time": "node scripts/test-clip-time.mjs",
     "test:ui": "node scripts/test-ui-regressions.mjs",
-    "test:security": "node scripts/test-security-hardening.cjs"
+    "test:security": "node scripts/test-security-hardening.cjs",
+    "test:replay-hostile": "node scripts/test-replay-hostile.mjs",
+    "test:security-regressions": "node scripts/test-security-regressions.mjs",
+    "test:analytics-security": "node scripts/test-analytics-security.cjs"
   },
   "repository": {
     "type": "git",
