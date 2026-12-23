@@ -12,6 +12,7 @@
     "test:replay": "node scripts/test-replay-fixture.mjs",
     "test:rooms": "node scripts/test-room-security.mjs",
     "test:renderer": "node scripts/test-replay-renderer.mjs",
+    "test:annotations": "node scripts/test-replay-annotations.mjs",
     "start:rooms": "node server/rooms-server.js"
   },
   "repository": {

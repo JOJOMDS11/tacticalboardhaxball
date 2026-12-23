@@ -964,7 +964,7 @@
     .replay-language-selector img { width:25px; height:17px; }
     .replay-zoom-value { min-width:46px; color:#e4d6f0; font-size:11px; text-align:center; font-variant-numeric:tabular-nums; }
     .replay-board-wrap { --replay-zoom:1; }
-    .replay-board-wrap #replayDrawLayer,.replay-board-wrap .room-remote-drawing { transform:scale(var(--replay-zoom,1)); transform-origin:50% 50%; }
+    .replay-board-wrap .room-remote-drawing { transform:scale(var(--replay-zoom,1)); transform-origin:50% 50%; }
     .replay-annotation-toolbar label.active { color:#fff; text-decoration:underline; text-decoration-color:#b917ff; text-underline-offset:3px; }
     .replay-match-connect { display:flex; align-items:end; flex-wrap:wrap; gap:9px; margin:12px 0; padding:12px; border:1px solid #65517b; border-radius:9px; background:#211d2b; color:#ece5f4; }
     .replay-match-connect[hidden] { display:none; }
@@ -1122,6 +1122,47 @@
     .replay-annotation-toolbar button[data-replay-tool="focus"] { border-color:#8d8ac8; color:#dcd9ff; }
     .replay-annotation-toolbar button[data-replay-tool="focus"].active { background:#3f3c70!important; border-color:#aaa6ff!important; color:#f3f1ff; }
 
+
+    .replay-annotation-extras,.tactical-animation-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; padding:10px; border:1px solid #403849; border-radius:8px; background:#191820; color:#e6e0ec; }
+    .replay-focus-shapes,.replay-annotation-actions,.replay-gallery-toolbar,.replay-gallery-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .replay-annotation-extras button,.tactical-animation-toolbar button { padding:6px 9px; font-size:11px; }
+    .replay-focus-shapes span,.tactical-animation-toolbar strong { color:#f0d8ff; font-size:12px; font-weight:700; }
+    .replay-annotation-extras label { display:inline-flex; align-items:center; gap:5px; color:#c8c2d0; font-size:11px; }
+    .replay-annotation-extras input[type=checkbox] { accent-color:#b917ff; }
+    .replay-annotation-object-list { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+    .replay-annotation-object { display:flex; gap:3px; align-items:center; padding:3px 5px; border:1px solid #46404d; border-radius:6px; background:#20202a; }
+    .replay-annotation-object.selected { border-color:#b917ff; background:#332344; }
+    .replay-annotation-object button { padding:3px 6px; border:0; background:transparent; font-size:10px; }
+    .replay-annotation-empty { color:#88818f; font-size:11px; }
+    .replay-annotation-timeline-markers { display:flex; flex-wrap:wrap; gap:5px; width:100%; }
+    .replay-frame-marker { padding:4px 7px; font-size:10px; background:#352943; border:1px solid #6d5383; }
+    .replay-challenge-panel { display:flex; align-items:center; flex-wrap:wrap; gap:7px; width:100%; padding:9px; border:1px solid #735c32; border-radius:8px; background:#292318; }
+    .replay-challenge-panel strong { color:#ffe09b; font-size:12px; }
+    .replay-challenge-panel input { min-width:180px; flex:1 1 240px; }
+    .replay-challenge-panel p { flex:1 1 100%; margin:0; color:#f4ddb0; font-size:12px; }
+    .replay-challenge-response { padding:5px 7px; margin:3px 0; border-left:3px solid var(--cursor-color,#b917ff); background:#20202a; font-size:11px; }
+    .replay-player-dossier { margin:10px 0; padding:9px; border:1px solid #45404f; border-radius:8px; background:#17171f; }
+    .replay-dossier-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; }
+    .replay-dossier-head strong { color:#f0d8ff; font-size:12px; }
+    .replay-dossier-head span,.replay-player-dossier .replay-footnote { color:#a9a2b2; font-size:10px; }
+    .replay-dossier-event { margin:4px; padding:5px 8px; font-size:10px; }
+    .replay-gallery-section { margin-top:15px; padding:12px; border:1px solid #494050; border-radius:9px; background:#191820; }
+    .replay-gallery-section header { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .replay-gallery-section h3 { margin:0; color:#f0dcff; }
+    .replay-gallery-section label { display:inline-flex; align-items:center; gap:7px; margin:8px 0; color:#bcb4c7; font-size:11px; }
+    .replay-gallery-section select { background:#24212a; color:#eee; border:1px solid #514a5c; border-radius:6px; padding:5px 8px; }
+    .replay-gallery-navigation { margin-bottom:8px; }
+    .replay-gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:9px; }
+    .replay-gallery-card { display:grid; gap:6px; align-content:start; padding:7px; border:1px solid #413a49; border-radius:8px; background:#20202a; min-width:0; }
+    .replay-gallery-card img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#101014; border-radius:5px; cursor:zoom-in; }
+    .replay-gallery-card strong { color:#f2e8fa; font-size:11px; overflow-wrap:anywhere; }
+    .replay-gallery-card span { color:#a8a1b0; font-size:10px; }
+    .replay-gallery-card button { padding:5px 7px; font-size:10px; }
+    .tactical-animation-toolbar { margin:10px 0; }
+    .tactical-animation-toolbar span { color:#aaa1b2; font-size:10px; }
+    #replayPlayers .replay-marker.replay-proposed-active { opacity:1!important; filter:brightness(1.55) drop-shadow(0 0 12px #fff)!important; }
+    .room-cursor-layer { pointer-events:none; }
+    @media(max-width:640px) { .replay-gallery-items { grid-template-columns:repeat(2,minmax(0,1fr)); } .replay-dossier-head { align-items:flex-start; } }
   </style>
 </head>
 
@@ -1255,6 +1296,14 @@
         </div>
       </div>
 
+      <div class="tactical-animation-toolbar">
+        <strong>Jogada animada</strong>
+        <button type="button" id="tacticalAddStepBtn">＋ Adicionar passo</button>
+        <button type="button" id="tacticalPlayStepsBtn">▶ Reproduzir passos</button>
+        <button type="button" id="tacticalClearStepsBtn">Limpar passos</button>
+        <button type="button" id="replayRestoreBoardBtn" hidden>Restaurar quadro anterior</button>
+        <span id="tacticalStepsStatus">Adicione posições para montar uma jogada.</span>
+      </div>
       <div id="tacticalBoardMount" class="board-mount">
         <div class="board-wrap" id="board">
         <canvas id="drawLayer"></canvas>
@@ -1339,7 +1388,7 @@
             <button type="button" data-replay-tool="arrow">Seta</button>
             <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre jogador ou bola para deixar sombras na origem e no destino">Shadow</button>
             <button type="button" data-replay-tool="grab" title="P ou selecione Pegar; botão esquerdo + arraste para reposicionar jogador ou bola neste frame">Pegar</button>
-            <button type="button" data-replay-tool="focus" title="F ou selecione Foco; clique em jogador/bola para destacar">Foco</button>
+            <button type="button" data-replay-tool="focus" title="F ou selecione Foco; clique em jogador/bola ou arraste uma área">Foco</button>
             <button type="button" id="replayEraseBtn">Borracha</button>
             <button type="button" id="replayUndoDrawBtn">Desfazer</button>
             <button type="button" id="replayClearDrawBtn">Limpar</button>
@@ -1347,6 +1396,37 @@
             <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo">Cor 2</label><input type="color" id="replayDrawColor2" value="#ffb454">
             <label class="replay-standard-uniform-toggle" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
             <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
+          </div>
+          <div class="replay-annotation-extras">
+            <div class="replay-focus-shapes">
+              <span>Formas do foco</span>
+              <button type="button" data-focus-shape="circle" class="active">Círculo</button>
+              <button type="button" data-focus-shape="square">Quadrado</button>
+              <button type="button" data-focus-shape="triangle">Triângulo</button>
+              <label><input type="checkbox" id="replayFocusShadeToggle"> Escurecer fora do foco</label>
+            </div>
+            <div class="replay-annotation-actions">
+              <button type="button" id="replayAnnotationSelectTool">Selecionar / mover</button>
+              <button type="button" id="replayDeleteAnnotationBtn">Excluir selecionada</button>
+              <button type="button" id="replayMarkMomentBtn">📌 Marcar lance (M)</button>
+              <button type="button" id="replayToBoardBtn">➡️ Levar frame ao Quadro</button>
+              <label><input type="checkbox" id="replayPassLinesToggle"> Linhas de passe livres/bloqueadas</label>
+            </div>
+            <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
+            <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
+            <div class="replay-gallery-toolbar">
+              <button type="button" id="replaySaveFrameBtn">📸 Salvar frame / foto</button>
+              <button type="button" id="replayGalleryOpenBtn">Abrir Galeria</button>
+            </div>
+            <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
+              <strong>🧠 O que você faria?</strong>
+              <input type="text" id="replayChallengeQuestion" maxlength="240" placeholder="Pergunta do treinador para este lance">
+              <button type="button" id="replayChallengeBtn">Abrir desafio para a sala</button>
+              <p id="replayChallengeQuestionText"></p>
+              <button type="button" id="replaySubmitChallengeBtn" hidden>Enviar minha resposta</button>
+              <button type="button" id="replayEndChallengeBtn" hidden>Encerrar desafio</button>
+              <div id="replayChallengeResponses"></div>
+            </section>
           </div>
           <button type="button" id="replayHotkeysInlineOpenBtn" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
         </div>
@@ -1372,6 +1452,7 @@
                 <button type="button" data-heatmap-mode="passes" data-replay-i18n="passes">Passes</button>
               </div>
               <div id="replayPlayerStats"></div>
+              <section id="replayPlayerDossier" class="replay-player-dossier" aria-label="Ficha detalhada do jogador"></section>
               <section class="replay-heatmap-card replay-player-heatmap-card">
                 <h3 id="replayPlayerHeatmapTitle" data-replay-i18n="individualHeatmapTitle">Mapa de calor individual</h3>
                 <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
@@ -1407,6 +1488,17 @@
             </div>
           </div>
           <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
+          <section id="replayGallerySection" class="replay-gallery-section">
+            <header><h3>Galeria de análises</h3><span id="replayGalleryCount">0 / 30 capturas</span></header>
+            <label for="replayGalleryLimit">Limite de capturas
+              <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
+            </label>
+            <div class="replay-gallery-navigation">
+              <button type="button" id="replayGalleryPreviousBtn">← Anterior</button>
+              <button type="button" id="replayGalleryNextBtn">Próxima →</button>
+            </div>
+            <div id="replayGalleryItems" class="replay-gallery-items"></div>
+          </section>
         </div>
       </section>
         <div class="replay-stage-grid">
