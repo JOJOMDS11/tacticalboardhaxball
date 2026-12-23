@@ -1919,7 +1919,6 @@ class HBR2BoardReplay {
       const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
       this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
   }
-  }
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
     const tick=Number(frame.tick)||0,matchIndex=Math.max(0,Number(frame.matchIndex)||0),matches=this.analysis?.matches||[];
@@ -1948,7 +1947,6 @@ class HBR2BoardReplay {
     document.getElementById('replayScoreBlue').textContent=String(Number(score[1])||0);
     document.getElementById('replayClock').textContent=this.formatTime(clockTicks>=0?clockTicks/60:tick/60);
   }
-  }
   getActualMatchIndices() {
     const matches=this.analysis?.matches||[];
     return matches.map((match,index)=>index).filter(index=>{
@@ -1956,7 +1954,6 @@ class HBR2BoardReplay {
       const hasBothTeams=(match.redTeam||[]).length>0&&(match.blueTeam||[]).length>0;
       return Number(match.gameTicks)>0||hasBothTeams;
     });
-  }
   }
   normalizeRosterName(value) {
     return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -2235,7 +2232,6 @@ class HBR2BoardReplay {
     }
     this.drawHeatmapArrow(ctx,w,h);
   }
-  }
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
@@ -2245,7 +2241,6 @@ class HBR2BoardReplay {
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
     this.drawHeatmap(document.getElementById('replayPlayerHeatmap'),'player',this.selectedHeatPlayerId);
     document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.classList.toggle('active',button.dataset.heatmapMode===this.heatmapMode));
-  }
   }
   captureBoard() {
     if(this.snapshot)return;
@@ -2558,7 +2553,6 @@ class HBR2BoardReplay {
     this.scale.halfX=Math.max(1,Number(stadium.width)||maxX*1.08||420);this.scale.halfY=Math.max(1,Number(stadium.height)||maxY*1.08||200);
     const rect=this.replayBoard.getBoundingClientRect();this.viewTransform=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom);
   }
-  }
   toBoardPosition(x,y) {
     if(!this.viewTransform){
       const rect=this.replayBoard.getBoundingClientRect();
@@ -2676,7 +2670,6 @@ class HBR2BoardReplay {
       if(state.playing){if(!this.isPlaying)this.play();}else this.pause();
     }finally{this._applyingRemoteReplay=false;}
   }
-  }
   formatTime(seconds){const s=Math.max(0,Number(seconds)||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');}
   buildReplayEvents() {
     const kicks=(this.analysis.kicks||[]).map(event=>({
@@ -2704,7 +2697,6 @@ class HBR2BoardReplay {
       button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
       list.appendChild(button);
     });
-  }
   }
   findFrameByTick(tick) {
     let low=0,high=this.frames.length-1;
@@ -2790,7 +2782,6 @@ class HBR2BoardReplay {
     const note=document.createElement('p');note.className='replay-footnote';
     note.textContent='JojoScore é uma nota relativa à partida. Goleiros são estimados pelo posicionamento na área; defesas são estimadas quando um chute não vira gol e o goleiro está próximo da trajetória.';
     tableWrap.appendChild(note);this.renderHeatmaps();
-  }
   }
   closeReplay(options={}) {
     const wasApplyingRemote=this._applyingRemoteReplay;
