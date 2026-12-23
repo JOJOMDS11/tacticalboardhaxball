@@ -84,6 +84,10 @@ const root = path.join(__dirname, '..');
   assert.doesNotMatch(rooms, /ROOMS_ALLOWED_ORIGINS \|\| '\*'/, 'room server must not default to wildcard CORS');
   assert.match(rooms, /DEFAULT_ALLOWED_ORIGINS/, 'room server must have an explicit production origin allowlist');
   const service = fs.readFileSync(path.join(root, 'deploy/jojo-haxball-rooms.service.example'), 'utf8');
+  const resourceDeploy = fs.readFileSync(path.join(root, 'deploy/apply-rooms-resource-limits.sh'), 'utf8');
+  assert.match(resourceDeploy, /rollback\(\)/, 'resource-limit deployment must restore the previous drop-in on failure');
+  assert.match(resourceDeploy, /sleep 2/, 'room persistence debounce must flush before service restart');
+  assert.match(resourceDeploy, /Nenhum dado de sala foi removido/);
   for (const directive of ['MemoryHigh=192M','MemoryMax=256M','CPUQuota=100%','TasksMax=64','LimitNOFILE=256']) {
     assert.ok(service.includes(directive), 'systemd service template must enforce ' + directive);
   }
