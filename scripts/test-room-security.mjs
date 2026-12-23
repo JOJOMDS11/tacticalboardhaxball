@@ -20,11 +20,15 @@ assert.ok(client.includes('retryDelay = Math.min(retryDelay * 2, 15000)'), 'SSE 
 assert.match(client, /replay-upload/,'HBR2 uploads must go directly to private object storage');
 assert.doesNotMatch(client, /toBase64|fromBase64/,'browser must not Base64-encode shared HBR2 files');
 assert.match(client, /setDrawPermission/);
+assert.match(client, /kickMember/,'room client must expose participant ejection');
+assert.match(client, /eventName === 'kicked'/,'removed participants must receive a terminal kicked event');
 assert.ok(client.includes('/api/donations/pix'), 'custom PIX requests must use the private rooms-server endpoint');
 assert.doesNotMatch(client + app + html, /MERCADOPAGO_ACCESS_TOKEN/, 'private Mercado Pago token must never ship in frontend code');
 assert.match(serverSource, /X-Idempotency-Key/, 'PIX creation must prevent duplicate charges with an idempotency key');
 assert.match(serverSource, /payment_method_id:'pix'/, 'PIX creation must explicitly select the Pix payment method');
 assert.match(serverSource, /permission\.set/);
+assert.match(serverSource, /type === 'member\.kick'/,'the rooms server must implement participant ejection');
+assert.match(serverSource, /Somente o dono da sala pode expulsar participantes/,'only the room owner may eject a participant');
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
 assert.match(serverSource,/cameraOffsetX:/,'room replay state must synchronize horizontal camera panning');
 assert.match(serverSource,/cameraOffsetY:/,'room replay state must synchronize vertical camera panning');
@@ -63,6 +67,7 @@ assert.match(html, /id="replayScorebar"/);
 assert.match(html, /data-heatmap-team=/);
 assert.match(html, /data-tab="replays"/);
 assert.match(html, /id="roomMessages"/);
+assert.match(html, /id="roomParticipantCount"/,'the room panel must show the participant count');
 assert.match(html, /id="roomCursorLayer"/);
 assert.match(html, /id="replayTimelineMarkers"/, 'Replay timeline must show goals and X press markers');
 assert.match(html, /id="replayFollowTarget"/, 'Replay must expose ball/player camera follow');
@@ -244,6 +249,17 @@ try {
   assert.notEqual(drawings.replay.updatedAt, undefined);
   await reader.cancel();
 
+  const guestCannotKickHost=await post('/api/rooms/'+code+'/actions',{type:'member.kick',payload:{targetUid:created.data.member.uid}},guestToken);
+  assert.equal(guestCannotKickHost.response.status,403,'viewers cannot eject the room owner or anyone else');
+  const hostCannotKickSelf=await post('/api/rooms/'+code+'/actions',{type:'member.kick',payload:{targetUid:created.data.member.uid}},hostToken);
+  assert.equal(hostCannotKickSelf.response.status,400,'the owner cannot eject themselves');
+  const kicked=await post('/api/rooms/'+code+'/actions',{type:'member.kick',payload:{targetUid:joined.data.member.uid}},hostToken);
+  assert.equal(kicked.response.status,200,'the room owner can eject a participant');
+  const removedGuestAction=await post('/api/rooms/'+code+'/actions',{type:'chat.send',payload:{text:'Ainda estou aqui?'}},guestToken);
+  assert.equal(removedGuestAction.response.status,401,'an ejected participant token must no longer authorize room actions');
+  const replacementGuest=await post('/api/rooms/'+code+'/join',{name:'Participante reserva'});
+  assert.equal(replacementGuest.response.status,200,'ejecting a participant must free a slot immediately');
+
   const cappedRoom = await post('/api/rooms', { name: 'Dono limite', initialState: { teamSize: '3x3', mapType: 'futsal', players: [] } });
   assert.equal(cappedRoom.response.status, 201);
   const cappedCode = cappedRoom.data.code;
@@ -287,4 +303,4 @@ try {
   await new Promise(resolve => setTimeout(resolve, 150));
   await rm(dataDir, { recursive: true, force: true });
 }
-console.log('Room auth, 10-member cap, 3-drawer cap, 30-minute idle expiry, SSE retry, cursor throttling, private S3 fail-closed behaviour and PIX rate limits passed.');
+console.log('Room auth, 10-member cap, 3-drawer cap, host-only ejection, 30-minute idle expiry, SSE retry, cursor throttling, private S3 fail-closed behaviour and PIX rate limits passed.');
