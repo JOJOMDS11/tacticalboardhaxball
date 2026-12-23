@@ -26,6 +26,7 @@ const rooms = new Map();
 const pixRateLimits = new Map();
 const pixStatusRateLimits = new Map();
 const webhookRateLimits = new Map();
+const roomJoinRateLimits = new Map();
 const memberActionRateLimits = new Map();
 const memberChatRateLimits = new Map();
 const replayUploadRateLimits = new Map();
@@ -74,7 +75,8 @@ function clientIp(req) {
   const remote = normalizeIp(req.socket?.remoteAddress) || 'unknown';
   // Node binds to loopback; only the local Caddy reverse proxy can forward public traffic.
   if (remote === '127.0.0.1' || remote === '::1') {
-    const forwarded = normalizeIp(String(req.headers['x-forwarded-for'] || '').split(',')[0]);
+    const forwardedParts = String(req.headers['x-forwarded-for'] || '').split(',').map(normalizeIp).filter(Boolean);
+    const forwarded = forwardedParts.at(-1) || '';
     if (forwarded) return forwarded;
   }
   return remote;
@@ -990,6 +992,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { downloadUrl: signed.url, expiresIn: S3_DOWNLOAD_URL_TTL_SECONDS });
     }
     if (req.method === 'POST' && route.action === 'join') {
+      if (!consumeRateLimit(roomJoinRateLimits, clientIp(req) + ':' + room.code, 30, 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas tentativas de entrada nesta sala. Aguarde um minuto.' });
+      }
       const body = await readJson(req);
       const resumed = resumeMember(room, body.name, body.resumeToken);
       if (!resumed && room.members.size >= MAX_ROOM_MEMBERS) {
@@ -1061,6 +1066,7 @@ const server = http.createServer(async (req, res) => {
 
 const cleanup = setInterval(() => {
   const now = Date.now();
+  let removedExpiredRoom = false;
   for (const [code, room] of rooms) {
     pruneRoomMembers(room, now);
     if (room.expiresAt > now) continue;
@@ -1069,10 +1075,11 @@ const cleanup = setInterval(() => {
       res.end();
     }
     rooms.delete(code);
+    removedExpiredRoom = true;
     if (room.replay.file?.objectKey) void deleteReplayObject(room.replay.file.objectKey);
   }
   for (const [key, item] of pendingReplayUploads) if (item.expiresAt <= now) pendingReplayUploads.delete(key);
-  schedulePersist();
+  if (removedExpiredRoom) schedulePersist();
 }, 60 * 1000);
 cleanup.unref();
 
