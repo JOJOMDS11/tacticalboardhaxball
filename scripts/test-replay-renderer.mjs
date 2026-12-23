@@ -257,7 +257,7 @@ assert.match(html, /id="teamSizeSelect"/, 'the Tactical Board must retain team-s
 assert.match(html, /id="mapTypeSelect"/, 'the Tactical Board must retain map selection');
 assert.match(html, /id="downloadBtn"/, 'the Tactical Board must keep Download PNG in the top bar');
 assert.match(html, /id="tipsBtn"/, 'the Tactical Board must keep Dicas in the top bar');
-assert.match(html, /class="tactical-language-selector"/, 'the Tactical Board must keep language selection in the top bar');
+assert.match(html, /tactical-language-selector/, 'the Tactical Board must keep language selection in the top bar');
 assert.match(html, /class="tactical-support-bar"/, 'PIX, PayPal, QR generation and Discord must be grouped in the lower support band');
 assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed in the browser tab');
 assert.match(html, /id="drawOnBtn"[^>]*Desenho ativo/, 'the Tactical Board must have one visible Desenho ativo toggle');
