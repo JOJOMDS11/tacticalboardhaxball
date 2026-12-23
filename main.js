@@ -786,12 +786,12 @@ function roomSetStatus(message,isError=false){const el=document.getElementById('
 function roomCanDraw(){return !roomSession||Boolean(roomSession.canDraw);}
 function requireRoomDrawAccess(){if(roomCanDraw())return true;roomSetStatus(replayText('drawBlocked'),true);return false;}
 function updateRoomDrawingAccess(){const readOnly=Boolean(roomSession&&!roomSession.canDraw);document.body.classList.toggle('room-readonly',readOnly);const notice=document.getElementById('roomPermissionNotice');if(notice)notice.hidden=!readOnly;}
-function roomSnapshot(){return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:window.hbr2BoardReplay?.analysis?[]:players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})),primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
+function roomSnapshot(){const replay=window.hbr2BoardReplay;const keepTacticalPlayers=!replay?.analysis||Boolean(replay.boardFrameTransferSnapshot);return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:keepTacticalPlayers?players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})):[],primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
 function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
 function roomPublishSettings(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishSettings(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar configurações: '+e.message,true));}
 function roomPublishDrawing(){const surface=roomDrawingSurface();if(roomSession&&!applyingRemoteRoomState&&roomCanDraw())roomSession.publishDrawing(surface.draw.toDataURL('image/png'),surface.type).catch(e=>roomSetStatus(e.message,true));}
 function applyRemoteRoomState(state,session=roomSession){
- if(!state||!session||window.hbr2BoardReplay?.analysis)return;
+ if(!state||!session||(window.hbr2BoardReplay?.analysis&&!document.querySelector('.tab[data-tab="tactical"].active')))return;
  applyingRemoteRoomState=true;let configChanged=false;
  try{
   const cfg=state.config||{};
@@ -809,21 +809,33 @@ function applyRemoteRoomState(state,session=roomSession){
    document.getElementById('primaryColorPicker').value=primaryColor;document.getElementById('secondaryColorPicker').value=secondaryColor;
    document.getElementById('redShadowColorPicker').value=redShadowColor;document.getElementById('blueShadowColorPicker').value=blueShadowColor;updateTexts();
   }
-  Object.entries(state.players||{}).forEach(([uid,item])=>{
-   if(!item||item.updatedBy===session.uid||(drag&&String(drag.p.uid)===String(uid)))return;
-   const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
-   p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
-   if(item.id!==undefined)p.id=String(item.id);
-   if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
-   p.el.textContent=p.id||'';
-  });
-  placePlayers();
+  const remotePlayers=Object.entries(state.players||{}).filter(([uid,item])=>item&&item.updatedBy!==session.uid&&!(drag&&String(drag.p.uid)===String(uid)));
+  const hasReplayTransfer=remotePlayers.some(([uid])=>String(uid).startsWith('hbr2-'));
+  if(hasReplayTransfer){
+   const records=remotePlayers.map(([uid,item])=>({uid,id:item.id,team:item.team,x:item.x,y:item.y,size:item.size,title:item.id}));
+   const replay=window.hbr2BoardReplay;
+   if(replay)replay.installTacticalPlayers(records);
+   else{
+    playersLayer.replaceChildren();players=records.map(record=>{const p={uid:record.uid,id:record.id||'',team:record.team||'spectator',x:Math.max(0,Math.min(1,Number(record.x)||.5)),y:Math.max(0,Math.min(1,Number(record.y)||.5)),size:Number(record.size)||29};const el=document.createElement('div');el.className='player '+p.team;el.textContent=p.id;el.dataset.uid=String(p.uid);el.title=record.title||p.id;el.style.setProperty('--size',p.size+'px');playersLayer.appendChild(el);p.el=el;return p;});placePlayers();
+   }
+  }else{
+   Object.entries(state.players||{}).forEach(([uid,item])=>{
+    if(!item||item.updatedBy===session.uid||(drag&&String(drag.p.uid)===String(uid)))return;
+    const p=players.find(x=>String(x.uid)===String(uid));if(!p)return;
+    p.x=Math.max(0,Math.min(1,Number(item.x)||0));p.y=Math.max(0,Math.min(1,Number(item.y)||0));
+    if(item.id!==undefined)p.id=String(item.id);
+    if(['red','blue','ball','spectator'].includes(item.team)&&item.team!==p.team){p.team=item.team;p.el.classList.remove('red','blue','ball','spectator');p.el.classList.add(p.team);}
+    p.el.textContent=p.id||'';
+   });
+   placePlayers();
+  }
  }finally{applyingRemoteRoomState=false;}
  if(configChanged&&roomSession)roomSession.publishDrawing(draw.toDataURL('image/png')).catch(e=>roomSetStatus(e.message,true));
 }
 function roomDrawingSurface(){
  const replay=window.hbr2BoardReplay;
- return replay?.analysis&&replay.annotationCanvas
+ const tacticalActive=Boolean(document.querySelector('.tab[data-tab="tactical"].active'));
+ return replay?.analysis&&!tacticalActive&&replay.annotationCanvas
   ?{type:'replay',board:replay.replayBoard,playersLayer:replay.replayPlayersLayer,draw:replay.annotationCanvas,cursor:document.getElementById('replayCursorLayer')}
   :{type:'tactical',board,playersLayer,draw,cursor:document.getElementById('roomCursorLayer')};
 }
@@ -3016,7 +3028,8 @@ class HBR2BoardReplay {
     document.getElementById('replayRestoreBoardBtn')?.removeAttribute('hidden');
     this.tacticalAnimationSteps=[this.captureTacticalAnimationStep()];this.updateTacticalStepStatus();
     document.querySelector('.tab[data-tab="tactical"]')?.click();
-    roomPublishBoard();roomPublishDrawing();
+    roomPublishBoard();
+    requestAnimationFrame(()=>{if(roomSession){roomPublishDrawing();renderRoomDrawings(latestRoomDrawings,roomSession);}});
     this.setStatus('Frame enviado ao Quadro Tático. As posições e a bola foram copiadas; o replay original continua intacto.');
   }
   restoreTacticalBoardSnapshot() {
