@@ -97,7 +97,7 @@ async function sendDonationApprovalEmail(payment){
   const id=String(payment?.id||'');if(!/^\d+$/.test(id))return false;
   const apiKey=String(process.env.RESEND_API_KEY||'').trim(),to=String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim(),from=String(process.env.DONATION_EMAIL_FROM||'').trim();
   if(!apiKey||!to||!from)return false;
-  const records=readDonationNotificationLog(),existing=records[id];if(existing?.state==='sent'||existing?.state==='sending')return existing.state==='sent';
+  const records=readDonationNotificationLog(),existing=records[id];if(existing?.state==='sent')return true;if(existing?.state==='sending'&&Date.now()-Number(existing.updatedAt||0)<120000)return false;
   records[id]={state:'sending',updatedAt:Date.now()};writeDonationNotificationLog(records);
   const metadata=payment.metadata&&typeof payment.metadata==='object'?payment.metadata:{},donor=String(metadata.donor_name||'Não informado').slice(0,80),message=String(metadata.donor_message||'').slice(0,120),amount=Number(payment.transaction_amount)||0;
   const subject='PIX aprovado · JOJO Haxball · R$ '+amount.toFixed(2).replace('.',',');
