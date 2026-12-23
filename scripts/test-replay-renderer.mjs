@@ -68,8 +68,8 @@ assert.match(app, /haxballDiscColor\(frame\.ballColor\)/,
   'the ball must use the recorded HBR2 disc colour');
 assert.match(app, /frame\.ballRadius/,
   'the ball must use the recorded HBR2 physical radius');
-assert.match(app, /event\.key==='1'/, '1 must zoom in while the replay is open');
-assert.match(app, /event\.key==='2'/, '2 must zoom out while the replay is open');
+assert.match(app, /replayShortcutMatches\(event,keys\.zoomIn\)/, 'the configurable zoom-in shortcut must work while the replay is open');
+assert.match(app, /replayShortcutMatches\(event,keys\.zoomOut\)/, 'the configurable zoom-out shortcut must work while the replay is open');
 assert.match(app, /getMatchOrientation/, 'two periods must be matched by their Red/Blue rosters');
 assert.match(app, /connectedMatches\.swap/, 'connected second periods must reverse Red and Blue when sides switch');
 assert.match(app, /this\.heatmapMode==='passes'/, 'the map renderer must support pass locations');
@@ -233,7 +233,8 @@ assert.match(html, /id="replayBoard"/,
   'the replay must have a board element separate from the tactical board');
 assert.match(html, /\.replay-heatmap-canvas \{ position:relative;/,
   'heatmap canvases must remain inside their statistics cards');
-assert.match(html, /id="replayHeatmapModeSelect"[\s\S]*?option value="passes"/, 'the heatmap selector must expose pass locations without showing all map modes at once');
+assert.match(html, /id="replayHeatmapModeButtons"[\s\S]*?data-heatmap-mode="passes"/, 'the heatmap mode buttons must expose pass locations');
+assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must keep a player dropdown');
 assert.match(html, /data-replay-event-filter="shot_on_goal"/,
   'the event panel must offer a shot-on-goal filter');
 assert.match(html, /data-replay-event-filter="defense"/,
@@ -268,7 +269,10 @@ const tacticalTopbarStart=html.indexOf('class="config-group tactical-topbar"');
 const tacticalToolbarStart=html.indexOf('class="toolbar tactical-toolbar-v2"',tacticalTopbarStart);
 assert.ok(tacticalTopbarStart>=0&&tacticalToolbarStart>tacticalTopbarStart,'the Tactical Board top bar must precede the drawing toolbar');
 const tacticalTopbar=html.slice(tacticalTopbarStart,tacticalToolbarStart);
-assert.doesNotMatch(tacticalTopbar, /openPixDonationBtn/, 'the QR generator belongs in Ajude o projeto, not the top bar');
+const supportBarStart=html.indexOf('class="tactical-support-bar"');
+const supportBarEnd=html.indexOf('class="toolbar tactical-toolbar-v2"',supportBarStart);
+assert.ok(supportBarStart>tacticalTopbarStart&&supportBarStart<tacticalToolbarStart&&supportBarEnd>supportBarStart,'the compact project-support strip must sit below the topbar and above drawing tools');
+assert.match(html.slice(supportBarStart,supportBarEnd),/openPixDonationBtn/,'the dynamic PIX QR generator must remain in the Ajude o projeto strip');
 assert.doesNotMatch(html, /X pressionado|sinais × indicam o botão X/,
   'the Replay timeline must not show X-pressed markers or a legend entry');
 assert.match(html, /id="replayExportFollowTarget"/, 'MP4 popout must allow the user to select a follow target');

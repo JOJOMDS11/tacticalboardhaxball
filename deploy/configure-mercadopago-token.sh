@@ -35,7 +35,14 @@ if [[ -f "${SECRET_FILE}" ]]; then
 fi
 
 umask 077
-printf 'MERCADOPAGO_ACCESS_TOKEN=%s\n' "${TOKEN}" > "${SECRET_FILE}"
+TEMP_SECRET="$(mktemp)"
+if [[ -f "${SECRET_FILE}" ]]; then
+  grep -E '^(MERCADOPAGO_PAYER_EMAIL|DONATION_NOTIFICATION_EMAIL|RESEND_API_KEY|DONATION_EMAIL_FROM)=' "${SECRET_FILE}" > "${TEMP_SECRET}" || true
+fi
+printf 'MERCADOPAGO_ACCESS_TOKEN=%s\n' "${TOKEN}" > "${TEMP_SECRET}.new"
+cat "${TEMP_SECRET}" >> "${TEMP_SECRET}.new"
+install -o root -g root -m 0600 "${TEMP_SECRET}.new" "${SECRET_FILE}"
+rm -f "${TEMP_SECRET}" "${TEMP_SECRET}.new"
 unset TOKEN
 chown root:root "${SECRET_FILE}"
 chmod 0600 "${SECRET_FILE}"

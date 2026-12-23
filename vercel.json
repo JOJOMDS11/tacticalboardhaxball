@@ -5,17 +5,6 @@
   },
   "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "tacticalboardhaxball\\.vercel\\.app"
-        }
-      ],
-      "destination": "https://haxballboard.netlify.app/",
-      "permanent": true
-    },
-    {
       "source": "/:path*",
       "has": [
         {

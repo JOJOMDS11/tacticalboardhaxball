@@ -614,6 +614,30 @@ Object.assign(replayTranslations.pt,{allEvents:'Todos',kickFilter:'Chute',shotFi
 Object.assign(replayTranslations.en,{allEvents:'All',kickFilter:'Kick',shotFilter:'Shot on goal',goalFilter:'Goal',defenseFilter:'Save',eventSearch:'Filter player...',allPeriods:'All periods',firstPeriod:'First period',secondPeriod:'Second period',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ REPLAY UPDATE',newsIntro:'The HBR2 Replay now includes a more complete analysis area. Here is what changed.',newsFidelityTitle:'⚽ HBR2-faithful replay',newsFidelityText:'The ball, players, uniforms and stadium are drawn from recorded data, without replacing the field with a generic model.',newsConnectTitle:'🔗 Connect both halves',newsConnectText:'When one file contains separate periods, connect them. Red and Blue sides are aligned even when teams switch sides, and the stats are combined.',newsStatsTitle:'📊 Player statistics',newsStatsText:'Goals, assists, shots on goal, passes, kicks, estimated saves and performance score are shown together.',newsMapsTitle:'🗺️ Heatmaps and events',newsMapsText:'Switch between movement, goals, shots, kicks and passes. Filter by player and period, then click an event to jump to 10 seconds before it.',newsDrawTitle:'✍️ Drawing and rooms',newsDrawText:'Pause the replay and draw the play to discuss tactics with your team. Mark runs, spaces and decisions on the field, then share it in the room.',newsSheetsTitle:'📋 Match report creator',newsSheetsText:'Create quick, complete or playful reports, edit emojis, choose player-name formats and save up to three templates.',newsDismiss:'Got it',shadowTool:'Shadow'});
 Object.assign(replayTranslations.tr,{allEvents:'Tümü',kickFilter:'Şut',shotFilter:'Kaleyi bulan şut',goalFilter:'Gol',defenseFilter:'Kurtarış',eventSearch:'Oyuncu ara...',allPeriods:'Tüm devreler',firstPeriod:'İlk devre',secondPeriod:'İkinci devre',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ REPLAY YENİLİĞİ',newsIntro:'HBR2 Replay artık daha kapsamlı bir analiz alanına sahip. Bu sürümdeki yenilikler:',newsFidelityTitle:'⚽ HBR2 ile uyumlu replay',newsFidelityText:'Top, oyuncular, formalar ve stadyum kaydedilen verilerden çizilir.',newsConnectTitle:'🔗 İki devreyi bağla',newsConnectText:'Aynı dosyadaki ayrı devreleri bağlayın. Takımlar taraf değiştirse bile hizalanır ve istatistikler birleştirilir.',newsStatsTitle:'📊 Oyuncu istatistikleri',newsStatsText:'Goller, asistler, kaleyi bulan şutlar, paslar, kicks ve tahmini kurtarışlar tek yerde.',newsMapsTitle:'🗺️ Isı haritaları ve olaylar',newsMapsText:'Hareket, gol, şut, kicks ve paslar arasında geçiş yapın; oyuncu ve devreye göre filtreleyin.',newsDrawTitle:'✍️ Çizim ve odalar',newsDrawText:'Replay’i duraklatın ve takımla taktikleri konuşmak için sahaya çizim yapın. Çizimleri odada paylaşın.',newsSheetsTitle:'📋 Maç raporu',newsSheetsText:'Hızlı, ayrıntılı veya eğlenceli raporlar oluşturun; emojileri düzenleyin ve üç şablona kadar kaydedin.',newsDismiss:'Anladım',shadowTool:'Shadow'});
 Object.assign(replayTranslations.es,{allEvents:'Todos',kickFilter:'Disparo',shotFilter:'A puerta',goalFilter:'Gol',defenseFilter:'Atajada',eventSearch:'Filtrar jugador...',allPeriods:'Todos los tiempos',firstPeriod:'Primer tiempo',secondPeriod:'Segundo tiempo',teamRed:'◀ RED TEAM',teamBlue:'BLUE TEAM ▶',newsTitle:'✨ NOVEDADES DEL REPLAY',newsIntro:'El Replay HBR2 ahora incluye un área de análisis más completa. Estas son las novedades.',newsFidelityTitle:'⚽ Replay fiel a HBR2',newsFidelityText:'El balón, los jugadores, los uniformes y el estadio se dibujan a partir de los datos grabados.',newsConnectTitle:'🔗 Conectar los dos tiempos',newsConnectText:'Conecta los periodos separados dentro del mismo archivo. Los equipos se alinean incluso cuando cambian de lado y las estadísticas se suman.',newsStatsTitle:'📊 Estadísticas por jugador',newsStatsText:'Goles, asistencias, tiros a puerta, pases, kicks y atajadas estimadas en una sola tabla.',newsMapsTitle:'🗺️ Mapas y eventos',newsMapsText:'Alterna entre movimiento, goles, tiros, kicks y pases. Filtra por jugador y periodo; abre cada jugada diez segundos antes.',newsDrawTitle:'✍️ Dibujo y salas',newsDrawText:'Pausa el replay y dibuja la jugada para discutir la táctica con tu equipo. Comparte las anotaciones en la sala.',newsSheetsTitle:'📋 Creador de actas',newsSheetsText:'Crea actas rápidas, completas o divertidas; edita emojis, formatos de nombres y guarda hasta tres plantillas.',newsDismiss:'Entendido',shadowTool:'Shadow'});
+Object.assign(replayTranslations.pt,{mapMode:"Mapa",donatePix:"▦ Doar com PIX",enableDraw:"✎ Ativar desenho",shotTool:"⚽ Linha de chute",cameraPan:"⌖ Mover câmera",customizeHotkeys:"Personalizar atalhos",hotkeysSavedLocally:"As alterações ficam salvas neste navegador.",resetHotkeys:"Restaurar padrão",saveHotkeys:"Salvar atalhos",freeTool:"✎ Livre",lineTool:"／ Linha",squareTool:"□ Quadrado",triangleTool:"△ Triângulo",circleTool:"○ Círculo",arrowTool:"↗ Seta",grabTool:"✋ Pegar",focusTool:"◎ Foco",eraserTool:"Borracha",undoTool:"↶ Desfazer",clearTool:"Limpar",selectTool:"Selecionar / mover",deleteTool:"Excluir selecionada",toBoard:"➡️ Levar frame ao Quadro",saveFrame:"📸 Salvar frame / foto",hotkeys:"⌨ Atalhos do replay",previous:"← Anterior",next:"Próxima →",openGallery:"↗ Abrir Galeria",downloadMp4:"⬇ Baixar vídeo MP4"});
+Object.assign(replayTranslations.en,{mapMode:"Map",donatePix:"▦ Donate with PIX",enableDraw:"✎ Enable drawing",shotTool:"⚽ Shot lane",cameraPan:"⌖ Move camera",customizeHotkeys:"Customize shortcuts",hotkeysSavedLocally:"Changes are saved in this browser.",resetHotkeys:"Restore defaults",saveHotkeys:"Save shortcuts",freeTool:"✎ Freehand",lineTool:"／ Line",squareTool:"□ Square",triangleTool:"△ Triangle",circleTool:"○ Circle",arrowTool:"↗ Arrow",grabTool:"✋ Move",focusTool:"◎ Focus",eraserTool:"Eraser",undoTool:"↶ Undo",clearTool:"Clear",selectTool:"Select / move",deleteTool:"Delete selected",toBoard:"➡️ Send frame to Board",saveFrame:"📸 Save frame / image",hotkeys:"⌨ Replay shortcuts",previous:"← Previous",next:"Next →",openGallery:"↗ Open Gallery",downloadMp4:"⬇ Download MP4"});
+Object.assign(replayTranslations.tr,{mapMode:"Harita",donatePix:"▦ PIX ile bağış yap",enableDraw:"✎ Çizimi aç",shotTool:"⚽ Şut hattı",cameraPan:"⌖ Kamerayı taşı",customizeHotkeys:"Kısayolları özelleştir",hotkeysSavedLocally:"Değişiklikler bu tarayıcıya kaydedilir.",resetHotkeys:"Varsayılana dön",saveHotkeys:"Kısayolları kaydet",freeTool:"✎ Serbest çizim",lineTool:"／ Çizgi",squareTool:"□ Kare",triangleTool:"△ Üçgen",circleTool:"○ Daire",arrowTool:"↗ Ok",grabTool:"✋ Taşı",focusTool:"◎ Odak",eraserTool:"Silgi",undoTool:"↶ Geri al",clearTool:"Temizle",selectTool:"Seç / taşı",deleteTool:"Seçileni sil",toBoard:"➡️ Kareyi tahtaya aktar",saveFrame:"📸 Kareyi / resmi kaydet",hotkeys:"⌨ Replay kısayolları",previous:"← Önceki",next:"Sonraki →",openGallery:"↗ Galeriyi aç",downloadMp4:"⬇ MP4 indir"});
+Object.assign(replayTranslations.es,{mapMode:"Mapa",donatePix:"▦ Donar con PIX",enableDraw:"✎ Activar dibujo",shotTool:"⚽ Línea de tiro",cameraPan:"⌖ Mover cámara",customizeHotkeys:"Personalizar atajos",hotkeysSavedLocally:"Los cambios se guardan en este navegador.",resetHotkeys:"Restaurar valores",saveHotkeys:"Guardar atajos",freeTool:"✎ Libre",lineTool:"／ Línea",squareTool:"□ Cuadrado",triangleTool:"△ Triángulo",circleTool:"○ Círculo",arrowTool:"↗ Flecha",grabTool:"✋ Mover",focusTool:"◎ Enfoque",eraserTool:"Goma",undoTool:"↶ Deshacer",clearTool:"Limpiar",selectTool:"Seleccionar / mover",deleteTool:"Eliminar seleccionado",toBoard:"➡️ Llevar frame al tablero",saveFrame:"📸 Guardar frame / imagen",hotkeys:"⌨ Atajos del replay",previous:"← Anterior",next:"Siguiente →",openGallery:"↗ Abrir galería",downloadMp4:"⬇ Descargar MP4"});
+Object.assign(replayTranslations.pt,{hotkeyUndoLabel:"Desfazer",hotkeyDrawLabel:"Ativar/desativar desenho",hotkeyClearLabel:"Limpar anotações",hotkeyGrabLabel:"Modo Pegar",hotkeyFocusLabel:"Modo Foco",hotkeyMarkLabel:"Marcar lance",hotkeyCameraLabel:"Ativar/desativar movimento da câmera",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Apagar sob o mouse",hotkeyPanUpLabel:"Câmera para cima",hotkeyPanDownLabel:"Câmera para baixo",hotkeyPanLeftLabel:"Câmera para esquerda",hotkeyPanRightLabel:"Câmera para direita",cameraPanStatus:"Mover câmera: use WASD ou as setas. Pressione C novamente para sair.",shotLaneToggle:"Linha de chute · 1×1 com o goleiro"});
+Object.assign(replayTranslations.en,{hotkeyUndoLabel:"Undo",hotkeyDrawLabel:"Toggle drawing",hotkeyClearLabel:"Clear annotations",hotkeyGrabLabel:"Move tool",hotkeyFocusLabel:"Focus tool",hotkeyMarkLabel:"Mark moment",hotkeyCameraLabel:"Toggle camera movement",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Delete under cursor",hotkeyPanUpLabel:"Move camera up",hotkeyPanDownLabel:"Move camera down",hotkeyPanLeftLabel:"Move camera left",hotkeyPanRightLabel:"Move camera right",cameraPanStatus:"Move camera with WASD or arrow keys. Press C again to exit.",shotLaneToggle:"Shot lane · 1v1 with the goalkeeper"});
+Object.assign(replayTranslations.tr,{hotkeyUndoLabel:"Geri al",hotkeyDrawLabel:"Çizimi aç/kapat",hotkeyClearLabel:"İşaretleri temizle",hotkeyGrabLabel:"Taşıma aracı",hotkeyFocusLabel:"Odak aracı",hotkeyMarkLabel:"Anı işaretle",hotkeyCameraLabel:"Kamera hareketini aç/kapat",hotkeyZoomInLabel:"Yakınlaştır +",hotkeyZoomOutLabel:"Uzaklaştır −",hotkeyDeleteLabel:"İmlecin altındakini sil",hotkeyPanUpLabel:"Kamerayı yukarı taşı",hotkeyPanDownLabel:"Kamerayı aşağı taşı",hotkeyPanLeftLabel:"Kamerayı sola taşı",hotkeyPanRightLabel:"Kamerayı sağa taşı",cameraPanStatus:"Kamerayı WASD veya ok tuşlarıyla taşı. Çıkmak için C'ye bas.",shotLaneToggle:"Şut hattı · kaleciyle karşı karşıya"});
+Object.assign(replayTranslations.es,{hotkeyUndoLabel:"Deshacer",hotkeyDrawLabel:"Activar/desactivar dibujo",hotkeyClearLabel:"Limpiar anotaciones",hotkeyGrabLabel:"Herramienta mover",hotkeyFocusLabel:"Herramienta enfoque",hotkeyMarkLabel:"Marcar jugada",hotkeyCameraLabel:"Activar/desactivar movimiento de cámara",hotkeyZoomInLabel:"Zoom +",hotkeyZoomOutLabel:"Zoom −",hotkeyDeleteLabel:"Borrar debajo del cursor",hotkeyPanUpLabel:"Mover cámara arriba",hotkeyPanDownLabel:"Mover cámara abajo",hotkeyPanLeftLabel:"Mover cámara a la izquierda",hotkeyPanRightLabel:"Mover cámara a la derecha",cameraPanStatus:"Mueve la cámara con WASD o las flechas. Pulsa C para salir.",shotLaneToggle:"Línea de tiro · 1 contra 1 con el portero"});
+Object.assign(replayTranslations.pt,{restoreBoard:"Restaurar quadro anterior",whatsNew:"✨ Novidades do Replay",downloadHighlight:"⬇ Baixar seu lance",playerStats:"📊 Jogadores",markMoment:"📌 Marcar lance (M)",challengeQuestion:"🧠 O que você faria?",closeChallenge:"Fechar",createChallenge:"Criar desafio pessoal",saveResponse:"Registrar minha resposta",sendResponse:"Enviar minha resposta à sala",endChallenge:"Encerrar desafio",minimizeGallery:"▁ Minimizar galeria",createScoreSheet:"📋 Criar súmula",downloadLastGoal:"⬇ Baixar último gol",showHotkeys:"💡 Ver atalhos",play:"Reproduzir",previousFrame:"Voltar um frame",nextFrame:"Avançar um frame",backFiveSeconds:"Voltar 5 segundos",forwardFiveSeconds:"Avançar 5 segundos",shadowTool:"◐ Shadow",siteCamera:"Câmera",passLanes:"Linhas de passe livres/bloqueadas"});
+Object.assign(replayTranslations.en,{restoreBoard:"Restore previous board",whatsNew:"✨ Replay updates",downloadHighlight:"⬇ Download your highlight",playerStats:"📊 Players",markMoment:"📌 Mark moment (M)",challengeQuestion:"🧠 What would you do?",closeChallenge:"Close",createChallenge:"Create personal challenge",saveResponse:"Save my response",sendResponse:"Send my response to the room",endChallenge:"End challenge",minimizeGallery:"▁ Minimize gallery",createScoreSheet:"📋 Create match sheet",downloadLastGoal:"⬇ Download latest goal",showHotkeys:"💡 View shortcuts",play:"Play",previousFrame:"Previous frame",nextFrame:"Next frame",backFiveSeconds:"Back 5 seconds",forwardFiveSeconds:"Forward 5 seconds",shadowTool:"◐ Shadow",siteCamera:"Camera",passLanes:"Open/blocked passing lanes"});
+Object.assign(replayTranslations.tr,{restoreBoard:"Önceki tahtayı geri yükle",whatsNew:"✨ Replay yenilikleri",downloadHighlight:"⬇ Önemli anı indir",playerStats:"📊 Oyuncular",markMoment:"📌 Anı işaretle (M)",challengeQuestion:"🧠 Ne yapardın?",closeChallenge:"Kapat",createChallenge:"Kişisel meydan okuma oluştur",saveResponse:"Yanıtımı kaydet",sendResponse:"Yanıtımı odaya gönder",endChallenge:"Meydan okumayı bitir",minimizeGallery:"▁ Galeriyi küçült",createScoreSheet:"📋 Maç raporu oluştur",downloadLastGoal:"⬇ Son golü indir",showHotkeys:"💡 Kısayolları göster",play:"Oynat",previousFrame:"Önceki kare",nextFrame:"Sonraki kare",backFiveSeconds:"5 saniye geri",forwardFiveSeconds:"5 saniye ileri",shadowTool:"◐ Gölge",siteCamera:"Kamera",passLanes:"Açık/kapalı pas yolları"});
+Object.assign(replayTranslations.es,{restoreBoard:"Restaurar tablero anterior",whatsNew:"✨ Novedades del Replay",downloadHighlight:"⬇ Descargar jugada",playerStats:"📊 Jugadores",markMoment:"📌 Marcar jugada (M)",challengeQuestion:"🧠 ¿Qué harías?",closeChallenge:"Cerrar",createChallenge:"Crear desafío personal",saveResponse:"Guardar mi respuesta",sendResponse:"Enviar mi respuesta a la sala",endChallenge:"Finalizar desafío",minimizeGallery:"▁ Minimizar galería",createScoreSheet:"📋 Crear acta del partido",downloadLastGoal:"⬇ Descargar último gol",showHotkeys:"💡 Ver atajos",play:"Reproducir",previousFrame:"Frame anterior",nextFrame:"Siguiente frame",backFiveSeconds:"Retroceder 5 segundos",forwardFiveSeconds:"Avanzar 5 segundos",shadowTool:"◐ Sombra",siteCamera:"Cámara",passLanes:"Líneas de pase libres/bloqueadas"});
+Object.assign(replayTranslations.pt,{disableDraw:'✎ Desativar desenho'});
+Object.assign(replayTranslations.en,{disableDraw:'✎ Disable drawing'});
+Object.assign(replayTranslations.tr,{disableDraw:'✎ Çizimi kapat'});
+Object.assign(replayTranslations.es,{disableDraw:'✎ Desactivar dibujo'});
+Object.assign(replayTranslations.pt,{boardTab:"Quadro Tático",colorOne:"Cor 1",colorTwo:"Cor 2",individualHeatmapTitle:"Mapa de calor individual",teamHeatmapTitle:"Mapa de calor do time",heatmapPlayerCaption:"Mapa de {map} de {player}. Escolha outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.",heatmapPlayerSelect:"Selecione um jogador e escolha o tipo de mapa. A seta indica a direção do ataque.",pauseOnFieldClick:"Pausar ao clicar no campo",focusShade:"Escurecer fora do foco",defaultUniform:"Uniforme padrão",keeperInLine:"GOLEIRO NA LINHA",clearShotLane:"CHUTE LIVRE"});
+Object.assign(replayTranslations.en,{boardTab:"Tactical Board",colorOne:"Color 1",colorTwo:"Color 2",individualHeatmapTitle:"Individual heatmap",teamHeatmapTitle:"Team heatmap",heatmapPlayerCaption:"{map} heatmap for {player}. Choose another map or player above. The arrow shows the attack direction.",heatmapPlayerSelect:"Choose a player and a heatmap type. The arrow shows the attack direction.",pauseOnFieldClick:"Pause when clicking the field",focusShade:"Dim outside focus",defaultUniform:"Default uniform",keeperInLine:"GOALKEEPER IN THE WAY",clearShotLane:"OPEN SHOT"});
+Object.assign(replayTranslations.tr,{boardTab:"Taktik Tahtası",colorOne:"Renk 1",colorTwo:"Renk 2",individualHeatmapTitle:"Bireysel ısı haritası",teamHeatmapTitle:"Takım ısı haritası",heatmapPlayerCaption:"{player} için {map} haritası. Yukarıdan başka bir harita veya oyuncu seçin. Ok hücum yönünü gösterir.",heatmapPlayerSelect:"Bir oyuncu ve harita türü seçin. Ok hücum yönünü gösterir.",pauseOnFieldClick:"Sahaya tıklayınca duraklat",focusShade:"Odak dışını karart",defaultUniform:"Varsayılan forma",keeperInLine:"KALECİ ŞUT HATTINDA",clearShotLane:"ŞUT AÇIK"});
+Object.assign(replayTranslations.es,{boardTab:"Pizarra táctica",colorOne:"Color 1",colorTwo:"Color 2",individualHeatmapTitle:"Mapa de calor individual",teamHeatmapTitle:"Mapa de calor del equipo",heatmapPlayerCaption:"Mapa de {map} de {player}. Elige otro mapa o jugador arriba. La flecha muestra la dirección del ataque.",heatmapPlayerSelect:"Selecciona un jugador y un tipo de mapa. La flecha muestra la dirección del ataque.",pauseOnFieldClick:"Pausar al hacer clic en el campo",focusShade:"Oscurecer fuera del foco",defaultUniform:"Uniforme predeterminado",keeperInLine:"PORTERO EN LA TRAYECTORIA",clearShotLane:"TIRO LIBRE"});
+const REPLAY_HOTKEY_STORAGE_KEY='jojo-hbr2-replay-hotkeys-v1';
+const REPLAY_HOTKEY_DEFAULTS=Object.freeze({undo:'Ctrl+Z',toggleDraw:'Ctrl+D',clear:'Ctrl+L',grab:'P',focus:'F',mark:'M',cameraToggle:'C',zoomIn:'1',zoomOut:'2',delete:'Delete',panUp:'W',panDown:'S',panLeft:'A',panRight:'D'});
+function readReplayHotkeys(){try{return{...REPLAY_HOTKEY_DEFAULTS,...JSON.parse(localStorage.getItem(REPLAY_HOTKEY_STORAGE_KEY)||'{}')};}catch(_){return{...REPLAY_HOTKEY_DEFAULTS};}}
+function replayShortcutMatches(event,value){const parts=String(value||'').split('+').map(part=>part.trim().toLowerCase()).filter(Boolean);if(!parts.length)return false;const key=parts.pop(),mods=new Set(parts);const eventKey=String(event.key||'').toLowerCase(),code=String(event.code||'').toLowerCase(),target=key==='spacebar'?'space':key;const keyMatch=target==='space'?(code==='space'||eventKey===' '):eventKey===target||code===target;return keyMatch&&Boolean(event.ctrlKey)===mods.has('ctrl')&&Boolean(event.altKey)===mods.has('alt')&&Boolean(event.metaKey)===mods.has('meta')&&Boolean(event.shiftKey)===mods.has('shift');}
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
 }
@@ -621,7 +645,12 @@ function translateReplayDock() {
   const texts = replayTranslations[currentLang] || replayTranslations.pt;
   document.querySelectorAll('[data-replay-i18n]').forEach(el => {
     const key = el.getAttribute('data-replay-i18n');
-    if (texts[key]) el.textContent = texts[key];
+    if (!texts[key]) return;
+    if (el.tagName === 'LABEL' && el.querySelector('input,select,textarea')) {
+      const textNode = Array.from(el.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      if (textNode) textNode.textContent = ' ' + texts[key] + ' ';
+      else el.insertBefore(document.createTextNode(texts[key]+' '),el.firstChild);
+    } else el.textContent = texts[key];
   });
   document.querySelectorAll('[data-replay-placeholder]').forEach(el => {
     const key = el.getAttribute('data-replay-placeholder');
@@ -939,17 +968,22 @@ function renderRoomMembers(members,session=roomSession){
  updateRoomDrawingAccess();
 }
 function renderRoomCursors(cursors,session=roomSession){
- const layer=roomDrawingSurface().cursor;if(!layer)return;layer.replaceChildren();
+ const layer=roomDrawingSurface().cursor;if(!layer)return;
+ const nodes=layer._jojoCursorNodes||(layer._jojoCursorNodes=new Map()),seen=new Set();
  Object.entries(cursors||{}).forEach(([uid,cursor])=>{
-  if(!cursor||uid===session?.uid)return;
-  const marker=document.createElement('div');marker.className='room-cursor';
+  if(!cursor||uid===session?.uid)return;seen.add(uid);let marker=nodes.get(uid);
+  if(!marker||!marker.isConnected){
+   marker=document.createElement('div');marker.className='room-cursor';marker.dataset.uid=uid;
+   const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
+   const label=document.createElement('span');label.className='room-cursor-label';marker.append(arrow,label);
+   nodes.set(uid,marker);layer.appendChild(marker);
+  }
   marker.style.left=(Math.max(0,Math.min(1,Number(cursor.x)||0))*100)+'%';
   marker.style.top=(Math.max(0,Math.min(1,Number(cursor.y)||0))*100)+'%';
   marker.style.setProperty('--cursor-color',cursor.color||'#B917FF');
-  const arrow=document.createElement('span');arrow.className='room-cursor-arrow';arrow.textContent='↖';
-  const label=document.createElement('span');label.className='room-cursor-label';label.textContent=cursor.name||'Convidado';
-  marker.append(arrow,label);layer.appendChild(marker);
+  const label=marker.querySelector('.room-cursor-label');if(label&&label.textContent!==(cursor.name||'Convidado'))label.textContent=cursor.name||'Convidado';
  });
+ for(const [uid,marker] of nodes){if(!seen.has(uid)){marker.remove();nodes.delete(uid);}}
 }
 function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
 function roomCallbacks(){return{
@@ -1005,107 +1039,56 @@ function setupPixDonation(){
  const dialog=document.getElementById('pixDonationDialog'),form=document.getElementById('pixDonationForm');
  const status=document.getElementById('pixDonationStatus'),result=document.getElementById('pixDonationResult');
  const button=document.getElementById('createPixDonationBtn'),thanksDialog=document.getElementById('pixDonationThanksDialog');
+ const amountInput=document.getElementById('pixDonationAmount'),refreshButton=document.getElementById('pixDonationRefreshBtn');
  const storageKey='jojo-haxball-pix-pending-v1';
- let pollTimer=null,activePaymentId='';
+ let pollTimer=null,activePaymentId='',activePoll=null;
  const money=value=>'R$ '+Number(value||0).toFixed(2).replace('.',',');
+ const parseAmount=value=>{let raw=String(value||'').trim().replace(/[^0-9.,]/g,'');if(raw.includes(','))raw=raw.replace(/\./g,'').replace(',','.');else if((raw.match(/\./g)||[]).length>1)raw=raw.replace(/\./g,'');const n=Number(raw);return Number.isFinite(n)?Math.round(n*100)/100:NaN;};
+ const formatAmount=value=>Number(value).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const savePending=pending=>{try{localStorage.setItem(storageKey,JSON.stringify(pending));}catch(_){}};
  const clearPending=()=>{try{localStorage.removeItem(storageKey);}catch(_){}};
- const stopPolling=(clearStored=false)=>{
-  if(pollTimer)clearTimeout(pollTimer);
-  pollTimer=null;activePaymentId='';
-  if(clearStored)clearPending();
- };
- const showThanks=payment=>{
-  stopPolling(true);
-  result.hidden=true;
-  if(dialog?.open)dialog.close();
-  const amount=document.getElementById('pixDonationThanksAmount');
-  if(amount)amount.textContent='Sua contribuição de '+money(payment.amount)+' foi confirmada.';
-  if(thanksDialog&&!thanksDialog.open){
-   if(typeof thanksDialog.showModal==='function')thanksDialog.showModal();
-   else thanksDialog.setAttribute('open','');
-  }
- };
+ const stopPolling=(clearStored=false)=>{if(pollTimer)clearTimeout(pollTimer);pollTimer=null;activePaymentId='';activePoll=null;if(clearStored)clearPending();};
+ const showThanks=payment=>{stopPolling(true);result.hidden=true;if(refreshButton)refreshButton.hidden=true;if(dialog?.open)dialog.close();const amount=document.getElementById('pixDonationThanksAmount');if(amount)amount.textContent='Sua contribuição de '+money(payment.amount)+' foi confirmada.';if(thanksDialog&&!thanksDialog.open){if(typeof thanksDialog.showModal==='function')thanksDialog.showModal();else thanksDialog.setAttribute('open','');}};
  const startPolling=pending=>{
-  const id=String(pending?.id||'');
-  if(!/^\\d+$/.test(id))return;
+  const id=String(pending?.id||'');if(!/^\d+$/.test(id))return;
   stopPolling(false);activePaymentId=id;
-  const createdAt=Number(pending.createdAt)||Date.now();
-  const expiry=Date.parse(pending.expirationDate||'')||createdAt+30*60*1000;
-  const poll=async()=>{
-   if(activePaymentId!==id)return;
-   if(Date.now()-createdAt>45*60*1000){
-    if(status)status.textContent='A cobrança PIX expirou. Gere um novo QR Code para tentar novamente.';
-    stopPolling(true);return;
-   }
+  const createdAt=Number(pending.createdAt)||Date.now(),expiry=Date.parse(pending.expirationDate||'')||createdAt+30*60*1000;
+  const poll=async(manual=false)=>{
+   if(activePaymentId!==id)return;if(pollTimer)clearTimeout(pollTimer);
+   if(Date.now()-createdAt>45*60*1000){if(status)status.textContent='A cobrança PIX expirou. Gere um novo QR Code para tentar novamente.';stopPolling(true);return;}
+   if(manual&&status){status.textContent='Consultando o Mercado Pago…';status.classList.remove('error');}
+   if(refreshButton){refreshButton.disabled=true;refreshButton.textContent='↻ Verificando…';}
    try{
-    const current=await getPixDonationStatus(id);
-    if(activePaymentId!==id)return;
-    if(current.approved||current.status==='approved'){
-     showThanks({amount:current.amount||pending.amount});return;
-    }
-    if(['rejected','cancelled','refunded','charged_back'].includes(String(current.status||''))){
-     if(status)status.textContent=current.status==='rejected'
-      ?'O Mercado Pago não aprovou este PIX. Gere uma nova cobrança para tentar novamente.'
-      :'Esta cobrança PIX foi encerrada. Gere um novo QR Code para contribuir.';
-     stopPolling(true);return;
-    }
-    if(Date.now()>expiry+60_000){
-     if(status)status.textContent='O prazo deste PIX terminou. Gere um novo QR Code para tentar novamente.';
-     stopPolling(true);return;
-    }
-    if(status){status.textContent='PIX criado · '+money(current.amount||pending.amount)+' · aguardando confirmação do pagamento…';status.classList.remove('error');}
-   }catch(error){
-    if(status){status.textContent='QR Code criado. Aguardando confirmação do Mercado Pago…';status.classList.remove('error');}
-   }
-   if(activePaymentId===id)pollTimer=setTimeout(poll,4500);
+    const current=await getPixDonationStatus(id);if(activePaymentId!==id)return;
+    if(current.approved||current.status==='approved'){showThanks({amount:current.amount||pending.amount});return;}
+    if(['rejected','cancelled','refunded','charged_back'].includes(String(current.status||''))){if(status)status.textContent=current.status==='rejected'?'O Mercado Pago não aprovou este PIX. Gere uma nova cobrança para tentar novamente.':'Esta cobrança PIX foi encerrada. Gere um novo QR Code para contribuir.';stopPolling(true);return;}
+    if(Date.now()>expiry+60000){if(status)status.textContent='O prazo deste PIX terminou. Gere um novo QR Code para tentar novamente.';stopPolling(true);return;}
+    if(status){status.textContent='PIX criado · '+money(current.amount||pending.amount)+' · aguardando confirmação. Verificação automática a cada 5 segundos.';status.classList.remove('error');}
+   }catch(_){if(status){status.textContent='Não foi possível consultar agora. Nova tentativa automática em 5 segundos.';status.classList.remove('error');}}
+   finally{if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='↻ Atualizar pagamento';}}
+   if(activePaymentId===id)pollTimer=setTimeout(()=>poll(false),5000);
   };
-  poll();
+  activePoll=poll;if(refreshButton)refreshButton.hidden=false;poll(false);
  };
- document.querySelectorAll('.openPixDonationBtn').forEach(trigger=>trigger.addEventListener('click',()=>{
-  if(!dialog)return;
-  result.hidden=true;
-  if(status){status.textContent='Informe o valor e o e-mail para gerar o QR Code PIX.';status.classList.remove('error');}
-  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
- }));
+ document.querySelectorAll('.openPixDonationBtn').forEach(trigger=>trigger.addEventListener('click',()=>{if(!dialog)return;result.hidden=true;if(refreshButton)refreshButton.hidden=true;if(status){status.textContent='Informe o valor e gere seu QR Code PIX dinâmico.';status.classList.remove('error');}if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}));
+ document.querySelectorAll('[data-pix-amount]').forEach(preset=>preset.addEventListener('click',()=>{if(!amountInput)return;amountInput.value=formatAmount(Number(preset.dataset.pixAmount)||0);amountInput.focus();}));
+ amountInput?.addEventListener('blur',()=>{const value=parseAmount(amountInput.value);if(Number.isFinite(value)&&value>=0)amountInput.value=formatAmount(value);});
+ refreshButton?.addEventListener('click',()=>{if(activePoll)activePoll(true);});
  form?.addEventListener('submit',async event=>{
-  event.preventDefault();if(!form.reportValidity())return;
-  if(button){button.disabled=true;button.textContent='⏳ Gerando PIX…';}
-  if(status){status.textContent='Conectando ao Mercado Pago…';status.classList.remove('error');}
-  result.hidden=true;
+  event.preventDefault();if(!form.reportValidity())return;const amount=parseAmount(amountInput?.value);
+  if(!Number.isFinite(amount)||amount<1||amount>1000){if(status){status.textContent='Informe um valor entre R$ 1,00 e R$ 1.000,00.';status.classList.add('error');}return;}
+  if(button){button.disabled=true;button.textContent='⏳ Gerando PIX…';}if(status){status.textContent='Conectando ao Mercado Pago…';status.classList.remove('error');}result.hidden=true;if(refreshButton)refreshButton.hidden=true;
   try{
-   const payment=await createPixDonation({
-    amount:document.getElementById('pixDonationAmount').value,
-    name:document.getElementById('pixDonationName').value,
-    email:document.getElementById('pixDonationEmail').value,
-    message:document.getElementById('pixDonationMessage').value
-   });
+   const payment=await createPixDonation({amount,name:document.getElementById('pixDonationName').value,email:document.getElementById('pixDonationEmail').value,message:document.getElementById('pixDonationMessage').value});
    if(!payment.id||!payment.qrCode||!payment.qrCodeBase64)throw new Error('O Mercado Pago não retornou o identificador ou QR Code PIX.');
-   const image=document.getElementById('pixDonationQrImage');image.src='data:image/jpeg;base64,'+payment.qrCodeBase64;
-   document.getElementById('pixDonationCopyCode').value=payment.qrCode;
-   const ticket=document.getElementById('pixDonationTicketLink');
-   ticket.href=payment.ticketUrl||'#';ticket.hidden=!payment.ticketUrl;
-   result.hidden=false;
-   const pending={id:String(payment.id),amount:Number(payment.amount),expirationDate:payment.expirationDate||null,createdAt:Date.now()};
-   savePending(pending);
-   if(status)status.textContent='PIX criado · '+money(payment.amount)+' · aguardando confirmação do pagamento…';
-   startPolling(pending);
-  }catch(error){
-   if(status){status.textContent=error?.message||'Não foi possível gerar o PIX.';status.classList.add('error');}
-  }finally{
-   if(button){button.disabled=false;button.textContent='Gerar QR Code PIX';}
-  }
+   const image=document.getElementById('pixDonationQrImage');image.src='data:image/png;base64,'+payment.qrCodeBase64;
+   document.getElementById('pixDonationCopyCode').value=payment.qrCode;const ticket=document.getElementById('pixDonationTicketLink');ticket.href=payment.ticketUrl||'#';ticket.hidden=!payment.ticketUrl;result.hidden=false;
+   const pending={id:String(payment.id),amount:Number(payment.amount),expirationDate:payment.expirationDate||null,createdAt:Date.now()};savePending(pending);if(status)status.textContent='PIX criado · '+money(payment.amount)+' · aguardando confirmação…';startPolling(pending);
+  }catch(error){if(status){status.textContent=error?.message||'Não foi possível gerar o PIX.';status.classList.add('error');}}
+  finally{if(button){button.disabled=false;button.textContent='Gerar QR Code PIX';}}
  });
- document.getElementById('copyPixDonationCodeBtn')?.addEventListener('click',async()=>{
-  const input=document.getElementById('pixDonationCopyCode');if(!input?.value)return;
-  try{await navigator.clipboard.writeText(input.value);if(status){status.textContent='Código PIX copiado. A confirmação continuará sendo verificada automaticamente.';status.classList.remove('error');}}
-  catch(_){input.focus();input.select();try{document.execCommand('copy');if(status)status.textContent='Código PIX copiado.';}catch(__){if(status)status.textContent='Selecione e copie o código PIX.';}}
- });
- try{
-  const pending=JSON.parse(localStorage.getItem(storageKey)||'null');
-  if(pending?.id&&Number(pending.createdAt)>Date.now()-45*60*1000)startPolling(pending);
-  else clearPending();
- }catch(_){clearPending();}
+ document.getElementById('copyPixDonationCodeBtn')?.addEventListener('click',async()=>{const input=document.getElementById('pixDonationCopyCode');if(!input?.value)return;try{await navigator.clipboard.writeText(input.value);if(status){status.textContent='Código PIX copiado. A confirmação continuará sendo verificada a cada 5 segundos.';status.classList.remove('error');}}catch(_){input.focus();input.select();try{document.execCommand('copy');if(status)status.textContent='Código PIX copiado.';}catch(__){if(status)status.textContent='Selecione e copie o código PIX.';}}});
+ try{const pending=JSON.parse(localStorage.getItem(storageKey)||'null');if(pending?.id&&Number(pending.createdAt)>Date.now()-45*60*1000)startPolling(pending);else clearPending();}catch(_){clearPending();}
 }
 
 function setupRoomCollaboration(){
@@ -1146,7 +1129,7 @@ function setupRoomCollaboration(){
    if(!target)return;
    target.addEventListener('pointermove',event=>{
     if(!roomSession)return;
-    const now=Date.now();if(now-lastCursorAt<110)return;
+    const now=Date.now();if(now-lastCursorAt<60)return;
     const rect=target.getBoundingClientRect();if(!rect.width||!rect.height)return;
     lastCursorAt=now;
     roomSession.publishCursor({x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))}).catch(()=>{});
@@ -1813,7 +1796,7 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
-    this.scale={halfX:420,halfY:200}; this.zoom=1; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=false; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.followTargetId='';this.eventPage=0;this.eventPageSize=15;this.deferredRoomPlaybackState=null;this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;
@@ -1831,9 +1814,10 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationEraserSize=22;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryExpanded=true;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
-    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.pauseOnBoardClick=false;
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.manualMarkerPositions=new Map();this.manualPositionFrameIndex=null;this.focusedReplayTarget=null;this.annotationColor='#b917ff';this.annotationColor1='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationEraserSize=22;this.annotationDpr=1;this.annotationHistory=[];this.annotationObjects=[];this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationDraft=null;this.annotationSelectedId=null;this.annotationFocusShape='circle';this.focusShadeEnabled=false;this.remoteAnnotationsByUid={};this.replayPassLines=false;this.currentReplayHash=null;this.galleryLimit=30;this.galleryExpanded=true;this.galleryItems=[];this.galleryRestoreIndex=-1;this.currentChallenge=null;this.challengeResponses={};this.tacticalAnimationSteps=[];this.tacticalAnimationHandle=null;this.boardFrameTransferSnapshot=null;
+    this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.pauseOnBoardClick=false;this.replayShotLane=false;this.replayHotkeys=readReplayHotkeys();
     if(!this.fileInput||!this.importButton) return;
+    this.replayText=replayText;
     this.annotationController=new ReplayAnnotationController(this);
     this.canDrawReplay=()=>requireRoomDrawAccess();
     this.bindAnnotationTools();
@@ -1855,10 +1839,13 @@ class HBR2BoardReplay {
       document.querySelectorAll('[data-heatmap-team]').forEach(item=>item.classList.toggle('active',item===button));
       this.renderHeatmaps();
     }));
-    document.getElementById('replayHeatmapModeSelect')?.addEventListener('change',event=>{
-      this.heatmapMode=event.target.value||'movement';
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>button.addEventListener('click',()=>{
+      this.heatmapMode=button.dataset.heatmapMode||'movement';
+      document.querySelectorAll('[data-heatmap-mode]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});
       this.renderHeatmaps();
-    });
+    }));
+    document.getElementById('replayShotLaneToggle')?.addEventListener('change',event=>{this.replayShotLane=Boolean(event.target.checked);this.annotationController?.render();});
+    document.getElementById('replayCameraMoveToggle')?.addEventListener('click',()=>this.setCameraPanMode(!this.cameraPanMode));
     document.getElementById('replayHeatmapPlayerSelect')?.addEventListener('change',event=>{
       const selected=this.playerMetrics?.find(player=>String(player.id)===String(event.target.value));
       this.selectedHeatPlayerId=selected?.id??null;
@@ -1902,7 +1889,7 @@ class HBR2BoardReplay {
       if(this.analysis)this.applyFrame(this.frameCursor);else this.updateCameraTransform(this.frameCursor);
       if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
         this._remotePlaybackOwner=roomSession.uid;
-        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches,followTarget:this.followTargetId}).catch(error=>roomSetStatus(error.message,true));
+        roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,cameraOffsetX:this.cameraOffsetX,cameraOffsetY:this.cameraOffsetY,connectedMatches:this.connectedMatches,followTarget:this.followTargetId}).catch(error=>roomSetStatus(error.message,true));
       }
     });
     this.speedSelect.addEventListener('change',()=>{
@@ -2005,7 +1992,7 @@ class HBR2BoardReplay {
   }
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
-    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;
+    this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.setCameraPanMode(false);this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
     this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
@@ -2024,7 +2011,7 @@ class HBR2BoardReplay {
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
-    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);});
+    document.getElementById('replayDrawColor')?.addEventListener('input',event=>{this.annotationColor1=event.target.value;this.setAnnotationActiveColor(1);});
     document.getElementById('replayDrawColor2')?.addEventListener('input',event=>{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);});
     const syncQuickColor=(quickId,mainId,index)=>{
       const quick=document.getElementById(quickId),picker=document.getElementById(mainId);
@@ -2032,7 +2019,7 @@ class HBR2BoardReplay {
         quick.value=picker.value;
         quick.addEventListener('input',event=>{
           picker.value=event.target.value;
-          if(index===1){this.annotationColor=event.target.value;this.setAnnotationActiveColor(1);}
+          if(index===1){this.annotationColor1=event.target.value;this.setAnnotationActiveColor(1);}
           else{this.annotationColor2=event.target.value;this.setAnnotationActiveColor(2);}
         });
         picker.addEventListener('input',()=>{quick.value=picker.value;});
@@ -2075,7 +2062,8 @@ class HBR2BoardReplay {
   setAnnotationActiveColor(index) {
     this.annotationActiveColor=index===2?2:1;
     const picker=document.getElementById(this.annotationActiveColor===2?'replayDrawColor2':'replayDrawColor');
-    if(picker)this.annotationColor=picker.value;
+    if(picker){if(this.annotationActiveColor===1)this.annotationColor1=picker.value;else this.annotationColor2=picker.value;}
+    this.annotationColor=this.annotationActiveColor===2?this.annotationColor2:this.annotationColor1;
     const quick=document.getElementById(this.annotationActiveColor===2?'replayQuickDrawColor2':'replayQuickDrawColor');
     if(quick&&picker)quick.value=picker.value;
     document.getElementById('replayDrawColor1Label')?.classList.toggle('active',this.annotationActiveColor===1);
@@ -2157,48 +2145,32 @@ class HBR2BoardReplay {
     if(!this.analysis||!replayTab)return;
     const target=event.target;
     const isTyping=Boolean(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)));
-    const isSpace=event.code==='Space'||event.key===' '||event.key==='Spacebar';
-    if(isSpace&&!isTyping){
-      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      if(!event.repeat)this.togglePlayback();
-      return;
-    }
     if(isTyping)return;
-    if(event.ctrlKey&&!event.altKey&&!event.metaKey){
-      const key=event.key.toLowerCase();
-      if(key==='z'){event.preventDefault();this.undoAnnotations();return;}
-      if(key==='d'){event.preventDefault();this.setAnnotationEnabled(!this.annotationEnabled);return;}
-      if(key==='l'){event.preventDefault();this.clearAnnotations(true);return;}
-      return;
+    const keys=this.replayHotkeys||REPLAY_HOTKEY_DEFAULTS;
+    if(replayShortcutMatches(event,'Space')){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(!event.repeat)this.togglePlayback();return;}
+    if(replayShortcutMatches(event,keys.undo)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.undoAnnotations();return;}
+    if(replayShortcutMatches(event,keys.toggleDraw)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.setAnnotationEnabled(!this.annotationEnabled);return;}
+    if(replayShortcutMatches(event,keys.clear)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.clearAnnotations(true);return;}
+    if(replayShortcutMatches(event,keys.cameraToggle)){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.setCameraPanMode(!this.cameraPanMode);return;}
+    if(this.cameraPanMode){
+      let dx=0,dy=0;
+      if(replayShortcutMatches(event,keys.panUp)||event.key==='ArrowUp')dy=-1;
+      else if(replayShortcutMatches(event,keys.panDown)||event.key==='ArrowDown')dy=1;
+      else if(replayShortcutMatches(event,keys.panLeft)||event.key==='ArrowLeft')dx=-1;
+      else if(replayShortcutMatches(event,keys.panRight)||event.key==='ArrowRight')dx=1;
+      if(dx||dy){event.preventDefault();if(!event.repeat)this.panCamera(dx,dy);return;}
     }
-    if(event.altKey||event.metaKey)return;
-    if(!event.shiftKey&&event.key.toLowerCase()==='p'){
-      event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;
-    }
-    if(!event.shiftKey&&event.key.toLowerCase()==='f'){
-      event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;
-    }
-    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget)){
-      event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.annotationController?.renderList();this.annotationController?.render();return;
-    }
-    if(event.key==='Delete'||event.key==='Backspace'){
-      event.preventDefault();
-      this.annotationController?.deleteAtPointer();
-      return;
-    }
-    if(!event.shiftKey&&event.key.toLowerCase()==='m'){event.preventDefault();this.markCurrentMoment();return;}
-    if(event.key==='1'){event.preventDefault();this.adjustZoom(1);return;}
-    if(event.key==='2'){event.preventDefault();this.adjustZoom(-1);return;}
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-      event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;
-    }
+    if(replayShortcutMatches(event,keys.grab)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='grab'?'free':'grab');return;}
+    if(replayShortcutMatches(event,keys.focus)){event.preventDefault();this.setAnnotationTool(this.annotationMode==='focus'?'free':'focus');return;}
+    if(replayShortcutMatches(event,keys.mark)){event.preventDefault();this.markCurrentMoment();return;}
+    if(replayShortcutMatches(event,keys.delete)||event.key==='Backspace'){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.annotationController?.deleteAtPointer();return;}
+    if(event.key==='Escape'&&(this.annotationSelectedId||this.focusedReplayTarget||this.cameraPanMode)){event.preventDefault();this.annotationSelectedId=null;this.focusedReplayTarget=null;this.setCameraPanMode(false);this.annotationController?.renderList();this.annotationController?.render();return;}
+    if(replayShortcutMatches(event,keys.zoomIn)){event.preventDefault();this.adjustZoom(1);return;}
+    if(replayShortcutMatches(event,keys.zoomOut)){event.preventDefault();this.adjustZoom(-1);return;}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5));return;}
     if(event.key==='Home'){event.preventDefault();this.pause();this.setFrame(0);return;}
     if(event.key==='End'){event.preventDefault();this.pause();this.setFrame(this.frames.length-1);return;}
-    if(event.key==='['||event.key===']'){
-      event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
-      const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;
-      this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));
-    }
+    if(event.key==='['||event.key===']'){event.preventDefault();const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));}
   }
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
@@ -2605,12 +2577,12 @@ class HBR2BoardReplay {
   renderHeatmaps() {
     const selected=this.playerMetrics?.find(player=>String(player.id)===String(this.selectedHeatPlayerId));
     const title=document.getElementById('replayPlayerHeatmapTitle'),caption=document.getElementById('replayPlayerHeatmapCaption');
-    const heatmapTitle={en:'Individual heatmap',es:'Mapa de calor individual',tr:'Bireysel ısı haritası'}[currentLang]||'Mapa de calor individual';
-    const mapLabel={movement:'movimentação',goals:'gols',shots:'chutes ao gol',kicks:'kicks',passes:'passes'}[this.heatmapMode]||'eventos';
-    if(title)title.textContent=heatmapTitle+' · '+mapLabel+(selected?' · '+selected.nick:'');
-    if(caption)caption.textContent=selected?'Mapa de '+mapLabel+' de '+selected.nick+'. Selecione outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.'
-      :'Selecione um jogador na lista e escolha o tipo de mapa. A seta indica a direção do ataque.';
-    const modeSelect=document.getElementById('replayHeatmapModeSelect');if(modeSelect)modeSelect.value=this.heatmapMode;
+    const mapLabel=replayText(this.heatmapMode).toLowerCase();
+    if(title)title.textContent=replayText('individualHeatmapTitle')+' · '+mapLabel+(selected?' · '+selected.nick:'');
+    if(caption)caption.textContent=selected
+      ?replayText('heatmapPlayerCaption').replace('{map}',mapLabel).replace('{player}',selected.nick)
+      :replayText('heatmapPlayerSelect');
+    document.querySelectorAll('[data-heatmap-mode]').forEach(button=>{const active=button.dataset.heatmapMode===this.heatmapMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
     const playerSelect=document.getElementById('replayHeatmapPlayerSelect');if(playerSelect)playerSelect.value=selected?String(selected.id):'';
     this.drawHeatmap(document.getElementById('replayTeamHeatmap'),'team',this.heatmapTeam);
     this.drawHeatmap(document.getElementById('replayPlayerHeatmap'),'player',this.selectedHeatPlayerId);
@@ -2987,11 +2959,26 @@ class HBR2BoardReplay {
     const row=(frame.players||[]).find(item=>String(item[0])===String(this.followTargetId));
     return row&&Number.isFinite(Number(row[1]))&&Number.isFinite(Number(row[2]))?{x:Number(row[1]),y:Number(row[2])}:null;
   }
+  setCameraPanMode(enabled){
+    this.cameraPanMode=Boolean(enabled);
+    const button=document.getElementById('replayCameraMoveToggle');
+    if(button){button.classList.toggle('active',this.cameraPanMode);button.setAttribute('aria-pressed',String(this.cameraPanMode));}
+    this.replayBoard?.classList.toggle('replay-camera-pan-active',this.cameraPanMode);
+    if(this.cameraPanMode)this.setStatus(replayText('cameraPanStatus'));
+  }
+  panCamera(dx,dy){
+    if(!this.analysis||(!dx&&!dy))return;
+    const stepX=this.scale.halfX*.075,stepY=this.scale.halfY*.075;
+    this.cameraOffsetX=Math.max(-this.scale.halfX*1.5,Math.min(this.scale.halfX*1.5,this.cameraOffsetX+dx*stepX));
+    this.cameraOffsetY=Math.max(-this.scale.halfY*1.5,Math.min(this.scale.halfY*1.5,this.cameraOffsetY+dy*stepY));
+    this.applyFrame(this.frameCursor);
+    if(roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){this._remotePlaybackOwner=roomSession.uid;roomSession.publishReplayState({frameIndex:this.frameCursor,playing:this.isPlaying,speed:this.speed,zoom:this.zoom,cameraOffsetX:this.cameraOffsetX,cameraOffsetY:this.cameraOffsetY,connectedMatches:this.connectedMatches,followTarget:this.followTargetId||''}).catch(error=>roomSetStatus(error.message,true));}
+  }
   updateCameraTransform(frameIndex=this.frameCursor) {
     if(!this.replayBoard)return false;
     const rect=this.replayBoard.getBoundingClientRect();if(!rect.width||!rect.height)return false;
     const focus=this.getReplayFollowWorld(frameIndex);
-    const next=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom,focus?.x||0,focus?.y||0);
+    const next=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom,(focus?.x||0)+this.cameraOffsetX,(focus?.y||0)+this.cameraOffsetY);
     const previous=this.viewTransform;
     const changed=!previous||previous.width!==next.width||previous.height!==next.height||
       Math.abs(previous.originX-next.originX)>.01||Math.abs(previous.originY-next.originY)>.01||
@@ -3127,7 +3114,7 @@ class HBR2BoardReplay {
     if(!this.analysis||!this.frames.length)return;this._applyingRemoteReplay=true;
     try{
       this._remotePlaybackOwner=state.updatedBy||null;this.speed=Math.max(.1,Math.min(8,Number(state.speed)||1));
-      if(typeof state.followTarget==='string'){this.followTargetId=state.followTarget;if(this.followSelect)this.followSelect.value=this.followTargetId;}
+      if(typeof state.followTarget==='string'){this.followTargetId=state.followTarget;if(this.followSelect)this.followSelect.value=this.followTargetId;}this.cameraOffsetX=Math.max(-this.scale.halfX*1.5,Math.min(this.scale.halfX*1.5,Number(state.cameraOffsetX)||0));this.cameraOffsetY=Math.max(-this.scale.halfY*1.5,Math.min(this.scale.halfY*1.5,Number(state.cameraOffsetY)||0));
       if(this.speedSelect){const option=Array.from(this.speedSelect.options).find(item=>Number(item.value)===this.speed);if(option)this.speedSelect.value=option.value;}
       if(Object.prototype.hasOwnProperty.call(state,'connectedMatches')){
         const candidate=state.connectedMatches,first=Number(candidate?.first),second=Number(candidate?.second);
@@ -3538,25 +3525,22 @@ class HBR2BoardReplay {
     context.save();context.setTransform(1,0,0,1,0,0);context.filter='none';
     let drawX=0,drawY=0,drawWidth=width,drawHeight=height;
     if(portrait){
-      const cropHeight=sourceCanvas.height;
-      const cropWidth=Math.min(sourceCanvas.width,cropHeight*width/height);
-      let centerX=sourceCanvas.width/2;
+      const portraitZoomFactor=1.18;
+      const cropHeight=sourceCanvas.height/portraitZoomFactor;
+      const cropWidth=Math.min(sourceCanvas.width,sourceCanvas.height*width/height)/portraitZoomFactor;
+      let centerX=sourceCanvas.width/2,centerY=sourceCanvas.height/2;
       const focus=this.getReplayFollowWorld(this.frameCursor);
       const projected=focus?this.annotationController?.screen(focus):null;
       const boardWidth=Number(this.viewTransform?.width)||Number(this.replayBoard?.clientWidth)||sourceCanvas.width;
+      const boardHeight=Number(this.viewTransform?.height)||Number(this.replayBoard?.clientHeight)||sourceCanvas.height;
       if(projected&&Number.isFinite(projected.x))centerX=projected.x*sourceCanvas.width/boardWidth;
+      if(projected&&Number.isFinite(projected.y))centerY=projected.y*sourceCanvas.height/boardHeight;
       const cropX=Math.max(0,Math.min(sourceCanvas.width-cropWidth,centerX-cropWidth/2));
-      context.drawImage(sourceCanvas,cropX,0,cropWidth,cropHeight,0,0,width,height);
+      const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
+      context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
     }else{
-      const background=context.createLinearGradient(0,0,0,height);
-      background.addColorStop(0,'#17121f');background.addColorStop(.52,'#20232c');background.addColorStop(1,'#12141a');
-      context.fillStyle=background;context.fillRect(0,0,width,height);
-      const headerHeight=52,footerHeight=42,padding=32,availableHeight=height-headerHeight-footerHeight;
-      const scale=Math.min((width-padding*2)/sourceCanvas.width,availableHeight/sourceCanvas.height);
-      drawWidth=sourceCanvas.width*scale;drawHeight=sourceCanvas.height*scale;
-      drawX=(width-drawWidth)/2;drawY=headerHeight+(availableHeight-drawHeight)/2;
-      context.save();context.shadowColor='rgba(0,0,0,.34)';context.shadowBlur=10;
-      context.drawImage(sourceCanvas,drawX,drawY,drawWidth,drawHeight);context.restore();
+      drawX=0;drawY=0;drawWidth=width;drawHeight=height;
+      context.drawImage(sourceCanvas,0,0,width,height);
     }
     if(showSiteLink){
       const margin=portrait?34:22,fontSize=portrait?20:13;
@@ -3619,9 +3603,9 @@ class HBR2BoardReplay {
       source.width=Math.max(2,Math.round(rect.width*scale));source.height=Math.max(2,Math.round(rect.height*scale));
       this.renderReplayCanvas(source);
       preview.width=format==='portrait'?1080:1280;preview.height=format==='portrait'?1920:720;
-      preview.style.width=format==='portrait'?'180px':'100%';
-      preview.style.maxWidth=format==='portrait'?'180px':'480px';
-      preview.style.height=format==='portrait'?'320px':'auto';
+      preview.style.width=format==='portrait'?'240px':'100%';
+      preview.style.maxWidth=format==='portrait'?'min(240px,100%)':'480px';
+      preview.style.height=format==='portrait'?'427px':'auto';
       preview.style.aspectRatio=format==='portrait'?'9 / 16':'16 / 9';
       this.renderReplayExportFrame(preview,source,format,showSiteLink,sitePosition);
     }catch(error){
@@ -3912,8 +3896,15 @@ class HBR2BoardReplay {
   }
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
-    document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
-    document.getElementById('replayHotkeysInlineOpenBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    const openHotkeys=()=>{this.syncReplayHotkeyInputs();if(hotkeys&&!hotkeys.open)hotkeys.showModal();};
+    ['replayHotkeysHelpBtn','replayHotkeysInlineOpenBtn','replayHotkeysLampBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',openHotkeys));
+    document.getElementById('replayHotkeysSaveBtn')?.addEventListener('click',()=>{
+      const next={...REPLAY_HOTKEY_DEFAULTS};
+      document.querySelectorAll('[data-replay-hotkey]').forEach(input=>{const key=input.dataset.replayHotkey,value=String(input.value||'').trim();if(key&&Object.prototype.hasOwnProperty.call(next,key)&&value)next[key]=value.slice(0,20);});
+      this.replayHotkeys=next;try{localStorage.setItem(REPLAY_HOTKEY_STORAGE_KEY,JSON.stringify(next));}catch(_){}
+      const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos salvos neste navegador.';this.syncReplayHotkeyInputs();
+    });
+    document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{this.replayHotkeys={...REPLAY_HOTKEY_DEFAULTS};try{localStorage.removeItem(REPLAY_HOTKEY_STORAGE_KEY);}catch(_){}this.syncReplayHotkeyInputs();const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos padrão restaurados.';});
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
     document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>this.openReplayDownloadDialog());
     document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>input.addEventListener('change',()=>{
@@ -3949,6 +3940,10 @@ class HBR2BoardReplay {
       let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
       if(!alreadyRead)setTimeout(()=>{if(!news.open)news.showModal();},650);
     }
+  }
+  syncReplayHotkeyInputs(){
+    this.replayHotkeys=this.replayHotkeys||readReplayHotkeys();
+    document.querySelectorAll('[data-replay-hotkey]').forEach(input=>{const key=input.dataset.replayHotkey;if(key&&this.replayHotkeys[key])input.value=this.replayHotkeys[key];});
   }
   bindScoreSheetTools() {
     const dialog=document.getElementById('replayScoreSheetDialog');

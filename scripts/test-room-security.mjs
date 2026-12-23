@@ -22,6 +22,10 @@ assert.match(serverSource, /X-Idempotency-Key/, 'PIX creation must prevent dupli
 assert.match(serverSource, /payment_method_id:'pix'/, 'PIX creation must explicitly select the Pix payment method');
 assert.match(serverSource, /permission\.set/);
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
+assert.match(serverSource,/cameraOffsetX:/,'room replay state must synchronize horizontal camera panning');
+assert.match(serverSource,/cameraOffsetY:/,'room replay state must synchronize vertical camera panning');
+assert.match(serverSource,/sendDonationApprovalEmail\(payment\)/,'approved PIX payments must trigger a deduplicated notification email');
+assert.match(serverSource,/MERCADOPAGO_PAYER_EMAIL\|\|process\.env\.DONATION_NOTIFICATION_EMAIL/,'donor email can be omitted when a private payer fallback is configured');
 assert.match(serverSource, /connectedMatches: s\.connectedMatches/, 'room replay state must synchronize the selected first and second periods');
 assert.match(serverSource, /followTarget: \(s\.followTarget === 'ball'/, 'room replay state must synchronize follow-camera target');
 assert.match(serverSource, /member\.uid !== room\.hostUid/);
@@ -93,7 +97,7 @@ try {
   await waitForServer();
   const pixConfigResponse=await fetch(base+'/api/donations/pix/config');
   assert.equal(pixConfigResponse.status,200);
-  assert.deepEqual(await pixConfigResponse.json(),{enabled:false},'PIX must stay disabled until the private Mercado Pago token is configured');
+  assert.deepEqual(await pixConfigResponse.json(),{enabled:false,payerEmailFallbackConfigured:false,notificationEmailConfigured:false},'PIX must stay disabled until the private Mercado Pago token is configured');
   const invalidPix=await post('/api/donations/pix',{amount:0,email:'jojo@example.com'});
   assert.equal(invalidPix.response.status,400,'invalid PIX amount is rejected before payment creation');
   const unconfiguredPix=await post('/api/donations/pix',{amount:10,email:'jojo@example.com'});

@@ -8,6 +8,7 @@ const objects=cloneReplayAnnotations([
  {id:'wrong-type',type:'invalid'}
 ]);
 assert.equal(objects.length,4,'unknown annotation types must be rejected');
+assert.ok(normalizeReplayAnnotation({id:'shot-lane',type:'shot',p1:{x:0,y:0},p2:{x:50,y:0}}),'shot-lane annotations must be accepted and retained');
 assert.equal(getFrameReplayAnnotations(objects,4,1).length,3,'annotations must stay attached to their exact frame');
 const pinned=getVisibleReplayAnnotations(objects,5,1,['local\u001ffocus-b']);
 assert.equal(pinned.length,2,'Play keeps annotations already on screen, plus annotations on the current frame');

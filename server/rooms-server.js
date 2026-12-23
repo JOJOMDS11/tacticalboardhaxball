@@ -85,6 +85,35 @@ function sendJson(res, status, value) {
   });
   res.end(JSON.stringify(value));
 }
+function readDonationNotificationLog(){
+  try{return JSON.parse(fs.readFileSync(path.join(DATA_DIR,'donation-notifications.json'),'utf8'))||{};}catch(_){return{};}
+}
+function writeDonationNotificationLog(records){
+  fs.mkdirSync(DATA_DIR,{recursive:true});const file=path.join(DATA_DIR,'donation-notifications.json'),temp=file+'.tmp';
+  fs.writeFileSync(temp,JSON.stringify(records),{mode:0o600});fs.renameSync(temp,file);
+}
+function escapeEmailHtml(value){return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
+async function sendDonationApprovalEmail(payment){
+  const id=String(payment?.id||'');if(!/^\d+$/.test(id))return false;
+  const apiKey=String(process.env.RESEND_API_KEY||'').trim(),to=String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim(),from=String(process.env.DONATION_EMAIL_FROM||'').trim();
+  if(!apiKey||!to||!from)return false;
+  const records=readDonationNotificationLog(),existing=records[id];if(existing?.state==='sent')return true;if(existing?.state==='sending'&&Date.now()-Number(existing.updatedAt||0)<120000)return false;
+  records[id]={state:'sending',updatedAt:Date.now()};writeDonationNotificationLog(records);
+  const metadata=payment.metadata&&typeof payment.metadata==='object'?payment.metadata:{},donor=String(metadata.donor_name||'Não informado').slice(0,80),message=String(metadata.donor_message||'').slice(0,120),amount=Number(payment.transaction_amount)||0;
+  const subject='PIX aprovado · JOJO Haxball · R$ '+amount.toFixed(2).replace('.',',');
+  const html='<h2>Doação PIX aprovada</h2><p><b>Valor:</b> R$ '+amount.toFixed(2).replace('.',',')+'</p><p><b>Nome:</b> '+escapeEmailHtml(donor)+'</p><p><b>Mensagem:</b><br>'+escapeEmailHtml(message||'Sem mensagem').replace(/\n/g,'<br>')+'</p><p><b>Pagamento:</b> '+escapeEmailHtml(id)+'</p>';
+  try{
+    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({from,to:[to],subject,html}),signal:AbortSignal.timeout(12000)});
+    if(!response.ok){const detail=await response.text().catch(()=> '');throw new Error('Resend HTTP '+response.status+' '+detail.slice(0,240));}
+    records[id]={state:'sent',sentAt:Date.now()};writeDonationNotificationLog(records);return true;
+  }catch(error){records[id]={state:'failed',failedAt:Date.now(),reason:String(error.message||error).slice(0,300)};writeDonationNotificationLog(records);console.error('[donations] approval email failed:',error.message);return false;}
+}
+async function fetchApprovedDonationPayment(paymentId){
+  const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();if(!accessToken)return null;
+  const response=await fetch('https://api.mercadopago.com/v1/payments/'+encodeURIComponent(String(paymentId)),{headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return null;const payment=await response.json().catch(()=>null);
+  if(!payment||!String(payment.description||'').startsWith('Doação JOJO Haxball'))return null;return payment;
+}
 function sendEvent(res, event, data) {
   if (res.writableEnded || res.destroyed) return;
   res.write('event: ' + event + '\n');
@@ -457,6 +486,8 @@ function actionResponse(room, member, type, payload) {
       playing: Boolean(s.playing),
       speed: Math.max(0.1, Math.min(8, Number(s.speed) || 1)),
       zoom: Math.max(0.5, Math.min(3, Number(s.zoom) || 1)),
+      cameraOffsetX:Math.max(-1500,Math.min(1500,Number(s.cameraOffsetX)||0)),
+      cameraOffsetY:Math.max(-1000,Math.min(1000,Number(s.cameraOffsetY)||0)),
       followTarget: (s.followTarget === 'ball' || /^[A-Za-z0-9_-]{1,64}$/.test(String(s.followTarget||''))) ? String(s.followTarget||'') : '',
       connectedMatches: s.connectedMatches && Number.isInteger(Number(s.connectedMatches.first)) && Number.isInteger(Number(s.connectedMatches.second)) && Number(s.connectedMatches.first) !== Number(s.connectedMatches.second)
         ? { first: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.first)))), second: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.second)))), swap: Boolean(s.connectedMatches.swap) }
@@ -523,9 +554,18 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, service: 'jojo-haxball-rooms', rooms: rooms.size });
   }
   if (req.method === 'GET' && url.pathname === '/api/donations/pix/config') {
-    return sendJson(res, 200, { enabled: Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim()) });
+    return sendJson(res, 200, { enabled:Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim()),payerEmailFallbackConfigured:Boolean(String(process.env.MERCADOPAGO_PAYER_EMAIL||process.env.DONATION_NOTIFICATION_EMAIL||'').trim()),notificationEmailConfigured:Boolean(String(process.env.RESEND_API_KEY||'').trim()&&String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim()&&String(process.env.DONATION_EMAIL_FROM||'').trim()) });
   }
   try {
+    if(req.method==='POST'&&url.pathname==='/api/donations/pix/webhook'){
+      const notice=await readJson(req).catch(()=>({}));
+      const paymentId=String(notice?.data?.id||notice?.id||url.searchParams.get('data.id')||url.searchParams.get('id')||'').match(/^\d+$/)?.[0];
+      if(paymentId){
+        try{const payment=await fetchApprovedDonationPayment(paymentId);if(payment&&String(payment.status)==='approved')await sendDonationApprovalEmail(payment);}
+        catch(error){console.error('[donations] webhook verification failed:',error.message);}
+      }
+      return sendJson(res,200,{ok:true});
+    }
     if (req.method === 'GET' && url.pathname.startsWith('/api/donations/pix/')) {
       const match=url.pathname.match(/^\/api\/donations\/pix\/(\d+)\/status$/);
       if(!match)return sendJson(res,400,{error:'Identificador de pagamento PIX inválido.'});
@@ -550,6 +590,7 @@ const server = http.createServer(async (req, res) => {
       const payment=await mpResponse.json().catch(()=>({}));
       if(!String(payment.description||'').startsWith('Doação JOJO Haxball'))return sendJson(res,404,{error:'Pagamento não pertence a uma doação JOJO Haxball.'});
       const paymentStatus=String(payment.status||'pending');
+      if(paymentStatus==='approved')await sendDonationApprovalEmail(payment);
       return sendJson(res,200,{
         id:String(payment.id||match[1]),
         status:paymentStatus,
@@ -567,11 +608,12 @@ const server = http.createServer(async (req, res) => {
       else limit.count++;
       const body=await readJson(req);
       const amount=Math.round(Number(body.amount)*100)/100;
-      const email=String(body.email||'').trim().slice(0,160);
+      const submittedEmail=String(body.email||'').trim().slice(0,160);
+      const email=submittedEmail||String(process.env.MERCADOPAGO_PAYER_EMAIL||process.env.DONATION_NOTIFICATION_EMAIL||'').trim().slice(0,160);
       const name=String(body.name||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80);
       const message=String(body.message||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,120);
       if(!Number.isFinite(amount)||amount<1||amount>1000)return sendJson(res,400,{error:'Informe um valor entre R$ 1,00 e R$ 1.000,00.'});
-      if(!email.includes('@')||!email.includes('.')||email.includes(' '))return sendJson(res,400,{error:'Informe um e-mail válido para emitir o PIX.'});
+      if(!email.includes('@')||!email.includes('.')||email.includes(' '))return sendJson(res,503,{error:'O e-mail do doador é opcional, mas o Mercado Pago exige um e-mail de cobrança. Configure MERCADOPAGO_PAYER_EMAIL na VPS uma única vez.'});
       const accessToken=String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim();
       if(!accessToken)return sendJson(res,503,{error:'O PIX personalizado ainda não foi ativado no servidor. O administrador precisa configurar as credenciais do Mercado Pago na VPS.'});
       const description=['Doação JOJO Haxball',name?('· '+name):'',message?('· '+message):''].filter(Boolean).join(' ').slice(0,240);
@@ -589,7 +631,9 @@ const server = http.createServer(async (req, res) => {
             transaction_amount:amount,
             description,
             payment_method_id:'pix',
-            payer:{email,...(name?{first_name:name.slice(0,50)}:{})}
+            payer:{email,...(name?{first_name:name.slice(0,50)}:{})},
+            metadata:{donor_name:name,donor_message:message},
+            notification_url:String(process.env.MERCADOPAGO_WEBHOOK_URL||'https://134.65.231.191.sslip.io/api/donations/pix/webhook')
           }),
           signal:AbortSignal.timeout(15_000)
         });
