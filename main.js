@@ -1626,7 +1626,7 @@ class HBR2BoardReplay {
     this.replayPlayersLayer=document.getElementById('replayPlayers');
     this.annotationCanvas=document.getElementById('replayDrawLayer');
     this.annotationContext=this.annotationCanvas?.getContext('2d');
-    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowPlayer=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
+    this.annotationEnabled=false;this.annotationMode='free';this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;this.annotationColor='#b917ff';this.annotationColor2='#ffb454';this.annotationActiveColor=1;this.annotationSize=3;this.annotationDpr=1;this.annotationHistory=[];
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
@@ -1814,11 +1814,19 @@ class HBR2BoardReplay {
   }
   setAnnotationEnabled(enabled) {
     this.annotationEnabled=Boolean(enabled);
-    if(this.annotationCanvas){this.annotationCanvas.style.pointerEvents=this.annotationEnabled?'auto':'none';this.annotationCanvas.style.cursor=this.annotationEnabled?'crosshair':'default';}
-    this.replayBoard?.classList.toggle('replay-shadow-mode',this.annotationEnabled&&this.annotationMode==='shadow');
+    const shadowMode=this.annotationEnabled&&this.annotationMode==='shadow';
+    if(this.annotationCanvas){
+      this.annotationCanvas.style.pointerEvents=this.annotationEnabled?'auto':'none';
+      this.annotationCanvas.style.cursor=shadowMode?'grab':this.annotationEnabled?'crosshair':'default';
+    }
+    this.replayBoard?.classList.toggle('replay-shadow-mode',shadowMode);
     const button=document.getElementById('replayDrawToggle');
     if(button){button.textContent=this.annotationEnabled?'✎ Desativar desenho':'✎ Ativar desenho';button.classList.toggle('active',this.annotationEnabled);}
-    if(!this.annotationEnabled){this.annotationDrawing=false;this.annotationShadowPlayer=null;}
+    if(!this.annotationEnabled){
+      this.annotationDrawing=false;
+      this.annotationShadowTarget=null;
+      this.annotationShadowBaseCanvas=null;
+    }
   }
   setAnnotationTool(mode) {
     this.annotationMode=mode;
@@ -1862,48 +1870,77 @@ class HBR2BoardReplay {
     if(!this.replayBoard)return null;
     const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
     let nearest=null,nearestDistance=Infinity;
-    (this.replayPlayers||[]).forEach(player=>{
-      if(!player||player.isBall||!player.el)return;
+    [...(this.replayPlayers||[]),this.ballPlayer].forEach(player=>{
+      if(!player||!player.el||player.el.hidden)return;
       const distance=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
       if(distance<nearestDistance){nearestDistance=distance;nearest=player;}
     });
-    return nearest&&nearestDistance<=Math.max(22,(Number(nearest.size)||28)*.9)?nearest:null;
+    const hitRadius=nearest?.isBall?Math.max(14,(Number(nearest.size)||10)*.9):Math.max(22,(Number(nearest?.size)||28)*.9);
+    return nearest&&nearestDistance<=hitRadius?nearest:null;
   }
-  drawReplayShadowAnnotation(player,start,end) {
+  moveReplayShadowTarget(point) {
+    const target=this.annotationShadowTarget;
+    if(!target||!this.replayBoard)return null;
+    const width=this.replayBoard.clientWidth,height=this.replayBoard.clientHeight;
+    if(!width||!height)return null;
+    const half=Math.max(2,(Number(target.size)||28)/2);
+    const x=Math.max(half,Math.min(width-half,point.x));
+    const y=Math.max(half,Math.min(height-half,point.y));
+    target.x=x/width;target.y=y/height;
+    this.placeReplayPlayers();
+    return{x,y};
+  }
+  restoreAnnotationShadowBase() {
+    if(!this.annotationCanvas||!this.annotationContext||!this.annotationShadowBaseCanvas)return;
+    const ctx=this.annotationContext;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,this.annotationCanvas.width,this.annotationCanvas.height);
+    ctx.drawImage(this.annotationShadowBaseCanvas,0,0);
+    ctx.restore();
+  }
+  drawReplayShadowAnnotation(player,start,end,preview=false) {
     if(!player||!start||!end||!this.annotationContext)return;
-    const dx=end.x-start.x,dy=end.y-start.y;if(Math.hypot(dx,dy)<8)return;
+    const dx=end.x-start.x,dy=end.y-start.y;if(Math.hypot(dx,dy)<2)return;
     const palette=player.renderedPalette||player.teamColors||{};
     const recordedColor=Array.isArray(palette.colors)?this.replayColor(palette.colors[0]):null;
-    const color=recordedColor||(player.team==='red'?'#e74c55':player.team==='blue'?'#438ee9':'#b98be8');
-    const size=Math.max(18,Number(player.size)||28),ctx=this.annotationContext;
+    const color=player.isBall?(player.color||'#f4f4f4'):(recordedColor||(player.team==='red'?'#e53935':player.team==='blue'?'#1e88e5':'#b98be8'));
+    const size=Math.max(player.isBall?6:18,Number(player.size)||(player.isBall?10:28)),ctx=this.annotationContext;
+    const ghost=preview?start:end;
     ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
     ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=Math.max(2,this.annotationSize);
-    ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);
-    const angle=Math.atan2(dy,dx),head=Math.max(10,size*.46);
-    ctx.beginPath();ctx.moveTo(end.x,end.y);
-    ctx.lineTo(end.x-head*Math.cos(angle-.5),end.y-head*Math.sin(angle-.5));
-    ctx.lineTo(end.x-head*Math.cos(angle+.5),end.y-head*Math.sin(angle+.5));ctx.closePath();ctx.fill();
-    ctx.globalAlpha=.48;
-    if(player.avatarCanvas)ctx.drawImage(player.avatarCanvas,end.x-size*.62,end.y-size*.62,size*1.24,size*1.24);
-    else{ctx.beginPath();ctx.arc(end.x,end.y,size/2,0,Math.PI*2);ctx.fill();}
-    ctx.globalAlpha=.95;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([4,4]);
-    ctx.beginPath();ctx.arc(end.x,end.y,size*.64,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);
+    // The tactical-board Shadow leaves a translucent copy of the dragged object.
+    ctx.globalAlpha=.5;
+    if(player.avatarCanvas)ctx.drawImage(player.avatarCanvas,ghost.x-size*.62,ghost.y-size*.62,size*1.24,size*1.24);
+    else{ctx.beginPath();ctx.arc(ghost.x,ghost.y,size/2,0,Math.PI*2);ctx.fill();}
     ctx.restore();
   }
   startAnnotation(event) {
     if(!this.annotationEnabled||!this.analysis)return;
     if(!requireRoomDrawAccess())return;
+    if(this.annotationMode==='shadow'){
+      // Match the Tactical Board gesture: right-button drag directly on a player or the ball.
+      if(event.button!==2)return;
+      event.preventDefault();
+      const point=this.annotationPoint(event);
+      const target=this.findReplayShadowPlayer(point);
+      if(!target){this.setStatus('Sombra: botão direito + arraste sobre um jogador ou a bola.',true);return;}
+      this.pause();
+      this.annotationShadowTarget=target;
+      const start={x:target.x*this.replayBoard.clientWidth,y:target.y*this.replayBoard.clientHeight};
+      this.pushAnnotationHistory();
+      const base=document.createElement('canvas');
+      base.width=this.annotationCanvas.width;base.height=this.annotationCanvas.height;
+      base.getContext('2d').drawImage(this.annotationCanvas,0,0);
+      this.annotationShadowBaseCanvas=base;
+      this.annotationDrawing=true;this.annotationStart=start;this.annotationLast=point;
+      try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
+      return;
+    }
     event.preventDefault();
     const point=this.annotationPoint(event);
-    let start=point;
-    if(this.annotationMode==='shadow'){
-      const player=this.findReplayShadowPlayer(point);
-      if(!player){this.setStatus('Modo Shadow: comece arrastando de cima de um jogador.',true);return;}
-      this.annotationShadowPlayer=player;
-      start={x:player.x*this.replayBoard.clientWidth,y:player.y*this.replayBoard.clientHeight};
-    }
     this.pushAnnotationHistory();
-    this.annotationDrawing=true;this.annotationStart=start;this.annotationLast=point;
+    this.annotationDrawing=true;this.annotationStart=point;this.annotationLast=point;
     try{this.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
     const ctx=this.annotationContext;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;ctx.lineWidth=this.annotationSize;
     if(this.annotationMode==='free'||this.annotationMode==='eraser'){
@@ -1914,7 +1951,16 @@ class HBR2BoardReplay {
     ctx.restore();
   }
   moveAnnotation(event) {
-    if(!this.annotationDrawing||!['free','eraser'].includes(this.annotationMode))return;
+    if(!this.annotationDrawing)return;
+    if(this.annotationMode==='shadow'&&this.annotationShadowTarget){
+      const point=this.annotationPoint(event),end=this.moveReplayShadowTarget(point);
+      if(!end)return;
+      this.restoreAnnotationShadowBase();
+      this.drawReplayShadowAnnotation(this.annotationShadowTarget,this.annotationStart,end,true);
+      this.annotationLast=point;
+      return;
+    }
+    if(!['free','eraser'].includes(this.annotationMode))return;
     const point=this.annotationPoint(event),ctx=this.annotationContext;
     ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
     ctx.globalCompositeOperation=this.annotationMode==='eraser'?'destination-out':'source-over';
@@ -1924,10 +1970,23 @@ class HBR2BoardReplay {
   }
   endAnnotation(event) {
     if(!this.annotationDrawing)return;
+    if(this.annotationMode==='shadow'&&this.annotationShadowTarget){
+      const point=event?this.annotationPoint(event):this.annotationLast;
+      const end=this.moveReplayShadowTarget(point||this.annotationLast);
+      const start=this.annotationStart;
+      this.restoreAnnotationShadowBase();
+      if(start&&end&&Math.hypot(end.x-start.x,end.y-start.y)>=3){
+        this.drawReplayShadowAnnotation(this.annotationShadowTarget,start,end,false);
+      }else if(this.annotationHistory.length){
+        this.annotationHistory.pop();
+      }
+      this.annotationDrawing=false;this.annotationStart=null;this.annotationLast=null;
+      this.annotationShadowTarget=null;this.annotationShadowBaseCanvas=null;
+      if(roomSession)roomPublishDrawing();
+      return;
+    }
     const point=event?this.annotationPoint(event):this.annotationLast,start=this.annotationStart,ctx=this.annotationContext;
-    if(this.annotationMode==='shadow'&&this.annotationShadowPlayer){
-      this.drawReplayShadowAnnotation(this.annotationShadowPlayer,start,point||this.annotationLast);
-    }else if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
+    if(start&&point&&!['free','eraser'].includes(this.annotationMode)){
       ctx.save();ctx.globalCompositeOperation='source-over';ctx.strokeStyle=this.annotationColor;ctx.fillStyle=this.annotationColor;
       ctx.lineWidth=this.annotationSize;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
       if(this.annotationMode==='line'||this.annotationMode==='arrow'){
@@ -3064,6 +3123,7 @@ class HBR2BoardReplay {
   bindReplayHelp() {
     const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
     document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    document.getElementById('replayHotkeysInlineOpenBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayHotkeysTopBtn')?.addEventListener('click',()=>hotkeys?.showModal());
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
     document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
