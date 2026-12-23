@@ -1,5 +1,5 @@
 export const REPLAY_ANNOTATION_TYPES = new Set([
-  'stroke', 'line', 'arrow', 'shot', 'square', 'triangle', 'circle', 'focus', 'move', 'shadow', 'bookmark'
+  'stroke', 'line', 'arrow', 'shot', 'square', 'triangle', 'circle', 'focus', 'move', 'shadow', 'ghost', 'bookmark'
 ]);
 const MAX_COORDINATE = 10000;
 const finite = value => Number.isFinite(Number(value));
@@ -28,6 +28,11 @@ export function normalizeReplayAnnotation(value) {
   if (value.focusShape) normalized.focusShape = ['circle','square','triangle'].includes(value.focusShape) ? value.focusShape : 'circle';
   if (value.appliedPosition != null) normalized.appliedPosition = Boolean(value.appliedPosition);
   if (value.label) normalized.label = String(value.label).slice(0, 60);
+  const loopStart = Number(value.loopStartFrame), loopEnd = Number(value.loopEndFrame);
+  if (Number.isInteger(loopStart) && loopStart >= 0 && Number.isInteger(loopEnd) && loopEnd > loopStart) {
+    normalized.loopStartFrame = Math.min(1_000_000, loopStart);
+    normalized.loopEndFrame = Math.min(1_000_000, loopEnd);
+  }
   return normalized;
 }
 export function cloneReplayAnnotations(objects) {
@@ -43,13 +48,14 @@ export function getVisibleReplayAnnotations(objects, frameIndex, matchIndex, ret
   return (Array.isArray(objects) ? objects : []).filter(item => {
     if (!item || item.visible === false || Number(item.matchIndex) !== Number(matchIndex)) return false;
     const current = Number(item.frameIndex) === Number(frameIndex);
+    const inLoop = Number.isInteger(Number(item.loopStartFrame)) && Number(frameIndex) >= Number(item.loopStartFrame) && Number(frameIndex) <= Number(item.loopEndFrame);
     const key = String(item.ownerUid || '') + '\u001f' + String(item.id || '');
-    return current || retained.has(key);
+    return current || inLoop || retained.has(key);
   });
 }
 export function getLatestReplayMove(objects, playerId, frameIndex, matchIndex) {
   const matches = getFrameReplayAnnotations(objects, frameIndex, matchIndex).filter(item =>
-    (item.type === 'move' || item.type === 'shadow') && item.appliedPosition !== false &&
+    (item.type === 'move' || item.type === 'shadow' || item.type === 'ghost') && item.appliedPosition !== false &&
     String(item.playerId) === String(playerId) && item.origin && item.dest
   );
   return matches[matches.length - 1] || null;

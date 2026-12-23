@@ -777,6 +777,20 @@ async function actionResponse(room, member, type, payload) {
   } else if (type === 'replay.state') {
     // Participantes somente leitura também podem controlar a reprodução compartilhada.
     const s = payloadData.state || {};
+    const previousLoop = room.replay.state?.annotationLoop || null;
+    const rawLoop = s.annotationLoop && typeof s.annotationLoop === 'object' ? s.annotationLoop : null;
+    const loopStart = Number(rawLoop?.startFrame);
+    const loopEnd = Number(rawLoop?.endFrame);
+    const loopMatch = Number(rawLoop?.matchIndex);
+    const validLoopStart = Number.isInteger(loopStart) && loopStart >= 0 && loopStart <= 1_000_000;
+    const validLoopEnd = validLoopStart && Number.isInteger(loopEnd) && loopEnd > loopStart && loopEnd <= 1_000_000;
+    const annotationLoop = rawLoop ? {
+      startFrame: validLoopStart ? loopStart : null,
+      endFrame: validLoopEnd ? loopEnd : null,
+      matchIndex: Number.isInteger(loopMatch) && loopMatch >= 0 && loopMatch <= 1000 ? loopMatch : 0,
+      enabled: Boolean(rawLoop.enabled) && validLoopEnd,
+      capturing: Boolean(rawLoop.capturing) && validLoopStart && !validLoopEnd
+    } : (previousLoop || { startFrame: null, endFrame: null, matchIndex: 0, enabled: false, capturing: false });
     room.replay.state = {
       frameIndex: Math.max(0, Math.floor(Number(s.frameIndex) || 0)),
       playing: Boolean(s.playing),
@@ -788,10 +802,57 @@ async function actionResponse(room, member, type, payload) {
       connectedMatches: s.connectedMatches && Number.isInteger(Number(s.connectedMatches.first)) && Number.isInteger(Number(s.connectedMatches.second)) && Number(s.connectedMatches.first) !== Number(s.connectedMatches.second)
         ? { first: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.first)))), second: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.second)))), swap: Boolean(s.connectedMatches.swap) }
         : null,
+      passLinesEnabled: Boolean(s.passLinesEnabled),
+      shotLaneEnabled: Boolean(s.shotLaneEnabled),
+      selectedHeatPlayerId: /^[A-Za-z0-9_-]{1,64}$/.test(String(s.selectedHeatPlayerId || '')) ? String(s.selectedHeatPlayerId) : '',
+      annotationLoop,
       closed: Boolean(s.closed),
       updatedBy: member.uid,
       updatedAt: Date.now()
     };
+    if (rawLoop) {
+      const loopChanged = !previousLoop ||
+        Number(previousLoop.startFrame) !== Number(annotationLoop.startFrame) ||
+        Number(previousLoop.endFrame) !== Number(annotationLoop.endFrame) ||
+        Number(previousLoop.matchIndex) !== Number(annotationLoop.matchIndex) ||
+        Boolean(previousLoop.enabled) !== Boolean(annotationLoop.enabled) ||
+        Boolean(previousLoop.capturing) !== Boolean(annotationLoop.capturing);
+      if (loopChanged && (annotationLoop.enabled || previousLoop?.enabled || previousLoop?.capturing)) {
+        room.replay.annotations = room.replay.annotations || {};
+        let annotationsChanged = false;
+        if (previousLoop?.enabled && (
+          !annotationLoop.enabled ||
+          Number(previousLoop.startFrame) !== Number(annotationLoop.startFrame) ||
+          Number(previousLoop.endFrame) !== Number(annotationLoop.endFrame) ||
+          Number(previousLoop.matchIndex) !== Number(annotationLoop.matchIndex)
+        )) {
+          for (const [uid, list] of Object.entries(room.replay.annotations)) {
+            room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item => {
+              if (!item || Number(item.matchIndex) !== Number(previousLoop.matchIndex) ||
+                  Number(item.loopStartFrame) !== Number(previousLoop.startFrame) ||
+                  Number(item.loopEndFrame) !== Number(previousLoop.endFrame)) return item;
+              const copy = { ...item };
+              delete copy.loopStartFrame;
+              delete copy.loopEndFrame;
+              annotationsChanged = true;
+              return copy;
+            });
+          }
+        }
+        if (annotationLoop.enabled) {
+          for (const [uid, list] of Object.entries(room.replay.annotations)) {
+            room.replay.annotations[uid] = (Array.isArray(list) ? list : []).map(item => {
+              if (!item || Number(item.matchIndex) !== annotationLoop.matchIndex ||
+                  Number(item.frameIndex) < annotationLoop.startFrame || Number(item.frameIndex) > annotationLoop.endFrame ||
+                  (Number(item.loopStartFrame) === annotationLoop.startFrame && Number(item.loopEndFrame) === annotationLoop.endFrame)) return item;
+              annotationsChanged = true;
+              return { ...item, loopStartFrame: annotationLoop.startFrame, loopEndFrame: annotationLoop.endFrame };
+            });
+          }
+        }
+        if (annotationsChanged) broadcast(room, 'replay-annotations', room.replay.annotations);
+      }
+    }
     broadcast(room, 'replay-state', room.replay.state);
     schedulePersist();
   } else if (type === 'cursor.publish') {

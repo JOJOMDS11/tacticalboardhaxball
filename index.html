@@ -1516,7 +1516,21 @@
     #replays-tab .replay-language-selector img{width:27px;height:19px;object-fit:cover;border-radius:3px}
     #replays-tab .replay-studio-layout{display:grid;grid-template-columns:minmax(0,8fr) minmax(300px,4fr);gap:18px;align-items:start}
     #replays-tab .replay-studio-left-column{min-width:0;display:flex;flex-direction:column;gap:14px}
-    #replays-tab .replay-studio-annotation-panel{min-width:0;padding:12px;background:#18181b;border:1px solid #3a3a42;border-radius:11px;box-shadow:0 7px 20px rgba(0,0,0,.16)}
+    #replays-tab .replay-studio-annotation-panel{min-width:0;margin:0 0 10px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+    #replays-tab #replayStudioAnnotationMount{display:flex;flex-direction:column;gap:8px;min-width:0}
+    #replays-tab #replayStudioAnnotationActionsMount{display:flex;flex-direction:column;gap:8px;margin:10px 0 2px;padding:10px;border:1px solid #3a3a42;border-radius:9px;background:#202027}
+    #replays-tab #replayStudioAnnotationActionsMount .replay-annotation-extras{margin:0;padding:0;border:0;background:transparent}
+    #replays-tab .replay-loop-panel{display:flex;flex-direction:column;gap:9px;margin-top:10px;padding:11px;border:1px solid #554461;border-radius:9px;background:#211b28}
+    #replays-tab .replay-loop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    #replays-tab .replay-loop-head strong{color:#f3e2ff;font-size:13px}
+    #replays-tab .replay-loop-head p{margin:3px 0 0;color:#aaa;font-size:11px;line-height:1.4}
+    #replays-tab #replayLoopStatus{color:#cbb9d8;font-size:11px}
+    #replays-tab .replay-loop-controls{display:flex;align-items:end;gap:7px;flex-wrap:wrap}
+    #replays-tab .replay-loop-controls label{display:flex;align-items:center;gap:7px;color:#ddd;font-size:11px}
+    #replays-tab .replay-loop-controls input{width:84px;padding:7px 8px;border:1px solid #514a5c;border-radius:6px;background:#15141b;color:#fff;font:600 12px/1.2 ui-monospace,monospace}
+    #replays-tab .replay-loop-controls button{min-height:32px;padding:6px 10px;border:1px solid #514a5c;border-radius:7px;background:#292630;color:#eee;font-size:11px;font-weight:700;cursor:pointer}
+    #replays-tab .replay-loop-controls .replay-loop-primary{background:#67218f;border-color:#b55be9;color:#fff}
+    #replays-tab .replay-loop-controls button:disabled{opacity:.45;cursor:not-allowed}
     #replays-tab #replayStudioAnnotationMount{display:flex;flex-direction:column;gap:9px;min-width:0}
     #replays-tab #replayStudioAnnotationMount>.replay-annotation-toolbar{margin:0;border:0;border-radius:0;background:transparent;padding:0}
     #replays-tab #replayStudioAnnotationMount>.replay-annotation-extras{margin:0;border:0;border-top:1px solid #3a3a42;border-radius:0;background:transparent;padding:10px 0 0}
@@ -1778,9 +1792,6 @@
         </section></div>
         <div class="replay-studio-layout">
           <main class="replay-studio-left-column">
-            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação" hidden>
-              <div id="replayStudioAnnotationMount"></div>
-            </section>
             <div id="replayStudioFieldMount"></div>
           </main>
           <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
@@ -1847,8 +1858,8 @@
                 <button type="button" data-replay-tool="shot" data-replay-i18n="shotTool" title="Desenhe a linha de chute até o gol">⚽ Linha de chute</button>
               </div>
               <div class="replay-tools-group replay-special-tools" aria-label="Modos especiais">
-                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Botão direito + arraste sobre jogador ou bola para marcar origem e destino">◐ Shadow</button>
-                <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="P ou selecione Pegar; botão esquerdo + arraste para reposicionar jogador ou bola neste frame">✋ Pegar</button>
+                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Clique e arraste sobre jogador ou bola para marcar origem e destino">◐ Shadow</button>
+                <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Arraste um jogador ou a bola; cada movimento mantém o trecho anterior">✋ Pegar</button>
                 <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="F ou selecione Foco; clique em jogador/bola ou arraste uma área">◎ Foco</button>
               </div>
               <div class="replay-tools-group replay-edit-tools" aria-label="Editar anotações">
@@ -2036,15 +2047,19 @@
               <button type="button" id="replayHotkeysLampBtn" class="replay-hotkeys-lamp" aria-label="Abrir e personalizar atalhos" title="Atalhos e personalização">💡</button>
               <span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span>
               <div class="replay-quick-tools" id="replayStudioQuickTools" aria-label="Atalhos rápidos de anotação">
-                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Marcar a origem de Shadow">◐ Shadow</button>
-                <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Reposicionar jogador ou bola">✋ Pegar</button>
-                <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="Destacar jogador ou área">◎ Foco</button>
                 <button type="button" data-replay-tool="free" data-replay-i18n="freeTool" title="Desenho livre">✎ Desenho</button>
+                <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Arraste para mostrar origem e destino">◐ Shadow</button>
+                <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Arraste várias vezes para manter o trajeto">✋ Pegar</button>
+                <button type="button" data-replay-tool="ghost" data-replay-i18n="ghostTool" title="Mova jogador ou bola sem criar linha">🌫 Névoa</button>
+                <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="Destacar jogador ou área">◎ Foco</button>
                 <label>Cor 1 <input type="color" id="replayQuickDrawColor" value="#b917ff" aria-label="Cor 1 rápida"></label>
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
               </div>
             </div>
             <div class="replay-studio-score-core"><div id="replayStudioScorebarMount"></div><div id="replayStudioCoreToolsMount"></div></div>
+            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas de anotação" hidden>
+              <div id="replayStudioAnnotationMount"></div>
+            </section>
             <div id="replayAnnotationMount" class="replay-annotation-mount"><div class="replay-scorebar" id="replayScorebar" hidden>
             <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
             <b class="replay-score-number" id="replayScoreRed">0</b><span>–</span>
@@ -2059,7 +2074,20 @@
                 <div class="room-cursor-layer" id="replayCursorLayer" aria-hidden="true"></div>
               </div>
             </div>
+            <div id="replayStudioAnnotationActionsMount"></div>
             <div id="replayTimelineMount"></div>
+            <section id="replayLoopPanel" class="replay-loop-panel" aria-label="Capturar e repetir trecho do replay">
+              <div class="replay-loop-head">
+                <div><strong>↻ Captura de jogada</strong><p>Marque o início e o final do lance. As anotações ficam visíveis durante todo o intervalo.</p></div>
+                <span id="replayLoopStatus" role="status">Nenhum trecho selecionado.</span>
+              </div>
+              <div class="replay-loop-controls">
+                <label for="replayLoopStartTime">Minutagem inicial <input id="replayLoopStartTime" type="text" inputmode="numeric" maxlength="8" value="00:00" placeholder="05:27"></label>
+                <button type="button" id="replayLoopSeekBtn">Ir</button>
+                <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary">Iniciar captura</button>
+                <button type="button" id="replayLoopClearBtn">Limpar loop</button>
+              </div>
+            </section>
           </section>
         <aside class="replay-room-sidebar">
             <section class="collaboration-dock" id="collaborationDock" aria-label="Sala compartilhada">

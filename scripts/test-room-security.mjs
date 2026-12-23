@@ -136,7 +136,11 @@ try {
   assert.equal(noStorageUpload.response.status, 503, 'shared HBR2 upload must fail closed until private S3 storage is configured');
 
   const viewerPlayback = await post('/api/rooms/' + code + '/actions', {
-    type: 'replay.state', payload: { state: { frameIndex: 12, playing: false, speed: 1, followTarget: 'ball' } }
+    type: 'replay.state', payload: { state: {
+      frameIndex: 12, playing: false, speed: 1, followTarget: 'ball',
+      passLinesEnabled: true, shotLaneEnabled: true, selectedHeatPlayerId: '7',
+      annotationLoop: { startFrame: 10, endFrame: 20, matchIndex: 0, enabled: true, capturing: false }
+    } }
   }, guestToken);
   assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
 
@@ -175,6 +179,14 @@ try {
     type: 'replay.annotations', payload: { annotations: [{ id: 'focus-1', type: 'focus', frameIndex: 12, matchIndex: 0, p1: { x: -20, y: -10 }, p2: { x: 20, y: 10 }, author: 'Convidado' }] }
   }, guestToken);
   assert.equal(annotations.response.status, 200, 'granted participants can publish structured frame annotations');
+  const loopSync = await post('/api/rooms/' + code + '/actions', {
+    type: 'replay.state', payload: { state: {
+      frameIndex: 12, playing: false, speed: 1, followTarget: 'ball',
+      passLinesEnabled: true, shotLaneEnabled: true, selectedHeatPlayerId: '7',
+      annotationLoop: { startFrame: 9, endFrame: 21, matchIndex: 0, enabled: true, capturing: false }
+    } }
+  }, guestToken);
+  assert.equal(loopSync.response.status, 200, 'the loop interval must be synchronized after annotations are created');
   const response = await post('/api/rooms/' + code + '/actions', {
     type: 'replay.response', payload: { challengeId: 'challenge-1', annotations: [{ id: 'move-1', type: 'move', frameIndex: 12, matchIndex: 0, playerId: '7', origin: { x: 0, y: 0 }, dest: { x: 30, y: 20 } }] }
   }, guestToken);
@@ -241,6 +253,14 @@ try {
   assert.ok(snapshotDataLine, 'room snapshot should contain a JSON payload');
   const snapshot = JSON.parse(snapshotDataLine.slice(5).trim());
   assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].id, 'focus-1', 'frame annotations must persist in the room snapshot');
+  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopStartFrame, 9, 'annotations in the captured interval must be pinned to its start');
+  assert.equal(snapshot.replay.annotations[joined.data.member.uid][0].loopEndFrame, 21, 'annotations in the captured interval must be pinned to its end');
+  assert.equal(snapshot.replay.state.passLinesEnabled, true, 'pass lines must be synchronized globally');
+  assert.equal(snapshot.replay.state.shotLaneEnabled, true, 'shot-lane visibility must be synchronized globally');
+  assert.equal(snapshot.replay.state.selectedHeatPlayerId, '7', 'the selected pass-line player must be synchronized globally');
+  assert.equal(snapshot.replay.state.annotationLoop.enabled, true, 'loop state must be synchronized globally');
+  assert.equal(snapshot.replay.state.annotationLoop.startFrame, 9);
+  assert.equal(snapshot.replay.state.annotationLoop.endFrame, 21);
   assert.equal(snapshot.replay.challenge, null, 'a closed coaching challenge must be absent from the room snapshot');
   const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
   assert.equal(drawings.tactical.dataUrl, 'data:image/png;base64,aGVsbG8=');
