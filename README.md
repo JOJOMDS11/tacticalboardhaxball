@@ -82,20 +82,20 @@ Requisitos: Node.js 20 ou superior, Git e Caddy.
 Requirements: Node.js 20 or later, Git and Caddy.
 
 1. Na VPS, clone o repositório e execute `sudo bash deploy/install-rooms-server.sh`. O serviço será instalado pelo systemd e escutará localmente na porta `3400`.
-   
+
    On the VPS, clone the repository and run `sudo bash deploy/install-rooms-server.sh`. The installer creates a systemd service listening locally on port `3400`.
 
-2. Configure um subdomínio para apontar para o IP da VPS e use `deploy/Caddyfile.rooms.example` como referência para habilitar HTTPS e encaminhar as requisições para `127.0.0.1:3400`.
+2. **Sem domínio próprio:** o projeto já usa `https://134.65.231.191.sslip.io` como endpoint público. O serviço sslip.io resolve esse hostname para o IP da VPS; não é necessário possuir ou administrar um domínio. Com as portas TCP `80` e `443` abertas, execute `sudo bash deploy/configure-rooms-public-endpoint.sh` para configurar o Caddy, emitir o certificado HTTPS e liberar a origem do site.
 
-   Point a subdomain to the VPS IP. Use `deploy/Caddyfile.rooms.example` as a reference to enable HTTPS and proxy requests to `127.0.0.1:3400`.
+   **Without your own domain:** the project uses `https://134.65.231.191.sslip.io` as its public endpoint. sslip.io resolves that hostname to the VPS IP; you do not need to own or manage a domain. With TCP ports `80` and `443` open, run `sudo bash deploy/configure-rooms-public-endpoint.sh` to configure Caddy, obtain the HTTPS certificate and allow the website origin.
 
-3. No serviço da VPS, configure `ROOMS_ALLOWED_ORIGINS` com o domínio do site, por exemplo `https://haxballboard.netlify.app`, e reinicie o serviço.
+3. O arquivo versionado `.env.production` define `VITE_ROOMS_API_URL` durante o build do Vite. Assim, o Netlify recebe o endereço automaticamente no próximo deploy; não precisa cadastrar essa variável manualmente.
 
-   In the VPS service, set `ROOMS_ALLOWED_ORIGINS` to the website origin, for example `https://haxballboard.netlify.app`, then restart the service.
+   The tracked `.env.production` file sets `VITE_ROOMS_API_URL` during the Vite build. Netlify receives the endpoint automatically on the next deploy; you do not need to add the variable manually.
 
-4. Nas variáveis de ambiente do site no Netlify, configure `VITE_ROOMS_API_URL` com o endereço HTTPS do serviço de salas, por exemplo `https://rooms.seu-dominio.com`. Depois, faça um novo deploy para que a variável entre no build.
+4. **Se o IP público da VPS mudar**, atualize o hostname em `.env.production` e em `deploy/configure-rooms-public-endpoint.sh`, depois faça um novo deploy do site.
 
-   In the Netlify site's environment variables, set `VITE_ROOMS_API_URL` to the HTTPS address of the room service, for example `https://rooms.your-domain.com`. Trigger a new deploy so the variable is included in the build.
+   **If the VPS public IP changes**, update the hostname in `.env.production` and `deploy/configure-rooms-public-endpoint.sh`, then redeploy the website.
 
 O site e o servidor de salas são publicados separadamente. Um commit no repositório do site não instala nem reinicia automaticamente o serviço na VPS.
 
