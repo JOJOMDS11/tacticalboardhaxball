@@ -486,6 +486,8 @@ function actionResponse(room, member, type, payload) {
       playing: Boolean(s.playing),
       speed: Math.max(0.1, Math.min(8, Number(s.speed) || 1)),
       zoom: Math.max(0.5, Math.min(3, Number(s.zoom) || 1)),
+      cameraOffsetX:Math.max(-1500,Math.min(1500,Number(s.cameraOffsetX)||0)),
+      cameraOffsetY:Math.max(-1000,Math.min(1000,Number(s.cameraOffsetY)||0)),
       followTarget: (s.followTarget === 'ball' || /^[A-Za-z0-9_-]{1,64}$/.test(String(s.followTarget||''))) ? String(s.followTarget||'') : '',
       connectedMatches: s.connectedMatches && Number.isInteger(Number(s.connectedMatches.first)) && Number.isInteger(Number(s.connectedMatches.second)) && Number(s.connectedMatches.first) !== Number(s.connectedMatches.second)
         ? { first: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.first)))), second: Math.max(0, Math.min(100, Math.floor(Number(s.connectedMatches.second)))), swap: Boolean(s.connectedMatches.swap) }
