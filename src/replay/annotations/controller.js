@@ -15,6 +15,7 @@ export class ReplayAnnotationController {
     document.getElementById('replayDrawToggle')?.addEventListener('click',()=>this.setEnabled(!r.annotationEnabled));
     document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>this.setTool(button.dataset.replayTool)));
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setTool('eraser'));
+    document.getElementById('replayEraserSize')?.addEventListener('input',event=>{r.annotationEraserSize=Math.max(8,Number(event.target.value)||22);const out=document.getElementById('replayEraserSizeValue');if(out)out.textContent=r.annotationEraserSize+' px';});
     document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undo());
     document.getElementById('replayClearDrawBtn')?.addEventListener('click',()=>this.clear(true));
     document.getElementById('replayDeleteAnnotationBtn')?.addEventListener('click',()=>this.deleteSelected());
@@ -273,12 +274,12 @@ export class ReplayAnnotationController {
       button.addEventListener('click',()=>{this.r.pause();this.r.setFrame(index);});host.appendChild(button);
     });
   }
-  findAnnotation(world) {
+  findAnnotation(world,padOverride=18) {
     const p=this.screen(world);
     for(const object of this.currentObjects().slice().reverse()){
       if(['move','shadow','bookmark'].includes(object.type))continue;
       const a=object.p1||object.points?.[0],b=object.p2||object.points?.[object.points.length-1];if(!a||!b)continue;
-      const x=this.screen(a),y=this.screen(b),pad=18;
+      const x=this.screen(a),y=this.screen(b),pad=Math.max(6,Number(padOverride)||18);
       if(p.x>=Math.min(x.x,y.x)-pad&&p.x<=Math.max(x.x,y.x)+pad&&p.y>=Math.min(x.y,y.y)-pad&&p.y<=Math.max(x.y,y.y)+pad)return object;
     }
     return null;
@@ -302,7 +303,7 @@ export class ReplayAnnotationController {
       this.renderList();return;
     }
     if(r.annotationMode==='eraser'){
-      const selected=this.findAnnotation(world);
+      const selected=this.findAnnotation(world,r.annotationEraserSize);
       if(selected){this.snapshotUndo();r.annotationObjects=r.annotationObjects.filter(item=>item.id!==selected.id);r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();}
       return;
     }

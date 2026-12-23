@@ -116,6 +116,14 @@ assert.match(app, /createRoomChallenge\(\)/,
   'the room owner must be able to create a what-would-you-do challenge');
 assert.match(app, /renderPlayerDossier\(\)/,
   'the selected player must have a detailed event dossier');
+assert.match(app, /async exportReplayClip\(options=\{\}\)/,
+  'Replay must export MP4 clips using explicit minute:second ranges');
+assert.match(app, /loadMp4Encoder\(\)/,
+  'MP4 exporter must try bundled ESM CDN mirrors');
+assert.match(app, /exportReplayHighlight\(event\.tick\)/,
+  'goal entries must offer a direct MP4 highlight action');
+assert.match(app, /saveLocalChallengeResponse\(\)/,
+  'what-would-you-do must support a local challenge without a room');
 assert.match(app, /O HBR2 só contabiliza passes quando registra uma recepção da mesma equipe/,
   'the dossier must explain that only confirmed same-team receptions count as passes');
 assert.doesNotMatch(app, /toques sem passe identificado|possibleMisses/,
