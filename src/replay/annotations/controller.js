@@ -406,7 +406,7 @@ export class ReplayAnnotationController {
     const strokeColor=event.button===2?(r.annotationColor2||'#ffb454'):(r.annotationColor1||'#b917ff');
     this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,color:strokeColor,...(type==='shot'?{label:'CHUTE'}:{})});
     r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
-    try{r.annotationCanvas.setPointerCapture(event.pointerId);}catch(_){}
+    try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
   }
   move(event) {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
@@ -427,7 +427,7 @@ export class ReplayAnnotationController {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const draft=this.draft,world=event?this.world(event):r.annotationLast;
     if(world)this.lastPointerWorld={...world};
-    if(draft.type==='move'||draft.type==='shadow'){
+    if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
         if(draft.type==='ghost')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='ghost'&&item.frameIndex===draft.frameIndex&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
