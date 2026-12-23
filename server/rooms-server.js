@@ -699,7 +699,7 @@ function readJson(req) {
     };
     const declaredLength = Number(req.headers['content-length']);
     if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-      req.resume();
+      req.pause();
       fail(Object.assign(new Error('A solicitação ultrapassou o limite permitido.'), { status: 413 }));
       return;
     }
@@ -707,8 +707,8 @@ function readJson(req) {
       if (settled) return;
       byteLength += chunk.length;
       if (byteLength > MAX_BODY_BYTES) {
+        req.pause();
         fail(Object.assign(new Error('A solicitação ultrapassou o limite permitido.'), { status: 413 }));
-        req.resume();
         return;
       }
       chunks.push(chunk);
@@ -1361,7 +1361,12 @@ const server = http.createServer(async (req, res) => {
     }
     return sendJson(res, 405, { error: 'Método não permitido.' });
   } catch (error) {
-    return sendJson(res, Number(error.status) || 500, { error: error.message || 'Erro interno da sala.' });
+    const status = Number(error.status) || 500;
+    if (status === 413) {
+      res.shouldKeepAlive = false;
+      res.setHeader('Connection', 'close');
+    }
+    return sendJson(res, status, { error: error.message || 'Erro interno da sala.' });
   }
 });
 
