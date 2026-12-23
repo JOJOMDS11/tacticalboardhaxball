@@ -947,6 +947,9 @@ async function attachRoomSession(session){
  roomSession=session;
  const replay=window.hbr2BoardReplay;
  if(replay){
+  replay.roomSession=session;
+  replay.roomCanDraw=()=>roomCanDraw();
+  replay.roomSetStatus=(message,error=false)=>roomSetStatus(message,error);
   replay.applyRemoteRoomChallenge(replay.currentChallenge);
   replay.applyRemoteRoomChallengeResponses(replay.challengeResponses);
   if(replay.pendingRoomAnnotations&&replay.analysis)replay.applyRemoteRoomAnnotations(replay.pendingRoomAnnotations);
@@ -972,7 +975,7 @@ async function attachRoomSession(session){
  }
  roomSetStatus(replayText('connected')+session.code);
 }
-async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+async function leaveCollaborativeRoom(){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
 function setupRoomCollaboration(){
   const name=document.getElementById('roomNameInput');
   try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}

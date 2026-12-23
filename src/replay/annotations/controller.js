@@ -2,6 +2,7 @@ import {
   buildReplayPassLanes, cloneReplayAnnotations, getFrameReplayAnnotations,
   getLatestReplayMove, normalizeReplayAnnotation
 } from './model.js';
+import { worldToCanvasPoint } from '../render/geometry.js';
 
 export class ReplayAnnotationController {
   constructor(replay) {
