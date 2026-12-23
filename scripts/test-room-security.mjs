@@ -57,6 +57,9 @@ assert.match(serverSource, /MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger/
 assert.match(serverSource, /MAX_ACTIVE_SSE_CONNECTIONS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_ROOM_DRAWING_CHARS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_TOTAL_DRAWING_CHARS = boundedPositiveInteger/);
+assert.match(serverSource, /memberDrawingRateLimits/);
+assert.match(serverSource, /Serialize once per broadcast/);
+assert.match(serverSource, /MAX_SSE_BUFFERED_BYTES/);
 assert.match(serverSource, /server\.headersTimeout = 10_000/);
 assert.match(serverSource, /server\.requestTimeout = 20_000/);
 assert.match(serverSource, /function isSafePngDataUrl/);
