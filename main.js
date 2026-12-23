@@ -454,7 +454,7 @@ if (!board || !draw || !playersLayer) {
 }
 
 const ctx = draw?.getContext("2d");
-let mode = 'line';
+let mode = 'free';
 let drawing = false;
 let erasing = false;
 let last = null;
@@ -473,7 +473,7 @@ let currentMapType = 'futsal';
 let shadows = [];
 let dragginWithShadow = false;
 let shadowOriginalPos = null;
-let shadowsEnabled = true;
+let shadowsEnabled = false;
 
 // Sistema de duas cores para desenho
 let primaryColor = '#B917FF';
@@ -515,7 +515,7 @@ const translations = {
     secondaryColorLabel: "Cor Secundária:",
     tipsButton: "💡 Dicas",
     viewerCount: "Visitantes",
-    toggleShadowBtn: "Ativar Sombra"
+    toggleShadowBtn: "Sombra"
   },
   en: {
     drawOnBtn: "Activate Draw",
@@ -543,7 +543,7 @@ const translations = {
     secondaryColorLabel: "Secondary Color:",
     tipsButton: "💡 Tips",
     viewerCount: "Visitors",
-    toggleShadowBtn: "Toggle Shadow"
+    toggleShadowBtn: "Shadow"
   },
   tr: {
     drawOnBtn: "Çizimi Etkinleştir",
@@ -571,7 +571,7 @@ const translations = {
     secondaryColorLabel: "İkincil Renk:",
     tipsButton: "💡 İpuçları",
     viewerCount: "Ziyaretçiler",
-    toggleShadowBtn: "Gölge Aç/Kapat"
+    toggleShadowBtn: "Gölge"
   },
   es: {
     drawOnBtn: "Activar Dibujo",
@@ -599,7 +599,7 @@ const translations = {
     secondaryColorLabel: "Color Secundario:",
     tipsButton: "💡 Consejos",
     viewerCount: "Visitantes",
-    toggleShadowBtn: "Activar Sombra"
+    toggleShadowBtn: "Sombra"
   }
 };
 
@@ -668,7 +668,9 @@ function populateSelects() {
 function updateTexts() {
   // Verificar se os elementos existem antes de aplicar textos
   const elements = {
-    'drawOnBtn': translations[currentLang].drawOnBtn,
+    'drawOnBtn': (mode !== null && !erasing && !shadowsEnabled) ? ({
+      pt:'Desenho ativo',en:'Drawing active',tr:'Çizim açık',es:'Dibujo activo'
+    }[currentLang]||translations[currentLang].drawOnBtn) : translations[currentLang].drawOnBtn,
     'drawOffBtn': translations[currentLang].drawOffBtn,
     'eraseBtn': translations[currentLang].eraseBtn,
     'clearBtn': translations[currentLang].clearBtn,
@@ -680,11 +682,7 @@ function updateTexts() {
     'circleBtn': translations[currentLang].circleBtn,
     'arrowBtn': translations[currentLang].arrowBtn,
     'tipsBtn': translations[currentLang].tipsButton,
-    'toggleShadowBtn': shadowsEnabled ?
-      (currentLang === 'pt' ? 'Desativar Sombra' :
-        currentLang === 'en' ? 'Disable Shadow' :
-          currentLang === 'tr' ? 'Gölgeyi Kapat' : 'Desactivar Sombra') :
-      translations[currentLang].toggleShadowBtn
+    'toggleShadowBtn': translations[currentLang].toggleShadowBtn
   };
 
   // Aplicar textos aos elementos
@@ -1687,21 +1685,19 @@ window.addEventListener('keydown', (e) => {
 // Função para toggle modo de desenho
 function toggleDrawMode() {
   if(!requireRoomDrawAccess())return;
-  if (mode !== null && !erasing) {
-    // Desenho está ativo, desativar
+  if (mode !== null && !erasing && !shadowsEnabled) {
     mode = null;
     erasing = false;
     draw.style.pointerEvents = "none";
-    updateActiveButtons('drawOffBtn');
+    updateActiveButtons(shadowsEnabled ? 'toggleShadowBtn' : null);
     console.log('Modo de desenho desativado (Ctrl+D)');
   } else {
-    // Desenho não está ativo, ativar e desativar shadow
     shadowsEnabled = false;
     erasing = false;
-    mode = 'line';
+    mode = 'free';
     draw.style.pointerEvents = "auto";
     updateActiveButtons('drawOnBtn');
-    document.getElementById("lineBtn").classList.add('active');
+    document.getElementById("freeBtn")?.classList.add('active');
     console.log('Modo de desenho ativado (Ctrl+D)');
     statsTracker.trackDraw();
   }
@@ -1713,14 +1709,14 @@ function toggleDrawMode() {
 function toggleShadowMode() {
   if(!requireRoomDrawAccess())return;
   if (shadowsEnabled) {
-    // Shadow está ativo, desativar
     shadowsEnabled = false;
+    updateActiveButtons(null);
     console.log('Modo shadow desativado (Ctrl+S)');
   } else {
-    // Shadow não está ativo, ativar e desativar desenho
     shadowsEnabled = true;
     erasing = false;
     mode = null;
+    drawing = false;
     draw.style.pointerEvents = "none";
     updateActiveButtons('toggleShadowBtn');
     console.log('Modo shadow ativado (Ctrl+S)');
@@ -1772,9 +1768,10 @@ function updateActiveButtons(activeButtonId) {
   document.querySelectorAll('.shape-menu button, .tactical-mode-buttons button, #drawOnBtn, #eraseBtn, #drawOffBtn, #toggleShadowBtn').forEach(btn => {
     btn.classList.remove('active');
   });
-  if (activeButtonId) {
-    document.getElementById(activeButtonId).classList.add('active');
-  }
+  if (activeButtonId) document.getElementById(activeButtonId)?.classList.add('active');
+  const drawingIsActive=mode!==null&&!erasing&&!shadowsEnabled;
+  document.getElementById('drawOnBtn')?.classList.toggle('active',drawingIsActive);
+  document.getElementById('toggleShadowBtn')?.classList.toggle('active',Boolean(shadowsEnabled));
 }
 
 // Event listeners dos botões
@@ -4088,12 +4085,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabSystem = new TabSystem();
 });
 document.getElementById("drawOnBtn").onclick = () => {
-  // Verificar se shadow está ativo e mostrar aviso
-  if (shadowsEnabled) {
-    showModeConflictMessage('drawBlocked');
-    return;
-  }
-  toggleDrawMode(); // Usa função toggle
+  toggleDrawMode();
 };
 document.getElementById("drawOffBtn").onclick = () => {
   erasing = false;
@@ -4197,12 +4189,7 @@ document.getElementById("tipsBtn").onclick = () => {
 
 // Event listener para botão de toggle shadow
 document.getElementById("toggleShadowBtn").onclick = () => {
-  // Verificar se desenho está ativo e mostrar aviso
-  if (mode !== null && !erasing) {
-    showModeConflictMessage('shadowBlocked');
-    return;
-  }
-  toggleShadowMode(); // Usa função toggle
+  toggleShadowMode();
 };
 
 // Função de download PNG com tracking
@@ -4495,14 +4482,13 @@ window.addTutorial = addTutorial;
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', () => {
-  // Verificar se todos os elementos existem
-  const drawBtn = document.getElementById("drawOffBtn");
-  if (drawBtn) {
-    drawBtn.click();
-  }
-
+  // Começar no modo Livre, com desenho ativo, como na barra de referência.
+  shadowsEnabled=false;erasing=false;mode='free';
+  draw.style.pointerEvents='auto';
   populateSelects();
   updateTexts();
+  updateActiveButtons('drawOnBtn');
+  document.getElementById('freeBtn')?.classList.add('active');
 
   // Certificar que o canvas está configurado
   if (draw && board) {
