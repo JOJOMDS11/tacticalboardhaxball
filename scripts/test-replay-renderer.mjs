@@ -260,7 +260,8 @@ assert.match(html, /id="tipsBtn"/, 'the Tactical Board must keep Dicas in the to
 assert.match(html, /tactical-language-selector/, 'the Tactical Board must keep language selection in the top bar');
 assert.match(html, /class="tactical-support-bar"/, 'PIX, PayPal, QR generation and Discord must be grouped in the lower support band');
 assert.match(html, /id="site-favicon"/, 'the JOJOS logo must be installed in the browser tab');
-assert.match(html, /id="drawOnBtn"[^>]*Desenho ativo/, 'the Tactical Board must have one visible Desenho ativo toggle');
+assert.match(html, /id="drawOnBtn"/, 'the Tactical Board must have one visible drawing toggle');
+assert.match(html, /class="qt-mode-draw active" aria-pressed="true">Desenho ativo/, 'the visible drawing toggle must show its active state');
 assert.match(html, /id="drawOffBtn"[^>]*hidden/, 'the old separate Desativar desenho button must be hidden');
 const tacticalTopbar=html.slice(html.indexOf('class="config-group tactical-topbar"'),html.indexOf('class="tactical-toolbar-v2"'));
 assert.doesNotMatch(tacticalTopbar, /openPixDonationBtn/, 'the QR generator belongs in Ajude o projeto, not the top bar');
