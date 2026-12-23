@@ -225,7 +225,14 @@ function analyze(bytes, options) {
         var game = rep.T.K, // trwająca gra (null poza meczem); piłka to pierwszy dysk
           players = [];
         for (var j = 0, ps = rep.T.I; j < ps.length; j++) ps[j].H && players.push([ps[j].V, ps[j].H.a.x, ps[j].H.a.y, ps[j].ea && ps[j].ea.w || '']);
-        positions.push({ tick: rep.Y, ball: game && game.ta && game.ta.F ? discPos(game.ta.F[0]) : null, players: players })
+        var currentMatch = stats.match[stats.match.length - 1];
+        positions.push({
+          tick: rep.Y,
+          gameTicks: currentMatch ? currentMatch.gameTicks : -1,
+          matchIndex: Math.max(0, stats.match.length - 1),
+          ball: game && game.ta && game.ta.F ? discPos(game.ta.F[0]) : null,
+          players: players
+        })
       }
       onProgress && 0 === steps % progressEvery && onProgress(rep.Y / target)
     }

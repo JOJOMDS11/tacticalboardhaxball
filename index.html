@@ -146,8 +146,13 @@
     }
 
     /* During a replay, keep drawing annotations above the stadium but below the live game discs. */
-    .board-wrap.replay-active #drawLayer { z-index: 1 !important; }
-    .board-wrap.replay-active .players-layer { z-index: 3 !important; }
+    .board-wrap.replay-active #replayDrawLayer { z-index: 1 !important; }
+    .board-wrap.replay-active #replayPlayers { z-index: 3 !important; }
+    #replayBoardMount { width:100%; min-width:0; }
+    #replayBoard { width:100%; max-width:none; }
+    #replayDrawLayer { z-index:1; pointer-events:none; }
+    #replayPlayers { z-index:3; }
+    #replayCursorLayer { z-index:8; }
 
     .player {
       --size: 29px;
@@ -194,6 +199,53 @@
       pointer-events: none;
     }
     .replay-marker.ball { background: transparent !important; }
+    .replay-scorebar { position:absolute; z-index:10; top:10px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:13px; min-width:260px; justify-content:center; padding:7px 15px; border:1px solid rgba(255,255,255,.14); border-radius:9px; background:rgba(16,22,29,.94); color:#fff; box-shadow:0 5px 18px rgba(0,0,0,.32); font:800 17px/1.1 Arial,sans-serif; pointer-events:none; }
+    .replay-score-team { display:flex; align-items:center; gap:7px; min-width:65px; }
+    .replay-score-team.blue { justify-content:flex-end; }
+    .replay-score-dot { width:12px; height:12px; border-radius:4px; background:#f06c5e; }
+    .replay-score-team.blue .replay-score-dot { background:#4d91ed; }
+    .replay-score-team span:last-child { font-size:12px; font-weight:700; letter-spacing:.4px; }
+    .replay-score-number { font-size:21px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+    .replay-score-clock { min-width:68px; padding-left:12px; border-left:1px solid #49515c; text-align:right; font-size:19px; font-variant-numeric:tabular-nums; }
+    .replay-annotation-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:10px; padding:9px; border:1px solid #44404c; border-radius:8px; background:#1b1b22; }
+    .replay-annotation-toolbar strong { margin-right:5px; color:#eee; font-size:12px; }
+    .replay-annotation-toolbar button { padding:6px 9px; font-size:11px; }
+    .replay-annotation-toolbar button.active { background:#7520a8; border-color:#bd63f2; }
+    .replay-annotation-toolbar input[type=color] { width:30px; height:27px; padding:1px; border:1px solid #555; border-radius:5px; background:#222; }
+    .replay-annotation-toolbar input[type=range] { width:86px; accent-color:#b917ff; }
+    .replay-shortcuts { margin-top:8px; color:#c8c4ce; font-size:11px; }
+    .replay-shortcuts summary { cursor:pointer; width:max-content; color:#d9b1f6; font-weight:700; }
+    .replay-shortcut-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:5px 12px; margin-top:7px; padding:9px; border-radius:7px; background:#17171d; }
+    .replay-shortcut-grid kbd { display:inline-block; min-width:38px; margin-right:5px; padding:2px 5px; border:1px solid #555; border-radius:4px; background:#292932; color:#fff; text-align:center; }
+    .replay-score-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; padding:10px 12px; border:1px solid #604078; border-radius:8px; background:linear-gradient(100deg,#251b30,#1d2027); color:#eee; }
+    .replay-score-summary strong { color:#f2d2ff; font-size:14px; }
+    .replay-score-summary span { color:#c9c3d0; font-size:12px; }
+    .replay-heatmaps { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+    .replay-heatmap-card { min-width:0; padding:10px; border:1px solid #41414a; border-radius:8px; background:#191920; }
+    .replay-heatmap-card h3 { display:flex; justify-content:space-between; align-items:center; gap:7px; }
+    .replay-heatmap-toggle { display:flex; gap:5px; }
+    .replay-heatmap-toggle button { padding:4px 8px; font-size:11px; }
+    .replay-heatmap-toggle button.active { background:#67218f!important; border-color:#b55be9!important; }
+    .replay-heatmap-canvas { display:block; width:100%; aspect-ratio:2.65/1; height:auto; border-radius:6px; background:#283b2a; }
+    .replay-heatmap-caption { margin:6px 0 0; color:#a9a3b1; font-size:11px; }
+    .replay-player-select { display:inline-flex; padding:3px 5px; border:0; border-radius:4px; background:transparent; color:#f4f0fa; text-align:left; cursor:pointer; }
+    .replay-player-select:hover,.replay-player-select.active { background:#3c2850; color:#fff; }
+    .replay-table tr.mvp-row td { background:rgba(185,23,255,.1); color:#f2dcff; }
+    .replay-mvp-tag { display:inline-block; margin-left:5px; padding:2px 5px; border-radius:4px; background:#70438b; color:#fff; font-size:9px; font-weight:800; }
+    .replay-event-button { color:#f3f1f7!important; background:#25232d!important; border:1px solid #46414e!important; border-left-width:4px!important; font-weight:650; }
+    .replay-event-button.goal { border-left-color:#ff6262!important; }
+    .replay-event-button.shot { border-left-color:#c45aff!important; }
+    .replay-event-button:hover { background:#393143!important; }
+    .room-member-select { display:flex; width:100%; flex-direction:column; align-items:flex-start; gap:3px; padding:7px 8px; border:1px solid transparent; border-radius:6px; background:#292932; color:#eee; text-align:left; cursor:pointer; }
+    .room-member-select:hover,.room-member-row.selected .room-member-select { border-color:#a94ce0; background:#382543; }
+    .room-member-select span { color:#aaa; font-size:10px; }
+    .room-member-permission { margin-top:9px; padding:9px; border:1px solid #554461; border-radius:7px; background:#211b28; }
+    .room-member-permission strong { display:block; color:#f3e2ff; font-size:12px; }
+    .room-member-permission p { margin:5px 0 8px; color:#bcb3c5; font-size:11px; }
+    .room-member-permission button { background:#6c2798!important; border-color:#a64ad8!important; font-weight:700; }
+    .room-member-permission[hidden] { display:none!important; }
+    .replay-event-list { color:#ddd; }
+    .replay-event-list .replay-footnote { color:#c1bacb; }
 
     .collaboration-dock { width:100%; box-sizing:border-box; margin:12px 0; padding:13px; border:1px solid #454545; border-radius:10px; background:#222; color:#eee; }
     .collaboration-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -829,6 +881,8 @@
     .replay-stat-card b { display:block; font-size:19px; color:#f0dfff; }
     .replay-stat-card span { color:#aaa; font-size:11px; }
     .replay-analysis-columns { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:12px; }
+    @media(max-width:900px) { .replay-heatmaps { grid-template-columns:1fr; } }
+    @media(max-width:680px) { .replay-scorebar { top:5px; min-width:210px; gap:7px; padding:5px 8px; font-size:14px; } .replay-score-clock { min-width:52px; font-size:15px; padding-left:7px; } .replay-score-number { font-size:17px; } .replay-annotation-toolbar { gap:4px; } .replay-annotation-toolbar button { padding:5px 7px; } }
     .replay-analysis h3 { color:#e9d6ff; font-size:14px; margin:4px 0 8px; }
     .replay-table { width:100%; border-collapse:collapse; font-size:12px; }
     .replay-table th,.replay-table td { padding:6px 5px; border-bottom:1px solid #3d3d3d; text-align:left; }
@@ -1074,7 +1128,9 @@
             <button type="button" id="replayPlayBtn" aria-label="Reproduzir">▶</button>
             <button type="button" id="replayBackBtn" aria-label="Voltar um frame">◀|</button>
             <button type="button" id="replayForwardBtn" aria-label="Avançar um frame">|▶</button>
-            <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Restaurar posições do frame</button>
+            <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Frame atual</button>
+            <button type="button" id="replaySeekBackBtn" title="Voltar 5 segundos">−5s</button>
+            <button type="button" id="replaySeekForwardBtn" title="Avançar 5 segundos">+5s</button>
             <label class="replay-speed-label" for="replaySpeed" data-replay-i18n="speed">Velocidade</label>
             <select id="replaySpeed">
               <option value="0.25">0.25×</option>
@@ -1090,12 +1146,54 @@
             <span id="replayTotalTime">00:00</span>
           </div>
           <div class="replay-file-meta" id="replayFileMeta"></div>
+          <div class="replay-annotation-toolbar" aria-label="Ferramentas de anotação do replay">
+            <strong>Anotações</strong>
+            <button type="button" id="replayDrawToggle">✎ Ativar desenho</button>
+            <button type="button" data-replay-tool="free" class="active">Livre</button>
+            <button type="button" data-replay-tool="line">Linha</button>
+            <button type="button" data-replay-tool="square">Quadrado</button>
+            <button type="button" data-replay-tool="triangle">Triângulo</button>
+            <button type="button" data-replay-tool="circle">Círculo</button>
+            <button type="button" data-replay-tool="arrow">Seta</button>
+            <button type="button" id="replayEraseBtn">Borracha</button>
+            <button type="button" id="replayClearDrawBtn">Limpar</button>
+            <label for="replayDrawColor">Cor</label><input type="color" id="replayDrawColor" value="#b917ff">
+            <label for="replayDrawSize">Traço</label><input type="range" id="replayDrawSize" min="1" max="12" value="3">
+          </div>
+          <details class="replay-shortcuts">
+            <summary>⌨ Atalhos do replay — ver comandos</summary>
+            <div class="replay-shortcut-grid">
+              <div><kbd>Espaço</kbd> Pausar / continuar</div>
+              <div><kbd>←</kbd> Voltar 5 segundos</div>
+              <div><kbd>→</kbd> Avançar 5 segundos</div>
+              <div><kbd>Shift</kbd> + <kbd>← →</kbd> Saltar 15 segundos</div>
+              <div><kbd>Home</kbd> Ir ao início</div>
+              <div><kbd>End</kbd> Ir ao fim</div>
+              <div><kbd>[</kbd> Diminuir velocidade</div>
+              <div><kbd>]</kbd> Aumentar velocidade</div>
+            </div>
+          </details>
         </div>
         <div id="replayAnalysis" class="replay-analysis" hidden>
+          <div id="replayMvpSummary" class="replay-score-summary"></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div class="replay-analysis-columns">
             <div><h3 data-replay-i18n="players">Jogadores</h3><div id="replayPlayerStats"></div></div>
             <div><h3 data-replay-i18n="events">Eventos — clique para ir ao momento</h3><div id="replayEventList" class="replay-event-list"></div></div>
+          </div>
+          <div class="replay-heatmaps">
+            <section class="replay-heatmap-card">
+              <h3>Mapa de calor do time
+                <span class="replay-heatmap-toggle"><button type="button" data-heatmap-team="red" class="active">Vermelho</button><button type="button" data-heatmap-team="blue">Azul</button></span>
+              </h3>
+              <canvas id="replayTeamHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
+              <p class="replay-heatmap-caption">Movimentação somada dos jogadores da equipe durante a partida.</p>
+            </section>
+            <section class="replay-heatmap-card">
+              <h3 id="replayPlayerHeatmapTitle">Mapa de calor individual</h3>
+              <canvas id="replayPlayerHeatmap" class="replay-heatmap-canvas" width="640" height="240"></canvas>
+              <p class="replay-heatmap-caption" id="replayPlayerHeatmapCaption">Clique em um jogador da tabela para selecionar.</p>
+            </section>
           </div>
           <p class="replay-footnote" data-replay-i18n="footnote">Os movimentos reproduzidos vêm dos frames gravados. Com a reprodução pausada, você pode arrastar os marcadores e desenhar no campo.</p>
         </div>
@@ -1103,7 +1201,21 @@
         <div class="replay-stage-grid">
           <section class="replay-field-panel" aria-label="Campo e linha do tempo">
             <div class="replay-field-heading"><strong data-replay-i18n="boardTab">Quadro Tático</strong><span class="replay-live-indicator"><i></i><span data-replay-i18n="roomTitle">Sala compartilhada</span></span></div>
-            <div id="replayBoardMount" class="board-mount"></div>
+            <div id="replayBoardMount" class="board-mount">
+              <div class="board-wrap replay-board-wrap" id="replayBoard">
+                <canvas id="replayDrawLayer" aria-label="Anotações do replay"></canvas>
+                <div class="players-layer" id="replayPlayers"></div>
+                <div class="room-cursor-layer" id="replayCursorLayer" aria-hidden="true"></div>
+                <div class="replay-scorebar" id="replayScorebar" hidden>
+                  <div class="replay-score-team red"><i class="replay-score-dot"></i><span>RED</span></div>
+                  <b class="replay-score-number" id="replayScoreRed">0</b>
+                  <span>–</span>
+                  <b class="replay-score-number" id="replayScoreBlue">0</b>
+                  <div class="replay-score-team blue"><span>BLUE</span><i class="replay-score-dot"></i></div>
+                  <time class="replay-score-clock" id="replayClock">00:00</time>
+                </div>
+              </div>
+            </div>
             <div id="replayTimelineMount"></div>
           </section>
           <aside class="replay-room-sidebar">
@@ -1133,6 +1245,7 @@
             <section class="room-participants-panel">
               <h3 data-replay-i18n="participants">Participantes</h3>
               <ul id="roomParticipants" class="room-participants"></ul>
+              <div id="roomMemberPermissionPanel" class="room-member-permission" hidden></div>
             </section>
             <section class="room-chat">
               <h3 data-replay-i18n="chat">Chat da sala</h3>

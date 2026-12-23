@@ -22,7 +22,7 @@ function createShotCollector() {
         const after = match && match.shots ? match.shots.length : before;
         if (after > before) {
           const shot = match.shots[after - 1];
-          pending.push({ player: shot.player, from: shot.from, to: shot.to, team: args[0] && args[0].ea ? args[0].ea.w : null });
+          pending.push({ player: shot.player, playerId: args[0] && args[0].V != null ? args[0].V : null, from: shot.from, to: shot.to, team: args[0] && args[0].ea ? args[0].ea.w : null });
         }
         return result;
       };
@@ -76,6 +76,7 @@ self.onmessage = (event) => {
       redTeam: match.redTeam || [],
       blueTeam: match.blueTeam || [],
       scoreRed: match.scoreRed || 0,
+      scoreAtStart: match.scoreAtStart || [0, 0],
       scoreBlue: match.scoreBlue || 0,
       shotsRed: match.shotsRed || 0,
       shotsBlue: match.shotsBlue || 0,
@@ -89,15 +90,16 @@ self.onmessage = (event) => {
       touches: match.touches || [],
       spaceMode: !!match.spaceMode,
       player: (match.player || []).map(p => ({
-        nick: p.nick, goals: p.goals || 0, assists: p.assists || 0, kicks: p.kicks || 0,
+        id: p.id, nick: p.nick, goals: p.goals || 0, assists: p.assists || 0, kicks: p.kicks || 0,
         team: (match.redTeam || []).includes(p.nick) ? 'Red' : ((match.blueTeam || []).includes(p.nick) ? 'Blue' : '')
       })),
       stadium: match.stadium || null,
       stadiumSummary: match.stadiumSummary ? { name: match.stadiumSummary.name, width: match.stadiumSummary.width, height: match.stadiumSummary.height } : null
     }));
-    const goalTimes = (result.goalTimes || []).map(g => ({
-      ...g, player: ((matches[g.match] && matches[g.match].goals && matches[g.match].goals[g.goal]) || {}).scorer || ''
-    }));
+    const goalTimes = (result.goalTimes || []).map(g => {
+      const goal = ((matches[g.match] && matches[g.match].goals && matches[g.match].goals[g.goal]) || {});
+      return { ...g, player: goal.scorer || '', currentScore: goal.currentScore || [0, 0] };
+    });
     self.postMessage({
       type: 'complete',
       data: {
