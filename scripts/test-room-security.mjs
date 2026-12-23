@@ -175,7 +175,7 @@ try {
   assert.equal(viewerPlayback.response.status, 200, 'view-only participants can control shared replay playback');
 
   const denied = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL' }
+    type: 'drawing.publish', payload: { dataUrl: PNG_DATA_URL }
   }, guestToken);
   assert.equal(denied.response.status, 403, 'participants cannot draw until the host grants permission');
 
@@ -197,11 +197,11 @@ try {
   }, hostToken);
   assert.equal(grant.response.status, 200);
   const allowed = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL', surface: 'tactical' }
+    type: 'drawing.publish', payload: { dataUrl: PNG_DATA_URL, surface: 'tactical' }
   }, guestToken);
   assert.equal(allowed.response.status, 200, 'granted participants can draw on the tactical board');
   const allowedReplay = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL', surface: 'replay' }
+    type: 'drawing.publish', payload: { dataUrl: PNG_DATA_URL, surface: 'replay' }
   }, guestToken);
   assert.equal(allowedReplay.response.status, 200, 'granted participants can draw on the replay without replacing the tactical drawing');
 
@@ -246,7 +246,7 @@ try {
   }, hostToken);
   assert.equal(revoked.response.status, 200);
   const deniedAgain = await post('/api/rooms/' + code + '/actions', {
-    type: 'drawing.publish', payload: { dataUrl: 'PNG_DATA_URL' }
+    type: 'drawing.publish', payload: { dataUrl: PNG_DATA_URL }
   }, guestToken);
   assert.equal(deniedAgain.response.status, 403);
 
@@ -294,8 +294,8 @@ try {
   assert.equal(snapshot.replay.challenge, null, 'a closed coaching challenge must be absent from the room snapshot');
   assert.ok(snapshot.chat.some(item => item.text === '<img src=x onerror=alert(1)>'), 'hostile chat markup must be preserved as inert text for safe DOM rendering');
   const drawings = snapshot.drawings[joined.data.member.uid].surfaces;
-  assert.equal(drawings.tactical.dataUrl, 'PNG_DATA_URL');
-  assert.equal(drawings.replay.dataUrl, 'PNG_DATA_URL');
+  assert.equal(drawings.tactical.dataUrl, PNG_DATA_URL);
+  assert.equal(drawings.replay.dataUrl, PNG_DATA_URL);
   assert.notEqual(drawings.tactical.updatedAt, undefined);
   assert.notEqual(drawings.replay.updatedAt, undefined);
   await reader.cancel();
