@@ -47,7 +47,7 @@ assert.match(serverSource, /MAX_ACTIVE_ROOMS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_ACTIVE_PARTICIPANTS = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_RATE_LIMIT_ENTRIES = boundedPositiveInteger/);
 assert.match(serverSource, /MAX_PENDING_REPLAY_UPLOADS = boundedPositiveInteger/);
-assert.match(serverSource, /entry\\.windowMs/, 'each rate-limit entry must retain its own window duration');
+assert.match(serverSource, /entry[.]windowMs/, 'each rate-limit entry must retain its own window duration');
 assert.match(serverSource, /Fail closed: never evict a still-active entry/, 'full rate-limit maps must reject new keys instead of evicting active limits');
 assert.match(serverSource, /function activeRoomCount/);
 assert.match(serverSource, /function activeParticipantCount/);
