@@ -29,7 +29,7 @@ const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_REPLAY_BYTES = 8 * 1024 * 1024;
 const MAX_DRAWING_CHARS = 1_800_000;
 const MAX_ROOM_DRAWING_CHARS = boundedPositiveInteger('ROOMS_MAX_ROOM_DRAWING_CHARS', 6_000_000, 12_000_000);
-const MAX_TOTAL_DRAWING_CHARS = boundedPositiveInteger('ROOMS_MAX_TOTAL_DRAWING_CHARS', 24_000_000, 48_000_000);
+const MAX_TOTAL_DRAWING_CHARS = boundedPositiveInteger('ROOMS_MAX_TOTAL_DRAWING_CHARS', 12_000_000, 24_000_000);
 const MAX_PERSISTED_ROOMS_BYTES = 64 * 1024 * 1024;
 const MAX_ROOM_MEMBERS = 10;
 const MAX_DRAWING_MEMBERS = 3;
@@ -60,6 +60,7 @@ const pixStatusRateLimits = new Map();
 const webhookRateLimits = new Map();
 const roomJoinRateLimits = new Map();
 const memberActionRateLimits = new Map();
+const memberDrawingRateLimits = new Map();
 const memberChatRateLimits = new Map();
 const replayUploadRateLimits = new Map();
 const pendingReplayUploads = new Map();
@@ -502,13 +503,30 @@ async function fetchApprovedDonationPayment(paymentId){
   if(!response.ok)return null;const payment=await response.json().catch(()=>null);
   if(!payment||!String(payment.description||'').startsWith('Doação JOJO Haxball'))return null;return payment;
 }
-function sendEvent(res, event, data) {
-  if (res.writableEnded || res.destroyed) return;
-  res.write('event: ' + event + '\n');
-  res.write('data: ' + JSON.stringify(data) + '\n\n');
+const MAX_SSE_BUFFERED_BYTES = 4 * 1024 * 1024;
+
+function encodeEventFrame(event, data) {
+  return 'event: ' + event + '\n' + 'data: ' + JSON.stringify(data) + '\n\n';
 }
+
+function writeEventFrame(res, frame) {
+  if (res.writableEnded || res.destroyed) return false;
+  // A slow client is disconnected and can reconnect from a fresh snapshot.
+  if (res.writableLength > MAX_SSE_BUFFERED_BYTES) {
+    res.end();
+    return false;
+  }
+  return res.write(frame);
+}
+
+function sendEvent(res, event, data) {
+  return writeEventFrame(res, encodeEventFrame(event, data));
+}
+
 function broadcast(room, event, data) {
-  for (const res of room.clients.values()) sendEvent(res, event, data);
+  // Serialize once per broadcast, not once per recipient.
+  const frame = encodeEventFrame(event, data);
+  for (const res of room.clients.values()) writeEventFrame(res, frame);
 }
 function broadcastMembers(room) {
   broadcast(room, 'members', membersList(room));
@@ -1329,6 +1347,9 @@ const server = http.createServer(async (req, res) => {
       if (!member) return sendJson(res, 401, { error: 'Sessão da sala inválida. Entre novamente.' });
       const body = await readJson(req);
       const type = String(body.type || '');
+      if (type === 'drawing.publish' && !consumeRateLimit(memberDrawingRateLimits, member.uid, 8, 10_000)) {
+        return sendJson(res, 429, { error: 'Muitas atualizações de desenho em sequência. Aguarde alguns segundos.' });
+      }
       if (type !== 'cursor.publish' && !consumeRateLimit(memberActionRateLimits, member.uid, 80, 10_000)) {
         return sendJson(res, 429, { error: 'Muitas ações em sequência. Aguarde um instante e tente novamente.' });
       }
