@@ -344,10 +344,11 @@ export class ReplayAnnotationController {
       if(draft.type==='focus'&&Math.hypot((draft.p2?.x||0)-draft.p1.x,(draft.p2?.y||0)-draft.p1.y)<10){
         const radius=20;draft.p1={x:draft.p1.x-radius,y:draft.p1.y-radius};draft.p2={x:draft.p1.x+radius*2,y:draft.p1.y+radius*2};
       }
+      this.draft=null;
       this.add(draft);
     }
     r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;r.annotationShadowTarget=null;
-    this.draft=null;r.annotationDraft=null;this.renderList();this.renderTimeline();this.publish();
+    this.draft=null;r.annotationDraft=null;this.render();this.renderList();this.renderTimeline();this.publish();
   }
   clear(publish=true) {
     const r=this.r;if(publish)this.snapshotUndo();else{r.annotationUndoStack=[];r.annotationRedoStack=[];}

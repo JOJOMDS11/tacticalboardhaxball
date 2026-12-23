@@ -1740,7 +1740,7 @@ class HBR2BoardReplay {
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
-    this.analysis=null;this.frames=[];this.events=[];this.annotationObjects=[];this.remoteAnnotationsByUid={};this.annotationUndoStack=[];this.annotationRedoStack=[];this.annotationController&&(this.annotationController.selectedId=null);this.clearAnnotations(false);
+    this.analysis=null;this.frames=[];this.events=[];this.annotationObjects=[];this.remoteAnnotationsByUid={};this.annotationUndoStack=[];this.annotationRedoStack=[];this._annotationUiFrameKey=null;this.annotationController&&(this.annotationController.selectedId=null);this.clearAnnotations(false);
     document.getElementById('replayScorebar').hidden=true;
     document.getElementById('replayControls').hidden=true;
     document.getElementById('replayAnalysis').hidden=true;
@@ -2725,7 +2725,12 @@ class HBR2BoardReplay {
       if(frame.ballColor!==null&&frame.ballColor!==undefined){const color=this.haxballDiscColor(frame.ballColor);if(frame.ballColor!==this.ballPlayer.colorValue||color!==this.ballPlayer.color){this.ballPlayer.colorValue=frame.ballColor;this.ballPlayer.color=color;this.drawReplayAvatar(this.ballPlayer);}}
     }else this.ballPlayer.el.hidden=true;
     this.applyRecordedTeamColors(frame.tick||0);this.placeReplayPlayers();this.applyReplayFocus();
-    this.annotationController?.render();this.annotationController?.renderList();this.annotationController?.renderTimeline();
+    this.annotationController?.render();
+    const annotationFrameKey=frameIndex+':'+frameMatchIndex;
+    if(this._annotationUiFrameKey!==annotationFrameKey){
+      this._annotationUiFrameKey=annotationFrameKey;
+      this.annotationController?.renderList();this.annotationController?.renderTimeline();
+    }
   }
   applyRecordedTeamColors(tick) {
     const events=this.analysis&&this.analysis.teamColorEvents||[];
