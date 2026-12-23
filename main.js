@@ -3707,8 +3707,9 @@ class HBR2BoardReplay {
       window.setTimeout(()=>target?.classList.remove('replay-stats-jump-highlight'),1500);
     });
     document.getElementById('replayChallengeOpenBtn')?.addEventListener('click',event=>{
-      const panel=document.getElementById('replayChallengePanel');
+      const panel=document.getElementById('replayChallengePanel'),closeButton=document.getElementById('replayChallengeCloseBtn');
       if(panel)panel.hidden=false;
+      if(closeButton)closeButton.hidden=false;
       event.currentTarget.hidden=true;
       document.getElementById('replayChallengeQuestion')?.focus();
     });
