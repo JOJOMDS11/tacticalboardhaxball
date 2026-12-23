@@ -2,7 +2,7 @@ name: Validate tactical board and HBR2 worker
 
 on:
   push:
-    branches: [main, fix/working-hbr2-replay-in-board, feature/hbr2-original-stadium-rendering, fix/replay-shadow-drag-ball-players-help]
+    branches: [main, fix/working-hbr2-replay-in-board, feature/hbr2-original-stadium-rendering, fix/replay-shadow-drag-ball-players-help, feat/replay-analysis-loop-drawing-tools-20261223]
   pull_request:
     branches: [main]
 
