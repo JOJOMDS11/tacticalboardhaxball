@@ -1688,7 +1688,7 @@
             <button type="button" id="replayZoomInBtn" title="Aumentar zoom (1)" data-replay-i18n="zoomIn">＋ Zoom</button>
             <button type="button" id="replayZoomOutBtn" title="Diminuir zoom (2)" data-replay-i18n="zoomOut">－ Zoom</button>
             <span id="replayZoomValue" class="replay-zoom-value">100%</span>
-            <button type="button" id="replayCameraMoveToggle" class="replay-camera-pan-toggle" aria-pressed="false" title="Ativar movimento da câmera com WASD ou setas">⌖ Mover câmera</button>
+            <button type="button" id="replayCameraMoveToggle" data-replay-i18n="cameraPan" class="replay-camera-pan-toggle" aria-pressed="false" title="Ativar movimento da câmera com WASD ou setas">⌖ Mover câmera</button>
             <label class="replay-follow-control" for="replayFollowTarget">Câmera
               <select id="replayFollowTarget" aria-label="Seguir bola ou jogador">
                 <option value="">Livre</option>
@@ -2147,16 +2147,21 @@
       <section class="replay-hotkey-customizer" aria-label="Personalizar atalhos">
         <div class="replay-hotkey-customizer-head"><div><strong data-replay-i18n="customizeHotkeys">Personalizar atalhos</strong><p data-replay-i18n="hotkeysSavedLocally">As alterações ficam salvas neste navegador.</p></div><button type="button" id="replayHotkeysResetBtn" data-replay-i18n="resetHotkeys">Restaurar padrão</button></div>
         <div class="replay-hotkey-customizer-grid">
-          <label>Desfazer <input type="text" data-replay-hotkey="undo" value="Ctrl+Z" maxlength="20"></label>
-          <label>Ativar/desativar desenho <input type="text" data-replay-hotkey="toggleDraw" value="Ctrl+D" maxlength="20"></label>
-          <label>Limpar anotações <input type="text" data-replay-hotkey="clear" value="Ctrl+L" maxlength="20"></label>
-          <label>Modo Pegar <input type="text" data-replay-hotkey="grab" value="P" maxlength="20"></label>
-          <label>Modo Foco <input type="text" data-replay-hotkey="focus" value="F" maxlength="20"></label>
-          <label>Marcar lance <input type="text" data-replay-hotkey="mark" value="M" maxlength="20"></label>
-          <label>Mover câmera / modo WASD <input type="text" data-replay-hotkey="cameraToggle" value="C" maxlength="20"></label>
-          <label>Zoom + <input type="text" data-replay-hotkey="zoomIn" value="1" maxlength="20"></label>
-          <label>Zoom − <input type="text" data-replay-hotkey="zoomOut" value="2" maxlength="20"></label>
-          <label>Apagar sob o mouse <input type="text" data-replay-hotkey="delete" value="Delete" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyUndoLabel">Desfazer <input type="text" data-replay-hotkey="undo" value="Ctrl+Z" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyDrawLabel">Ativar/desativar desenho <input type="text" data-replay-hotkey="toggleDraw" value="Ctrl+D" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyClearLabel">Limpar anotações <input type="text" data-replay-hotkey="clear" value="Ctrl+L" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyGrabLabel">Modo Pegar <input type="text" data-replay-hotkey="grab" value="P" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyFocusLabel">Modo Foco <input type="text" data-replay-hotkey="focus" value="F" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyMarkLabel">Marcar lance <input type="text" data-replay-hotkey="mark" value="M" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyCameraLabel">Mover câmera / modo WASD <input type="text" data-replay-hotkey="cameraToggle" value="C" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyZoomInLabel">Zoom + <input type="text" data-replay-hotkey="zoomIn" value="1" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyZoomOutLabel">Zoom − <input type="text" data-replay-hotkey="zoomOut" value="2" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyDeleteLabel">Apagar sob o mouse <input type="text" data-replay-hotkey="delete" value="Delete" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyPanUpLabel">Mover câmera para cima <input type="text" data-replay-hotkey="panUp" value="W" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyPanDownLabel">Mover câmera para baixo <input type="text" data-replay-hotkey="panDown" value="S" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyPanLeftLabel">Mover câmera para esquerda <input type="text" data-replay-hotkey="panLeft" value="A" maxlength="20"></label>
+          <label data-replay-i18n="hotkeyPanRightLabel">Mover câmera para direita <input type="text" data-replay-hotkey="panRight" value="D" maxlength="20"></label>
+
         </div>
         <button type="button" id="replayHotkeysSaveBtn" class="replay-hotkeys-save" data-replay-i18n="saveHotkeys">Salvar atalhos</button>
         <span id="replayHotkeysSavedStatus" role="status"></span>
