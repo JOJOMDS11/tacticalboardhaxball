@@ -42,3 +42,26 @@ Os dados de jogador preservam o avatar personalizado, o avatar-base, o número e
 
 
 O campo grass/hockey usa os tiles oficiais `grasstile.png` e `hockeytile.png` do projeto de estádio utilizado pelo Replay Analyzer, com fallback em canvas caso não carreguem. O fundo padrão usa `#718C5A` para gramado e `#555555` para hóquei.
+
+### Análise avançada de partidas HBR2
+
+- **Conectar tempos da mesma gravação:** quando um único arquivo HBR2 contém períodos gravados como partidas distintas, selecione os dois segmentos. A união respeita a ordem temporal e detecta quando as equipes trocaram de lado (Red ↔ Blue).
+- **Estatísticas acumuladas:** placar, posse, chutes ao gol, passes e kicks são somados entre os períodos selecionados. A tabela consolida jogadores pelo nome normalizado e pela equipe lógica, para não duplicar atletas por causa da inversão de cores ou de IDs diferentes entre segmentos.
+- **Números por jogador:** gols, assistências e kicks vêm dos contadores por partida; chutes são associados aos eventos de chute ao gol; passes são contados diretamente da lista de passes da partida. O mapa de passes usa a origem e o destino registrados. A identificação de goleiros e defesas continua sendo estimada e deve ser interpretada como aproximação.
+- **Mapas e eventos:** mapas de movimentação, gols, chutes ao gol, kicks e passes; filtros rápidos com contadores, busca por jogador e filtro de primeiro/segundo tempo. Clicar em um evento abre a reprodução dez segundos antes.
+- **Feedback de chute:** o marcador do jogador pisca brevemente no momento de um kick registrado.
+- **Súmulas:** gerador com modelos Rápida, Completa e Zoeira, campos editáveis, seções opcionais, emojis configuráveis, posições manuais, prévia, cópia e até três templates salvos localmente no navegador.
+- **Ajuda e novidades:** janela de novidades apresentada na primeira visita desta versão e painel com atalhos do Replay, Quadro Tático e mouse. O usuário pode abrir as novidades novamente pelo botão na área de Replay.
+
+### Identidade visual e monetização
+
+O favicon do site é servido em `/favicon.svg`.
+
+A integração-base do Google AdSense está incluída no HTML principal com o publisher `ca-pub-7410324895176353`, e o arquivo `/ads.txt` declara o vendedor autorizado. Isso confirma a configuração publicada no código, mas não garante aprovação da conta nem que anúncios já estejam sendo exibidos: a aprovação, a ativação de Auto ads ou a criação/posicionamento de unidades de anúncio dependem das configurações da conta do AdSense e da revisão do Google.
+
+### Validação e publicação
+
+Os testes automatizados cobrem cabeçalho/decodificação HBR2, renderizador, segurança das salas e build Vite. A validação automatizada não substitui a inspeção visual com arquivos HBR2 reais, especialmente para as estatísticas estimadas de goleiros/defesas e a comparação de placares em replays específicos.
+
+O serviço de salas é atualizado separadamente na VPS; atualizar o site não reinicia automaticamente a API de salas. A produção só recebe as mudanças desta branch quando o PR for integrado e o deploy de produção for concluído.
+

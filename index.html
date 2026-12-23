@@ -24,6 +24,8 @@
   <meta name="author" content="JOJO Haxball">
   <meta name="theme-color" content="#1b1b1b">
   <link rel="canonical" href="https://haxballboard.netlify.app/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/favicon.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Quadro Tático Haxball | JOJO Haxball">
   <meta property="og:description" content="Ferramenta gratuita para planejar formações, movimentos e jogadas de Haxball.">
@@ -976,6 +978,73 @@
     .replay-heatmap-modebar button { padding:6px 10px; color:#d1d8e2; background:#252d38; border:1px solid #414c5d; border-radius:6px; font-size:11px; }
     .replay-heatmap-modebar button.active { color:#fff; background:#4d3970; border-color:#9671bc; }
     .replay-gk-tag { display:inline-block; margin-left:5px; padding:2px 5px; border-radius:4px; background:#2d6370; color:#d5f8ff; font-size:9px; font-weight:800; }
+
+    .replay-hotkeys-cta,.replay-news-open,.replay-sheet-cta { border:1px solid #9152b4!important; background:linear-gradient(135deg,#6e278e,#351948)!important; color:#fff!important; font-weight:800!important; letter-spacing:.2px; box-shadow:0 5px 18px rgba(120,43,160,.2); }
+    .replay-hotkeys-cta { min-height:40px; padding:9px 16px!important; font-size:12px!important; }
+    .replay-news-open { padding:9px 12px!important; font-size:12px!important; }
+    .replay-shortcuts { display:flex; align-items:center; flex-wrap:wrap; gap:9px 14px; }
+    .replay-shortcuts summary { flex:1 1 220px; }
+    .replay-shortcut-grid { flex:1 1 100%; }
+    .replay-analysis-actions { display:flex; justify-content:flex-end; margin:-2px 0 10px; }
+    .replay-sheet-cta { min-height:42px; padding:10px 18px!important; font-size:13px!important; }
+    .replay-event-searchbar { display:flex; gap:7px; flex-wrap:wrap; margin:0 0 9px; }
+    .replay-event-searchbar input,.replay-event-searchbar select { flex:1 1 150px; min-width:0; border:1px solid #4d4657; border-radius:7px; background:#191820; color:#eee; padding:9px 10px; }
+    .replay-event-list { max-height:360px; overflow:auto; padding-right:3px; }
+    .replay-event-list .replay-event-button { text-align:left; width:100%; padding:8px 10px; border-radius:7px; line-height:1.35; font-size:11px; }
+    .replay-event-list .replay-event-button.kick { border-left:3px solid #9eb8ff; }
+    .replay-event-list .replay-event-button.shot_on_goal { border-left:3px solid #ffbf69; }
+    .replay-event-list .replay-event-button.goal { border-left:3px solid #ffd166; }
+    @keyframes replay-kick-flash {
+      0%,100% { opacity:1; filter:brightness(1) drop-shadow(0 0 0 transparent); }
+      18% { opacity:.14; filter:brightness(2.5) drop-shadow(0 0 9px #fff); }
+      36% { opacity:1; filter:brightness(1.9) drop-shadow(0 0 11px #c77aff); }
+      54% { opacity:.18; filter:brightness(2.4) drop-shadow(0 0 8px #fff); }
+      72% { opacity:1; filter:brightness(1.7) drop-shadow(0 0 8px #c77aff); }
+    }
+    .replay-kick-flash { animation:replay-kick-flash .34s steps(2,end) both; }
+    .replay-modal { width:min(920px,calc(100vw - 28px)); max-height:min(90vh,900px); overflow:auto; box-sizing:border-box; padding:0; border:1px solid #5c456d; border-radius:16px; background:#1d1b24; color:#eee; box-shadow:0 24px 80px rgba(0,0,0,.6); }
+    .replay-modal::backdrop { background:rgba(5,4,9,.78); backdrop-filter:blur(5px); }
+    .replay-modal-inner { padding:22px; }
+    .replay-modal-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; }
+    .replay-modal-head h2 { margin:0; color:#f5e8ff; font-size:22px; }
+    .replay-modal-head p { margin:5px 0 0; color:#aaa; font-size:12px; line-height:1.5; }
+    .replay-modal-close { width:34px; height:34px; border:1px solid #50485b; border-radius:8px; background:#2b2734; color:#fff; font-size:19px; cursor:pointer; }
+    .replay-modal button,.replay-modal input,.replay-modal select,.replay-modal textarea { font:inherit; }
+    .replay-modal button { cursor:pointer; border:1px solid #50485b; border-radius:7px; background:#302b39; color:#eee; padding:8px 11px; }
+    .replay-modal button.active,.replay-modal button.primary { border-color:#ae5de0; background:#5a2677; color:#fff; }
+    .replay-modal input[type=text],.replay-modal input[type=number],.replay-modal select,.replay-modal textarea { width:100%; min-width:0; box-sizing:border-box; border:1px solid #4e4658; border-radius:7px; padding:9px 10px; background:#14131a; color:#eee; }
+    .replay-modal label { display:grid; gap:5px; color:#c9c1d1; font-size:11px; font-weight:700; }
+    .replay-news-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0; }
+    .replay-news-item { padding:12px; border:1px solid #43394f; border-radius:10px; background:#24212d; }
+    .replay-news-item strong { display:block; margin-bottom:5px; color:#edd7ff; font-size:13px; }
+    .replay-news-item p { margin:0; color:#bcb5c8; font-size:12px; line-height:1.55; }
+    .replay-modal-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:16px; }
+    .replay-hotkey-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .replay-hotkey-group { padding:12px; border:1px solid #423a4d; border-radius:10px; background:#24212d; }
+    .replay-hotkey-group h3 { margin:0 0 9px; color:#ead6ff; font-size:13px; }
+    .replay-hotkey-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid #35303d; color:#c8c2ce; font-size:12px; }
+    .replay-hotkey-row:last-child { border-bottom:0; }
+    .replay-hotkey-row kbd { flex:0 0 auto; padding:3px 7px; border:1px solid #5c5665; border-radius:5px; background:#17151c; color:#fff; font:700 11px Arial,sans-serif; }
+    .replay-sheet-presets { display:flex; flex-wrap:wrap; gap:7px; margin:12px 0; }
+    .replay-sheet-form-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin:12px 0; }
+    .replay-sheet-form-grid .span-two { grid-column:span 2; }
+    .replay-sheet-section-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:12px 0; }
+    .replay-sheet-section { display:flex; align-items:center; gap:6px; min-width:0; padding:7px; border:1px solid #40384b; border-radius:8px; background:#24212d; color:#d3cbdc; font-size:11px; }
+    .replay-sheet-section input { accent-color:#b917ff; }
+    .replay-sheet-section button { margin-left:auto; padding:3px 5px; min-width:31px; font-size:15px; }
+    .replay-sheet-template-box { margin:12px 0; padding:11px; border:1px solid #40384b; border-radius:9px; background:#24212d; }
+    .replay-sheet-template-head { display:flex; justify-content:space-between; align-items:center; color:#e7d2f8; font-size:12px; font-weight:800; }
+    .replay-sheet-template-row { display:flex; gap:7px; margin-top:7px; }
+    .replay-sheet-template-row .replay-sheet-template-load { flex:1; text-align:left; }
+    .replay-sheet-template-row button:last-child { color:#ffb1b1; }
+    .replay-sheet-preview { min-height:180px; max-height:330px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:13px; border:1px solid #50435d; border-radius:9px; background:#111017; color:#eee; font:12px/1.6 ui-monospace,Consolas,monospace; }
+    .replay-sheet-help { margin:5px 0 0; color:#aaa; font-size:10px; line-height:1.5; }
+    @media(max-width:700px) {
+      .replay-news-grid,.replay-hotkey-groups { grid-template-columns:1fr; }
+      .replay-sheet-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .replay-sheet-section-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .replay-modal-inner { padding:15px; }
+    }
   </style>
 </head>
 
@@ -1147,6 +1216,7 @@
             </div>
             <input type="file" id="hbr2FileInput" accept=".hbr2,application/octet-stream" hidden>
             <button type="button" id="replayImportBtn" class="replay-primary" data-replay-i18n="import">⬆ Importar .hbr2</button>
+            <button type="button" id="replayWhatsNewOpenBtn" class="replay-news-open">✨ Novidades do Replay</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
         </div>
@@ -1198,6 +1268,7 @@
           </div>
           <details class="replay-shortcuts">
             <summary>⌨ Atalhos do replay — ver comandos</summary>
+            <button type="button" id="replayHotkeysHelpBtn" class="replay-hotkeys-cta">💡 VER TODOS OS ATALHOS</button>
             <div class="replay-shortcut-grid">
               <div><kbd>Ctrl+Z</kbd> Desfazer anotação</div>
               <div><kbd>Ctrl+D</kbd> Ativar / desativar desenho</div>
@@ -1217,6 +1288,7 @@
         </div>
         <div id="replayAnalysis" class="replay-analysis" hidden>
           <div id="replayMvpSummary" class="replay-score-summary"></div>
+          <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" class="replay-sheet-cta">📋 Criar súmula</button></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div id="replayMatchConnect" class="replay-match-connect" hidden>
             <div><strong data-replay-i18n="connectTitle">Conectar tempos desta gravação</strong><p id="replayMatchConnectHint" data-replay-i18n="connectHint">O mesmo arquivo HBR2 pode conter dois períodos como partidas separadas.</p></div>
@@ -1241,9 +1313,15 @@
               </div>
               <div class="replay-event-filters" role="group" aria-label="Filtrar eventos do replay">
                 <button type="button" data-replay-event-filter="all" class="active">Todos</button>
-                <button type="button" data-replay-event-filter="kick" data-replay-i18n="kickFilter">Chute</button>
-                <button type="button" data-replay-event-filter="shot_on_goal" data-replay-i18n="shotFilter">Chute ao gol</button>
-                <button type="button" data-replay-event-filter="goal" data-replay-i18n="goalFilter">Gol</button>
+                <button type="button" data-replay-event-filter="kick">Chute</button>
+                <button type="button" data-replay-event-filter="shot_on_goal">Chute ao gol</button>
+                <button type="button" data-replay-event-filter="goal">Gol</button>
+              </div>
+              <div class="replay-event-searchbar">
+                <input type="search" id="replayEventSearch" placeholder="Filtrar jogador..." aria-label="Filtrar eventos pelo jogador">
+                <select id="replayEventPeriodFilter" aria-label="Filtrar por tempo" hidden>
+                  <option value="all">Todos os tempos</option><option value="first">Primeiro tempo</option><option value="second">Segundo tempo</option>
+                </select>
               </div>
               <div id="replayEventList" class="replay-event-list"></div>
             </div>
@@ -1391,6 +1469,105 @@
     <p>© <span id="siteYear">2026</span> JOJO Haxball. <span data-i18n-pt="Todos os direitos reservados." data-i18n-en="All rights reserved.">Todos os direitos reservados.</span></p>
   </footer>
   <script type="module" src="/main.js"></script>
+
+
+  <dialog id="replayWhatsNewDialog" class="replay-modal">
+    <div class="replay-modal-inner">
+      <div class="replay-modal-head"><div><h2>✨ NOVA NOVIDADE DO REPLAY</h2><p>O Replay HBR2 ganhou uma área de análise mais completa. Veja o que mudou nesta versão.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
+      <div class="replay-news-grid">
+        <article class="replay-news-item"><strong>⚽ Replay fiel ao HBR2</strong><p>Bola, jogadores, uniformes e estádio são desenhados a partir dos dados gravados, sem substituir o campo por um modelo genérico.</p></article>
+        <article class="replay-news-item"><strong>🔗 Conectar os dois tempos</strong><p>Quando o mesmo arquivo contém os períodos separados, conecte-os. O sistema alinha Red e Blue mesmo quando os lados são invertidos e soma os números.</p></article>
+        <article class="replay-news-item"><strong>📊 Estatísticas por jogador</strong><p>Gols, assistências, chutes ao gol, passes, kicks, defesas estimadas e JojoScore aparecem na mesma tabela.</p></article>
+        <article class="replay-news-item"><strong>🗺️ Mapas e eventos</strong><p>Alterne entre movimentação, gols, chutes, kicks e passes. Filtre por jogador e tempo, e clique no lance para abrir 10 segundos antes.</p></article>
+        <article class="replay-news-item"><strong>✍️ Desenho e salas</strong><p>Use duas cores de anotação, compartilhe o replay e acompanhe os cursores e desenhos permitidos na sala.</p></article>
+        <article class="replay-news-item"><strong>📋 Criador de súmulas</strong><p>Monte súmulas rápidas, completas ou de zoeira, edite emojis, escolha o formato dos nomes e salve até três templates.</p></article>
+      </div>
+      <div class="replay-modal-actions"><button type="button" id="replayWhatsNewOpenHotkeys" class="primary">💡 Ver atalhos</button><form method="dialog"><button class="primary">Entendi, vamos jogar</button></form></div>
+    </div>
+  </dialog>
+  <dialog id="replayHotkeysDialog" class="replay-modal">
+    <div class="replay-modal-inner">
+      <div class="replay-modal-head"><div><h2>💡 Todos os atalhos</h2><p>Os atalhos do Replay funcionam quando a aba Replays está aberta e o foco não está em um campo de texto.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
+      <div class="replay-hotkey-groups">
+        <section class="replay-hotkey-group"><h3>🎬 Reprodução e navegação</h3>
+          <div class="replay-hotkey-row"><span>Reproduzir / pausar</span><kbd>Espaço</kbd></div>
+          <div class="replay-hotkey-row"><span>Voltar / avançar 5 segundos</span><kbd>← / →</kbd></div>
+          <div class="replay-hotkey-row"><span>Voltar / avançar 15 segundos</span><kbd>Shift + ← / →</kbd></div>
+          <div class="replay-hotkey-row"><span>Ir ao início / fim</span><kbd>Home / End</kbd></div>
+          <div class="replay-hotkey-row"><span>Diminuir / aumentar velocidade</span><kbd>[ / ]</kbd></div>
+        </section>
+        <section class="replay-hotkey-group"><h3>🔎 Campo e desenho</h3>
+          <div class="replay-hotkey-row"><span>Aumentar / diminuir zoom</span><kbd>1 / 2</kbd></div>
+          <div class="replay-hotkey-row"><span>Desfazer anotação</span><kbd>Ctrl + Z</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar / desativar desenho</span><kbd>Ctrl + D</kbd></div>
+          <div class="replay-hotkey-row"><span>Limpar anotações do replay</span><kbd>Ctrl + L</kbd></div>
+        </section>
+        <section class="replay-hotkey-group"><h3>🧠 Quadro Tático</h3>
+          <div class="replay-hotkey-row"><span>Desfazer última ação</span><kbd>Ctrl + Z</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar / desativar desenho</span><kbd>Ctrl + D</kbd></div>
+          <div class="replay-hotkey-row"><span>Ativar / desativar sombras</span><kbd>Ctrl + S</kbd></div>
+          <div class="replay-hotkey-row"><span>Limpar desenhos e sombras</span><kbd>Ctrl + L</kbd></div>
+        </section>
+        <section class="replay-hotkey-group"><h3>🖱️ Controles do mouse</h3>
+          <div class="replay-hotkey-row"><span>Desenhar com a cor principal</span><kbd>Botão esquerdo</kbd></div>
+          <div class="replay-hotkey-row"><span>Desenhar com a segunda cor</span><kbd>Botão direito</kbd></div>
+          <div class="replay-hotkey-row"><span>Traçar movimento com sombras</span><kbd>Botão direito + arrastar</kbd></div>
+        </section>
+      </div>
+      <div class="replay-modal-actions"><form method="dialog"><button class="primary">Fechar</button></form></div>
+    </div>
+  </dialog>
+  <dialog id="replayScoreSheetDialog" class="replay-modal">
+    <div class="replay-modal-inner">
+      <div class="replay-modal-head"><div><h2>⚙️ Criador de Súmula</h2><p>Escolha um estilo, ajuste os dados e copie o texto pronto para compartilhar.</p></div><form method="dialog"><button class="replay-modal-close" aria-label="Fechar">×</button></form></div>
+      <div class="replay-sheet-presets">
+        <button type="button" data-sheet-preset="quick" class="active">⚡ Rápida</button>
+        <button type="button" data-sheet-preset="complete">📋 Completa</button>
+        <button type="button" data-sheet-preset="funny">🤪 Zoeira</button>
+      </div>
+      <label>Título da súmula<input type="text" id="replaySheetTitle" value="2° Edição Campeonato Nacional de Servidores Futsal x7"></label>
+      <div class="replay-sheet-form-grid">
+        <label>Equipe verde<input type="text" id="replaySheetTeamRed" value="SHB" maxlength="18"></label>
+        <label>Equipe vermelha<input type="text" id="replaySheetTeamBlue" value="RSN" maxlength="18"></label>
+        <label>Gols · verde<input type="number" id="replaySheetScoreRed" min="0" max="99" value="0"></label>
+        <label>Gols · vermelha<input type="number" id="replaySheetScoreBlue" min="0" max="99" value="0"></label>
+      </div>
+      <div class="replay-sheet-template-box">
+        <div class="replay-sheet-template-head"><span>📁 Templates Salvos</span><span id="replaySheetTemplateCount">0/3</span></div>
+        <div id="replaySheetSavedTemplates"><p class="replay-footnote">Nenhum template salvo.</p></div>
+      </div>
+      <h3 style="margin:14px 0 6px;color:#ead6ff;font-size:13px">🎨 Configurar Súmula</h3>
+      <div class="replay-sheet-section-grid">
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="lineup" checked><span>Escalação</span><button type="button" data-sheet-emoji="lineup">👥</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="goals" checked><span>Gols</span><button type="button" data-sheet-emoji="goals">⚽</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="assists"><span>Assists</span><button type="button" data-sheet-emoji="assists">🅰️</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="ownGoals"><span>Gols contra</span><button type="button" data-sheet-emoji="ownGoals">🥅</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="mvp" checked><span>MVP</span><button type="button" data-sheet-emoji="mvp">🏆</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="bagre"><span>Bagre</span><button type="button" data-sheet-emoji="bagre">🪵</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="cleanSheets"><span>Clean Sheets</span><button type="button" data-sheet-emoji="cleanSheets">🧤</button></label>
+        <label class="replay-sheet-section"><input type="checkbox" data-sheet-section="positions"><span>Posições</span><button type="button" data-sheet-emoji="positions">📍</button></label>
+      </div>
+      <div class="replay-sheet-form-grid">
+        <label class="span-two">Como mostrar cada jogador
+          <select id="replaySheetPlayerFormat">
+            <option value="name">Só o nome (Neymar)</option>
+            <option value="name-position">Nome [Posição] (Neymar [ATK])</option>
+            <option value="position-name">Posição Nome (ATK Neymar)</option>
+          </select>
+        </label>
+        <label class="span-two">Nome do template para salvar<input type="text" id="replaySheetTemplateName" placeholder="Ex.: Súmula oficial x7" maxlength="40"></label>
+      </div>
+      <label>Posições personalizadas (opcional)<textarea id="replaySheetPositions" rows="3" placeholder="𝗕𝗗|MVP | ATK&#10;rogerrr | FIXO&#10;esc | GOL"></textarea></label>
+      <p class="replay-sheet-help">Informe uma posição por linha no formato “Jogador | POS”. Clique nos emojis para alternar o símbolo da seção.</p>
+      <h3 style="margin:14px 0 7px;color:#ead6ff;font-size:13px">👁️ Prévia</h3>
+      <pre id="replaySheetPreview" class="replay-sheet-preview"></pre>
+      <div class="replay-modal-actions">
+        <button type="button" id="replaySheetPreviewBtn">👁 PREVIEW</button>
+        <button type="button" id="replaySheetCopyBtn" class="primary">📋 COPIAR</button>
+        <button type="button" id="replaySheetSaveBtn">💾 SALVAR</button>
+      </div>
+    </div>
+  </dialog>
 
 </body>
 

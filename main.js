@@ -586,6 +586,10 @@ const replayTranslations = {
  tr:{boardTab:"Taktik Tahtası",streamTab:"Yayın",replaysTab:"Tekrarlar",newOption:"YENİ SEÇENEK",videosTab:"Videolar",shopTab:"Mağaza",title:"Tekrar Odası",hint:"Birlikte sohbet etmek, çizim yapmak ve HBR2 tekrarlarını izlemek için oda oluşturun veya katılın.",import:"⬆ .hbr2 yükle",importTab:"Tekrarlar",close:"Tekrarı kapat",restore:"Kare konumlarını geri yükle",speed:"Hız",players:"Oyuncular",events:"Olaylar — ilgili ana gitmek için seçin",footnote:"Hareketler kaydedilmiş karelerden gelir. Sahada analiz ve çizim yapmak için duraklatın.",roomTitle:"Paylaşımlı oda",roomHint:"Bir oda oluşturun ve bağlantı veya kod ile başkalarını davet edin.",namePlaceholder:"Adınız",codePlaceholder:"Oda kodu",create:"ODA OLUŞTUR",join:"KATIL",roomStatus:"Bir oda oluşturun veya davet koduyla katılın.",permissionNotice:"Salt görüntüleme: çizim izni için oda sahibinin size izin vermesi gerekir.",invite:"Davet",copy:"Daveti kopyala",leave:"Odadan ayrıl",participants:"Katılımcılar",chat:"Oda sohbeti",messagePlaceholder:"Mesaj yazın...",send:"Gönder",owner:"Sahip",online:"Çevrimiçi",offline:"Çevrimdışı",canDraw:"Çizim yapabilir",viewOnly:"Salt görüntüleme",allowDraw:"Çizime izin ver",revokeDraw:"Çizim iznini kaldır",creating:"Oda oluşturuluyor...",joining:"Odaya katılınıyor...",createError:"Oda oluşturulamadı: ",joinError:"Odaya katılınamadı: ",inviteDetected:"Davet bulundu. Adınızı girip odaya katılın.",connected:"Odaya bağlandı: ",left:"Odadan ayrıldınız. Tahta yerel olarak kullanılabilir.",copied:"Davet bağlantısı kopyalandı.",drawBlocked:"Oda sahibi henüz çizim izni vermedi.",permissionGranted:"Çizim izni verildi.",permissionRevoked:"Çizim izni kaldırıldı.",replayLoaded:"Paylaşılan tekrar odaya yüklendi.",replayShared:"Tekrar yüklendi ve odayla paylaşıldı.",replayNotShared:"Tekrar yerel olarak yüklendi ancak paylaşılamadı: ",videoTitle:"JOJO Haxball Videoları",videoText:"JOJO Haxball videoları ve içerikleri resmi kanalımızda yayınlanır.",videoLink:"YOUTUBE KANALINI AÇ",connectTitle:"Bu tekrardaki devreleri birleştir",connectHint:"Tek bir HBR2 dosyası ayrı maçlar olarak kaydedilmiş iki devre içerebilir.",firstHalf:"İlk devre",secondHalf:"İkinci devre",connect:"Maçları birleştir",disconnect:"Ayır",movement:"Hareket",goals:"Goller",shots:"Kaleyi bulan şutlar",kicks:"Kicks",passes:"Paslar",zoomIn:"＋ Yakınlaştır",zoomOut:"－ Uzaklaştır"},
  es:{boardTab:"Pizarra táctica",streamTab:"Directo",replaysTab:"Replays",newOption:"NUEVA OPCIÓN",videosTab:"Vídeos",shopTab:"Tienda",title:"Sala de Replays",hint:"Crea o entra en una sala para chatear, dibujar y ver replays HBR2 juntos.",import:"⬆ Importar .hbr2",importTab:"Replays",close:"Cerrar replay",restore:"Restaurar posiciones del frame",speed:"Velocidad",players:"Jugadores",events:"Eventos — selecciona para ir al momento",footnote:"Los movimientos vienen de los frames grabados. Pausa para analizar y dibujar en el campo.",roomTitle:"Sala compartida",roomHint:"Crea una sala e invita a otras personas mediante el enlace o código.",namePlaceholder:"Tu nombre",codePlaceholder:"Código de la sala",create:"CREAR SALA",join:"ENTRAR",roomStatus:"Crea una sala o entra con un código de invitación.",permissionNotice:"Solo lectura: el dueño de la sala debe darte permiso para dibujar.",invite:"Invitación",copy:"Copiar invitación",leave:"Salir de la sala",participants:"Participantes",chat:"Chat de la sala",messagePlaceholder:"Escribe un mensaje...",send:"Enviar",owner:"Dueño",online:"En línea",offline:"Desconectado",canDraw:"Puede dibujar",viewOnly:"Solo lectura",allowDraw:"Permitir dibujar",revokeDraw:"Quitar permiso de dibujo",creating:"Creando sala...",joining:"Entrando en la sala...",createError:"No se pudo crear la sala: ",joinError:"No se pudo entrar en la sala: ",inviteDetected:"Invitación detectada. Escribe tu nombre y entra en la sala.",connected:"Conectado a la sala ",left:"Saliste de la sala. El tablero sigue disponible localmente.",copied:"Enlace de invitación copiado.",drawBlocked:"El dueño de la sala todavía no te ha dado permiso para dibujar.",permissionGranted:"Permiso para dibujar concedido.",permissionRevoked:"Permiso para dibujar retirado.",replayLoaded:"Replay compartido cargado en la sala.",replayShared:"Replay cargado y compartido con la sala.",replayNotShared:"Replay cargado localmente, pero no se pudo compartir: ",videoTitle:"Vídeos de JOJO Haxball",videoText:"Los vídeos y contenidos de JOJO Haxball están en nuestro canal oficial.",videoLink:"ABRIR CANAL DE YOUTUBE",connectTitle:"Conectar los tiempos de esta grabación",connectHint:"Un archivo HBR2 puede contener dos tiempos guardados como partidos separados.",firstHalf:"Primer tiempo",secondHalf:"Segundo tiempo",connect:"Conectar partidos",disconnect:"Desconectar",movement:"Movimiento",goals:"Goles",shots:"Tiros a puerta",kicks:"Kicks",passes:"Pases",zoomIn:"＋ Zoom",zoomOut:"－ Zoom"}
 };
+Object.assign(replayTranslations.pt,{allEvents:'Todos',kickFilter:'Chute',shotFilter:'Chute ao gol',goalFilter:'Gol',eventSearch:'Filtrar jogador...',allPeriods:'Todos os tempos',firstPeriod:'Primeiro tempo',secondPeriod:'Segundo tempo'});
+Object.assign(replayTranslations.en,{allEvents:'All',kickFilter:'Kick',shotFilter:'Shot on goal',goalFilter:'Goal',eventSearch:'Filter player...',allPeriods:'All periods',firstPeriod:'First period',secondPeriod:'Second period'});
+Object.assign(replayTranslations.tr,{allEvents:'Tümü',kickFilter:'Şut',shotFilter:'Kaleyi bulan şut',goalFilter:'Gol',eventSearch:'Oyuncu ara...',allPeriods:'Tüm devreler',firstPeriod:'İlk devre',secondPeriod:'İkinci devre'});
+Object.assign(replayTranslations.es,{allEvents:'Todos',kickFilter:'Disparo',shotFilter:'A puerta',goalFilter:'Gol',eventSearch:'Filtrar jugador...',allPeriods:'Todos los tiempos',firstPeriod:'Primer tiempo',secondPeriod:'Segundo tiempo'});
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
 }
@@ -1605,7 +1609,7 @@ class HBR2BoardReplay {
   constructor() {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
-    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';
+    this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
     this.scale={halfX:420,halfY:200}; this.zoom=1; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
@@ -1626,6 +1630,8 @@ class HBR2BoardReplay {
     this.heatmapTeam='red';this.selectedHeatPlayerId=null;this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';
     if(!this.fileInput||!this.importButton) return;
     this.bindAnnotationTools();
+    this.bindScoreSheetTools();
+    this.bindReplayHelp();
     this.replayBoard?.addEventListener('pointerdown',()=>{if(this.isPlaying)this.pause();});
     window.addEventListener('keydown',event=>this.handleReplayHotkeys(event));
     document.querySelectorAll('[data-heatmap-team]').forEach(button=>button.addEventListener('click',()=>{
@@ -1647,6 +1653,8 @@ class HBR2BoardReplay {
       document.querySelectorAll('[data-replay-event-filter]').forEach(item=>item.classList.toggle('active',item===button));
       this.renderEventList();
     }));
+    document.getElementById('replayEventSearch')?.addEventListener('input',event=>{this.activeEventSearch=event.target.value||'';this.renderEventList();});
+    document.getElementById('replayEventPeriodFilter')?.addEventListener('change',event=>{this.activeEventMatchFilter=event.target.value||'all';this.renderEventList();});
     this.importButton.addEventListener('click',()=>this.fileInput.click());
     this.fileInput.addEventListener('change',e=>{
       const file=e.target.files&&e.target.files[0];
@@ -1979,7 +1987,7 @@ class HBR2BoardReplay {
       const first=left.ids.size>=2&&right.ids.size>=2?left.ids:left.names;
       const second=left.ids.size>=2&&right.ids.size>=2?right.ids:right.names;
       let common=0;for(const value of first)if(second.has(value))common++;
-      return {common,coverage:common/Math.max(1,Math.min(first.size,second.size))};
+      return {common,coverage:common/Math.max(1,Math.min(first.size,second.size)),required:Math.min(2,first.size,second.size)};
     };
     const ids=compare(a,b),names=compare({ids:new Set(),names:a.names},{ids:new Set(),names:b.names});
     return ids.coverage>=names.coverage?ids:names;
@@ -1989,7 +1997,7 @@ class HBR2BoardReplay {
     const ar=this.getRoster(a,'red'),ab=this.getRoster(a,'blue'),br=this.getRoster(b,'red'),bb=this.getRoster(b,'blue');
     const direct=[this.compareRosters(ar,br),this.compareRosters(ab,bb)];
     const swapped=[this.compareRosters(ar,bb),this.compareRosters(ab,br)];
-    const valid=pair=>pair.every(item=>item.common>=2&&item.coverage>=.6);
+    const valid=pair=>pair.every(item=>item.required>0&&item.common>=item.required&&item.coverage>=.6);
     const directScore=Math.min(direct[0].coverage,direct[1].coverage);
     const swappedScore=Math.min(swapped[0].coverage,swapped[1].coverage);
     if(valid(swapped)&&(!valid(direct)||swappedScore>=directScore))return {swap:true,score:swappedScore};
@@ -2036,9 +2044,10 @@ class HBR2BoardReplay {
     }
   }
   connectSelectedMatches() {
-    const first=Number(document.getElementById('replayConnectFirstMatch')?.value);
-    const second=Number(document.getElementById('replayConnectSecondMatch')?.value);
-    if(!Number.isInteger(first)||!Number.isInteger(second)||first===second){this.setStatus('Selecione duas partidas diferentes para conectar.',true);return;}
+    const selectedFirst=Number(document.getElementById('replayConnectFirstMatch')?.value);
+    const selectedSecond=Number(document.getElementById('replayConnectSecondMatch')?.value);
+    if(!Number.isInteger(selectedFirst)||!Number.isInteger(selectedSecond)||selectedFirst===selectedSecond){this.setStatus('Selecione duas partidas diferentes para conectar.',true);return;}
+    const first=Math.min(selectedFirst,selectedSecond),second=Math.max(selectedFirst,selectedSecond);
     const orientation=this.getMatchOrientation(first,second)||{swap:false};
     this.connectedMatches={first,second,swap:orientation.swap};
     this.renderStats();this.renderEventList();this.renderHeatmaps();
@@ -2204,8 +2213,23 @@ class HBR2BoardReplay {
       }
       if(!max){ctx.fillStyle='#d3d9e2';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Sem posições registradas',w/2,h/2);}
     }else{
-      const allEvents=this.heatmapMode==='shots'?(this.analysis?.shots||[]):this.heatmapMode==='kicks'?(this.analysis?.kicks||[]):
+      let allEvents=this.heatmapMode==='shots'?(this.analysis?.shots||[]):this.heatmapMode==='kicks'?(this.analysis?.kicks||[]):
         this.heatmapMode==='passes'?(this.analysis?.passes||[]):(this.analysis?.goalTimes||[]);
+      if(this.heatmapMode==='passes'&&!allEvents.length){
+        allEvents=[];
+        visible.forEach(matchIndex=>{
+          const match=this.analysis?.matches?.[matchIndex]||{};
+          (match.passes||[]).forEach(pass=>{
+            if(!pass||typeof pass!=='object')return;
+            const player=String(pass.player||''),nameKey=this.normalizeRosterName(player),from=pass.lastShot,to=pass.shot;
+            if(!from||!to||![from.x,from.y,to.x,to.y].every(value=>Number.isFinite(Number(value))))return;
+            const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===nameKey)?'red':
+              ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===nameKey)?'blue':'');
+            const playerRecord=(match.player||[]).find(item=>this.normalizeRosterName(item.nick)===nameKey);
+            allEvents.push({match:matchIndex,player,playerId:playerRecord?.id,team:side,from:{x:Number(from.x),y:Number(from.y)},to:{x:Number(to.x),y:Number(to.y)}});
+          });
+        });
+      }
       allEvents.forEach(event=>{
         const matchIndex=Number(event.match)||0;if(!visibleSet.has(matchIndex))return;
         if(this.heatmapMode==='goals'){
@@ -2374,7 +2398,14 @@ class HBR2BoardReplay {
     }
   }
   createReplayMarkers() {
-    this.replayPlayersLayer.innerHTML='';this.playerByReplayId.clear();
+    this.replayPlayersLayer.innerHTML='';this.playerByReplayId.clear();this.kickFlashByMatchPlayer=new Map();
+    (this.analysis?.kicks||[]).forEach(event=>{
+      const id=event.playerId!=null?'id:'+String(event.playerId):'name:'+this.normalizeRosterName(event.player);
+      const key=String(Number(event.match)||0)+':'+id;
+      if(!this.kickFlashByMatchPlayer.has(key))this.kickFlashByMatchPlayer.set(key,[]);
+      this.kickFlashByMatchPlayer.get(key).push(event);
+    });
+    this.kickFlashByMatchPlayer.forEach(events=>events.sort((a,b)=>Number(a.tick||0)-Number(b.tick||0)));
     const entries=this.analysis.playerEntries||[],teamByName=new Map();
     (this.analysis.matches||[]).forEach(match=>{
       (match.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
@@ -2577,6 +2608,7 @@ class HBR2BoardReplay {
   applyFrame(index) {
     const frame=this.frames[Math.max(0,Math.min(this.frames.length-1,index))];if(!frame)return;
     const positions=new Map((frame.players||[]).map(row=>[String(row[0]),row]));
+    const frameMatchIndex=Number(frame.matchIndex)||0,frameTick=Number(frame.tick)||0;
     this.replayPlayers.forEach(player=>{
       const position=positions.get(player.replayId);
       if(!position||!Number.isFinite(position[1])||!Number.isFinite(position[2])){player.el.hidden=true;return;}
@@ -2586,6 +2618,19 @@ class HBR2BoardReplay {
         player.team=recordedTeam;player.el.classList.remove('red','blue','spectator');player.el.classList.add(recordedTeam);
       }
       const normalized=this.toBoardPosition(position[1],position[2]);player.x=normalized.x;player.y=normalized.y;
+      const kickEvents=this.kickFlashByMatchPlayer.get(frameMatchIndex+':id:'+player.replayId)||
+        this.kickFlashByMatchPlayer.get(frameMatchIndex+':name:'+this.normalizeRosterName(player.name))||[];
+      let recentKick=null;
+      for(let kickIndex=kickEvents.length-1;kickIndex>=0;kickIndex--){
+        const candidate=kickEvents[kickIndex],kickTick=Number(candidate.tick)||0;
+        if(kickTick>frameTick)continue;
+        if(frameTick-kickTick<=18)recentKick=candidate;
+        break;
+      }
+      if(recentKick&&player.lastKickBlinkTick!==Number(recentKick.tick)){
+        player.lastKickBlinkTick=Number(recentKick.tick);
+        player.el.classList.remove('replay-kick-flash');void player.el.offsetWidth;player.el.classList.add('replay-kick-flash');
+      }else if(!recentKick)player.lastKickBlinkTick=null;
     });
     if(frame.ball&&Number.isFinite(frame.ball[0])&&Number.isFinite(frame.ball[1])){
       this.ballPlayer.el.hidden=false;
@@ -2699,15 +2744,31 @@ class HBR2BoardReplay {
   }
   renderEventList() {
     const list=document.getElementById('replayEventList');if(!list)return;list.replaceChildren();
-    const indices=this.getVisibleMatchIndices();
-    const visible=this.events.filter(event=>(!this.connectedMatches||indices.includes(event.match))&&(this.activeEventFilter==='all'||event.type===this.activeEventFilter));
-    if(!visible.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=this.events.length?'Nenhum evento deste tipo.':'Nenhum chute ou gol foi detectado no replay.';list.appendChild(p);return;}
+    const indices=this.getVisibleMatchIndices(),actual=this.getActualMatchIndices();
+    const periodSelect=document.getElementById('replayEventPeriodFilter');
+    if(periodSelect){periodSelect.hidden=!this.connectedMatches;if(!this.connectedMatches)this.activeEventMatchFilter='all';periodSelect.value=this.activeEventMatchFilter;}
+    const base=this.events.filter(event=>indices.includes(event.match));
+    const typeLabels={all:replayText('allEvents'),kick:replayText('kickFilter'),shot_on_goal:replayText('shotFilter'),goal:replayText('goalFilter')};
+    document.querySelectorAll('[data-replay-event-filter]').forEach(button=>{
+      const type=button.dataset.replayEventFilter||'all',count=base.filter(event=>type==='all'||event.type===type).length;
+      button.textContent=typeLabels[type]+' ('+count+')';
+    });
+    const search=this.normalizeRosterName(this.activeEventSearch);
+    const visible=base.filter(event=>{
+      if(this.activeEventFilter!=='all'&&event.type!==this.activeEventFilter)return false;
+      if(this.activeEventMatchFilter==='first'&&this.connectedMatches&&event.match!==this.connectedMatches.first)return false;
+      if(this.activeEventMatchFilter==='second'&&this.connectedMatches&&event.match!==this.connectedMatches.second)return false;
+      if(search&&!this.normalizeRosterName(event.player).includes(search))return false;
+      return true;
+    });
+    if(!visible.length){const p=document.createElement('p');p.className='replay-footnote';p.textContent=base.length?'Nenhum evento corresponde aos filtros.':'Nenhum chute ou gol foi detectado no replay.';list.appendChild(p);return;}
     visible.forEach(event=>{
       const button=document.createElement('button');button.type='button';button.className='replay-event-button '+event.type;
-      const labels={kick:replayText('kickFilter').toUpperCase(),shot_on_goal:replayText('shotFilter').toUpperCase(),goal:replayText('goalFilter').toUpperCase()},label=labels[event.type]||'EVENTO';
-      const player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
-      const period=this.connectedMatches?(event.match===this.connectedMatches.first?'1º tempo':'2º tempo'):'Partida '+(this.getActualMatchIndices().indexOf(event.match)+1);
-      button.textContent=label+' · '+player+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';button.title='Abrir a jogada desde 10 segundos antes do evento';
+      const label=typeLabels[event.type]||'EVENTO',player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
+      const period=this.connectedMatches?(event.match===this.connectedMatches.first?replayText('firstPeriod'):replayText('secondPeriod')):
+        'Partida '+(actual.indexOf(event.match)+1);
+      button.textContent=label+' · '+player+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';
+      button.title='Abrir a jogada desde 10 segundos antes do evento';
       button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
       list.appendChild(button);
     });
@@ -2719,18 +2780,25 @@ class HBR2BoardReplay {
   }
   getAggregatePlayerKey(player,matchIndex) {
     const id=player?.id!=null?String(player.id):null,name=this.normalizeRosterName(player?.nick);
-    const direct=id?'id:'+id:'name:'+name;
-    if(!this.connectedMatches||matchIndex===this.connectedMatches.first)return direct;
+    if(!this.connectedMatches)return id?'id:'+id:'name:'+name;
     const firstIndex=this.connectedMatches.first,first=this.analysis?.matches?.[firstIndex]||{},source=this.analysis?.matches?.[matchIndex]||{};
-    const sourceSide=(source.redTeam||[]).includes(player.nick)?'red':((source.blueTeam||[]).includes(player.nick)?'blue':'');
+    const sourceSide=(source.redTeam||[]).some(nick=>this.normalizeRosterName(nick)===name)?'red':
+      ((source.blueTeam||[]).some(nick=>this.normalizeRosterName(nick)===name)?'blue':'');
     const logicalSide=this.mappedTeam(matchIndex,sourceSide);
-    const candidates=(first.player||[]).filter(candidate=>{
-      const side=(first.redTeam||[]).includes(candidate.nick)?'red':((first.blueTeam||[]).includes(candidate.nick)?'blue':'');
-      if(!logicalSide||this.mappedTeam(firstIndex,side)!==logicalSide)return false;
-      return (id&&candidate.id!=null&&String(candidate.id)===id)||(name&&this.normalizeRosterName(candidate.nick)===name);
-    });
-    if(candidates.length===1){const candidate=candidates[0];return candidate.id!=null?'id:'+String(candidate.id):'name:'+this.normalizeRosterName(candidate.nick);}
-    return direct;
+    const rosterKey=(side,nick)=>'roster:'+side+':'+this.normalizeRosterName(nick);
+    if(name&&logicalSide){
+      if(matchIndex===firstIndex)return rosterKey(logicalSide,player.nick);
+      const candidates=(first.player||[]).filter(candidate=>{
+        const candidateName=this.normalizeRosterName(candidate.nick);
+        const side=(first.redTeam||[]).some(nick=>this.normalizeRosterName(nick)===candidateName)?'red':
+          ((first.blueTeam||[]).some(nick=>this.normalizeRosterName(nick)===candidateName)?'blue':'');
+        return this.mappedTeam(firstIndex,side)===logicalSide&&
+          (candidateName===name||(id&&candidate.id!=null&&String(candidate.id)===id));
+      });
+      if(candidates.length===1)return rosterKey(logicalSide,candidates[0].nick);
+      return rosterKey(logicalSide,player.nick);
+    }
+    return id?'id:'+id:'name:'+name;
   }
   renderStats() {
     const cards=document.getElementById('replayMatchStats'),tableWrap=document.getElementById('replayPlayerStats'),mvpSummary=document.getElementById('replayMvpSummary');
@@ -2741,7 +2809,8 @@ class HBR2BoardReplay {
     const totalShots=matches.reduce((sum,item)=>sum+(Number(item.match.shotsRed)||0)+(Number(item.match.shotsBlue)||0),0);
     const totalKicks=matches.reduce((sum,item)=>sum+(Number(item.match.kicksRed)||0)+(Number(item.match.kicksBlue)||0),0);
     const totalPasses=matches.reduce((sum,item)=>sum+(Number(item.match.passesRed)||0)+(Number(item.match.passesBlue)||0),0);
-    const redPoss=matches.reduce((sum,item)=>sum+(Number(item.match.possRed)||0),0),bluePoss=matches.reduce((sum,item)=>sum+(Number(item.match.possBlue)||0),0);
+    const redPoss=matches.reduce((sum,item)=>sum+(connected&&swap&&item.index===this.connectedMatches.second?(Number(item.match.possBlue)||0):(Number(item.match.possRed)||0)),0);
+    const bluePoss=matches.reduce((sum,item)=>sum+(connected&&swap&&item.index===this.connectedMatches.second?(Number(item.match.possRed)||0):(Number(item.match.possBlue)||0)),0);
     const poss=redPoss+bluePoss,redPct=poss?Math.round(100*redPoss/poss):0,realCount=this.getActualMatchIndices().length;
     let scoreRed=0,scoreBlue=0;
     if(connected){
@@ -2756,15 +2825,6 @@ class HBR2BoardReplay {
      ['Chutes ao gol',String(totalShots)],['Passes',String(totalPasses)],['Posse',redPct+'% × '+(100-redPct)+'%'],['Kicks',String(totalKicks)]]
       .forEach(([label,value])=>{const card=document.createElement('div');card.className='replay-stat-card';const bold=document.createElement('b');bold.textContent=value;const caption=document.createElement('span');caption.textContent=label;card.append(bold,caption);cards.appendChild(card);});
     const {keepers,saves}=this.collectGoalkeeperStats(indices);
-    const shotsById=new Map(),shotsByName=new Map(),passesById=new Map(),passesByName=new Map();
-    (this.analysis.shots||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
-      if(item.playerId!=null){const key=String(item.playerId);shotsById.set(key,(shotsById.get(key)||0)+1);}
-      else if(item.player){const name=this.normalizeRosterName(item.player);shotsByName.set(name,(shotsByName.get(name)||0)+1);}
-    });
-    (this.analysis.passes||[]).filter(item=>indices.includes(Number(item.match)||0)).forEach(item=>{
-      if(item.playerId!=null){const key=String(item.playerId);passesById.set(key,(passesById.get(key)||0)+1);}
-      else if(item.player){const name=this.normalizeRosterName(item.player);passesByName.set(name,(passesByName.get(name)||0)+1);}
-    });
     const aggregate=new Map();
     matches.forEach(({index,match})=>(match.player||[]).forEach(player=>{
       const key=this.getAggregatePlayerKey(player,index);if(!key)return;
@@ -2772,22 +2832,20 @@ class HBR2BoardReplay {
       if(player.id!=null)entry.replayIds.add(String(player.id));
       if(player.nick)entry.replayNames.add(this.normalizeRosterName(player.nick));
       entry.goals+=Number(player.goals)||0;entry.assists+=Number(player.assists)||0;entry.kicks+=Number(player.kicks)||0;
-      const side=(match.redTeam||[]).includes(player.nick)?'red':((match.blueTeam||[]).includes(player.nick)?'blue':String(player.team||'').toLowerCase());
+      const playerName=this.normalizeRosterName(player.nick);
+      entry.shots+=(this.analysis.shots||[]).filter(event=>Number(event.match||0)===index&&
+        ((event.playerId!=null&&player.id!=null&&String(event.playerId)===String(player.id))||this.normalizeRosterName(event.player)===playerName)).length;
+      entry.passes+=(match.passes||[]).filter(pass=>{
+        const passer=typeof pass==='string'?pass:pass?.player;return this.normalizeRosterName(passer)===playerName;
+      }).length;
+      const side=(match.redTeam||[]).some(name=>this.normalizeRosterName(name)===playerName)?'red':
+        ((match.blueTeam||[]).some(name=>this.normalizeRosterName(name)===playerName)?'blue':String(player.team||'').toLowerCase());
       if(side)entry.team=this.mappedTeam(index,side);
-      entry.shots=entry.shots;
-      entry.passes=entry.passes;
-      entry.saves=entry.saves;
       if(keepers.get(index+':red')?.id===String(player.id)||keepers.get(index+':blue')?.id===String(player.id))entry.isGoalkeeper=true;
       aggregate.set(key,entry);
     }));
     this.playerMetrics=Array.from(aggregate.values()).map(player=>{
-      const ids=Array.from(player.replayIds),names=Array.from(player.replayNames);
-      const sum=(map,keys)=>keys.reduce((total,key)=>total+(map.get(String(key))||map.get(key)||0),0);
-      const idShots=sum(shotsById,ids),idPasses=sum(passesById,ids);
-      player.shots=idShots||sum(shotsByName,names);
-      player.passes=idPasses||sum(passesByName,names);
-      player.saves=sum(saves,ids);
-      return player;
+      const ids=Array.from(player.replayIds);player.saves=ids.reduce((total,id)=>total+(saves.get(String(id))||0),0);return player;
     }).filter(player=>player.kicks>0||player.goals>0||player.assists>0||player.shots>0||player.passes>0||player.saves>0);
     const impact=this.playerMetrics.map(player=>player.goals*2.3+player.assists*1.7+player.shots*.55+player.saves*2+
       Math.log1p(player.passes)*.42+Math.log1p(player.kicks)*.2);
@@ -2795,8 +2853,8 @@ class HBR2BoardReplay {
     const deviation=impact.length?Math.sqrt(impact.reduce((sum,value)=>sum+(value-mean)**2,0)/impact.length):0;
     this.playerMetrics.forEach((player,index)=>{player.jojoScore=Math.round(Math.max(1,Math.min(9.8,6+(deviation>.05?(impact[index]-mean)/deviation*1.15:0)))*10)/10;});
     this.playerMetrics.sort((a,b)=>b.jojoScore-a.jojoScore||b.goals-a.goals||b.assists-a.assists||b.saves-a.saves||b.shots-a.shots);
-    const mvp=this.playerMetrics[0]||null;
-    if(mvpSummary){mvpSummary.replaceChildren();const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP JOJO · '+mvp.nick:'🏆 MVP JOJO · —';
+    const mvp=this.playerMetrics[0]||null;this.currentScoreline={red:scoreRed,blue:scoreBlue};
+    if(mvpSummary){mvpSummary.replaceChildren();const heading=document.createElement('strong');heading.textContent=mvp?'🏆 MVP · '+mvp.nick:'🏆 MVP · —';
       const score=document.createElement('span');score.textContent=mvp?'JojoScore '+mvp.jojoScore.toFixed(1)+' / 10':'Nenhuma participação registrada.';mvpSummary.append(heading,score);}
     if(this.playerMetrics.length){
       const table=document.createElement('table');table.className='replay-table';const head=document.createElement('tr');
@@ -2821,6 +2879,205 @@ class HBR2BoardReplay {
     const note=document.createElement('p');note.className='replay-footnote';
     note.textContent='JojoScore é uma nota relativa à partida. Goleiros são estimados pelo posicionamento na área; defesas são estimadas quando um chute não vira gol e o goleiro está próximo da trajetória.';
     tableWrap.appendChild(note);this.renderHeatmaps();
+  }
+  bindReplayHelp() {
+    const hotkeys=document.getElementById('replayHotkeysDialog'),news=document.getElementById('replayWhatsNewDialog');
+    document.getElementById('replayHotkeysHelpBtn')?.addEventListener('click',()=>hotkeys?.showModal());
+    document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
+    document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
+    const versionKey='jojo-replay-whats-new-20261223';
+    if(news){
+      news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
+      let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
+      if(!alreadyRead)setTimeout(()=>{if(!news.open)news.showModal();},650);
+    }
+  }
+  bindScoreSheetTools() {
+    const dialog=document.getElementById('replayScoreSheetDialog');
+    document.getElementById('replayCreateSheetBtn')?.addEventListener('click',()=>{
+      if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de criar a súmula.',true);return;}
+      this.prepareScoreSheetDialog();dialog?.showModal();
+    });
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.addEventListener('click',()=>this.setScoreSheetPreset(button.dataset.sheetPreset)));
+    document.querySelectorAll('[data-sheet-section]').forEach(input=>input.addEventListener('change',()=>this.updateScoreSheetPreview()));
+    document.querySelectorAll('[data-sheet-emoji]').forEach(button=>button.addEventListener('click',()=>{
+      const choices=['👥','⚽','🅰️','🥅','🏆','🪵','🧤','📍','⭐','🔥','🎯','💥','🤝','🛡️','📌'];
+      const current=button.textContent.trim(),index=choices.indexOf(current);
+      button.textContent=choices[(index+1+choices.length)%choices.length];this.updateScoreSheetPreview();
+    }));
+    ['replaySheetTitle','replaySheetTeamRed','replaySheetTeamBlue','replaySheetScoreRed','replaySheetScoreBlue','replaySheetPlayerFormat','replaySheetPositions','replaySheetTemplateName'].forEach(id=>{
+      document.getElementById(id)?.addEventListener('input',()=>this.updateScoreSheetPreview());
+      document.getElementById(id)?.addEventListener('change',()=>this.updateScoreSheetPreview());
+    });
+    document.getElementById('replaySheetPreviewBtn')?.addEventListener('click',()=>this.updateScoreSheetPreview());
+    document.getElementById('replaySheetCopyBtn')?.addEventListener('click',()=>this.copyScoreSheet());
+    document.getElementById('replaySheetSaveBtn')?.addEventListener('click',()=>this.saveScoreSheetTemplate());
+    this.renderSavedScoreSheetTemplates();
+  }
+  prepareScoreSheetDialog() {
+    const line=this.currentScoreline||{red:0,blue:0};
+    const red=document.getElementById('replaySheetScoreRed'),blue=document.getElementById('replaySheetScoreBlue');
+    if(red)red.value=String(line.red||0);if(blue)blue.value=String(line.blue||0);
+    this.updateScoreSheetPreview();this.renderSavedScoreSheetTemplates();
+  }
+  setScoreSheetPreset(preset) {
+    this.scoreSheetPreset=['quick','complete','funny'].includes(preset)?preset:'quick';
+    const presets={
+      quick:{lineup:true,goals:true,assists:false,ownGoals:false,mvp:true,bagre:false,cleanSheets:false,positions:false},
+      complete:{lineup:true,goals:true,assists:true,ownGoals:true,mvp:true,bagre:true,cleanSheets:true,positions:true},
+      funny:{lineup:true,goals:true,assists:true,ownGoals:true,mvp:true,bagre:true,cleanSheets:true,positions:false}
+    };
+    Object.entries(presets[this.scoreSheetPreset]).forEach(([key,value])=>{
+      const input=document.querySelector('[data-sheet-section="'+key+'"]');if(input)input.checked=value;
+    });
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.classList.toggle('active',button.dataset.sheetPreset===this.scoreSheetPreset));
+    this.updateScoreSheetPreview();
+  }
+  getScoreSheetOptions() {
+    const sections={},emojis={};
+    document.querySelectorAll('[data-sheet-section]').forEach(input=>sections[input.dataset.sheetSection]=Boolean(input.checked));
+    document.querySelectorAll('[data-sheet-emoji]').forEach(button=>emojis[button.dataset.sheetEmoji]=button.textContent.trim());
+    return {
+      preset:this.scoreSheetPreset||'quick',sections,emojis,
+      title:document.getElementById('replaySheetTitle')?.value.trim()||'Súmula da partida',
+      red:document.getElementById('replaySheetTeamRed')?.value.trim()||'RED',
+      blue:document.getElementById('replaySheetTeamBlue')?.value.trim()||'BLUE',
+      scoreRed:Math.max(0,Number(document.getElementById('replaySheetScoreRed')?.value)||0),
+      scoreBlue:Math.max(0,Number(document.getElementById('replaySheetScoreBlue')?.value)||0),
+      playerFormat:document.getElementById('replaySheetPlayerFormat')?.value||'name',
+      positions:document.getElementById('replaySheetPositions')?.value||''
+    };
+  }
+  getScoreSheetText() {
+    const options=this.getScoreSheetOptions(),players=this.playerMetrics||[];
+    const normalize=name=>this.normalizeRosterName(name),positionMap=new Map();
+    options.positions.split(/\r?\n/).forEach(line=>{
+      const parts=line.split('|');if(parts.length<2)return;
+      const name=normalize(parts.shift()),position=parts.join('|').trim().toUpperCase();
+      if(name&&position)positionMap.set(name,position);
+    });
+    const formatPlayer=player=>{
+      const position=positionMap.get(normalize(player.nick))||(player.isGoalkeeper?'GOL':'POS');
+      if(options.playerFormat==='name-position')return player.nick+' ['+position+']';
+      if(options.playerFormat==='position-name')return position+' '+player.nick;
+      return player.nick;
+    };
+    const roster={red:new Map(),blue:new Map()};
+    this.getVisibleMatchIndices().forEach(index=>{
+      const match=this.analysis?.matches?.[index]||{};
+      ['red','blue'].forEach(side=>{
+        const logical=this.mappedTeam(index,side);
+        (match[side+'Team']||[]).forEach(name=>{
+          const key=normalize(name);if(key&&!roster[logical].has(key)){
+            const metric=players.find(player=>normalize(player.nick)===key&&player.team===logical);
+            roster[logical].set(key,metric||{nick:String(name),team:logical,isGoalkeeper:false,jojoScore:0,goals:0,assists:0});
+          }
+        });
+      });
+    });
+    const redPlayers=Array.from(roster.red.values()),bluePlayers=Array.from(roster.blue.values());
+    const list=items=>items.length?items.map(formatPlayer).join(', '):'—';
+    const section=key=>Boolean(options.sections[key]),emoji=key=>options.emojis[key]||'📌';
+    const lines=[];
+    if(options.preset==='quick'){
+      lines.push('🏆 '+options.title,'────────────────────────────────',
+        '🟢 '+options.red+' '+options.scoreRed+' × '+options.scoreBlue+' '+options.blue+' 🔴',
+        '────────────────────────────────');
+      if(section('lineup'))lines.push('🟢 '+options.red,emoji('lineup')+' '+list(redPlayers),'','🔴 '+options.blue,emoji('lineup')+' '+list(bluePlayers));
+    }else if(options.preset==='funny'){
+      lines.push('🤪 '+options.title,'','🔥 '+options.red+' '+options.scoreRed+' × '+options.scoreBlue+' '+options.blue+' 🔥','');
+      if(section('lineup'))lines.push('🟢 '+options.red,emoji('lineup')+' '+list(redPlayers),'','🔴 '+options.blue,emoji('lineup')+' '+list(bluePlayers),'');
+    }else{
+      lines.push('📋 '+options.title,'🟢 '+options.red+' '+options.scoreRed+'-'+options.scoreBlue+' '+options.blue+' 🔴','');
+      if(section('lineup'))lines.push(emoji('lineup')+' '+options.red+': '+list(redPlayers),emoji('lineup')+' '+options.blue+': '+list(bluePlayers),'');
+    }
+    const teamEmoji=team=>team==='red'?'🟢':'🔴';
+    if(section('goals')){
+      const scorers=players.filter(player=>player.goals>0).map(player=>teamEmoji(player.team)+' '+player.nick+' ×'+player.goals);
+      lines.push(emoji('goals')+' Gols: '+(scorers.join(' · ')||'—'));
+    }
+    if(section('assists')){
+      const assists=players.filter(player=>player.assists>0).map(player=>teamEmoji(player.team)+' '+player.nick+' ×'+player.assists);
+      lines.push(emoji('assists')+' Assistências: '+(assists.join(' · ')||'—'));
+    }
+    if(section('ownGoals')){
+      const ownGoals=[];
+      this.getVisibleMatchIndices().forEach(index=>(this.analysis?.matches?.[index]?.goals||[]).forEach(goal=>{
+        const scorer=String(goal.scorer||'');if(/\(own goal\)/i.test(scorer))ownGoals.push(scorer.replace(/\s*\(own goal\)/i,''));
+      }));
+      lines.push(emoji('ownGoals')+' Gols contra: '+(ownGoals.join(', ')||'—'));
+    }
+    if(section('mvp')){
+      const mvp=players[0];lines.push(emoji('mvp')+' MVP: '+(mvp?mvp.nick+' ('+mvp.jojoScore.toFixed(1)+'/10)':'—'));
+    }
+    if(section('bagre')){
+      const bagre=players.length?players[players.length-1]:null;lines.push(emoji('bagre')+' Bagre: '+(bagre?bagre.nick+' ('+bagre.jojoScore.toFixed(1)+'/10)':'—'));
+    }
+    if(section('cleanSheets')){
+      const keepers=players.filter(player=>player.isGoalkeeper&&
+        ((player.team==='red'&&options.scoreBlue===0)||(player.team==='blue'&&options.scoreRed===0)));
+      lines.push(emoji('cleanSheets')+' Clean sheets: '+(keepers.map(player=>player.nick+' ('+(player.team==='red'?options.red:options.blue)+')').join(', ')||'—'));
+    }
+    if(section('positions')){
+      const assigned=players.filter(player=>positionMap.has(normalize(player.nick)));
+      lines.push(emoji('positions')+' Posições: '+(assigned.map(formatPlayer).join(', ')||'Adicione jogadores em “Nome | POS”.'));
+    }
+    if(options.preset==='funny'){
+      const mvp=players[0],bagre=players.length?players[players.length-1]:null;
+      lines.push('','🎤 Resenha final: '+(mvp?mvp.nick+' carregou o lobby.':'ninguém dominou hoje.')+
+        (bagre?' '+bagre.nick+', hoje o replay não perdoou.':''));
+    }
+    return lines.join('\n').replace(/\n{3,}/g,'\n\n');
+  }
+  updateScoreSheetPreview() {
+    const preview=document.getElementById('replaySheetPreview');if(preview)preview.textContent=this.getScoreSheetText();
+  }
+  async copyScoreSheet() {
+    const value=this.getScoreSheetText();
+    try{await navigator.clipboard.writeText(value);this.setStatus('Súmula copiada.');}
+    catch(_){
+      const preview=document.getElementById('replaySheetPreview'),range=document.createRange(),selection=window.getSelection();
+      if(preview&&selection){range.selectNodeContents(preview);selection.removeAllRanges();selection.addRange(range);document.execCommand('copy');selection.removeAllRanges();this.setStatus('Súmula copiada.');}
+      else this.setStatus('Não foi possível copiar automaticamente; selecione a prévia.',true);
+    }
+  }
+  readScoreSheetTemplates() {
+    try{const value=JSON.parse(localStorage.getItem('jojo-replay-score-templates')||'[]');return Array.isArray(value)?value.slice(0,3):[];}catch(_){return [];}
+  }
+  renderSavedScoreSheetTemplates() {
+    const wrap=document.getElementById('replaySheetSavedTemplates'),count=document.getElementById('replaySheetTemplateCount');if(!wrap)return;
+    const templates=this.readScoreSheetTemplates();if(count)count.textContent=templates.length+'/3';wrap.replaceChildren();
+    if(!templates.length){const empty=document.createElement('p');empty.className='replay-footnote';empty.textContent='Nenhum template salvo.';wrap.appendChild(empty);return;}
+    templates.forEach((template,index)=>{
+      const row=document.createElement('div');row.className='replay-sheet-template-row';
+      const load=document.createElement('button');load.type='button';load.className='replay-sheet-template-load';load.textContent=template.name||('Template '+(index+1));
+      load.addEventListener('click',()=>this.loadScoreSheetTemplate(index));
+      const remove=document.createElement('button');remove.type='button';remove.textContent='✕';remove.title='Excluir template';
+      remove.addEventListener('click',()=>{const next=this.readScoreSheetTemplates();next.splice(index,1);localStorage.setItem('jojo-replay-score-templates',JSON.stringify(next));this.renderSavedScoreSheetTemplates();});
+      row.append(load,remove);wrap.appendChild(row);
+    });
+  }
+  loadScoreSheetTemplate(index) {
+    const template=this.readScoreSheetTemplates()[index];if(!template)return;
+    this.scoreSheetPreset=template.preset||'quick';
+    Object.entries(template.sections||{}).forEach(([key,value])=>{const input=document.querySelector('[data-sheet-section="'+key+'"]');if(input)input.checked=Boolean(value);});
+    Object.entries(template.emojis||{}).forEach(([key,value])=>{const button=document.querySelector('[data-sheet-emoji="'+key+'"]');if(button)button.textContent=value;});
+    const fields={replaySheetTitle:template.title,replaySheetTeamRed:template.red,replaySheetTeamBlue:template.blue,
+      replaySheetScoreRed:template.scoreRed,replaySheetScoreBlue:template.scoreBlue,replaySheetPlayerFormat:template.playerFormat,
+      replaySheetPositions:template.positions,replaySheetTemplateName:template.name};
+    Object.entries(fields).forEach(([id,value])=>{const element=document.getElementById(id);if(element&&value!==undefined)element.value=String(value);});
+    document.querySelectorAll('[data-sheet-preset]').forEach(button=>button.classList.toggle('active',button.dataset.sheetPreset===this.scoreSheetPreset));
+    this.updateScoreSheetPreview();
+  }
+  saveScoreSheetTemplate() {
+    const name=document.getElementById('replaySheetTemplateName')?.value.trim();
+    if(!name){this.setStatus('Dê um nome ao template antes de salvar.',true);return;}
+    const templates=this.readScoreSheetTemplates(),existing=templates.findIndex(item=>String(item.name||'').toLowerCase()===name.toLowerCase());
+    if(existing<0&&templates.length>=3){this.setStatus('Limite de 3 templates salvos. Exclua um para salvar outro.',true);return;}
+    const template={...this.getScoreSheetOptions(),name};
+    if(existing>=0)templates[existing]=template;else templates.push(template);
+    try{localStorage.setItem('jojo-replay-score-templates',JSON.stringify(templates));this.renderSavedScoreSheetTemplates();this.setStatus('Template salvo.');}
+    catch(_){this.setStatus('Não foi possível salvar o template neste navegador.',true);}
   }
   closeReplay(options={}) {
     const wasApplyingRemote=this._applyingRemoteReplay;
