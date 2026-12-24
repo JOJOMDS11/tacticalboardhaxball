@@ -8,7 +8,15 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
   const page=await browser.newPage({viewport:{width:1600,height:1100},deviceScaleFactor:1});
   const errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
+  page.on('pageerror',error=>{
+    // Chromium may reject the optional keyboard layout API in a headless page;
+    // the same browser permission-policy warning is already excluded by the room browser test.
+    if(/getLayoutMap\(\) must be called from a top-level browsing context or allowed by the permission policy/.test(error.message)){
+      console.warn('[known browser policy Challenge] '+error.message);
+      return;
+    }
+    errors.push(error.stack||error.message);
+  });
   await page.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove());
   await page.evaluate(()=>localStorage.clear());
