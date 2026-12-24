@@ -10,10 +10,15 @@ function pointToSegmentDistance(point, a, b) {
 function orientation(a,b,c) {
   return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
 }
+function onSegment(a,b,p) {
+  return p.x>=Math.min(a.x,b.x)-1e-7&&p.x<=Math.max(a.x,b.x)+1e-7
+    &&p.y>=Math.min(a.y,b.y)-1e-7&&p.y<=Math.max(a.y,b.y)+1e-7;
+}
 function segmentsIntersect(a,b,c,d) {
   const abC=orientation(a,b,c),abD=orientation(a,b,d),cdA=orientation(c,d,a),cdB=orientation(c,d,b);
-  return ((abC>=0&&abD<=0)||(abC<=0&&abD>=0))
-    &&((cdA>=0&&cdB<=0)||(cdA<=0&&cdB>=0));
+  if(((abC>0&&abD<0)||(abC<0&&abD>0))&&((cdA>0&&cdB<0)||(cdA<0&&cdB>0)))return true;
+  return (Math.abs(abC)<1e-7&&onSegment(a,b,c))||(Math.abs(abD)<1e-7&&onSegment(a,b,d))
+    ||(Math.abs(cdA)<1e-7&&onSegment(c,d,a))||(Math.abs(cdB)<1e-7&&onSegment(c,d,b));
 }
 function segmentToSegmentDistance(a,b,c,d) {
   if(segmentsIntersect(a,b,c,d))return 0;
@@ -139,8 +144,8 @@ function routeSegment(start,end,obstacles,walls,bounds,gridStep,clearance) {
     while(next>cursor+1&&lineBlocked(smooth[smooth.length-1],raw[next],obstacles,activeWalls,bounds,endpointAllowance))next--;
     smooth.push(raw[next]);cursor=next;
   }
-  if(!lineBlocked(smooth[smooth.length-1],end,obstacles,activeWalls,bounds,endpointAllowance))smooth.push(end);
-  else if(distance(smooth[smooth.length-1],end)>1)smooth.push(end);
+  if(lineBlocked(smooth[smooth.length-1],end,obstacles,activeWalls,bounds,endpointAllowance))return null;
+  if(distance(smooth[smooth.length-1],end)>1)smooth.push(end);
   return smooth.length>2?smooth:null;
 }
 
