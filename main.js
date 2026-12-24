@@ -4194,7 +4194,7 @@ class HBR2BoardReplay {
     };
     this.pause(true);
     const url=URL.createObjectURL(blob);
-    this.replayGifMode={...snapshot,url,itemId:item.id||'',itemName:item.name||item.filename||'GIF da jogada',annotations:cloneReplayAnnotations(item.annotations||[])};
+    this.replayGifMode={...snapshot,url,itemId:item.id||'',itemName:item.name||item.filename||'GIF da jogada',annotations:cloneReplayAnnotations(item.annotations||[]),annotationSaveTimer:null};
     this.annotationObjects=cloneReplayAnnotations(item.annotations||[]);
     this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationUndoStack=[];this.annotationRedoStack=[];
     this.annotationController&&(this.annotationController.selectedId=null);
@@ -4221,9 +4221,21 @@ class HBR2BoardReplay {
     this.setStatus('GIF em reprodução. As anotações ficam sobre o GIF; use “Voltar para o Replay” para retornar ao HBR2 anterior.');
     return true;
   }
+  persistReplayGifAnnotations(annotations) {
+    const mode=this.replayGifMode;if(!mode?.itemId)return;
+    mode.annotations=cloneReplayAnnotations(annotations||[]);
+    if(mode.annotationSaveTimer)clearTimeout(mode.annotationSaveTimer);
+    const itemId=mode.itemId,snapshot=mode.annotations;
+    mode.annotationSaveTimer=setTimeout(()=>{
+      if(this.replayGifMode?.itemId!==itemId)return;
+      this.replayGifMode.annotationSaveTimer=null;
+      updateReplayGalleryItem(itemId,{annotations:snapshot}).catch(error=>this.setStatus('Não foi possível salvar as anotações do GIF: '+error.message,true));
+    },450);
+  }
   async exitReplayGifMode({resumePrevious=true}={}) {
     const mode=this.replayGifMode;if(!mode)return;
     const overlayAnnotations=cloneReplayAnnotations(this.annotationObjects||mode.annotations||[]);
+    if(mode.annotationSaveTimer)clearTimeout(mode.annotationSaveTimer);
     if(mode.itemId){
       try{await updateReplayGalleryItem(mode.itemId,{annotations:overlayAnnotations});}catch(error){this.setStatus('Não foi possível salvar as anotações do GIF na Galeria: '+error.message,true);}
     }
