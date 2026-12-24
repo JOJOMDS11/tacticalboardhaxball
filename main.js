@@ -3316,7 +3316,7 @@ class HBR2BoardReplay {
     }else{
       button.textContent='Iniciar captura';
       button.title='Definir o início do trecho no frame atual ou pela minutagem';
-      status.textContent=message||'Escolha uma minutagem ou pause no frame inicial para começar.';
+      status.textContent=message||'Selecione a minutagem inicial.';
     }
   }
   setupReplayLoopControls(){
@@ -4997,14 +4997,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   // Move the shot trajectory tool into Focus & Analysis, before the 1×1 checkbox.
   const focusShapes=annotationExtras?.querySelector('.replay-focus-shapes');
+  const focusShapeButtons=focusShapes?[...focusShapes.querySelectorAll('[data-focus-shape]')]:[];
+  const focusShadeLabel=byId('replayFocusShadeToggle')?.closest('label');
+  const pauseOnClickLabel=byId('replayPauseOnBoardClickToggle')?.closest('label');
   const objectList=byId('replayAnnotationObjectList');
   const annotationMarkers=byId('replayAnnotationTimelineMarkers');
   const galleryActions=annotationExtras?.querySelector('.replay-gallery-toolbar');
-  move(focusShapes,focusPanel);
+  focusShapeButtons.forEach(button=>move(button,focusPanel));
+  move(focusShadeLabel,focusPanel);
+  move(pauseOnClickLabel,focusPanel);
   move(passToggleLabel,focusPanel);
   move(shotTool,focusPanel);
   move(shotLaneToggleLabel,focusPanel);
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
+  focusShapes?.remove();
 
   // Header action order: mark moment, board, coaching prompt, uniform, shortcuts.
   move(byId('replayMarkMomentBtn'),dockActions);
