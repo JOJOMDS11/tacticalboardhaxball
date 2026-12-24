@@ -282,7 +282,8 @@ assert.match(html,/id="replayCaptureGifBtn"[^>]*>✓ Salvar<\/button>/,'GIF save
 assert.match(html,/id="replayGifUploadBtn"[^>]*>⬆ Enviar<\/button>/,'GIF upload button must include text');
 assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery button must include text');
 assert.match(html,/aspect-ratio:2\.05\/1/,'Replay field must preserve its 2.05:1 proportion');
-assert.match(main,/point\(event\)\s*\{\s*const rect=this\.r\.replayBoard\.getBoundingClientRect\(\)/,'annotation coordinates must use the live resized field rectangle');
+assert.match(annotations,/point\(event\)\s*\{\s*const rect=this\.r\.replayBoard\.getBoundingClientRect\(\)/,'annotation coordinates must use the live resized field rectangle');
+assert.match(main,/this\.resizeReplayAnnotations\(\);this\.calculateScale\(\)/,'Replay must refresh its canvas dimensions and coordinate scale when the viewport resizes');
 
 assert.match(html,/replay-score-team\.blue span:first-child\{background:#1e88e5\}/,'BLUE must use its first span as a solid badge');
 assert.match(html,/body:has\(#replays-tab\.active\)\{padding-left:0;padding-right:0\}/,'the Replay container must use the available viewport width');
