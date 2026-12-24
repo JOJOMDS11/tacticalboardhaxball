@@ -6,6 +6,15 @@ const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
 const serverSource=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
 
+const primaryTabsStart=html.indexOf('<div class="tabs">');
+const primaryTabsEnd=html.indexOf('</div>',primaryTabsStart);
+const primaryTabsMarkup=html.slice(primaryTabsStart,primaryTabsEnd);
+assert.ok(primaryTabsStart>=0&&primaryTabsEnd>primaryTabsStart,'the primary navigation must exist');
+assert.match(primaryTabsMarkup,/data-tab="tactical"[\\s\\S]*?data-tab="replays"[\\s\\S]*?data-tab="stream"[\\s\\S]*?data-tab="videos"/,'navigation must place Quadro Tático first, featured Replays second, then Twitch and YouTube');
+assert.match(html,/\.tabs \.tab\\[data-tab="stream"\\]::before/,'the Twitch navigation action must retain its tab and receive a visual mark');
+assert.match(html,/\.tabs \.tab\\[data-tab="videos"\\]::before/,'the YouTube navigation action must retain its tab and receive a visual mark');
+
+
 assert.match(html,/\.tactical-support-bar\{width:max-content/,'the support strip must be compact and centered');
 assert.ok(html.indexOf('class="config-group tactical-topbar"')<html.indexOf('class="tactical-support-bar"')&&html.indexOf('class="tactical-support-bar"')<html.indexOf('class="toolbar tactical-toolbar-v2"'),'the support strip must sit between config and drawing tools');
 const replayDonationPanel=html.slice(html.indexOf('class="replay-donation-panel"'),html.indexOf('</section>',html.indexOf('class="replay-donation-panel"')));
