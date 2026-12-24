@@ -2059,7 +2059,7 @@ class HBR2BoardReplay {
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
     this.setFrame(0);this.updateReplayLoopUi();this.updateReplayCaptureUi();
-    requestAnimationFrame(()=>document.getElementById('replayStudioToolbarRow1')?.scrollIntoView({behavior:'smooth',block:'start'}));
+    requestAnimationFrame(()=>document.getElementById('replayStudioAnnotationPanel')?.scrollIntoView({behavior:'smooth',block:'start'}));
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
@@ -5070,7 +5070,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ghostTool=quickTools?.querySelector('[data-replay-tool="ghost"]');
 
   // Move the original interactive controls; do not clone or replace their behavior.
-  move(byId('replayScorebar'),toolbarTwoScoreMount);
+  move(byId('replayScorebar'),scorebarMount);
   move(byId('replayDrawToggle'),coreToolsMount);
   move(specialTools,coreToolsMount);
   move(ghostTool,coreToolsMount);
@@ -5079,7 +5079,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Keep drawing controls together; IDs, listeners, values and checked state stay intact.
   move(annotationToolbar,drawPanel);
-  move(toolColors,toolbarOneMount);
   brushSizeControls.forEach(control=>move(control,brushSettingsMount));
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
@@ -5106,14 +5105,11 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
   focusShapes?.remove();
 
-  // Reparent the original buttons so their IDs, listeners and behavior remain intact.
-  move(drawingShapes,toolbarOneMount);
-  move(editTools,toolbarOneMount);
-  // Colors follow all drawing/edit tools, before activation and clear.
-  move(toolColors,toolbarOneMount);
-  move(byId('replayDrawToggle'),toolbarOneMount);
-  move(byId('replayClearDrawBtn'),toolbarOneMount);
-  move(byId('replayStudioAnalysisBar'),toolbarTwoAnalysisMount);
+  // Keep the original drawing tools in the tactical panel and the color pickers in the center card.
+  move(drawingShapes,drawPanel);
+  move(editTools,drawPanel);
+  move(toolColors,scoreColorsMount);
+  annotationToolbar?.remove();
 
   // Header action order: mark moment, board, coaching prompt, uniform, shortcuts.
   move(byId('replayMarkMomentBtn'),dockActions);
@@ -5121,7 +5117,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayChallengeOpenBtn'),dockActions);
   move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
-  move(byId('replaySaveFrameBtn'),coreToolsMount);
+  move(byId('replaySaveFrameBtn'),saveFrameMount);
 
   move(objectList,focusPanel);
   move(annotationMarkers,focusPanel);
@@ -5138,10 +5134,12 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayLoopPanel'),scoreboardRow);
   // The keyboard shortcuts and all existing action listeners remain unchanged.
 
-  // Leave the user's correct Replay timeline/transport block unchanged below the pitch.
-  move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
-  move(annotationPanel,restMount);
-  move(scoreboardRow,restMount);
+  // Keep the existing panel, three-column capture block and field in one centered Replay column.
+  const leftColumn=document.querySelector('.replay-studio-left-column');
+  const fieldMount=byId('replayStudioFieldMount');
+  move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),fieldMount);
+  if(annotationPanel&&leftColumn&&fieldMount)leftColumn.insertBefore(annotationPanel,fieldMount);
+  if(scoreboardRow&&leftColumn&&fieldMount)leftColumn.insertBefore(scoreboardRow,fieldMount);
   move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
   move(replayControls,byId('replayTimelineMount'));
   move(byId('replayAnalysis'),byId('replayStudioAnalysisMount'));
