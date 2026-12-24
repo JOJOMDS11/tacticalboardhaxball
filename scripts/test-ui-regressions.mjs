@@ -401,7 +401,10 @@ const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/root\.querySelectorAll\('\[data-t\]'\)/,'Challenge controls must query only inside the Challenge component');
 assert.match(challengeApp,/challengeTabButton\.addEventListener\('click'/,'Challenge must initialize only when its tab is opened');
-assert.match(challengeApp,/loader\.src='https:\/\/cdn\.tailwindcss\.com/,'Challenge styling must load on demand instead of affecting the Replay on page load');
+assert.doesNotMatch(challengeApp,/cdn\.tailwindcss\.com/,'Challenge must use local CSS and never depend on the Tailwind CDN');
+assert.match(html,/id="challenge-app-layout-styles"/,'Challenge visual styling must be provided by a local stylesheet');
+assert.match(html,/#challenge-app canvas#c\{position:static!important/,'Challenge canvas must override the global absolute canvas positioning');
+assert.match(html,/background-image:url\('https:\/\/i\.imgur\.com\/UiOK7Gr\.png'\)/,'Challenge must reuse the Replay stadium background');
 assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
