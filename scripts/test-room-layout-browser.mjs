@@ -316,9 +316,11 @@ try {
       const board=rect('#replayBoard'),bar=rect('#replayStudioAnalysisBar'),timeline=rect('#replayControls');
       const chat=rect('#roomChatPanel'),composer=rect('#roomMessageInput'),info=rect('.room-info-panel');
       const support=rect('.replay-donation-panel'),panel=rect('#replayStudioFieldMount .replay-field-panel');
+      const box=value=>value?({top:value.top,bottom:value.bottom,left:value.left,right:value.right,width:value.width,height:value.height}):null;
       return {
         viewport:{width:innerWidth,height:innerHeight},pageWidth:document.documentElement.scrollWidth,
-        board,bar,timeline,chat,composer,info,support,panel
+        board:box(board),bar:box(bar),timeline:box(timeline),chat:box(chat),
+        composer:box(composer),info:box(info),support:box(support),panel:box(panel)
       };
     });
     assert.ok(geometry.pageWidth<=viewport.width+1,viewport.label+': the replay page must not scroll horizontally');
