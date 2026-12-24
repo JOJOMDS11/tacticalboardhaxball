@@ -483,6 +483,8 @@ try {
               origin:kickOrigin,dest:kickDestination,stepIndex:3,stageDurationMs:2000,color:'#ffd166'});
             replay.annotationObjects.push(kick);
             controller.renderList();controller.renderTimeline();controller.render();
+            // Rendering reapplies the recorded frame; restore the controlled carrier fixture afterwards.
+            ball.x=red.x;ball.y=red.y;ball.worldPosition={...redStart};
             const points=object=>controller.pathPoints(object);
             const carrierDistance=Math.hypot(passOrigin.x-redEnd.x,passOrigin.y-redEnd.y);
             return{
