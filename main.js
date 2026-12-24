@@ -4960,22 +4960,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const annotationDock=byId('replayAnnotationDock');
   const annotationToolbar=annotationDock?.querySelector('.replay-annotation-toolbar');
   const annotationSettings=annotationToolbar?.querySelector('.replay-tools-settings');
+  const toolColors=annotationSettings?.querySelector('.replay-tool-colors');
+  const uniformToggle=annotationSettings?.querySelector('.replay-standard-uniform-toggle');
+  const brushSizeControls=annotationSettings?[...annotationSettings.querySelectorAll('.replay-size-control')]:[];
   const annotationExtras=annotationDock?.querySelector('.replay-annotation-extras');
   const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
+  const editTools=annotationToolbar?.querySelector('.replay-edit-tools');
   const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
   const quickTools=byId('replayStudioQuickTools');
   const ghostTool=quickTools?.querySelector('[data-replay-tool="ghost"]');
 
   // Move the original interactive controls; do not clone or replace their behavior.
   move(byId('replayScorebar'),scorebarMount);
+  move(toolColors,coreToolsMount);
   move(byId('replayDrawToggle'),coreToolsMount);
   move(specialTools,coreToolsMount);
   move(ghostTool,coreToolsMount);
+  move(byId('replayClearDrawBtn'),coreToolsMount);
   move(byId('replayHotkeysLampBtn'),coreToolsMount);
 
-  // The full dock remains expanded: drawing tools, focus analysis, brush settings and capture stay visible together.
+  // Reposition the original controls only; IDs, listeners, values and checked state are preserved.
   move(annotationToolbar,drawPanel);
-  move(annotationSettings,brushSettingsMount);
+  move(uniformToggle,drawPanel);
+  move(byId('replayAnnotationSelectTool'),editTools);
+  brushSizeControls.forEach(control=>move(control,brushSettingsMount));
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
 
