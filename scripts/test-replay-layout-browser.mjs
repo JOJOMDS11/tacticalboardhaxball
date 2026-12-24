@@ -115,8 +115,12 @@ try {
       const captureControlOverlaps=hasOverlaps(captureControlRects);
       const gifControlOverlaps=hasOverlaps(gifControlRects);
       const layoutColumns=getComputedStyle(document.querySelector('.replay-studio-layout')).gridTemplateColumns.split(' ');
-      const boardRect=document.querySelector('#replayBoard')?.getBoundingClientRect();
+      const boardNode=document.querySelector('#replayBoard');
+      const boardRect=boardNode?.getBoundingClientRect();
       const canvasRect=document.querySelector('#replayDrawLayer')?.getBoundingClientRect();
+      const boardStyle=boardNode?getComputedStyle(boardNode):null;
+      const boardInnerWidth=boardRect&&boardStyle?boardRect.width-parseFloat(boardStyle.borderLeftWidth)-parseFloat(boardStyle.borderRightWidth):0;
+      const boardInnerHeight=boardRect&&boardStyle?boardRect.height-parseFloat(boardStyle.borderTopWidth)-parseFloat(boardStyle.borderBottomWidth):0;
       const boardRatio=boardRect?.height?boardRect.width/boardRect.height:0;
       const annotationPointCheck=(()=>{
         const replay=window.hbr2BoardReplay;
@@ -337,8 +341,9 @@ try {
     assert.equal(metrics.gifControlRows,1,context + ': GIF controls must stay on one line');
     assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context + ': Replay field must preserve its 2.05:1 aspect ratio');
     if(metrics.canvasRect&&metrics.boardRect){
-      assert.ok(Math.abs(metrics.canvasRect.width-metrics.boardRect.width)<=1,context + ': drawing canvas width must match the field');
-      assert.ok(Math.abs(metrics.canvasRect.height-metrics.boardRect.height)<=1,context + ': drawing canvas height must match the field');
+      const boardBorder=metrics.boardRect.width-metrics.canvasRect.width;
+      assert.ok(Math.abs(boardBorder-2)<=1,context + ': drawing canvas must align with the field content box inside its 1px border');
+      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.boardRect.height-2))<=1,context + ': drawing canvas height must match the field content box inside its 1px border');
     }
     if(metrics.annotationPointCheck){
       assert.ok(metrics.annotationPointCheck.dx<1&&metrics.annotationPointCheck.dy<1,context + ': pointer coordinates must follow the live field rectangle');
