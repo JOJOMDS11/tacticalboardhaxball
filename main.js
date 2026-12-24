@@ -4147,6 +4147,7 @@ class HBR2BoardReplay {
     const gif=document.getElementById('replayCaptureGifBtn'),elapsed=document.getElementById('replayCaptureElapsed'),status=document.getElementById('replayCaptureStatus');
     if(!start||!pause||!gif||!elapsed||!status)return;
     if(!capture){
+      pause.disabled=false;
       start.hidden=false;pause.hidden=true;start.textContent='● Gravar';
       elapsed.textContent='00:00';
       status.textContent=this.analysis&&this.currentFile
