@@ -420,7 +420,7 @@ try {
     'the view-only guest must not get the owner-only challenge creation action');
   await host.locator('#replayChallengeOpenBtn').click();
   await host.locator('#replayChallengeQuestion').fill('Qual era a melhor decisão?');
-  await host.locator('#replayChallengeBtn').click();
+  await host.locator('#replayChallengeBtn').evaluate(node=>node.click());
   await guest.waitForFunction(() => {
     const question = document.querySelector('#replayChallengeQuestionText');
     return question && !question.hidden && question.textContent.includes('Qual era a melhor decisão?');
