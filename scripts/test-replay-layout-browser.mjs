@@ -166,6 +166,7 @@ try {
     assert.ok(metrics.roomOverflow.length===0,context+': room controls are not clipped: '+metrics.roomOverflow.join(', '));
 
     if(item.screen===1920&&item.zoom===100){
+      console.log('[1920-100 alignment]',JSON.stringify({board:metrics.board,canvas:metrics.canvasRect,annotationPoint:metrics.annotationPoint}));
       assert.ok(metrics.board.width>=998&&metrics.board.width<=1001,context+': field fills its 1000px grid column.');
       assert.ok(Math.abs((metrics.board.left+metrics.board.width/2)-(metrics.left.left+metrics.left.width/2))<=2,
         context+': field stays centered in the Replay column.');
