@@ -170,6 +170,7 @@ export class ReplayAnnotationController {
     const r=this.r;
     if(r.replayGifMode){
       r.replayGifMode.annotations=cloneReplayAnnotations(r.annotationObjects);
+      r.persistReplayGifAnnotations?.(r.replayGifMode.annotations);
       return;
     }
     if(!r._exportingCaptureGif)r.captureReplayCaptureStep?.();
