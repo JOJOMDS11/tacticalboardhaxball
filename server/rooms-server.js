@@ -806,9 +806,20 @@ function findRoute(pathname) {
   const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{12})\/(join|events|actions|replay-upload|replay-download)$/i);
   return match ? { code: cleanCode(match[1]), action: match[2].toLowerCase() } : null;
 }
+function isAllowedOrigin(origin) {
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' &&
+      parsed.origin === origin &&
+      /^deploy-preview-\\d+--haxballboard\\.netlify\\.app$/i.test(parsed.hostname);
+  } catch (_) {
+    return false;
+  }
+}
 function setCors(req, res) {
   const origin = String(req.headers.origin || '');
-  if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+  if (!origin || isAllowedOrigin(origin)) {
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   } else {
