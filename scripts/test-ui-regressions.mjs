@@ -32,6 +32,19 @@ assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must exp
 assert.match(html,/data-heatmap-mode="movement"[\s\S]*?data-heatmap-mode="passes"/,'heatmap buttons must cover movement, goals, shots, kicks and passes');
 assert.match(main,/document\.querySelectorAll\('\[data-heatmap-mode\]'\)/,'map-mode buttons must update the selected heatmap');
 assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must keep the player dropdown');
+
+assert.match(html,/id="replayStudioAnalysisBar"/,'the three analysis controls must live in one strip directly above the replay field');
+assert.match(html,/id="replayPassLinesToggle" aria-pressed="false"/,'Linha de passe must be a real toggle button');
+assert.match(html,/id="replayShotLaneToggle" aria-pressed="false"/,'Chute 1×1 must be a real toggle button');
+assert.match(html,/id="replayShotDrawToggle" data-replay-tool="shot"/,'Linha de chute must reuse the original shot drawing tool');
+assert.doesNotMatch(html,/type="checkbox" id="replayPassLinesToggle|type="checkbox" id="replayShotLaneToggle/,'analysis controls must not be checkboxes');
+assert.doesNotMatch(html,/replayGoalJumpList|Gols do replay/,'the GIF card must not contain the removed replay-goals block');
+assert.match(html,/max-height:calc\(100vh - 230px\)/,'the replay field must respect the viewport height cap');
+assert.match(html,/max-height:60px!important/,'marked moments must stay inside a 60px scroll area');
+assert.match(main,/fitReplayStudioViewport/,'desktop replay must fit its field and timeline to the available viewport');
+assert.match(main,/move\(document\.querySelector\('#replayPlayersSection \.replay-heatmap-modebar'\),heatmaps\)/,'the original heatmap filter bar must move above both maps');
+assert.match(main,/syncReplayAnalysisButtons/,'analysis buttons must reflect local and shared playback state');
+assert.match(annotations,/button\.id==='replayShotDrawToggle'&&r\.annotationMode==='shot'/,'Linha de chute must toggle off when clicked while active');
 assert.match(html,/id="replayCameraMoveToggle"/,'camera pan must have a visible mode toggle');
 assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay transform');
 assert.match(main,/this\.setCameraPanMode\(true\);this\.connectedMatches=null/,'camera movement must be enabled when a replay is loaded');
