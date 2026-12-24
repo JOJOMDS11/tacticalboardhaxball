@@ -98,22 +98,30 @@ try {
 
   const landscapeOrder = await host.evaluate(() => {
     const invite = document.querySelector('.room-invite-row').getBoundingClientRect();
+    const info = document.querySelector('.room-info-panel').getBoundingClientRect();
     const participants = document.querySelector('.room-participants-panel').getBoundingClientRect();
     const chat = document.querySelector('#roomChatPanel').getBoundingClientRect();
+    const field = document.querySelector('#replayBoard').getBoundingClientRect();
     const support = document.querySelector('.replay-donation-panel').getBoundingClientRect();
     return {
       inviteTop: invite.top,
       participantsTop: participants.top,
+      infoBottom: info.bottom,
       chatTop: chat.top,
       chatBottom: chat.bottom,
+      fieldTop: field.top,
+      fieldBottom: field.bottom,
       supportTop: support.top,
       chatHeight: chat.height,
       composer: document.querySelector('#roomMessageInput').getBoundingClientRect().height
     };
   });
-  assert.ok(landscapeOrder.inviteTop <= landscapeOrder.participantsTop, 'the room code and actions must be first');
-  assert.ok(landscapeOrder.participantsTop < landscapeOrder.chatTop, 'participants must precede the chat');
-  assert.ok(landscapeOrder.chatHeight >= 180, 'chat must take the remaining room height instead of a short fixed box');
+  assert.ok(landscapeOrder.inviteTop <= landscapeOrder.participantsTop, 'room code and actions must precede participants');
+  assert.ok(landscapeOrder.participantsTop < landscapeOrder.chatTop, 'participants must remain above the chat');
+  assert.ok(Math.abs(landscapeOrder.infoBottom-landscapeOrder.chatTop)<=2, 'the info strip must finish at the aligned chat start');
+  assert.ok(Math.abs(landscapeOrder.chatTop-landscapeOrder.fieldTop)<=2, 'chat top must align with the field top');
+  assert.ok(Math.abs(landscapeOrder.chatBottom-landscapeOrder.fieldBottom)<=2, 'chat composer edge must align with the field base');
+  assert.ok(landscapeOrder.chatHeight >= 180, 'chat must use the full field height');
   assert.ok(landscapeOrder.composer >= 28, 'the message composer must remain visible');
   assert.ok(landscapeOrder.chatBottom <= landscapeOrder.supportTop + 1, 'Apoie must remain after the chat');
 
@@ -161,6 +169,7 @@ try {
       buttonsStayVisible: actionButtons.every(rect=>rect.top>=panelRect.top-1&&rect.bottom<=document.querySelector('#roomParticipants').getBoundingClientRect().bottom+1),
       participantListScrollHeight:document.querySelector('#roomParticipants').scrollHeight,
       participantListClientHeight:document.querySelector('#roomParticipants').clientHeight,
+      participantListOverflow:getComputedStyle(document.querySelector('#roomParticipants')).overflowY,
       actionGap: getComputedStyle(actions).gap,
       allow: style('.room-permission-toggle'),
       clear: style('.room-clear-member-drawings'),
@@ -172,7 +181,7 @@ try {
   assert.ok(permissionStyles.permissionWidth>=permissionStyles.rowWidth-2,'permission panel must use the full selected participant row width');
   assert.equal(permissionStyles.buttonsStayInside,true,'all permission buttons must remain fully visible inside the selected row');
   assert.equal(permissionStyles.buttonsStayVisible,true,'all permission actions must remain visible inside the participant list scroll area');
-  assert.ok(permissionStyles.participantListScrollHeight<=permissionStyles.participantListClientHeight+1,'the participant list must not clip the expanded permission panel');
+  assert.equal(permissionStyles.participantListOverflow,'auto','many participants must scroll inside their own list instead of pushing the chat');
   assert.equal(permissionStyles.actionGap, '6px');
   assert.equal(permissionStyles.allow.height, 30);
   assert.equal(permissionStyles.clear.height, 30);
@@ -221,26 +230,111 @@ try {
   });
   await host.locator('#replayBookmarkJumpList button').filter({ hasText: 'Lance E2E salvo' }).click();
   await host.waitForFunction(target => window.hbr2BoardReplay?.frameCursor === target, bookmarkTargetFrame);
-  assert.equal(await host.locator('#replayBookmarkJumpList').evaluate(node => node.scrollHeight <= 110 || getComputedStyle(node).maxHeight === '110px'),
-    true, 'marked moments list must be capped at 110px');
+  assert.equal(await host.locator('#replayBookmarkJumpList').evaluate(node => getComputedStyle(node).maxHeight === '60px'),
+    true, 'marked moments list must be capped at 60px');
+  assert.equal(await host.locator('#replayGoalJumpList').count(),0,'the GIF card must not render a Gols do replay block');
 
-  const goalTargetFrame = await host.evaluate(() => {
-    const replay = window.hbr2BoardReplay;
-    const match = replay.analysis.matches[0];
-    const scorer = 'E2E Red Scorer';
-    match.redTeam = [...(match.redTeam || []), scorer];
-    match.goals = [...(match.goals || []), { scorer }];
-    const goalTick = Number(replay.frames[Math.min(10, replay.frames.length - 1)]?.tick) || 20;
-    replay.analysis.goalTimes = [{ match: 0, goal: match.goals.length - 1, replayTick: goalTick, player: scorer }];
-    replay.renderReplayJumpCards();
-    replay.setFrame(0);
-    return replay.findFrameByTick(goalTick);
+  // The three analysis actions are unique real buttons in one strip directly above the field.
+  assert.equal(await host.locator('#replayStudioAnalysisButtonsMount button').count(),3);
+  assert.equal(await host.locator('#replayStudioDockFocusPanel #replayPassLinesToggle').count(),0);
+  assert.equal(await host.locator('#replayStudioDockFocusPanel #replayShotLaneToggle').count(),0);
+  assert.equal(await host.locator('#replayStudioAnalysisBar').isVisible(),true);
+  assert.equal(await host.locator('#replayHeatmapModeButtons').evaluate(node=>node.closest('.replay-heatmap-modebar').parentElement.id),'replayStudioHeatmapsMount',
+    'the existing map filter bar must sit above both heatmaps');
+
+  const playerOption=await host.locator('#replayHeatmapPlayerSelect option').nth(1).getAttribute('value');
+  assert.ok(playerOption,'the fixture must provide at least one player for individual analysis');
+  await host.locator('#replayHeatmapPlayerSelect').selectOption(playerOption);
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.selectedHeatPlayerId!=null);
+
+  // Linha de passe: toggles its existing overlay on the replay canvas.
+  await host.evaluate(()=>{
+    const controller=window.hbr2BoardReplay.annotationController;
+    window.__passLaneRenderCount=0;
+    const original=controller.drawPassLanes.bind(controller);
+    controller.drawPassLanes=ctx=>{window.__passLaneRenderCount++;return original(ctx);};
   });
-  const goalButton = host.locator('#replayGoalJumpList button').first();
-  await goalButton.waitFor({ state: 'visible' });
-  assert.match(await goalButton.textContent(), /Gol RED · \d{2}:\d{2} · E2E Red Scorer/);
-  await goalButton.click();
-  await host.waitForFunction(target => window.hbr2BoardReplay?.frameCursor === target, goalTargetFrame);
+  await host.locator('#replayPassLinesToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.replayPassLines===true);
+  assert.equal(await host.locator('#replayPassLinesToggle').getAttribute('aria-pressed'),'true');
+  assert.ok(await host.evaluate(()=>window.__passLaneRenderCount>0),'Linha de passe must call the field overlay renderer');
+  await host.locator('#replayPassLinesToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.replayPassLines===false);
+
+  // Linha de chute: selects the original shot-drawing tool; a drag creates a shot annotation on the field.
+  await host.locator('#replayShotDrawToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='shot'&&window.hbr2BoardReplay.annotationEnabled);
+  assert.equal(await host.locator('#replayShotDrawToggle').getAttribute('aria-pressed'),'true');
+  const shotBoard=await host.locator('#replayBoard').boundingBox();
+  assert.ok(shotBoard&&shotBoard.width>300&&shotBoard.height>150,'the replay field must be large enough for a shot annotation');
+  await host.mouse.move(shotBoard.x+shotBoard.width*.34,shotBoard.y+shotBoard.height*.45);
+  await host.mouse.down();
+  await host.mouse.move(shotBoard.x+shotBoard.width*.67,shotBoard.y+shotBoard.height*.57,{steps:6});
+  await host.mouse.up();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.type==='shot'));
+  assert.ok(await host.evaluate(()=>window.hbr2BoardReplay.annotationObjects.some(item=>item.type==='shot')),
+    'Linha de chute must create a shot drawing on the replay field');
+  await host.locator('#replayShotDrawToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='free');
+  assert.equal(await host.locator('#replayShotDrawToggle').getAttribute('aria-pressed'),'false');
+
+  // Chute 1×1: turns its existing live overlay renderer on and off.
+  await host.evaluate(()=>{
+    const controller=window.hbr2BoardReplay.annotationController;
+    window.__shotLaneRenderCount=0;
+    const original=controller.drawShotLane.bind(controller);
+    controller.drawShotLane=ctx=>{window.__shotLaneRenderCount++;return original(ctx);};
+  });
+  await host.locator('#replayShotLaneToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
+  assert.equal(await host.locator('#replayShotLaneToggle').getAttribute('aria-pressed'),'true');
+  assert.ok(await host.evaluate(()=>window.__shotLaneRenderCount>0),'Chute 1×1 must call its field overlay renderer');
+  await host.locator('#replayShotLaneToggle').click();
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===false);
+
+  // Every original heatmap selector still changes the shared map mode.
+  for (const mode of ['movement','goals','shots','kicks','passes']) {
+    await host.locator('#replayStudioHeatmapsMount [data-heatmap-mode="'+mode+'"]').click();
+    await host.waitForFunction(value=>window.hbr2BoardReplay?.heatmapMode===value,mode);
+    assert.equal(await host.locator('#replayStudioHeatmapsMount [data-heatmap-mode="'+mode+'"]').getAttribute('aria-pressed'),'true');
+  }
+
+  // Match a browser window with chrome/bookmarks bars: viewport height is the available content area.
+  for (const viewport of [
+    {width:1920,height:960,label:'1920x1080-with-bookmarks'},
+    {width:1366,height:648,label:'1366x768'}
+  ]) {
+    await host.setViewportSize({width:viewport.width,height:viewport.height});
+    await host.waitForTimeout(180);
+    await host.evaluate(()=>{
+      const field=document.querySelector('#replayStudioFieldMount .replay-field-panel');
+      if(field)window.scrollTo(0,window.scrollY+field.getBoundingClientRect().top-6);
+    });
+    await host.waitForTimeout(180);
+    const geometry=await host.evaluate(()=>{
+      const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
+      const board=rect('#replayBoard'),bar=rect('#replayStudioAnalysisBar'),timeline=rect('#replayControls');
+      const chat=rect('#roomChatPanel'),composer=rect('#roomMessageInput'),info=rect('.room-info-panel');
+      const support=rect('.replay-donation-panel'),panel=rect('#replayStudioFieldMount .replay-field-panel');
+      return {
+        viewport:{width:innerWidth,height:innerHeight},pageWidth:document.documentElement.scrollWidth,
+        board,bar,timeline,chat,composer,info,support,panel
+      };
+    });
+    assert.ok(geometry.pageWidth<=viewport.width+1,viewport.label+': the replay page must not scroll horizontally');
+    assert.ok(geometry.board&&geometry.bar&&geometry.timeline&&geometry.chat&&geometry.composer,viewport.label+': field, analysis bar, timeline and chat must all exist');
+    assert.ok(geometry.board.height<=viewport.height-230+6,viewport.label+': field must obey max-height calc(100vh - 230px)');
+    assert.ok(Math.abs(geometry.board.width/geometry.board.height-2.05)<.08,viewport.label+': field must keep its original aspect ratio');
+    assert.ok(geometry.bar.bottom<=geometry.board.top+2&&geometry.board.top-geometry.bar.bottom<=12,viewport.label+': analysis bar must be attached above the field');
+    assert.ok(geometry.timeline.bottom<=viewport.height+5,viewport.label+': timeline must be visible in the same viewport');
+    assert.ok(geometry.panel.bottom<=viewport.height+5,viewport.label+': field panel must fit on one screen after scrolling to Replay');
+    assert.ok(Math.abs(geometry.chat.top-geometry.board.top)<=2,viewport.label+': chat top must align with field top');
+    assert.ok(Math.abs(geometry.chat.bottom-geometry.board.bottom)<=2,viewport.label+': chat input edge must align with field base');
+    assert.ok(geometry.composer.bottom<=geometry.chat.bottom+1,viewport.label+': message composer must remain visible');
+    assert.ok(geometry.info.bottom<=geometry.chat.top+2,viewport.label+': room code and participant list must remain above chat');
+    assert.ok(geometry.support.top>=geometry.chat.bottom-1,viewport.label+': Apoie must remain below chat');
+    await host.screenshot({path:outputDir+'/'+viewport.label+'.png',fullPage:false});
+  }
 
   // The owner can publish a shared challenge; the viewer sees it but does not create one.
   assert.equal(await host.locator('#replayChallengeOpenBtn').isVisible(), true,
@@ -340,7 +434,8 @@ try {
     roomCode,
     landscape: { participants: hostState.names, chatHeight: landscapeOrder.chatHeight, message: compactMessage },
     permissions: permissionStyles,
-    replayCards: { bookmarkTargetFrame, goalTargetFrame },
+    replayCards: { bookmarkTargetFrame },
+    desktopViewports: ['1920x1080-with-bookmarks','1366x768'],
     portrait: portraitGeometry,
     floatingChat,
     pageErrors
