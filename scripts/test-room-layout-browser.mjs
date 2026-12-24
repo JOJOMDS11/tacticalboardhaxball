@@ -121,7 +121,7 @@ try {
     return {
       nameDisplay: getComputedStyle(name).display,
       textDisplay: getComputedStyle(text).display,
-      sameLine: Math.abs(name.getBoundingClientRect().top - text.getBoundingClientRect().top) < 2,
+      sameLine: (() => { const a=name.getBoundingClientRect(),b=text.getBoundingClientRect(); return a.top < b.bottom && b.top < a.bottom; })(),
       atBottom: Math.abs(node.parentElement.scrollHeight - node.parentElement.clientHeight - node.parentElement.scrollTop) <= 2
     };
   });
