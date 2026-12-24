@@ -147,9 +147,10 @@ export class ReplayAnnotationController {
     button.textContent=enabled?'↪ Auto desvio: ON':'↪ Auto desvio: OFF';
   }
   buildAutoRoute(draft) {
-    const r=this.r;if(!r.replayAutoDetours||!draft?.attachedPlayerId)return null;
+    const attachedId=draft?.attachedPlayerId??(draft?.type==='move'?draft.playerId:null);
+    const r=this.r;if(!r.replayAutoDetours||attachedId==null)return null;
     const targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
-    const owner=targets.find(player=>String(player.replayId)===String(draft.attachedPlayerId));
+    const owner=targets.find(player=>String(player.replayId)===String(attachedId));
     if(!owner)return null;
     const radius=Math.max(8,Number(owner.radiusUnits)||(owner.isBall?10:15));
     const obstacles=targets.filter(player=>player&&player!==owner&&!player.el?.hidden).map(player=>{
@@ -165,7 +166,7 @@ export class ReplayAnnotationController {
       if(!a||!b)return null;
       return{a:{x:Number(a.x),y:Number(a.y)},b:{x:Number(b.x),y:Number(b.y)},clearance:radius+5};
     }).filter(wall=>[wall.a.x,wall.a.y,wall.b.x,wall.b.y].every(Number.isFinite));
-    const points=draft.type==='stroke'?(draft.points||[]):[draft.p1,draft.p2];
+    const points=draft.type==='move'?[draft.origin,draft.dest]:(draft.type==='stroke'?(draft.points||[]):[draft.p1,draft.p2]);
     return buildReplayAutoDetourPath(points,{
       halfX:Number(r.scale?.halfX)||420,halfY:Number(r.scale?.halfY)||200,
       obstacles,walls,clearance:radius+5,gridStep:18,padding:radius+5
@@ -266,10 +267,11 @@ export class ReplayAnnotationController {
   pathPoints(object) {
     if(!object)return [];
     const points=Array.isArray(object.routePoints)&&object.routePoints.length>=2
-      ?object.routePoints:(object.type==='stroke'?(object.points||[]):[object.p1,object.p2]);
+      ?object.routePoints:(object.type==='stroke'?(object.points||[]):(['move','shadow'].includes(object.type)?[object.origin,object.dest]:[object.p1,object.p2]));
     const result=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
-    if(result.length&&object.attachedPlayerId){
-      const target=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])].find(player=>String(player.replayId)===String(object.attachedPlayerId));
+    const attachedId=object.attachedPlayerId??(object.type==='move'?object.playerId:null);
+    if(result.length&&attachedId!=null){
+      const target=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])].find(player=>String(player.replayId)===String(attachedId));
       if(target&&!target.el?.hidden)result[0]=this.targetWorld(target);
     }
     return result;
@@ -299,7 +301,8 @@ export class ReplayAnnotationController {
       const target=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].find(player=>String(player.replayId)===String(object.playerId));
       if(!object.origin||!object.dest){ctx.restore();return;}
       const a=this.screen(object.origin),b=this.screen(object.dest),size=Math.max(target?.isBall?8:18,Number(target?.size)||28);
-      ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+      const route=this.pathPoints(object).map(value=>this.screen(value));
+      ctx.setLineDash([6,5]);ctx.beginPath();if(route.length){ctx.moveTo(route[0].x,route[0].y);route.slice(1).forEach(value=>ctx.lineTo(value.x,value.y));}else{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();ctx.setLineDash([]);
       if(object.type==='shadow'){
         if(target?.avatarCanvas){ctx.save();ctx.globalAlpha=.4;ctx.filter='grayscale(1) brightness(.4)';ctx.drawImage(target.avatarCanvas,a.x-size*.68,a.y-size*.68,size*1.36,size*1.36);ctx.restore();}
         else{ctx.globalAlpha=.4;ctx.beginPath();ctx.arc(a.x,a.y,size/2,0,Math.PI*2);ctx.fill();}
@@ -697,8 +700,12 @@ export class ReplayAnnotationController {
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
         if(draft.type==='ghost')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='ghost'&&item.frameIndex===draft.frameIndex&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
+        if(draft.type==='move'){
+          const route=this.buildAutoRoute(draft);
+          if(route&&route.length>2){draft.routePoints=route;r.setStatus('Mover criou '+(route.length-2)+' ponto(s) de desvio. Use Selecionar/mover para ajustar.');}
+        }
         this.draft=null;
-        this.add(draft);r.setStatus((draft.type==='move'?'Trajeto salvo':draft.type==='ghost'?'Posição alterada sem rastro':'Shadow')+' para '+draft.playerName+'.');
+        this.add(draft);if(draft.type!=='move')r.setStatus((draft.type==='ghost'?'Posição alterada sem rastro':draft.type==='shadow'?'Shadow':'Trajeto')+' para '+draft.playerName+'.');
       }else r.applyFrame(r.frameCursor);
     }else if(draft.type==='route-point-edit'){
       r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
@@ -753,11 +760,12 @@ export class ReplayAnnotationController {
   }
   playPlannedPlay() {
     const r=this.r;this.stopPlannedPlay({restore:true,silent:true});
-    const allowed=new Set(['line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
-    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&item.attachedPlayerId);
+    const allowed=new Set(['move','line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(item.type==='move'&&item.playerId!=null)));
     const plannedEnds=new Map();
     const paths=objects.map(object=>{
-      const target=targets.find(player=>String(player.replayId)===String(object.attachedPlayerId));if(!target||target.el?.hidden)return null;
+      const targetId=object.attachedPlayerId??object.playerId;
+      const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)return null;
       const points=this.pathPoints(object);
       if(points.length<2)return null;points[0]=plannedEnds.get(String(target.replayId))||this.targetWorld(target);
       const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
