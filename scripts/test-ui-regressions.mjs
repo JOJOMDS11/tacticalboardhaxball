@@ -221,6 +221,9 @@ assert.match(main,/replayAutoDetours=true/,'automatic obstacle avoidance must be
 assert.match(annotations,/buildReplayAutoDetourPath/,'attached planned paths must use the automatic wall/player detour planner');
 assert.match(annotations,/route-point-edit/,'route waypoints must be individually draggable with Select/Move');
 assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
+assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annotations must use the same automatic obstacle planner');
+assert.match(annotations,/new Set\(\['move','line','arrow','stroke'\]\)/,'Mover routes must be playable and captured in GIF alongside drawn trajectories');
+assert.match(annotations,/object\.routePoints/,'manual route edits must stay attached to the saved annotation');
 assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
 assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
 assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF status label must remain in a clear top toolbar');
