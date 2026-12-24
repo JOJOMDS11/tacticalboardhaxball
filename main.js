@@ -3075,6 +3075,7 @@ class HBR2BoardReplay {
       }
     }
     this.applyFrame(this.frameCursor);
+    if(this.replayCapture&&!this._exportingCaptureGif)this.captureReplayCaptureStep();
     const frame=this.frames[this.frameCursor];this.timeline.value=String(this.frameCursor);
     this.timeline.style.setProperty('--replay-progress',(this.frames.length>1?this.frameCursor/(this.frames.length-1)*100:0)+'%');
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
