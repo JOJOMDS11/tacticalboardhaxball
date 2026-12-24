@@ -4194,7 +4194,7 @@ class HBR2BoardReplay {
     };
     this.pause(true);
     const url=URL.createObjectURL(blob);
-    this.replayGifMode={...snapshot,url,itemId:item.id||'',itemName:item.name||item.filename||'GIF da jogada',annotations:cloneReplayAnnotations(item.annotations||[]),annotationSaveTimer:null};
+    this.replayGifMode={...snapshot,url,itemId:item.id||'',itemName:item.name||item.filename||'GIF da jogada',annotations:cloneReplayAnnotations(item.annotations||[]),annotationSaveTimer:null,annotationSavePromise:Promise.resolve()};
     this.annotationObjects=cloneReplayAnnotations(item.annotations||[]);
     this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationUndoStack=[];this.annotationRedoStack=[];
     this.annotationController&&(this.annotationController.selectedId=null);
@@ -4229,7 +4229,8 @@ class HBR2BoardReplay {
     mode.annotationSaveTimer=setTimeout(()=>{
       if(this.replayGifMode?.itemId!==itemId)return;
       this.replayGifMode.annotationSaveTimer=null;
-      updateReplayGalleryItem(itemId,{annotations:snapshot}).catch(error=>this.setStatus('Não foi possível salvar as anotações do GIF: '+error.message,true));
+      this.replayGifMode.annotationSavePromise=this.replayGifMode.annotationSavePromise.then(()=>updateReplayGalleryItem(itemId,{annotations:snapshot}));
+      this.replayGifMode.annotationSavePromise.catch(error=>this.setStatus('Não foi possível salvar as anotações do GIF: '+error.message,true));
     },450);
   }
   async exitReplayGifMode({resumePrevious=true}={}) {
@@ -4237,7 +4238,10 @@ class HBR2BoardReplay {
     const overlayAnnotations=cloneReplayAnnotations(this.annotationObjects||mode.annotations||[]);
     if(mode.annotationSaveTimer)clearTimeout(mode.annotationSaveTimer);
     if(mode.itemId){
-      try{await updateReplayGalleryItem(mode.itemId,{annotations:overlayAnnotations});}catch(error){this.setStatus('Não foi possível salvar as anotações do GIF na Galeria: '+error.message,true);}
+      try{
+        await mode.annotationSavePromise;
+        await updateReplayGalleryItem(mode.itemId,{annotations:overlayAnnotations});
+      }catch(error){this.setStatus('Não foi possível salvar as anotações do GIF na Galeria: '+error.message,true);}
     }
     this.replayGifMode=null;
     const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
