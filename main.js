@@ -4867,12 +4867,6 @@ class HBR2BoardReplay {
     document.getElementById('replayExportZoomOutBtn')?.addEventListener('click',()=>{if(exportZoom){exportZoom.value=String(Math.max(100,(Number(exportZoom.value)||110)-5));syncExportZoom();}});
     ['replayExportFollowTarget','replayExportSitePosition','replayExportShowSiteLink','replayExportIncludeDrawings'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>{if(exportDialog?.open)this.renderReplayExportPreview();}));
 document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{this.replayHotkeys={...REPLAY_HOTKEY_DEFAULTS};try{localStorage.removeItem(REPLAY_HOTKEY_STORAGE_KEY);}catch(_){}this.syncReplayHotkeyInputs();const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos padrão restaurados.';});
-    const exportZoom=document.getElementById('replayExportZoom'),exportZoomValue=document.getElementById('replayExportZoomValue'),exportDialog=document.getElementById('replayDownloadHelpDialog');
-    const syncExportZoom=()=>{const percent=Number(exportZoom?.value)||110;if(exportZoomValue)exportZoomValue.textContent=percent+'%';if(exportDialog?.open)this.renderReplayExportPreview();};
-    exportZoom?.addEventListener('input',syncExportZoom);
-    document.getElementById('replayExportZoomInBtn')?.addEventListener('click',()=>{if(exportZoom){exportZoom.value=String(Math.min(160,(Number(exportZoom.value)||110)+5));syncExportZoom();}});
-    document.getElementById('replayExportZoomOutBtn')?.addEventListener('click',()=>{if(exportZoom){exportZoom.value=String(Math.max(100,(Number(exportZoom.value)||110)-5));syncExportZoom();}});
-    ['replayExportFollowTarget','replayExportSitePosition','replayExportShowSiteLink','replayExportIncludeDrawings'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>{if(exportDialog?.open)this.renderReplayExportPreview();}));
     document.getElementById('replayWhatsNewOpenBtn')?.addEventListener('click',()=>news?.showModal());
     document.getElementById('replayDownloadHelpBtn')?.addEventListener('click',()=>this.openReplayDownloadDialog());
     document.querySelectorAll('input[name="replayExportFormatChoice"]').forEach(input=>input.addEventListener('change',()=>{

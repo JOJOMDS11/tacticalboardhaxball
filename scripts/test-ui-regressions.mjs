@@ -388,6 +388,7 @@ assert.match(html,/id="replayStageEditBtn"/,'the current stage must offer a dire
 assert.match(html,/id="replayPassActionTool"/,'Replay must expose a dedicated animated pass action');
 assert.match(html,/id="replayKickActionTool"/,'Replay must expose a dedicated animated shot action');
 assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustable before downloading');
+assert.equal((main.match(/const exportZoom=document\.getElementById\('replayExportZoom'/g)||[]).length,1,'the export zoom event handlers must be registered only once');
 assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
 assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load the visual daily challenge page');
 assert.match(netlifyConfig,/for = "\/desafio-haxball\.html"[\s\S]*?X-Frame-Options = "SAMEORIGIN"[\s\S]*?frame-ancestors 'self'/,'the same-origin Challenge iframe must be allowed without weakening framing protection on other pages');
