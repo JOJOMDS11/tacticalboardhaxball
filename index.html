@@ -2259,6 +2259,50 @@
     #replays-tab #replayStudioSaveFrameMount [hidden],
     #replays-tab .replay-studio-scoreboard-row [hidden]{display:none!important}
     #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn[hidden]{display:none!important}
+
+    /* Final pass: keep each Focus control as a real, independent flex item. */
+    #replays-tab #replayStudioDockFocusPanel{
+      display:flex!important;align-items:center;justify-content:flex-start;gap:4px;
+      flex:1 1 0;min-width:0;flex-wrap:wrap!important;overflow:visible
+    }
+    #replays-tab #replayStudioDockFocusPanel > button,
+    #replays-tab #replayStudioDockFocusPanel > button[data-replay-tool="shot"],
+    #replays-tab #replayStudioDockFocusPanel > button[data-focus-shape]{
+      display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;
+      width:auto!important;min-width:0;max-width:100%;height:29px;min-height:29px;padding:4px 7px;
+      border:1px solid #514a5c!important;border-radius:999px!important;
+      background:#292630!important;color:#e9e5ef!important;
+      font:650 11px/1.15 inherit;white-space:nowrap;cursor:pointer;box-shadow:none!important
+    }
+    #replays-tab #replayStudioDockFocusPanel > button:hover{
+      border-color:#a94bd3!important;background:#3a293f!important;color:#fff!important
+    }
+    #replays-tab #replayStudioDockFocusPanel > button.active,
+    #replays-tab #replayStudioDockFocusPanel > button[data-focus-shape].active{
+      border-color:#bd63f2!important;background:#7520a8!important;color:#fff!important
+    }
+    #replays-tab #replayStudioDockFocusPanel > label{
+      display:inline-flex!important;align-items:center;gap:4px;flex:0 0 auto!important;
+      width:auto!important;min-width:0;max-width:100%;height:29px;min-height:29px;
+      padding:4px 7px;border:1px solid #514a5c;border-radius:999px;
+      background:#292630;color:#d8cfdf;font-size:11px;line-height:1.15;
+      white-space:nowrap;box-sizing:border-box
+    }
+    #replays-tab #replayStudioDockFocusPanel > label input[type=checkbox]{
+      position:static!important;display:inline-block!important;flex:0 0 13px;
+      width:13px;height:13px;min-width:13px;margin:0;opacity:1;pointer-events:auto;
+      accent-color:#b917ff
+    }
+    #replays-tab #replayStudioDockFocusPanel > label:has(input[type=checkbox]:checked){
+      border-color:#a94bd3;background:#512668;color:#fff
+    }
+    #replays-tab #replayStudioDockActionsMount #replayHotkeysInlineOpenBtn{
+      border:1px solid #77518f!important;border-radius:8px!important;
+      background:#292432!important;color:#c995f3!important;box-shadow:none!important
+    }
+    #replays-tab #replayStudioDockActionsMount #replayHotkeysInlineOpenBtn:hover{
+      border-color:#c995f3!important;background:#352742!important;color:#e8c9ff!important
+    }
 </style>
 </head>
 
@@ -2779,7 +2823,7 @@
               <div class="replay-capture-card">
                 <div class="replay-loop-head">
                   <div><strong title="Marque o início e o final do lance. As anotações ficam visíveis durante todo o intervalo.">↻ Captura de jogada</strong></div>
-                  <span id="replayLoopStatus" role="status">Nenhum trecho selecionado.</span>
+                  <span id="replayLoopStatus" role="status" title="Escolha uma minutagem ou pause no frame inicial para começar.">Nenhum trecho selecionado.</span>
                 </div>
                 <div class="replay-loop-controls">
                   <label for="replayLoopStartTime">Minutagem inicial <input id="replayLoopStartTime" type="text" inputmode="numeric" maxlength="8" value="00:00" placeholder="05:27"></label>
