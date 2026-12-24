@@ -57,8 +57,8 @@ try {
         if (!parent) return [];
         const p = parent.getBoundingClientRect();
         return [...document.querySelectorAll(selector)].filter(button => {
-          if (getComputedStyle(button).display === 'none') return false;
           const r = button.getBoundingClientRect();
+          if (getComputedStyle(button).display === 'none' || r.width <= 0 || r.height <= 0) return false;
           return r.left < p.left - 1 || r.right > p.right + 1 || r.top < p.top - 1 || r.bottom > p.bottom + 1;
         }).map(button => button.id || button.textContent.trim());
       };
@@ -104,6 +104,7 @@ try {
         focusButtonOverflow: buttonsOverflowing('#replayStudioDockFocusPanel button','#replayStudioDockFocusPanel'),
         captureButtonOverflow: buttonsOverflowing('#replayStudioDockCapturePanel button','#replayStudioDockCapturePanel'),
         actionRows: actionRows.size,
+        topActions: actions,
         topActionRows: topActionRows.size
       };
     });
@@ -113,6 +114,7 @@ try {
       topImport: metrics.topImportVisible,
       sidebarImportHidden: metrics.duplicateImportHidden,
       actionRows: metrics.actionRows,
+      topActions: metrics.topActions,
       topActionRows: metrics.topActionRows,
       cards: metrics.captureCards,
       overflow: {
