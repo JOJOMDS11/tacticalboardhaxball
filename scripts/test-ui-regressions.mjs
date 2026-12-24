@@ -113,6 +113,8 @@ for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel']) {
 }
 assert.match(html,/class="[^"]*replay-control-dock-capture"[^>]*hidden/,'the old capture section must be removed from the tactical dock but its mount ID retained');
 assert.match(html,/id="replayStudioDockBrushSettingsMount"/,'the existing color, uniform, stroke and eraser controls need a dedicated visible row');
+assert.match(html,/id="replayChallengeOpenBtn"[^>]*class="replay-challenge-open"/,'the challenge action must be visible in the tactical header by default');
+assert.doesNotMatch(html,/id="replayChallengeOpenBtn"[^>]*hidden/,'the challenge action must not be hidden on initial load; room permissions still control it at runtime');
 assert.match(main,/move\(toolColors,brushSettingsMount\)/,'the original color pickers must stay functional in the brush settings row');
 assert.match(main,/move\(uniformToggle,dockActions\)/,'the original uniform toggle must sit in the requested title/action line');
 assert.match(main,/brushSizeControls\.forEach\(control=>move\(control,brushSettingsMount\)\)/,'the original stroke and eraser sliders must occupy the single brush row');
