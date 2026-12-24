@@ -51,7 +51,11 @@ function initChallengeApp(){
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
       let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1;
-      const X=v=>600+v,Y=v=>270+v,say=t=>$('msg').textContent=t,all=()=>[s.b,...s.a,...s.d],snap=()=>all().map(q=>[q.x,q.y]);
+      const FIELD_PADDING=12;
+      const fieldScale=Math.min((c.width-FIELD_PADDING*2)/(W*2),(c.height-FIELD_PADDING*2)/(H*2));
+      const fieldOriginX=c.width/2,fieldOriginY=c.height/2;
+      const X=v=>fieldOriginX+v*fieldScale,Y=v=>fieldOriginY+v*fieldScale;
+      const say=t=>$('msg').textContent=t,all=()=>[s.b,...s.a,...s.d],snap=()=>all().map(q=>[q.x,q.y]);
   
       function load(skipAnim){
         cancelAnimationFrame(anim);
@@ -151,23 +155,12 @@ function initChallengeApp(){
       function circ(a,b,r,f,l='#111114'){
         x.beginPath();x.arc(X(a),Y(b),r,0,7);
         if(f){x.fillStyle=f;x.fill()}
-        x.lineWidth=3;x.strokeStyle=l;x.stroke();
+        x.lineWidth=2;x.strokeStyle=l;x.stroke();
       }
   
       function court(){
-        x.fillStyle='#26262C';x.fillRect(0,0,1200,540);
-        x.fillStyle='#3A3D42';x.fillRect(50,30,1100,480);
-        for(let sx=50;sx<1150;sx+=110){x.fillStyle='#2F3236';x.fillRect(sx,30,55,480)}
-        x.strokeStyle='#9CA3AF';x.lineWidth=3;x.strokeRect(50,30,1100,480);
-        line([0,-H],[0,H],'#9CA3AF');circ(0,0,80,0,'#9CA3AF');
-        for(const g of[-1,1]){
-          x.beginPath();x.moveTo(X(g*W),Y(-200));x.quadraticCurveTo(X(g*390),Y(-190),X(g*390),Y(-60));
-          x.lineTo(X(g*390),Y(60));x.quadraticCurveTo(X(g*390),Y(190),X(g*W),Y(200));x.strokeStyle='#9CA3AF';x.stroke();
-          x.strokeRect(X(g*W)-(g<0?35:0),Y(-G),35,G*2);
-          for(const y of[-G,G])circ(g*W,y,8,g<0?'#D32F2F':'#1565C0');
-        }
-        x.fillStyle='#E9B3FF';x.font='bold 16px "Hubot Sans", Arial, sans-serif';x.textAlign='center';
-        x.fillText('VOCÊ ATACA ➜',X(400),Y(-H)-9);
+        // The Replay stadium is the CSS background of the field stage. Keep the canvas transparent.
+        x.clearRect(0,0,c.width,c.height);
       }
   
       function ball(){let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p}
@@ -206,7 +199,7 @@ function initChallengeApp(){
         }
         f.forEach((p,e)=>{
           if(!e)return;
-          circ(p[0],p[1],15,e<4?'#D32F2F':'#1565C0');
+          circ(p[0],p[1],15,e<4?'#e53935':'#1e88e5');
           x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';
           x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
         });
@@ -220,7 +213,11 @@ function initChallengeApp(){
         }
       }
   
-      const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1200-600,(e.clientY-r.top)/r.height*540-270]};
+      const pt=e=>{
+        const r=c.getBoundingClientRect();
+        const px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height;
+        return[(px-fieldOriginX)/fieldScale,(py-fieldOriginY)/fieldScale];
+      };
       c.onpointerdown=e=>{
         if(busy)return;const p=pt(e);
         if(tool=='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
@@ -268,21 +265,50 @@ function initChallengeApp(){
       $('new').onclick=()=>{extra++;load()};
       $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;tool='mover';press();render()};
       load(true);
+      if(new URLSearchParams(location.search).get('challengeE2E')==='1'){
+        root.__challengeE2E={
+          snapshot:()=>({
+            scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,
+            ball:{x:s.b.x,y:s.b.y},
+            players:s.a.map(q=>({x:q.x,y:q.y})),
+            intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null
+          }),
+          clientPoint:point=>{
+            const rect=c.getBoundingClientRect();
+            return{x:rect.left+(X(point.x)/c.width)*rect.width,y:rect.top+(Y(point.y)/c.height)*rect.height};
+          },
+          physicsChecks:()=>{
+            const saved={a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},end:s.end,n:s.n};
+            const isolatePlayers=()=>{
+              s.a.forEach((q,i)=>Object.assign(q,{x:-1500-i*100,y:-900,vx:0,vy:0,cd:100}));
+              s.d.forEach((q,i)=>Object.assign(q,{x:1500+i*100,y:900,vx:0,vy:0,cd:100}));
+              s.end=null;
+            };
+            const runBall=(ballState)=>{
+              s.b={x:ballState.x,y:ballState.y,vx:ballState.vx,vy:ballState.vy,r:6.25,m:1,cd:0};
+              tick(s,[],[],plan(s),0,[[0,0]]);
+              return{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy,end:s.end};
+            };
+            isolatePlayers();
+            const wall=runBall({x:0,y:H-2,vx:0,vy:8});
+            isolatePlayers();
+            const post=runBall({x:W-8,y:G,vx:5,vy:0});
+            isolatePlayers();
+            const goal=runBall({x:W+1,y:0,vx:6,vy:0});
+            s.a.forEach((q,i)=>Object.assign(q,saved.a[i]));
+            s.d.forEach((q,i)=>Object.assign(q,saved.d[i]));
+            s.b=saved.b;s.end=saved.end;s.n=saved.n;
+            render();
+            return{wall,post,goal};
+          }
+        };
+      }
     
 }
 
 const challengeTabButton=document.getElementById('challengeTabButton');
 if(challengeTabButton)challengeTabButton.addEventListener('click',()=>{
-  if(root.dataset.challengeReady==='true'||root.dataset.challengeLoading==='true')return;
-  root.dataset.challengeLoading='true';
-  const loader=document.createElement('script');
-  loader.src='https://cdn.tailwindcss.com?plugins=forms,container-queries';
-  loader.dataset.challengeTailwind='true';
-  const finish=()=>{
-    root.dataset.challengeLoading='';
-    requestAnimationFrame(()=>initChallengeApp());
-  };
-  loader.onload=finish;
-  loader.onerror=finish;
-  document.head.appendChild(loader);
+  if(root.dataset.challengeReady==='true')return;
+  // All Challenge styling is local CSS; no network stylesheet is required.
+  initChallengeApp();
 });
