@@ -166,7 +166,7 @@ assert.match(html,/width:calc\(100% - 48px\);max-width:1700px/,'the Replay page 
 assert.match(html,/grid-template-columns:minmax\(0,1fr\) 320px/,'the Replay field must receive all remaining width beside a fixed 320px room column');
 assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clipping controls');
 assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
-assert.match(html,/\.replay-studio-scoreboard-row #replayLoopPanel\{display:contents\}/,'the original capture and GIF cards must become children of the three-column scoreboard grid');
+assert.match(html,/\.replay-studio-scoreboard-row #replayLoopPanel\{display:contents!important\}/,'the original capture and GIF cards must become children of the three-column scoreboard grid');
 assert.match(html,/\.replay-studio-scoreboard-row \.replay-capture-card/,'the left capture card must be placed in the scoreboard grid');
 assert.match(html,/\.replay-studio-scoreboard-row \.replay-gif-controls/,'the right GIF card must be placed in the scoreboard grid');
 assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
