@@ -67,18 +67,21 @@ for (const filename of sampleFiles) {
       if (playerTime.id !== undefined && playerTime.id !== null) trackedById.set(String(playerTime.id), side);
     }
   }
-  if (trackedById.size || trackedByName.size) {
-    const expected = entries.filter(entry =>
-      trackedById.has(String(entry.id)) || trackedByName.has(entry.name)
-    ).map(entry => [
-      String(entry.id),
-      trackedById.get(String(entry.id)) || trackedByName.get(entry.name)
+  if (trackedById.size) {
+    const expected = entries.filter(entry => trackedById.has(String(entry.id))).map(entry => [
+      String(entry.id), trackedById.get(String(entry.id))
     ]);
     assert.deepEqual(
       active.map(entry => [String(entry.id), entry.team]),
       expected,
-      filename + ': follow roster must match recorded on-field time, including substitutes.'
+      filename + ': follow roster must match exact player IDs with on-field time, including substitutes.'
     );
+  } else if (trackedByName.size) {
+    const expected = entries.filter(entry => trackedByName.has(entry.name)).map(entry => [
+      String(entry.id), trackedByName.get(entry.name)
+    ]);
+    assert.deepEqual(active.map(entry => [String(entry.id), entry.team]), expected,
+      filename + ': name fallback must match only on-field names when no player IDs were recorded.');
   }
 
   const activeIds = new Set(active.map(entry => String(entry.id)));
