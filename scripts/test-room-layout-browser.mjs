@@ -242,22 +242,54 @@ try {
   assert.equal(await host.locator('#replayHeatmapModeButtons').evaluate(node=>node.closest('.replay-heatmap-modebar').parentElement.id),'replayStudioHeatmapsMount',
     'the existing map filter bar must sit above both heatmaps');
 
-  const playerOption=await host.locator('#replayHeatmapPlayerSelect option').nth(1).getAttribute('value');
-  assert.ok(playerOption,'the fixture must provide at least one player for individual analysis');
-  await host.locator('#replayHeatmapPlayerSelect').selectOption(playerOption);
-  await host.waitForFunction(()=>window.hbr2BoardReplay?.selectedHeatPlayerId!=null);
+  // Add deterministic test-only players because the tiny fixture intentionally has no player stat table.
+  await host.evaluate(()=>{
+    const replay=window.hbr2BoardReplay,select=document.getElementById('replayHeatmapPlayerSelect');
+    const id='e2e-analysis-red-source',name='E2E Red Source';
+    window.__analysisTestRestore={
+      replayPlayers:replay.replayPlayers,ballPlayer:replay.ballPlayer,playerMetrics:replay.playerMetrics,
+      selectedHeatPlayerId:replay.selectedHeatPlayerId,selectedHeatPlayerName:replay.selectedHeatPlayerName,
+      optionCount:select.options.length
+    };
+    const player=(replayId,playerName,team,worldPosition)=>({
+      replayId,name:playerName,team,worldPosition,x:.5,y:.5,radiusUnits:15,size:28,
+      isBall:false,el:{hidden:false}
+    });
+    const source=player('e2e-red-source',name,'red',{x:-110,y:0});
+    const teammate=player('e2e-red-target','E2E Red Target','red',{x:-10,y:72});
+    const opponent=player('e2e-blue-blocker','E2E Blue Blocker','blue',{x:-65,y:34});
+    replay.replayPlayers=[...(replay.replayPlayers||[]),source,teammate,opponent];
+    replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:0,y:0},
+      x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:{hidden:false}};
+    replay.playerMetrics=[{
+      id,nick:name,team:'red',replayIds:new Set([source.replayId]),
+      replayNames:new Set([replay.normalizeRosterName(name)]),
+      goals:0,assists:0,kicks:1,shots:1,passes:1,saves:0,jojoScore:6,
+      replayNamesSet:new Set([replay.normalizeRosterName(name)])
+    }];
+    replay.selectedHeatPlayerId=id;replay.selectedHeatPlayerName=name;
+    const option=document.createElement('option');option.value=id;option.textContent=name;select.appendChild(option);
+    select.value=id;
+  });
+  await host.waitForFunction(()=>window.hbr2BoardReplay?.selectedHeatPlayerId==='e2e-analysis-red-source');
 
   // Linha de passe: toggles its existing overlay on the replay canvas.
   await host.evaluate(()=>{
-    const controller=window.hbr2BoardReplay.annotationController;
+    const replay=window.hbr2BoardReplay,controller=replay.annotationController,canvas=replay.annotationCanvas;
     window.__passLaneRenderCount=0;
     const original=controller.drawPassLanes.bind(controller);
     controller.drawPassLanes=ctx=>{window.__passLaneRenderCount++;return original(ctx);};
+    window.__countAnalysisPixels=()=>{
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let count=0;for(let index=3;index<data.length;index+=4)if(data[index]>0)count++;
+      return count;
+    };
   });
   await host.locator('#replayPassLinesToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayPassLines===true);
   assert.equal(await host.locator('#replayPassLinesToggle').getAttribute('aria-pressed'),'true');
   assert.ok(await host.evaluate(()=>window.__passLaneRenderCount>0),'Linha de passe must call the field overlay renderer');
+  assert.ok(await host.evaluate(()=>window.__countAnalysisPixels()>0),'Linha de passe must visibly draw its passing lane on the field');
   await host.locator('#replayPassLinesToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayPassLines===false);
 
@@ -280,7 +312,9 @@ try {
 
   // Chute 1×1: turns its existing live overlay renderer on and off.
   await host.evaluate(()=>{
-    const controller=window.hbr2BoardReplay.annotationController;
+    const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+    // Remove the manual shot mark so the pixels below can only come from Chute 1×1.
+    replay.annotationObjects=[];controller.render();
     window.__shotLaneRenderCount=0;
     const original=controller.drawShotLane.bind(controller);
     controller.drawShotLane=ctx=>{window.__shotLaneRenderCount++;return original(ctx);};
@@ -289,8 +323,21 @@ try {
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
   assert.equal(await host.locator('#replayShotLaneToggle').getAttribute('aria-pressed'),'true');
   assert.ok(await host.evaluate(()=>window.__shotLaneRenderCount>0),'Chute 1×1 must call its field overlay renderer');
+  assert.ok(await host.evaluate(()=>window.__countAnalysisPixels()>0),'Chute 1×1 must visibly draw its path on the field');
   await host.locator('#replayShotLaneToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===false);
+
+  await host.evaluate(()=>{
+    const replay=window.hbr2BoardReplay,restore=window.__analysisTestRestore,select=document.getElementById('replayHeatmapPlayerSelect');
+    if(restore){
+      replay.replayPlayers=restore.replayPlayers;replay.ballPlayer=restore.ballPlayer;replay.playerMetrics=restore.playerMetrics;
+      replay.selectedHeatPlayerId=restore.selectedHeatPlayerId;replay.selectedHeatPlayerName=restore.selectedHeatPlayerName;
+      while(select.options.length>restore.optionCount)select.remove(select.options.length-1);
+      select.value=replay.selectedHeatPlayerId==null?'':String(replay.selectedHeatPlayerId);
+    }
+    replay.annotationObjects=[];replay.annotationController.render();
+    replay.renderHeatmaps();
+  });
 
   // Every original heatmap selector still changes the shared map mode.
   for (const mode of ['movement','goals','shots','kicks','passes']) {
