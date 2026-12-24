@@ -212,8 +212,12 @@ assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must r
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
-assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"[\s\S]*?id="replayBackBtn"/,'planned-play controls must sit with Replay transport and disappear while the GIF viewer is open');
-assert.doesNotMatch(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must stay out of the Focus & Analysis row');
+assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
+assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
+assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
+assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
+assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
+assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF return button must remain in a clear top toolbar');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 
