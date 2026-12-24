@@ -418,7 +418,7 @@ function initChallengeApp(){
             ball:{x:s.b.x,y:s.b.y},
             players:s.a.map(q=>({x:q.x,y:q.y})),
             intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null,
-            tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,
+            tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
             guide:$('challengeGuide')?.textContent||''
           }),
           preview:()=>{
