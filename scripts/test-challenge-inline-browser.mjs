@@ -112,7 +112,6 @@ try{
     assert.equal(await page.locator('#challenge-app #easy').getAttribute('aria-pressed'),'true','Easy mode button must show its active state');
 
     const ball=await selectCarrier();
-    await page.locator('#challenge-app #bp').click();
     assert.equal((await snapshot()).guide,'Escolha Passe ou Chute','a reachable player must advance the guide to the pass/shot step');
     const firstPreview=await preview();
     assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
