@@ -161,6 +161,16 @@ assert.doesNotMatch(moveRenderer,/fillText\(object\.playerName|strokeText\(objec
 assert.match(html,/id="replayGoToSheetBtn"/,'the Replay header must offer a direct jump to the score sheet area');
 assert.match(html,/id="replayPlayersSection"/,'the player analytics section must have a stable jump target');
 assert.match(html,/id="replayScoreSheetSection"/,'the score sheet action must have a stable jump target');
+assert.match(html,/<section id="replayScoreSheetSection" class="replay-score-sheet-section"/,'the score sheet jump target must include the summary/KPI section, not only the create button');
+assert.match(html,/id="replayScoreSheetSection"[\\s\\S]*?id="replayCreateSheetBtn"[\\s\\S]*?id="replayMatchStats"/,'the score sheet section must contain both its create action and generated match KPIs');
+const replayOrder = ['id="replayTimelineRow"','id="replayTimelineLegend"','class="replay-transport"','class="replay-file-meta"','class="replay-focus-shapes"','class="replay-annotation-actions"','id="replayAnnotationObjectList"','id="replayChallengePanel"','id="replayLoopPanel"','class="replay-gif-controls"'];
+let replayOrderCursor = -1;
+for (const marker of replayOrder) {
+  const next = html.indexOf(marker);
+  assert.ok(next > replayOrderCursor, 'Replay controls must preserve the requested order: '+marker);
+  replayOrderCursor = next;
+}
+
 assert.match(main,/function appendRoomChatText\(/,'chat messages must render detected replay timecodes as safe controls');
 assert.ok(main.includes(String.raw`pattern=/(?<![\d:])(\d{1,3}):([0-5]\d)(?![\d:])/g`),'chat timecode detection must match numeric mm:ss values such as 2:05');
 assert.match(main,/room-message '\+\(own\?'is-own':'is-other'\)/,'own messages must be right-aligned and other messages left-aligned');
