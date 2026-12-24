@@ -392,6 +392,7 @@ assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustab
 assert.equal((main.match(/const exportZoom=document\.getElementById\('replayExportZoom'/g)||[]).length,1,'the export zoom event handlers must be registered only once');
 assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
 assert.match(html,/id="challenge-app"/,'the Challenge must be mounted directly inside the main application like Replay');
+assert.match(html,/id="headerLives"/,'the direct Challenge component must keep its live-lives status node inside its own root');
 assert.doesNotMatch(html,/<iframe[^>]+desafio-haxball\.html/i,'the Challenge must not depend on an embedded standalone page');
 assert.match(html,/src="\/challenge-app\.js"/,'the direct Challenge module must be loaded by the main page');
 assert.match(netlifyConfig,/frame-ancestors 'none'/,'the main site must keep its anti-framing protection after Challenge is integrated');
