@@ -152,7 +152,7 @@ try {
   assert.equal(allowedCors.headers.get('access-control-allow-origin'), 'https://haxballboard.netlify.app', 'configured production origin must be allowed');
   const previewOrigin = 'https://deploy-preview-33--haxballboard.netlify.app';
   const previewCors = await fetch(base + '/health', { headers: { Origin: previewOrigin } });
-  assert.equal(previewCors.headers.get('access-control-allow-origin'), previewOrigin, 'the project's exact Netlify deploy-preview hostname must be allowed');
+  assert.equal(previewCors.headers.get('access-control-allow-origin'), previewOrigin, `this site's exact Netlify deploy-preview hostname must be allowed`);
   const previewPreflight = await fetch(base + '/api/rooms', {
     method: 'OPTIONS',
     headers: {
@@ -161,7 +161,7 @@ try {
       'Access-Control-Request-Headers': 'content-type'
     }
   });
-  assert.equal(previewPreflight.status, 204, 'room creation preflight must succeed from the project's Netlify preview');
+  assert.equal(previewPreflight.status, 204, `room creation preflight must succeed from this site's Netlify preview`);
   assert.equal(previewPreflight.headers.get('access-control-allow-origin'), previewOrigin, 'the preview preflight must receive the matching CORS origin');
   const blockedCors = await fetch(base + '/health', { headers: { Origin: 'https://evil.example' } });
   assert.equal(blockedCors.status, 403, 'unknown browser origins must be rejected by the room server');
