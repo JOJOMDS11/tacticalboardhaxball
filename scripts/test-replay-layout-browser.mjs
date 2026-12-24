@@ -115,6 +115,7 @@ try {
         drawingButtonOverflow: buttonsOverflowing('#replayStudioDockDrawPanel button','#replayStudioDockDrawPanel'),
         focusButtonOverflow: buttonsOverflowing('#replayStudioDockFocusPanel button','#replayStudioDockFocusPanel'),
         captureButtonOverflow: buttonsOverflowing('#replayStudioDockCapturePanel button','#replayStudioDockCapturePanel'),
+        dockActionOverflow: buttonsOverflowing('#replayStudioDockActionsMount button','#replayStudioDockActionsMount'),
         actionRows: actionRows,
         dockActions: actions,
         topActions: topActions,
@@ -133,7 +134,8 @@ try {
       overflow: {
         drawing: metrics.drawingButtonOverflow,
         focus: metrics.focusButtonOverflow,
-        capture: metrics.captureButtonOverflow
+        capture: metrics.captureButtonOverflow,
+        dockActions: metrics.dockActionOverflow
       },
       shell: metrics.shell,
       columns: {left:metrics.left,right:metrics.right},
@@ -171,6 +173,7 @@ try {
     assert.equal(metrics.drawingButtonOverflow.length,0,context + ': drawing controls leave their strip: ' + metrics.drawingButtonOverflow.join(', '));
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': GIF/capture controls leave their cards: ' + metrics.captureButtonOverflow.join(', '));
+    assert.equal(metrics.dockActionOverflow.length,0,context + ': header actions are clipped by the panel: ' + metrics.dockActionOverflow.join(', '));
     if (item.zoom === 100 || (item.screen === 1920 && item.zoom === 125)) {
       assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
       assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
