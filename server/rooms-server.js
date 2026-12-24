@@ -812,7 +812,7 @@ function isAllowedOrigin(origin) {
     const parsed = new URL(origin);
     return parsed.protocol === 'https:' &&
       parsed.origin === origin &&
-      /^deploy-preview-\\d+--haxballboard\\.netlify\\.app$/i.test(parsed.hostname);
+      /^deploy-preview-\d+--haxballboard\.netlify\.app$/i.test(parsed.hostname);
   } catch (_) {
     return false;
   }
