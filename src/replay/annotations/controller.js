@@ -40,7 +40,13 @@ export class ReplayAnnotationController {
       canvas.style.pointerEvents='none';
       const surface=r.replayBoard||canvas;
       surface.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();},true);
-      surface.addEventListener('pointerdown',event=>{if(event.button===2)event.preventDefault();this.lastPointerWorld=this.world(event);this.start(event);},true);
+      surface.addEventListener('pointerdown',event=>{
+        // UI buttons inside the field (especially "Voltar para o Replay") must
+        // receive normal clicks instead of being swallowed as drawing gestures.
+        if(event.target?.closest?.('button,input,select,textarea,a,label,[role="button"],[data-replay-ui-control]'))return;
+        if(event.button===2)event.preventDefault();
+        this.lastPointerWorld=this.world(event);this.start(event);
+      },true);
       surface.addEventListener('pointermove',event=>{this.lastPointerWorld=this.world(event);this.move(event);},true);
       surface.addEventListener('pointerup',event=>this.end(event),true);
       surface.addEventListener('pointercancel',event=>this.end(event),true);
