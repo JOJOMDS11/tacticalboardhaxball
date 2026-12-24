@@ -307,13 +307,15 @@ export class ReplayAnnotationController {
     const list=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden).map(player=>{
       const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};
     });
+    const ballRadius=Number(ball.radiusUnits)||10;
     const carrier=findReplayBallCarrier(list,ballWorld,{
-      kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120
+      kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,
+      maxKickAge:120,ballRadius,contactPadding:8
     });
     if(!carrier)return[];
     const sourcePlayer=r.replayPlayers.find(player=>String(player.replayId)===carrier.player.id);
-    const contactDistance=(Number(ball.radiusUnits)||10)+(Number(sourcePlayer?.radiusUnits)||15)+35;
-    if(carrier.source!=='kick'&&carrier.distance>contactDistance)return[];
+    const contactDistance=ballRadius+(Number(sourcePlayer?.radiusUnits)||15)+8;
+    if(carrier.distance>contactDistance)return[];
     return buildReplayPassLanes(list,carrier.player.id);
   }
   drawPassLaneSet(ctx,lanes,alpha=1) {
@@ -337,13 +339,17 @@ export class ReplayAnnotationController {
     const ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);if(!ball||ball.el?.hidden)return;
     const frame=r.frames[r.frameCursor]||{},ballWorld=this.targetWorld(ball);
     const active=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden&&['red','blue'].includes(player.team));
-    const playerCandidates=active.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y};});
+    const playerCandidates=active.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
+    const ballRadius=Number(ball.radiusUnits)||10;
     const possession=findReplayBallCarrier(playerCandidates,ballWorld,{
-      kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120
+      kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,
+      maxKickAge:120,ballRadius,contactPadding:8
     });
     if(!possession)return;
     const owner=active.find(player=>String(player.replayId)===possession.player.id);
     if(!owner)return;
+    const contactDistance=ballRadius+(Number(owner.radiusUnits)||15)+8;
+    if(possession.source!=='kick'&&possession.distance>contactDistance)return;
     const carrier={player:owner,point:{x:Number(possession.player.x),y:Number(possession.player.y)},distance:possession.distance};
     let dx=ballWorld.x-carrier.point.x,dy=ballWorld.y-carrier.point.y;
     if(Math.hypot(dx,dy)<.5){dx=carrier.player.team==='red'?1:-1;dy=0;}
