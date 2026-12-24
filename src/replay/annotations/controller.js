@@ -939,8 +939,8 @@ export class ReplayAnnotationController {
   }
   playPlannedPlay() {
     const r=this.r;this.stopPlannedPlay({restore:true,silent:true});
-    const allowed=new Set(['move','line','arrow','stroke','pass','kick']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
-    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(['move','pass','kick'].includes(item.type)&&item.playerId!=null)))
+    const allowed=new Set(['move','line','arrow','stroke']),ballActions=new Set(['pass','kick']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const objects=this.visibleObjects().filter(item=>(allowed.has(item.type)||ballActions.has(item.type))&&(item.attachedPlayerId||(['move','pass','kick'].includes(item.type)&&item.playerId!=null)))
       .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
     const stageMap=new Map(),plannedEnds=new Map();
     for(const object of objects){
