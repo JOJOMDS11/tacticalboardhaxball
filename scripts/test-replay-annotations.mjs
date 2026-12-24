@@ -47,6 +47,29 @@ assert.equal(lanes.find(lane=>lane.targetId==='c').blocked,false);
 const carrier=findReplayBallCarrier([{id:'far',team:'red',x:0,y:0},{id:'near',team:'blue',x:9,y:4}],{x:10,y:4});
 assert.equal(carrier.player.id,'near','ball possession must follow the player closest to the ball');
 assert.equal(Math.round(carrier.distance),1);
+const actualTouch=findReplayBallCarrier([
+ {id:'red-kicker',name:'Red Kicker',team:'red',x:-55,y:0},
+ {id:'blue-near',name:'Blue Near',team:'blue',x:9,y:4}
+],{x:10,y:4},{
+ kicks:[{match:2,tick:180,player:'Red Kicker',playerId:'red-kicker',team:'Red'}],
+ matchIndex:2,tick:220,maxKickAge:60
+});
+assert.equal(actualTouch.player.id,'red-kicker','recent HBR2 ball contact must identify the actual player in possession instead of whichever opponent is currently closer');
+assert.equal(actualTouch.source,'kick');
+const wrongMatchTouch=findReplayBallCarrier([
+ {id:'red-kicker',team:'red',x:-55,y:0},
+ {id:'blue-near',team:'blue',x:9,y:4}
+],{x:10,y:4},{
+ kicks:[{match:1,tick:218,playerId:'red-kicker'}],matchIndex:2,tick:220,maxKickAge:60
+});
+assert.equal(wrongMatchTouch.player.id,'blue-near','a touch from another connected match must not leak into current possession');
+const expiredTouch=findReplayBallCarrier([
+ {id:'red-kicker',team:'red',x:-55,y:0},
+ {id:'blue-near',team:'blue',x:9,y:4}
+],{x:10,y:4},{
+ kicks:[{match:2,tick:100,playerId:'red-kicker'}],matchIndex:2,tick:220,maxKickAge:60
+});
+assert.equal(expiredTouch.player.id,'blue-near','stale touches must fall back to the current nearest player');
 const shotGoal=traceReplayShot({x:0,y:0},{x:1,y:0},100,60,20);
 assert.equal(shotGoal.goal,true,'a ray reaching the goal mouth must be classified as a goal');
 assert.deepEqual(shotGoal.end,{x:100,y:0});
