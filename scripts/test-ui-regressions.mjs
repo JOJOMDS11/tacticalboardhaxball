@@ -289,7 +289,8 @@ assert.match(annotations,/r\.annotationMode==='grab'/,'the Replay must have a de
 assert.match(annotations,/const usesFocusRightClick=event\.button===2&&r\.annotationMode==='focus'/,'Focus mode must accept right-click for shape drawing');
 assert.match(annotations,/focusAnnotationAt\(world\)/,'left-click Focus must detect a drawn line under the pointer');
 assert.match(annotations,/focusable=new Set\(\['line','arrow','shot','stroke','move','shadow'\]\)/,'Focus must support line and trajectory annotations');
-assert.match(annotations,/distanceToScreenSegment\(point,first,last\)/,'line hit-testing must follow the actual segment, not its bounding box');
+assert.match(annotations,/path\.some\(\(value,index\)=>index>0&&this\.distanceToScreenSegment\(point,this\.screen\(path\[index-1\]\),this\.screen\(value\)\)/,'line hit-testing must follow every segment of an automatic detour, not only its original straight chord');
+assert.match(annotations,/object\.routePoints\)&&object\.routePoints\.length>=2/,'hit-testing and drawing must use the saved multi-point route when present');
 assert.match(main,/cameraPanMode=true/,'camera movement must be enabled by default');
 assert.match(main,/this\.setCameraPanMode\(this\.cameraPanMode,false\)/,'the camera button must reflect the default active state without a startup status message');
 assert.match(main,/setCameraPanMode\(enabled,announce=true\)/,'camera movement must remain manually toggleable');
