@@ -107,7 +107,7 @@ for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorT
 assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).length,1,'Replay support must show only one custom PIX QR generator');
 assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
 assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
-assert.match(html,/class="replay-studio-layout"/,'Replay must use the Stitch two-column 8/4 page structure');
+assert.match(html,/class="replay-studio-layout container-replay"/,'Replay must use the centered field-and-room grid structure');
 const replayFieldStart=html.indexOf('<section class="replay-field-panel"');
 const replayFieldEnd=html.indexOf('<aside class="replay-room-sidebar"',replayFieldStart);
 const replayFieldMarkup=html.slice(replayFieldStart,replayFieldEnd);
