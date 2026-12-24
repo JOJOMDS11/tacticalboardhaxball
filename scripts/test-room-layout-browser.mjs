@@ -442,8 +442,9 @@ try {
     assert.ok(Math.abs(geometry.board.width-geometry.panel.width)<=2,viewport.label+': field must occupy the full Replay column width.');
     assert.ok(Math.abs(geometry.board.width/geometry.board.height-2.05)<.08,viewport.label+': field must keep its original aspect ratio');
     assert.ok(geometry.bar.bottom<=geometry.board.top+2&&geometry.board.top-geometry.bar.bottom<=12,viewport.label+': analysis bar must be attached above the field');
+    assert.ok(geometry.board.bottom<=viewport.height+5&&geometry.board.bottom<=geometry.timeline.top+8,
+      viewport.label+': full-width field must remain visible above the controls and timeline');
     assert.ok(geometry.timeline.bottom<=viewport.height+5,viewport.label+': timeline must be visible in the same viewport: '+JSON.stringify(geometry));
-    assert.ok(geometry.panel.bottom<=viewport.height+5,viewport.label+': field panel must fit on one screen after scrolling to Replay');
     assert.ok(Math.abs(geometry.chat.top-geometry.board.top)<=2,viewport.label+': chat top must align with field top');
     assert.ok(Math.abs(geometry.chat.bottom-geometry.board.bottom)<=2,viewport.label+': chat input edge must align with field base');
     assert.ok(geometry.composer.bottom<=geometry.chat.bottom+1,viewport.label+': message composer must remain visible');
