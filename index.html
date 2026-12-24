@@ -2444,6 +2444,223 @@
       }
     }
 
+
+    /* Compact room flow, action buttons and the two saved-moment lists.
+       The field and the tactical dock are intentionally left unchanged. */
+    #replays-tab .replay-studio-right-column{align-self:stretch;min-height:0}
+    #replays-tab .replay-room-sidebar{
+      display:flex;flex:1 1 auto;flex-direction:column;align-self:stretch;min-width:0;min-height:0;gap:8px
+    }
+    #replays-tab .replay-room-sidebar .collaboration-dock{
+      flex:1 1 auto;min-height:0;gap:8px;padding:10px
+    }
+    #replays-tab .replay-room-sidebar .collaboration-dock.is-connected .collaboration-head,
+    #replays-tab .replay-room-sidebar .collaboration-dock.is-connected #roomStatus:not(.error){
+      display:none!important
+    }
+    #replays-tab .replay-room-sidebar .active-room-panel:not([hidden]){
+      display:flex!important;flex:1 1 auto;flex-direction:column;min-height:0;
+      margin:0;padding:0;border:0
+    }
+    #replays-tab .replay-room-sidebar .room-invite-row{
+      display:flex;align-items:center;flex-wrap:nowrap;gap:6px;min-width:0;
+      margin:0;padding:0
+    }
+    #replays-tab .replay-room-sidebar .room-invite-row>span{
+      display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;
+      color:#cfc7d8;font-size:11px;white-space:nowrap
+    }
+    #replays-tab .replay-room-sidebar #roomCodeText{
+      color:#fff;font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:850;
+      letter-spacing:.7px
+    }
+    #replays-tab .replay-room-sidebar .room-invite-row #roomInviteLink{display:none!important}
+    #replays-tab .replay-room-sidebar .room-content-grid{
+      display:flex;flex:1 1 auto;flex-direction:column;gap:7px;min-width:0;min-height:0;
+      margin:0
+    }
+    #replays-tab .replay-room-sidebar .room-participants-panel{flex:0 0 auto;min-width:0}
+    #replays-tab .replay-room-sidebar .room-participants-panel h3{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 5px
+    }
+    #replays-tab .replay-room-sidebar .room-participants{
+      display:flex;flex-direction:column;gap:4px;max-height:154px;overflow-y:auto;
+      overscroll-behavior:contain
+    }
+    #replays-tab .replay-room-sidebar .room-participants:has(.room-member-row.selected){
+      max-height:240px
+    }
+    #replays-tab .replay-room-sidebar .room-participants .room-member-row{
+      min-width:0;margin:0;padding:0;border:1px solid #3d3945;border-radius:7px;background:#222129
+    }
+    #replays-tab .replay-room-sidebar .room-member-select{
+      display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+      gap:7px;width:100%;min-height:30px;height:30px;padding:4px 7px;border:0;
+      border-radius:6px;background:transparent;color:#eee;text-align:left
+    }
+    #replays-tab .replay-room-sidebar .room-member-select strong{
+      flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      color:#f4eff8;font-size:11px
+    }
+    #replays-tab .replay-room-sidebar .room-member-select span{
+      flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      color:#aaa;font-size:9px
+    }
+    #replays-tab .replay-room-sidebar .room-member-row.selected{
+      display:flex;flex-direction:column;align-items:stretch;gap:0;
+      border-color:#80549a;background:#2b2432
+    }
+    #replays-tab .replay-room-sidebar .room-member-row.selected>.room-member-select,
+    #replays-tab .replay-room-sidebar .room-member-row.selected>.room-member-permission{
+      width:100%;max-width:100%;box-sizing:border-box
+    }
+    #replays-tab .replay-room-sidebar .room-member-permission{
+      display:flex;flex-direction:column;gap:5px;margin:0;padding:7px;
+      border-top:1px solid #51405d;background:#1b1820;border-radius:0 0 6px 6px
+    }
+    #replays-tab .replay-room-sidebar .room-member-permission[hidden]{display:none!important}
+    #replays-tab .replay-room-sidebar .room-member-permission>strong{font-size:11px;color:#f2e8fb}
+    #replays-tab .replay-room-sidebar .room-member-permission>p{margin:0;color:#b8afc1;font-size:10px;line-height:1.3}
+    #replays-tab .replay-room-sidebar .room-permission-actions{
+      display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0
+    }
+    #replays-tab .replay-room-sidebar #copyRoomInviteButton,
+    #replays-tab .replay-room-sidebar #leaveRoomButton,
+    #replays-tab .replay-room-sidebar .room-member-permission button{
+      display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;
+      width:auto;min-width:0;max-width:100%;height:30px;min-height:30px;margin:0;padding:4px 9px;
+      border:1px solid #514a5c;border-radius:7px;background:#292630;color:#eee;
+      font-family:inherit;font-size:11px;font-weight:750;line-height:1;white-space:nowrap;
+      cursor:pointer;box-sizing:border-box
+    }
+    #replays-tab .replay-room-sidebar .room-member-permission .room-permission-toggle{
+      border-color:#80549a!important;background:#67218f!important;color:#fff!important
+    }
+    #replays-tab .replay-room-sidebar .room-member-permission .room-clear-member-drawings{
+      border-color:#5c5664!important;background:#302d36!important;color:#eee!important
+    }
+    #replays-tab .replay-room-sidebar .room-member-permission .room-kick-member{
+      border-color:#a84755!important;background:#792b38!important;color:#fff!important
+    }
+    #replays-tab .replay-room-sidebar #copyRoomInviteButton:hover,
+    #replays-tab .replay-room-sidebar .room-member-permission button:hover{filter:brightness(1.16)}
+    #replays-tab .replay-room-sidebar #leaveRoomButton:hover{border-color:#8d829a;background:#37323f}
+    #replays-tab .replay-room-sidebar button:disabled{opacity:.48;cursor:not-allowed}
+    #replays-tab .replay-room-sidebar .room-chat{
+      display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:170px;
+      gap:7px;margin:0;padding:8px;border:1px solid #393442;border-radius:8px;
+      background:#151519
+    }
+    #replays-tab .replay-room-sidebar .room-chat h3{
+      flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;margin:0;
+      color:#eee;font-size:12px
+    }
+    #replays-tab .replay-room-sidebar .room-messages{
+      flex:1 1 auto;min-width:0;min-height:0!important;max-height:none!important;
+      gap:4px;overflow:auto;padding:7px;overscroll-behavior:contain
+    }
+    #replays-tab .replay-room-sidebar .room-message{
+      display:flex;flex-flow:row wrap;align-items:center;gap:0 5px;
+      width:100%;min-width:0;font-size:11px;line-height:1.3;overflow-wrap:anywhere
+    }
+    #replays-tab .replay-room-sidebar .room-message-author{
+      display:block;flex:0 0 auto;max-width:42%;min-width:0;margin:0;
+      color:var(--room-message-color,#d7b3ff);font-size:11px;font-weight:850;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+    }
+    #replays-tab .replay-room-sidebar .room-message-bubble{
+      display:block;flex:1 1 120px;min-width:0;margin:0;padding:4px 7px;
+      color:#e7e3eb;font-size:11px;line-height:1.3;overflow-wrap:anywhere
+    }
+    #replays-tab .replay-room-sidebar .room-chat-compose{flex:0 0 auto;min-height:30px}
+    #replays-tab .replay-room-sidebar .room-donation-panel{order:3}
+    #replays-tab .replay-room-sidebar .replay-donation-panel{flex:0 0 auto;margin-top:auto}
+    #replays-tab .replay-room-sidebar #roomChatToggleBtn{display:none!important}
+    #replays-tab .replay-card-jump-list{
+      display:flex;flex-direction:column;gap:4px;width:100%;min-width:0;
+      margin:0;padding:6px 0 0;border-top:1px solid #51405d
+    }
+    #replays-tab .replay-card-jump-list>strong{
+      color:#e9d9f6;font-size:10px;font-weight:850;line-height:1.2
+    }
+    #replays-tab .replay-card-jump-items{
+      display:flex;flex-direction:column;gap:3px;min-width:0;max-height:110px;
+      overflow-y:auto;overflow-x:hidden;padding:0 2px 1px 0;overscroll-behavior:contain
+    }
+    #replays-tab .replay-card-jump-items button{
+      display:block;width:100%;min-width:0;min-height:23px;height:auto;margin:0;padding:4px 6px;
+      border:1px solid #51465b;border-radius:5px;background:#2a2430;color:#eee;
+      text-align:left;font-family:inherit;font-size:10px;line-height:1.2;overflow-wrap:anywhere;
+      cursor:pointer
+    }
+    #replays-tab .replay-card-jump-items button:hover{
+      border-color:#b45be2;background:#3b2b45;color:#fff
+    }
+    #replays-tab .replay-card-jump-empty{color:#aaa3b2;font-size:10px;line-height:1.25}
+    @media (orientation: landscape){
+      #replays-tab .replay-room-sidebar .room-chat{position:static}
+      #replays-tab .replay-room-sidebar #roomChatToggleBtn{display:none!important}
+    }
+    @media (orientation: portrait){
+      body:has(#replays-tab.active){overflow-x:hidden!important}
+      body:has(#replays-tab.active) .app{
+        width:100%;max-width:100%;margin:0;overflow-x:clip;box-sizing:border-box
+      }
+      #replays-tab{width:100%;max-width:100%;min-width:0}
+      #replays-tab .replay-studio-shell{
+        width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box
+      }
+      #replays-tab .replay-studio-layout{
+        display:grid;grid-template-columns:minmax(0,1fr)!important;gap:10px;width:100%;min-width:0
+      }
+      #replays-tab .replay-studio-left-column,
+      #replays-tab .replay-studio-right-column{
+        grid-column:1;min-width:0;width:100%;max-width:100%;box-sizing:border-box
+      }
+      #replays-tab .replay-studio-left-column{grid-row:1}
+      #replays-tab .replay-studio-right-column{grid-row:2}
+      #replays-tab .replay-field-panel,
+      #replays-tab #replayStudioFieldMount,
+      #replays-tab #replayBoardMount,
+      #replays-tab #replayBoard{
+        width:100%;max-width:100%;min-width:0;box-sizing:border-box
+      }
+      #replays-tab .replay-room-sidebar{height:auto;min-height:0}
+      #replays-tab .replay-room-sidebar .collaboration-dock{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-content-grid{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-chat{display:none!important}
+      #replays-tab .replay-room-sidebar.room-chat-open .room-chat{
+        display:flex!important;position:fixed;right:12px;bottom:108px;left:auto;top:auto;
+        width:min(320px,calc(100vw - 24px))!important;
+        height:min(420px,calc(100dvh - 184px))!important;max-height:calc(100dvh - 184px);
+        min-height:220px;margin:0;padding:9px;z-index:1200;
+        border:1px solid #76558e;border-radius:10px;background:#19171f;
+        box-shadow:0 14px 44px rgba(0,0,0,.6)
+      }
+      #replays-tab .replay-room-sidebar #roomChatToggleBtn{
+        display:inline-flex!important;position:fixed;right:12px;bottom:12px;z-index:1305;
+        align-items:center;justify-content:center;gap:8px;min-width:84px;height:34px;
+        padding:5px 11px;border:1px solid #80549a;border-radius:999px;
+        background:#67218f;color:#fff;font-size:12px;font-weight:850;line-height:1;
+        box-shadow:0 5px 18px rgba(0,0,0,.4)
+      }
+      #replays-tab .replay-room-sidebar #roomChatUnreadBadge{
+        display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;
+        padding:0 5px;border-radius:999px;background:#e83c64;color:#fff;font-size:10px;font-weight:900
+      }
+      #replays-tab .replay-room-sidebar #roomChatUnreadBadge[hidden]{display:none!important}
+      #replays-tab #replayControls{
+        position:relative;z-index:1301
+      }
+      #replays-tab .replay-transport,
+      #replays-tab #replayTimelineRow,
+      #replays-tab #replayTimelineLegend{
+        position:relative;z-index:1301
+      }
+      #replays-tab .replay-room-sidebar .room-chat-compose{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-messages{flex:1 1 auto;min-height:0!important}
+    }
+
 </style>
 </head>
 
@@ -2973,6 +3190,12 @@
                   <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary">Iniciar</button>
                   <button type="button" id="replayLoopClearBtn" title="Limpar a captura de jogada" aria-label="Limpar captura">Limpar</button>
                 </div>
+                <div class="replay-card-jump-list" aria-label="Lances marcados">
+                  <strong>Lances marcados</strong>
+                  <div id="replayBookmarkJumpList" class="replay-card-jump-items" aria-live="polite">
+                    <span class="replay-card-jump-empty">Nenhum lance marcado ainda.</span>
+                  </div>
+                </div>
               </div>
               <div class="replay-gif-controls" aria-label="Criar e reproduzir GIF da jogada">
                 <div class="replay-gif-controls-head">
@@ -2987,6 +3210,12 @@
                   <button type="button" id="replayGifUploadBtn" title="Enviar um arquivo GIF" aria-label="Enviar GIF">⬆ Enviar</button>
                   <button type="button" id="replayGifGalleryBtn" title="Abrir a galeria de GIFs" aria-label="Galeria de GIFs">▦ Galeria</button>
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
+                </div>
+                <div class="replay-card-jump-list" aria-label="Gols do replay">
+                  <strong>Gols do replay</strong>
+                  <div id="replayGoalJumpList" class="replay-card-jump-items" aria-live="polite">
+                    <span class="replay-card-jump-empty">Nenhum gol identificado neste replay.</span>
+                  </div>
                 </div>
               </div>
             </section>
@@ -3008,7 +3237,6 @@
           </div>
         </div>
         <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-replay-i18n="roomStatus">Crie uma sala ou entre com um código de convite.</p>
-        <p id="roomPermissionNotice" class="room-permission-notice" data-replay-i18n="permissionNotice" hidden>Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.</p>
         <div id="activeRoomPanel" class="active-room-panel" hidden>
           <div class="room-invite-row">
             <span><b data-replay-i18n="invite">Código:</b> <strong id="roomCodeText"></strong></span>
@@ -3016,13 +3244,18 @@
             <button type="button" id="copyRoomInviteButton" data-replay-i18n="copy">Copiar convite</button>
             <button type="button" id="leaveRoomButton" data-replay-i18n="leave">Sair da sala</button>
           </div>
+          <p id="roomPermissionNotice" class="room-permission-notice" data-replay-i18n="permissionNotice" hidden>Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.</p>
           <div class="room-content-grid">
             <section class="room-participants-panel">
               <h3 class="room-participants-heading"><span data-replay-i18n="participants">Participantes</span><strong id="roomParticipantCount" class="room-participant-count">0/10</strong></h3>
               <ul id="roomParticipants" class="room-participants"></ul>
               <div id="roomMemberPermissionPanel" class="room-member-permission" hidden></div>
+              <button type="button" id="roomChatToggleBtn" class="room-chat-toggle" aria-controls="roomChatPanel" aria-expanded="false">
+                <span id="roomChatToggleLabel">Abrir chat</span>
+                <span id="roomChatUnreadBadge" class="room-chat-unread" hidden>0</span>
+              </button>
             </section>
-            <section class="room-chat">
+            <section class="room-chat" id="roomChatPanel">
               <h3 data-replay-i18n="chat">Chat da sala</h3>
               <div id="roomMessages" class="room-messages" aria-live="polite"></div>
               <div class="room-chat-compose">

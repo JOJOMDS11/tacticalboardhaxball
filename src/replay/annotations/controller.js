@@ -168,6 +168,7 @@ export class ReplayAnnotationController {
   }
   publish() {
     const r=this.r;
+    r.renderReplayJumpCards?.();
     if(r.replayGifMode){
       r.replayGifMode.annotations=cloneReplayAnnotations(r.annotationObjects);
       r.persistReplayGifAnnotations?.(r.replayGifMode.annotations);
