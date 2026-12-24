@@ -2401,7 +2401,7 @@ class HBR2BoardReplay {
     const matches=name=>replayShortcutMatches(event,keys[name]);
     const handled=callback=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();callback();};
     if(matches('playPause')){handled(()=>this.togglePlayback());return;}
-    if(matches('undo')){handled(()=>this.undoAnnotations());return;}
+    if(matches('undo')){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();this.undoAnnotations();return;}
     if(matches('toggleDraw')){handled(()=>this.setAnnotationEnabled(!this.annotationEnabled));return;}
     if(matches('clear')){handled(()=>this.clearAnnotations(true));return;}
     if(matches('cameraToggle')){handled(()=>this.setCameraPanMode(!this.cameraPanMode));return;}
