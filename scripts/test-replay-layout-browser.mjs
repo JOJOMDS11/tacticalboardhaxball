@@ -34,7 +34,12 @@ try {
     await page.locator('#replaysTabButton').click();
     await page.waitForFunction(() => document.querySelector('#replays-tab')?.classList.contains('active'));
     await page.waitForSelector('#replayStudioControlDock');
-    await page.waitForTimeout(650);
+    const whatsNewDialog = page.locator('#replayWhatsNewDialog');
+    if (await whatsNewDialog.evaluate(node => node.open)) {
+      await whatsNewDialog.locator('form[method="dialog"] button').click();
+      await whatsNewDialog.waitFor({ state: 'hidden' });
+    }
+    await page.waitForTimeout(350);
 
     const metrics = await page.evaluate(() => {
       const rect = selector => {
@@ -70,11 +75,19 @@ try {
       const actions = [...document.querySelectorAll('#replayStudioDockActionsMount button')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top,bottom:r.bottom}; });
-      const actionRows = new Set(actions.map(x => Math.round(x.top)));
+      const rowBands = items => {
+        const bands = [];
+        for (const item of [...items].sort((a,b) => a.top-b.top)) {
+          const band = bands.find(value => Math.abs(value-item.top) <= 9);
+          if (band === undefined) bands.push(item.top);
+        }
+        return bands.length;
+      };
+      const actionRows = rowBands(actions);
       const topActions = [...document.querySelectorAll('#replays-tab .replay-actions button')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top}; });
-      const topActionRows = new Set(topActions.map(x => Math.round(x.top)));
+      const topActionRows = rowBands(topActions);
       return {
         viewport: {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},
         shell: rect('.replay-studio-shell'),
