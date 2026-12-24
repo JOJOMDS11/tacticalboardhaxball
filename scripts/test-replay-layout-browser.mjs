@@ -462,12 +462,14 @@ try {
             replay.replayStageDurationMs=2000;replay.replayActiveStage=1;
             const world=player=>controller.targetWorld(player),clamp=(value,half)=>Math.max(-half+45,Math.min(half-45,value));
             const halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
-            const redStart=world(red),receiverStart=world(receiver);
-            // Place the sample's live ball at the first actor for a deterministic carrier fixture.
             const originalBall={x:ball.x,y:ball.y,worldPosition:ball.worldPosition?{...ball.worldPosition}:null};
             const fixtureFrame=replay.frames[replay.frameCursor]||{};
             const originalFrameBall=Array.isArray(fixtureFrame.ball)?fixtureFrame.ball.slice():null;
+            replay.applyFrame(replay.frameCursor);
+            const redStart=world(red),receiverStart=world(receiver);
+            // Make the recorded frame itself show the ball at the carrier's live position.
             fixtureFrame.ball=[redStart.x,redStart.y];
+            replay.applyFrame(replay.frameCursor);
             ball.x=red.x;ball.y=red.y;ball.worldPosition={...redStart};
             const redEnd={x:clamp(redStart.x+85,halfX),y:clamp(redStart.y+48,halfY)};
             const receiverEnd={x:clamp(receiverStart.x-72,halfX),y:clamp(receiverStart.y-52,halfY)};
