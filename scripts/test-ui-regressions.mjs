@@ -5,6 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
 const serverSource=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
+const netlifyConfig=readFileSync(new URL('../netlify.toml',import.meta.url),'utf8');
 
 const primaryTabsStart=html.indexOf('<div class="tabs">');
 const primaryTabsEnd=html.indexOf('</div>',primaryTabsStart);
@@ -389,6 +390,7 @@ assert.match(html,/id="replayKickActionTool"/,'Replay must expose a dedicated an
 assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustable before downloading');
 assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
 assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load the visual daily challenge page');
+assert.match(netlifyConfig,/for = "\/desafio-haxball\.html"[\s\S]*?X-Frame-Options = "SAMEORIGIN"[\s\S]*?frame-ancestors 'self'/,'the same-origin Challenge iframe must be allowed without weakening framing protection on other pages');
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
 assert.match(main,/renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,'MP4 must use the shared layout renderer');

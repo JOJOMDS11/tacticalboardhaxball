@@ -19,3 +19,11 @@
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     Strict-Transport-Security = "max-age=31536000"
     Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+
+# The Challenge is a same-origin page embedded only inside the Replay application.
+# Override the global deny rule for this one file; all other pages remain unframeable.
+[[headers]]
+  for = "/desafio-haxball.html"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
