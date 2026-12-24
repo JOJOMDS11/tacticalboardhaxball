@@ -230,8 +230,10 @@ assert.match(annotations,/route-point-edit/,'route waypoints must be individuall
 assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
 assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annotations must use the same automatic obstacle planner');
 assert.match(annotations,/new Set\(\['move','line','arrow','stroke'\]\)/,'player and ball routes must be playable and captured in GIF alongside drawn trajectories');
-assert.match(annotations,/mode==='grab'&&target\?\.isBall/,'Mover must refuse to drag the ball');
-assert.match(annotations,/mode==='ball'&&!target\?\.isBall/,'the Bola tool must refuse to drag players');
+assert.match(annotations,/targetAt\(point,kind='any'\)/,'the pointer resolver must support filtering the selected entity type');
+assert.match(annotations,/kind==='ball'&&!player\.isBall/,'the Bola tool must ignore every player when selecting its target');
+assert.match(annotations,/kind==='players'&&player\.isBall/,'Mover must ignore the ball when selecting its target');
+assert.match(annotations,/this\.targetAt\(screen,mode==='ball'\?'ball':mode==='grab'\?'players':'any'\)/,'Mover and Bola must resolve different target types even when they overlap');
 assert.match(annotations,/stepIndex/,'saved actions must retain their assigned stage');
 assert.match(annotations,/stage\.paths\.forEach\(path=>setPosition/,'all actor paths in a stage must advance together');
 assert.match(annotations,/plannedEnds\.get\(entityId\)/,'a participant must continue from the endpoint of their previous stage');
