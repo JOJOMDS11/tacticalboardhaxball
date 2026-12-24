@@ -76,6 +76,12 @@ try {
 
   await guest.locator('#roomCodeInput').fill(roomCode);
   await guest.locator('#joinRoomButton').click();
+  await guest.locator('#roomJoinModal').waitFor({ state: 'visible' });
+  assert.equal(await guest.locator('#roomJoinCode').inputValue(), roomCode,
+    'the room code must be prefilled in the custom join modal');
+  assert.equal(await guest.locator('#roomJoinNick').inputValue(), 'Guest E2E',
+    'the nick already entered for the guest must be prefilled');
+  await guest.locator('#roomJoinNick').press('Enter');
   await Promise.all([
     host.waitForFunction(() => document.querySelector('#roomParticipantCount')?.textContent === '2/10'),
     guest.waitForFunction(() => document.querySelector('#roomParticipantCount')?.textContent === '2/10')
@@ -111,6 +117,7 @@ try {
       chatTop: chat.top,
       chatBottom: chat.bottom,
       fieldTop: field.top,
+      fieldBottom: field.bottom,
       timelineBottom: timeline.bottom,
       supportTop: support.top,
       chatHeight: chat.height,
@@ -121,7 +128,7 @@ try {
   assert.ok(landscapeOrder.participantsTop < landscapeOrder.chatTop, 'participants must remain above the chat');
   assert.ok(Math.abs(landscapeOrder.infoBottom-landscapeOrder.chatTop)<=2, 'the info strip must finish at the aligned chat start');
   assert.ok(Math.abs(landscapeOrder.chatTop-landscapeOrder.fieldTop)<=2, 'chat top must align with the field top');
-  assert.ok(Math.abs(landscapeOrder.chatBottom-landscapeOrder.timelineBottom)<=2, 'chat composer edge must align with the timeline base');
+  assert.ok(Math.abs(landscapeOrder.chatBottom-landscapeOrder.fieldBottom)<=2, 'chat composer edge must align with the field base without extending to the timeline');
   assert.ok(landscapeOrder.chatHeight >= 180, 'chat must use the full field height');
   assert.ok(landscapeOrder.composer >= 28, 'the message composer must remain visible');
   assert.ok(landscapeOrder.chatBottom <= landscapeOrder.supportTop + 1, 'Apoie must remain after the chat');
