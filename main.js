@@ -4187,9 +4187,10 @@ class HBR2BoardReplay {
     if(!capture||(capture.paused&&!force)||this._exportingCaptureGif||capture.fileHash!==(this.currentReplayHash||''))return;
     const frame=this.frames[this.frameCursor]||{};
     const annotations=this.annotationController?.allObjects?.()||this.annotationObjects||[];
-    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(8000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations)};
+    const positions=[...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:Number(player.x)||0,y:Number(player.y)||0,worldPosition:player.worldPosition?{x:Number(player.worldPosition.x)||0,y:Number(player.worldPosition.y)||0}:null}));
+    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(8000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations),positions};
     const previous=capture.steps[capture.steps.length-1];
-    if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations))return;
+    if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations)&&JSON.stringify(previous.positions)===JSON.stringify(next.positions))return;
     if(previous&&!force&&next.capturedAt-Number(previous.capturedAt||0)<67)return;
     if(capture.steps.length>=121&&!force)return;
     capture.steps.push(next);
@@ -4213,6 +4214,7 @@ class HBR2BoardReplay {
     this.replayCaptureTimer=null;this.replayCapture=null;this.updateReplayCaptureUi();
   }
   async downloadReplayCaptureGif() {
+    this.annotationController?.stopPlannedPlay({restore:false,silent:true});
     const capture=this.replayCapture;
     if(!capture){this.setStatus('Clique em “Iniciar gravação GIF” antes de finalizar.',true);return;}
     if(capture.fileHash!==(this.currentReplayHash||'')){this.setStatus('O replay foi trocado. Inicie uma nova gravação neste arquivo.',true);return;}
@@ -4241,7 +4243,12 @@ class HBR2BoardReplay {
         this.annotationObjects=cloneReplayAnnotations(step.annotations);
         this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];
         this.frameCursor=step.frameIndex;this.applyFrame(step.frameIndex);
-        this.annotationController?.render();
+        const capturedPositions=new Map((step.positions||[]).map(item=>[String(item.id),item]));
+        [...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
+          const saved=capturedPositions.get(String(player.replayId));if(!saved)return;
+          player.x=Number(saved.x)||0;player.y=Number(saved.y)||0;player.worldPosition=saved.worldPosition?{...saved.worldPosition}:null;
+        });
+        this.placeReplayPlayers();this.annotationController?.render();
         const canvas=document.createElement('canvas');canvas.width=outputWidth;canvas.height=outputHeight;
         this.renderReplayCanvas(canvas,true);canvases.push(canvas);
         const nextStep=sourceSteps[index+1],elapsed=nextStep?Number(nextStep.capturedAt)-Number(step.capturedAt):67;

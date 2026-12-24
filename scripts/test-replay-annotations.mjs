@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {buildReplayPassLanes,cloneReplayAnnotations,getFrameReplayAnnotations,getLatestReplayMove,getVisibleReplayAnnotations,normalizeReplayAnnotation,pointToSegmentDistance} from '../src/replay/annotations/model.js';
+import {buildReplayPassLanes,cloneReplayAnnotations,findReplayBallCarrier,getFrameReplayAnnotations,getLatestReplayMove,getVisibleReplayAnnotations,normalizeReplayAnnotation,pointToSegmentDistance,traceReplayShot} from '../src/replay/annotations/model.js';
 const objects=cloneReplayAnnotations([
  {id:'move-a',type:'move',frameIndex:4,matchIndex:1,playerId:'7',origin:{x:0,y:0},dest:{x:20,y:10}},
  {id:'focus-b',ownerUid:'local',type:'focus',focusShape:'circle',frameIndex:4,matchIndex:1,p1:{x:4,y:5},p2:{x:12,y:14}},
@@ -9,6 +9,8 @@ const objects=cloneReplayAnnotations([
 ]);
 assert.equal(objects.length,4,'unknown annotation types must be rejected');
 assert.ok(normalizeReplayAnnotation({id:'shot-lane',type:'shot',p1:{x:0,y:0},p2:{x:50,y:0}}),'shot-lane annotations must be accepted and retained');
+const attached=normalizeReplayAnnotation({id:'attached-arrow',type:'arrow',p1:{x:1,y:2},p2:{x:40,y:50},attachedPlayerId:'player-7'});
+assert.equal(attached.attachedPlayerId,'player-7','trajectory annotations must preserve their attached player identity');
 const ghost=normalizeReplayAnnotation({id:'ghost-7',type:'ghost',frameIndex:6,matchIndex:1,playerId:'7',origin:{x:10,y:10},dest:{x:40,y:30},loopStartFrame:6,loopEndFrame:8});
 assert.ok(ghost,'ghost movement must be accepted as a position-only annotation');
 assert.equal(getLatestReplayMove([ghost],'7',6,1).dest.x,40,'ghost position-only movement must apply at the frame where it was created');
@@ -42,5 +44,14 @@ const lanes=buildReplayPassLanes([
 assert.equal(lanes.length,2);
 assert.equal(lanes.find(lane=>lane.targetId==='b').blocked,true);
 assert.equal(lanes.find(lane=>lane.targetId==='c').blocked,false);
+const carrier=findReplayBallCarrier([{id:'far',team:'red',x:0,y:0},{id:'near',team:'blue',x:9,y:4}],{x:10,y:4});
+assert.equal(carrier.player.id,'near','ball possession must follow the player closest to the ball');
+assert.equal(Math.round(carrier.distance),1);
+const shotGoal=traceReplayShot({x:0,y:0},{x:1,y:0},100,60,20);
+assert.equal(shotGoal.goal,true,'a ray reaching the goal mouth must be classified as a goal');
+assert.deepEqual(shotGoal.end,{x:100,y:0});
+const shotWall=traceReplayShot({x:0,y:40},{x:0,y:1},100,60,20);
+assert.equal(shotWall.goal,false,'a ray reaching a side wall must not be classified as a goal');
+assert.deepEqual(shotWall.end,{x:0,y:60});
 assert.equal(normalizeReplayAnnotation({type:'focus',p1:{x:'NaN',y:2}}).p1,undefined);
 console.log('Replay annotation model tests passed.');

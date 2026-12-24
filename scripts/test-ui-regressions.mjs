@@ -232,7 +232,13 @@ assert.match(main,/replayStudioRoomMount/,'runtime must mount the live shared-ro
 assert.match(main,/replayStudioHeatmapsMount/,'runtime must place heatmaps in the dedicated Stitch row');
 
 assert.match(html,/data-replay-tool="shot"/,'the replay must expose a shot-lane drawing tool');
+assert.match(html,/id="replayPlayPlanBtn"/,'Replay must expose the planned-play action');
+assert.match(html,/id="replayStopPlanBtn"/,'Replay must expose the planned-play stop/reset action');
 assert.match(annotations,/drawShotLane\(ctx\)/,'the shot lane must show the attack path toward goal');
+assert.match(annotations,/attachedPlayerId/,'drawing from a player or ball must attach the trajectory to that entity');
+assert.match(annotations,/playPlannedPlay\(\)/,'planned-play playback must animate attached trajectories inside Replay');
+assert.match(annotations,/findReplayBallCarrier/,'shot and pass analysis must use the player nearest to the ball');
+assert.match(annotations,/passLaneSnapshot/,'previous pass lanes must remain faintly visible for comparison');
 assert.match(html,/data-pix-amount="1\.50"[\s\S]*?data-pix-amount="4\.20"[\s\S]*?data-pix-amount="6\.66"/,'PIX dialog must expose the three requested amount presets');
 assert.match(html,/id="pixDonationRefreshBtn"/,'PIX payment must have a manual status refresh button');
 assert.match(main,/setTimeout\(\(\)=>poll\(false\),5000\)/,'PIX payment status must refresh automatically every five seconds');

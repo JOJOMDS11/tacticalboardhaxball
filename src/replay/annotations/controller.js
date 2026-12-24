@@ -484,8 +484,8 @@ export class ReplayAnnotationController {
   }
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
-    if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
-    if(event.button===2&&r.annotationMode==='grab'){event.preventDefault();const target=this.targetAt(this.point(event));if(target)this.resetTargetPosition(target);return;}
+    if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
+    if(event.button===2&&r.annotationMode==='grab'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event));if(target)this.resetTargetPosition(target);return;}
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
     const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
@@ -636,12 +636,14 @@ export class ReplayAnnotationController {
   playPlannedPlay() {
     const r=this.r,allowed=new Set(['line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
     const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&item.attachedPlayerId);
+    const plannedEnds=new Map();
     const paths=objects.map(object=>{
       const target=targets.find(player=>String(player.replayId)===String(object.attachedPlayerId));if(!target||target.el?.hidden)return null;
       const raw=object.type==='stroke'?(object.points||[]):[object.p1,object.p2];
       const points=raw.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
-      if(points.length<2)return null;points[0]=this.targetWorld(target);
+      if(points.length<2)return null;points[0]=plannedEnds.get(String(target.replayId))||this.targetWorld(target);
       const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
+      plannedEnds.set(String(target.replayId),points[points.length-1]);
       return{object,target,points,duration:Math.max(550,Math.min(1600,length/300*1000))};
     }).filter(Boolean);
     if(!paths.length){r.setStatus('Desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}

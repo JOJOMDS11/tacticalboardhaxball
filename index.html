@@ -3529,6 +3529,8 @@
               <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
               <button type="button" id="replayPassLinesToggle" aria-pressed="false" title="Exibir linhas de passe livres ou bloqueadas">↗ Linha de passe</button>
               <button type="button" id="replayShotLaneToggle" aria-pressed="false" title="Analisar a linha de chute no 1×1 com o goleiro">🎯 Chute 1×1</button>
+              <button type="button" id="replayPlayPlanBtn" title="Reproduzir as trajetórias presas aos jogadores, na ordem das marcações">▶ Reproduzir jogada</button>
+              <button type="button" id="replayStopPlanBtn" title="Parar a jogada e restaurar as posições originais" hidden>■ Parar</button>
             </div>
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
@@ -4036,7 +4038,7 @@
           <div class="replay-hotkey-row"><span>Desenhar / usar a ferramenta selecionada</span><kbd>Botão esquerdo</kbd></div>
           <div class="replay-hotkey-row"><span>Modo Sombra: arrastar um jogador ou a bola</span><kbd>Botão direito + arrastar</kbd></div>
           <div class="replay-hotkey-row"><span>Soltar o objeto e concluir a sombra</span><kbd>Soltar o botão</kbd></div>
-          <div class="replay-hotkey-row"><span>Modo Mover: reposicionar jogador ou bola</span><kbd>Botão esquerdo + arrastar</kbd></div>
+          <div class="replay-hotkey-row"><span>Modo Mover: arraste jogador/bola; botão direito restaura a posição original</span><kbd>Esquerdo + arrastar / direito</kbd></div>
           <div class="replay-hotkey-row"><span>Foco: clique no jogador ou arraste para desenhar uma área</span><kbd>Botão esquerdo</kbd></div>
         </section>
         <section class="replay-hotkey-group replay-help-wide"><h3>🎬 Botões de reprodução</h3>
@@ -4055,8 +4057,8 @@
         <section class="replay-hotkey-group replay-help-wide"><h3>✍️ Ferramentas de anotação</h3>
           <div class="replay-help-item"><strong>Ativar desenho</strong><span>Habilita ou desabilita as ferramentas de anotação no campo.</span></div>
           <div class="replay-help-item"><strong>Livre, Linha, Quadrado, Triângulo, Círculo e Seta</strong><span>Desenha à mão livre ou marca formas e trajetórias para explicar a jogada.</span></div>
-          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Use o botão direito para arrastar um jogador ou a bola. A marcação guarda o nome do jogador e mostra origem, destino e rastro pontilhado. Ela continua no frame mesmo ao selecionar outra ferramenta.</span></div>
-          <div class="replay-help-item"><strong>Mover</strong><span>Arraste com o botão esquerdo. A posição original fica escurecida e o destino fica claro, com o jogador ou a bola visível nos dois pontos. Você pode continuar movendo a partir do último destino. O movimento vale apenas neste frame e não altera o HBR2 original.</span></div>
+          <div class="replay-help-item"><strong>Shadow / Sombra</strong><span>Arraste jogador ou bola para marcar origem e destino sem alterar a posição real. Arraste a própria linha Shadow para ajustá-la; botão direito apaga a marcação sob o cursor.</span></div>
+          <div class="replay-help-item"><strong>Mover</strong><span>Arraste jogador ou bola com o botão esquerdo. O botão direito restaura a posição original. Mover não arrasta desenhos nem Shadow.</span></div>
           <div class="replay-help-item"><strong>Foco</strong><span>Adicione vários focos no mesmo frame. Clique em um jogador ou na bola para acompanhá-lo, ou arraste no campo para desenhar círculo, quadrado ou triângulo. A opção “Escurecer fora do foco” destaca as áreas marcadas. Mudar de ferramenta não apaga os focos.</span></div>
           <div class="replay-help-item"><strong>Borracha</strong><span>Apaga partes das anotações feitas no campo.</span></div>
           <div class="replay-help-item"><strong>Desfazer / Limpar</strong><span>Desfaz a última anotação ou remove todas as marcações do replay.</span></div>
