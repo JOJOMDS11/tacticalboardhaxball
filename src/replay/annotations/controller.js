@@ -3,6 +3,7 @@ import {
   getLatestReplayMove, getVisibleReplayAnnotations, normalizeReplayAnnotation, traceReplayShot
 } from './model.js';
 import { worldToCanvasPoint } from '../render/geometry.js';
+import { buildReplayAutoDetourPath } from './pathfinding.js';
 
 export class ReplayAnnotationController {
   constructor(replay) {
@@ -33,6 +34,11 @@ export class ReplayAnnotationController {
     }));
     document.getElementById('replayFocusShadeToggle')?.addEventListener('change',event=>{r.focusShadeEnabled=Boolean(event.target.checked);this.render();});
     document.getElementById('replayPassLinesToggle')?.addEventListener('click',()=>{r.replayPassLines=!r.replayPassLines;r.syncReplayAnalysisButtons?.();this.render();r.publishSharedReplayState?.();});
+    document.getElementById('replayAutoDetourToggle')?.addEventListener('click',()=>{
+      r.replayAutoDetours=!r.replayAutoDetours;this.syncAutoDetourUi();
+      r.setStatus(r.replayAutoDetours?'Desvio automático ativado: linhas e setas vão contornar jogadores e paredes.':'Desvio automático desativado: novas trajetórias ficarão retas.');
+    });
+    this.syncAutoDetourUi();
     document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
     document.getElementById('replayPlayPlanBtn')?.addEventListener('click',()=>this.playPlannedPlay());
     document.getElementById('replayStopPlanBtn')?.addEventListener('click',()=>this.stopPlannedPlay());
@@ -134,6 +140,50 @@ export class ReplayAnnotationController {
       y:(Number(target?.y)*r.viewTransform.height-r.viewTransform.originY)/r.viewTransform.scale
     }:{x:0,y:0};
   }
+  syncAutoDetourUi() {
+    const button=document.getElementById('replayAutoDetourToggle'),enabled=Boolean(this.r.replayAutoDetours);
+    if(!button)return;
+    button.classList.toggle('active',enabled);button.setAttribute('aria-pressed',String(enabled));
+    button.textContent=enabled?'↪ Auto desvio: ON':'↪ Auto desvio: OFF';
+  }
+  buildAutoRoute(draft) {
+    const r=this.r;if(!r.replayAutoDetours||!draft?.attachedPlayerId)return null;
+    const targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const owner=targets.find(player=>String(player.replayId)===String(draft.attachedPlayerId));
+    if(!owner)return null;
+    const radius=Math.max(8,Number(owner.radiusUnits)||(owner.isBall?10:15));
+    const obstacles=targets.filter(player=>player&&player!==owner&&!player.el?.hidden).map(player=>{
+      const point=this.targetWorld(player);
+      return{x:point.x,y:point.y,radius:radius+(Number(player.radiusUnits)||(player.isBall?10:15))+7};
+    });
+    const frame=r.frames[r.frameCursor]||{},stadium=r.getMatchStadium?.(Number(frame.matchIndex)||0)||r.stadium;
+    const vertexes=Array.isArray(stadium?.vertexes)?stadium.vertexes:[];
+    const walls=(Array.isArray(stadium?.segments)?stadium.segments:[]).filter(segment=>
+      Array.isArray(segment?.cGroup)&&segment.cGroup.includes('wall')
+    ).map(segment=>{
+      const a=vertexes[Number(segment.v0)],b=vertexes[Number(segment.v1)];
+      if(!a||!b)return null;
+      return{a:{x:Number(a.x),y:Number(a.y)},b:{x:Number(b.x),y:Number(b.y)},clearance:radius+5};
+    }).filter(wall=>[wall.a.x,wall.a.y,wall.b.x,wall.b.y].every(Number.isFinite));
+    const points=draft.type==='stroke'?(draft.points||[]):[draft.p1,draft.p2];
+    return buildReplayAutoDetourPath(points,{
+      halfX:Number(r.scale?.halfX)||420,halfY:Number(r.scale?.halfY)||200,
+      obstacles,walls,clearance:radius+5,gridStep:18,padding:radius+5
+    });
+  }
+  findRoutePoint(world,pad=16) {
+    if(!world)return null;
+    const pointer=this.screen(world);let closest=null,minimum=pad;
+    for(const object of this.visibleObjects()){
+      if(object.locked||!Array.isArray(object.routePoints)||object.routePoints.length<3)continue;
+      const points=this.pathPoints(object);
+      for(let index=1;index<points.length-1;index++){
+        const screen=this.screen(points[index]),distance=Math.hypot(pointer.x-screen.x,pointer.y-screen.y);
+        if(distance<=minimum){closest={object,index};minimum=distance;}
+      }
+    }
+    return closest;
+  }
   targetAt(point) {
     const r=this.r;if(r.replayGifMode)return null;
     const width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
@@ -215,7 +265,8 @@ export class ReplayAnnotationController {
   }
   pathPoints(object) {
     if(!object)return [];
-    const points=object.type==='stroke'?(object.points||[]):[object.p1,object.p2];
+    const points=Array.isArray(object.routePoints)&&object.routePoints.length>=2
+      ?object.routePoints:(object.type==='stroke'?(object.points||[]):[object.p1,object.p2]);
     const result=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
     if(result.length&&object.attachedPlayerId){
       const target=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])].find(player=>String(player.replayId)===String(object.attachedPlayerId));
@@ -297,10 +348,15 @@ export class ReplayAnnotationController {
     const left=Math.min(p1.x,p2.x),top=Math.min(p1.y,p2.y),w=p2.x-p1.x,h=p2.y-p1.y;
     if(object.type==='line'||object.type==='arrow'||object.type==='shot'){
       if(object.type==='shot'){ctx.strokeStyle='#ffbd59';ctx.fillStyle='#ffbd59';ctx.setLineDash([7,4]);}
-      ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
-      if(object.type==='arrow'||object.type==='shot'){const angle=Math.atan2(h,w),head=13;ctx.beginPath();ctx.moveTo(p2.x,p2.y);
-        ctx.lineTo(p2.x-head*Math.cos(angle-.55),p2.y-head*Math.sin(angle-.55));
-        ctx.lineTo(p2.x-head*Math.cos(angle+.55),p2.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();}
+      const path=this.pathPoints(object),screenPath=path.map(value=>this.screen(value));
+      if(screenPath.length){ctx.beginPath();ctx.moveTo(screenPath[0].x,screenPath[0].y);
+        screenPath.slice(1).forEach(value=>ctx.lineTo(value.x,value.y));ctx.stroke();}
+      ctx.setLineDash([]);
+      if((object.type==='arrow'||object.type==='shot')&&screenPath.length>1){
+        const end=screenPath[screenPath.length-1],prior=screenPath[screenPath.length-2];
+        const angle=Math.atan2(end.y-prior.y,end.x-prior.x),head=13;ctx.beginPath();ctx.moveTo(end.x,end.y);
+        ctx.lineTo(end.x-head*Math.cos(angle-.55),end.y-head*Math.sin(angle-.55));
+        ctx.lineTo(end.x-head*Math.cos(angle+.55),end.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();}
     }else if(object.type==='square')ctx.strokeRect(left,top,w,h);
     else if(object.type==='triangle'){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo((p1.x+p2.x)/2,p1.y);ctx.closePath();ctx.stroke();}
     else if(object.type==='circle'){ctx.beginPath();ctx.ellipse(left+Math.abs(w)/2,top+Math.abs(h)/2,Math.max(2,Math.abs(w)/2),Math.max(2,Math.abs(h)/2),0,0,Math.PI*2);ctx.stroke();}
@@ -403,9 +459,19 @@ export class ReplayAnnotationController {
       });
       ctx.fill('evenodd');ctx.restore();
     }
-    objects.forEach((object,index)=>{this.drawObject(ctx,object);this.drawNumberBadge(ctx,index+1,object);});
+    objects.forEach((object,index)=>{this.drawObject(ctx,object);this.drawNumberBadge(ctx,index+1,object);this.drawRouteHandles(ctx,object);});
     if(this.draft&&this.draft.type!=='edit')this.drawObject(ctx,this.draft);
     this.drawPassLanes(ctx);this.drawShotLane(ctx);ctx.restore();
+  }
+  drawRouteHandles(ctx,object) {
+    if(!object||!Array.isArray(object.routePoints)||object.routePoints.length<3)return;
+    if(this.r.annotationMode!=='select'&&this.selectedId!==object.id)return;
+    ctx.save();ctx.lineWidth=2;ctx.fillStyle='#101e2c';ctx.strokeStyle='#59d9ff';
+    object.routePoints.slice(1,-1).forEach(value=>{
+      const point=this.screen(value);ctx.beginPath();ctx.arc(point.x,point.y,5.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(point.x,point.y,1.4,0,Math.PI*2);ctx.fillStyle='#d9f8ff';ctx.fill();
+    });
+    ctx.restore();
   }
   renderList() {
     const list=document.getElementById('replayAnnotationObjectList');if(!list)return;list.replaceChildren();
@@ -460,18 +526,18 @@ export class ReplayAnnotationController {
         continue;
       }
       if(object.type==='stroke'){
-        const points=(object.points||[]).map(value=>this.screen(value));
+        const points=this.pathPoints(object).map(value=>this.screen(value));
         if(points.some((value,index)=>index>0&&this.distanceToScreenSegment(point,points[index-1],value)<=pad+Math.max(1,Number(object.width)||3)))return object;
         if(points.length===1&&Math.hypot(point.x-points[0].x,point.y-points[0].y)<=pad)return object;
         continue;
       }
       const path=this.pathPoints(object),a=path[0],b=path[path.length-1];
       if(!a||!b)continue;
-      const first=this.screen(a),last=this.screen(b);
       if(['line','arrow','shot'].includes(object.type)){
-        if(this.distanceToScreenSegment(point,first,last)<=pad+Math.max(3,Number(object.width)||3))return object;
+        if(path.some((value,index)=>index>0&&this.distanceToScreenSegment(point,this.screen(path[index-1]),this.screen(value))<=pad+Math.max(3,Number(object.width)||3)))return object;
         continue;
       }
+      const first=this.screen(a),last=this.screen(b);
       const left=Math.min(first.x,last.x)-pad,right=Math.max(first.x,last.x)+pad;
       const top=Math.min(first.y,last.y)-pad,bottom=Math.max(first.y,last.y)+pad;
       if(point.x>=left&&point.x<=right&&point.y>=top&&point.y<=bottom)return object;
@@ -542,6 +608,15 @@ export class ReplayAnnotationController {
       return;
     }
     if(r.annotationMode==='select'){
+      const routeHandle=this.findRoutePoint(world);
+      if(routeHandle){
+        const object=routeHandle.object,owner=String(object.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
+        if(owner!==self){r.setStatus('Você pode visualizar essa rota, mas só o autor pode ajustá-la.',true);return;}
+        this.snapshotUndo();this.selectedId=object.id;r.annotationSelectedId=object.id;r.annotationDrawing=true;
+        this.draft={type:'route-point-edit',objectId:object.id,index:routeHandle.index};
+        try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+        this.render();this.renderList();return;
+      }
       const found=this.findAnnotation(world),selected=found?.type==='shadow'?null:found;this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
       if(selected&&!selected.locked){
         const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
@@ -598,6 +673,11 @@ export class ReplayAnnotationController {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const world=this.world(event),draft=this.draft;
     if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
+    if(draft.type==='route-point-edit'){
+      const object=r.annotationObjects.find(item=>item.id===draft.objectId);
+      if(!object||!Array.isArray(object.routePoints)||!object.routePoints[draft.index])return;
+      object.routePoints[draft.index]={x:Number(world.x),y:Number(world.y)};this.render();return;
+    }
     if(draft.type==='edit'){
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
       const dx=world.x-draft.origin.x,dy=world.y-draft.origin.y,before=draft.before;
@@ -620,6 +700,10 @@ export class ReplayAnnotationController {
         this.draft=null;
         this.add(draft);r.setStatus((draft.type==='move'?'Trajeto salvo':draft.type==='ghost'?'Posição alterada sem rastro':'Shadow')+' para '+draft.playerName+'.');
       }else r.applyFrame(r.frameCursor);
+    }else if(draft.type==='route-point-edit'){
+      r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
+      this.render();this.renderList();this.renderTimeline();this.publish();
+      r.setStatus('Ponto do desvio ajustado. A jogada e o GIF usarão esta rota.');return;
     }else if(draft.type==='edit'){
       r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
       this.render();this.renderList();this.publish();return;
@@ -627,6 +711,13 @@ export class ReplayAnnotationController {
       if(world)draft.p2={...world};
       if(draft.type==='focus'&&Math.hypot((draft.p2?.x||0)-draft.p1.x,(draft.p2?.y||0)-draft.p1.y)<10){
         const radius=20;draft.p1={x:draft.p1.x-radius,y:draft.p1.y-radius};draft.p2={x:draft.p1.x+radius*2,y:draft.p1.y+radius*2};
+      }
+      if(['line','arrow','stroke'].includes(draft.type)&&draft.attachedPlayerId){
+        const route=this.buildAutoRoute(draft);
+        if(route&&route.length>2){
+          draft.routePoints=route;
+          r.setStatus('Desvio automático criado ('+(route.length-2)+' ponto(s)). Use Selecionar/mover e arraste os nós azuis para ajustar.');
+        }
       }
       this.draft=null;
       this.add(draft);
@@ -667,8 +758,7 @@ export class ReplayAnnotationController {
     const plannedEnds=new Map();
     const paths=objects.map(object=>{
       const target=targets.find(player=>String(player.replayId)===String(object.attachedPlayerId));if(!target||target.el?.hidden)return null;
-      const raw=object.type==='stroke'?(object.points||[]):[object.p1,object.p2];
-      const points=raw.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
+      const points=this.pathPoints(object);
       if(points.length<2)return null;points[0]=plannedEnds.get(String(target.replayId))||this.targetWorld(target);
       const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
       plannedEnds.set(String(target.replayId),points[points.length-1]);
