@@ -238,6 +238,7 @@ assert.match(annotations,/stepIndex/,'saved actions must retain their assigned s
 assert.match(annotations,/stage\.paths\.forEach\(path=>setPosition/,'all actor paths in a stage must advance together');
 assert.match(annotations,/plannedEnds\.get\(entityId\)/,'a participant must continue from the endpoint of their previous stage');
 assert.match(annotations,/endpoint-edit/,'existing annotations must expose editable endpoints with Select/Move');
+assert.match(annotations,/before\.routePoints\)object\.routePoints=before\.routePoints\.map/,'moving an entire action must translate all saved detour points too');
 assert.match(annotations,/object\.routePoints/,'manual route edits must stay attached to the saved annotation');
 assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
 assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
