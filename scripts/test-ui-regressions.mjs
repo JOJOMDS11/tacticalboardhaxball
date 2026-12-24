@@ -220,7 +220,8 @@ assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must r
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
-assert.match(main,/move\(stageControls,saveFrameMount\)/,'the stage selector must move beside Save frame / photo before the original annotation container is removed');
+assert.match(html,/id="replayStudioStageControlsMount"/,'stage controls must have a separate compact row beside Save frame / photo');
+assert.match(main,/move\(stageControls,stageControlsMount\)/,'the stage selector must move into its adjacent row without displacing Save frame or the two colors');
 assert.match(main,/replayActiveStage=1;this\.replayStageDurationMs=3000/,'loading another HBR2 must restart stage selection and duration defaults');
 assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
 assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');

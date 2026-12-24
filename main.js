@@ -5349,6 +5349,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const restMount=byId('replayStudioRestMount');
   const scorebarMount=byId('replayStudioScorebarMount');
   const saveFrameMount=byId('replayStudioSaveFrameMount');
+  const stageControlsMount=byId('replayStudioStageControlsMount');
   const scoreColorsMount=byId('replayStudioScoreColorsMount');
   const scoreboardRow=byId('replayStudioScoreboardRow');
   const coreToolsMount=byId('replayStudioCoreToolsMount');
@@ -5428,7 +5429,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
   move(byId('replaySaveFrameBtn'),saveFrameMount);
-  move(stageControls,saveFrameMount);
+  move(stageControls,stageControlsMount);
 
   move(objectList,focusPanel);
   move(annotationMarkers,focusPanel);
