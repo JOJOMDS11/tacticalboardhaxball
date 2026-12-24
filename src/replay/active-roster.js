@@ -38,13 +38,19 @@ export function selectActiveReplayPlayers(playerEntries = [], matches = []) {
     }
   }
 
+  const hasStablePlayerIds = activeTeamById.size > 0;
   return (Array.isArray(playerEntries) ? playerEntries : [])
-    .filter(entry => entry && (
-      activeTeamById.has(String(entry.id)) ||
-      activeTeamByName.has(String(entry.name || '').trim())
-    ))
+    .filter(entry => {
+      if (!entry) return false;
+      if (hasStablePlayerIds && entry.id !== undefined && entry.id !== null) {
+        return activeTeamById.has(String(entry.id));
+      }
+      return activeTeamByName.has(String(entry.name || '').trim());
+    })
     .map(entry => ({
       ...entry,
-      team: activeTeamById.get(String(entry.id)) || activeTeamByName.get(String(entry.name || '').trim())
+      team: entry.id !== undefined && entry.id !== null
+        ? (activeTeamById.get(String(entry.id)) || activeTeamByName.get(String(entry.name || '').trim()))
+        : activeTeamByName.get(String(entry.name || '').trim())
     }));
 }
