@@ -3382,7 +3382,45 @@
       #challenge-app #sp{font-size:10px}
       #challenge-app .challenge-action-row{justify-content:flex-start}
     }
-  </style>
+  
+    #challenge-app .challenge-help-open{padding:7px 11px;border:1px solid #80519b;border-radius:7px;background:#302039;color:#f1d6ff;font-size:11px;font-weight:800;white-space:nowrap}
+    #challenge-app .challenge-guide{display:flex;align-items:center;gap:8px;min-height:26px;padding:4px 9px;border-left:3px solid #b917ff;border-radius:4px;background:#2a2031;color:#f0d8ff!important;font-size:12px!important;font-weight:850;letter-spacing:.01em}
+    #challenge-app .challenge-help-modal{width:min(650px,calc(100vw - 28px));max-width:650px;max-height:min(86dvh,820px);padding:0;border:1px solid #76558e;border-radius:14px;background:#19171f;color:#f4eff8;box-shadow:0 24px 80px rgba(0,0,0,.58)}
+    #challenge-app .challenge-help-modal::backdrop{background:rgba(5,4,8,.76);backdrop-filter:blur(4px)}
+    #challenge-app .challenge-help-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px;border-bottom:1px solid #403649;background:#1d1924}
+    #challenge-app .challenge-help-kicker{display:block;margin-bottom:3px;color:#c37be8;font-family:"Chivo Mono",monospace;font-size:9px;font-weight:800;letter-spacing:.12em}
+    #challenge-app .challenge-help-head h2{margin:0;color:#fff;font-size:20px;font-weight:850}
+    #challenge-app .challenge-help-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #65516f;border-radius:8px;background:#302638;color:#fff;font-size:24px;line-height:1}
+    #challenge-app .challenge-help-body{display:grid;gap:10px;padding:15px 20px 20px;overflow:auto}
+    #challenge-app .challenge-help-section{padding:12px 13px;border:1px solid #39323f;border-radius:9px;background:#211f27}
+    #challenge-app .challenge-help-section h3{margin:0 0 7px;color:#e9b3ff;font-size:12px;font-weight:850}
+    #challenge-app .challenge-help-section p,#challenge-app .challenge-help-section li{color:#c9c2d0;font-size:11px;line-height:1.55}
+    #challenge-app .challenge-help-section p+p{margin-top:7px}
+    #challenge-app .challenge-help-section strong{color:#fff}
+    #challenge-app .challenge-help-section ol{display:grid;gap:5px;padding-left:19px;list-style:decimal}
+    #challenge-app .challenge-help-note{margin-top:8px;padding:8px 9px;border-left:2px solid #8c52a7;border-radius:3px;background:#2a2230;color:#cfc1d7!important}
+    #challenge-app .challenge-help-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:9px 0}
+    #challenge-app .challenge-help-legend>span{display:flex;align-items:center;gap:7px;min-width:0;color:#c9c2d0;font-size:10px;line-height:1.4}
+    #challenge-app .challenge-help-legend b{color:#fff}
+    #challenge-app .legend-line{display:inline-block;flex:0 0 30px;width:30px;height:0;border-top:3px solid #fff}
+    #challenge-app .legend-run{border-color:#fff}
+    #challenge-app .legend-momentum{border-top:1.5px dashed #aeb3bd;opacity:.65}
+    #challenge-app .legend-ball{border-top:4px solid #e53935;box-shadow:0 1px 0 rgba(245,210,210,.35)}
+    #challenge-app .legend-dot{display:inline-block;flex:0 0 10px;width:10px;height:10px;border-radius:50%}
+    #challenge-app .legend-pass{background:#5865f2}
+    #challenge-app .legend-shot{background:#ffb867}
+    #challenge-app .legend-ghost{display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(229,57,53,.28);color:#fff;font-family:"Chivo Mono",monospace;font-size:10px}
+    #challenge-app .challenge-help-tip{padding:12px 14px;border:1px solid #78518d;border-radius:9px;background:linear-gradient(110deg,#2a1e32,#20202a)}
+    #challenge-app .challenge-help-tip strong{color:#e9b3ff;font-size:12px}
+    #challenge-app .challenge-help-tip p{margin-top:4px;color:#ddd3e4;font-size:11px;line-height:1.5}
+    #challenge-app .challenge-help-tip b{color:#fff}
+    @media(max-width:560px){
+      #challenge-app .challenge-help-modal{max-height:90dvh}
+      #challenge-app .challenge-help-body{padding:10px}
+      #challenge-app .challenge-help-head{padding:13px}
+      #challenge-app .challenge-help-legend{grid-template-columns:minmax(0,1fr)}
+    }
+</style>
   </head>
 
 <body>
@@ -4058,6 +4096,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="challengeHelpOpenBtn" class="challenge-help-open">❓ Como jogar</button>
             <span class="font-label text-label-sm text-on-surface-variant mr-1">Modo:</span>
             <button type="button" id="easy" aria-pressed="true" class="mode-btn px-3.5 py-1.5 rounded-md bg-primary text-on-primary border border-primary-soft font-label text-label-sm cursor-pointer transition">Fácil: um lance por vez</button>
             <button type="button" id="hard" aria-pressed="false" class="mode-btn px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition">Difícil: planeja os 3</button>
@@ -4082,9 +4121,7 @@
 
             <!-- Instrução + Popout Contextual Passe / Chute -->
             <div class="challenge-instruction-row">
-              <p class="font-body text-body-sm text-on-surface-variant">
-                Arraste um <strong class="text-on-surface">jogador vermelho</strong> para correr. Se a seta chegar na bola, aparecem <strong class="text-primary-soft">Passe</strong> e <strong class="text-tertiary">Chute</strong>: escolha um e arraste no campo para mirar.
-              </p>
+              <p id="challengeGuide" class="challenge-guide" aria-live="polite">Arraste um vermelho</p>
               <div id="pop" style="display:none" class="flex items-center gap-2 bg-surface-container-lowest border-2 border-tertiary rounded-md px-2.5 py-1 shadow-[0_0_16px_rgba(255,184,103,0.25)]">
                 <span id="who" class="flex items-center gap-1"></span>
                 <strong id="pn" class="font-label text-label-sm text-on-surface"></strong>
@@ -4206,6 +4243,51 @@
       </div>
     </main>
           </div>
+          <dialog id="challengeHelpModal" class="challenge-help-modal" aria-labelledby="challengeHelpTitle">
+            <div class="challenge-help-head">
+              <div>
+                <span class="challenge-help-kicker">GUIA RÁPIDO</span>
+                <h2 id="challengeHelpTitle">❓ Como jogar</h2>
+              </div>
+              <button type="button" id="challengeHelpCloseBtn" class="challenge-help-close" aria-label="Fechar ajuda">×</button>
+            </div>
+            <div class="challenge-help-body">
+              <section class="challenge-help-section">
+                <h3>Objetivo</h3>
+                <p>Fazer gol em até <strong>3 lances</strong>.</p>
+              </section>
+              <section class="challenge-help-section">
+                <h3>Como montar a jogada</h3>
+                <ol>
+                  <li>Arraste um jogador vermelho para definir a corrida.</li>
+                  <li>Quando ele alcançar a bola, escolha <strong>Passe</strong> ou <strong>Chute</strong> e arraste no campo para mirar.</li>
+                  <li>Use <strong>Jogar lance</strong> para ver a simulação e o replay na linha do tempo.</li>
+                </ol>
+                <p class="challenge-help-note">A mira define a direção. Nesta versão, a força usa o valor da ação escolhida: o passe tem força 4,2 e o chute 6,5; arrastar mais longe não aumenta a força.</p>
+              </section>
+              <section class="challenge-help-section">
+                <h3>Legenda do campo</h3>
+                <div class="challenge-help-legend">
+                  <span><i class="legend-line legend-run"></i><b>Corrida</b> · branca e contínua</span>
+                  <span><i class="legend-line legend-momentum"></i><b>Embalo</b> · tracejado e suave</span>
+                  <span><i class="legend-line legend-ball"></i><b>Bola</b> · vermelha, afinando com a velocidade</span>
+                  <span><i class="legend-dot legend-pass"></i><b>Passe</b> · ponta azul</span>
+                  <span><i class="legend-dot legend-shot"></i><b>Chute</b> · ponta laranja</span>
+                  <span><i class="legend-ghost">1</i><b>Fantasma</b> · posição prevista do vermelho e da bola</span>
+                </div>
+                <p class="challenge-help-note">ALCANÇA indica contato previsto com a bola. NÃO CHEGA indica que a corrida não alcança a trajetória prevista.</p>
+              </section>
+              <section class="challenge-help-section">
+                <h3>Fácil, Difícil e treino</h3>
+                <p><strong>Fácil:</strong> joga um lance por vez e oferece até 3 vidas. <strong>Difícil:</strong> permite planejar os 3 lances antes de simular e tem 1 vida.</p>
+                <p><strong>Gerar outro</strong> abre um cenário de treino sem gastar as vidas do desafio diário.</p>
+              </section>
+              <section class="challenge-help-tip">
+                <strong>Dica tática</strong>
+                <p>Mire onde o companheiro <b>VAI estar</b>, não onde ele está agora. Observe o embalo antes de dar a ordem.</p>
+              </section>
+            </div>
+          </dialog>
         </div>
       </section>
     </div>
