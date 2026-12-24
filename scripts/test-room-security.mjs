@@ -186,6 +186,10 @@ try {
   const joined = await post('/api/rooms/' + code + '/join', { name: 'Convidado' });
   assert.equal(joined.response.status, 200);
   const guestToken = joined.data.member.token;
+  const deniedInitialCursor = await post('/api/rooms/' + code + '/actions', {
+    type: 'cursor.publish', payload: { cursor: { x: 0.3, y: 0.4 } }
+  }, guestToken);
+  assert.equal(deniedInitialCursor.response.status, 403, 'a read-only participant cannot publish a visible mouse before drawing permission is granted');
   assert.equal(joined.data.member.canDraw, false);
   assert.equal(created.data.member.color, '#B917FF', 'the room owner cursor must use purple');
   assert.notEqual(joined.data.member.color, created.data.member.color, 'guest cursors must use a different colour');

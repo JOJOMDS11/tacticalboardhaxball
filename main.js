@@ -526,7 +526,13 @@ const REPLAY_HOTKEY_DEFAULTS=Object.freeze({
   toolPass:'O',toolKick:'K',togglePassLines:'Alt+I',toggleShotLane:'Alt+U',
   stageAdd:'Ctrl+Shift+N',stagePrevious:',',stageNext:'.',editStage:'Shift+Enter',
   playPlan:'Alt+Space',stopPlan:'Alt+X',captureStart:'Alt+R',capturePause:'Alt+T',
-  captureSave:'Alt+G',saveFrame:'Ctrl+Shift+S',followBall:'Shift+F',followFree:'Shift+G'
+  captureSave:'Alt+G',saveFrame:'Ctrl+Shift+S',followBall:'Shift+F',followFree:'Shift+G',
+  playPause:'Space',skipBack:'ArrowLeft',skipForward:'ArrowRight',
+  skipBackLong:'Shift+ArrowLeft',skipForwardLong:'Shift+ArrowRight',
+  frameBack:'Ctrl+ArrowLeft',frameForward:'Ctrl+ArrowRight',
+  firstFrame:'Home',lastFrame:'End',speedDown:'[',speedUp:']',
+  restorePositions:'Alt+Backspace',toggleMouse:'Shift+M',
+  stageShorter:'Alt+-',stageLonger:'Alt+=',previewZoomOut:'Alt+9',previewZoomIn:'Alt+0'
 });
 function readReplayHotkeys(){try{return{...REPLAY_HOTKEY_DEFAULTS,...JSON.parse(localStorage.getItem(REPLAY_HOTKEY_STORAGE_KEY)||'{}')};}catch(_){return{...REPLAY_HOTKEY_DEFAULTS};}}
 function replayShortcutMatches(event,value){const parts=String(value||'').split('+').map(part=>part.trim().toLowerCase()).filter(Boolean);if(!parts.length)return false;const key=parts.pop(),mods=new Set(parts);const eventKey=String(event.key||'').toLowerCase(),code=String(event.code||'').toLowerCase(),target=key==='spacebar'?'space':key;const keyMatch=target==='space'?(code==='space'||eventKey===' '):eventKey===target||code===target;return keyMatch&&Boolean(event.ctrlKey)===mods.has('ctrl')&&Boolean(event.altKey)===mods.has('alt')&&Boolean(event.metaKey)===mods.has('meta')&&Boolean(event.shiftKey)===mods.has('shift');}
@@ -2390,19 +2396,22 @@ class HBR2BoardReplay {
     if(!this.analysis||!replayTab)return;
     const target=event.target;
     if(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)))return;
+    if(event.repeat)return;
     const keys=this.replayHotkeys||REPLAY_HOTKEY_DEFAULTS;
     const matches=name=>replayShortcutMatches(event,keys[name]);
     const handled=callback=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();callback();};
-    if(replayShortcutMatches(event,'Space')){handled(()=>this.togglePlayback());return;}
+    if(matches('playPause')){handled(()=>this.togglePlayback());return;}
     if(matches('undo')){handled(()=>this.undoAnnotations());return;}
     if(matches('toggleDraw')){handled(()=>this.setAnnotationEnabled(!this.annotationEnabled));return;}
     if(matches('clear')){handled(()=>this.clearAnnotations(true));return;}
     if(matches('cameraToggle')){handled(()=>this.setCameraPanMode(!this.cameraPanMode));return;}
-    if(matches('zoomIn')){handled(()=>this.adjustZoom(1));return;}
-    if(matches('zoomOut')){handled(()=>this.adjustZoom(-1));return;}
+    if(replayShortcutMatches(event,keys.zoomIn)){handled(()=>this.adjustZoom(1));return;}
+    if(replayShortcutMatches(event,keys.zoomOut)){handled(()=>this.adjustZoom(-1));return;}
     if(matches('delete')||event.key==='Backspace'){handled(()=>this.annotationController?.deleteAtPointer());return;}
     if(matches('followBall')){handled(()=>{this.followTargetId='ball';if(this.followSelect)this.followSelect.value='ball';this.applyFrame(this.frameCursor);this.publishSharedReplayState();});return;}
     if(matches('followFree')){handled(()=>{this.followTargetId='';if(this.followSelect)this.followSelect.value='';this.applyFrame(this.frameCursor);this.publishSharedReplayState();});return;}
+    if(matches('toggleMouse')){handled(()=>this.setReplayCursorVisibility(!this.showReplayCursors));return;}
+    if(matches('restorePositions')){handled(()=>document.getElementById('replayResetFrameBtn')?.click());return;}
     if(matches('togglePassLines')){handled(()=>{this.replayPassLines=!this.replayPassLines;this.syncReplayAnalysisButtons();this.annotationController?.render();this.publishSharedReplayState();});return;}
     if(matches('toggleShotLane')){handled(()=>{this.replayShotLane=!this.replayShotLane;this.syncReplayAnalysisButtons();this.annotationController?.render();this.publishSharedReplayState();});return;}
     if(matches('stageAdd')){handled(()=>document.getElementById('replayStageAddBtn')?.click());return;}
@@ -2414,12 +2423,37 @@ class HBR2BoardReplay {
         if(select&&Array.from(select.options).some(option=>Number(option.value)===next)){select.value=String(next);select.dispatchEvent(new Event('change'));}
       });return;
     }
+    if(matches('stageShorter')||matches('stageLonger')){
+      handled(()=>{
+        const duration=document.getElementById('replayStageDuration');
+        const options=Array.from(duration?.options||[]).map(option=>Number(option.value));
+        const index=Math.max(0,options.indexOf(Number(duration?.value)||Number(this.replayStageDurationMs)||3000));
+        if(duration&&options.length){duration.value=String(options[Math.max(0,Math.min(options.length-1,index+(matches('stageLonger')?1:-1)))]);duration.dispatchEvent(new Event('change'));}
+      });return;
+    }
     if(matches('playPlan')){handled(()=>this.annotationController?.playPlannedPlay());return;}
     if(matches('stopPlan')){handled(()=>this.annotationController?.stopPlannedPlay());return;}
     if(matches('captureStart')){handled(()=>document.getElementById('replayCaptureStartBtn')?.click());return;}
     if(matches('capturePause')){handled(()=>document.getElementById('replayCapturePauseBtn')?.click());return;}
     if(matches('captureSave')){handled(()=>document.getElementById('replayCaptureGifBtn')?.click());return;}
     if(matches('saveFrame')){handled(()=>document.getElementById('replaySaveFrameBtn')?.click());return;}
+    if(matches('previewZoomIn')){handled(()=>document.getElementById('replayExportZoomInBtn')?.click());return;}
+    if(matches('previewZoomOut')){handled(()=>document.getElementById('replayExportZoomOutBtn')?.click());return;}
+    if(matches('skipBackLong')){handled(()=>this.skipSeconds(-15));return;}
+    if(matches('skipForwardLong')){handled(()=>this.skipSeconds(15));return;}
+    if(matches('skipBack')){handled(()=>this.skipSeconds(-5));return;}
+    if(matches('skipForward')){handled(()=>this.skipSeconds(5));return;}
+    if(matches('firstFrame')){handled(()=>{this.pause();this.setFrame(0);});return;}
+    if(matches('lastFrame')){handled(()=>{this.pause();this.setFrame(this.frames.length-1);});return;}
+    if(matches('frameBack')||matches('frameForward')){handled(()=>{this.pause();this.setFrame(this.frameCursor+(matches('frameForward')?1:-1));});return;}
+    if(matches('speedDown')||matches('speedUp')){
+      handled(()=>{
+        const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));
+        const index=Math.max(0,values.indexOf(this.speed));
+        this.speed=values[Math.max(0,Math.min(values.length-1,index+(matches('speedUp')?1:-1)))]||1;
+        this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));
+      });return;
+    }
     const toolBindings=[
       ['toolSelect','select'],['toolEraser','eraser'],['toolFree','free'],['toolLine','line'],
       ['toolArrow','arrow'],['toolSquare','square'],['toolTriangle','triangle'],['toolCircle','circle'],
@@ -2436,14 +2470,10 @@ class HBR2BoardReplay {
       let dx=0,dy=0;
       if(matches('panUp')||event.key==='ArrowUp')dy=-1;
       else if(matches('panDown')||event.key==='ArrowDown')dy=1;
-      else if(matches('panLeft')||event.key==='ArrowLeft')dx=-1;
-      else if(matches('panRight')||event.key==='ArrowRight')dx=1;
-      if(dx||dy){event.preventDefault();if(!event.repeat)this.panCamera(dx,dy);return;}
+      else if(matches('panLeft'))dx=-1;
+      else if(matches('panRight'))dx=1;
+      if(dx||dy){event.preventDefault();this.panCamera(dx,dy);return;}
     }
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){handled(()=>this.skipSeconds((event.key==='ArrowLeft'?-1:1)*(event.shiftKey?15:5)));return;}
-    if(event.key==='Home'){handled(()=>{this.pause();this.setFrame(0);});return;}
-    if(event.key==='End'){handled(()=>{this.pause();this.setFrame(this.frames.length-1);});return;}
-    if(event.key==='['||event.key===']'){handled(()=>{const values=Array.from(this.speedSelect.options).map(option=>Number(option.value));const index=Math.max(0,values.indexOf(this.speed));this.speed=values[Math.max(0,Math.min(values.length-1,index+(event.key===']'?1:-1)))]||1;this.speedSelect.value=String(this.speed);this.speedSelect.dispatchEvent(new Event('change'));});}
   }
   updateScoreboard(frame) {
     const bar=document.getElementById('replayScorebar');if(!bar||!frame)return;
@@ -3295,7 +3325,7 @@ class HBR2BoardReplay {
     let next=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom,centerX,centerY);
     if(focus&&Number(next.scale)>0){
       const visibleHalfX=rect.width/(2*next.scale),visibleHalfY=rect.height/(2*next.scale);
-      const limitX=Math.max(0,this.scale.halfX-visibleHalfX*.55),limitY=Math.max(0,this.scale.halfY-visibleHalfY*.55);
+      const limitX=Math.max(0,this.scale.halfX-visibleHalfX),limitY=Math.max(0,this.scale.halfY-visibleHalfY);
       centerX=Math.max(-limitX,Math.min(limitX,centerX));
       centerY=Math.max(-limitY,Math.min(limitY,centerY-visibleHalfY*.08));
       next=createReplayViewTransform(rect.width,rect.height,this.scale.halfX,this.scale.halfY,12,this.zoom,centerX,centerY);
@@ -4824,7 +4854,14 @@ class HBR2BoardReplay {
       this.replayHotkeys=next;try{localStorage.setItem(REPLAY_HOTKEY_STORAGE_KEY,JSON.stringify(next));}catch(_){}
       if(status)status.textContent='Atalhos salvos neste navegador.';this.syncReplayHotkeyInputs();
     });
-    document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{this.replayHotkeys={...REPLAY_HOTKEY_DEFAULTS};try{localStorage.removeItem(REPLAY_HOTKEY_STORAGE_KEY);}catch(_){}this.syncReplayHotkeyInputs();const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos padrão restaurados.';});
+    
+    const exportZoom=document.getElementById('replayExportZoom'),exportZoomValue=document.getElementById('replayExportZoomValue'),exportDialog=document.getElementById('replayDownloadHelpDialog');
+    const syncExportZoom=()=>{const percent=Number(exportZoom?.value)||110;if(exportZoomValue)exportZoomValue.textContent=percent+'%';if(exportDialog?.open)this.renderReplayExportPreview();};
+    exportZoom?.addEventListener('input',syncExportZoom);
+    document.getElementById('replayExportZoomInBtn')?.addEventListener('click',()=>{if(exportZoom){exportZoom.value=String(Math.min(160,(Number(exportZoom.value)||110)+5));syncExportZoom();}});
+    document.getElementById('replayExportZoomOutBtn')?.addEventListener('click',()=>{if(exportZoom){exportZoom.value=String(Math.max(100,(Number(exportZoom.value)||110)-5));syncExportZoom();}});
+    ['replayExportFollowTarget','replayExportSitePosition','replayExportShowSiteLink','replayExportIncludeDrawings'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>{if(exportDialog?.open)this.renderReplayExportPreview();}));
+document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{this.replayHotkeys={...REPLAY_HOTKEY_DEFAULTS};try{localStorage.removeItem(REPLAY_HOTKEY_STORAGE_KEY);}catch(_){}this.syncReplayHotkeyInputs();const status=document.getElementById('replayHotkeysSavedStatus');if(status)status.textContent='Atalhos padrão restaurados.';});
     const exportZoom=document.getElementById('replayExportZoom'),exportZoomValue=document.getElementById('replayExportZoomValue'),exportDialog=document.getElementById('replayDownloadHelpDialog');
     const syncExportZoom=()=>{const percent=Number(exportZoom?.value)||110;if(exportZoomValue)exportZoomValue.textContent=percent+'%';if(exportDialog?.open)this.renderReplayExportPreview();};
     exportZoom?.addEventListener('input',syncExportZoom);

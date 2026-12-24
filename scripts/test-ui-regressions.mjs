@@ -392,7 +392,10 @@ assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load th
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition,exportZoom\)/,'MP4 frames must use the preview zoom');
 assert.match(main,/this\.setReplayCursorVisibility\(false,false\)/,'room join must initially hide member cursors');
-assert.match(main,/roomCanDraw\(\)\)return/,'readonly members must not publish cursors');
+assert.match(annotations,/\['move','pass','kick'\]\.includes\(item\.type\)/,'animated pass and shot actions must be included in planned playback');
+assert.match(html,/data-replay-hotkey="playPause"/,'play/pause must be a customizable shortcut');
+assert.match(html,/data-replay-hotkey="toggleMouse"/,'mouse visibility must have a customizable shortcut');
+assert.match(html,/data-replay-hotkey="previewZoomIn"/,'export preview zoom must have a customizable shortcut');assert.match(main,/roomCanDraw\(\)\)return/,'readonly members must not publish cursors');
 assert.match(html,/id="roomChatMutedNotice"/,'muted chat members must receive an explanation');
 assert.match(test,/chat\.mute/,'room security tests must cover muting');
 console.log('UI regression checks passed.');

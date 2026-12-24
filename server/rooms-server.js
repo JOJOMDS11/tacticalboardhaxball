@@ -562,6 +562,7 @@ function schedulePersist() {
           name: member.name,
           tokenHash: member.tokenHash,
           canDraw: Boolean(member.canDraw),
+          chatMuted: Boolean(member.chatMuted),
           color: member.color,
           joinedAt: member.joinedAt,
           lastActivityAt: Number(member.lastActivityAt) || Number(member.joinedAt) || Date.now(),
