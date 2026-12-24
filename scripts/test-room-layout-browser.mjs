@@ -326,6 +326,28 @@ try {
   await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='free');
   assert.equal(await host.locator('#replayShotDrawToggle').getAttribute('aria-pressed'),'false');
 
+  // Use a real RED player from the active HBR2 frame for the 1×1 visibility check.
+  await host.evaluate(()=>{
+    const replay=window.hbr2BoardReplay,select=document.getElementById('replayHeatmapPlayerSelect');
+    const frame=replay.frames[replay.frameCursor]||{};
+    const visibleRedIds=new Set((frame.players||[])
+      .filter(row=>String(row[3]||'').toLowerCase()==='red')
+      .map(row=>String(row[0])));
+    const source=replay.replayPlayers.find(player=>visibleRedIds.has(String(player.replayId))&&player.team==='red')
+      ||replay.replayPlayers.find(player=>player.team==='red'&&!player.el?.hidden);
+    if(!source)throw new Error('The HBR2 test fixture needs a visible RED player for Chute 1×1.');
+    const id=String(source.replayId),name=String(source.name||'RED player');
+    replay.playerMetrics=[{
+      id,nick:name,team:'red',replayIds:new Set([id]),
+      replayNames:new Set([replay.normalizeRosterName(name)]),
+      goals:0,assists:0,kicks:1,shots:1,passes:1,saves:0,jojoScore:6
+    }];
+    replay.selectedHeatPlayerId=id;replay.selectedHeatPlayerName=name;
+    let option=Array.from(select.options).find(item=>String(item.value)===id);
+    if(!option){option=document.createElement('option');option.value=id;option.textContent=name;select.appendChild(option);}
+    select.value=id;replay.applyFrame(replay.frameCursor);replay.renderHeatmaps();
+  });
+
   // Chute 1×1: turns its existing live overlay renderer on and off.
   await host.evaluate(()=>{
     const replay=window.hbr2BoardReplay,controller=replay.annotationController,canvas=replay.annotationCanvas;
@@ -352,8 +374,10 @@ try {
     };
   });
   await host.evaluate(()=>{
-    const replay=window.hbr2BoardReplay;
-    const shooter=replay.replayPlayers.find(player=>String(player.replayId)==='e2e-red-source');
+    const replay=window.hbr2BoardReplay,metric=replay.playerMetrics?.[0];
+    const aliases=metric?.replayIds||new Set([String(metric?.id)]);
+    const names=metric?.replayNames||new Set();
+    const shooter=replay.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(replay.normalizeRosterName(player.name)));
     if(shooter?.el)shooter.el.hidden=false;
     if(replay.ballPlayer?.el)replay.ballPlayer.el.hidden=false;
   });
