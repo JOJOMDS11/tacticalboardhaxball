@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
@@ -208,6 +208,15 @@ try {
     radius: getComputedStyle(document.querySelector(selector)).borderRadius
   })));
   assert.ok(roomButtons.every(button => button.height === 30), 'Copy and Leave must match the 30px tactical button size');
+
+  // This room page has not loaded a replay yet. Load the same deterministic HBR2
+  // fixture used by the Replay browser test before exercising capture segments.
+  await host.locator('#hbr2FileInput').setInputFiles('replays/x4.hbr2');
+  await host.waitForFunction(() => {
+    const replay=window.hbr2BoardReplay;
+    return Boolean(replay?.analysis && replay.frames?.length>0) &&
+      document.getElementById('replayFileMeta')?.textContent.startsWith('x4.hbr2');
+  }, null, { timeout: 120000 });
 
   // Captures must become selectable replay segments, not the old marked-moments list.
   await host.evaluate(() => {
