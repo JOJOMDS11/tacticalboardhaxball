@@ -346,14 +346,6 @@ function initChallengeApp(){
         const f=hist[Math.floor(frame)],live=!busy&&!s.end&&frame>=hist.length-1;
         const preview=live?buildPreview():null;
         if(live){
-          const ordered=Array(3).fill(false);
-          preview.steps.forEach(step=>{
-            const order=step.order||{};
-            for(let i=0;i<3;i++)if(order.mv?.[i]||order.kk?.[i])ordered[i]=true;
-          });
-          const final=preview.final;
-          final.a.forEach((q,i)=>{if(!ordered[i])drawMomentumArrow(q)});
-          if(!preview.steps.some(step=>step.order?.kk?.some(Boolean)))drawMomentumArrow(final.b);
           drawPreview(preview);
           if(sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
         }
@@ -454,6 +446,25 @@ function initChallengeApp(){
               })),
               finalBall:{x:preview.final.b.x,y:preview.final.b.y}
             };
+          },
+          stageVisualDemo:()=>{
+            hard=1;extra=0;sel=null;tool='mover';shapes=[];
+            const bx=s.b.x,by=s.b.y;
+            Object.assign(s.a[0],{x:bx-12,y:by,vx:0,vy:0,cd:0});
+            Object.assign(s.a[1],{x:bx+250,y:by+100,vx:0,vy:0,cd:0});
+            const passMv=[],passAim=[];
+            passMv[0]=[bx,by];passMv[1]=[bx+250,by+100];passAim[0]=[bx+100,by,4.2];
+            const first=projectPreview({a:s.a,b:s.b},{mv:passMv,kk:passAim});
+            const shotMv=[],shotAim=[];
+            shotMv[1]=[first.b.x,first.b.y];shotAim[1]=[first.b.x+180,first.b.y,6.5];
+            plans=[{mv:passMv,kk:passAim},{mv:shotMv,kk:shotAim}];
+            mv=[];kk=[];press();render();
+            return buildPreview().steps.map(step=>({
+              kickType:step.prediction.kickType,
+              hasKickPath:Boolean(step.prediction.kickPath),
+              kickPathLength:step.prediction.kickPath?.length||0,
+              reached:step.prediction.reached.map(Boolean)
+            }));
           },
           physicsChecks:()=>{
             const saved={a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},end:s.end,n:s.n};
