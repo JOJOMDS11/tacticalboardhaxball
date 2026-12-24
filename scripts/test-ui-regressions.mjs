@@ -330,7 +330,7 @@ assert.match(html,/id="replayPlayersSection"/,'the player analytics section must
 assert.match(html,/id="replayScoreSheetSection"/,'the score sheet action must have a stable jump target');
 assert.match(html,/<section id="replayScoreSheetSection" class="replay-score-sheet-section"/,'the score sheet jump target must include the summary/KPI section, not only the create button');
 assert.match(html,/id="replayScoreSheetSection"[\s\S]*?id="replayCreateSheetBtn"[\s\S]*?id="replayMatchStats"/,'the score sheet section must contain both its create action and generated match KPIs');
-const replayOrder = ['id="replayTimelineRow"','id="replayTimelineLegend"','class="replay-transport"','class="replay-file-meta"','class="replay-focus-shapes"','class="replay-annotation-actions"','id="replayAnnotationObjectList"','id="replayChallengePanel"','id="replayLoopPanel"','class="replay-gif-controls"'];
+const replayOrder = ['id="replayTimelineRow"','id="replayTimelineLegend"','class="replay-transport"','class="replay-file-meta"','class="replay-focus-shapes"','class="replay-annotation-actions"','id="replayChallengePanel"','id="replayAnnotationObjectList"','id="replayLoopPanel"','class="replay-gif-controls"'];
 let replayOrderCursor = -1;
 for (const marker of replayOrder) {
   const next = html.indexOf(marker);
