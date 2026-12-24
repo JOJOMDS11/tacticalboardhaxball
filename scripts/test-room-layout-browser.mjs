@@ -426,7 +426,7 @@ try {
     await host.waitForTimeout(180);
     const geometry=await host.evaluate(()=>{
       const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
-      const board=rect('#replayBoard'),bar=rect('#replayStudioAnalysisBar'),timeline=rect('#replayControls');
+      const board=rect('#replayBoard'),bar=rect('#replayStudioAnalysisBar'),timeline=rect('#replayTimelineMount');
       const chat=rect('#roomChatPanel'),composer=rect('#roomMessageInput'),info=rect('.room-info-panel');
       const support=rect('.replay-donation-panel'),panel=rect('#replayStudioFieldMount .replay-field-panel');
       const box=value=>value?({top:value.top,bottom:value.bottom,left:value.left,right:value.right,width:value.width,height:value.height}):null;
@@ -447,7 +447,7 @@ try {
       viewport.label+': full-width field must remain visible above the controls and timeline');
     assert.ok(geometry.timeline.bottom<=viewport.height+5,viewport.label+': timeline must be visible in the same viewport: '+JSON.stringify(geometry));
     assert.ok(Math.abs(geometry.chat.top-geometry.board.top)<=2,viewport.label+': chat top must align with field top');
-    assert.ok(Math.abs(geometry.chat.bottom-geometry.board.bottom)<=2,viewport.label+': chat input edge must align with field base');
+    assert.ok(Math.abs(geometry.chat.bottom-geometry.timeline.bottom)<=2,viewport.label+': chat input edge must align with timeline base');
     assert.ok(geometry.composer.bottom<=geometry.chat.bottom+1,viewport.label+': message composer must remain visible');
     assert.ok(geometry.info.bottom<=geometry.chat.top+2,viewport.label+': room code and participant list must remain above chat');
     assert.ok(geometry.support.top>=geometry.chat.bottom-1,viewport.label+': Apoie must remain below chat');
