@@ -2255,6 +2255,10 @@
         grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "capture" "gif"
       }
     }
+    #replays-tab #replayStudioDockActionsMount [hidden],
+    #replays-tab #replayStudioSaveFrameMount [hidden],
+    #replays-tab .replay-studio-scoreboard-row [hidden]{display:none!important}
+    #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn[hidden]{display:none!important}
 </style>
 </head>
 
@@ -2542,8 +2546,8 @@
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool" title="Selecionar e mover uma anotação">Selecionar/mover</button>
               <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir selecionada</button>
-              <button type="button" id="replayMarkMomentBtn" data-replay-i18n="markMoment">📌 Marcar lance (M)</button>
-              <button type="button" id="replayToBoardBtn" aria-label="Levar frame ao Quadro" title="Levar frame ao Quadro" data-replay-i18n="toBoard">➡️ Levar ao Quadro</button>
+              <button type="button" id="replayMarkMomentBtn" aria-label="Marcar lance" title="Marcar o lance neste frame (atalho M)">Marcar lance</button>
+              <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
               <label title="Exibir linhas de passe livres ou bloqueadas"><input type="checkbox" id="replayPassLinesToggle"> Passes</label>
               <label title="Analisar a linha de chute no 1×1 com o goleiro"><input type="checkbox" id="replayShotLaneToggle"> Chute 1×1</label>
             </div>
@@ -2551,7 +2555,7 @@
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
               <button type="button" id="replaySaveFrameBtn" aria-label="Salvar frame ou foto" title="Salvar frame ou foto" data-replay-i18n="saveFrame" hidden>📸 Salvar foto</button>
-              <button type="button" id="replayChallengeOpenBtn" data-replay-i18n="challengeQuestion" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
+              <button type="button" id="replayChallengeOpenBtn" aria-label="O que você faria?" title="Criar uma pergunta sobre este lance" class="replay-challenge-open" hidden>O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
               <div class="replay-challenge-head">
