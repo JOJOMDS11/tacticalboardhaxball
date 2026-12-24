@@ -158,6 +158,9 @@ try {
       permissionWidth: panelRect.width,
       rowWidth: rowRect.width,
       buttonsStayInside: actionButtons.every(rect=>rect.left>=panelRect.left-1&&rect.right<=panelRect.right+1),
+      buttonsStayVisible: actionButtons.every(rect=>rect.top>=panelRect.top-1&&rect.bottom<=document.querySelector('#roomParticipants').getBoundingClientRect().bottom+1),
+      participantListScrollHeight:document.querySelector('#roomParticipants').scrollHeight,
+      participantListClientHeight:document.querySelector('#roomParticipants').clientHeight,
       actionGap: getComputedStyle(actions).gap,
       allow: style('.room-permission-toggle'),
       clear: style('.room-clear-member-drawings'),
@@ -168,6 +171,8 @@ try {
   assert.ok(permissionStyles.permissionTop>=permissionStyles.participantBottom-1,'permission panel must be physically below the clicked participant row');
   assert.ok(permissionStyles.permissionWidth>=permissionStyles.rowWidth-2,'permission panel must use the full selected participant row width');
   assert.equal(permissionStyles.buttonsStayInside,true,'all permission buttons must remain fully visible inside the selected row');
+  assert.equal(permissionStyles.buttonsStayVisible,true,'all permission actions must remain visible inside the participant list scroll area');
+  assert.ok(permissionStyles.participantListScrollHeight<=permissionStyles.participantListClientHeight+1,'the participant list must not clip the expanded permission panel');
   assert.equal(permissionStyles.actionGap, '6px');
   assert.equal(permissionStyles.allow.height, 30);
   assert.equal(permissionStyles.clear.height, 30);
