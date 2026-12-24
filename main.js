@@ -4086,7 +4086,7 @@ class HBR2BoardReplay {
     });
     context.setTransform(1,0,0,1,0,0);
   }
-  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true,sitePosition='bottom-right',zoom=1.1) {
+  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true,sitePosition='bottom-right',zoom=this.replayExportZoom||1.1) {
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Não foi possível preparar o quadro do MP4.');
     const width=canvas.width,height=canvas.height,portrait=orientation==='portrait';
@@ -4229,6 +4229,7 @@ class HBR2BoardReplay {
     const includeDrawings=options.includeDrawings!==undefined?Boolean(options.includeDrawings):Boolean(document.getElementById('replayExportIncludeDrawings')?.checked);
     const sitePosition=options.sitePosition||document.getElementById('replayExportSitePosition')?.value||'bottom-right';
     const exportZoom=Math.max(1,Math.min(1.6,Number(options.zoom)||((Number(document.getElementById('replayExportZoom')?.value)||110)/100)));
+    this.replayExportZoom=exportZoom;
     const originalFollowTarget=this.followTargetId??this.followSelect?.value??'',originalFollowSelect=this.followSelect?.value||'';
     const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
     const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
@@ -4274,7 +4275,7 @@ class HBR2BoardReplay {
         const index=this.findFrameByTick(startTick+(i/fps)*60);
         this.setFrame(index,true);
         this.renderReplayCanvas(frameCanvas,includeDrawings);
-        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink,sitePosition,exportZoom);
+        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink,sitePosition);
         await source.add(i/fps,1/fps);
         if(i%15===0||i===frameCount-1){
           const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';
