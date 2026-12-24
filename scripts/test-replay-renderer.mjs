@@ -327,8 +327,8 @@ assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
   'the Replay shortcuts summary must open the explanatory popout');
 assert.match(html, /replay-hotkey-group replay-help-wide/,
   'the help popout must explain Replay action buttons, not only keyboard shortcuts');
-assert.match(html, /botão direito para arrastar um jogador ou a bola/,
-  'the Shadow help must explicitly explain the right-button drag on players and ball');
+assert.match(html, /Arraste jogador ou bola para marcar origem e destino.*botão direito apaga a marcação sob o cursor/,
+  'the Shadow help must explain left-drag, own-line adjustment and right-click deletion');
 
 assert.ok(app.includes('https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'),
   'grass and hockey must load the same tile assets used by the Replay Analyzer');
