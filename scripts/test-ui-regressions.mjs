@@ -400,7 +400,7 @@ assert.match(html,/data-replay-hotkey="playPause"/,'play/pause must be a customi
 assert.match(html,/data-replay-hotkey="toggleMouse"/,'mouse visibility must have a customizable shortcut');
 assert.match(html,/data-replay-hotkey="previewZoomIn"/,'export preview zoom must have a customizable shortcut');assert.match(main,/roomCanDraw\(\)\)return/,'readonly members must not publish cursors');
 assert.match(html,/id="roomChatMutedNotice"/,'muted chat members must receive an explanation');
-assert.match(test,/chat\.mute/,'room security tests must cover muting');
+assert.match(serverSource,/type === 'chat\.mute'/,'the Rooms server must implement host-controlled chat muting');
 console.log('UI regression checks passed.');
 
 assert.match(html,/class="area-replay"[\s\S]*?class="bloco-replay"[\s\S]*?class="replay-studio-layout container-replay"/,'field and room share one sticky wrapper');
