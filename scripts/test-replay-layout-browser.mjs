@@ -501,6 +501,8 @@ try {
               carrierId:String(red.replayId),receiverId:String(receiver.replayId),ballId:String(ball.replayId),
               originalBall,originalFrameBall,originalCarrierPosition,carrierRowId:String(red.replayId),frameIndex:replay.frameCursor,redStart,redEnd,receiverStart,receiverEnd,passOrigin,passDestination,kickOrigin,kickDestination,
               actionCount:replay.annotationObjects.length,carrierDistance,
+              ballAtSetup:controller.targetWorld(ball),redAtSetup:controller.targetWorld(red),frameBall:fixtureFrame.ball?.slice(),hadPlan:Boolean(controller.plannedPlay),
+              moveData:[first,second].map(item=>({origin:item.origin,dest:item.dest,attachedPlayerId:item.attachedPlayerId,playerId:item.playerId,routePoints:item.routePoints||null})),
               moveTypes:replay.annotationObjects.slice(0,2).map(item=>item.type),
               passPoints:points(pass).length,kickPoints:points(kick).length
             };
@@ -539,7 +541,7 @@ try {
               total:plan.totalDurationMs,completed:plan.completed};
           });
           assert.ok(plannedPlayed.sampleCount>=30,'live Reproduzir must apply the shared interpolator repeatedly');
-          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one: '+JSON.stringify(plannedPlayed));
+          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one: '+JSON.stringify({stageSetup,plannedPlayed}));
           assert.ok(plannedPlayed.stageMovement[1]>15,'the ball must travel during the pass in stage two');
           assert.ok(plannedPlayed.stageMovement[2]>15,'the ball must travel during the shot in stage three');
           assert.ok(plannedPlayed.samplesByStage.every(count=>count>=5),'each two-second stage must produce repeated playback samples');
