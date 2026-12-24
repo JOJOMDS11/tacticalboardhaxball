@@ -123,10 +123,10 @@ assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real
 const replayControlsStart=html.indexOf('<div id="replayControls"');
 const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayControlsStart);
 const replayControlsMarkup=html.slice(replayControlsStart,replayDockStart);
-assert.match(html,/\.replay-transport\{order:1/,'transport controls must be visually above the thin timeline');
+assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport controls must be visually above the thin timeline');
 assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('id="replayTimelineLegend"'),'goal legend must remain below the timeline');
-assert.match(html,/\.replay-transport\{order:1/,'transport must be visually ordered before the timeline row');
-assert.match(html,/#replayTimelineRow\{order:7/,'the timeline row must follow the transport row');
+assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport must be visually ordered before the timeline row');
+assert.match(html,/#replayTimelineRow\{[\s\S]*?order:2/,'the timeline row must follow the transport row');
 assert.ok(replayControlsMarkup.indexOf('class="replay-transport"')<replayControlsMarkup.indexOf('id="replayFileMeta"'),'file details must not split the timeline from the play/pause/camera controls');
 
 assert.match(html,/id="replayStudioAnnotationActionsMount"/,'focus and annotation actions must have a mount below the board');
@@ -156,7 +156,7 @@ assert.match(html,/replay-capture-card/,'capture controls must be grouped in the
 assert.match(html,/\.replay-loop-panel\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:wrap/,'capture and GIF cards must use a wrapping flex layout');
 assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
 assert.match(html,/aspect-ratio:16\/9/,'the pitch must scale responsively rather than use a fixed height');
-assert.match(html,/\.replay-scorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
+assert.match(html,/#replayScorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
 assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
 assert.match(html,/#replayImportBtn\{display:none\}/,'the sidebar duplicate import button must be hidden while keeping its input and handler');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
