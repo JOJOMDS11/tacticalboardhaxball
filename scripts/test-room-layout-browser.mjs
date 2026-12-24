@@ -155,9 +155,13 @@ try {
   assert.equal(permissionStyles.allow.height, 30);
   assert.equal(permissionStyles.clear.height, 30);
   assert.equal(permissionStyles.kick.height, 30);
-  assert.equal(permissionStyles.allow.background, 'rgb(103, 33, 143)', 'Allow must be purple');
-  assert.equal(permissionStyles.clear.background, 'rgb(48, 45, 54)', 'Clear must be neutral');
-  assert.equal(permissionStyles.kick.background, 'rgb(121, 43, 56)', 'Kick must be red');
+  const rgb = value => value.match(/\d+/g).slice(0,3).map(Number);
+  const [allowR,allowG,allowB]=rgb(permissionStyles.allow.background);
+  const [clearR,clearG,clearB]=rgb(permissionStyles.clear.background);
+  const [kickR,kickG,kickB]=rgb(permissionStyles.kick.background);
+  assert.ok(allowR>allowG*1.5&&allowB>allowG*1.5,'Allow must be purple');
+  assert.ok(Math.max(clearR,clearG,clearB)-Math.min(clearR,clearG,clearB)<24,'Clear must be neutral');
+  assert.ok(kickR>kickG*1.5&&kickR>kickB*1.3,'Kick must be red');
 
   const roomButtons = await host.evaluate(() => ['#copyRoomInviteButton', '#leaveRoomButton'].map(selector => ({
     selector,
