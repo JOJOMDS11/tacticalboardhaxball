@@ -33,6 +33,9 @@ try{
   assert.ok(stageInfo.width>900,'Challenge field should be large on desktop');
   assert.ok(Math.abs(stageInfo.width/stageInfo.height-2.05)<0.03,'Challenge field must match the Replay 2.05:1 ratio');
   assert.match(stageInfo.background,/UiOK7Gr\.png/,'Challenge must use the same stadium background image as Replay');
+  assert.match(stageInfo.background,/data:image\/svg\+xml/,'Challenge must retain a local visual fallback if the shared stadium asset is unavailable');
+  const statusGrid=await page.locator('#challenge-app .challenge-info-card>div.grid').evaluate(node=>({display:getComputedStyle(node).display,childDisplay:getComputedStyle(node.firstElementChild).display,childDirection:getComputedStyle(node.firstElementChild).flexDirection}));
+  assert.deepEqual(statusGrid,{display:'grid',childDisplay:'flex',childDirection:'column'},'Challenge status values must remain readable without Tailwind');
   const shellWidth=await page.locator('#challenge-tab .challenge-app-shell').evaluate(node=>node.getBoundingClientRect().width);
   assert.ok(shellWidth>1500,'Challenge shell must use the full Replay workspace width');
   assert.equal(await page.locator('#challenge-app .challenge-sidebar').count(),1,'How to Play, Status and Support cards must be in the right column');
