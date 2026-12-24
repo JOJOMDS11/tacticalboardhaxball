@@ -68,6 +68,8 @@ assert.match(serverSource, /Serialize once per broadcast/);
 assert.match(serverSource, /MAX_SSE_BUFFERED_BYTES/);
 assert.match(serverSource, /server\.headersTimeout = 10_000/);
 assert.match(serverSource, /server\.requestTimeout = 20_000/);
+assert.match(serverSource, /ROOMS_ALLOW_LOOPBACK_ORIGINS === 'true'/, 'loopback CORS must require an explicit test-only flag');
+assert.match(serverSource, /origin === 'http:\\/\\/127\\.0\\.0\\.1:4173'/, 'local CORS exception must allow only the exact Playwright origin');
 assert.match(serverSource, /function isSafePngDataUrl/);
 assert.match(serverSource, /MAX_PERSISTED_ROOMS_BYTES/);
 assert.match(serverSource, /entry[.]windowMs/, 'each rate-limit entry must retain its own window duration');
