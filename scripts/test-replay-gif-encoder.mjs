@@ -49,7 +49,7 @@ const adaptivePalette = new Set();
 for (let offset = 13; offset < 13 + 256 * 3; offset += 3) {
   adaptivePalette.add(gradientGif[offset] + ',' + gradientGif[offset + 1] + ',' + gradientGif[offset + 2]);
 }
-assert.ok(adaptivePalette.size >= 24, 'GIF palette must preserve many intermediate shades instead of the old 3-3-2 fixed colour grid');
+assert.ok(adaptivePalette.size >= 48, 'higher-precision adaptive palette must retain more intermediate shades for smoother gradients');
 
 const blob = encodeGifFrames([canvasFrom(20), canvasFrom(90)], { delayMs: 700 });
 assert.equal(blob.type, 'image/gif', 'the capture export must return a GIF blob');
