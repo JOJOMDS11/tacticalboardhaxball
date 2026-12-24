@@ -70,6 +70,32 @@ const expiredTouch=findReplayBallCarrier([
  kicks:[{match:2,tick:100,playerId:'red-kicker'}],matchIndex:2,tick:220,maxKickAge:60
 });
 assert.equal(expiredTouch.player.id,'blue-near','stale touches must fall back to the current nearest player');
+const receivedByOpponent=findReplayBallCarrier([
+  {id:'red-kicker',name:'Red Kicker',team:'red',x:-55,y:0,radius:15},
+  {id:'blue-receiver',name:'Blue Receiver',team:'blue',x:30,y:4,radius:15}
+],{x:31,y:4},{
+  kicks:[{match:2,tick:180,player:'Red Kicker',playerId:'red-kicker',team:'Red'}],
+  matchIndex:2,tick:220,maxKickAge:120,ballRadius:10,contactPadding:8
+});
+assert.equal(receivedByOpponent.player.id,'blue-receiver','possession must leave the last kicker when an opponent physically receives the ball');
+assert.equal(receivedByOpponent.player.team,'blue','the receiver team must follow the current replay-side mapping');
+assert.equal(receivedByOpponent.source,'receiver');
+const receivedByTeammate=findReplayBallCarrier([
+  {id:'red-kicker',team:'red',x:-55,y:0,radius:15},
+  {id:'red-receiver',team:'red',x:29,y:4,radius:15}
+],{x:30,y:4},{
+  kicks:[{match:2,tick:180,playerId:'red-kicker'}],
+  matchIndex:2,tick:220,maxKickAge:120,ballRadius:10,contactPadding:8
+});
+assert.equal(receivedByTeammate.player.id,'red-receiver','a teammate who receives the pass must become the current carrier');
+const ballInFlight=findReplayBallCarrier([
+  {id:'red-kicker',team:'red',x:-48,y:0,radius:15},
+  {id:'blue-near',team:'blue',x:45,y:4,radius:15}
+],{x:0,y:4},{
+  kicks:[{match:2,tick:180,playerId:'red-kicker'}],
+  matchIndex:2,tick:220,maxKickAge:120,ballRadius:10,contactPadding:8
+});
+assert.equal(ballInFlight.player.id,'red-kicker','the last kicker must remain identified while the ball is in flight and nobody has reached it');
 const shotGoal=traceReplayShot({x:0,y:0},{x:1,y:0},100,60,20);
 assert.equal(shotGoal.goal,true,'a ray reaching the goal mouth must be classified as a goal');
 assert.deepEqual(shotGoal.end,{x:100,y:0});
