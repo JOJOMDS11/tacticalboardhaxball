@@ -203,6 +203,8 @@ export class ReplayAnnotationController {
       let handles=[];
       if(object.type==='move'||object.type==='shadow'){
         handles=[{key:'origin',point:object.origin},{key:'dest',point:object.dest}];
+      }else if(Array.isArray(object.routePoints)&&object.routePoints.length>1){
+        handles=[{key:'routePoints',index:0,point:object.routePoints[0]},{key:'routePoints',index:object.routePoints.length-1,point:object.routePoints[object.routePoints.length-1]}];
       }else if(Array.isArray(object.points)&&object.points.length){
         handles=[{key:'points',index:0,point:object.points[0]}];
         if(object.points.length>1)handles.push({key:'points',index:object.points.length-1,point:object.points[object.points.length-1]});
@@ -221,6 +223,7 @@ export class ReplayAnnotationController {
     if(!object||this.r.annotationMode!=='select'||this.selectedId!==object.id)return;
     let handles=[];
     if(object.type==='move'||object.type==='shadow')handles=[object.origin,object.dest];
+    else if(Array.isArray(object.routePoints)&&object.routePoints.length>1)handles=[object.routePoints[0],object.routePoints[object.routePoints.length-1]];
     else if(Array.isArray(object.points)&&object.points.length)handles=[object.points[0],object.points[object.points.length-1]];
     else handles=[object.p1,object.p2];
     ctx.save();ctx.lineWidth=2;ctx.fillStyle='#102432';ctx.strokeStyle='#65dcff';
@@ -780,7 +783,7 @@ export class ReplayAnnotationController {
     if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
     if(draft.type==='endpoint-edit'){
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
-      if(draft.key==='points'&&Array.isArray(object.points)&&object.points[draft.index])object.points[draft.index]={x:Number(world.x),y:Number(world.y)};
+      if(['points','routePoints'].includes(draft.key)&&Array.isArray(object[draft.key])&&object[draft.key][draft.index])object[draft.key][draft.index]={x:Number(world.x),y:Number(world.y)};
       else if(['p1','p2','origin','dest'].includes(draft.key))object[draft.key]={x:Number(world.x),y:Number(world.y)};
       this.render();return;
     }
@@ -875,7 +878,7 @@ export class ReplayAnnotationController {
     const allowed=new Set(['move','line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
     const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(item.type==='move'&&item.playerId!=null)))
       .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
-    const stageMap=new Map();
+    const stageMap=new Map(),plannedEnds=new Map();
     for(const object of objects){
       const targetId=object.attachedPlayerId??object.playerId;
       const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)continue;
@@ -886,16 +889,15 @@ export class ReplayAnnotationController {
       stage.duration=Math.max(stage.duration,Math.max(500,Math.min(10000,Number(object.stageDurationMs)||Number(r.replayStageDurationMs)||3000)));
       const entityId=String(target.replayId);
       let path=stage.paths.get(entityId);
+      const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));
       if(!path){
-        const start=this.targetWorld(target);
-        const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));
-        points[0]={...start};
+        points[0]={...(plannedEnds.get(entityId)||this.targetWorld(target))};
         path={target,points};stage.paths.set(entityId,path);
       }else{
-        const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));
         points[0]={...path.points[path.points.length-1]};
         path.points.push(...points.slice(1));
       }
+      plannedEnds.set(entityId,path.points[path.points.length-1]);
     }
     const stages=Array.from(stageMap.values()).sort((a,b)=>a.index-b.index)
       .map(stage=>({...stage,paths:Array.from(stage.paths.values())}))
