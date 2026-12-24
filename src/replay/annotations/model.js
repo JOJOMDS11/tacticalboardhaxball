@@ -1,5 +1,5 @@
 export const REPLAY_ANNOTATION_TYPES = new Set([
-  'stroke', 'line', 'arrow', 'shot', 'square', 'triangle', 'circle', 'focus', 'move', 'shadow', 'ghost', 'bookmark'
+  'stroke', 'line', 'arrow', 'shot', 'pass', 'kick', 'square', 'triangle', 'circle', 'focus', 'move', 'shadow', 'ghost', 'bookmark'
 ]);
 const MAX_COORDINATE = 10000;
 const finite = value => Number.isFinite(Number(value));

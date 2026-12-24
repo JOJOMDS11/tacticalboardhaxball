@@ -330,7 +330,7 @@ export class ReplayAnnotationController {
   pathPoints(object) {
     if(!object)return [];
     const points=Array.isArray(object.routePoints)&&object.routePoints.length>=2
-      ?object.routePoints:(object.type==='stroke'?(object.points||[]):(['move','shadow'].includes(object.type)?[object.origin,object.dest]:[object.p1,object.p2]));
+      ?object.routePoints:(object.type==='stroke'?(object.points||[]):(['move','shadow','pass','kick'].includes(object.type)?[object.origin,object.dest]:[object.p1,object.p2]));
     const result=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
     // A Mover annotation already places the player at its destination on the
     // static frame. Keep its saved origin; only line/arrow paths follow a live carrier.
@@ -413,6 +413,19 @@ export class ReplayAnnotationController {
     }
     if(object.type==='stroke'){this.renderPath(ctx,this.pathPoints(object));ctx.restore();return;}
     const path=this.pathPoints(object),a=path[0]||{x:0,y:0},b=path[1]||a,p1=this.screen(a),p2=this.screen(b);
+    if(object.type==='pass'||object.type==='kick'){
+      const pass=object.type==='pass',color=pass?'#55e2b0':'#ffd166';
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=4;ctx.setLineDash(pass?[]:[7,4]);
+      ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
+      const angle=Math.atan2(p2.y-p1.y,p2.x-p1.x),head=14;
+      ctx.beginPath();ctx.moveTo(p2.x,p2.y);ctx.lineTo(p2.x-head*Math.cos(angle-.52),p2.y-head*Math.sin(angle-.52));
+      ctx.lineTo(p2.x-head*Math.cos(angle+.52),p2.y-head*Math.sin(angle+.52));ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.arc(p2.x,p2.y,8,0,Math.PI*2);ctx.fillStyle='rgba(10,15,20,.92)';ctx.fill();
+      ctx.lineWidth=2.5;ctx.strokeStyle=color;ctx.stroke();
+      ctx.fillStyle=color;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='bottom';
+      ctx.fillText(pass?'DESTINO DO PASSE':'ALVO DO CHUTE',p2.x,p2.y-12);
+      ctx.restore();return;
+    }
     const left=Math.min(p1.x,p2.x),top=Math.min(p1.y,p2.y),w=p2.x-p1.x,h=p2.y-p1.y;
     if(object.type==='line'||object.type==='arrow'||object.type==='shot'){
       if(object.type==='shot'){ctx.strokeStyle='#ffbd59';ctx.fillStyle='#ffbd59';ctx.setLineDash([7,4]);}
@@ -461,7 +474,9 @@ export class ReplayAnnotationController {
   }
   drawPassLanes(ctx) {
     const r=this.r;if(!r.replayPassLines)return;
-    if(this.passLaneSnapshot?.length)this.drawPassLaneSet(ctx,this.passLaneSnapshot,.18);
+    // Keep the previous lane only as a faint guide while a drag is in progress.
+    // After release, the display is rebuilt from the current HBR2 frame.
+    if(r.annotationDrawing&&this.passLaneSnapshot?.length)this.drawPassLaneSet(ctx,this.passLaneSnapshot,.18);
     this.drawPassLaneSet(ctx,this.buildCurrentPassLanes(),1);
   }
   drawShotLane(ctx){
@@ -562,7 +577,7 @@ export class ReplayAnnotationController {
     this.syncStageUi();
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma ação neste frame. Selecione uma etapa e desenhe a jogada.';list.appendChild(empty);return;}
     const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(this.r.replayActiveStage)||1);
-    const typeLabels={move:'Mover',ghost:'Posição sem rastro (antiga)',shadow:'Shadow',focus:'Foco',bookmark:'Lance',stroke:'Desenho',line:'Linha',arrow:'Seta',shot:'Chute',square:'Quadrado',triangle:'Triângulo',circle:'Círculo'};
+    const typeLabels={move:'Mover',ghost:'Posição sem rastro (antiga)',shadow:'Shadow',focus:'Foco',bookmark:'Lance',stroke:'Desenho',line:'Linha',arrow:'Seta',shot:'Linha de chute',pass:'Passe',kick:'Chute',square:'Quadrado',triangle:'Triângulo',circle:'Círculo'};
     objects.forEach(object=>{
       const number=numberByKey.get(this.annotationKey(object))||objects.indexOf(object)+1;
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
@@ -657,7 +672,7 @@ export class ReplayAnnotationController {
   }
   focusAnnotationAt(world) {
     const r=this.r;
-    const focusable=new Set(['line','arrow','shot','stroke','move','shadow']);
+    const focusable=new Set(['line','arrow','shot','pass','kick','stroke','move','shadow']);
     const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>focusable.has(item.type)));
     if(!selected)return false;
     const points=selected.type==='stroke'?this.pathPoints(selected):this.pathPoints(selected).length?this.pathPoints(selected):[selected.origin,selected.dest];
@@ -682,6 +697,19 @@ export class ReplayAnnotationController {
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();let world=this.world(event);const screen=this.point(event);
+    if(r.annotationMode==='pass'||r.annotationMode==='kick'){
+      const ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);
+      const target=this.targetAt(screen,'ball');
+      if(!ball||ball.el?.hidden||!target){r.setStatus(r.annotationMode==='pass'?'Passe: comece arrastando a partir da bola.':'Chute: comece arrastando a partir da bola.',true);return;}
+      if(r.pauseOnBoardClick)r.pause();
+      const origin={...this.targetWorld(ball)};
+      this.snapshotUndo();
+      this.draft=this.make(r.annotationMode,{playerId:String(ball.replayId),playerName:'Bola',team:'ball',isBall:true,
+        origin,dest:{...world},color:r.annotationMode==='pass'?'#55e2b0':'#ffd166'});
+      r.annotationDrawing=true;r.annotationStart=origin;r.annotationLast=world;
+      try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+      return;
+    }
     if(r.annotationMode==='focus'){
       if(event.button===0){
         const target=this.targetAt(screen);
@@ -781,6 +809,9 @@ export class ReplayAnnotationController {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const world=this.world(event),draft=this.draft;
     if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
+    if(draft.type==='pass'||draft.type==='kick'){
+      draft.dest={...world};draft.p2={...world};r.annotationLast=world;this.render();return;
+    }
     if(draft.type==='endpoint-edit'){
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
       if(['points','routePoints'].includes(draft.key)&&Array.isArray(object[draft.key])&&object[draft.key][draft.index])object[draft.key][draft.index]={x:Number(world.x),y:Number(world.y)};
@@ -808,7 +839,13 @@ export class ReplayAnnotationController {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const draft=this.draft,world=event?this.world(event):r.annotationLast;
     if(world)this.lastPointerWorld={...world};
-    if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){
+    if(draft.type==='pass'||draft.type==='kick'){
+      if(world)draft.dest={...world};
+      if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
+        this.draft=null;this.add(draft);
+        r.setStatus(draft.type==='pass'?'Passe criado. A bola percorrerá esta rota durante a jogada e no GIF.':'Chute criado. A bola seguirá até este alvo durante a jogada e no GIF.');
+      }else r.applyFrame(r.frameCursor);
+    }else if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){
       if(world)draft.dest={...world};
       if(draft.dest&&Math.hypot(draft.dest.x-draft.origin.x,draft.dest.y-draft.origin.y)>=3){
         if(draft.type==='ghost')r.annotationObjects=r.annotationObjects.filter(item=>!(item.type==='ghost'&&item.frameIndex===draft.frameIndex&&item.matchIndex===draft.matchIndex&&String(item.playerId)===String(draft.playerId)));
@@ -846,10 +883,11 @@ export class ReplayAnnotationController {
       this.add(draft);
     }
     r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;r.annotationShadowTarget=null;
-    this.draft=null;r.annotationDraft=null;this.render();this.renderList();this.renderTimeline();this.publish();
+    this.draft=null;r.annotationDraft=null;this.passLaneSnapshot=null;this.render();this.renderList();this.renderTimeline();this.publish();
   }
   clear(publish=true) {
-    const r=this.r;if(publish)this.snapshotUndo();else{r.annotationUndoStack=[];r.annotationRedoStack=[];}
+    const r=this.r,wasEnabled=Boolean(r.annotationEnabled);
+    if(publish)this.snapshotUndo();else{r.annotationUndoStack=[];r.annotationRedoStack=[];}
     const meta=this.frameMeta();
     const retained=new Set(r.playbackAnnotationKeys||[]);
     r.annotationObjects=publish?r.annotationObjects.filter(item=>
@@ -857,7 +895,19 @@ export class ReplayAnnotationController {
     ):[];
     r.playbackAnnotationKeys=[];
     if(!publish)r.remoteAnnotationsByUid={};
+    // Reset transient state so stale routes or an active analysis tool cannot stick.
+    this.draft=null;this.passLaneSnapshot=null;this.selectedId=null;
+    r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;r.annotationShadowTarget=null;
+    r.annotationDraft=null;r.annotationSelectedId=null;
+    r.replayPassLines=false;r.replayShotLane=false;
+    r.followTargetId='ball';r.cameraOffsetX=0;r.cameraOffsetY=0;
+    r.populateFollowTargets?.();
+    this.setTool('free');
+    if(!wasEnabled)this.setEnabled(false);
+    r.syncReplayAnalysisButtons?.();
+    r.applyFrame(r.frameCursor);
     this.render();this.renderList();this.renderTimeline();if(publish)this.publish();
+    r.setStatus('Anotações limpas. Ferramentas reiniciadas e câmera seguindo a bola.');
   }
   resetMoves() {
     const r=this.r,meta=this.frameMeta();this.snapshotUndo();
@@ -876,7 +926,7 @@ export class ReplayAnnotationController {
   }
   playPlannedPlay() {
     const r=this.r;this.stopPlannedPlay({restore:true,silent:true});
-    const allowed=new Set(['move','line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const allowed=new Set(['move','line','arrow','stroke','pass','kick']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
     const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(item.type==='move'&&item.playerId!=null)))
       .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
     const stageMap=new Map(),plannedEnds=new Map();
