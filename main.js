@@ -816,8 +816,9 @@ function renderRoomMembers(members,session=roomSession){
  if(!list)return;
  list.replaceChildren();
  if(!latestRoomMembers.some(m=>m.uid===selectedRoomMemberUid&&!m.isHost))selectedRoomMemberUid=null;
+ let selectedRow=null;
  latestRoomMembers.forEach(m=>{
-  const li=document.createElement('li');li.className='room-member-row '+(m.online?'online':'offline')+(m.uid===selectedRoomMemberUid?' selected':'');
+  const li=document.createElement('li');li.className='room-member-row '+(m.online?'online':'offline')+(m.uid===selectedRoomMemberUid?' selected':'');li.dataset.uid=m.uid;
   const select=document.createElement('button');select.type='button';select.className='room-member-select';
   const identity=document.createElement('strong');identity.textContent=m.name||'Convidado';
   const details=document.createElement('span');
@@ -825,16 +826,19 @@ function renderRoomMembers(members,session=roomSession){
   details.textContent=tags.join(' · ');select.append(identity,details);
   select.addEventListener('click',()=>{selectedRoomMemberUid=m.uid===selectedRoomMemberUid?null:m.uid;renderRoomMembers(latestRoomMembers,session);});
   li.appendChild(select);list.appendChild(li);
+  if(m.uid===selectedRoomMemberUid&&!m.isHost)selectedRow=li;
  });
  if(panel){
   panel.replaceChildren();
   const selected=latestRoomMembers.find(m=>m.uid===selectedRoomMemberUid&&!m.isHost);
-  if(!session?.isHost||!selected){panel.hidden=true;}
-  else{
+  if(!session?.isHost||!selected||!selectedRow){
+   panel.hidden=true;
+   list.after(panel);
+  }else{
    panel.hidden=false;
    const title=document.createElement('strong');title.textContent='Permissões de '+(selected.name||'participante');
    const status=document.createElement('p');status.textContent=selected.canDraw?'Este participante pode desenhar no quadro compartilhado.':'Este participante está em somente visualização.';
-   const action=document.createElement('button');action.type='button';action.textContent=selected.canDraw?'Revogar permissão de desenho':'Permitir que desenhe';
+   const action=document.createElement('button');action.type='button';action.className='room-permission-toggle';action.textContent=selected.canDraw?'Revogar permissão de desenho':'Permitir que desenhe';
    action.disabled=!selected.online;
    action.addEventListener('click',async()=>{
     action.disabled=true;
@@ -859,7 +863,10 @@ function renderRoomMembers(members,session=roomSession){
     try{await session.kickMember(selected.uid);selectedRoomMemberUid=null;roomSetStatus('Participante removido da sala.');}
     catch(error){roomSetStatus(error.message,true);kick.disabled=false;}
    });
-   panel.append(title,status,action,clearDrawings,kick);
+   const actions=document.createElement('div');actions.className='room-permission-actions';
+   actions.append(action,clearDrawings,kick);
+   panel.append(title,status,actions);
+   selectedRow.appendChild(panel);
   }
  }
  updateRoomDrawingAccess();
@@ -906,9 +913,45 @@ function appendRoomChatText(container,value){
  }
  if(cursor<text.length)container.appendChild(document.createTextNode(text.slice(cursor)));
 }
+let roomChatKnownMessageIds=new Set();
+let roomChatHasInitialSnapshot=false;
+let roomChatUnreadCount=0;
+function updateRoomChatToggle(){
+ const button=document.getElementById('roomChatToggleBtn'),label=document.getElementById('roomChatToggleLabel'),badge=document.getElementById('roomChatUnreadBadge');
+ if(!button)return;
+ const open=Boolean(document.querySelector('.replay-room-sidebar')?.classList.contains('room-chat-open'));
+ button.setAttribute('aria-expanded',String(open));
+ button.setAttribute('aria-label',open?'Fechar chat':'Abrir chat');
+ if(label)label.textContent=open?'Fechar chat':'Abrir chat';
+ if(badge){badge.textContent=roomChatUnreadCount>99?'99+':String(roomChatUnreadCount);badge.hidden=roomChatUnreadCount<1;}
+}
+function setRoomChatOpen(open){
+ const sidebar=document.querySelector('.replay-room-sidebar');
+ if(!sidebar)return;
+ sidebar.classList.toggle('room-chat-open',Boolean(open));
+ if(open){
+  roomChatUnreadCount=0;
+  requestAnimationFrame(()=>{
+   const list=document.getElementById('roomMessages');if(list)list.scrollTop=list.scrollHeight;
+  });
+ }
+ updateRoomChatToggle();
+}
 function renderRoomChat(messages){
  const list=document.getElementById('roomMessages');if(!list)return;list.replaceChildren();
- (messages||[]).slice(-60).forEach(message=>{
+ const incoming=(messages||[]).slice(-60);
+ const sidebar=document.querySelector('.replay-room-sidebar');
+ const portrait=window.matchMedia?.('(orientation: portrait)').matches||false;
+ const chatOpen=Boolean(sidebar?.classList.contains('room-chat-open'));
+ incoming.forEach(message=>{
+  const uid=String(message?.uid||''),id=String(message?.id||[uid,message?.createdAt||'',message?.text||''].join(':'));
+  if(!roomChatKnownMessageIds.has(id)){
+   if(roomChatHasInitialSnapshot&&portrait&&!chatOpen&&roomSession&&uid!==roomSession.uid)roomChatUnreadCount++;
+   roomChatKnownMessageIds.add(id);
+  }
+ });
+ roomChatHasInitialSnapshot=true;
+ incoming.forEach(message=>{
   const row=document.createElement('div'),uid=String(message?.uid||'');
   const own=Boolean(roomSession&&uid===roomSession.uid);
   const member=latestRoomMembers.find(item=>item.uid===uid);
@@ -923,6 +966,7 @@ function renderRoomChat(messages){
   row.append(name,bubble);list.appendChild(row);
  });
  list.scrollTop=list.scrollHeight;
+ updateRoomChatToggle();
 }
 function roomCallbacks(){return{
   onBoardState:(state,session)=>applyRemoteRoomState(state,session),
@@ -944,6 +988,9 @@ function roomCallbacks(){return{
 };}
 async function attachRoomSession(session){
  roomSession=session;
+ roomChatKnownMessageIds=new Set();roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;
+ document.getElementById('collaborationDock')?.classList.add('is-connected');
+ setRoomChatOpen(false);
  const replay=window.hbr2BoardReplay;
  if(replay){
   replay.roomSession=session;
@@ -974,7 +1021,7 @@ async function attachRoomSession(session){
  }
  roomSetStatus(replayText('connected')+session.code);
 }
-async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('collaborationDock')?.classList.remove('is-connected');setRoomChatOpen(false);roomChatKnownMessageIds=new Set();roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;updateRoomChatToggle();document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
 function setupPixDonation(){
  const dialog=document.getElementById('pixDonationDialog'),form=document.getElementById('pixDonationForm');
  const status=document.getElementById('pixDonationStatus'),result=document.getElementById('pixDonationResult');
@@ -1054,6 +1101,10 @@ function setupRoomCollaboration(){
     catch(_){input.focus();input.select();roomSetStatus(replayText('copy'));}
   });
   document.getElementById('leaveRoomButton').addEventListener('click',()=>leaveCollaborativeRoom().catch(e=>roomSetStatus(e.message,true)));
+  document.getElementById('roomChatToggleBtn')?.addEventListener('click',()=>{
+   const sidebar=document.querySelector('.replay-room-sidebar');
+   setRoomChatOpen(!sidebar?.classList.contains('room-chat-open'));
+  });
   const send=async()=>{
     const input=document.getElementById('roomMessageInput');
     if(!roomSession||!input.value.trim())return;
@@ -1985,7 +2036,7 @@ class HBR2BoardReplay {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
     this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.setCameraPanMode(true);this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
-    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
+    this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.renderReplayJumpCards();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
     this.createReplayMarkers();
     this.renderEventList();this.renderStats();this.renderGallery();
@@ -2117,7 +2168,62 @@ class HBR2BoardReplay {
     if(!this.analysis)return;const label=window.prompt('Etiqueta do lance (ex.: erro, boa jogada, pressão):','Boa jogada');if(!label||!label.trim())return;
     const frame=this.frames[this.frameCursor]||{},point={x:0,y:-this.scale.halfY*.86};
     this.annotationController?.snapshotUndo();this.annotationController?.add(this.annotationController.make('bookmark',{label:label.trim().slice(0,60),p1:point,color:'#ffd166'}));
+    this.renderReplayJumpCards();
     this.setStatus('Lance marcado em '+this.formatTime((Number(frame.tick)||0)/60)+'.');
+  }
+  renderReplayJumpCards() {
+    const bookmarkList=document.getElementById('replayBookmarkJumpList');
+    if(bookmarkList){
+      bookmarkList.replaceChildren();
+      const bookmarks=(this.annotationController?.allObjects?.()||this.annotationObjects||[])
+        .filter(item=>item?.type==='bookmark')
+        .sort((a,b)=>Number(a.tick||0)-Number(b.tick||0))
+        .slice(0,100);
+      if(!bookmarks.length){
+        const empty=document.createElement('span');empty.className='replay-card-jump-empty';empty.textContent='Nenhum lance marcado ainda.';bookmarkList.appendChild(empty);
+      }else bookmarks.forEach(item=>{
+        const tick=Math.max(0,Number(item.tick)||Number(this.frames[item.frameIndex]?.tick)||0);
+        const button=document.createElement('button');button.type='button';
+        button.className='replay-jump-bookmark';
+        button.textContent=(item.label||'Lance marcado')+' · '+this.formatTime(tick/60);
+        button.title='Ir para '+this.formatTime(tick/60)+' · '+(item.label||'Lance marcado');
+        button.addEventListener('click',()=>{
+          this.pause();
+          const frame=Number.isInteger(Number(item.frameIndex))?Math.max(0,Math.min(this.frames.length-1,Number(item.frameIndex))):this.findFrameByTick(tick);
+          this.setFrame(frame);this.setStatus('Replay posicionado em '+this.formatTime(tick/60)+'.');
+        });
+        bookmarkList.appendChild(button);
+      });
+    }
+    const goalList=document.getElementById('replayGoalJumpList');
+    if(goalList){
+      goalList.replaceChildren();
+      const goals=(this.analysis?.goalTimes||[]).map(event=>{
+        const tick=Math.max(0,Number(event.replayTick)||0),matchIndex=Number(event.match)||0;
+        const match=this.analysis?.matches?.[matchIndex]||{},goal=(match.goals||[])[Number(event.goal)]||{};
+        const rawScorer=String(goal.scorer||event.player||'').trim();
+        const ownGoal=/\(own goal\)/i.test(rawScorer);
+        const scorer=rawScorer.replace(/\s*\(own goal\)/i,'').trim();
+        const normalized=this.normalizeRosterName(scorer);
+        const isRed=(match.redTeam||[]).some(value=>this.normalizeRosterName(value)===normalized);
+        const isBlue=(match.blueTeam||[]).some(value=>this.normalizeRosterName(value)===normalized);
+        let team=isRed?'RED':isBlue?'BLUE':'RED';
+        if(ownGoal&&isRed)team='BLUE';else if(ownGoal&&isBlue)team='RED';
+        return {tick,matchIndex,team,scorer};
+      }).sort((a,b)=>a.tick-b.tick).slice(0,120);
+      if(!goals.length){
+        const empty=document.createElement('span');empty.className='replay-card-jump-empty';empty.textContent='Nenhum gol identificado neste replay.';goalList.appendChild(empty);
+      }else goals.forEach(goal=>{
+        const button=document.createElement('button');button.type='button';button.className='replay-jump-goal';
+        button.textContent='Gol '+goal.team+' · '+this.formatTime(goal.tick/60)+(goal.scorer?' · '+goal.scorer:'');
+        button.title='Ir para o gol '+goal.team+' em '+this.formatTime(goal.tick/60);
+        button.addEventListener('click',()=>{
+          this.pause();this.setFrame(this.findFrameByTick(goal.tick));
+          this.setStatus('Replay posicionado no gol '+goal.team+' · '+this.formatTime(goal.tick/60)+'.');
+        });
+        goalList.appendChild(button);
+      });
+    }
   }
   renderPlayerDossier() {
     const panel=document.getElementById('replayPlayerDossier');if(!panel)return;panel.replaceChildren();
