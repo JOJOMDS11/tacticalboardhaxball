@@ -139,7 +139,7 @@ assert.match(main,/editTools\.insertBefore\(selectAnnotationTool,editTools\.firs
 assert.match(main,/move\(byId\('replayClearDrawBtn'\),coreToolsMount\)/,'clear drawings must remain with the center quick controls');
 assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'the actual capture and GIF controls must sit beside the score in the scoreboard row');
 assert.match(html,/grid-template-areas:"capture score gif"/,'wide screens must place capture, score and GIF in three columns');
-assert.match(html,/@media \(max-width:1351px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/,'narrow screens stack the Replay and room columns');
+assert.match(html,/@media \(max-width:1351px\)[\s\S]*?grid-template-columns:minmax\(0,1000px\)/,'narrow screens stack the Replay and room columns without exceeding 1000px');
 assert.match(html,/id="replayLoopClearBtn"[^>]*>Limpar<\/button>/,'capture clear must restore its Limpar text');
 assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery must restore its text');
 assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
