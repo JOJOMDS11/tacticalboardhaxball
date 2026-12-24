@@ -434,13 +434,15 @@ try {
     const geometry=await host.evaluate(()=>{
       const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
       const board=rect('#replayBoard'),bar=rect('#replayStudioAnalysisBar'),timeline=rect('#replayTimelineMount');
+      const gif=rect('#replayStudioScoreboardRow .replay-gif-controls'),scoreboard=rect('#replayStudioScoreboardRow');
       const chat=rect('#roomChatPanel'),composer=rect('#roomMessageInput'),info=rect('.room-info-panel');
       const support=rect('.replay-donation-panel'),panel=rect('#replayStudioFieldMount .replay-field-panel');
       const box=value=>value?({top:value.top,bottom:value.bottom,left:value.left,right:value.right,width:value.width,height:value.height}):null;
       return {
         viewport:{width:innerWidth,height:innerHeight},pageWidth:document.documentElement.scrollWidth,
-        board:box(board),bar:box(bar),timeline:box(timeline),chat:box(chat),
-        composer:box(composer),info:box(info),support:box(support),panel:box(panel),
+        board:box(board),bar:box(bar),gif:box(gif),scoreboard:box(scoreboard),
+        analysisInGif:document.querySelector('#replayStudioAnalysisBar')?.parentElement===document.querySelector('#replayStudioScoreboardRow .replay-gif-controls'),
+        timeline:box(timeline),chat:box(chat),composer:box(composer),info:box(info),support:box(support),panel:box(panel),
         maxHeight:board?getComputedStyle(document.querySelector('#replayBoard')).maxHeight:null
       };
     });
@@ -449,12 +451,15 @@ try {
     assert.equal(geometry.maxHeight,'none',viewport.label+': full-width field must not have a max-height.');
     assert.ok(Math.abs(geometry.board.width-geometry.panel.width)<=2,viewport.label+': field must occupy the full Replay column width.');
     assert.ok(Math.abs(geometry.board.width/geometry.board.height-2.05)<.08,viewport.label+': field must keep its original aspect ratio');
-    assert.ok(geometry.bar.bottom<=geometry.board.top+2&&geometry.board.top-geometry.bar.bottom<=12,viewport.label+': analysis bar must be attached above the field');
+    assert.ok(geometry.analysisInGif&&geometry.bar&&geometry.gif&&geometry.bar.top>=geometry.gif.top-1&&geometry.bar.bottom<=geometry.gif.bottom+1,
+      viewport.label+': Analysis must remain inside the GIF card below its controls.');
+    assert.ok(geometry.scoreboard&&geometry.scoreboard.bottom<=geometry.board.top+8,
+      viewport.label+': the three-column scoreboard must remain above the field.');
     assert.ok(geometry.board.bottom<=viewport.height+5&&geometry.board.bottom<=geometry.timeline.top+8,
       viewport.label+': full-width field must remain visible above the controls and timeline');
     assert.ok(geometry.timeline.bottom<=viewport.height+5,viewport.label+': timeline must be visible in the same viewport: '+JSON.stringify(geometry));
     assert.ok(Math.abs(geometry.chat.top-geometry.board.top)<=2,viewport.label+': chat top must align with field top');
-    assert.ok(Math.abs(geometry.chat.bottom-geometry.timeline.bottom)<=2,viewport.label+': chat input edge must align with timeline base');
+    assert.ok(Math.abs(geometry.chat.bottom-geometry.board.bottom)<=2,viewport.label+': chat input edge must align with field base');
     assert.ok(geometry.composer.bottom<=geometry.chat.bottom+1,viewport.label+': message composer must remain visible');
     assert.ok(geometry.info.bottom<=geometry.chat.top+2,viewport.label+': room code and participant list must remain above chat');
     assert.ok(geometry.support.top>=geometry.chat.bottom-1,viewport.label+': Apoie must remain below chat');
