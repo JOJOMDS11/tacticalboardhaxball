@@ -20,6 +20,7 @@ export function normalizeReplayAnnotation(value) {
     locked: Boolean(value.locked), createdAt: Math.max(0, Number(value.createdAt) || Date.now())
   };
   if (Array.isArray(value.points)) normalized.points = value.points.slice(0, 800).map(point).filter(Boolean);
+  if (Array.isArray(value.routePoints)) normalized.routePoints = value.routePoints.slice(0, 160).map(point).filter(Boolean);
   ['p1', 'p2', 'origin', 'dest'].forEach(key => { const result = point(value[key]); if (result) normalized[key] = result; });
   if (value.playerId != null) normalized.playerId = String(value.playerId).slice(0, 100);
   if (value.attachedPlayerId != null) normalized.attachedPlayerId = String(value.attachedPlayerId).slice(0, 100);

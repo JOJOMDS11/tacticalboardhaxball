@@ -297,6 +297,34 @@ try {
           assert.equal(attachedLine.mode,'line');
           assert.equal(attachedLine.annotation?.attachedPlayerId,attached.id,'the new line must stay attached to the player it starts on');
           await page.waitForFunction(id=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.attachedPlayerId===id),attached.id,{timeout:10000});
+          const routeEdit=await page.evaluate(({id,lineId})=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+            const owner=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const line=replay.annotationObjects.find(item=>item.id===lineId);
+            const start=controller.targetWorld(owner),halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
+            const direction=start.x>0?-1:1;
+            const end={x:Math.max(-halfX+75,Math.min(halfX-75,start.x+direction*145)),
+              y:Math.max(-halfY+65,Math.min(halfY-65,start.y+85))};
+            const middle={x:(start.x+end.x)/2,y:(start.y+end.y)/2};
+            const originalPlayers=replay.replayPlayers;
+            const blocker={replayId:'e2e-auto-detour-blocker',name:'Obstacle de teste',team:owner.team==='red'?'blue':'red',
+              radiusUnits:18,worldPosition:middle,x:owner.x,y:owner.y,el:{hidden:false}};
+            replay.replayPlayers=[...originalPlayers,blocker];
+            const route=controller.buildAutoRoute({type:'line',attachedPlayerId:id,p1:start,p2:end});
+            replay.replayPlayers=originalPlayers;
+            if(!route||route.length<3)return{count:route?.length||0,started:false,moved:false};
+            line.p2=end;line.routePoints=route;controller.selectedId=line.id;replay.annotationMode='select';controller.render();
+            const handle=controller.screen(route[1]),board=replay.replayBoard.getBoundingClientRect();
+            const event=(x,y)=>({button:0,clientX:board.left+x,clientY:board.top+y,pointerId:21,preventDefault(){}});
+            const before={...line.routePoints[1]},startEvent=event(handle.x,handle.y);
+            controller.start(startEvent);const started=controller.draft?.type==='route-point-edit';
+            controller.move(event(handle.x+24,handle.y+18));controller.end(event(handle.x+24,handle.y+18));
+            const after=line.routePoints[1];
+            return{count:route.length,started,moved:Math.hypot(after.x-before.x,after.y-before.y)>5,routePoints:line.routePoints.length};
+          },{id:attached.id,lineId:attachedLine.annotation.id});
+          assert.ok(routeEdit.count>=3,'an attached line must automatically route around a player-sized obstacle');
+          assert.equal(routeEdit.started,true,'Select/Move must grab the blue automatic detour handle');
+          assert.equal(routeEdit.moved,true,'the user must be able to drag a detour point to correct the automatic route');
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           await page.locator('#replayPlayPlanBtn').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
@@ -317,12 +345,25 @@ try {
             const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:2,preventDefault(){}});
             const rect=player.el.getBoundingClientRect(),start={x:rect.left+rect.width/2,y:rect.top+rect.height/2},end={x:start.x+65,y:start.y+24};
             const before={x:player.x,y:player.y};controller.setTool('grab');controller.start(event(0,start.x,start.y));controller.move(event(0,end.x,end.y));controller.end(event(0,end.x,end.y));
-            const moved={x:player.x,y:player.y},afterRect=player.el.getBoundingClientRect();
+            const moved={x:player.x,y:player.y};
+            const moveAnnotation=replay.annotationObjects.find(item=>item.type==='move'&&String(item.playerId)===id);
+            const originalPlayers=replay.replayPlayers,origin=moveAnnotation?.origin,dest=moveAnnotation?.dest;
+            let routeCount=0;
+            if(origin&&dest){
+              const middle={x:(origin.x+dest.x)/2,y:(origin.y+dest.y)/2};
+              const blocker={replayId:'e2e-mover-route-blocker',team:player.team==='red'?'blue':'red',radiusUnits:18,
+                worldPosition:middle,x:player.x,y:player.y,el:{hidden:false}};
+              replay.replayPlayers=[...originalPlayers,blocker];
+              const route=controller.buildAutoRoute(moveAnnotation);replay.replayPlayers=originalPlayers;
+              if(route&&route.length>2){moveAnnotation.routePoints=route;routeCount=route.length;}
+            }
+            const afterRect=player.el.getBoundingClientRect();
             controller.start(event(2,afterRect.left+afterRect.width/2,afterRect.top+afterRect.height/2));
-            return {before,moved,restored:{x:player.x,y:player.y}};
+            return {before,moved,restored:{x:player.x,y:player.y},routeCount};
           },attached.id);
           assert.ok(Math.hypot(moveReset.moved.x-moveReset.before.x,moveReset.moved.y-moveReset.before.y)>.01,'Mover must reposition the player');
           assert.ok(Math.abs(moveReset.restored.x-moveReset.before.x)<.002&&Math.abs(moveReset.restored.y-moveReset.before.y)<.002,'Mover right-click must restore the original player position');
+          assert.ok(moveReset.routeCount>=3,'Mover trajectories must receive an editable detour when another player blocks the route');
 
           const shadowResult=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);

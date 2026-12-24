@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encodeGifFrames } from '../src/replay/gif-encoder.js';
+import { encodeGifFrames, quantizeGifFrame } from '../src/replay/gif-encoder.js';
 
 function canvasFrom(seed, width = 120, height = 80) {
   return {
@@ -26,6 +26,18 @@ function canvasFrom(seed, width = 120, height = 80) {
     }
   };
 }
+
+// Regression: the palette is 6 bits per RGB channel, so a bright pixel must
+// be looked up with the same 6-bit key (the old 5-bit key produced green static).
+const sixBitLookup = new Uint8Array(64 ** 3);
+const sampleRed = 240, sampleGreen = 80, sampleBlue = 20;
+const sixBitKey = ((sampleRed >> 2) << 12) | ((sampleGreen >> 2) << 6) | (sampleBlue >> 2);
+sixBitLookup[sixBitKey] = 1;
+const quantizedSample = quantizeGifFrame({
+  width: 1, height: 1,
+  data: new Uint8ClampedArray([sampleRed, sampleGreen, sampleBlue, 255])
+}, [[0, 0, 0], [sampleRed, sampleGreen, sampleBlue]], sixBitLookup);
+assert.equal(quantizedSample[0], 1, 'quantizer must use the same 6-bit RGB lookup key as adaptive palette construction');
 
 const gradientCanvas = {
   width: 256,

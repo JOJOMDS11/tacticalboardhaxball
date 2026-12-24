@@ -216,6 +216,14 @@ assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must 
 assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
 assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
 assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
+assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayAutoDetourToggle"/,'automatic obstacle avoidance must be available in Replay analysis');
+assert.match(main,/replayAutoDetours=true/,'automatic obstacle avoidance must be enabled by default');
+assert.match(annotations,/buildReplayAutoDetourPath/,'attached planned paths must use the automatic wall/player detour planner');
+assert.match(annotations,/route-point-edit/,'route waypoints must be individually draggable with Select/Move');
+assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
+assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annotations must use the same automatic obstacle planner');
+assert.match(annotations,/new Set\(\['move','line','arrow','stroke'\]\)/,'Mover routes must be playable and captured in GIF alongside drawn trajectories');
+assert.match(annotations,/object\.routePoints/,'manual route edits must stay attached to the saved annotation');
 assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
 assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
 assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF status label must remain in a clear top toolbar');
@@ -281,7 +289,8 @@ assert.match(annotations,/r\.annotationMode==='grab'/,'the Replay must have a de
 assert.match(annotations,/const usesFocusRightClick=event\.button===2&&r\.annotationMode==='focus'/,'Focus mode must accept right-click for shape drawing');
 assert.match(annotations,/focusAnnotationAt\(world\)/,'left-click Focus must detect a drawn line under the pointer');
 assert.match(annotations,/focusable=new Set\(\['line','arrow','shot','stroke','move','shadow'\]\)/,'Focus must support line and trajectory annotations');
-assert.match(annotations,/distanceToScreenSegment\(point,first,last\)/,'line hit-testing must follow the actual segment, not its bounding box');
+assert.match(annotations,/path\.some\(\(value,index\)=>index>0&&this\.distanceToScreenSegment\(point,this\.screen\(path\[index-1\]\),this\.screen\(value\)\)/,'line hit-testing must follow every segment of an automatic detour, not only its original straight chord');
+assert.match(annotations,/object\.routePoints\)&&object\.routePoints\.length>=2/,'hit-testing and drawing must use the saved multi-point route when present');
 assert.match(main,/cameraPanMode=true/,'camera movement must be enabled by default');
 assert.match(main,/this\.setCameraPanMode\(this\.cameraPanMode,false\)/,'the camera button must reflect the default active state without a startup status message');
 assert.match(main,/setCameraPanMode\(enabled,announce=true\)/,'camera movement must remain manually toggleable');
