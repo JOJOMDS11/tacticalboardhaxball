@@ -2414,11 +2414,14 @@
       #replays-tab .replay-studio-scoreboard-row .replay-capture-card,
       #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{min-width:0}
     }
-    @media(max-width:640px){
+    @media(max-width:760px){
       #replays-tab .replay-studio-scoreboard-row{
         grid-template-columns:repeat(2,minmax(0,1fr));
         grid-template-areas:"score score" "capture gif";gap:5px;padding:5px
       }
+    }
+    @media(max-width:640px){
+      #replays-tab .replay-studio-scoreboard-row{gap:5px;padding:5px}
       #replays-tab .replay-studio-scoreboard-row .replay-capture-card,
       #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{padding:6px;gap:5px}
       #replays-tab .replay-studio-scoreboard-row .replay-loop-controls,
