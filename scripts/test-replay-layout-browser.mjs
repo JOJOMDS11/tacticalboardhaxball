@@ -68,9 +68,9 @@ try {
       const cardOverlap = cards.length === 2 &&
         cards[0].left < cards[1].right && cards[0].right > cards[1].left &&
         cards[0].top < cards[1].bottom && cards[0].bottom > cards[1].top;
-      const actions = [...document.querySelectorAll('#replayStudioDockActionsMount button')]
+      const actions = [...document.querySelectorAll('#replayStudioDockActionsMount button, #replayStudioDockActionsMount .replay-standard-uniform-toggle')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top,bottom:r.bottom}; });
+        .map(node => { const r = node.getBoundingClientRect(); return {id:node.id || 'uniform-toggle',top:r.top,bottom:r.bottom}; });
       const rowBands = items => {
         const bands = [];
         for (const item of [...items].sort((a,b) => a.top-b.top)) {
