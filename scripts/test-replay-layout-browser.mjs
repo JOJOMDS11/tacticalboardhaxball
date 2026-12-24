@@ -363,7 +363,9 @@ try {
     assert.ok(metrics.drawingRows <= 1, context + ': drawing tools should fit in one organized row at desktop zoom');
     assert.ok(metrics.focusRows <= 1, context + ': focus and analysis tools should fit in one organized row at desktop zoom');
     assert.equal(metrics.focusShapeButtons,3,context + ': all three focus shapes must be visible as independent controls');
-    assert.equal(metrics.focusItems.length,9,context + ': all nine focus controls must be visible');
+    assert.equal(metrics.focusItems.length,6,context + ': the Focus panel must retain its six non-analysis controls');
+    assert.equal(await page.locator('#replayStudioAnalysisButtonsMount button').count(),3,
+      context + ': the three analysis controls must be in the separate bar above the field');
     assert.equal(metrics.focusControlOverlaps.length,0,context + ': focus controls overlap: ' + metrics.focusControlOverlaps.join(', '));
     assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
