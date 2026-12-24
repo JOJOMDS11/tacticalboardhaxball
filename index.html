@@ -1754,6 +1754,148 @@
       #replays-tab #replayScoreSheetSection .replay-match-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
 
+  
+    /* Navegação principal alinhada à referência final de mex/ sem alterar os destinos ou handlers. */
+    .tabs-container {
+      margin: 14px 0 19px;
+    }
+    .tabs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(110,83,126,.26);
+      border-radius: 12px;
+      background: linear-gradient(180deg,rgba(25,23,30,.88),rgba(18,17,22,.76));
+      box-shadow: 0 8px 24px rgba(0,0,0,.12);
+    }
+    .tabs .tab {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px 19px;
+      border: 1px solid #45404c;
+      border-radius: 8px;
+      background: linear-gradient(180deg,#2a2830,#211f26);
+      color: #e4deeb;
+      font-size: 14px;
+      font-weight: 750;
+      letter-spacing: .1px;
+      line-height: 1.15;
+      box-shadow: 0 2px 8px rgba(0,0,0,.18);
+      transition: background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+    }
+    .tabs .tab:hover {
+      background: linear-gradient(180deg,#332a3b,#27212e);
+      border-color: #9163ad;
+      box-shadow: 0 5px 14px rgba(95,42,126,.2);
+      transform: translateY(-1px);
+    }
+    .tabs .tab:focus-visible {
+      outline: 2px solid #d9a4f7;
+      outline-offset: 3px;
+    }
+    .tabs .tab.active {
+      background: linear-gradient(135deg,#9d14db,#7512a8);
+      border-color: #d59bf1;
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(185,23,255,.2),0 7px 19px rgba(126,24,164,.28);
+    }
+    .tabs .tab.tab-replays {
+      min-width: 176px;
+      min-height: 50px;
+      padding: 8px 18px;
+      gap: 10px;
+      border: 1px solid #c678eb;
+      background: linear-gradient(135deg,#4d1764,#281832);
+      color: #fff;
+      font-size: 16px;
+      box-shadow: 0 0 0 1px rgba(185,23,255,.18),0 8px 22px rgba(120,30,170,.22);
+    }
+    .tabs .tab.tab-replays:hover {
+      border-color: #e2b2fa;
+      background: linear-gradient(135deg,#62207d,#34203f);
+      box-shadow: 0 0 0 1px rgba(185,23,255,.25),0 10px 25px rgba(120,30,170,.3);
+    }
+    .tabs .tab.tab-replays.active {
+      background: linear-gradient(135deg,#a51be0,#7817ad);
+      border-color: #e4b6ff;
+      box-shadow: 0 0 0 1px rgba(232,188,255,.25),0 9px 24px rgba(140,25,189,.34);
+    }
+    .tabs .tab.tab-replays small {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.32);
+      border-radius: 999px;
+      padding: 4px 7px;
+      background: #a51be0;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 850;
+      line-height: 1;
+      letter-spacing: .45px;
+      white-space: nowrap;
+    }
+    .tabs .tab[data-tab="stream"],
+    .tabs .tab[data-tab="videos"] {
+      min-width: 116px;
+    }
+    .tabs .tab[data-tab="stream"]::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border-radius: 50%;
+      background: #a970ff;
+      box-shadow: 0 0 0 3px rgba(169,112,255,.14),0 0 10px rgba(169,112,255,.42);
+    }
+    .tabs .tab[data-tab="videos"]::before {
+      content: "▶";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 15px;
+      flex: 0 0 20px;
+      border-radius: 4px;
+      background: #e62117;
+      color: #fff;
+      font-size: 9px;
+      line-height: 1;
+    }
+    @media(max-width:640px) {
+      .tabs-container { padding: 0 6px; }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 8px;
+        padding: 8px;
+      }
+      .tabs .tab {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 10px 8px;
+        font-size: 12px;
+      }
+      .tabs .tab.tab-replays {
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 7px;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .tabs .tab.tab-replays small {
+        padding: 4px 5px;
+        font-size: 8px;
+      }
+    }
+
   </style>
 </head>
 
@@ -1772,8 +1914,8 @@
     <div class="tabs-container">
       <div class="tabs">
         <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
-        <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
+        <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab" data-tab="videos" data-replay-i18n="videosTab">YouTube</button>
       </div>
     </div>
