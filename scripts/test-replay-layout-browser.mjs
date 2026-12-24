@@ -27,6 +27,27 @@ const replaySamples = [
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const results = [];
 try {
+  const invitePage=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
+  await invitePage.goto(baseUrl+'?room=E2E123',{waitUntil:'domcontentloaded',timeout:30000});
+  await invitePage.waitForFunction(()=>document.getElementById('roomJoinModal')?.open===true,{timeout:15000});
+  const inviteModal=await invitePage.evaluate(()=>{
+    const nick=document.getElementById('roomJoinNick'),code=document.getElementById('roomJoinCode');
+    return {open:document.getElementById('roomJoinModal')?.open,code:code?.value,maxLength:nick?.maxLength,focused:document.activeElement===nick};
+  });
+  assert.equal(inviteModal.open,true,'an invite URL must open the styled room-join modal automatically');
+  assert.equal(inviteModal.code,'E2E123','the invite code must be copied into the modal');
+  assert.equal(inviteModal.maxLength,24,'the nickname field must be limited to 24 characters');
+  assert.equal(inviteModal.focused,true,'the nickname field must receive focus when the modal opens');
+  await invitePage.locator('#roomJoinNick').fill('   ');
+  await invitePage.locator('#roomJoinNick').press('Enter');
+  await invitePage.waitForFunction(()=>Boolean(document.getElementById('roomJoinError')?.textContent.trim()));
+  assert.equal(await invitePage.locator('#roomJoinModal').evaluate(node=>node.open),true,'an empty nickname must keep the modal open');
+  assert.ok((await invitePage.locator('#roomJoinError').textContent()).includes('Digite seu nick'),'nickname validation must appear inside the modal');
+  await invitePage.keyboard.press('Escape');
+  await invitePage.waitForFunction(()=>document.getElementById('roomJoinModal')?.open===false);
+  await invitePage.close();
+  console.log('PASS room invite nickname modal');
+
   for (const item of cases) {
     const page = await browser.newPage({ viewport:{width:item.width,height:item.height}, deviceScaleFactor:1 });
     page.on('console', msg => { if(msg.type()==='error') console.error('[browser '+item.screen+'/'+item.zoom+'] '+msg.text()); });
@@ -83,7 +104,12 @@ try {
         scoreCore:rect('#replayStudioScoreboardRow .replay-studio-score-core'),
         barOne:rect('#replayStudioToolbarRow1'),barTwo:rect('#replayStudioToolbarRow2'),
         board:rect('#replayBoard'),fieldPanel:rect('.replay-field-panel'),
-        analysis:rect('#replayStudioAnalysisBar'),timeline:rect('#replayControls'),
+        analysis:rect('#replayStudioAnalysisBar'),
+        analysisInGif:document.querySelector('#replayStudioAnalysisBar')?.parentElement===document.querySelector('#replayStudioScoreboardRow .replay-gif-controls'),
+        analysisTitleVisible:getComputedStyle(document.querySelector('#replayStudioAnalysisBar>strong')).display!=='none',
+        analysisButtonRows:rowCount([...document.querySelectorAll('#replayStudioAnalysisButtonsMount button')].map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};})),
+        saveColorsSameRow:Math.abs(document.querySelector('#replayStudioSaveFrameMount').getBoundingClientRect().top-document.querySelector('#replayStudioScoreColorsMount').getBoundingClientRect().top)<=2,
+        timeline:rect('#replayControls'),
         rest:rect('#replayStudioRestMount'),room:rect('.replay-room-sidebar'),
         boardRatio:boardRect?.height?boardRect.width/boardRect.height:0,
         canvasRect:canvasRect?{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height}:null,
@@ -126,7 +152,7 @@ try {
     assert.ok(metrics.left&&metrics.right,context+': Replay and Room columns must exist.');
     if(item.width>=1352){
       assert.equal(Math.round(metrics.right.width),340,context+': Room column must be 340px.');
-      assert.equal(Math.round(metrics.left.width),1000,context+': Replay field column must be exactly 1000px.');
+      assert.ok(metrics.left.width>0&&metrics.left.width<=1400+1,context+': Replay field column must fit the existing 1400px desktop maximum.');
       assert.ok(metrics.left.width>metrics.right.width,context+': Replay remains wider than the room column.');
       assert.ok(Math.abs(metrics.room.top-metrics.panel.top)<=2,context+': room starts level with the tactical panel.');
     }else{
@@ -135,13 +161,14 @@ try {
     assert.ok(metrics.panel&&metrics.scoreboard&&metrics.board&&metrics.analysis&&metrics.timeline,context+': Replay regions are missing.');
     assert.equal(metrics.toolbarRowsHidden,true,context+': detached top bars must remain hidden.');
     assert.ok(metrics.panel.top<=metrics.scoreboard.top+1,context+': tactical panel precedes the three-column block.');
-    assert.ok(metrics.scoreboard.bottom<=metrics.analysis.top+8,context+': three-column block precedes analysis controls.');
-    assert.ok(metrics.analysis.bottom<=metrics.board.top+8,context+': pass/shot controls sit directly above the field.');
+    assert.ok(metrics.analysisInGif&&metrics.analysisTitleVisible,context+': the titled Analysis strip must sit inside the right GIF card.');
+    assert.ok(metrics.analysis.top>=metrics.gif.top-1&&metrics.analysis.bottom<=metrics.gif.bottom+1,context+': Analysis remains below GIF controls inside the right card.');
+    assert.ok(metrics.analysis.bottom<=metrics.board.top+8,context+': the GIF/Analysis card precedes the field.');
     assert.ok(metrics.board.bottom<=metrics.timeline.top+10,context+': transport and timeline follow the field.');
-    assert.ok(metrics.panel.width<=1000+1&&metrics.scoreboard.width<=1000+1,context+': tactical controls and capture block fit the 1000px field column.');
+    assert.ok(metrics.panel.width<=metrics.left.width+1&&metrics.scoreboard.width<=metrics.left.width+1,context+': tactical controls and capture block fit the Replay column.');
     assert.ok(Math.abs(metrics.panel.width-metrics.board.width)<=2,context+': tactical panel matches the field width.');
     assert.ok(Math.abs(metrics.scoreboard.width-metrics.board.width)<=2,context+': capture block matches the field width.');
-    assert.ok(metrics.board.width<=1000+1,context+': field must fit the 1000px grid track.');
+    assert.ok(metrics.board.width<=metrics.left.width+1&&metrics.board.width<=1400+1,context+': field must fit its responsive Replay column and 1400px desktop maximum.');
     assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context+': field keeps its 2.05:1 ratio.');
     assert.equal(metrics.maxWidth,'none',context+': field itself must not have an independent max-width.');
     assert.equal(metrics.maxHeight,'none',context+': field must not have max-height.');
@@ -149,15 +176,20 @@ try {
     assert.equal(metrics.analysisOutsideArea,true,context+': MVP and gallery stay outside the sticky area.');
     assert.ok(Math.abs(metrics.stickySpacer.height-300)<1||item.width<1352||item.height>=item.width,context+': sticky spacer is 300px on desktop landscape.');
     assert.ok(metrics.visibleButtonSizes.every(button=>Math.abs(button.height-30)<0.5&&button.fontSize==='12px'),context+': visible Replay buttons are 30px high with 12px text.');
-    assert.ok(metrics.brushSliderWidths.every(width=>width<=180.5),context+': brush sliders stay at or below 180px.');
-    assert.equal(metrics.analysisButtons,3,context+': three analysis buttons remain above the field.');
+    assert.equal(metrics.brushSliderWidths.length,2,context+': both Traço and Borracha sliders remain present.');
+    assert.ok(metrics.brushSliderWidths.every(width=>width>0),context+': both brush sliders use the available width.');
+    assert.equal(metrics.analysisButtons,3,context+': all three original Analysis buttons remain available.');
+    assert.ok(metrics.analysisButtonRows===1||item.width<=560,context+': Analysis buttons remain on one row when space permits.');
+    assert.ok(metrics.saveColorsSameRow,context+': Save frame and both colors remain on the same center-card row.');
     assert.equal(metrics.drawingRows,1,context+': Drawing tools remain on one row.');
     assert.equal(metrics.focusShapes,3,context+': all three Focus shapes remain.');
     assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
-    assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF remain visible in the three-column block.');
+    assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF remain visible in the scoreboard block.');
     assert.ok(metrics.capture.bottom<=metrics.board.top+1&&metrics.gif.bottom<=metrics.board.top+1,context+': Capture and GIF precede the field, not the timeline.');
     assert.ok(Math.abs(metrics.capture.top-metrics.scoreCore.top)<=2&&Math.abs(metrics.gif.top-metrics.scoreCore.top)<=2,
       context+': Capture, score and GIF cards align in three columns.');
+    assert.ok(Math.abs(metrics.capture.height-metrics.scoreCore.height)<=2&&Math.abs(metrics.gif.height-metrics.scoreCore.height)<=2,
+      context+': Capture and GIF cards stretch to the center block height.');
     assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
     assert.ok(metrics.saveFrameInSaveMount&&metrics.colorsInScoreMount,context+': Save frame and colors occupy the top of the center card.');
     assert.ok(metrics.activateInCore&&metrics.clearInCore,context+': activate and clear controls remain in the center quick-tool row.');
@@ -167,7 +199,8 @@ try {
 
     if(item.screen===1920&&item.zoom===100){
 
-      assert.ok(metrics.board.width>=998&&metrics.board.width<=1001,context+': field fills its 1000px grid column.');
+      assert.ok(metrics.board.width<=1400+1&&Math.abs(metrics.board.width-metrics.left.width)<=2,
+        context+': field fills the existing responsive Replay column without changing its 1400px maximum.');
       assert.ok(Math.abs((metrics.board.left+metrics.board.width/2)-(metrics.left.left+metrics.left.width/2))<=2,
         context+': field stays centered in the Replay column.');
       assert.ok(Math.abs(metrics.canvasRect.width-metrics.board.clientWidth)<=1,context+': drawing canvas exactly covers the field content width.');
@@ -204,7 +237,7 @@ try {
         assert.deepEqual(actualIds,expectedIds,sample+': markers only include actual on-field participants.');
         assert.deepEqual(state.follow.slice().sort(),expectedIds,sample+': camera-follow excludes spectators and unused substitutes.');
         assert.ok(state.players.every(player=>player.team==='red'||player.team==='blue'),sample+': followed players must have a playing team.');
-        assert.ok(state.fieldWidth<=1000+1,sample+': loaded field remains inside its 1000px column.');
+        assert.ok(state.fieldWidth<=1400+1,sample+': loaded field remains inside its 1400px desktop maximum.');
         assert.ok(state.fieldRatio>2.04&&state.fieldRatio<2.06,sample+': loaded field preserves its aspect ratio.');
         console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
         if(sample===replaySamples[0]){
