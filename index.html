@@ -3058,6 +3058,8 @@
       #replays-tab .bloco-replay{position:static!important;top:auto!important}
       #replays-tab .replay-sticky-spacer{height:0;min-height:0}
       #replays-tab .container-replay{grid-template-columns:minmax(0,1fr)}
+      #replays-tab #replayControls{position:relative;z-index:1301}
+      #replays-tab .replay-transport,#replays-tab #replayTimelineRow,#replays-tab #replayTimelineLegend{position:relative;z-index:1301}
       html:has(#replays-tab.active),body:has(#replays-tab.active),#replays-tab.active{overflow-x:hidden!important}
     }
     #replays-tab .replay-sticky-spacer{display:block;height:300px;min-height:300px;width:100%;pointer-events:none}
