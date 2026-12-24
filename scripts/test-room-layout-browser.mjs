@@ -21,10 +21,19 @@ for (const [label, page] of [['host', host], ['guest', guest]]) {
 
 async function openReplay(page, name) {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.evaluate(() => document.querySelector('#replayWhatsNewDialog')?.remove());
+  // The page opens the What's New dialog 650ms after initialization. Let it
+  // open while still attached, then close/remove it before interacting.
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const dialog = document.querySelector('#replayWhatsNewDialog');
+    if (dialog?.open) dialog.close();
+    dialog?.remove();
+  });
   await page.locator('#replaysTabButton').click();
   await page.waitForFunction(() => document.querySelector('#replays-tab')?.classList.contains('active'));
   await page.waitForSelector('#replayStudioControlDock');
+  await page.waitForSelector('#replayStudioRoomMount .replay-room-sidebar');
+  await page.waitForTimeout(150);
   await page.locator('#roomNameInput').fill(name);
 }
 
@@ -44,8 +53,17 @@ async function sendMessage(page, message) {
 try {
   // Two independent browser contexts represent two real room members.
   await Promise.all([openReplay(host, 'Host E2E'), openReplay(guest, 'Guest E2E')]);
+  await host.locator('#createRoomButton').waitFor({ state: 'visible' });
   await host.locator('#createRoomButton').click();
-  await host.waitForSelector('#activeRoomPanel:not([hidden])');
+  await host.waitForFunction(() => {
+    const panel = document.querySelector('#activeRoomPanel');
+    const status = document.querySelector('#roomStatus');
+    return panel && !panel.hidden || Boolean(status?.classList.contains('error'));
+  }, null, { timeout: 15000 });
+  const createStatus = await host.locator('#roomStatus').textContent();
+  if (await host.locator('#activeRoomPanel').evaluate(node => node.hidden)) {
+    throw new Error('Could not create the test room: ' + createStatus);
+  }
   await host.waitForFunction(() => document.querySelector('#roomCodeText')?.textContent?.trim().length === 12);
   const roomCode = (await host.locator('#roomCodeText').textContent()).trim();
   assert.equal(roomCode.length, 12, 'the host must receive a 12-character room code');
