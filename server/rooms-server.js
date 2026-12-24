@@ -806,7 +806,10 @@ function findRoute(pathname) {
   const match = pathname.match(/^\/api\/rooms\/([A-Z2-9]{12})\/(join|events|actions|replay-upload|replay-download)$/i);
   return match ? { code: cleanCode(match[1]), action: match[2].toLowerCase() } : null;
 }
+const ALLOW_LOOPBACK_ORIGINS = process.env.ROOMS_ALLOW_LOOPBACK_ORIGINS === 'true';
 function isAllowedOrigin(origin) {
+  // Opt-in for the isolated local Playwright server only; disabled in production.
+  if (ALLOW_LOOPBACK_ORIGINS && origin === 'http://127.0.0.1:4173') return true;
   if (ALLOWED_ORIGINS.includes(origin)) return true;
   try {
     const parsed = new URL(origin);
