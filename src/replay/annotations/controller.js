@@ -998,7 +998,7 @@ export class ReplayAnnotationController {
       return points[points.length-1];
     };
     const setPosition=(target,point)=>{const p=r.toBoardPosition(point.x,point.y);target.x=p.x;target.y=p.y;target.worldPosition={...point};target.el?.classList.add('replay-proposed-active');};
-    const total=stages.reduce((sum,stage)=>sum+stage.duration,0),state={stages,originals,startTime:0,handle:null,completed:false,activeStage:1,totalDurationMs:total,applyAt:null};
+    const total=stages.reduce((sum,stage)=>sum+stage.duration,0),state={stages,originals,startTime:0,handle:null,completed:false,activeStage:1,totalDurationMs:total,applyAt:null,debug:{carrierId,ballId:ball?String(ball.replayId):null,ballPoint:{...ballPoint},roster:roster.map(player=>({id:player.id,x:player.x,y:player.y,radius:player.radius})),stagePathIds:stages.map(stage=>stage.paths.map(path=>String(path.target.replayId)))}};
     state.applyAt=elapsedMs=>{
       const elapsed=Math.max(0,Math.min(total,Number(elapsedMs)||0)),positions=new Map();originals.forEach(saved=>positions.set(saved.id,{...saved.worldPosition}));
       let remaining=elapsed,activeIndex=0;
