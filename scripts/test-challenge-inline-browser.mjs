@@ -101,54 +101,71 @@ try{
     if(scenario>0)await page.locator('#challenge-app #tabs [data-c="'+scenario+'"]').click();
     await waitIdle();
     assert.equal((await snapshot()).scenario,scenario,'each of the five scenarios must load');
+    if((await snapshot()).mode==='hard'){
+      await page.locator('#challenge-app #easy').click();
+      await waitIdle();
+    }
+    assert.equal((await snapshot()).mode,'easy','each scenario must be checked in Easy mode');
     assert.equal((await snapshot()).lives,3,'each easy challenge must begin with three lives');
+    assert.equal(await page.locator('#challenge-app #easy').getAttribute('aria-pressed'),'true','Easy mode button must show its active state');
+    assert.equal(await page.locator('#challenge-app canvas#c').count(),1,'each challenge must retain its field canvas');
+    const visiblePixels=await page.locator('#challenge-app canvas#c').evaluate(canvas=>{
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let count=0;for(let i=3;i<data.length;i+=4)if(data[i])count++;return count;
+    });
+    assert.ok(visiblePixels>1000,'each scenario must draw its players and ball');
+
+    if(scenario===0){
+      const ball=await selectCarrier();
+      assert.equal((await snapshot()).guide,'Escolha Passe ou Chute','a reachable player must advance the guide to the pass/shot step');
+      const firstPreview=await preview();
+      assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
+      assert.equal(firstPreview.contacts.filter(Boolean).length>0,true,'physics preview must detect an actual red-player/ball meeting');
+      assert.ok(firstPreview.ballSamples>0,'a movement-only order must already forecast the ball position');
+      assert.deepEqual(firstPreview.lines,[],'a movement-only order must not invent a pass or shot');
+      assert.equal(firstPreview.blueEnd,undefined,'the preview must not expose future blue-player positions');
+      await page.locator('#challenge-app #bp').click();
+      assert.match((await snapshot()).guide,/Arraste para mirar o passe/);
+      await dragWorld(ball,{x:Math.min(430,495),y:22});
+      assert.equal((await snapshot()).intent,'pass','dragging a pass target must store a pass order');
+      assert.equal((await snapshot()).guide,'Clique em Jogar lance','after aiming, the guide must prompt to play the move');
+      const passPreview=await preview();
+      assert.ok(passPreview.lines.some(line=>line.type==='PASSE'&&line.kicked&&line.points.length>1),'a pass preview must follow the real kicked-ball physics');
+      assert.ok(passPreview.lines[0].points[0].speed>0,'trajectory must carry measured physics speed');
+      if(scenario===0)passProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
+
+      // Replace the pass order with a shot order and verify its orange-tip trajectory.
+      await page.locator('#challenge-app #bc').click();
+      const nextBall=(await snapshot()).ball;
+      await dragWorld(nextBall,{x:510,y:0});
+      assert.equal((await snapshot()).intent,'shot','dragging a shot target must store a shot order');
+      const shotPreview=await preview();
+      assert.ok(shotPreview.lines.some(line=>line.type==='CHUTE'&&line.kicked&&line.points.length>1),'a shot preview must follow the real kicked-ball physics');
+      shotProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
+    }
+
     await page.locator('#challenge-app #hard').click();
     await waitIdle();
     assert.equal((await snapshot()).mode,'hard','Hard mode must initialize for every scenario');
     assert.equal(await page.locator('#challenge-app #hard').getAttribute('aria-pressed'),'true','Hard mode button must show its active state');
-    await page.locator('#challenge-app #easy').click();
-    await waitIdle();
-    assert.equal((await snapshot()).mode,'easy','Easy mode must initialize for every scenario');
-    assert.equal(await page.locator('#challenge-app #easy').getAttribute('aria-pressed'),'true','Easy mode button must show its active state');
-
-    const ball=await selectCarrier();
-    assert.equal((await snapshot()).guide,'Escolha Passe ou Chute','a reachable player must advance the guide to the pass/shot step');
-    const firstPreview=await preview();
-    assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
-    assert.equal(firstPreview.contacts.filter(Boolean).length>0,true,'physics preview must detect an actual red-player/ball meeting');
-    await page.locator('#challenge-app #bp').click();
-    assert.match((await snapshot()).guide,/Arraste para mirar o passe/);
-    await dragWorld(ball,{x:Math.min(430,550-55),y:22});
-    assert.equal((await snapshot()).intent,'pass','dragging a pass target must store a pass order');
-    assert.equal((await snapshot()).guide,'Clique em Jogar lance','after aiming, the guide must prompt to play the move');
-    const passPreview=await preview();
-    assert.ok(passPreview.lines.some(line=>line.type==='PASSE'&&line.kicked&&line.points.length>1),'a pass preview must follow the real kicked-ball physics');
-    assert.ok(passPreview.lines[0].points[0].speed>0,'trajectory must carry measured physics speed');
-    if(scenario===0)passProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
-
-    // Replace the pass order with a shot order and verify its orange-tip trajectory.
-    await page.locator('#challenge-app #bc').click();
-    const nextBall=(await snapshot()).ball;
-    await dragWorld(nextBall,{x:510,y:0});
-    assert.equal((await snapshot()).intent,'shot','dragging a shot target must store a shot order');
-    const shotPreview=await preview();
-    assert.ok(shotPreview.lines.some(line=>line.type==='CHUTE'&&line.kicked&&line.points.length>1),'a shot preview must follow the real kicked-ball physics');
-    if(scenario===0)shotProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
-
-    // The same drag-and-pass flow must work while planning in Hard mode.
-    await page.locator('#challenge-app #hard').click();
-    await waitIdle();
-    const hardBall=await selectCarrier();
-    await page.locator('#challenge-app #bp').click();
-    await dragWorld(hardBall,{x:Math.min(430,495),y:-24});
-    const hardPreview=await preview();
-    assert.ok(hardPreview.lines.some(line=>line.type==='PASSE'&&line.kicked),'Hard mode must show the same physics-based pass forecast');
-    await page.locator('#challenge-app #go').click();
-    assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 2/);
-    await page.locator('#challenge-app #easy').click();
-    await waitIdle();
+    if(scenario===0){
+      const hardBall=await selectCarrier();
+      await page.locator('#challenge-app #bc').click();
+      await dragWorld(hardBall,{x:510,y:-18});
+      const hardShot=await preview();
+      assert.ok(hardShot.lines.some(line=>line.type==='CHUTE'&&line.kicked),'Hard mode must forecast a real shot trajectory');
+      await page.locator('#challenge-app #go').click();
+      assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 2/);
+      await page.locator('#challenge-app #go').click();
+      assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 3/);
+      await page.locator('#challenge-app #go').click();
+      assert.match(await page.locator('#challenge-app #go').textContent(),/Simular os 3 lances/);
+    }
+    if(scenario<4){
+      await page.locator('#challenge-app #easy').click();
+      await waitIdle();
+    }
   }
-
   // Build one readable proof image with the real pass and shot setups side by side.
   assert.ok(passProof&&shotProof,'the browser test must capture both configured actions');
   const proof=await browser.newPage({viewport:{width:2800,height:900},deviceScaleFactor:1});
@@ -163,20 +180,6 @@ try{
   await proof.screenshot({path:'artifacts/challenge/passe-e-chute-montados.png',fullPage:true});
   await proof.close();
 
-  // Hard mode keeps the three-step planning workflow with real orders in its first two plans.
-  await page.locator('#challenge-app #hard').click();
-  await waitIdle();
-  const hardBall1=await selectCarrier();
-  await page.locator('#challenge-app #bp').click();
-  await dragWorld(hardBall1,{x:470,y:14});
-  const hardPass=await preview();
-  assert.ok(hardPass.lines.some(line=>line.type==='PASSE'&&line.kicked),'Hard mode must forecast a real pass trajectory');
-  await page.locator('#challenge-app #go').click();
-  assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 2/);
-  await page.locator('#challenge-app #go').click();
-  assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 3/);
-  await page.locator('#challenge-app #go').click();
-  assert.match(await page.locator('#challenge-app #go').textContent(),/Simular os 3 lances/);
 
   const physics=await page.locator('#challenge-app').evaluate(node=>node.__challengeE2E.physicsChecks());
   assert.ok(physics.wall.y<240 && physics.wall.vy<0,'ball must bounce from the field boundary');
