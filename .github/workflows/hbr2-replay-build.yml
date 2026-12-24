@@ -56,6 +56,13 @@ jobs:
           echo $! > /tmp/replay-preview.pid
       - name: Verify inline Challenge opens and works inside the main page
         run: node scripts/test-challenge-inline-browser.mjs
+      - name: Upload Challenge browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: challenge-browser-screenshot
+          path: artifacts/challenge/
+          if-no-files-found: ignore
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         run: node scripts/test-replay-layout-browser.mjs
       - name: Upload Replay layout screenshots
