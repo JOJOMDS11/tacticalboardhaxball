@@ -318,7 +318,7 @@ try {
     assert.ok(metrics.drawingColorInsideCore, context + ': Cor 1/Cor 2 must sit in the score/tools card');
     assert.ok(metrics.duplicateImportHidden && metrics.topImportVisible, context + ': exactly one visible import button is expected');
     assert.ok(!metrics.cardOverlap, context + ': capture and GIF cards overlap');
-    assert.equal(metrics.coreControlRows,2,context + ': center controls must occupy exactly two rows');
+    assert.equal(metrics.coreControlRows,1,context + ': center controls must occupy exactly one row');
     assert.equal(metrics.coreControlOverlaps.length,0,context + ': center controls overlap: '+metrics.coreControlOverlaps.join(', '));
     assert.equal(metrics.captureAlignSelf,'center',context + ': Capture card must align-self:center');
     assert.equal(metrics.gifAlignSelf,'center',context + ': GIF card must align-self:center');
