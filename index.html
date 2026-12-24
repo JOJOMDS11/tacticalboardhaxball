@@ -1896,6 +1896,56 @@
       }
     }
 
+  
+    /* Dock completo: Desenho, Foco & Análise e Captura & GIF ficam abertos juntos. */
+    #replays-tab .replay-control-dock{gap:9px;padding:10px;background:linear-gradient(145deg,rgba(155,22,214,.075),transparent 52%),#202027}
+    #replays-tab .replay-control-dock-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid #3a3442}
+    #replays-tab .replay-control-dock-title{color:#f5eaff;font-size:14px;font-weight:850;letter-spacing:.1px}
+    #replays-tab .replay-control-dock-section{display:flex;flex-direction:column;gap:7px;min-width:0;padding:9px 10px;border:1px solid #403747;border-radius:7px;background:rgba(17,16,22,.56)}
+    #replays-tab .replay-control-dock-section-title{display:flex;align-items:center;gap:7px;margin:0;color:#d7a6f0;font-size:11px;font-weight:850;letter-spacing:.2px}
+    #replays-tab .replay-control-dock-section-title::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#574166,transparent)}
+    #replays-tab .replay-control-dock-panel{display:flex;flex-direction:column;gap:8px;min-width:0}
+    #replays-tab .replay-control-dock-panel[hidden]{display:flex!important}
+    #replays-tab #replayStudioDockDrawPanel .replay-annotation-toolbar{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0;background:transparent}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main>strong{margin-right:5px;color:#f2e9f8;font-size:10px}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-tools-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-special-tools{display:none!important}
+    #replays-tab #replayStudioDockBrushSettingsMount{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;padding:8px 10px;border:1px solid #49404f;border-radius:7px;background:#191820}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-tools-settings{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:0;border:0}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-tool-colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-tool-colors label{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #48424f;border-radius:6px;background:#292630;color:#eee;font-size:10px;font-weight:750}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-tool-colors input[type=color]{width:22px;height:22px;padding:1px;border:0;background:transparent;cursor:pointer}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control{display:flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #48424f;border-radius:6px;background:#24222a}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control label{display:flex;align-items:center;gap:5px;color:#d8cfdf;font-size:10px}
+    #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control input[type=range]{width:86px;accent-color:#b917ff}
+    #replays-tab #replayStudioDockFocusPanel .replay-focus-shapes,
+    #replays-tab #replayStudioDockFocusPanel .replay-annotation-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;padding:0;border:0;background:transparent}
+    #replays-tab #replayStudioDockFocusPanel .replay-focus-shapes{padding-bottom:8px;border-bottom:1px solid #393440}
+    #replays-tab #replayStudioDockFocusPanel .replay-annotation-actions button,
+    #replays-tab #replayStudioDockFocusPanel .replay-focus-shapes button{min-height:27px;padding:5px 8px;border:1px solid #494150;border-radius:5px;background:#292630;color:#e8dfee;font-size:10px}
+    #replays-tab #replayStudioDockFocusPanel .replay-focus-shapes button.active{border-color:#b74ee4;background:#57236d;color:#fff}
+    #replays-tab #replayStudioDockFocusPanel label{display:inline-flex;align-items:center;gap:5px;color:#d0c6d8;font-size:10px}
+    #replays-tab #replayStudioDockFocusPanel input[type=checkbox]{accent-color:#b917ff}
+    #replays-tab #replayStudioDockFocusPanel .replay-annotation-object-list{width:100%}
+    #replays-tab #replayStudioDockFocusPanel .replay-challenge-panel{margin-top:2px}
+    #replays-tab #replayStudioDockCapturePanel{display:block;min-width:0}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"loop-head gif" "loop-controls gif";align-items:stretch;gap:8px;margin:0;padding:0;border:0;background:transparent}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-head{grid-area:loop-head;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:9px;border:1px solid #49404f;border-radius:7px;background:#24212a}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-head p{margin:3px 0 0}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-controls{grid-area:loop-controls;display:flex;align-items:center;gap:6px;min-width:0;padding:9px;border:1px solid #49404f;border-radius:7px;background:#24212a}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-controls label{display:grid;gap:4px;min-width:100px;color:#c9c0d1;font-size:10px}
+    #replays-tab #replayStudioDockCapturePanel .replay-loop-controls input{width:100%;min-width:0}
+    #replays-tab #replayStudioDockCapturePanel .replay-gif-controls{grid-area:gif;min-width:0;margin:0;border-color:#554461;background:#191820}
+    #replays-tab #replayStudioDockCapturePanel .replay-gif-control-actions button{min-height:28px;padding:6px 8px;font-size:10px}
+    #replays-tab #replayStudioDockQuickColorsMount{display:none!important}
+    @media(max-width:760px){
+      #replays-tab .replay-control-dock-header{align-items:flex-start}
+      #replays-tab .replay-control-dock-actions{justify-content:flex-start}
+      #replays-tab #replayStudioDockCapturePanel .replay-loop-panel{grid-template-columns:minmax(0,1fr);grid-template-areas:"loop-head" "loop-controls" "gif"}
+      #replays-tab #replayStudioDockCapturePanel .replay-loop-controls{align-items:stretch;flex-wrap:wrap}
+    }
+
   </style>
 </head>
 
@@ -2351,22 +2401,35 @@
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
               </div>
             </div>
-            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Ferramentas do Replay">
+            <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Painel Tático Completo">
               <div id="replayStudioControlDock" class="replay-control-dock">
                 <header class="replay-control-dock-header">
-                  <div class="replay-control-dock-tabs" role="tablist" aria-label="Ferramentas do quadro">
-                    <button type="button" class="active" data-replay-studio-tab="draw" role="tab" aria-selected="true" aria-controls="replayStudioDockDrawPanel">Desenho</button>
-                    <button type="button" data-replay-studio-tab="focus" role="tab" aria-selected="false" aria-controls="replayStudioDockFocusPanel">Foco &amp; Análise</button>
-                    <button type="button" data-replay-studio-tab="capture" role="tab" aria-selected="false" aria-controls="replayStudioDockCapturePanel">Captura &amp; GIF</button>
-                  </div>
+                  <strong class="replay-control-dock-title">Painel Tático Completo</strong>
                   <div id="replayStudioDockActionsMount" class="replay-control-dock-actions" aria-label="Ações rápidas do Replay"></div>
                 </header>
-                <div id="replayStudioDockDrawPanel" class="replay-control-dock-panel" role="tabpanel">
-                  <div id="replayStudioAnnotationMount"></div>
-                  <div id="replayStudioDockQuickColorsMount" class="replay-control-dock-quick-colors"></div>
-                </div>
-                <div id="replayStudioDockFocusPanel" class="replay-control-dock-panel" role="tabpanel" hidden></div>
-                <div id="replayStudioDockCapturePanel" class="replay-control-dock-panel" role="tabpanel" hidden></div>
+
+                <section class="replay-control-dock-section replay-control-dock-drawing" aria-labelledby="replayStudioDrawingTitle">
+                  <h3 id="replayStudioDrawingTitle" class="replay-control-dock-section-title">Desenho</h3>
+                  <div id="replayStudioDockDrawPanel" class="replay-control-dock-panel" role="region" aria-labelledby="replayStudioDrawingTitle">
+                    <div id="replayStudioAnnotationMount"></div>
+                    <div id="replayStudioDockQuickColorsMount" class="replay-control-dock-quick-colors" hidden></div>
+                  </div>
+                </section>
+
+                <section class="replay-control-dock-section replay-control-dock-focus" aria-labelledby="replayStudioFocusTitle">
+                  <h3 id="replayStudioFocusTitle" class="replay-control-dock-section-title">Foco &amp; Análise</h3>
+                  <div id="replayStudioDockFocusPanel" class="replay-control-dock-panel" role="region" aria-labelledby="replayStudioFocusTitle"></div>
+                </section>
+
+                <section class="replay-control-dock-brush-section" aria-labelledby="replayStudioBrushTitle">
+                  <h3 id="replayStudioBrushTitle" class="replay-control-dock-section-title">Ajuste de pincel</h3>
+                  <div id="replayStudioDockBrushSettingsMount"></div>
+                </section>
+
+                <section class="replay-control-dock-section replay-control-dock-capture" aria-labelledby="replayStudioCaptureTitle">
+                  <h3 id="replayStudioCaptureTitle" class="replay-control-dock-section-title">Captura &amp; GIF</h3>
+                  <div id="replayStudioDockCapturePanel" class="replay-control-dock-panel" role="region" aria-labelledby="replayStudioCaptureTitle"></div>
+                </section>
               </div>
             </section>
             <div class="replay-studio-score-core"><div id="replayStudioScorebarMount"></div><div id="replayStudioCoreToolsMount"></div></div>
