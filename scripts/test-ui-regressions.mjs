@@ -155,7 +155,9 @@ assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clippi
 assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
 assert.match(html,/\.replay-loop-panel\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:wrap/,'capture and GIF cards must use a wrapping flex layout');
 assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
-assert.match(html,/aspect-ratio:16\/9/,'the pitch must scale responsively rather than use a fixed height');
+assert.match(html,/aspect-ratio:2\.05\/1/,'the pitch must follow the wider field proportions in the reference');
+assert.match(html,/replayCaptureStartBtn/,'the original GIF recording action must remain present');
+assert.match(html,/class="replay-capture-card"/,'the original loop controls must remain grouped in their own flex card');
 assert.match(html,/#replayScorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
 assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
 assert.match(html,/id="replayImportBtn"[^>]*hidden/,'the sidebar duplicate import button must remain in the DOM but carry the hidden state');
