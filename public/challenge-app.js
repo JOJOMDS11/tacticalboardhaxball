@@ -27,7 +27,7 @@ function initChallengeApp(){
       const nx=dx/l,ny=dy/l,k=a.m/(a.m+b.m);a.x-=nx*o*k;a.y-=ny*o*k;b.x+=nx*o*(1-k);b.y+=ny*o*(1-k);
       const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const J=v*(1+e)/(a.m+b.m);a.vx-=nx*J*a.m;a.vy-=ny*J*a.m;b.vx+=nx*J*b.m;b.vy+=ny*J*b.m}}
       function kick(q,b,tx,ty,pow){const dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1;b.vx=dx/l*pow;b.vy=dy/l*pow;q.cd=30}
-      function tick(s,mv,aim,pl,t,hist){const b=s.b;hist.push([b.x,b.y]);
+      function tick(s,mv,aim,pl,t,hist,observer){const b=s.b;hist.push([b.x,b.y]);
       let near=0;s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
       s.a.forEach((q,i)=>{const m=aim[i]&&!s.used[i]?[b.x,b.y]:mv[i];if(m)run(q,...m)});
       s.d.forEach((q,i)=>{const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
@@ -39,8 +39,15 @@ function initChallengeApp(){
       const all=[...s.a,...s.d];
       for(const q of [...all,b]){q.x+=q.vx;q.y+=q.vy;const k=q==b?.99:.96;q.vx*=k;q.vy*=k;if(q.cd)q.cd--}
       for(const q of all){const near2=Math.hypot(q.x-b.x,q.y-b.y)<q.r+b.r+4;
-      if(near2){s.last=s.d.includes(q)?'b':'r';if(s.last=='r')s.red=1}
-      if(near2&&!q.cd){if(s.d.includes(q))kick(q,b,-W,q.y*2,4.5);else{const i=s.a.indexOf(q),k=aim[i];if(k&&!s.used[i]){kick(q,b,k[0],k[1],k[2]);s.used[i]=1}}}
+      if(near2){
+        s.last=s.d.includes(q)?'b':'r';if(s.last=='r')s.red=1;
+        const ownerIndex=s.a.indexOf(q);
+        if(ownerIndex>=0&&observer?.onContact)observer.onContact(ownerIndex,{x:(q.x+b.x)/2,y:(q.y+b.y)/2});
+      }
+      if(near2&&!q.cd){if(s.d.includes(q))kick(q,b,-W,q.y*2,4.5);else{const i=s.a.indexOf(q),k=aim[i];if(k&&!s.used[i]){
+        kick(q,b,k[0],k[1],k[2]);s.used[i]=1;
+        if(observer?.onKick)observer.onKick(i,{x:b.x,y:b.y,vx:b.vx,vy:b.vy});
+      }}}
       hit(q,b,.25)}
       for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(all[i],all[k],.25);
       if(Math.abs(b.y)>H-b.r){b.y=Math.sign(b.y)*(H-b.r);b.vy*=-.5}
@@ -50,7 +57,7 @@ function initChallengeApp(){
   
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
-      let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1;
+      let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1,predictionCache=null,reachStatus=null;
       const FIELD_PADDING=12;
       const fieldScale=Math.min((c.width-FIELD_PADDING*2)/(W*2),(c.height-FIELD_PADDING*2)/(H*2));
       const fieldOriginX=c.width/2,fieldOriginY=c.height/2;
@@ -60,7 +67,7 @@ function initChallengeApp(){
       function load(skipAnim){
         cancelAnimationFrame(anim);
         s=make(cur,base*10+cur+extra*131,extra>0);
-        mv=[];kk=[];plans=[];shapes=[];drag=null;sel=null;tool='mover';
+        mv=[];kk=[];plans=[];shapes=[];drag=null;sel=null;tool='mover';predictionCache=null;reachStatus=null;
         const end=snap(),n=s.F.length-1;
         hist=[];
         for(let t=0;t<n*5;t++){
@@ -143,13 +150,61 @@ function initChallengeApp(){
         play(from,s.end=='gol'?'GOL em '+s.n+' lance(s)!':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
       };
   
-      function line(a,b,col,head){
-        x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(X(a[0]),Y(a[1]));x.lineTo(X(b[0]),Y(b[1]));x.stroke();
+      function line(a,b,col,head,width=4){
+        x.strokeStyle=x.fillStyle=col;x.lineWidth=width;x.beginPath();x.moveTo(X(a[0]),Y(a[1]));x.lineTo(X(b[0]),Y(b[1]));x.stroke();
         if(!head)return;
         const g=Math.atan2(b[1]-a[1],b[0]-a[0]);
         x.beginPath();x.moveTo(X(b[0]),Y(b[1]));
         for(const d of[-.45,.45])x.lineTo(X(b[0]-16*Math.cos(g+d)),Y(b[1]-16*Math.sin(g+d)));
         x.fill();
+      }
+      function momentumArrow(q,color){
+        const speedNow=Math.hypot(q.vx,q.vy);if(speedNow<.15)return;
+        x.save();x.globalAlpha=.38;x.setLineDash([6,6]);
+        line([q.x,q.y],[q.x+q.vx*40,q.y+q.vy*40],color,true,1.35);
+        x.restore();
+      }
+      function drawTrajectory(entry){
+        const pts=entry.points;if(!pts||pts.length<2)return;
+        const reference=Math.max(.05,...pts.map(p=>p.speed));
+        for(let i=1;i<pts.length;i++){
+          const strength=Math.max(0,Math.min(1,pts[i].speed/reference));
+          const pale=Math.round(165*(1-strength));
+          x.save();x.globalAlpha=.16+.84*strength;
+          line([pts[i-1].x,pts[i-1].y],[pts[i].x,pts[i].y],`rgb(255,${Math.min(238,65+pale)},${Math.min(238,65+pale)})`,false,1.05+3.35*strength);
+          x.restore();
+        }
+        const end=pts[pts.length-1],prev=pts[pts.length-2],tip=entry.type==='PASSE'?'#5865F2':'#FF9B45';
+        x.save();x.globalAlpha=.98;line([prev.x,prev.y],[end.x,end.y],tip,true,2.7);
+        x.font='800 12px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='bottom';
+        x.fillStyle=tip;x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=5;
+        x.fillText(entry.type,X(end.x),Y(end.y)-12);x.restore();
+      }
+      function drawPlayerGhost(point,index){
+        x.save();x.globalAlpha=.42;
+        circ(point.x,point.y,15,'rgba(229,57,53,.3)','#ffaaa5');
+        x.fillStyle='#fff';x.font='bold 14px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
+        x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
+      }
+      function drawBallGhost(point){
+        x.save();x.globalAlpha=.52;
+        circ(point.x,point.y,7,'rgba(255,184,103,.22)','#ffd29b');
+        x.setLineDash([3,3]);x.beginPath();x.arc(X(point.x),Y(point.y),12,0,Math.PI*2);x.strokeStyle='#ffd29b';x.lineWidth=1.6;x.stroke();
+        x.fillStyle='#ffe1ba';x.font='bold 9px "Chivo Mono",monospace';x.textAlign='left';x.textBaseline='bottom';
+        x.fillText('BOLA',X(point.x)+14,Y(point.y)-7);x.restore();
+      }
+      function drawReachMark(index){
+        const point=predictionCache?.contacts[index];
+        if(point){
+          x.save();x.globalAlpha=.96;x.beginPath();x.arc(X(point.x),Y(point.y),23,0,Math.PI*2);
+          x.strokeStyle='#55e39b';x.lineWidth=3;x.stroke();
+          x.font='bold 11px "Chivo Mono",monospace';x.textAlign='center';x.fillStyle='#7cf0ad';x.shadowColor='#111';x.shadowBlur=5;
+          x.fillText('ALCANÇA',X(point.x),Y(point.y)-29);x.restore();
+        }else{
+          const p=predictionCache?.redEnd?.[index]||{x:s.a[index].x,y:s.a[index].y};
+          x.save();x.globalAlpha=.98;x.font='bold 11px "Chivo Mono",monospace';x.textAlign='center';x.fillStyle='#ff7a7a';x.shadowColor='#111';x.shadowBlur=5;
+          x.fillText('NÃO CHEGA',X(p.x),Y(p.y)-23);x.restore();
+        }
       }
   
       function circ(a,b,r,f,l='#111114'){
@@ -164,12 +219,46 @@ function initChallengeApp(){
       }
   
       function ball(){let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p}
-      function reach(i){
-        const a=ghosts()[i],b=mv[i]||a,path=[ball()];
-        if(!plans.length){let{x:u,y:v,vx,vy}=s.b;for(let t=0;t<60;t++){u+=vx;v+=vy;vx*=.99;vy*=.99;path.push([u,v])}}
-        const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;
-        return path.some(q=>{const t=l?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/l)):0;return Math.hypot(a[0]+dx*t-q[0],a[1]+dy*t-q[1])<40});
+      function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
+      function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
+      function predict(){
+        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},used:[]};
+        const result={contacts:[null,null,null],ballPath:[],redTrace:[],lines:[],ordered:[false,false,false]};
+        ordersForPreview().forEach((O,orderIndex)=>{
+          if(state.end)return;
+          const moves=O.mv||[],aim=O.kk||[];
+          [0,1,2].forEach(i=>{if(moves[i]||aim[i])result.ordered[i]=true});
+          state.used=[];
+          const defenders=plan(state),localHistory=[];
+          const aimIndex=aim.findIndex(Boolean);
+          const entry=aimIndex>=0?{type:aim[aimIndex][2]>5?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex}:null;
+          for(let t=0;t<T&&!state.end;t++){
+            tick(state,moves,aim,defenders,t,localHistory,{
+              onContact:(i,point)=>{if(!result.contacts[i])result.contacts[i]={x:point.x,y:point.y,step:result.ballPath.length}},
+              onKick:(i,point)=>{
+                if(entry&&i===aimIndex){
+                  entry.kicked=true;
+                  entry.points.push({x:point.x,y:point.y,speed:Math.hypot(point.vx,point.vy)});
+                }
+              }
+            });
+            const sample={x:state.b.x,y:state.b.y,speed:Math.hypot(state.b.vx,state.b.vy)};
+            result.ballPath.push(sample);
+            if(entry?.kicked)entry.points.push(sample);
+            result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
+          }
+          if(entry?.kicked&&entry.points.length>1)result.lines.push(entry);
+          state.n++;
+          if(!state.end){
+            const distance=team=>Math.min(...team.map(q=>Math.hypot(q.x-state.b.x,q.y-state.b.y)));
+            if(state.last==='b'||!state.red&&distance(state.d)<distance(state.a))state.end='posse';
+          }
+        });
+        result.redEnd=state.a.map(q=>({x:q.x,y:q.y}));
+        result.ballEnd={x:state.b.x,y:state.b.y};
+        return result;
       }
+      function reach(i){return Boolean(predictionCache?.contacts[i])}
   
       function pop(show){
         $('pop').style.display=show?'flex':'none';
@@ -187,23 +276,41 @@ function initChallengeApp(){
       }
   
       function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
-  
+      function updateGuide(){
+        const guide=$('challengeGuide');if(!guide)return;
+        if(busy){guide.textContent='Acompanhe o lance';return}
+        const aimed=ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.kk?.[i])));
+        if(tool==='passe'||tool==='chute')guide.textContent='Arraste para mirar o '+(tool==='passe'?'passe':'chute');
+        else if(aimed)guide.textContent='Clique em Jogar lance';
+        else if(sel!==null&&reach(sel))guide.textContent='Escolha Passe ou Chute';
+        else if(hasOrders())guide.textContent='Clique em Jogar lance';
+        else guide.textContent='Arraste um vermelho';
+      }
+
       function render(){
         court();
-        const f=hist[Math.floor(frame)],g=ghosts(),live=!busy&&!s.end&&frame>=hist.length-1;
+        const f=hist[Math.floor(frame)],live=!busy&&!s.end&&frame>=hist.length-1;
+        predictionCache=live&&hasOrders()?predict():null;
         if(live){
-          if(s.n==0&&!plans.length)[s.b,...s.a].forEach(q=>{if(Math.hypot(q.vx,q.vy)>.15)line([q.x,q.y],[q.x+q.vx*40,q.y+q.vy*40],q==s.b?'#FFB867':'#FF9D8A',1)});
-          if(plans.length){x.globalAlpha=.4;g.forEach(p=>circ(p[0],p[1],15,'#D32F2F'));x.globalAlpha=1}
-          if(sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
-          s.a.forEach((q,i)=>{if(mv[i])line(g[i],mv[i],'#F4F4F5',1);if(kk[i]){const target=kk[i],shot=target[2]>5;line(ball(),target,shot?'#FFB867':'#5865F2',1);circ(target[0],target[1],13,'rgba(255,184,103,.18)',shot?'#FFB867':'#5865F2');x.fillStyle=shot?'#FFE1BA':'#C4C6FF';x.font='bold 10px "Chivo Mono",Arial,sans-serif';x.textAlign='center';x.fillText('PONTO FUTURO',X(target[0]),Y(target[1])-17)}});
+          [s.b,...s.a].forEach(q=>momentumArrow(q,q===s.b?'#ffb867':'#ff9d8a'));
+          s.a.forEach((q,i)=>{if(mv[i])line([q.x,q.y],mv[i],'#f7f4fa',true,2.7)});
+          (predictionCache?.lines||[]).forEach(drawTrajectory);
         }
         f.forEach((p,e)=>{
           if(!e)return;
           circ(p[0],p[1],15,e<4?'#e53935':'#1e88e5');
-          x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';
+          x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
           x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
         });
         circ(f[0][0],f[0][1],8,'#B917FF','#FFFFFF');
+        if(live&&predictionCache){
+          predictionCache.ordered.forEach((ordered,i)=>{if(ordered)drawPlayerGhost(predictionCache.redEnd[i],i)});
+          drawBallGhost(predictionCache.ballEnd);
+        }
+        if(live&&sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
+        if(live&&reachStatus)drawReachMark(reachStatus.i);
+        else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
+        updateGuide();
         pop(live&&sel!=null&&!drag);
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
@@ -219,7 +326,7 @@ function initChallengeApp(){
         return[(px-fieldOriginX)/fieldScale,(py-fieldOriginY)/fieldScale];
       };
       c.onpointerdown=e=>{
-        if(busy)return;const p=pt(e);
+        if(busy)return;const p=pt(e);reachStatus=null;
         if(tool=='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
         if(['mover','passe','chute'].includes(tool)){
           if(s.end||frame<hist.length-1)return;
@@ -237,15 +344,21 @@ function initChallengeApp(){
       };
       c.onpointerup=c.onpointercancel=()=>{
         const d=drag;drag=null;if(!d)return;
-        if(d.aim){tool='mover';say('Pronto. Pode mover os outros ou jogar o lance.')}
+        if(d.aim){tool='mover';say('Ordem pronta. Clique em Jogar lance.')}
         else if(!d.k){
-          if(reach(d.i)){sel=d.i;kk=[];say('Jogador '+(d.i+1)+' chega na bola: escolha Passe ou Chute.')}
-          else{if(sel==d.i){sel=null;kk=[]}say('Essa seta não chega na bola, ele só corre.')}
+          if(reach(d.i)){sel=d.i;kk=[];reachStatus={i:d.i,ok:true};say('ALCANÇA. Escolha Passe ou Chute.')}
+          else{if(sel==d.i){sel=null;kk=[]}reachStatus={i:d.i,ok:false};say('NÃO CHEGA. Esse jogador não alcança a bola neste lance.')}
         }
         render();
       };
   
       for(const[id,t]of[['bp','passe'],['bc','chute']])$(id).onclick=()=>{tool=t;render();say('Arraste no campo para mirar o '+t+'.')};
+      const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
+      const closeHowTo=()=>{howModal.hidden=true;howModal.setAttribute('aria-hidden','true');howButton.focus()};
+      howButton.onclick=()=>{howModal.hidden=false;howModal.setAttribute('aria-hidden','false');howClose.focus()};
+      howClose.onclick=closeHowTo;
+      howModal.addEventListener('click',event=>{if(event.target===howModal||event.target.classList.contains('challenge-modal-backdrop'))closeHowTo()});
+      document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!howModal.hidden){event.stopPropagation();closeHowTo()}});
       function btn(box,label,fn,k,v){
         const b=document.createElement('button');b.type='button';b.textContent=label;
         b.className='px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition';
@@ -263,7 +376,7 @@ function initChallengeApp(){
       $('hard').onclick=()=>{hard=1;load()};
       $('rs').onclick=()=>{if(s.n&&!s.end)die();load()};
       $('new').onclick=()=>{extra++;load()};
-      $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;tool='mover';press();render()};
+      $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;reachStatus=null;tool='mover';press();render()};
       load(true);
       if(new URLSearchParams(location.search).get('challengeE2E')==='1'){
         root.__challengeE2E={
@@ -271,8 +384,17 @@ function initChallengeApp(){
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
             ball:{x:s.b.x,y:s.b.y},
             players:s.a.map(q=>({x:q.x,y:q.y})),
-            intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null
+            intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null,
+            guide:$('challengeGuide')?.textContent||''
           }),
+          preview:()=>{
+            const p=predictionCache||(hasOrders()?predict():null);
+            return p?{
+              ballEnd:p.ballEnd,redEnd:p.redEnd,contacts:p.contacts,ordered:p.ordered,
+              lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,points:entry.points.map(point=>({...point}))})),
+              ballSamples:p.ballPath.length
+            }:null
+          },
           clientPoint:point=>{
             const rect=c.getBoundingClientRect();
             return{x:rect.left+(X(point.x)/c.width)*rect.width,y:rect.top+(Y(point.y)/c.height)*rect.height};
