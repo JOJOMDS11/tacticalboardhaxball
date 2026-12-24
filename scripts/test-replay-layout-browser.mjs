@@ -534,10 +534,11 @@ try {
             const drift=items=>items.length>1?Math.hypot(items.at(-1).x-items[0].x,items.at(-1).y-items[0].y):0;
             const byStage=[1,2,3].map(stage=>samples.filter(item=>item.elapsed>=(stage-1)*2000&&item.elapsed<stage*2000));
             return{sampleCount:samples.length,stageMovement:byStage.map(drift),samplesByStage:byStage.map(items=>items.length),
+              stageSamples:byStage.map(items=>({first:items[0]||null,last:items.at(-1)||null})),debug:plan.debug,
               total:plan.totalDurationMs,completed:plan.completed};
           });
           assert.ok(plannedPlayed.sampleCount>=30,'live Reproduzir must apply the shared interpolator repeatedly');
-          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one');
+          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one: '+JSON.stringify(plannedPlayed));
           assert.ok(plannedPlayed.stageMovement[1]>15,'the ball must travel during the pass in stage two');
           assert.ok(plannedPlayed.stageMovement[2]>15,'the ball must travel during the shot in stage three');
           assert.ok(plannedPlayed.samplesByStage.every(count=>count>=5),'each two-second stage must produce repeated playback samples');
