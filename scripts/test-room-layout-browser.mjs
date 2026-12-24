@@ -364,31 +364,29 @@ try {
   await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='free');
   assert.equal(await host.locator('#replayShotDrawToggle').getAttribute('aria-pressed'),'false');
 
-  // Use a real RED player from the active HBR2 frame for the 1×1 visibility check.
+  // Chute 1×1 reuses the deterministic synthetic carrier from the pass-lane check.
+  // Keep only those known positions visible and place the ball within contact range.
   await host.evaluate(()=>{
     const replay=window.hbr2BoardReplay,select=document.getElementById('replayHeatmapPlayerSelect');
-    const frame=replay.frames[replay.frameCursor]||{};
-    const visibleRedIds=new Set((frame.players||[])
-      .filter(row=>String(row[3]||'').toLowerCase()==='red')
-      .map(row=>String(row[0])));
-    const source=replay.replayPlayers.find(player=>visibleRedIds.has(String(player.replayId))&&player.team==='red')
-      ||replay.replayPlayers.find(player=>player.team==='red'&&!player.el?.hidden);
-    if(!source)throw new Error('The HBR2 test fixture needs a visible RED player for Chute 1×1.');
-    const id=String(source.replayId),name=String(source.name||'RED player');
+    const syntheticIds=new Set(['e2e-red-source','e2e-red-target','e2e-blue-blocker']);
+    replay.replayPlayers.forEach(player=>{
+      if(player.el)player.el.hidden=!syntheticIds.has(String(player.replayId));
+    });
+    const source=replay.replayPlayers.find(player=>String(player.replayId)==='e2e-red-source');
+    if(!source||!replay.ballPlayer)throw new Error('The Chute 1×1 fixture needs its synthetic RED carrier and ball.');
     replay.playerMetrics=[{
-      id,nick:name,team:'red',replayIds:new Set([id]),
-      replayNames:new Set([replay.normalizeRosterName(name)]),
+      id:'e2e-analysis-red-source',nick:'E2E Red Source',team:'red',
+      replayIds:new Set([String(source.replayId)]),
+      replayNames:new Set([replay.normalizeRosterName(source.name)]),
       goals:0,assists:0,kicks:1,shots:1,passes:1,saves:0,jojoScore:6
     }];
-    replay.selectedHeatPlayerId=id;replay.selectedHeatPlayerName=name;
-    let option=Array.from(select.options).find(item=>String(item.value)===id);
-    if(!option){option=document.createElement('option');option.value=id;option.textContent=name;select.appendChild(option);}
-    select.value=id;replay.applyFrame(replay.frameCursor);
-    window.__analysisTestRestore?.syntheticEls?.forEach(element=>{element.hidden=true;});
-    const owner=replay.replayPlayers.find(player=>String(player.replayId)===id);
-    if(!owner||!replay.ballPlayer)throw new Error('The Chute 1×1 fixture needs a visible ball and selected RED player.');
-    const ownerWorld=replay.annotationController.targetWorld(owner);
-    replay.ballPlayer.worldPosition={x:ownerWorld.x,y:ownerWorld.y};
+    replay.selectedHeatPlayerId='e2e-analysis-red-source';replay.selectedHeatPlayerName='E2E Red Source';
+    let option=Array.from(select.options).find(item=>String(item.value)==='e2e-analysis-red-source');
+    if(!option){option=document.createElement('option');option.value='e2e-analysis-red-source';option.textContent='E2E Red Source';select.appendChild(option);}
+    select.value='e2e-analysis-red-source';
+    const sourceWorld=replay.annotationController.targetWorld(source);
+    replay.ballPlayer.worldPosition={x:sourceWorld.x+5,y:sourceWorld.y};
+    if(replay.ballPlayer.el)replay.ballPlayer.el.hidden=false;
     replay.renderHeatmaps();
   });
 
