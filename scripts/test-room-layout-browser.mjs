@@ -102,6 +102,7 @@ try {
     const participants = document.querySelector('.room-participants-panel').getBoundingClientRect();
     const chat = document.querySelector('#roomChatPanel').getBoundingClientRect();
     const field = document.querySelector('#replayBoard').getBoundingClientRect();
+    const timeline = document.querySelector('#replayTimelineMount').getBoundingClientRect();
     const support = document.querySelector('.replay-donation-panel').getBoundingClientRect();
     return {
       inviteTop: invite.top,
@@ -110,7 +111,7 @@ try {
       chatTop: chat.top,
       chatBottom: chat.bottom,
       fieldTop: field.top,
-      fieldBottom: field.bottom,
+      timelineBottom: timeline.bottom,
       supportTop: support.top,
       chatHeight: chat.height,
       composer: document.querySelector('#roomMessageInput').getBoundingClientRect().height
@@ -120,7 +121,7 @@ try {
   assert.ok(landscapeOrder.participantsTop < landscapeOrder.chatTop, 'participants must remain above the chat');
   assert.ok(Math.abs(landscapeOrder.infoBottom-landscapeOrder.chatTop)<=2, 'the info strip must finish at the aligned chat start');
   assert.ok(Math.abs(landscapeOrder.chatTop-landscapeOrder.fieldTop)<=2, 'chat top must align with the field top');
-  assert.ok(Math.abs(landscapeOrder.chatBottom-landscapeOrder.fieldBottom)<=2, 'chat composer edge must align with the field base');
+  assert.ok(Math.abs(landscapeOrder.chatBottom-landscapeOrder.timelineBottom)<=2, 'chat composer edge must align with the timeline base');
   assert.ok(landscapeOrder.chatHeight >= 180, 'chat must use the full field height');
   assert.ok(landscapeOrder.composer >= 28, 'the message composer must remain visible');
   assert.ok(landscapeOrder.chatBottom <= landscapeOrder.supportTop + 1, 'Apoie must remain after the chat');
