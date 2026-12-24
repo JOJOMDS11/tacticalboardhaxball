@@ -97,14 +97,14 @@ function writeSubBlocks(output, bytes) {
   output.push(0);
 }
 
-export function encodeGifFrames(canvases, { delayMs = 700 } = {}) {
+export function encodeGifFrames(canvases, { delayMs = 67, frameDelaysMs = [] } = {}) {
   if (!Array.isArray(canvases) || canvases.length === 0) {
     throw new Error('A captura não contém frames para montar o GIF.');
   }
 
   const width = Number(canvases[0]?.width);
   const height = Number(canvases[0]?.height);
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 640 || height > 480) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 1280 || height > 960 || width * height > 1_228_800) {
     throw new Error('Dimensões inválidas para o GIF.');
   }
 
@@ -121,8 +121,13 @@ export function encodeGifFrames(canvases, { delayMs = 700 } = {}) {
   writeText('NETSCAPE2.0');
   output.push(0x03, 0x01, 0x00, 0x00, 0x00);
 
-  const delay = Math.max(10, Math.min(500, Math.round(Number(delayMs) / 10)));
-  for (const canvas of canvases) {
+  const defaultDelay = Math.max(10, Math.min(500, Math.round(Number(delayMs) / 10)));
+  for (let frameIndex = 0; frameIndex < canvases.length; frameIndex += 1) {
+    const canvas = canvases[frameIndex];
+    const requestedDelay = Array.isArray(frameDelaysMs) ? frameDelaysMs[frameIndex] : undefined;
+    const delay = Number.isFinite(Number(requestedDelay))
+      ? Math.max(5, Math.min(500, Math.round(Number(requestedDelay) / 10)))
+      : defaultDelay;
     if (!canvas || canvas.width !== width || canvas.height !== height) {
       throw new Error('Todos os frames do GIF precisam ter o mesmo tamanho.');
     }

@@ -2159,6 +2159,7 @@ class HBR2BoardReplay {
       const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();
     });
     document.getElementById('replayGifReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
+    document.getElementById('replayCaptureReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
     ['replayGalleryFramesTab','replayGalleryDialogFramesTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('frames')));
     ['replayGalleryGifsTab','replayGalleryDialogGifsTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('gifs')));
     document.getElementById('replayGalleryOpenBtn')?.addEventListener('click',async()=>{await this.renderGallery();const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();});
@@ -3624,7 +3625,7 @@ class HBR2BoardReplay {
       const label=typeLabels[event.type]||'EVENTO',player=event.player||(currentLang==='en'?'Unknown player':'Jogador não identificado');
       const period=this.connectedMatches?(event.match===this.connectedMatches.first?replayText('firstPeriod'):replayText('secondPeriod')):'Partida '+(actual.indexOf(event.match)+1);
       button.textContent=label+' · '+player+(event.type==='assist'&&event.scorer?' → '+event.scorer:'')+' · '+period+' · '+this.formatTime(event.tick/60)+' · −10s';button.title=event.type==='assist'?'Abrir a assistência; o timecode usa o toque registrado ou o último chute do assistente.':'Abrir a jogada desde 10 segundos antes do evento';
-      button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
+      button.addEventListener('click',()=>{const preRollTick=Math.max(0,event.tick-600);this.pause();this.setFrame(this.findFrameByTick(preRollTick));requestAnimationFrame(()=>this.replayBoard?.scrollIntoView({behavior:'smooth',block:'center'}));this.setStatus('Reprodução posicionada 10 segundos antes de '+label.toLowerCase()+'.');});
       row.appendChild(button);
       if(event.type==='goal'||event.type==='assist'){const download=document.createElement('button');download.type='button';download.className='replay-event-download';download.textContent='⬇ MP4';download.title=event.type==='assist'?'Baixar o lance da assistência em MP4':'Baixar este gol em MP4';download.addEventListener('click',()=>this.exportReplayHighlight(event.goalTick??event.tick,download));row.appendChild(download);}
       list.appendChild(row);
@@ -4156,7 +4157,8 @@ class HBR2BoardReplay {
     start.hidden=true;pause.hidden=false;pause.textContent=capture.paused?'▶ Retomar':'Ⅱ Pausar';
     const seconds=Math.floor(this.captureReplayElapsedMs()/1000);
     elapsed.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-    status.textContent=(capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' etapas';
+    status.textContent=(capture.autoPaused?'Limite de 8s · pronto para salvar':capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' quadros';
+    pause.disabled=Boolean(capture.autoPaused);
   }
   startReplayCapture() {
     if(!this.analysis||!this.currentFile||!this.currentReplayHash){
@@ -4164,9 +4166,18 @@ class HBR2BoardReplay {
       this.updateReplayCaptureUi();return;
     }
     if(this.replayCaptureTimer)clearInterval(this.replayCaptureTimer);
-    this.replayCapture={startedAt:Date.now(),paused:false,pausedAt:0,totalPausedMs:0,steps:[],fileHash:this.currentReplayHash};
+    this.replayCapture={startedAt:Date.now(),paused:false,pausedAt:0,totalPausedMs:0,steps:[],fileHash:this.currentReplayHash,autoPaused:false};
     this.captureReplayCaptureStep(true);
-    this.replayCaptureTimer=setInterval(()=>this.updateReplayCaptureUi(),250);
+    this.replayCaptureTimer=setInterval(()=>{
+      const capture=this.replayCapture;
+      if(capture&&!capture.paused&&this.captureReplayElapsedMs()>=8000){
+        this.captureReplayCaptureStep(true);capture.resumePlayback=false;
+        if(this.isPlaying)this.pause(true);
+        capture.paused=true;capture.pausedAt=Date.now();capture.autoPaused=true;
+        this.setStatus('Limite de 8 segundos atingido. A gravação foi pausada; clique em “Salvar GIF” para finalizar.');
+      }
+      this.updateReplayCaptureUi();
+    },50);
     this.updateReplayCaptureUi();
     this.setStatus('Gravação GIF iniciada. Reproduza o lance e faça os movimentos/anotações que deseja mostrar.');
   }
@@ -4175,21 +4186,19 @@ class HBR2BoardReplay {
     if(!capture||(capture.paused&&!force)||this._exportingCaptureGif||capture.fileHash!==(this.currentReplayHash||''))return;
     const frame=this.frames[this.frameCursor]||{};
     const annotations=this.annotationController?.allObjects?.()||this.annotationObjects||[];
-    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,annotations:cloneReplayAnnotations(annotations)};
+    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(8000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations)};
     const previous=capture.steps[capture.steps.length-1];
     if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations))return;
+    if(previous&&!force&&next.capturedAt-Number(previous.capturedAt||0)<67)return;
+    if(capture.steps.length>=121&&!force)return;
     capture.steps.push(next);
-    if(capture.steps.length>48){
-      const compact=[];for(let index=0;index<capture.steps.length;index+=2)compact.push(capture.steps[index]);
-      if(compact[compact.length-1]!==capture.steps[capture.steps.length-1])compact.push(capture.steps[capture.steps.length-1]);
-      capture.steps=compact;
-    }
     this.updateReplayCaptureUi();
   }
   toggleReplayCapturePause() {
     const capture=this.replayCapture;if(!capture)return;
+    if(capture.autoPaused)return;
     if(capture.paused){
-      capture.totalPausedMs+=Math.max(0,Date.now()-capture.pausedAt);capture.pausedAt=0;capture.paused=false;
+      capture.totalPausedMs+=Math.max(0,Date.now()-capture.pausedAt);capture.pausedAt=0;capture.paused=false;capture.autoPaused=false;
       if(capture.resumePlayback){capture.resumePlayback=false;this.play(true);}
     }else{
       this.captureReplayCaptureStep();
@@ -4220,24 +4229,30 @@ class HBR2BoardReplay {
     let generatedBlob=null,galleryItem=null,galleryError=null;
     this._exportingCaptureGif=true;this.pause(true);
     try{
-      const sourceSteps=capture.steps.length<=24?capture.steps:Array.from({length:24},(_,index)=>capture.steps[Math.round(index*(capture.steps.length-1)/23)]);
-      const canvases=[];
+      const sourceSteps=capture.steps.slice(-121),boardRect=this.replayBoard.getBoundingClientRect();
+      if(!boardRect.width||!boardRect.height)throw new Error('O campo do Replay não está visível para gerar o GIF.');
+      const outputScale=Math.min(1280/boardRect.width,960/boardRect.height);
+      const outputWidth=Math.max(1,Math.round(boardRect.width*outputScale));
+      const outputHeight=Math.max(1,Math.round(boardRect.height*outputScale));
+      const canvases=[],frameDelaysMs=[];
       for(let index=0;index<sourceSteps.length;index++){
         const step=sourceSteps[index];
         this.annotationObjects=cloneReplayAnnotations(step.annotations);
         this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];
         this.frameCursor=step.frameIndex;this.applyFrame(step.frameIndex);
         this.annotationController?.render();
-        const canvas=document.createElement('canvas');canvas.width=480;canvas.height=270;
+        const canvas=document.createElement('canvas');canvas.width=outputWidth;canvas.height=outputHeight;
         this.renderReplayCanvas(canvas,true);canvases.push(canvas);
-        if(status)status.textContent='Montando GIF… '+Math.round((index+1)/sourceSteps.length*100)+'%';
+        const nextStep=sourceSteps[index+1],elapsed=nextStep?Number(nextStep.capturedAt)-Number(step.capturedAt):67;
+        frameDelaysMs.push(Math.max(50,Math.min(250,Number.isFinite(elapsed)&&elapsed>0?elapsed:67)));
+        if(status)status.textContent='Montando GIF em alta resolução… '+Math.round((index+1)/sourceSteps.length*100)+'%';
       }
-      generatedBlob=encodeGifFrames(canvases,{delayMs:700});
+      generatedBlob=encodeGifFrames(canvases,{frameDelaysMs});
       const timecode=this.formatTime((Number(this.frames[original.frameIndex]?.tick)||0)/60);
       const filename='jojo-haxball-jogada-'+timecode.replace(':','-')+'.gif';
       galleryItem={id:globalThis.crypto?.randomUUID?.()||('gif-'+Date.now()),kind:'gif',
         name:'Jogada '+timecode,filename,createdAt:Date.now(),gif:generatedBlob,
-        width:480,height:270,stepCount:canvases.length,sourceReplayName:this.currentFile?.name||'Replay HBR2',
+        width:outputWidth,height:outputHeight,stepCount:canvases.length,sourceReplayName:this.currentFile?.name||'Replay HBR2',
         annotations:[]};
       try{
         await saveReplayGalleryItem(galleryItem,this.galleryLimit);
@@ -4419,6 +4434,8 @@ class HBR2BoardReplay {
       this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;
     }
     image.src=url;stage.hidden=false;
+    const gifReturn=document.getElementById('replayGifReturnBtn');if(gifReturn)gifReturn.hidden=false;
+    const captureReturn=document.getElementById('replayCaptureReturnBtn');if(captureReturn)captureReturn.hidden=false;
     board?.classList.add('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility='hidden';
     if(this.annotationCanvas)this.annotationCanvas.style.zIndex='5';
@@ -4458,6 +4475,8 @@ class HBR2BoardReplay {
     this.replayGifMode=null;
     const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
     if(stage)stage.hidden=true;if(image)image.removeAttribute('src');
+    const gifReturn=document.getElementById('replayGifReturnBtn');if(gifReturn)gifReturn.hidden=true;
+    const captureReturn=document.getElementById('replayCaptureReturnBtn');if(captureReturn)captureReturn.hidden=true;
     if(mode.url)URL.revokeObjectURL(mode.url);
     this.replayBoard?.classList.remove('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility=mode.playerVisibility;

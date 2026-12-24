@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { encodeGifFrames } from '../src/replay/gif-encoder.js';
 
-function canvasFrom(seed) {
-  const width = 120, height = 80;
+function canvasFrom(seed, width = 120, height = 80) {
   return {
     width,
     height,
@@ -38,4 +37,18 @@ for (let index = 0; index < bytes.length - 2; index += 1) {
   if (bytes[index] === 0x21 && bytes[index + 1] === 0xF9 && bytes[index + 2] === 0x04) graphicControlBlocks += 1;
 }
 assert.equal(graphicControlBlocks, 2, 'every captured action frame must have its own animation delay block');
+
+const highResolution = encodeGifFrames([canvasFrom(1, 1280, 720), canvasFrom(2, 1280, 720)], { frameDelaysMs: [67, 100] });
+const highBytes = new Uint8Array(await highResolution.arrayBuffer());
+assert.equal(new TextDecoder().decode(highBytes.slice(0, 6)), 'GIF89a');
+assert.equal(highBytes[6] | (highBytes[7] << 8), 1280, 'GIF export must support 1280px-wide frames');
+assert.equal(highBytes[8] | (highBytes[9] << 8), 720, 'GIF height must preserve the source aspect ratio');
+const delays = [];
+for (let index = 0; index < highBytes.length - 5; index += 1) {
+  if (highBytes[index] === 0x21 && highBytes[index + 1] === 0xF9 && highBytes[index + 2] === 0x04) {
+    delays.push((highBytes[index + 4] | (highBytes[index + 5] << 8)) * 10);
+  }
+}
+assert.deepEqual(delays, [70, 100], 'each GIF frame must use its measured per-frame delay');
+assert.throws(() => encodeGifFrames([canvasFrom(1, 1281, 720)]), /Dimensões inválidas/);
 console.log('Replay GIF encoder checks passed.');

@@ -203,6 +203,22 @@ export class ReplayAnnotationController {
     const first=this.screen(points[0]);ctx.beginPath();ctx.moveTo(first.x,first.y);
     points.slice(1).forEach(value=>{const p=this.screen(value);ctx.lineTo(p.x,p.y);});ctx.stroke();
   }
+  annotationNumberAnchor(object) {
+    if(!object)return null;
+    if(['move','shadow','ghost'].includes(object.type))return object.dest||object.origin||null;
+    if(object.type==='bookmark')return object.p1||null;
+    if(object.type==='stroke'){const points=object.points||[];return points.length?points[Math.floor((points.length-1)/2)]:null;}
+    const a=object.p1||object.origin,b=object.p2||object.dest||a;
+    if(!a)return null;if(!b)return a;
+    return{x:(Number(a.x)+Number(b.x))/2,y:(Number(a.y)+Number(b.y))/2};
+  }
+  drawNumberBadge(ctx,number,object) {
+    const anchor=this.annotationNumberAnchor(object);if(!anchor)return;
+    const point=this.screen(anchor),radius=10;
+    ctx.save();ctx.globalAlpha=1;ctx.fillStyle='rgba(15,15,20,.96)';ctx.strokeStyle=object.color||'#b917ff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(point.x+11,point.y-11,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(number),point.x+11,point.y-11);ctx.restore();
+  }
   drawObject(ctx,object) {
     if(!object||object.visible===false)return;
     const r=this.r,color=object.color||'#b917ff',width=Math.max(1,Number(object.width)||3);
@@ -320,19 +336,22 @@ export class ReplayAnnotationController {
       });
       ctx.fill('evenodd');ctx.restore();
     }
-    objects.forEach(object=>this.drawObject(ctx,object));
+    objects.forEach((object,index)=>{this.drawObject(ctx,object);this.drawNumberBadge(ctx,index+1,object);});
     if(this.draft&&this.draft.type!=='edit')this.drawObject(ctx,this.draft);
     this.drawPassLanes(ctx);this.drawShotLane(ctx);ctx.restore();
   }
   renderList() {
     const list=document.getElementById('replayAnnotationObjectList');if(!list)return;list.replaceChildren();
+    const visible=this.visibleObjects(),numberByKey=new Map(visible.map((item,index)=>[this.annotationKey(item),index+1]));
     const objects=this.currentObjects();
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma marcação neste frame.';list.appendChild(empty);return;}
+    const typeLabels={move:'Mover',ghost:'Névoa',shadow:'Shadow',focus:'Foco',bookmark:'Lance',stroke:'Desenho',line:'Linha',arrow:'Seta',shot:'Chute',square:'Quadrado',triangle:'Triângulo',circle:'Círculo'};
     objects.forEach(object=>{
+      const number=numberByKey.get(this.annotationKey(object))||objects.indexOf(object)+1;
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
-      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Mover':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
+      const button=document.createElement('button');button.type='button';button.textContent='#'+number+' '+(typeLabels[object.type]||object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
       button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
-      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';remove.setAttribute('aria-label','Excluir anotação #'+number);
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
       row.append(button,remove);list.appendChild(row);
     });

@@ -993,6 +993,13 @@
     .replay-gif-stage-toolbar span,.replay-gif-stage-toolbar button { pointer-events:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(13,13,18,.86); color:#fff; font-size:10px; }
     .replay-gif-view #replayDrawLayer { z-index:5!important; pointer-events:none!important; }
     .replay-gif-view #replayPlayers { visibility:hidden!important; }
+    #replays-tab .replay-return-to-replay {
+      display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;
+      min-height:30px;padding:6px 10px;border:1px solid #a96acb;border-radius:8px;
+      background:#362143;color:#fff;font-size:11px;font-weight:800;cursor:pointer
+    }
+    #replays-tab .replay-return-to-replay:hover { background:#4b2d60;border-color:#d6a0f0; }
+    #replays-tab .replay-return-to-replay[hidden] { display:none!important; }
     .replay-gallery-filter-row { display:flex; gap:6px; flex-wrap:wrap; }
     .replay-gallery-filter { padding:6px 9px; border:1px solid #46404f; border-radius:6px; background:#25232d; color:#c9c1d1; font-size:10px; }
     .replay-gallery-filter.active { border-color:#b879dc; background:#40274f; color:#fff; }
@@ -1002,7 +1009,11 @@
     .replay-annotation-object-list { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
     .replay-annotation-object { display:flex; gap:3px; align-items:center; padding:3px 5px; border:1px solid #46404d; border-radius:6px; background:#20202a; }
     .replay-annotation-object.selected { border-color:#b917ff; background:#332344; }
-    .replay-annotation-object button { padding:3px 6px; border:0; background:transparent; font-size:10px; }
+    .replay-annotation-object button { padding:3px 6px; border:0; background:transparent; color:#fff; font-size:10px; }
+    .replay-annotation-object-list { padding:7px; border:1px solid #403849; border-radius:8px; background:#17171f; color:#fff; }
+    .replay-annotation-object { border-color:#51485d; background:#24212c; color:#fff; }
+    .replay-annotation-object.selected { border-color:#c58aea; background:#39264a; }
+    .replay-annotation-object button:last-child { min-width:24px; color:#ffb4bd; font-size:14px; font-weight:800; }
     .replay-annotation-empty { color:#88818f; font-size:11px; }
     .replay-annotation-timeline-markers { display:flex; flex-wrap:wrap; gap:5px; width:100%; }
     .replay-frame-marker { padding:4px 7px; font-size:10px; background:#352943; border:1px solid #6d5383; }
@@ -3738,7 +3749,6 @@
                   <img id="replayGifImage" alt="GIF da jogada">
                   <div class="replay-gif-stage-toolbar">
                     <span id="replayGifPlayingLabel">GIF em reprodução · você pode desenhar por cima</span>
-                    <button type="button" id="replayGifReturnBtn">↩ Voltar para o Replay</button>
                   </div>
                 </div>
                 <canvas id="replayDrawLayer" aria-label="Anotações do replay"></canvas>
@@ -3761,6 +3771,7 @@
                   <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary">Iniciar</button>
                   <button type="button" id="replayLoopClearBtn" title="Limpar a captura de jogada" aria-label="Limpar captura">Limpar</button>
                 </div>
+                <button type="button" id="replayCaptureReturnBtn" class="replay-return-to-replay" hidden>↩ Voltar para o Replay</button>
                 <div class="replay-card-jump-list" aria-label="Lances marcados">
                   <strong>Lances marcados</strong>
                   <div id="replayBookmarkJumpList" class="replay-card-jump-items" aria-live="polite">
@@ -3782,6 +3793,7 @@
                   <button type="button" id="replayGifGalleryBtn" title="Abrir a galeria de GIFs" aria-label="Galeria de GIFs">▦ Galeria</button>
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
                 </div>
+                <button type="button" id="replayGifReturnBtn" class="replay-return-to-replay" hidden>↩ Voltar para o Replay</button>
               </div>
             </section>
           </section>
