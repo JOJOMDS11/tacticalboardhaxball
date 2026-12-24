@@ -5200,6 +5200,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(shotTool,analysisButtonsMount);
   move(shotLaneToggle,analysisButtonsMount);
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
+  move(annotationActions,focusPanel);
   focusShapes?.remove();
 
   // Keep the original drawing tools in the tactical panel and the color pickers in the center card.
@@ -5225,7 +5226,6 @@ document.addEventListener('DOMContentLoaded', () => {
   annotationDock?.remove();
   byId('replayAnnotationMount')?.remove();
   byId('replayStudioAnnotationActionsMount')?.remove();
-  annotationActions?.remove();
   const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=false;
 
   // Capture and GIF now flank the existing score/clock/control card.

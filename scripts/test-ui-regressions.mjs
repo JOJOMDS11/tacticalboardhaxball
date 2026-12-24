@@ -205,6 +205,7 @@ assert.match(main,/move\(passToggle,analysisButtonsMount\)/,'Linha de passe must
 assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must reuse the original tool inside the analysis strip');
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
+assert.match(main,/move\(annotationActions,focusPanel\)/,'the planned-play buttons must remain in the existing Focus & Analysis action row');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 
