@@ -55,7 +55,71 @@ function initChallengeApp(){
       const fieldScale=Math.min((c.width-FIELD_PADDING*2)/(W*2),(c.height-FIELD_PADDING*2)/(H*2));
       const fieldOriginX=c.width/2,fieldOriginY=c.height/2;
       const X=v=>fieldOriginX+v*fieldScale,Y=v=>fieldOriginY+v*fieldScale;
+
       const say=t=>$('msg').textContent=t,all=()=>[s.b,...s.a,...s.d],snap=()=>all().map(q=>[q.x,q.y]);
+      function updateGuide(){
+        const guide=$('challengeGuide');if(!guide)return;
+        const hasAim=Array.isArray(kk)&&kk.some(Boolean);
+        guide.textContent=hasAim?'Clique em Jogar lance':sel!=null?'Escolha Passe ou Chute':'Arraste um vermelho';
+      }
+      const copyPlayer=q=>({...q});
+      function projectPreview(source,order){
+        const a=source.a.map(copyPlayer),b=copyPlayer(source.b);
+        const moves=order?.mv||[],aims=order?.kk||[],used=[];
+        const playerPaths=a.map(q=>[{x:q.x,y:q.y}]);
+        const ballPath=[{x:b.x,y:b.y,speed:Math.hypot(b.vx,b.vy),vx:b.vx,vy:b.vy}];
+        const reached=Array(a.length).fill(null);
+        let kickPath=null,kickType=null,end=null;
+        for(let t=0;t<T&&!end;t++){
+          a.forEach((q,i)=>{
+            const target=aims[i]&&!used[i]?[b.x,b.y]:moves[i];
+            if(target)run(q,...target);
+          });
+          for(const q of [...a,b]){
+            q.x+=q.vx;q.y+=q.vy;
+            const damping=q===b?.99:.96;
+            q.vx*=damping;q.vy*=damping;
+            if(q.cd)q.cd--;
+          }
+          a.forEach((q,i)=>{
+            const near=Math.hypot(q.x-b.x,q.y-b.y)<q.r+b.r+4;
+            if(near&&!reached[i])reached[i]={frame:t,player:{x:q.x,y:q.y},ball:{x:b.x,y:b.y}};
+            if(near&&!q.cd&&aims[i]&&!used[i]){
+              kick(q,b,aims[i][0],aims[i][1],aims[i][2]);used[i]=1;
+              kickType=aims[i][2]>5?'shot':'pass';
+              kickPath=[{x:b.x,y:b.y,speed:Math.hypot(b.vx,b.vy),vx:b.vx,vy:b.vy}];
+            }
+            hit(q,b,.25);
+          });
+          for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)hit(a[i],a[j],.25);
+          if(Math.abs(b.y)>H-b.r){b.y=Math.sign(b.y)*(H-b.r);b.vy*=-.5}
+          if(Math.abs(b.x)>W-b.r&&Math.abs(b.y)>G){b.x=Math.sign(b.x)*(W-b.r);b.vx*=-.5}
+          for(const y of[-G,G])for(const px of[-W,W]){
+            const post={x:px,y,vx:0,vy:0,r:8,m:0};hit(post,b,.5);
+          }
+          const ballSample={x:b.x,y:b.y,speed:Math.hypot(b.vx,b.vy),vx:b.vx,vy:b.vy};
+          ballPath.push(ballSample);
+          if(kickPath)kickPath.push(ballSample);
+          a.forEach((q,i)=>playerPaths[i].push({x:q.x,y:q.y}));
+          if(b.x>W+b.r)end='gol';
+          if(b.x<-W-b.r)end='contra';
+        }
+        return{a,b,playerPaths,ballPath,kickPath,kickType,reached,end};
+      }
+      function buildPreview(){
+        let state={a:s.a.map(copyPlayer),b:copyPlayer(s.b)};
+        const actions=plans.slice();
+        const currentHasOrder=(mv&&mv.some(Boolean))||(kk&&kk.some(Boolean));
+        if(actions.length===0||currentHasOrder)actions.push({mv,kk});
+        const steps=[];
+        actions.forEach((order,index)=>{
+          const prediction=projectPreview(state,order||{});
+          steps.push({index:index+1,order:order||{},prediction});
+          state={a:prediction.a.map(copyPlayer),b:copyPlayer(prediction.b)};
+        });
+        return{steps,final:state};
+      }
+
   
       function load(skipAnim){
         cancelAnimationFrame(anim);
@@ -117,6 +181,7 @@ function initChallengeApp(){
         $('badgeDesafio').textContent='Desafio '+(cur+1);
         $('statModo').textContent=hard?'Difícil':'Fácil';
         $('statLance').textContent=Math.min(3,n)+' / 3';
+        updateGuide();
       }
   
       function sim1(O){
@@ -163,12 +228,10 @@ function initChallengeApp(){
         x.clearRect(0,0,c.width,c.height);
       }
   
-      function ball(){let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p}
+      function ball(){const b=buildPreview().final.b;return[b.x,b.y]}
       function reach(i){
-        const a=ghosts()[i],b=mv[i]||a,path=[ball()];
-        if(!plans.length){let{x:u,y:v,vx,vy}=s.b;for(let t=0;t<60;t++){u+=vx;v+=vy;vx*=.99;vy*=.99;path.push([u,v])}}
-        const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;
-        return path.some(q=>{const t=l?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/l)):0;return Math.hypot(a[0]+dx*t-q[0],a[1]+dy*t-q[1])<40});
+        const preview=buildPreview(),last=preview.steps[preview.steps.length-1];
+        return Boolean(last&&last.prediction.reached[i]);
       }
   
       function pop(show){
@@ -186,16 +249,113 @@ function initChallengeApp(){
         $('bc').setAttribute('aria-pressed',tool=='chute');
       }
   
-      function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
-  
+      function ghosts(){return buildPreview().final.a.map(q=>[q.x,q.y])}
+      function drawPolyline(points,color,width,dash=[]){
+        if(!points||points.length<2)return;
+        x.save();x.beginPath();x.setLineDash(dash);x.lineCap='round';x.lineJoin='round';
+        x.lineWidth=width;x.strokeStyle=color;x.moveTo(X(points[0].x),Y(points[0].y));
+        for(let i=1;i<points.length;i++)x.lineTo(X(points[i].x),Y(points[i].y));
+        x.stroke();x.restore();
+      }
+      function drawArrowHead(from,to,color,size=10){
+        const angle=Math.atan2(to.y-from.y,to.x-from.x),cx=X(to.x),cy=Y(to.y);
+        x.save();x.fillStyle=color;x.beginPath();x.moveTo(cx,cy);
+        x.lineTo(cx-size*Math.cos(angle-.48),cy-size*Math.sin(angle-.48));
+        x.lineTo(cx-size*Math.cos(angle+.48),cy-size*Math.sin(angle+.48));
+        x.closePath();x.fill();x.restore();
+      }
+      function drawMomentumArrow(q){
+        const speed=Math.hypot(q.vx,q.vy);if(speed<.16)return;
+        const end={x:q.x+q.vx*13,y:q.y+q.vy*13};
+        if(Math.hypot(end.x-q.x,end.y-q.y)<3)return;
+        x.save();x.globalAlpha=Math.max(.2,Math.min(.58,speed/7));
+        x.strokeStyle='#d4d8e0';x.fillStyle='#d4d8e0';x.lineWidth=1.45;x.setLineDash([6,6]);x.lineCap='round';
+        x.beginPath();x.moveTo(X(q.x),Y(q.y));x.lineTo(X(end.x),Y(end.y));x.stroke();x.setLineDash([]);
+        drawArrowHead({x:q.x,y:q.y},end,'#d4d8e0',6);x.restore();
+      }
+      function drawBallTrail(path,kind){
+        if(!path||path.length<2)return;
+        const firstSpeed=Math.max(.02,path[0].speed||0),tipColor=kind==='pass'?'#5865f2':kind==='shot'?'#ffb867':'#c9d0da';
+        for(let i=1;i<path.length;i++){
+          const a=path[i-1],b=path[i],speed=(a.speed+b.speed)/2;
+          const ratio=Math.max(0,Math.min(1,speed/firstSpeed)),fade=1-ratio;
+          const red=229+(247-229)*fade,green=57+(211-57)*fade,blue=53+(211-53)*fade;
+          x.save();x.strokeStyle='rgb('+Math.round(red)+','+Math.round(green)+','+Math.round(blue)+')';
+          x.globalAlpha=.12+.88*ratio;x.lineWidth=.75+4.1*ratio;x.lineCap='round';
+          x.beginPath();x.moveTo(X(a.x),Y(a.y));x.lineTo(X(b.x),Y(b.y));x.stroke();x.restore();
+        }
+        const from=path[path.length-2],to=path[path.length-1];
+        drawArrowHead(from,to,tipColor,kind?11:7);
+        if(kind){
+          x.save();x.font='bold 12px "Chivo Mono",monospace';x.textAlign='center';
+          x.lineWidth=3;x.strokeStyle='rgba(18,16,22,.9)';x.fillStyle=tipColor;
+          const label=kind==='pass'?'PASSE':'CHUTE';
+          x.strokeText(label,X(to.x),Y(to.y)-15);x.fillText(label,X(to.x),Y(to.y)-15);x.restore();
+        }
+      }
+      function drawFuturePlayer(point,index,step){
+        x.save();x.globalAlpha=.34;
+        circ(point.x,point.y,15,'#e53935','#ffe2e2');
+        x.globalAlpha=.96;x.fillStyle='#fff';x.font='bold 13px "Chivo Mono",monospace';x.textAlign='center';
+        x.fillText(String(index+1),X(point.x),Y(point.y)+4);
+        x.globalAlpha=.9;x.font='bold 8px "Chivo Mono",monospace';
+        x.fillStyle='#ffe2e2';x.fillText('L'+step,X(point.x),Y(point.y)-20);x.restore();
+      }
+      function drawReachMarker(info){
+        if(!info)return;
+        x.save();x.globalAlpha=.95;x.strokeStyle='#b7f3d1';x.lineWidth=2.5;
+        x.beginPath();x.arc(X(info.ball.x),Y(info.ball.y),21,0,Math.PI*2);x.stroke();
+        x.fillStyle='#b7f3d1';x.font='bold 11px "Chivo Mono",monospace';x.textAlign='center';
+        x.lineWidth=3;x.strokeStyle='rgba(15,20,18,.88)';
+        x.strokeText('ALCANÇA',X(info.ball.x),Y(info.ball.y)-27);x.fillText('ALCANÇA',X(info.ball.x),Y(info.ball.y)-27);x.restore();
+      }
+      function drawMissMarker(point){
+        x.save();x.font='bold 10px "Chivo Mono",monospace';x.textAlign='center';
+        x.fillStyle='#ffd4d4';x.strokeStyle='rgba(30,12,15,.9)';x.lineWidth=3;
+        x.strokeText('NÃO CHEGA',X(point.x),Y(point.y)-23);x.fillText('NÃO CHEGA',X(point.x),Y(point.y)-23);x.restore();
+      }
+      function drawPreview(preview){
+        const ordered=Array(3).fill(false);
+        preview.steps.forEach(step=>{
+          const order=step.order||{},prediction=step.prediction;
+          for(let i=0;i<3;i++){
+            const hasOrder=Boolean(order.mv?.[i]||order.kk?.[i]);
+            if(!hasOrder)continue;
+            ordered[i]=true;
+            const path=prediction.playerPaths[i]||[];
+            drawPolyline(path,'rgba(255,255,255,.94)',2.8);
+            if(path.length>1)drawArrowHead(path[path.length-2],path[path.length-1],'#fff',8);
+            const final=prediction.a[i];
+            drawFuturePlayer(final,i,step.index);
+            if(prediction.reached[i])drawReachMarker(prediction.reached[i]);
+            else drawMissMarker(final);
+          }
+          if(prediction.kickPath)drawBallTrail(prediction.kickPath,prediction.kickType);
+          else if(step===preview.steps[preview.steps.length-1])drawBallTrail(prediction.ballPath,null);
+        });
+        const b=preview.final.b;
+        x.save();x.globalAlpha=.4;
+        circ(b.x,b.y,9,'#f3f4f6','#fff');
+        x.globalAlpha=.9;x.fillStyle='#fff';x.font='bold 9px "Chivo Mono",monospace';x.textAlign='center';
+        x.fillText('BOLA',X(b.x),Y(b.y)-13);x.restore();
+        preview.final.a.forEach((q,i)=>{if(!ordered[i])drawMomentumArrow(q)});
+        if(!preview.steps.some(step=>step.order?.kk?.some(Boolean)))drawMomentumArrow(b);
+      }
       function render(){
         court();
-        const f=hist[Math.floor(frame)],g=ghosts(),live=!busy&&!s.end&&frame>=hist.length-1;
+        const f=hist[Math.floor(frame)],live=!busy&&!s.end&&frame>=hist.length-1;
+        const preview=live?buildPreview():null;
         if(live){
-          if(s.n==0&&!plans.length)[s.b,...s.a].forEach(q=>{if(Math.hypot(q.vx,q.vy)>.15)line([q.x,q.y],[q.x+q.vx*40,q.y+q.vy*40],q==s.b?'#FFB867':'#FF9D8A',1)});
-          if(plans.length){x.globalAlpha=.4;g.forEach(p=>circ(p[0],p[1],15,'#D32F2F'));x.globalAlpha=1}
+          const ordered=Array(3).fill(false);
+          preview.steps.forEach(step=>{
+            const order=step.order||{};
+            for(let i=0;i<3;i++)if(order.mv?.[i]||order.kk?.[i])ordered[i]=true;
+          });
+          const final=preview.final;
+          final.a.forEach((q,i)=>{if(!ordered[i])drawMomentumArrow(q)});
+          if(!preview.steps.some(step=>step.order?.kk?.some(Boolean)))drawMomentumArrow(final.b);
+          drawPreview(preview);
           if(sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
-          s.a.forEach((q,i)=>{if(mv[i])line(g[i],mv[i],'#F4F4F5',1);if(kk[i]){const target=kk[i],shot=target[2]>5;line(ball(),target,shot?'#FFB867':'#5865F2',1);circ(target[0],target[1],13,'rgba(255,184,103,.18)',shot?'#FFB867':'#5865F2');x.fillStyle=shot?'#FFE1BA':'#C4C6FF';x.font='bold 10px "Chivo Mono",Arial,sans-serif';x.textAlign='center';x.fillText('PONTO FUTURO',X(target[0]),Y(target[1])-17)}});
         }
         f.forEach((p,e)=>{
           if(!e)return;
@@ -237,15 +397,15 @@ function initChallengeApp(){
       };
       c.onpointerup=c.onpointercancel=()=>{
         const d=drag;drag=null;if(!d)return;
-        if(d.aim){tool='mover';say('Pronto. Pode mover os outros ou jogar o lance.')}
+        if(d.aim){tool='mover';say('Mira definida.')}
         else if(!d.k){
-          if(reach(d.i)){sel=d.i;kk=[];say('Jogador '+(d.i+1)+' chega na bola: escolha Passe ou Chute.')}
-          else{if(sel==d.i){sel=null;kk=[]}say('Essa seta não chega na bola, ele só corre.')}
+          if(reach(d.i)){sel=d.i;kk=[];say('Jogador '+(d.i+1)+' alcança a bola.')}
+          else{if(sel==d.i){sel=null;kk=[]}say('NÃO CHEGA: ajuste a corrida ou escolha outro vermelho.')}
         }
-        render();
+        updateGuide();render();
       };
   
-      for(const[id,t]of[['bp','passe'],['bc','chute']])$(id).onclick=()=>{tool=t;render();say('Arraste no campo para mirar o '+t+'.')};
+      for(const[id,t]of[['bp','passe'],['bc','chute']])$(id).onclick=()=>{tool=t;render();say('Arraste no campo para mirar o '+t+'.');updateGuide()};
       function btn(box,label,fn,k,v){
         const b=document.createElement('button');b.type='button';b.textContent=label;
         b.className='px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition';
@@ -263,7 +423,10 @@ function initChallengeApp(){
       $('hard').onclick=()=>{hard=1;load()};
       $('rs').onclick=()=>{if(s.n&&!s.end)die();load()};
       $('new').onclick=()=>{extra++;load()};
-      $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;tool='mover';press();render()};
+      $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;tool='mover';press();updateGuide();render()};
+      $('challengeHelpOpenBtn').onclick=()=>{const dialog=$('challengeHelpModal');if(dialog?.showModal)dialog.showModal();else dialog?.setAttribute('open','')};
+      $('challengeHelpCloseBtn').onclick=()=>{const dialog=$('challengeHelpModal');if(dialog?.close)dialog.close();else dialog?.removeAttribute('open')};
+      $('challengeHelpModal').addEventListener('click',event=>{if(event.target===$('challengeHelpModal'))$('challengeHelpModal').close()});
       load(true);
       if(new URLSearchParams(location.search).get('challengeE2E')==='1'){
         root.__challengeE2E={
@@ -276,6 +439,21 @@ function initChallengeApp(){
           clientPoint:point=>{
             const rect=c.getBoundingClientRect();
             return{x:rect.left+(X(point.x)/c.width)*rect.width,y:rect.top+(Y(point.y)/c.height)*rect.height};
+          },
+          previewSummary:()=>{
+            const preview=buildPreview();
+            return{
+              steps:preview.steps.map(step=>({
+                index:step.index,
+                kickType:step.prediction.kickType,
+                hasKickPath:Boolean(step.prediction.kickPath),
+                reached:step.prediction.reached.map(Boolean),
+                ghostPlayers:step.prediction.a.map(q=>({x:q.x,y:q.y})),
+                ballEnd:{x:step.prediction.b.x,y:step.prediction.b.y},
+                kickPathLength:step.prediction.kickPath?.length||0
+              })),
+              finalBall:{x:preview.final.b.x,y:preview.final.b.y}
+            };
           },
           physicsChecks:()=>{
             const saved={a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},end:s.end,n:s.n};
