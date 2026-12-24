@@ -22,6 +22,7 @@ export function normalizeReplayAnnotation(value) {
   if (Array.isArray(value.points)) normalized.points = value.points.slice(0, 800).map(point).filter(Boolean);
   ['p1', 'p2', 'origin', 'dest'].forEach(key => { const result = point(value[key]); if (result) normalized[key] = result; });
   if (value.playerId != null) normalized.playerId = String(value.playerId).slice(0, 100);
+  if (value.attachedPlayerId != null) normalized.attachedPlayerId = String(value.attachedPlayerId).slice(0, 100);
   if (value.playerName) normalized.playerName = String(value.playerName).slice(0, 80);
   if (value.team) normalized.team = ['red','blue','spectator','ball'].includes(value.team) ? value.team : 'spectator';
   if (value.isBall != null) normalized.isBall = Boolean(value.isBall);
@@ -83,4 +84,28 @@ export function buildReplayPassLanes(players, sourceId) {
       blocked:Boolean(blocker),blockerId:blocker?String(blocker.player.id):null,blockerName:blocker?String(blocker.player.name||'Adversário'):null,
       clearance:blocker?blocker.distance:null};
   });
+}
+
+export function findReplayBallCarrier(players, ball) {
+  if (!Array.isArray(players) || !ball) return null;
+  let nearest = null, nearestDistance = Infinity;
+  for (const player of players) {
+    if (!player || player.isBall || player.hidden || !['red', 'blue'].includes(player.team)) continue;
+    const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
+    if (Number.isFinite(distance) && distance < nearestDistance) { nearest = player; nearestDistance = distance; }
+  }
+  return nearest ? { player: nearest, distance: nearestDistance } : null;
+}
+export function traceReplayShot(origin, direction, halfX, halfY, goalHalfWidth) {
+  const ox=Number(origin?.x),oy=Number(origin?.y),dx=Number(direction?.x),dy=Number(direction?.y);
+  const hx=Math.abs(Number(halfX)),hy=Math.abs(Number(halfY));
+  if (![ox,oy,dx,dy,hx,hy].every(Number.isFinite) || hx<=0 || hy<=0 || Math.hypot(dx,dy)<1e-6) return null;
+  const candidates=[];
+  if(dx>1e-9)candidates.push({t:(hx-ox)/dx,wall:'right'});
+  if(dx< -1e-9)candidates.push({t:(-hx-ox)/dx,wall:'left'});
+  if(dy>1e-9)candidates.push({t:(hy-oy)/dy,wall:'bottom'});
+  if(dy< -1e-9)candidates.push({t:(-hy-oy)/dy,wall:'top'});
+  const hit=candidates.filter(item=>item.t>=0).sort((a,b)=>a.t-b.t)[0];if(!hit)return null;
+  const end={x:ox+dx*hit.t,y:oy+dy*hit.t},mouth=Math.max(0,Number(goalHalfWidth)||0);
+  return {end,wall:hit.wall,goal:(hit.wall==='left'||hit.wall==='right')&&Math.abs(end.y)<=mouth,t:hit.t};
 }

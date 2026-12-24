@@ -1,6 +1,6 @@
 import {
-  buildReplayPassLanes, cloneReplayAnnotations, getFrameReplayAnnotations,
-  getLatestReplayMove, getVisibleReplayAnnotations, normalizeReplayAnnotation
+  buildReplayPassLanes, cloneReplayAnnotations, findReplayBallCarrier, getFrameReplayAnnotations,
+  getLatestReplayMove, getVisibleReplayAnnotations, normalizeReplayAnnotation, traceReplayShot
 } from './model.js';
 import { worldToCanvasPoint } from '../render/geometry.js';
 
@@ -10,6 +10,8 @@ export class ReplayAnnotationController {
     this.draft = null;
     this.selectedId = null;
     this.lastPointerWorld = null;
+    this.passLaneSnapshot = null;
+    this.plannedPlay = null;
   }
   bind() {
     const r=this.r,canvas=r.annotationCanvas;
@@ -32,6 +34,8 @@ export class ReplayAnnotationController {
     document.getElementById('replayFocusShadeToggle')?.addEventListener('change',event=>{r.focusShadeEnabled=Boolean(event.target.checked);this.render();});
     document.getElementById('replayPassLinesToggle')?.addEventListener('click',()=>{r.replayPassLines=!r.replayPassLines;r.syncReplayAnalysisButtons?.();this.render();r.publishSharedReplayState?.();});
     document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
+    document.getElementById('replayPlayPlanBtn')?.addEventListener('click',()=>this.playPlannedPlay());
+    document.getElementById('replayStopPlanBtn')?.addEventListener('click',()=>this.stopPlannedPlay());
     if(canvas){
       canvas.style.pointerEvents='none';
       const surface=r.replayBoard||canvas;
@@ -203,12 +207,22 @@ export class ReplayAnnotationController {
     const first=this.screen(points[0]);ctx.beginPath();ctx.moveTo(first.x,first.y);
     points.slice(1).forEach(value=>{const p=this.screen(value);ctx.lineTo(p.x,p.y);});ctx.stroke();
   }
+  pathPoints(object) {
+    if(!object)return [];
+    const points=object.type==='stroke'?(object.points||[]):[object.p1,object.p2];
+    const result=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
+    if(result.length&&object.attachedPlayerId){
+      const target=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])].find(player=>String(player.replayId)===String(object.attachedPlayerId));
+      if(target&&!target.el?.hidden)result[0]=this.targetWorld(target);
+    }
+    return result;
+  }
   annotationNumberAnchor(object) {
     if(!object)return null;
     if(['move','shadow','ghost'].includes(object.type))return object.dest||object.origin||null;
     if(object.type==='bookmark')return object.p1||null;
-    if(object.type==='stroke'){const points=object.points||[];return points.length?points[Math.floor((points.length-1)/2)]:null;}
-    const a=object.p1||object.origin,b=object.p2||object.dest||a;
+    if(object.type==='stroke'){const points=this.pathPoints(object);return points.length?points[Math.floor((points.length-1)/2)]:null;}
+    const path=this.pathPoints(object),a=path[0]||object.origin,b=path[1]||object.dest||a;
     if(!a)return null;if(!b)return a;
     return{x:(Number(a.x)+Number(b.x))/2,y:(Number(a.y)+Number(b.y))/2};
   }
@@ -272,8 +286,8 @@ export class ReplayAnnotationController {
       ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';
       ctx.strokeText(object.label||'Lance',p.x+13,p.y+4);ctx.fillText(object.label||'Lance',p.x+13,p.y+4);ctx.restore();return;
     }
-    if(object.type==='stroke'){this.renderPath(ctx,object.points||[]);ctx.restore();return;}
-    const a=object.p1||{x:0,y:0},b=object.p2||a,p1=this.screen(a),p2=this.screen(b);
+    if(object.type==='stroke'){this.renderPath(ctx,this.pathPoints(object));ctx.restore();return;}
+    const path=this.pathPoints(object),a=path[0]||{x:0,y:0},b=path[1]||a,p1=this.screen(a),p2=this.screen(b);
     const left=Math.min(p1.x,p2.x),top=Math.min(p1.y,p2.y),w=p2.x-p1.x,h=p2.y-p1.y;
     if(object.type==='line'||object.type==='arrow'||object.type==='shot'){
       if(object.type==='shot'){ctx.strokeStyle='#ffbd59';ctx.fillStyle='#ffbd59';ctx.setLineDash([7,4]);}
@@ -286,39 +300,65 @@ export class ReplayAnnotationController {
     else if(object.type==='circle'){ctx.beginPath();ctx.ellipse(left+Math.abs(w)/2,top+Math.abs(h)/2,Math.max(2,Math.abs(w)/2),Math.max(2,Math.abs(h)/2),0,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
   }
-  drawPassLanes(ctx) {
-    const r=this.r;if(!r.replayPassLines||r.selectedHeatPlayerId==null)return;
-    const metric=r.playerMetrics?.find(item=>String(item.id)===String(r.selectedHeatPlayerId));if(!metric)return;
-    const aliases=metric.replayIds||new Set([String(metric.id)]),names=metric.replayNames||new Set();
-    const selected=r.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name)));if(!selected)return;
-    const list=r.replayPlayers.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
-    const lanes=buildReplayPassLanes(list,String(selected.replayId));
+  buildCurrentPassLanes() {
+    const r=this.r,ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);
+    if(!ball||ball.el?.hidden)return[];
+    const ballWorld=this.targetWorld(ball),list=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden).map(player=>{
+      const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};
+    });
+    const carrier=findReplayBallCarrier(list,ballWorld);
+    if(!carrier||carrier.distance>(Number(ball.radiusUnits)||10)+(Number(r.replayPlayers.find(player=>String(player.replayId)===carrier.player.id)?.radiusUnits)||15)+35)return[];
+    return buildReplayPassLanes(list,carrier.player.id);
+  }
+  drawPassLaneSet(ctx,lanes,alpha=1) {
     lanes.forEach(lane=>{
-      const a=this.screen(lane.from),b=this.screen(lane.to);ctx.save();ctx.strokeStyle=lane.blocked?'#ff626e':'#54e0a5';ctx.fillStyle=ctx.strokeStyle;
-      ctx.lineWidth=2.3;ctx.setLineDash(lane.blocked?[7,5]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+      const a=this.screen(lane.from),b=this.screen(lane.to);ctx.save();ctx.globalAlpha=alpha;
+      ctx.strokeStyle=lane.blocked?'#ff626e':'#54e0a5';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2.3;
+      ctx.setLineDash(lane.blocked?[7,5]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
       const angle=Math.atan2(b.y-a.y,b.x-a.x),head=9;ctx.beginPath();ctx.moveTo(b.x,b.y);
       ctx.lineTo(b.x-head*Math.cos(angle-.5),b.y-head*Math.sin(angle-.5));ctx.lineTo(b.x-head*Math.cos(angle+.5),b.y-head*Math.sin(angle+.5));ctx.closePath();ctx.fill();
       const label=lane.blocked?'BLOQUEADO':'LIVRE';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';
       ctx.strokeText(label,(a.x+b.x)/2,(a.y+b.y)/2-5);ctx.fillStyle=lane.blocked?'#ff9098':'#83f4bf';ctx.fillText(label,(a.x+b.x)/2,(a.y+b.y)/2-5);ctx.restore();
     });
   }
+  drawPassLanes(ctx) {
+    const r=this.r;if(!r.replayPassLines)return;
+    if(this.passLaneSnapshot?.length)this.drawPassLaneSet(ctx,this.passLaneSnapshot,.18);
+    this.drawPassLaneSet(ctx,this.buildCurrentPassLanes(),1);
+  }
   drawShotLane(ctx){
-    const r=this.r;if(!r.replayShotLane||r.selectedHeatPlayerId==null)return;
-    const metric=r.playerMetrics?.find(item=>String(item.id)===String(r.selectedHeatPlayerId));if(!metric)return;
-    const aliases=metric.replayIds||new Set([String(metric.id)]),names=metric.replayNames||new Set();
-    const shooter=r.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name)));
-    if(!shooter||shooter.el?.hidden||!['red','blue'].includes(shooter.team))return;
+    const r=this.r;if(!r.replayShotLane)return;
     const ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);if(!ball||ball.el?.hidden)return;
-    const origin=this.targetWorld(ball),goalX=shooter.team==='red'?r.scale.halfX:-r.scale.halfX,goal={x:goalX,y:0};
-    const opponents=(r.replayPlayers||[]).filter(player=>!player.el?.hidden&&player.team!==shooter.team&&player.team!=='spectator'&&!player.isBall);
-    const vx=goal.x-origin.x,vy=goal.y-origin.y,length2=vx*vx+vy*vy;
+    const ballWorld=this.targetWorld(ball),active=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden&&['red','blue'].includes(player.team));
+    const carrier=active.reduce((best,player)=>{const p=this.targetWorld(player),distance=Math.hypot(p.x-ballWorld.x,p.y-ballWorld.y);return !best||distance<best.distance?{player,point:p,distance}:best;},null);
+    if(!carrier)return;
+    let dx=ballWorld.x-carrier.point.x,dy=ballWorld.y-carrier.point.y;
+    if(Math.hypot(dx,dy)<.5){dx=carrier.player.team==='red'?1:-1;dy=0;}
+    const halfX=Number(r.scale?.halfX)||0,halfY=Number(r.scale?.halfY)||0,goalHalfWidth=Math.max(24,Math.min(75,halfY*.28));
+    const ray=traceReplayShot(carrier.point,{x:dx,y:dy},halfX,halfY,goalHalfWidth);if(!ray)return;
+    const opponents=active.filter(player=>player.team!==carrier.player.team),metrics=(r.playerMetrics||[]).filter(metric=>metric.isGoalkeeper);
+    const keepers=opponents.filter(player=>metrics.some(metric=>{
+      const ids=metric.replayIds instanceof Set?metric.replayIds:new Set([String(metric.id)]),names=metric.replayNames instanceof Set?metric.replayNames:new Set();
+      return ids.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name));
+    }));
+    const candidates=keepers.length?keepers:opponents.filter(player=>{const p=this.targetWorld(player),ownGoalX=carrier.player.team==='red'?halfX:-halfX;return Math.abs(p.x-ownGoalX)<halfX*.3;});
     let blocker=null,closest=Infinity;
-    opponents.forEach(player=>{const point=this.targetWorld(player);const t=Math.max(0,Math.min(1,((point.x-origin.x)*vx+(point.y-origin.y)*vy)/Math.max(1,length2)));const px=origin.x+t*vx,py=origin.y+t*vy,dist=Math.hypot(point.x-px,point.y-py);const radius=(Number(player.radiusUnits)||15)+13;if(dist<radius&&t>.78&&dist<closest){closest=dist;blocker=player;}});
-    const a=this.screen(origin),b=this.screen(goal);ctx.save();ctx.strokeStyle=blocker?'#ff6678':'#ffc45f';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash(blocker?[8,5]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
-    const angle=Math.atan2(b.y-a.y,b.x-a.x),head=12;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle-.55),b.y-head*Math.sin(angle-.55));ctx.lineTo(b.x-head*Math.cos(angle+.55),b.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
-    const label=r.replayText?.(blocker?'keeperInLine':'clearShotLane')||(blocker?'GOLEIRO NA LINHA':'CHUTE LIVRE');const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2-9;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(label,midX,midY);ctx.fillStyle=blocker?'#ff9ba8':'#ffe0a0';ctx.fillText(label,midX,midY);
+    if(ray.goal)candidates.forEach(player=>{const p=this.targetWorld(player),distance=this.segmentWorldDistance(p,carrier.point,ray.end);
+      if(distance<(Number(player.radiusUnits)||15)+12&&distance<closest){closest=distance;blocker=player;}});
+    const a=this.screen(carrier.point),b=this.screen(ray.end);ctx.save();ctx.strokeStyle=blocker?'#ff6678':ray.goal?'#ffc45f':'#9ba7b8';
+    ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash(blocker?[8,5]:ray.goal?[]:[5,5]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
+    const angle=Math.atan2(b.y-a.y,b.x-a.x),head=12;ctx.beginPath();ctx.moveTo(b.x,b.y);
+    ctx.lineTo(b.x-head*Math.cos(angle-.55),b.y-head*Math.sin(angle-.55));ctx.lineTo(b.x-head*Math.cos(angle+.55),b.y-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();
+    const label=blocker?'GOLEIRO NO CAMINHO':ray.goal?'VAI NO GOL':'NÃO VAI NO GOL · PAREDE';
+    const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2-9;ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.9)';
+    ctx.strokeText(label,midX,midY);ctx.fillStyle=blocker?'#ff9ba8':ray.goal?'#ffe0a0':'#d1d8e2';ctx.fillText(label,midX,midY);
     if(blocker){const p=this.screen(this.targetWorld(blocker));ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.strokeStyle='#ff6678';ctx.lineWidth=2.5;ctx.stroke();}
     ctx.restore();
+  }
+  segmentWorldDistance(point,a,b) {
+    const dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;if(!lengthSquared)return Math.hypot(point.x-a.x,point.y-a.y);
+    const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared));
+    return Math.hypot(point.x-(a.x+t*dx),point.y-(a.y+t*dy));
   }
   render() {
     const r=this.r,canvas=r.annotationCanvas,ctx=r.annotationContext;if(!canvas||!ctx)return;
@@ -349,7 +389,7 @@ export class ReplayAnnotationController {
     objects.forEach(object=>{
       const number=numberByKey.get(this.annotationKey(object))||objects.indexOf(object)+1;
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
-      const button=document.createElement('button');button.type='button';button.textContent='#'+number+' '+(typeLabels[object.type]||object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
+      const button=document.createElement('button');button.type='button';button.textContent='#'+number+' '+(typeLabels[object.type]||object.type)+' · '+(object.playerName||object.label||object.author||'Anotação')+(object.attachedPlayerId?' · preso ao jogador':'');
       button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';remove.setAttribute('aria-label','Excluir anotação #'+number);
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
@@ -398,7 +438,7 @@ export class ReplayAnnotationController {
         if(points.length===1&&Math.hypot(point.x-points[0].x,point.y-points[0].y)<=pad)return object;
         continue;
       }
-      const a=object.p1||object.points?.[0],b=object.p2||object.points?.[object.points.length-1];
+      const path=this.pathPoints(object),a=path[0],b=path[path.length-1];
       if(!a||!b)continue;
       const first=this.screen(a),last=this.screen(b);
       if(['line','arrow','shot'].includes(object.type)){
@@ -429,9 +469,7 @@ export class ReplayAnnotationController {
     const focusable=new Set(['line','arrow','shot','stroke','move','shadow']);
     const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>focusable.has(item.type)));
     if(!selected)return false;
-    const points=selected.type==='stroke'?(selected.points||[]):[
-      selected.p1||selected.origin,selected.p2||selected.dest
-    ];
+    const points=selected.type==='stroke'?this.pathPoints(selected):this.pathPoints(selected).length?this.pathPoints(selected):[selected.origin,selected.dest];
     const valid=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y)));
     if(!valid.length)return false;
     const scale=Math.max(.0001,Number(r.viewTransform?.scale)||1),padding=24/scale;
@@ -446,11 +484,13 @@ export class ReplayAnnotationController {
   }
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
+    if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
+    if(event.button===2&&r.annotationMode==='grab'){event.preventDefault();const target=this.targetAt(this.point(event));if(target)this.resetTargetPosition(target);return;}
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
     const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
-    event.preventDefault();const world=this.world(event),screen=this.point(event);
+    event.preventDefault();let world=this.world(event);const screen=this.point(event);
     if(r.annotationMode==='focus'){
       if(event.button===0){
         const target=this.targetAt(screen);
@@ -492,21 +532,20 @@ export class ReplayAnnotationController {
     }
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'){
       const mode=r.annotationMode,target=this.targetAt(screen);
-      if(!target&&mode==='grab'){
-        const selected=this.findAnnotation(world);
+      if(!target&&mode==='shadow'){
+        const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>item.type==='shadow'));
         if(selected&&!selected.locked){
           const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
-          if(owner!==self){r.setStatus('Você pode visualizar essa anotação, mas só o autor pode movê-la.',true);return;}
-          this.snapshotUndo();r.annotationDrawing=true;r.annotationStart=world;
-          this.selectedId=selected.id;r.annotationSelectedId=selected.id;
+          if(owner!==self){r.setStatus('Somente o autor pode ajustar este Shadow.',true);return;}
+          this.snapshotUndo();r.annotationDrawing=true;r.annotationStart=world;this.selectedId=selected.id;r.annotationSelectedId=selected.id;
           this.draft={type:'edit',objectId:selected.id,origin:world,before:JSON.parse(JSON.stringify(selected))};
-          try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
-          this.renderList();return;
+          try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}this.renderList();return;
         }
       }
-      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Mover')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
+      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Mover')+': clique e arraste um jogador ou a bola.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
       this.snapshotUndo();r.annotationShadowTarget=target;
+      if(r.replayPassLines)this.passLaneSnapshot=this.buildCurrentPassLanes();
       const meta=this.frameMeta();
       const prior=mode==='grab'?this.currentObjects().filter(item=>item.type==='move'&&item.appliedPosition!==false&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
         :mode==='ghost'?this.currentObjects().filter(item=>item.type==='ghost'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]:null;
@@ -518,9 +557,13 @@ export class ReplayAnnotationController {
       try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
       return;
     }
-    this.snapshotUndo();const type=r.annotationMode==='free'?'stroke':r.annotationMode;
+    const type=r.annotationMode==='free'?'stroke':r.annotationMode;
+    const attachable=['stroke','line','arrow'].includes(type),attachedTarget=attachable?this.targetAt(screen):null;
+    if(attachedTarget)world=this.targetWorld(attachedTarget);
+    this.snapshotUndo();
     const strokeColor=event.button===2?(r.annotationColor2||'#ffb454'):(r.annotationColor1||'#b917ff');
-    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,color:strokeColor,...(type==='shot'?{label:'CHUTE'}:{})});
+    this.draft=this.make(type,{points:[{...world}],p1:{...world},p2:{...world},width:r.annotationSize,color:strokeColor,
+      ...(attachedTarget?{attachedPlayerId:String(attachedTarget.replayId),playerName:attachedTarget.name||'Bola'}:{}),...(type==='shot'?{label:'CHUTE'}:{})});
     r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
     try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
   }
@@ -579,6 +622,61 @@ export class ReplayAnnotationController {
     const r=this.r,meta=this.frameMeta();this.snapshotUndo();
     r.annotationObjects=r.annotationObjects.filter(item=>!((item.type==='move'||item.type==='shadow'||item.type==='ghost')&&item.frameIndex===meta.frameIndex&&item.matchIndex===meta.matchIndex));
     r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
+  }
+  resetTargetPosition(target) {
+    if(!target)return;const r=this.r,id=String(target.replayId),meta=this.frameMeta();this.snapshotUndo();
+    r.annotationObjects=r.annotationObjects.filter(item=>!(String(item.playerId)===id&&Number(item.matchIndex)===meta.matchIndex&&Number(item.frameIndex)===meta.frameIndex&&(item.type==='move'||item.type==='ghost')));
+    target.el?.classList.remove('replay-proposed-active');r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();
+    r.setStatus('Posição original restaurada: '+(target.name||'Bola')+'.');
+  }
+  setPlannedPlayUi(playing) {
+    const play=document.getElementById('replayPlayPlanBtn'),stop=document.getElementById('replayStopPlanBtn');
+    if(play)play.hidden=Boolean(playing);if(stop)stop.hidden=!playing;
+  }
+  playPlannedPlay() {
+    const r=this.r,allowed=new Set(['line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&item.attachedPlayerId);
+    const paths=objects.map(object=>{
+      const target=targets.find(player=>String(player.replayId)===String(object.attachedPlayerId));if(!target||target.el?.hidden)return null;
+      const raw=object.type==='stroke'?(object.points||[]):[object.p1,object.p2];
+      const points=raw.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
+      if(points.length<2)return null;points[0]=this.targetWorld(target);
+      const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
+      return{object,target,points,duration:Math.max(550,Math.min(1600,length/300*1000))};
+    }).filter(Boolean);
+    if(!paths.length){r.setStatus('Desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
+    this.stopPlannedPlay({restore:true,silent:true});
+    const originals=targets.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
+    this.plannedPlay={paths,originals,startTime:0,handle:null,completed:false};
+    if(!r.replayCapture&&typeof r.startReplayCapture==='function')r.startReplayCapture();
+    this.setPlannedPlayUi(true);const total=paths.reduce((sum,path)=>sum+path.duration,0);
+    const pointAt=(points,progress)=>{
+      const lengths=[];let totalLength=0;for(let i=1;i<points.length;i++){const length=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lengths.push(length);totalLength+=length;}
+      if(totalLength<1e-6)return points[points.length-1];let remaining=totalLength*Math.max(0,Math.min(1,progress));
+      for(let i=0;i<lengths.length;i++){if(remaining<=lengths[i]||i===lengths.length-1){const t=lengths[i]?remaining/lengths[i]:1;return{x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};}remaining-=lengths[i];}
+      return points[points.length-1];
+    };
+    const animate=now=>{
+      const state=this.plannedPlay;if(!state)return;if(!state.startTime)state.startTime=now;
+      const elapsed=Math.max(0,now-state.startTime);let cursor=elapsed,activeIndex=paths.length-1,progress=1;
+      for(let i=0;i<paths.length;i++){if(cursor<=paths[i].duration){activeIndex=i;progress=cursor/paths[i].duration;break;}cursor-=paths[i].duration;}
+      paths.forEach((path,index)=>{const p=index<activeIndex?path.points[path.points.length-1]:index===activeIndex?pointAt(path.points,progress):null;if(!p)return;
+        const normalized=r.toBoardPosition(p.x,p.y);path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...p};path.target.el?.classList.add('replay-proposed-active');});
+      r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.();
+      if(elapsed<total)state.handle=requestAnimationFrame(animate);
+      else{paths.forEach(path=>{const p=path.points[path.points.length-1],normalized=r.toBoardPosition(p.x,p.y);path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...p};});
+        r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.(true);state.handle=null;state.completed=true;this.setPlannedPlayUi(true);
+        r.setStatus('Jogada ensaiada concluída. Clique em “Parar” para voltar às posições originais.');}
+    };
+    this.plannedPlay.handle=requestAnimationFrame(animate);
+    r.setStatus('Reproduzindo jogada ensaiada: '+paths.length+' trajetória(s), na ordem das marcações. O GIF está gravando os movimentos.');
+  }
+  stopPlannedPlay({restore=true,silent=false}={}) {
+    const state=this.plannedPlay;if(!state)return;if(state.handle)cancelAnimationFrame(state.handle);this.plannedPlay=null;
+    if(restore){const targets=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])];
+      state.originals.forEach(saved=>{const target=targets.find(player=>String(player.replayId)===saved.id);if(!target)return;target.x=saved.x;target.y=saved.y;target.worldPosition=saved.worldPosition?{...saved.worldPosition}:null;target.el?.classList.remove('replay-proposed-active');});
+      this.r.placeReplayPlayers();this.render();this.r.captureReplayCaptureStep?.(true);if(!silent)this.r.setStatus('Jogada parada. Posições originais restauradas.');}
+    this.setPlannedPlayUi(false);
   }
   deleteSelected() {
     const r=this.r,id=this.selectedId||r.annotationSelectedId;if(!id)return;
