@@ -556,7 +556,7 @@ export class ReplayAnnotationController {
   renderList() {
     const list=document.getElementById('replayAnnotationObjectList');if(!list)return;list.replaceChildren();
     const visible=this.visibleObjects(),numberByKey=new Map(visible.map((item,index)=>[this.annotationKey(item),index+1]));
-    const objects=this.currentObjects();
+    const objects=visible;
     this.syncStageUi();
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma ação neste frame. Selecione uma etapa e desenhe a jogada.';list.appendChild(empty);return;}
     const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(this.r.replayActiveStage)||1);
