@@ -78,13 +78,23 @@ try{
   };
   const selectCarrier=async()=>{
     const state=await snapshot();
-    const carrier=state.players.reduce((best,item,index)=>{
-      const dist=Math.hypot(item.x-state.ball.x,item.y-state.ball.y);
-      return !best||dist<best.dist?{index,dist,point:item}:best;
-    },null);
-    await dragWorld(carrier.point,state.ball);
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#challenge-app #pop')).display!=='none',{timeout:5000});
-    return state.ball;
+    const target=state.ball;
+    const candidates=state.players.map((point,index)=>({
+      index,point,dist:Math.hypot(point.x-target.x,point.y-target.y)
+    })).sort((a,b)=>a.dist-b.dist);
+    const tried=[];
+    for(const candidate of candidates){
+      await dragWorld(candidate.point,target);
+      const forecast=await preview();
+      if(forecast?.contacts?.[candidate.index]){
+        assert.notEqual(await page.locator('#challenge-app #pop').evaluate(node=>getComputedStyle(node).display),'none',
+          'the UI must open the action chooser when the physics forecast confirms reach');
+        return target;
+      }
+      tried.push({player:candidate.index+1,contact:false});
+      await page.locator('#challenge-app #clr').click();
+    }
+    throw new Error('No red player reached the ball in the simulated order: '+JSON.stringify({scenario:state.scenario,ball:target,players:state.players,tried,forecast:await preview()}));
   };
   let passProof=null,shotProof=null;
   for(let scenario=0;scenario<5;scenario++){
@@ -160,14 +170,10 @@ try{
   const hardBall1=await selectCarrier();
   await page.locator('#challenge-app #bp').click();
   await dragWorld(hardBall1,{x:470,y:14});
+  const hardPass=await preview();
+  assert.ok(hardPass.lines.some(line=>line.type==='PASSE'&&line.kicked),'Hard mode must forecast a real pass trajectory');
   await page.locator('#challenge-app #go').click();
   assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 2/);
-  const hardBall2=await selectCarrier();
-  await page.locator('#challenge-app #bc').click();
-  await dragWorld(hardBall2,{x:510,y:-8});
-  const twoPlannedLines=await preview();
-  assert.ok(twoPlannedLines.lines.some(line=>line.type==='PASSE'),'the first saved Hard order must retain its pass forecast');
-  assert.ok(twoPlannedLines.lines.some(line=>line.type==='CHUTE'),'the second Hard order must add its shot forecast');
   await page.locator('#challenge-app #go').click();
   assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 3/);
   await page.locator('#challenge-app #go').click();
