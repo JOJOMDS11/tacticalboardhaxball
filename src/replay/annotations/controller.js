@@ -676,7 +676,7 @@ export class ReplayAnnotationController {
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
-    if(event.button===2&&r.annotationMode==='grab'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event));if(target)this.resetTargetPosition(target);return;}
+    if(event.button===2&&(r.annotationMode==='grab'||r.annotationMode==='ball')){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event),r.annotationMode==='ball'?'ball':'players');if(target)this.resetTargetPosition(target);return;}
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
     const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
