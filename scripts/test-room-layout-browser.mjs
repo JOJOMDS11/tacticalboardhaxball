@@ -604,7 +604,7 @@ try {
     roomCode,
     landscape: { participants: hostState.names, chatHeight: landscapeOrder.chatHeight, message: compactMessage },
     permissions: permissionStyles,
-    replayCards: { bookmarkTargetFrame },
+    replayCapture: { start: capturedSegment.start, end: capturedSegment.end },
     desktopViewports: ['1920x1080-with-bookmarks','1366x768'],
     portrait: portraitGeometry,
     floatingChat,
