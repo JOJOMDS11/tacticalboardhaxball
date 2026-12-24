@@ -4951,6 +4951,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const move=(node,target)=>{if(node&&target)target.appendChild(node);};
   const replayControls=byId('replayControls');
   const scorebarMount=byId('replayStudioScorebarMount');
+  const saveFrameMount=byId('replayStudioSaveFrameMount');
+  const scoreboardRow=byId('replayStudioScoreboardRow');
   const coreToolsMount=byId('replayStudioCoreToolsMount');
   const dockActions=byId('replayStudioDockActionsMount');
   const drawPanel=byId('replayStudioDockDrawPanel');
@@ -4967,38 +4969,51 @@ document.addEventListener('DOMContentLoaded', () => {
   const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
   const editTools=annotationToolbar?.querySelector('.replay-edit-tools');
   const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
+  const shotTool=annotationToolbar?.querySelector('[data-replay-tool="shot"]');
+  const passToggleLabel=byId('replayPassLinesToggle')?.closest('label');
+  const shotLaneToggleLabel=byId('replayShotLaneToggle')?.closest('label');
   const quickTools=byId('replayStudioQuickTools');
   const ghostTool=quickTools?.querySelector('[data-replay-tool="ghost"]');
 
   // Move the original interactive controls; do not clone or replace their behavior.
   move(byId('replayScorebar'),scorebarMount);
-  move(toolColors,coreToolsMount);
   move(byId('replayDrawToggle'),coreToolsMount);
   move(specialTools,coreToolsMount);
   move(ghostTool,coreToolsMount);
   move(byId('replayClearDrawBtn'),coreToolsMount);
   move(byId('replayHotkeysLampBtn'),coreToolsMount);
 
-  // Reposition the original controls only; IDs, listeners, values and checked state are preserved.
+  // Keep drawing controls together; IDs, listeners, values and checked state stay intact.
   move(annotationToolbar,drawPanel);
-  move(uniformToggle,drawPanel);
-  move(byId('replayAnnotationSelectTool'),editTools);
+  move(toolColors,brushSettingsMount);
   brushSizeControls.forEach(control=>move(control,brushSettingsMount));
+  move(uniformToggle,dockActions);
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
 
-  // Focus & analysis tab.
+  // The drawing strip ends with Select/Move, Eraser and Undo.
+  const selectAnnotationTool=byId('replayAnnotationSelectTool');
+  if(selectAnnotationTool&&editTools){
+    editTools.insertBefore(selectAnnotationTool,editTools.firstChild);
+  }
+  // Move the shot trajectory tool into Focus & Analysis, before the 1×1 checkbox.
   const focusShapes=annotationExtras?.querySelector('.replay-focus-shapes');
   const objectList=byId('replayAnnotationObjectList');
   const annotationMarkers=byId('replayAnnotationTimelineMarkers');
   const galleryActions=annotationExtras?.querySelector('.replay-gallery-toolbar');
   move(focusShapes,focusPanel);
+  move(passToggleLabel,focusPanel);
+  move(shotTool,focusPanel);
+  move(shotLaneToggleLabel,focusPanel);
+  move(byId('replayDeleteAnnotationBtn'),focusPanel);
+
+  // Header action order: mark moment, board, coaching prompt, uniform, shortcuts.
   move(byId('replayMarkMomentBtn'),dockActions);
   move(byId('replayToBoardBtn'),dockActions);
-  move(byId('replaySaveFrameBtn'),dockActions);
   move(byId('replayChallengeOpenBtn'),dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
-  move(annotationActions,focusPanel);
+  move(byId('replaySaveFrameBtn'),saveFrameMount);
+
   move(objectList,focusPanel);
   move(annotationMarkers,focusPanel);
   move(byId('replayChallengePanel'),focusPanel);
@@ -5007,11 +5022,12 @@ document.addEventListener('DOMContentLoaded', () => {
   annotationDock?.remove();
   byId('replayAnnotationMount')?.remove();
   byId('replayStudioAnnotationActionsMount')?.remove();
+  annotationActions?.remove();
   const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=false;
 
-  // The existing interval loop and separate GIF recorder live in Captura & GIF.
-  move(byId('replayLoopPanel'),capturePanel);
-  // No tab switching: all three tool groups stay visible at the same time.
+  // Capture and GIF now flank the existing score/clock/control card.
+  move(byId('replayLoopPanel'),scoreboardRow);
+  // The keyboard shortcuts and all existing action listeners remain unchanged.
 
   // Leave the user's correct Replay timeline/transport block unchanged below the pitch.
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
