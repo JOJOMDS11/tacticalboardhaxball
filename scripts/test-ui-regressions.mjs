@@ -262,6 +262,16 @@ assert.match(main,/function appendRoomChatText\(/,'chat messages must render det
 assert.ok(main.includes(String.raw`pattern=/(?<![\d:])(\d{1,3}):([0-5]\d)(?![\d:])/g`),'chat timecode detection must match numeric mm:ss values such as 2:05');
 assert.match(main,/room-message '\+\(own\?'is-own':'is-other'\)/,'own messages must be right-aligned and other messages left-aligned');
 assert.match(main,/publishSharedReplayState\(\)/,'chat timecode navigation must synchronize the selected replay position');
+assert.match(main,/roomChatUnreadCount/,'portrait chat must count unread messages for the closed floating panel');
+assert.match(main,/selectedRow\.appendChild\(panel\)/,'participant permissions must open directly below the selected participant');
+assert.match(main,/openButton\.hidden=Boolean\(session&&!isHost\)/,'only the room owner can publish a shared “O que você faria?” challenge');
+assert.match(main,/renderReplayJumpCards\(\)/,'marked moments and Replay goals must populate the cards below Capture and GIF');
+assert.match(html,/id="roomChatToggleBtn"[\s\S]*?id="roomChatUnreadBadge"/,'portrait chat must use one existing chat with a toggle and unread counter');
+assert.equal((html.match(/id="roomMessages"/g)||[]).length,1,'there must be only one chat message list and no duplicated chat IDs');
+assert.match(html,/id="replayBookmarkJumpList"[\s\S]*?id="replayGoalJumpList"/,'Capture and GIF cards must contain their own jump lists');
+assert.match(html,/@media\s*\(orientation:\s*portrait\)/,'portrait layout must be driven by orientation, not a width-only breakpoint');
+assert.match(html,/height:min\(420px,calc\(100dvh - 184px\)\)/,'floating chat must stay within the 320×420 portrait panel limit');
+assert.match(html,/max-height:110px/,'saved-moment lists must be capped at 110px with their own scroll area');
 assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every room participant must be assigned an available member color');
 assert.match(serverSource,/color: member\.color, text: message/,'chat messages must retain the sender color after they leave the room');
 
