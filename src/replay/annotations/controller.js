@@ -977,7 +977,7 @@ export class ReplayAnnotationController {
       if(!stageMap.has(stageIndex))stageMap.set(stageIndex,{index:stageIndex,duration,paths:new Map(),objects:[]});
       const stage=stageMap.get(stageIndex);stage.duration=Math.max(stage.duration,duration);stage.objects.push(object);
       const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));let path=stage.paths.get(targetId);
-      if(!path){points[0]={...(plannedEnds.get(targetId)||this.targetWorld(target))};path={target,points};stage.paths.set(targetId,path);}
+      if(!path){points[0]={...(plannedEnds.get(targetId)||points[0]||this.targetWorld(target))};path={target,points};stage.paths.set(targetId,path);}
       else{points[0]={...path.points[path.points.length-1]};path.points.push(...points.slice(1));}
       plannedEnds.set(targetId,path.points[path.points.length-1]);
       if(object.type==='move'&&carrierId===targetId&&ball){
