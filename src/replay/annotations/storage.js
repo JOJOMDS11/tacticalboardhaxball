@@ -53,8 +53,9 @@ export async function getReplayGalleryItem(id){
   }finally{db.close();}
 }
 export async function saveReplayGalleryItem(item,limit=30){
-  if(!item||!item.id||!item.image||!item.fileHash||!item.replayFile){
-    throw new Error('A captura precisa incluir imagem, identificador e arquivo HBR2.');
+  const isGif=item?.kind==='gif'&&item.gif instanceof Blob&&item.gif.size>0;
+  if(!item||!item.id||(!isGif&&(!item.image||!item.fileHash||!item.replayFile))){
+    throw new Error('A captura precisa incluir os dados necessários para a Galeria.');
   }
   const db=await openDatabase();
   try{
@@ -65,6 +66,10 @@ export async function saveReplayGalleryItem(item,limit=30){
     rows.onsuccess=()=>{
       if((rows.result||[]).length>=Math.max(1,Number(limit)||30)){
         overLimit=true;tx.abort();return;
+      }
+      if(isGif){
+        gallery.put({...item,kind:'gif'});
+        return;
       }
       const existing=files.get(String(item.fileHash));
       existing.onsuccess=()=>{
@@ -81,6 +86,18 @@ export async function saveReplayGalleryItem(item,limit=30){
       throw error;
     }
     return item;
+  }finally{db.close();}
+}
+export async function updateReplayGalleryItem(id,patch={}){
+  const db=await openDatabase();
+  try{
+    const tx=db.transaction(GALLERY,'readwrite'),store=tx.objectStore(GALLERY);
+    const get=store.get(String(id));
+    get.onsuccess=()=>{
+      if(!get.result)return;
+      store.put({...get.result,...patch,id:String(id)});
+    };
+    await transactionDone(tx,'Não foi possível atualizar a captura na Galeria.');
   }finally{db.close();}
 }
 export async function deleteReplayGalleryItem(id){
