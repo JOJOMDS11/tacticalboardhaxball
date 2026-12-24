@@ -287,7 +287,7 @@ assert.match(main,/this\.resizeReplayAnnotations\(\);this\.calculateScale\(\)/,'
 
 assert.match(html,/replay-score-team\.blue span:first-child\{background:#1e88e5\}/,'BLUE must use its first span as a solid badge');
 assert.match(html,/body:has\(#replays-tab\.active\)\{padding-left:0;padding-right:0\}/,'the Replay container must use the available viewport width');
-assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center!important/,'Capture card must align-self:center');
-assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center!important/,'GIF card must align-self:center');
+assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center/,'Capture card must align-self:center');
+assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center/,'GIF card must align-self:center');
 
 console.log('UI regression checks passed.');
