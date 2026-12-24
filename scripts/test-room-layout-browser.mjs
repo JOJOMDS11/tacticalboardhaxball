@@ -312,18 +312,35 @@ try {
 
   // Chute 1×1: turns its existing live overlay renderer on and off.
   await host.evaluate(()=>{
-    const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+    const replay=window.hbr2BoardReplay,controller=replay.annotationController,canvas=replay.annotationCanvas;
     // Remove the manual shot mark so the pixels below can only come from Chute 1×1.
     replay.annotationObjects=[];controller.render();
     window.__shotLaneRenderCount=0;
     const original=controller.drawShotLane.bind(controller);
-    controller.drawShotLane=ctx=>{window.__shotLaneRenderCount++;return original(ctx);};
+    controller.drawShotLane=ctx=>{
+      window.__shotLaneRenderCount++;
+      const metric=replay.playerMetrics?.find(item=>String(item.id)===String(replay.selectedHeatPlayerId));
+      const aliases=metric?.replayIds||new Set([String(metric?.id)]);
+      const names=metric?.replayNames||new Set();
+      const shooter=replay.replayPlayers.find(player=>aliases.has(String(player.replayId))||names.has(replay.normalizeRosterName(player.name)));
+      const ball=replay.ballPlayer||(replay.replayPlayers||[]).find(player=>player.isBall);
+      original(ctx);
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let pixels=0;for(let index=3;index<data.length;index+=4)if(data[index]>0)pixels++;
+      window.__shotLaneDebug={
+        enabled:replay.replayShotLane,selected:replay.selectedHeatPlayerId,metric:Boolean(metric),
+        shooter:shooter?{id:shooter.replayId,team:shooter.team,hidden:Boolean(shooter.el?.hidden)}:null,
+        ball:ball?{id:ball.replayId,hidden:Boolean(ball.el?.hidden),world:ball.worldPosition}:null,
+        viewTransform:replay.viewTransform,canvas:{width:canvas.width,height:canvas.height},pixels
+      };
+    };
   });
   await host.locator('#replayShotLaneToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
   assert.equal(await host.locator('#replayShotLaneToggle').getAttribute('aria-pressed'),'true');
   assert.ok(await host.evaluate(()=>window.__shotLaneRenderCount>0),'Chute 1×1 must call its field overlay renderer');
-  assert.ok(await host.evaluate(()=>window.__countAnalysisPixels()>0),'Chute 1×1 must visibly draw its path on the field');
+  const shotLanePixels=await host.evaluate(()=>({pixels:window.__countAnalysisPixels(),debug:window.__shotLaneDebug}));
+  assert.ok(shotLanePixels.pixels>0,'Chute 1×1 must visibly draw its path on the field: '+JSON.stringify(shotLanePixels));
   await host.locator('#replayShotLaneToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===false);
 
