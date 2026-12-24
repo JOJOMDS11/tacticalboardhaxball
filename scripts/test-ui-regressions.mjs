@@ -158,7 +158,8 @@ assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must 
 assert.match(html,/aspect-ratio:16\/9/,'the pitch must scale responsively rather than use a fixed height');
 assert.match(html,/#replayScorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
 assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
-assert.match(html,/#replayImportBtn\{display:none\}/,'the sidebar duplicate import button must be hidden while keeping its input and handler');
+assert.match(html,/id="replayImportBtn"[^>]*hidden/,'the sidebar duplicate import button must remain in the DOM but carry the hidden state');
+assert.match(html,/#replayImportBtn\[hidden\]\{display:none!important\}/,'the sidebar import button must stay hidden even when generic button styles are applied');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
