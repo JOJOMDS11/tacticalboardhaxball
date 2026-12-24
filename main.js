@@ -4054,7 +4054,12 @@ class HBR2BoardReplay {
       if(button)button.textContent=label;
       this.updateReplayCaptureUi();
     }
-    if(generatedBlob)await this.openReplayGif(generatedBlob,galleryItem||{kind:'gif',name:'Jogada gravada',filename:'jogada.gif'});
+    if(generatedBlob){
+      await this.openReplayGif(generatedBlob,galleryItem||{kind:'gif',name:'Jogada gravada',filename:'jogada.gif'});
+      this.setStatus(galleryError
+        ?'GIF em reprodução e baixado no computador; não foi salvo na Galeria: '+galleryError.message
+        :'GIF salvo no computador e na Galeria de GIFs. Desenhe por cima ou volte ao Replay.');
+    }
   }
   async captureReplayImage() {
     const rect=this.replayBoard.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -4167,12 +4172,13 @@ class HBR2BoardReplay {
     if(!(blob instanceof Blob)||!blob.size){this.setStatus('O arquivo GIF não está disponível.',true);return false;}
     const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
     if(!stage||!image){this.setStatus('O visualizador de GIF não está disponível.',true);return false;}
-    if(this.replayGifMode)await this.exitReplayGifMode({resumePrevious:false});
+    const previousGifMode=this.replayGifMode;
+    if(previousGifMode)await this.exitReplayGifMode({resumePrevious:false});
     const board=this.replayBoard,rect=board?.getBoundingClientRect();
     const hadReplay=Boolean(this.analysis&&this.frames?.length);
     const snapshot={
       hadReplay,analysis:this.analysis,frames:this.frames,events:this.events,currentFile:this.currentFile,currentReplayHash:this.currentReplayHash,
-      frameCursor:this.frameCursor,playCursor:this.playCursor,wasPlaying:Boolean(this.isPlaying),connectedMatches:this.connectedMatches,
+      frameCursor:this.frameCursor,playCursor:this.playCursor,wasPlaying:previousGifMode?Boolean(previousGifMode.wasPlaying):Boolean(this.isPlaying),connectedMatches:this.connectedMatches,
       annotationObjects:cloneReplayAnnotations(this.annotationObjects||[]),remoteAnnotationsByUid:this.remoteAnnotationsByUid,
       playbackAnnotationKeys:[...(this.playbackAnnotationKeys||[])],annotationUndoStack:this.annotationUndoStack,
       annotationRedoStack:this.annotationRedoStack,annotationMode:this.annotationMode,annotationEnabled:this.annotationEnabled,
@@ -4253,6 +4259,7 @@ class HBR2BoardReplay {
       this.setStatus('Replay HBR2 restaurado no mesmo frame em que estava antes do GIF.');
     }else{
       this.annotationObjects=[];this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationController&&(this.annotationController.selectedId=null);
+      this.annotationController?.render();this.renderAnnotationList();this.renderAnnotationTimelineMarkers();
       this.setStatus('Visualização do GIF encerrada. Importe um HBR2 para continuar a análise.');
     }
     this.updateReplayCaptureUi();
@@ -4271,12 +4278,14 @@ class HBR2BoardReplay {
       const item={id:globalThis.crypto?.randomUUID?.()||('gif-'+Date.now()),kind:'gif',
         name:file.name.replace(/\.gif$/i,'').slice(0,80)||'GIF enviado',filename:file.name.slice(0,120),
         createdAt:Date.now(),gif:file,width:preview.naturalWidth,height:preview.naturalHeight,annotations:[]};
-      let stored=true;
+      let storageError=null;
       try{await saveReplayGalleryItem(item,this.galleryLimit);}
-      catch(error){stored=false;this.setStatus('GIF aberto, mas não foi possível salvá-lo na Galeria: '+error.message,true);}
+      catch(error){storageError=error;}
       this.galleryFilter='gifs';await this.renderGallery();
       await this.openReplayGif(file,item);
-      if(stored)this.setStatus('GIF enviado, salvo na Galeria de GIFs e aberto no Replay.');
+      this.setStatus(storageError
+        ?'GIF aberto para reprodução, mas não foi salvo na Galeria: '+storageError.message
+        :'GIF enviado, salvo na Galeria de GIFs e aberto no Replay.',Boolean(storageError));
     }catch(error){this.setStatus('Não foi possível abrir o GIF: '+error.message,true);}
   }
   async restoreGalleryItem(id,index=-1) {
