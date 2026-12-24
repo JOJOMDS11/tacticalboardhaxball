@@ -2270,7 +2270,7 @@ class HBR2BoardReplay {
         this.activeReplaySegmentId=segment.id;
         this.replayLoop={startFrame:segment.startFrame,endFrame:segment.endFrame,matchIndex:segment.matchIndex,enabled:true,capturing:false};
         this.annotationController?.pinAnnotationsToLoop(segment.startFrame,segment.endFrame,segment.matchIndex,true);
-        this.setFrame(segment.startFrame);this.updateReplayLoopUi();
+        this.setFrame(segment.startFrame);this.updateReplayLoopUi();this.renderReplayJumpCards();
         this.setStatus('Captura '+start+' → '+end+' selecionada. Desenhe e edite as ações como quiser.');
       });
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir captura';
@@ -3483,6 +3483,7 @@ class HBR2BoardReplay {
     const frame=this.frames[this.frameCursor]||{},currentTick=Math.max(0,Number(frame.tick)||0);
     const timeAtTick=tick=>this.formatTime(Math.max(0,Number(tick)||0)/60);
     if(clock)clock.textContent=timeAtTick(currentTick);
+    if(status)status.title=message||status.textContent;
     if(elapsed){
       const durationTicks=recording?Math.max(0,currentTick-Number(recording.startTick||0))
         :loop.enabled?Math.max(0,Number(this.frames[loop.endFrame]?.tick||0)-Number(this.frames[loop.startFrame]?.tick||0)):0;
@@ -3496,12 +3497,12 @@ class HBR2BoardReplay {
     if(clear)clear.disabled=Boolean(recording)||(!this.activeReplaySegmentId&&!(this.replayCaptureSegments||[]).length);
     if(recording){
       status.textContent=message||('Gravando desde '+timeAtTick(recording.startTick)+'. O relógio acompanha o HBR2; clique em Parar para salvar o trecho.');
-      return;
+      status.title=status.textContent;return;
     }
     const selected=(this.replayCaptureSegments||[]).find(item=>item.id===this.activeReplaySegmentId);
     if(selected){
       status.textContent=message||('Trecho selecionado: '+timeAtTick(selected.startTick)+' → '+timeAtTick(selected.endTick)+'. Desenhe e edite normalmente neste intervalo.');
-      if(input)input.value=timeAtTick(selected.startTick);
+      status.title=status.textContent;if(input)input.value=timeAtTick(selected.startTick);
     }else{
       status.textContent=message||'Escolha a minutagem inicial e clique em Ir para começar a captura.';
       if(input)input.disabled=false;
