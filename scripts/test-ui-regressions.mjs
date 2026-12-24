@@ -36,7 +36,15 @@ assert.match(html,/id="replayCameraMoveToggle"/,'camera pan must have a visible 
 assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay transform');
 assert.match(main,/this\.setCameraPanMode\(true\);this\.connectedMatches=null/,'camera movement must be enabled when a replay is loaded');
 assert.match(main,/this\.cameraDrag=\{pointerId:event\.pointerId/,'camera must support drag navigation while the replay is paused');
-assert.match(main,/applyReplayBackgroundZoom\(\)/,'free-camera zoom must update the fallback field background as well as the markers');
+const replayZoomMethodStart=main.indexOf('  setReplayZoom(');
+const replayZoomMethodEnd=main.indexOf('\n  drawHeatmapStadium',replayZoomMethodStart);
+const replayZoomMethod=main.slice(replayZoomMethodStart,replayZoomMethodEnd);
+assert.match(replayZoomMethod,/this\.applyReplayBackgroundZoom\(\)/,'free-camera zoom must update the fallback field background as well as the markers');
+const replayBackgroundZoomStart=main.indexOf('  applyReplayBackgroundZoom()');
+const replayBackgroundZoomEnd=main.indexOf('\n  setReplayZoom(',replayBackgroundZoomStart);
+const replayBackgroundZoom=main.slice(replayBackgroundZoomStart,replayBackgroundZoomEnd);
+assert.match(replayBackgroundZoom,/if\(!this\.replayBoard\|\|this\.stadium\)return false/,'fallback background zoom must only run when the replay does not include a stadium renderer');
+assert.match(replayBackgroundZoom,/backgroundSize=/,'fallback field zoom must scale the CSS pitch image');
 assert.match(main,/backgroundSize:\s*this\.replayBoard\.style\.backgroundSize/,'the original board background size must be snapshotted before Replay');
 assert.match(main,/this\.replayBoard\.style\.backgroundSize=this\.snapshot\.backgroundSize/,'closing Replay must restore the original field background size');
 assert.match(main,/encodeGifFrames\(canvases/,'Replay capture must export an animated GIF locally');
