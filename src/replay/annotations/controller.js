@@ -14,7 +14,10 @@ export class ReplayAnnotationController {
   bind() {
     const r=this.r,canvas=r.annotationCanvas;
     document.getElementById('replayDrawToggle')?.addEventListener('click',()=>this.setEnabled(!r.annotationEnabled));
-    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>this.setTool(button.dataset.replayTool)));
+    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>{
+      if(button.id==='replayShotDrawToggle'&&r.annotationMode==='shot')this.setTool('free');
+      else this.setTool(button.dataset.replayTool);
+    }));
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setTool('eraser'));
     document.getElementById('replayEraserSize')?.addEventListener('input',event=>{r.annotationEraserSize=Math.max(8,Number(event.target.value)||22);const out=document.getElementById('replayEraserSizeValue');if(out)out.textContent=r.annotationEraserSize+' px';});
     document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undo());
@@ -27,7 +30,7 @@ export class ReplayAnnotationController {
       this.setTool('focus');
     }));
     document.getElementById('replayFocusShadeToggle')?.addEventListener('change',event=>{r.focusShadeEnabled=Boolean(event.target.checked);this.render();});
-    document.getElementById('replayPassLinesToggle')?.addEventListener('change',event=>{r.replayPassLines=Boolean(event.target.checked);this.render();r.publishSharedReplayState?.();});
+    document.getElementById('replayPassLinesToggle')?.addEventListener('click',()=>{r.replayPassLines=!r.replayPassLines;r.syncReplayAnalysisButtons?.();this.render();r.publishSharedReplayState?.();});
     document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
     if(canvas){
       canvas.style.pointerEvents='none';
@@ -55,7 +58,12 @@ export class ReplayAnnotationController {
   }
   setTool(mode) {
     const r=this.r;r.annotationMode=mode||'free';
-    document.querySelectorAll('[data-replay-tool]').forEach(button=>button.classList.toggle('active',button.dataset.replayTool===r.annotationMode));
+    document.querySelectorAll('[data-replay-tool]').forEach(button=>{
+      const active=button.dataset.replayTool===r.annotationMode;
+      button.classList.toggle('active',active);
+      if(button.id==='replayShotDrawToggle')button.setAttribute('aria-pressed',String(active));
+    });
+    r.syncReplayAnalysisButtons?.();
     document.getElementById('replayEraseBtn')?.classList.toggle('active',r.annotationMode==='eraser');
     this.setEnabled(true);
   }
