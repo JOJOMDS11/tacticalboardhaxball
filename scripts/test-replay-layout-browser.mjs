@@ -108,6 +108,26 @@ try {
       };
     });
 
+    console.log('LAYOUT METRICS ' + JSON.stringify({
+      viewport: metrics.viewport,
+      topImport: metrics.topImportVisible,
+      sidebarImportHidden: metrics.duplicateImportHidden,
+      actionRows: metrics.actionRows,
+      topActionRows: metrics.topActionRows,
+      cards: metrics.captureCards,
+      overflow: {
+        drawing: metrics.drawingButtonOverflow,
+        focus: metrics.focusButtonOverflow,
+        capture: metrics.captureButtonOverflow
+      },
+      shell: metrics.shell,
+      columns: {left:metrics.left,right:metrics.right},
+      dock: metrics.dock,
+      score: metrics.score,
+      board: metrics.board,
+      transport: metrics.transport,
+      timeline: metrics.timeline
+    }));
     const filename = item.screen + 'px-' + item.zoom + 'zoom.png';
     await page.screenshot({ path: outputDir + '/' + filename, fullPage: true });
     await page.close();
