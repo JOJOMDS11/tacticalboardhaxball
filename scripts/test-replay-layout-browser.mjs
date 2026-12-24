@@ -28,7 +28,7 @@ function inspectGif(bytes) {
       const label=bytes[offset++];
       if(label===0xf9){
         const size=bytes[offset++];if(size!==4)throw new Error('Invalid GIF graphic control extension');
-        offset++;const delay=bytes[offset]|(bytes[offset+1]<<8);offset+=2;offset++; // transparent index + terminator
+        offset++;const delay=bytes[offset]|(bytes[offset+1]<<8);offset+=2;offset+=2; // transparent index and block terminator
         durationMs+=delay*10;frames++;
       }else{
         const size=bytes[offset++];offset+=size;
@@ -518,7 +518,7 @@ try {
             if(!plan)throw new Error('Reproduzir did not create planned-play state');
             const apply=plan.applyAt.bind(plan);plan.samples=[];
             plan.applyAt=elapsed=>{const result=apply(elapsed),p=controller.targetWorld(ball);plan.samples.push({elapsed,x:p.x,y:p.y,stage:result.stageIndex+1});return result;};
-            return{stageCount:plan.stages.length,durations:plan.stages.map(stage=>stage.duration),debug:plan.debug,
+            return{stageCount:plan.stages.length,durations:plan.stages.map(stage=>stage.duration),
               stageOnePaths:plan.stages[0]?.paths.length||0,stageTwoPaths:plan.stages[1]?.paths.length||0,stageThreePaths:plan.stages[2]?.paths.length||0,
               continuity:plan.stages.slice(1).map((stage,index)=>{
                 const previous=plan.stages[index].paths.find(path=>String(path.target.replayId)===String(ball.replayId));
