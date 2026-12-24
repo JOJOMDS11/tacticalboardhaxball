@@ -131,6 +131,7 @@ class RoomSession {
       const self = data.member || {};
       this.isHost = Boolean(self.isHost);
       this.canDraw = Boolean(self.canDraw);
+      this.chatMuted = Boolean(self.chatMuted);
       this.callbacks.onBoardState?.(data.state || null, this);
       this.callbacks.onMembers?.(data.members || [], this);
       this.callbacks.onDrawings?.(data.drawings || {}, this);
