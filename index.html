@@ -3031,7 +3031,8 @@
     #replays-tab .replay-room-sidebar .replay-donation-panel{margin-top:8px;min-width:0}
     #replays-tab .replay-room-sidebar #roomChatToggleBtn{display:none!important}
     @media (orientation:landscape) and (min-width:1352px){
-      html:has(#replays-tab.active),body:has(#replays-tab.active),#replays-tab.active,#replays-tab .replay-studio-shell,#replays-tab .area-replay{overflow:visible!important}
+      html:has(#replays-tab.active),body:has(#replays-tab.active),#replays-tab.active{overflow-x:clip!important;overflow-y:visible!important}
+      #replays-tab .replay-studio-shell,#replays-tab .area-replay{overflow:visible!important}
       #replays-tab .replay-room-sidebar:has(#collaborationDock.is-connected){position:relative;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--replay-room-chat-top,0px)) minmax(0,var(--replay-room-chat-height,360px)) auto;align-content:start;align-self:start;row-gap:0;column-gap:0;width:340px;max-width:340px;min-width:0;min-height:0}
       #replays-tab .replay-room-sidebar:has(#collaborationDock.is-connected) .collaboration-dock,#replays-tab .replay-room-sidebar:has(#collaborationDock.is-connected) .active-room-panel:not([hidden]),#replays-tab .replay-room-sidebar:has(#collaborationDock.is-connected) .room-content-grid{display:contents!important}
       #replays-tab .replay-room-sidebar .collaboration-dock.is-connected .collaboration-head,#replays-tab .replay-room-sidebar .collaboration-dock.is-connected #roomStatus:not(.error){display:none!important}
