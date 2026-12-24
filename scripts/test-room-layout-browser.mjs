@@ -383,7 +383,13 @@ try {
     replay.selectedHeatPlayerId=id;replay.selectedHeatPlayerName=name;
     let option=Array.from(select.options).find(item=>String(item.value)===id);
     if(!option){option=document.createElement('option');option.value=id;option.textContent=name;select.appendChild(option);}
-    select.value=id;replay.applyFrame(replay.frameCursor);replay.renderHeatmaps();
+    select.value=id;replay.applyFrame(replay.frameCursor);
+    window.__analysisTestRestore?.syntheticEls?.forEach(element=>{element.hidden=true;});
+    const owner=replay.replayPlayers.find(player=>String(player.replayId)===id);
+    if(!owner||!replay.ballPlayer)throw new Error('The Chute 1×1 fixture needs a visible ball and selected RED player.');
+    const ownerWorld=replay.annotationController.targetWorld(owner);
+    replay.ballPlayer.worldPosition={x:ownerWorld.x,y:ownerWorld.y};
+    replay.renderHeatmaps();
   });
 
   // Chute 1×1: turns its existing live overlay renderer on and off.
