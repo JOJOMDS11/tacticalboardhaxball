@@ -86,15 +86,44 @@ export function buildReplayPassLanes(players, sourceId) {
   });
 }
 
-export function findReplayBallCarrier(players, ball) {
+export function findReplayBallCarrier(players, ball, options = {}) {
   if (!Array.isArray(players) || !ball) return null;
+  const eligible = players.filter(player =>
+    player && !player.isBall && !player.hidden && ['red', 'blue'].includes(player.team)
+  );
+  if (!eligible.length) return null;
+
+  // The HBR2 kick event is the strongest possession signal: it records the player
+  // who actually contacted the ball, even after the ball has already moved away.
+  const kicks = Array.isArray(options.kicks) ? options.kicks : [];
+  const currentTick = Number(options.tick);
+  const matchIndex = Number(options.matchIndex);
+  const maxKickAge = Math.max(0, Number(options.maxKickAge ?? 120) || 0);
+  let latestKick = null;
+  for (const kick of kicks) {
+    const tick = Number(kick?.tick);
+    if (!Number.isFinite(tick) || !Number.isFinite(currentTick) || tick > currentTick) continue;
+    if (Number.isFinite(matchIndex) && Number(kick.match) !== matchIndex) continue;
+    if (currentTick - tick > maxKickAge) continue;
+    if (!latestKick || tick > Number(latestKick.tick)) latestKick = kick;
+  }
+  if (latestKick) {
+    const id = latestKick.playerId == null ? '' : String(latestKick.playerId);
+    const name = String(latestKick.player || '').trim().toLocaleLowerCase();
+    const player = eligible.find(item => id && String(item.id) === id)
+      || eligible.find(item => name && String(item.name || '').trim().toLocaleLowerCase() === name);
+    if (player) {
+      const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
+      return { player, distance, source: 'kick', kick: latestKick };
+    }
+  }
+
   let nearest = null, nearestDistance = Infinity;
-  for (const player of players) {
-    if (!player || player.isBall || player.hidden || !['red', 'blue'].includes(player.team)) continue;
+  for (const player of eligible) {
     const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
     if (Number.isFinite(distance) && distance < nearestDistance) { nearest = player; nearestDistance = distance; }
   }
-  return nearest ? { player: nearest, distance: nearestDistance } : null;
+  return nearest ? { player: nearest, distance: nearestDistance, source: 'distance', kick: null } : null;
 }
 export function traceReplayShot(origin, direction, halfX, halfY, goalHalfWidth) {
   const ox=Number(origin?.x),oy=Number(origin?.y),dx=Number(direction?.x),dy=Number(direction?.y);
