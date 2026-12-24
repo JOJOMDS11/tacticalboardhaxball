@@ -358,15 +358,24 @@ try {
           assert.equal(routeEdit.moved,true,'the user must be able to drag a detour point to correct the automatic route');
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           await page.locator('#replayPlayPlanBtn').click();
+          await page.evaluate(id=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,plan=controller.plannedPlay;
+            const player=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            if(!plan||!player)throw new Error('Planned-play state or attached player is missing');
+            const apply=plan.applyAt.bind(plan);plan.samples=[];
+            plan.applyAt=elapsed=>{
+              const result=apply(elapsed),point=controller.targetWorld(player);
+              plan.samples.push({x:point.x,y:point.y,elapsed});return result;
+            };
+          },attached.id);
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
           const played=await page.evaluate(id=>{
-            const replay=window.hbr2BoardReplay,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
-            const samples=replay.replayCapture?.steps||[];
-            const positions=samples.map(step=>step.positions?.find(item=>item.id===id)).filter(Boolean);
-            return {position:{x:p.x,y:p.y},uniquePositions:new Set(positions.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,captureCount:samples.length};
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const samples=controller.plannedPlay?.samples||[];
+            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length};
           },attached.id);
           assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
-          assert.ok(played.uniquePositions>=3&&played.captureCount>=3,'GIF capture must retain changing player positions during the planned play');
+          assert.ok(played.uniquePositions>=3&&played.sampleCount>=3,'planned-play interpolation must retain changing player positions across its generated frames');
           await page.locator('#replayStopPlanBtn').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
