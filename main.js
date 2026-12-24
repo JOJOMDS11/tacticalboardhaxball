@@ -738,6 +738,10 @@ function updateRoomDrawingAccess(){
  const notice=document.getElementById('roomPermissionNotice');if(notice)notice.hidden=!readOnly;
  const upload=document.getElementById('replayImportBtn');
  if(upload){upload.disabled=readOnly;upload.title=readOnly?'O dono precisa liberar sua permissão para importar replays.':'Importar e compartilhar replay HBR2 (limite de 8 MB na sala).';}
+ const mouseToggle=document.getElementById('replayToggleMouseBtn'),replay=window.hbr2BoardReplay;
+ if(mouseToggle){mouseToggle.disabled=readOnly;mouseToggle.title=readOnly?'O dono precisa liberar a permissão de desenho para alterar a visibilidade do mouse.':'Ocultar ou mostrar os cursores compartilhados';}
+ if(readOnly)replay?.setReplayCursorVisibility(false,false);
+ updateRoomChatComposer();
 }
 function roomSnapshot(){const replay=window.hbr2BoardReplay;const keepTacticalPlayers=!replay?.analysis||Boolean(replay.boardFrameTransferSnapshot);return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:keepTacticalPlayers?players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})):[],primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
 function roomPublishBoard(){if(roomSession&&!applyingRemoteRoomState&&!window.hbr2BoardReplay?.analysis&&roomCanDraw())roomSession.publishBoard(roomSnapshot()).catch(e=>roomSetStatus('Falha ao sincronizar quadro: '+e.message,true));}
@@ -839,7 +843,7 @@ function renderRoomMembers(members,session=roomSession){
   const select=document.createElement('button');select.type='button';select.className='room-member-select';
   const identity=document.createElement('strong');identity.textContent=m.name||'Convidado';
   const details=document.createElement('span');
-  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.presence==='away'?replayText('away'):(m.online?replayText('online'):replayText('offline')));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));
+  const tags=[];if(m.isHost)tags.push(replayText('owner'));tags.push(m.presence==='away'?replayText('away'):(m.online?replayText('online'):replayText('offline')));tags.push(m.canDraw?replayText('canDraw'):replayText('viewOnly'));if(m.chatMuted)tags.push('chat silenciado');
   details.textContent=tags.join(' · ');select.append(identity,details);
   select.addEventListener('click',()=>{selectedRoomMemberUid=m.uid===selectedRoomMemberUid?null:m.uid;renderRoomMembers(latestRoomMembers,session);});
   li.appendChild(select);list.appendChild(li);
@@ -855,6 +859,12 @@ function renderRoomMembers(members,session=roomSession){
    panel.hidden=false;
    const title=document.createElement('strong');title.textContent='Permissões de '+(selected.name||'participante');
    const status=document.createElement('p');status.textContent=selected.canDraw?'Este participante pode desenhar no quadro compartilhado.':'Este participante está em somente visualização.';
+   const mute=document.createElement('button');mute.type='button';mute.className='room-mute-member';mute.textContent=selected.chatMuted?'Liberar chat':'Silenciar chat';
+   mute.addEventListener('click',async()=>{
+    mute.disabled=true;
+    try{await session.setChatMuted(selected.uid,!selected.chatMuted);selected.chatMuted=!selected.chatMuted;roomSetStatus(selected.chatMuted?'Participante silenciado no chat.':'Participante pode enviar mensagens novamente.');renderRoomMembers(latestRoomMembers,session);}
+    catch(error){roomSetStatus(error.message,true);mute.disabled=false;}
+   });
    const action=document.createElement('button');action.type='button';action.className='room-permission-toggle';action.textContent=selected.canDraw?'Revogar permissão de desenho':'Permitir que desenhe';
    action.disabled=!selected.online;
    action.addEventListener('click',async()=>{
@@ -881,12 +891,19 @@ function renderRoomMembers(members,session=roomSession){
     catch(error){roomSetStatus(error.message,true);kick.disabled=false;}
    });
    const actions=document.createElement('div');actions.className='room-permission-actions';
-   actions.append(action,clearDrawings,kick);
+   actions.append(action,mute,clearDrawings,kick);
    panel.append(title,status,actions);
    selectedRow.appendChild(panel);
   }
  }
  updateRoomDrawingAccess();
+}
+function updateRoomChatComposer(){
+ const input=document.getElementById('roomMessageInput'),send=document.getElementById('sendRoomMessageButton');
+ const notice=document.getElementById('roomChatMutedNotice'),muted=Boolean(roomSession?.chatMuted);
+ if(input){input.disabled=Boolean(!roomSession||muted);input.readOnly=muted;input.placeholder=muted?'Você foi silenciado pelo dono da sala.':'Escreva uma mensagem...';input.setAttribute('aria-disabled',String(Boolean(!roomSession||muted)));}
+ if(send){send.disabled=Boolean(!roomSession||muted);send.title=muted?'Você não pode enviar mensagens nesta sala.':'Enviar mensagem';}
+ if(notice){notice.hidden=!muted;notice.textContent=muted?'Você foi silenciado pelo dono da sala.':'';}
 }
 function renderRoomCursors(cursors,session=roomSession){
  const layer=roomDrawingSurface().cursor;if(!layer)return;
@@ -1017,6 +1034,7 @@ async function attachRoomSession(session){
  setRoomChatOpen(false);
  const replay=window.hbr2BoardReplay;
  if(replay){
+  replay.setReplayCursorVisibility(false,false);
   replay.roomSession=session;
   replay.roomCanDraw=()=>roomCanDraw();
   replay.roomSetStatus=(message,error=false)=>roomSetStatus(message,error);
@@ -1192,12 +1210,13 @@ function setupRoomCollaboration(){
   });
   const send=async()=>{
     const input=document.getElementById('roomMessageInput');
-    if(!roomSession||!input.value.trim())return;
+    if(!roomSession||roomSession.chatMuted||!input.value.trim())return;
     try{await roomSession.sendChat(input.value);input.value='';}
     catch(e){roomSetStatus('Falha no chat: '+e.message,true);}
   };
   document.getElementById('sendRoomMessageButton').addEventListener('click',send);
   document.getElementById('roomMessageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  updateRoomChatComposer();
   let lastActivitySentAt=0;
   const reportRoomActivity=event=>{
    if(!roomSession||!event.isTrusted)return;
@@ -1212,7 +1231,7 @@ function setupRoomCollaboration(){
   const bindCursorTarget=target=>{
    if(!target)return;
    target.addEventListener('pointermove',event=>{
-    if(!roomSession)return;
+    if(!roomSession||!roomCanDraw())return;
     const now=Date.now();if(now-lastCursorAt<100)return;
     const rect=target.getBoundingClientRect();if(!rect.width||!rect.height)return;
     lastCursorAt=now;
@@ -4037,14 +4056,15 @@ class HBR2BoardReplay {
     });
     context.setTransform(1,0,0,1,0,0);
   }
-  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true,sitePosition='bottom-right') {
+  renderReplayExportFrame(canvas,sourceCanvas,orientation='landscape',showSiteLink=true,sitePosition='bottom-right',zoom=1.1) {
     const context=canvas.getContext('2d');
     if(!context)throw new Error('Não foi possível preparar o quadro do MP4.');
     const width=canvas.width,height=canvas.height,portrait=orientation==='portrait';
+    const exportZoom=Math.max(1,Math.min(1.6,Number(zoom)||1.1));
     context.save();context.setTransform(1,0,0,1,0,0);context.filter='none';
     let drawX=0,drawY=0,drawWidth=width,drawHeight=height;
     if(portrait){
-      const portraitZoomFactor=1.18;
+      const portraitZoomFactor=1.18*exportZoom;
       const cropHeight=sourceCanvas.height/portraitZoomFactor;
       const cropWidth=Math.min(sourceCanvas.width,sourceCanvas.height*width/height)/portraitZoomFactor;
       let centerX=sourceCanvas.width/2,centerY=sourceCanvas.height/2;
@@ -4058,8 +4078,18 @@ class HBR2BoardReplay {
       const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
       context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
     }else{
-      drawX=0;drawY=0;drawWidth=width;drawHeight=height;
-      context.drawImage(sourceCanvas,0,0,width,height);
+      const aspect=width/height;
+      const baseWidth=Math.min(sourceCanvas.width,sourceCanvas.height*aspect);
+      const baseHeight=Math.min(sourceCanvas.height,sourceCanvas.width/aspect);
+      const cropWidth=baseWidth/exportZoom,cropHeight=baseHeight/exportZoom;
+      const focus=this.getReplayFollowWorld(this.frameCursor),projected=focus?this.annotationController?.screen(focus):null;
+      const boardWidth=Number(this.viewTransform?.width)||Number(this.replayBoard?.clientWidth)||sourceCanvas.width;
+      const boardHeight=Number(this.viewTransform?.height)||Number(this.replayBoard?.clientHeight)||sourceCanvas.height;
+      const centerX=projected&&Number.isFinite(projected.x)?projected.x*sourceCanvas.width/boardWidth:sourceCanvas.width/2;
+      const centerY=projected&&Number.isFinite(projected.y)?projected.y*sourceCanvas.height/boardHeight:sourceCanvas.height/2;
+      const cropX=Math.max(0,Math.min(sourceCanvas.width-cropWidth,centerX-cropWidth/2));
+      const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
+      context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
     }
     if(showSiteLink){
       const margin=portrait?34:22,fontSize=portrait?20:13;
@@ -4112,13 +4142,14 @@ class HBR2BoardReplay {
     const sitePosition=document.getElementById('replayExportSitePosition')?.value||'bottom-right';
     const showSiteLink=Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
     const includeDrawings=Boolean(document.getElementById('replayExportIncludeDrawings')?.checked);
+    const exportZoom=(Number(document.getElementById('replayExportZoom')?.value)||110)/100;
     const originalFollow=this.followTargetId??'',originalSelect=this.followSelect?.value||'';
     const frameIndex=this.frameCursor;
     try{
       this.followTargetId=String(camera?.value||'');
       if(this.followSelect)this.followSelect.value=this.followTargetId;
       this.applyFrame(frameIndex);
-      const rect=this.replayBoard.getBoundingClientRect(),scale=Math.min(1,640/Math.max(1,rect.width));
+      const rect=this.replayBoard.getBoundingClientRect(),scale=Math.min(1.25,900/Math.max(1,rect.width));
       const source=document.createElement('canvas');
       source.width=Math.max(2,Math.round(rect.width*scale));source.height=Math.max(2,Math.round(rect.height*scale));
       this.renderReplayCanvas(source,includeDrawings);
@@ -4129,7 +4160,7 @@ class HBR2BoardReplay {
       preview.style.maxWidth=format==='portrait'?'min(240px,100%)':'480px';
       preview.style.height=format==='portrait'?'427px':'auto';
       preview.style.aspectRatio=format==='portrait'?'9 / 16':'16 / 9';
-      this.renderReplayExportFrame(preview,source,format,showSiteLink,sitePosition);
+      this.renderReplayExportFrame(preview,source,format,showSiteLink,sitePosition,exportZoom);
     }catch(error){
       const ctx=preview.getContext('2d');if(ctx){ctx.clearRect(0,0,preview.width,preview.height);ctx.fillStyle='#ddd';ctx.font='16px Arial';ctx.fillText('Prévia indisponível: '+(error?.message||'erro'),20,32);}
     }finally{
@@ -4167,6 +4198,7 @@ class HBR2BoardReplay {
     const showSiteLink=options.showSiteLink!==undefined?Boolean(options.showSiteLink):Boolean(document.getElementById('replayExportShowSiteLink')?.checked);
     const includeDrawings=options.includeDrawings!==undefined?Boolean(options.includeDrawings):Boolean(document.getElementById('replayExportIncludeDrawings')?.checked);
     const sitePosition=options.sitePosition||document.getElementById('replayExportSitePosition')?.value||'bottom-right';
+    const exportZoom=Math.max(1,Math.min(1.6,Number(options.zoom)||((Number(document.getElementById('replayExportZoom')?.value)||110)/100)));
     const originalFollowTarget=this.followTargetId??this.followSelect?.value??'',originalFollowSelect=this.followSelect?.value||'';
     const button=options.triggerButton||document.getElementById('replayExportClipBtn'),status=document.getElementById('replayExportClipStatus');
     const start=Number.isFinite(options.startSeconds)?options.startSeconds:parseClipTime(startInput?.value);
@@ -4212,7 +4244,7 @@ class HBR2BoardReplay {
         const index=this.findFrameByTick(startTick+(i/fps)*60);
         this.setFrame(index,true);
         this.renderReplayCanvas(frameCanvas,includeDrawings);
-        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink,sitePosition);
+        this.renderReplayExportFrame(canvas,frameCanvas,orientation,showSiteLink,sitePosition,exportZoom);
         await source.add(i/fps,1/fps);
         if(i%15===0||i===frameCount-1){
           const msg='Gerando MP4… '+Math.round((i+1)/frameCount*100)+'%';
@@ -5342,7 +5374,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(shotTool,analysisButtonsMount);
   move(shotLaneToggle,analysisButtonsMount);
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
-  move(stageControls,focusPanel);
+  // Stage controls move beside Save frame / photo below.
   move(annotationActions,focusPanel);
   focusShapes?.remove();
 
@@ -5360,6 +5392,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
   move(byId('replaySaveFrameBtn'),saveFrameMount);
+  move(stageControls,saveFrameMount);
 
   move(objectList,focusPanel);
   move(annotationMarkers,focusPanel);

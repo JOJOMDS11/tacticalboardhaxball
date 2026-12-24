@@ -47,6 +47,7 @@ class RoomSession {
     this.token = payload.member.token;
     this.isHost = Boolean(payload.member.isHost);
     this.canDraw = Boolean(payload.member.canDraw);
+    this.chatMuted = Boolean(payload.member.chatMuted);
     this.meta = payload.snapshot?.meta || {};
     this.callbacks = {};
     this.closed = false;
@@ -149,6 +150,7 @@ class RoomSession {
       if (self) {
         this.isHost = Boolean(self.isHost);
         this.canDraw = Boolean(self.canDraw);
+        this.chatMuted = Boolean(self.chatMuted);
         this.callbacks.onAccess?.(this.canDraw, this);
       }
     } else if (eventName === 'board') this.callbacks.onBoardState?.(data, this);
@@ -199,6 +201,7 @@ class RoomSession {
     return this.request('drawing.publish', { dataUrl, surface: surface === 'replay' ? 'replay' : 'tactical' });
   }
   async sendChat(value) {
+    if (this.chatMuted && !this.isHost) throw new Error('Você foi silenciado pelo dono da sala.');
     const text = String(value || '').trim().slice(0, 500);
     if (text) return this.request('chat.send', { text });
   }
@@ -266,6 +269,9 @@ class RoomSession {
   }
   async setDrawPermission(uid, canDraw) {
     return this.request('permission.set', { targetUid: uid, canDraw: Boolean(canDraw) });
+  }
+  async setChatMuted(uid, muted) {
+    return this.request('chat.mute', { targetUid: uid, muted: Boolean(muted) });
   }
   async kickMember(uid) {
     return this.request('member.kick', { targetUid: uid });

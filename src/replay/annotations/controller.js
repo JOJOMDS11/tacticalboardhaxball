@@ -57,7 +57,18 @@ export class ReplayAnnotationController {
     });
     document.getElementById('replayStageDuration')?.addEventListener('change',event=>{
       r.replayStageDurationMs=Math.max(500,Math.min(10000,Number(event.target.value)||3000));
-      r.setStatus('Duração das novas ações: '+(r.replayStageDurationMs/1000).toFixed(1)+' s por etapa.');
+      const active=Math.max(1,Number(r.replayActiveStage)||1);
+      this.allObjects().filter(item=>Number(item.stepIndex||1)===active&&String(item.ownerUid||'local')===String(r.roomSession?.uid||'local'))
+        .forEach(item=>{item.stageDurationMs=r.replayStageDurationMs;});
+      this.renderList();this.publish();
+      r.setStatus('Etapa '+active+' atualizada: '+(r.replayStageDurationMs/1000).toFixed(1)+' s. A duração vale para todas as ações desta etapa.');
+    });
+    document.getElementById('replayStageEditBtn')?.addEventListener('click',()=>{
+      const active=Math.max(1,Number(r.replayActiveStage)||1);
+      this.setTool('select');
+      document.getElementById('replayAnnotationObjectList')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+      this.syncStageUi();this.renderList();
+      r.setStatus('Editando Etapa '+active+'. Selecione uma ação da lista ou arraste-a no campo para ajustar.');
     });
     this.syncStageUi();
     if(canvas){
@@ -568,6 +579,8 @@ export class ReplayAnnotationController {
       select.value=String(active);
     }
     if(duration)duration.value=String(Math.max(500,Math.min(10000,Number(r.replayStageDurationMs)||3000)));
+    const edit=document.getElementById('replayStageEditBtn');
+    if(edit){edit.textContent='✎ Editar etapa '+Math.max(1,Number(r.replayActiveStage)||1);edit.setAttribute('aria-pressed',String(r.annotationMode==='select'));}
     const add=document.getElementById('replayStageAddBtn');if(add)add.disabled=maxStage>=30;
   }
   renderList() {
