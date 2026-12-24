@@ -4327,158 +4327,114 @@ class HBR2BoardReplay {
     return Math.max(0,now-capture.startedAt-capture.totalPausedMs);
   }
   updateReplayCaptureUi() {
-    const capture=this.replayCapture;
-    const start=document.getElementById('replayCaptureStartBtn'),pause=document.getElementById('replayCapturePauseBtn');
     const gif=document.getElementById('replayCaptureGifBtn'),elapsed=document.getElementById('replayCaptureElapsed'),status=document.getElementById('replayCaptureStatus');
-    if(!start||!pause||!gif||!elapsed||!status)return;
-    if(!capture){
-      pause.disabled=false;
-      start.hidden=false;pause.hidden=true;start.textContent='● Gravar';
-      elapsed.textContent='00:00';
-      status.textContent=this.analysis&&this.currentFile
-        ?'Pronto para gravar.'
-        :'Pronto.';
-      return;
-    }
-    start.hidden=true;pause.hidden=false;pause.textContent=capture.paused?'▶ Retomar':'Ⅱ Pausar';
-    const seconds=Math.floor(this.captureReplayElapsedMs()/1000);
-    elapsed.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-    status.textContent=(capture.autoPaused?'Limite de 12s · pronto para salvar':capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' quadros';
-    pause.disabled=Boolean(capture.autoPaused);
+    const start=document.getElementById('replayCaptureStartBtn'),pause=document.getElementById('replayCapturePauseBtn');
+    if(start)start.hidden=true;if(pause)pause.hidden=true;
+    if(gif){gif.textContent='🎞 Gerar GIF';gif.disabled=!Boolean(this.annotationController?.plannedPlay?.stages?.length)||!this.analysis;}
+    if(elapsed)elapsed.textContent=this.annotationController?.plannedPlay?.stages?.length
+      ?this.formatTime((this.annotationController.plannedPlay.totalDurationMs||0)/1000):'00:00';
+    if(status)status.textContent=this.replayCaptureGifResult
+      ?this.replayCaptureGifResult
+      :this.annotationController?.plannedPlay?.stages?.length
+        ?'GIF pronto: '+this.annotationController.plannedPlay.stages.length+' etapa(s), gerado sem gravação em tempo real.'
+        :'Monte as etapas e clique em Reproduzir antes de gerar o GIF.';
   }
   startReplayCapture() {
-    if(!this.analysis||!this.currentFile||!this.currentReplayHash){
-      this.setStatus('Importe um replay HBR2 antes de gravar uma nova jogada em GIF.',true);
-      this.updateReplayCaptureUi();return;
-    }
-    if(this.replayCaptureTimer)clearInterval(this.replayCaptureTimer);
-    this.replayCapture={startedAt:Date.now(),paused:false,pausedAt:0,totalPausedMs:0,steps:[],fileHash:this.currentReplayHash,autoPaused:false};
-    this.captureReplayCaptureStep(true);
-    this.replayCaptureTimer=setInterval(()=>{
-      const capture=this.replayCapture;
-      if(capture&&!capture.paused&&this.captureReplayElapsedMs()>=12000){
-        this.captureReplayCaptureStep(true);capture.resumePlayback=false;
-        if(this.isPlaying)this.pause(true);
-        capture.paused=true;capture.pausedAt=Date.now();capture.autoPaused=true;
-        this.setStatus('Limite de 12 segundos atingido. A gravação foi pausada; clique em “Salvar GIF” para finalizar.');
-      }
-      this.updateReplayCaptureUi();
-    },50);
+    // Kept as a compatibility shim: planned-play GIFs are rendered from the stage model.
     this.updateReplayCaptureUi();
-    this.setStatus('Gravação GIF iniciada. Reproduza o lance e faça os movimentos/anotações que deseja mostrar.');
+    this.setStatus('A captura em tempo real foi substituída pelo GIF gerado diretamente das etapas.');
   }
-  captureReplayCaptureStep(force=false) {
-    const capture=this.replayCapture;
-    if(!capture||(capture.paused&&!force)||this._exportingCaptureGif||capture.fileHash!==(this.currentReplayHash||''))return;
-    const frame=this.frames[this.frameCursor]||{};
-    const annotations=this.annotationController?.allObjects?.()||this.annotationObjects||[];
-    const positions=[...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:Number(player.x)||0,y:Number(player.y)||0,worldPosition:player.worldPosition?{x:Number(player.worldPosition.x)||0,y:Number(player.worldPosition.y)||0}:null}));
-    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(12000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations),positions};
-    const previous=capture.steps[capture.steps.length-1];
-    if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations)&&JSON.stringify(previous.positions)===JSON.stringify(next.positions))return;
-    if(previous&&!force&&next.capturedAt-Number(previous.capturedAt||0)<67)return;
-    if(capture.steps.length>=181&&!force)return;
-    capture.steps.push(next);
-    this.updateReplayCaptureUi();
+  captureReplayCaptureStep() {
+    // No frame recording or wall-clock sampling: downloadReplayCaptureGif uses applyAt().
   }
   toggleReplayCapturePause() {
-    const capture=this.replayCapture;if(!capture)return;
-    if(capture.autoPaused)return;
-    if(capture.paused){
-      capture.totalPausedMs+=Math.max(0,Date.now()-capture.pausedAt);capture.pausedAt=0;capture.paused=false;capture.autoPaused=false;
-      if(capture.resumePlayback){capture.resumePlayback=false;this.play(true);}
-    }else{
-      this.captureReplayCaptureStep();
-      capture.resumePlayback=Boolean(this.isPlaying);if(this.isPlaying)this.pause(true);
-      capture.paused=true;capture.pausedAt=Date.now();
-    }
     this.updateReplayCaptureUi();
+    this.setStatus('A jogada ensaiada é reproduzida por etapas; não existe gravação ao vivo para pausar.');
   }
   stopReplayCapture() {
     if(this.replayCaptureTimer)clearInterval(this.replayCaptureTimer);
     this.replayCaptureTimer=null;this.replayCapture=null;this.updateReplayCaptureUi();
   }
   async downloadReplayCaptureGif() {
-    this.annotationController?.stopPlannedPlay({restore:false,silent:true});
-    const capture=this.replayCapture;
-    if(!capture){this.setStatus('Clique em “Iniciar gravação GIF” antes de finalizar.',true);return;}
-    if(capture.fileHash!==(this.currentReplayHash||'')){this.setStatus('O replay foi trocado. Inicie uma nova gravação neste arquivo.',true);return;}
-    this.captureReplayCaptureStep(true);
-    if(capture.steps.length<2){this.setStatus('Grave pelo menos um movimento ou desenho para criar o GIF.',true);return;}
+    const controller=this.annotationController,plan=controller?.plannedPlay;
+    if(!plan?.stages?.length){this.setStatus('Monte as etapas e clique em Reproduzir antes de gerar o GIF.',true);return;}
+    if(!this.analysis||!this.currentFile){this.setStatus('Importe um replay HBR2 antes de gerar o GIF.',true);return;}
     const button=document.getElementById('replayCaptureGifBtn'),status=document.getElementById('replayCaptureStatus');
-    const label=button?.textContent||'✓ Finalizar e salvar GIF';if(button)button.textContent='Gerando GIF…';
+    const label=button?.textContent||'🎞 Gerar GIF';if(button){button.disabled=true;button.textContent='Gerando GIF…';button.setAttribute('aria-busy','true');}
+    const stateHandle=plan.handle;if(stateHandle)cancelAnimationFrame(stateHandle);plan.handle=null;
     const original={
       frameIndex:this.frameCursor,playCursor:this.playCursor,wasPlaying:this.isPlaying,
       annotations:cloneReplayAnnotations(this.annotationObjects),
       remote:JSON.parse(JSON.stringify(this.remoteAnnotationsByUid||{})),
-      selectedId:this.annotationController?.selectedId||null,
-      playbackKeys:[...(this.playbackAnnotationKeys||[])]
+      selectedId:controller.selectedId,playbackKeys:[...(this.playbackAnnotationKeys||[])],
+      passLines:this.replayPassLines,shotLane:this.replayShotLane,elapsed:Number(plan.elapsed)||0
     };
-    let generatedBlob=null,galleryItem=null,galleryError=null;
+    let generatedBlob=null,galleryItem=null,galleryError=null,frameCount=0,durationMs=0;
     this._exportingCaptureGif=true;this.pause(true);
     try{
-      const sourceSteps=capture.steps.slice(-181),boardRect=this.replayBoard.getBoundingClientRect();
+      const boardRect=this.replayBoard.getBoundingClientRect();
       if(!boardRect.width||!boardRect.height)throw new Error('O campo do Replay não está visível para gerar o GIF.');
-      const outputScale=Math.min(1280/boardRect.width,960/boardRect.height);
-      const outputWidth=Math.max(1,Math.round(boardRect.width*outputScale));
-      const outputHeight=Math.max(1,Math.round(boardRect.height*outputScale));
+      const scale=Math.min(1280/boardRect.width,960/boardRect.height),outputWidth=1280;
+      const outputHeight=Math.max(1,Math.min(960,Math.round(boardRect.height*scale)));
+      const schedule=[],fps=15,append=(elapsed,count)=>{for(let i=0;i<count;i++)schedule.push({elapsed});};
+      append(0,15); // 1 second still before the first stage.
+      let stageOffset=0;
+      for(const stage of plan.stages){
+        const frames=Math.max(1,Math.round(stage.duration/1000*fps));
+        for(let i=0;i<frames;i++)schedule.push({elapsed:stageOffset+(i/fps)*1000});
+        stageOffset+=stage.duration;
+      }
+      append(plan.totalDurationMs,23); // 1.5 seconds still at the completed position.
       const canvases=[],frameDelaysMs=[];
-      for(let index=0;index<sourceSteps.length;index++){
-        const step=sourceSteps[index];
-        this.annotationObjects=cloneReplayAnnotations(step.annotations);
+      for(let index=0;index<schedule.length;index++){
+        const info=controller.renderPlannedPlayAt(schedule[index].elapsed);
+        const stage=plan.stages[Math.max(0,Math.min(plan.stages.length-1,Number(info?.stageIndex)||0))];
+        this.annotationObjects=cloneReplayAnnotations(stage?.objects||[]);
         this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];
-        this.frameCursor=step.frameIndex;this.applyFrame(step.frameIndex);
-        const capturedPositions=new Map((step.positions||[]).map(item=>[String(item.id),item]));
-        [...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
-          const saved=capturedPositions.get(String(player.replayId));if(!saved)return;
-          player.x=Number(saved.x)||0;player.y=Number(saved.y)||0;player.worldPosition=saved.worldPosition?{...saved.worldPosition}:null;
-        });
-        this.placeReplayPlayers();this.annotationController?.render();
+        this.replayPassLines=false;this.replayShotLane=false;
+        controller.render();
         const canvas=document.createElement('canvas');canvas.width=outputWidth;canvas.height=outputHeight;
         this.renderReplayCanvas(canvas,true);canvases.push(canvas);
-        const nextStep=sourceSteps[index+1],elapsed=nextStep?Number(nextStep.capturedAt)-Number(step.capturedAt):67;
-        frameDelaysMs.push(Math.max(50,Math.min(250,Number.isFinite(elapsed)&&elapsed>0?elapsed:67)));
-        if(status)status.textContent='Montando GIF em alta resolução… '+Math.round((index+1)/sourceSteps.length*100)+'%';
+        // GIF stores delays in centiseconds. 70/70/60ms averages to 66.67ms (15fps).
+        frameDelaysMs.push([70,70,60][index%3]);
+        if(status)status.textContent='Gerando quadros das etapas… '+Math.round((index+1)/schedule.length*100)+'%';
       }
+      frameCount=canvases.length;durationMs=frameDelaysMs.reduce((sum,value)=>sum+value,0);
       generatedBlob=encodeGifFrames(canvases,{frameDelaysMs});
       const timecode=this.formatTime((Number(this.frames[original.frameIndex]?.tick)||0)/60);
       const filename='jojo-haxball-jogada-'+timecode.replace(':','-')+'.gif';
-      galleryItem={id:globalThis.crypto?.randomUUID?.()||('gif-'+Date.now()),kind:'gif',
-        name:'Jogada '+timecode,filename,createdAt:Date.now(),gif:generatedBlob,
-        width:outputWidth,height:outputHeight,stepCount:canvases.length,sourceReplayName:this.currentFile?.name||'Replay HBR2',
-        annotations:[]};
-      try{
-        await saveReplayGalleryItem(galleryItem,this.galleryLimit);
-        this.galleryFilter='gifs';
-        await this.renderGallery();
-      }catch(error){galleryError=error;}
-      const url=URL.createObjectURL(generatedBlob),link=document.createElement('a');
-      link.href=url;link.download=filename;
+      galleryItem={id:globalThis.crypto?.randomUUID?.()||('gif-'+Date.now()),kind:'gif',name:'Jogada ensaiada '+timecode,
+        filename,createdAt:Date.now(),gif:generatedBlob,width:outputWidth,height:outputHeight,
+        stepCount:frameCount,durationMs,frameRate:15,stageCount:plan.stages.length,
+        sourceReplayName:this.currentFile?.name||'Replay HBR2',annotations:[]};
+      try{await saveReplayGalleryItem(galleryItem,this.galleryLimit);this.galleryFilter='gifs';await this.renderGallery();}
+      catch(error){galleryError=error;}
+      const url=URL.createObjectURL(generatedBlob),link=document.createElement('a');link.href=url;link.download=filename;
       link.style.position='fixed';link.style.left='-10000px';document.body.appendChild(link);link.click();link.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),120000);
-      this.setStatus(galleryError
-        ?'GIF baixado para o computador, mas não coube na Galeria: '+galleryError.message
-        :'GIF salvo no computador e na Galeria de GIFs · '+canvases.length+' etapas.');
-      this.stopReplayCapture();
+      const details=frameCount+' quadros · '+(durationMs/1000).toFixed(2)+' s · 15 fps · '+outputWidth+' px';
+      this.replayCaptureGifResult=details;
+      this.setStatus(galleryError?'GIF gerado e baixado ('+details+'), mas não coube na Galeria: '+galleryError.message:'GIF gerado das '+plan.stages.length+' etapas: '+details+'.');
+      if(status)status.textContent=details;
     }catch(error){
       this.setStatus('Não foi possível gerar o GIF: '+(error?.message||'erro inesperado.'),true);
       if(status)status.textContent='Falha ao gerar o GIF: '+(error?.message||'erro');
     }finally{
       this.annotationObjects=original.annotations;this.remoteAnnotationsByUid=original.remote;
-      this.playbackAnnotationKeys=original.playbackKeys;this.annotationController&&(this.annotationController.selectedId=original.selectedId);
+      this.playbackAnnotationKeys=original.playbackKeys;controller.selectedId=original.selectedId;
       this.frameCursor=original.frameIndex;this.playCursor=original.playCursor;this.applyFrame(original.frameIndex);
-      this.annotationController?.render();this.annotationController?.renderList();
-      this._exportingCaptureGif=false;
+      this.replayPassLines=original.passLines;this.replayShotLane=original.shotLane;
+      if(plan?.applyAt){plan.applyAt(plan.completed?plan.totalDurationMs:original.elapsed);this.placeReplayPlayers();}
+      controller.render();controller.renderList();this._exportingCaptureGif=false;
       if(original.wasPlaying)this.play(true);
-      if(button)button.textContent=label;
+      if(button){button.textContent='🎞 Gerar GIF';button.disabled=!this.analysis;button.removeAttribute('aria-busy');}
       this.updateReplayCaptureUi();
+      if(frameCount){
+        this.setStatus('GIF pronto: '+frameCount+' quadros, '+(durationMs/1000).toFixed(2)+' s, 15 fps e 1280 px de largura.');
+        if(status)status.textContent=frameCount+' quadros · '+(durationMs/1000).toFixed(2)+' s · 15 fps · 1280 px';
+      }
     }
-    if(generatedBlob){
-      await this.openReplayGif(generatedBlob,galleryItem||{kind:'gif',name:'Jogada gravada',filename:'jogada.gif'});
-      this.setStatus(galleryError
-        ?'GIF em reprodução e baixado no computador; não foi salvo na Galeria: '+galleryError.message
-        :'GIF salvo no computador e na Galeria de GIFs. Desenhe por cima ou volte ao Replay.');
-    }
+    if(generatedBlob)await this.openReplayGif(generatedBlob,galleryItem||{kind:'gif',name:'Jogada ensaiada',filename:'jogada.gif'});
   }
   async captureReplayImage() {
     const rect=this.replayBoard.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -5350,6 +5306,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const scorebarMount=byId('replayStudioScorebarMount');
   const saveFrameMount=byId('replayStudioSaveFrameMount');
   const stageControlsMount=byId('replayStudioStageControlsMount');
+  const plannedActionMount=byId('replayStudioPlannedActionMount');
+  const plannedListMount=byId('replayStudioPlannedListMount');
+  const ballActionsMount=byId('replayStudioBallActionsMount');
   const scoreColorsMount=byId('replayStudioScoreColorsMount');
   const scoreboardRow=byId('replayStudioScoreboardRow');
   const coreToolsMount=byId('replayStudioCoreToolsMount');
@@ -5376,12 +5335,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const analysisButtonsMount=byId('replayStudioAnalysisButtonsMount');
   const quickTools=byId('replayStudioQuickTools');
   const ballTool=quickTools?.querySelector('[data-replay-tool="ball"]');
+  const passActionTool=byId('replayPassActionTool');
+  const kickActionTool=byId('replayKickActionTool');
 
   // Move the original interactive controls; do not clone or replace their behavior.
   move(byId('replayScorebar'),scorebarMount);
   move(byId('replayDrawToggle'),coreToolsMount);
   move(specialTools,coreToolsMount);
-  move(ballTool,coreToolsMount);
+  // The ball, pass and kick tools are mounted together below the Analysis card.
+  move(ballTool,ballActionsMount);
+  move(passActionTool,ballActionsMount);
+  move(kickActionTool,ballActionsMount);
   move(byId('replayClearDrawBtn'),coreToolsMount);
   move(byId('replayHotkeysLampBtn'),coreToolsMount);
 
@@ -5411,6 +5375,9 @@ document.addEventListener('DOMContentLoaded', () => {
   move(shotTool,analysisButtonsMount);
   move(shotLaneToggle,analysisButtonsMount);
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
+  move(byId('replayPlayPlanBtn'),plannedActionMount);
+  move(byId('replayStopPlanBtn'),plannedActionMount);
+  move(byId('replayCaptureGifBtn'),plannedActionMount);
   // Stage controls move beside Save frame / photo below.
   move(annotationActions,focusPanel);
   focusShapes?.remove();
@@ -5430,8 +5397,9 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
   move(byId('replaySaveFrameBtn'),saveFrameMount);
   move(stageControls,stageControlsMount);
+  move(objectList,plannedListMount);
 
-  move(objectList,focusPanel);
+  
   move(annotationMarkers,focusPanel);
   move(byId('replayChallengePanel'),focusPanel);
   galleryActions?.remove();
@@ -5445,7 +5413,8 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayLoopPanel'),scoreboardRow);
   const rightScoreCard=byId('replayLoopPanel')?.querySelector('.replay-gif-controls');
   move(byId('replayStudioAnalysisBar'),rightScoreCard);
-  // The keyboard shortcuts and all existing action listeners remain unchanged.
+  if(ballActionsMount&&rightScoreCard)rightScoreCard.appendChild(ballActionsMount);
+  // Action buttons retain their original listeners; only their visual group changes.
 
   // Keep the existing panel, three-column capture block and field in one centered Replay column.
   const leftColumn=document.querySelector('.replay-studio-left-column');

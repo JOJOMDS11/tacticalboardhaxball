@@ -177,7 +177,7 @@ assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedic
 assert.match(main,/move\(byId\('replaySaveFrameBtn'\),saveFrameMount\)/,'save frame must remain at the top of the center column');
 assert.match(main,/move\(byId\('replayDrawToggle'\),coreToolsMount\)/,'draw activation must sit in the center quick controls');
 assert.match(main,/move\(specialTools,coreToolsMount\)/,'Shadow, Mover and Focus must sit in the score/core row');
-assert.match(main,/move\(ballTool,coreToolsMount\)/,'the ball-only tool must remain in the core row');
+assert.match(main,/move\(ballTool,ballActionsMount\)/,'the ball action must sit in the dedicated ball-actions row');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
 assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport buttons must appear before the timeline');
 assert.match(html,/id="replayStudioScoreboardRow"[^>]*class="replay-studio-scoreboard-row"/,'the score, capture and GIF must share a dedicated scoreboard row');
@@ -232,14 +232,14 @@ assert.match(annotations,/buildReplayAutoDetourPath/,'attached planned paths mus
 assert.match(annotations,/route-point-edit/,'route waypoints must be individually draggable with Select/Move');
 assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
 assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annotations must use the same automatic obstacle planner');
-assert.match(annotations,/new Set\(\['move','line','arrow','stroke'\]\)/,'player and ball routes must be playable and captured in GIF alongside drawn trajectories');
+assert.match(annotations,/\['move','line','arrow','stroke','pass','kick'\]\.includes\(item\.type\)/,'player and ball routes, passes and shots must be playable alongside drawn trajectories');
 assert.match(annotations,/targetAt\(point,kind='any'\)/,'the pointer resolver must support filtering the selected entity type');
 assert.match(annotations,/kind==='ball'&&!player\.isBall/,'the Bola tool must ignore every player when selecting its target');
 assert.match(annotations,/kind==='players'&&player\.isBall/,'Mover must ignore the ball when selecting its target');
 assert.match(annotations,/this\.targetAt\(screen,mode==='ball'\?'ball':mode==='grab'\?'players':'any'\)/,'Mover and Bola must resolve different target types even when they overlap');
 assert.match(annotations,/stepIndex/,'saved actions must retain their assigned stage');
-assert.match(annotations,/stage\.paths\.forEach\(path=>setPosition/,'all actor paths in a stage must advance together');
-assert.match(annotations,/plannedEnds\.get\(entityId\)/,'a participant must continue from the endpoint of their previous stage');
+assert.match(annotations,/stage\.paths\.forEach\(path=>positions\.set[\s\S]*?positions\.forEach\(\(point,id\)=>\{const target=targetsById\.get\(id\);if\(target\)setPosition\(target,point\);\}\)/,'all actor paths in a stage must advance together');
+assert.match(annotations,/plannedEnds\.get\(targetId\)/,'a participant must continue from the endpoint of their previous stage');
 assert.match(annotations,/endpoint-edit/,'existing annotations must expose editable endpoints with Select/Move');
 assert.ok(annotations.includes('if(Array.isArray(before.routePoints))object.routePoints=before.routePoints.map'),'moving an entire action must translate all saved detour points too');
 assert.match(annotations,/object\.routePoints/,'manual route edits must stay attached to the saved annotation');
@@ -330,7 +330,7 @@ assert.match(html,/id="replayPlayersSection"/,'the player analytics section must
 assert.match(html,/id="replayScoreSheetSection"/,'the score sheet action must have a stable jump target');
 assert.match(html,/<section id="replayScoreSheetSection" class="replay-score-sheet-section"/,'the score sheet jump target must include the summary/KPI section, not only the create button');
 assert.match(html,/id="replayScoreSheetSection"[\s\S]*?id="replayCreateSheetBtn"[\s\S]*?id="replayMatchStats"/,'the score sheet section must contain both its create action and generated match KPIs');
-const replayOrder = ['id="replayTimelineRow"','id="replayTimelineLegend"','class="replay-transport"','class="replay-file-meta"','class="replay-focus-shapes"','class="replay-annotation-actions"','id="replayAnnotationObjectList"','id="replayChallengePanel"','id="replayLoopPanel"','class="replay-gif-controls"'];
+const replayOrder = ['id="replayTimelineRow"','id="replayTimelineLegend"','class="replay-transport"','class="replay-file-meta"','class="replay-focus-shapes"','class="replay-annotation-actions"','id="replayChallengePanel"','id="replayAnnotationObjectList"','id="replayLoopPanel"','class="replay-gif-controls"'];
 let replayOrderCursor = -1;
 for (const marker of replayOrder) {
   const next = html.indexOf(marker);
@@ -369,7 +369,7 @@ assert.match(html,/replay-score-dot\{display:none!important\}/,'RED/BLUE score b
 assert.match(html,/padding:4px 12px;border-radius:6px;color:#fff/,'RED/BLUE score badges must use solid padded labels');
 assert.match(html,/\.replay-loop-controls\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'Capture controls must be a single flex row with a 6px gap');
 assert.match(html,/\.replay-gif-control-actions\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'GIF controls must be a single flex row with a 6px gap');
-assert.match(html,/id="replayCaptureGifBtn"[^>]*>✓ Salvar<\/button>/,'GIF save button must include text');
+assert.match(html,/id="replayCaptureGifBtn"[^>]*>🎞 Gerar GIF<\/button>/,'GIF generation button must clearly identify its action');
 assert.match(html,/id="replayGifUploadBtn"[^>]*>⬆ Enviar<\/button>/,'GIF upload button must include text');
 assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery button must include text');
 assert.doesNotMatch(html,/#replayStudioScoreboardRow #replayGifGalleryBtn\{[^}]*width:27px/,'legacy fixed icon-only gallery width must be removed');

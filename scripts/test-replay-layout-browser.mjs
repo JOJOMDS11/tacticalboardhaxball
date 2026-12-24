@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { selectActiveReplayPlayers } from '../src/replay/active-roster.js';
 
@@ -17,6 +17,37 @@ const cases = [
   { screen: 900, zoom: 100, width: 900, height: 800 },
   { screen: 900, zoom: 100, width: 900, height: 1200 }
 ];
+function inspectGif(bytes) {
+  let offset=13,frames=0,durationMs=0;
+  const screenPacked=bytes[10];
+  if(screenPacked&0x80)offset+=3*(2**((screenPacked&7)+1));
+  while(offset<bytes.length){
+    const marker=bytes[offset++];
+    if(marker===0x3b)break;
+    if(marker===0x21){
+      const label=bytes[offset++];
+      if(label===0xf9){
+        const size=bytes[offset++];if(size!==4)throw new Error('Invalid GIF graphic control extension');
+        offset++;const delay=bytes[offset]|(bytes[offset+1]<<8);offset+=2;offset+=2; // transparent index and block terminator
+        durationMs+=delay*10;frames++;
+      }else{
+        const size=bytes[offset++];offset+=size;
+        while(offset<bytes.length){const block=bytes[offset++];if(!block)break;offset+=block;}
+      }
+      continue;
+    }
+    if(marker===0x2c){
+      offset+=8;const packed=bytes[offset++];
+      if(packed&0x80)offset+=3*(2**((packed&7)+1));
+      offset++; // LZW minimum code size
+      while(offset<bytes.length){const block=bytes[offset++];if(!block)break;offset+=block;}
+      continue;
+    }
+    throw new Error('Unknown GIF block 0x'+marker.toString(16));
+  }
+  return{width:bytes[6]|(bytes[7]<<8),height:bytes[8]|(bytes[9]<<8),frames,durationMs,looping:new TextDecoder().decode(bytes).includes('NETSCAPE2.0')};
+}
+
 const replaySamples = [
   'replays/x4.hbr2',
   'replays/X7 sele.hbr2',
@@ -326,20 +357,41 @@ try {
           assert.equal(routeEdit.started,true,'Select/Move must grab the blue automatic detour handle');
           assert.equal(routeEdit.moved,true,'the user must be able to drag a detour point to correct the automatic route');
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
+          // First run: exercise the visible Stop control while the plan is active.
           await page.locator('#replayPlayPlanBtn').click();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
+          await page.waitForFunction(()=>Boolean(window.hbr2BoardReplay?.annotationController?.plannedPlay),null,{timeout:10000});
+          await page.locator('#replayStopPlanBtn').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null,null,{timeout:10000});
+          const restoredAfterStop=await page.evaluate(id=>{
+            const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};
+          },attached.id);
+          assert.ok(Math.abs(restoredAfterStop.x-originalPosition.x)<.002&&Math.abs(restoredAfterStop.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+
+          // Second run: let all three stages complete and record the shared interpolation.
+          await page.locator('#replayPlayPlanBtn').click();
+          await page.evaluate(id=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,plan=controller.plannedPlay;
+            const player=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            if(!plan||!player)throw new Error('Planned-play state or attached player is missing');
+            const apply=plan.applyAt.bind(plan);plan.samples=[];
+            plan.applyAt=elapsed=>{
+              const result=apply(elapsed),point=controller.targetWorld(player);
+              plan.samples.push({x:point.x,y:point.y,elapsed,stage:plan.activeStage});return result;
+            };
+          },attached.id);
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,null,{timeout:15000});
           const played=await page.evaluate(id=>{
-            const replay=window.hbr2BoardReplay,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
-            const samples=replay.replayCapture?.steps||[];
-            const positions=samples.map(step=>step.positions?.find(item=>item.id===id)).filter(Boolean);
-            return {position:{x:p.x,y:p.y},uniquePositions:new Set(positions.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,captureCount:samples.length};
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const samples=controller.plannedPlay?.samples||[];
+            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length,stages:[...new Set(samples.map(item=>item.stage))]};
           },attached.id);
           assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
-          assert.ok(played.uniquePositions>=3&&played.captureCount>=3,'GIF capture must retain changing player positions during the planned play');
-          await page.locator('#replayStopPlanBtn').click();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
+          assert.ok(played.uniquePositions>=3&&played.sampleCount>=30,'planned-play interpolation must retain changing player positions across generated frames');
+          assert.deepEqual(played.stages,[1],'this focused movement check uses one stage; the dedicated three-stage playback/GIF fixture is validated below');
+          await page.evaluate(()=>window.hbr2BoardReplay.annotationController.stopPlannedPlay({restore:true,silent:true}));
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null,null,{timeout:10000});
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
-          assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+          assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'completed playback cleanup must restore the original positions');
           const moveReset=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);
             const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:2,preventDefault(){}});
@@ -389,57 +441,150 @@ try {
           assert.equal(shadowResult.deleted,true,'Shadow right-click must delete the markup');
 
           assert.equal(await page.locator('[data-replay-tool="ghost"]').count(),0,'the Fog tool must no longer be displayed');
-          assert.equal(await page.locator('#replayStudioCoreToolsMount [data-replay-tool="ball"]').isVisible(),true,'the dedicated Bola tool must be visible in the core row');
+          assert.equal(await page.locator('#replayStudioBallActionsMount [data-replay-tool="ball"]').isVisible(),true,'Bola must be visible below Analysis in the right card');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must sit with Bola, not in Foco & Análise');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must sit with Bola, not in Foco & Análise');
           assert.equal(await page.locator('#replayStageAddBtn').isVisible(),true,'the stage controls must survive the dock reparenting');
+          const plannedPanel=await page.evaluate(()=>{
+            const panel=document.getElementById('replayPlannedPlayPanel'),field=document.getElementById('replayBoard');
+            const p=panel.getBoundingClientRect(),f=field.getBoundingClientRect();
+            const overflowing=[...panel.querySelectorAll('*')].map(el=>{
+              const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+              return{tag:el.tagName,id:el.id||'',className:typeof el.className==='string'?el.className:'',left:Math.round(r.left),right:Math.round(r.right),
+                width:Math.round(r.width),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,whiteSpace:cs.whiteSpace,flex:cs.flex};
+            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1||item.scrollWidth>item.clientWidth+1).slice(0,18);
+            return{top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
+              panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
+              controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn','replayCaptureGifBtn']
+                .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))}))};
+          });
+          assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
+          assert.equal(plannedPanel.overflow,false,'stage actions must wrap vertically, never scroll sideways: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
+          assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Duração, Nova etapa, Reproduzir, Parar and Gerar GIF must live below the field');
 
           const stageSetup=await page.evaluate(attachedId=>{
-            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
-            replay.stopReplayCapture();
-            const red=replay.replayPlayers.find(player=>String(player.replayId)===attachedId&&!player.el.hidden);
-            const blue=replay.replayPlayers.find(player=>player.team==='blue'&&!player.el.hidden&&String(player.replayId)!==attachedId);
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,players=replay.replayPlayers;
+            replay.stopReplayCapture();controller.stopPlannedPlay({restore:true,silent:true});
             const ball=replay.ballPlayer&&!replay.ballPlayer.el?.hidden?replay.ballPlayer:null;
-            const targets=[red,blue,ball].filter(Boolean);
-            replay.replayActiveStage=2;replay.replayStageDurationMs=1000;
-            const created=[];
-            targets.forEach((target,index)=>{
-              const start=controller.targetWorld(target),halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
-              const direction=target.team==='blue'?-1:1;
-              const end={x:Math.max(-halfX+35,Math.min(halfX-35,start.x+direction*(80+index*12))),
-                y:Math.max(-halfY+35,Math.min(halfY-35,start.y+(index%2?55:-55)))};
-              const action=controller.make('line',{attachedPlayerId:String(target.replayId),playerName:target.name||'Bola',
-                p1:start,p2:end,color:target.isBall?'#ffffff':target.team==='red'?'#ff7777':'#78b7ff'});
-              controller.add(action);created.push(String(target.replayId));
-            });
-            controller.syncStageUi();
-            controller.playPlannedPlay();
-            const stages=controller.plannedPlay.stages;
-            const actorA=String(red.replayId);
-            const previous=stages[0].paths.find(path=>String(path.target.replayId)===actorA);
-            const next=stages[1]?.paths.find(path=>String(path.target.replayId)===actorA);
-            const chainDistance=previous&&next?Math.hypot(
-              previous.points.at(-1).x-next.points[0].x,previous.points.at(-1).y-next.points[0].y):Infinity;
-            return{actorIds:created,ballIncluded:Boolean(ball),stageCount:stages.length,stageTwoPathCount:stages[1]?.paths.length||0,chainDistance};
+            const red=players.find(player=>String(player.replayId)===attachedId&&!player.el?.hidden)||players.find(player=>player.team==='red'&&!player.el?.hidden);
+            const receiver=players.find(player=>player.team==='red'&&!player.el?.hidden&&player!==red)
+              ||players.find(player=>player.team==='blue'&&!player.el?.hidden&&player!==red);
+            if(!ball||!red||!receiver)throw new Error('Replay sample must contain a ball, a first player and a receiver');
+            replay.annotationObjects=[];replay.annotationUndoStack=[];replay.annotationRedoStack=[];
+            replay.remoteAnnotationsByUid={};replay.playbackAnnotationKeys=[];
+            replay.replayStageDurationMs=2000;replay.replayActiveStage=1;
+            const world=player=>controller.targetWorld(player),clamp=(value,half)=>Math.max(-half+45,Math.min(half-45,value));
+            const halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
+            const originalBall={x:ball.x,y:ball.y,worldPosition:ball.worldPosition?{...ball.worldPosition}:null};
+            const fixtureFrame=replay.frames[replay.frameCursor]||{};
+            const originalFrameBall=Array.isArray(fixtureFrame.ball)?fixtureFrame.ball.slice():null;
+            const carrierRow=(fixtureFrame.players||[]).find(row=>String(row[0])===String(red.replayId));
+            if(!carrierRow||!originalFrameBall)throw new Error('The selected carrier must exist in the current recorded frame');
+            const originalCarrierPosition=[carrierRow[1],carrierRow[2]];
+            carrierRow[1]=originalFrameBall[0];carrierRow[2]=originalFrameBall[1];
+            replay.applyFrame(replay.frameCursor);
+            const redStart=world(red),receiverStart=world(receiver);
+            // Make the recorded frame itself show the ball at the carrier's live position.
+            fixtureFrame.ball=[redStart.x,redStart.y];
+            replay.applyFrame(replay.frameCursor);
+            ball.x=red.x;ball.y=red.y;ball.worldPosition={...redStart};
+            const redEnd={x:clamp(redStart.x+85,halfX),y:clamp(redStart.y+48,halfY)};
+            const receiverEnd={x:clamp(receiverStart.x-72,halfX),y:clamp(receiverStart.y-52,halfY)};
+            const first=controller.make('move',{playerId:String(red.replayId),playerName:red.name,origin:redStart,dest:redEnd,stepIndex:1,stageDurationMs:2000});
+            const second=controller.make('move',{playerId:String(receiver.replayId),playerName:receiver.name,origin:receiverStart,dest:receiverEnd,stepIndex:1,stageDurationMs:2000});
+            replay.annotationObjects.push(first,second);
+            replay.replayActiveStage=2;
+            const passOrigin=controller.plannedBallPosition(2),passDestination=controller.plannedPositionFor(receiver,2);
+            const pass=controller.make('pass',{playerId:String(ball.replayId),playerName:'Bola',team:'ball',isBall:true,
+              origin:passOrigin,dest:passDestination,stepIndex:2,stageDurationMs:2000,color:'#55e2b0'});
+            replay.annotationObjects.push(pass);
+            replay.replayActiveStage=3;
+            const kickOrigin=controller.plannedBallPosition(3);
+            const kickDestination={x:redEnd.x>0?-halfX+24:halfX-24,y:0};
+            const kick=controller.make('kick',{playerId:String(ball.replayId),playerName:'Bola',team:'ball',isBall:true,
+              origin:kickOrigin,dest:kickDestination,stepIndex:3,stageDurationMs:2000,color:'#ffd166'});
+            replay.annotationObjects.push(kick);
+            controller.renderList();controller.renderTimeline();controller.render();
+            // Rendering reapplies the recorded frame; restore the controlled carrier fixture afterwards.
+            ball.x=red.x;ball.y=red.y;ball.worldPosition={...redStart};
+            const points=object=>controller.pathPoints(object);
+            const carrierDistance=Math.hypot(passOrigin.x-redEnd.x,passOrigin.y-redEnd.y);
+            return{
+              carrierId:String(red.replayId),receiverId:String(receiver.replayId),ballId:String(ball.replayId),
+              originalBall,originalFrameBall,originalCarrierPosition,carrierRowId:String(red.replayId),frameIndex:replay.frameCursor,redStart,redEnd,receiverStart,receiverEnd,passOrigin,passDestination,kickOrigin,kickDestination,
+              actionCount:replay.annotationObjects.length,carrierDistance,
+              ballAtSetup:controller.targetWorld(ball),redAtSetup:controller.targetWorld(red),frameBall:fixtureFrame.ball?.slice(),hadPlan:Boolean(controller.plannedPlay),
+              moveData:[first,second].map(item=>({origin:item.origin,dest:item.dest,attachedPlayerId:item.attachedPlayerId,playerId:item.playerId,routePoints:item.routePoints||null})),
+              moveTypes:replay.annotationObjects.slice(0,2).map(item=>item.type),
+              passPoints:points(pass).length,kickPoints:points(kick).length
+            };
           },attached.id);
-          assert.equal(stageSetup.stageCount>=2,true,'the planned play must be divided into ordered stages');
-          assert.ok(stageSetup.stageTwoPathCount>=2,'two or more participants must be allowed to move in the same stage');
-          if(stageSetup.ballIncluded)assert.ok(stageSetup.stageTwoPathCount>=3,'the ball must be able to move simultaneously with two players');
-          assert.ok(stageSetup.chainDistance<.01,'a player in the next stage must continue from their previous endpoint');
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
-          const simultaneous=await page.evaluate(actorIds=>{
-            const steps=window.hbr2BoardReplay.replayCapture?.steps||[];
-            const baseline=steps.filter(step=>step.capturedAt<=3000).slice(-1)[0];
-            const inSecondStage=steps.filter(step=>step.capturedAt>=3150&&step.capturedAt<3900);
-            if(!baseline)return{ok:false,reason:'missing baseline'};
-            return{ok:inSecondStage.some(step=>actorIds.every(id=>{
-              const before=baseline.positions?.find(position=>position.id===id),after=step.positions?.find(position=>position.id===id);
-              return before&&after&&Math.hypot(after.x-before.x,after.y-before.y)>.00005;
-            })),samples:inSecondStage.length};
-          },stageSetup.actorIds);
-          assert.equal(simultaneous.ok,true,'the GIF capture must contain frames where all actors in one stage are moving together');
-          assert.ok(simultaneous.samples>=2,'simultaneous movement must be sampled repeatedly for a smooth GIF');
-          await page.locator('#replayStopPlanBtn').click();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
+          assert.equal(stageSetup.actionCount,4,'the test must assemble two player moves, one pass and one shot');
+          assert.deepEqual(stageSetup.moveTypes,['move','move'],'the first stage must move two players together');
+          assert.equal(stageSetup.passPoints,2,'stage two must contain an actual ball pass path');
+          assert.equal(stageSetup.kickPoints,2,'stage three must contain an actual ball shot path');
+
+          await page.locator('#replayPlayPlanBtn').click();
+          const livePlan=await page.evaluate(()=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,plan=controller.plannedPlay,ball=replay.ballPlayer;
+            if(!plan)throw new Error('Reproduzir did not create planned-play state');
+            const apply=plan.applyAt.bind(plan);plan.samples=[];
+            plan.applyAt=elapsed=>{const result=apply(elapsed),p=controller.targetWorld(ball);plan.samples.push({elapsed,x:p.x,y:p.y,stage:result.stageIndex+1});return result;};
+            return{stageCount:plan.stages.length,durations:plan.stages.map(stage=>stage.duration),
+              stageOnePaths:plan.stages[0]?.paths.length||0,stageTwoPaths:plan.stages[1]?.paths.length||0,stageThreePaths:plan.stages[2]?.paths.length||0,
+              continuity:plan.stages.slice(1).map((stage,index)=>{
+                const previous=plan.stages[index].paths.find(path=>String(path.target.replayId)===String(ball.replayId));
+                const next=stage.paths.find(path=>String(path.target.replayId)===String(ball.replayId));
+                return previous&&next?Math.hypot(previous.points.at(-1).x-next.points[0].x,previous.points.at(-1).y-next.points[0].y):Infinity;
+              })};
+          });
+          assert.equal(livePlan.stageCount,3,'Reproduzir must preserve exactly three ordered stages');
+          assert.deepEqual(livePlan.durations,[2000,2000,2000],'each stage must use the chosen two-second duration');
+          assert.ok(livePlan.stageOnePaths>=3,'stage one must move two players and carry the ball with its player: '+JSON.stringify(livePlan.debug));
+          assert.ok(livePlan.stageTwoPaths>=1&&livePlan.stageThreePaths>=1,'the ball must have a path in both pass and shot stages');
+          assert.ok(livePlan.continuity.every(distance=>distance<.01),'each stage must start from the previous stage endpoint');
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:20000});
+          const plannedPlayed=await page.evaluate(()=>{
+            const plan=window.hbr2BoardReplay.annotationController.plannedPlay,samples=plan.samples||[];
+            const drift=items=>items.length>1?Math.hypot(items.at(-1).x-items[0].x,items.at(-1).y-items[0].y):0;
+            const byStage=[1,2,3].map(stage=>samples.filter(item=>item.elapsed>=(stage-1)*2000&&item.elapsed<stage*2000));
+            return{sampleCount:samples.length,stageMovement:byStage.map(drift),samplesByStage:byStage.map(items=>items.length),
+              stageSamples:byStage.map(items=>({first:items[0]||null,last:items.at(-1)||null})),debug:plan.debug,
+              total:plan.totalDurationMs,completed:plan.completed};
+          });
+          assert.ok(plannedPlayed.sampleCount>=30,'live Reproduzir must apply the shared interpolator repeatedly');
+          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one: '+JSON.stringify({stageSetup,plannedPlayed}));
+          assert.ok(plannedPlayed.stageMovement[1]>15,'the ball must travel during the pass in stage two');
+          assert.ok(plannedPlayed.stageMovement[2]>15,'the ball must travel during the shot in stage three');
+          assert.ok(plannedPlayed.samplesByStage.every(count=>count>=5),'each two-second stage must produce repeated playback samples');
+
+          const [gifDownload]=await Promise.all([
+            page.waitForEvent('download',{timeout:120000}),
+            page.locator('#replayCaptureGifBtn').click()
+          ]);
+          const gifPath=outputDir+'/jogada-ensaiada-3-etapas.gif';
+          await gifDownload.saveAs(gifPath);
+          const gifMetrics=inspectGif(await readFile(gifPath));
+          assert.equal(gifMetrics.width,1280,'the generated GIF must be 1280 pixels wide');
+          assert.equal(gifMetrics.frames,128,'1s still + three 2s stages at 15fps + 1.5s final still must create 128 frames');
+          assert.ok(Math.abs(gifMetrics.durationMs-8540)<=20,'GIF frame delays must average 15fps and include both still holds');
+          assert.equal(gifMetrics.looping,true,'the planned-play GIF must loop continuously');
+          assert.match(await page.locator('#replayCaptureStatus').textContent(),/128 quadros|1280 px/,'GIF status must report the generated frames and dimensions');
+          await page.locator('#replayGifStageReturnBtn').click();
+          await page.waitForFunction(()=>{
+            const replay=window.hbr2BoardReplay;
+            return !replay?.replayGifMode&&replay?.annotationController?.plannedPlay===null;
+          });
+          await page.evaluate(({ballId,originalBall,originalFrameBall,originalCarrierPosition,carrierRowId,frameIndex})=>{
+            const replay=window.hbr2BoardReplay,ball=replay.replayPlayers.find(player=>String(player.replayId)===ballId)||replay.ballPlayer;
+            const frame=replay.frames[frameIndex],row=frame?.players?.find(item=>String(item[0])===carrierRowId);
+            if(frame&&originalFrameBall)frame.ball=originalFrameBall.slice();
+            if(row&&originalCarrierPosition){row[1]=originalCarrierPosition[0];row[2]=originalCarrierPosition[1];}
+            if(ball){ball.x=originalBall.x;ball.y=originalBall.y;ball.worldPosition=originalBall.worldPosition?{...originalBall.worldPosition}:null;replay.applyFrame(replay.frameCursor);}
+          },{ballId:stageSetup.ballId,originalBall:stageSetup.originalBall,originalFrameBall:stageSetup.originalFrameBall,originalCarrierPosition:stageSetup.originalCarrierPosition,carrierRowId:stageSetup.carrierRowId,frameIndex:stageSetup.frameIndex});
+          await page.screenshot({path:outputDir+'/jogada-ensaiada-painel.png',fullPage:false});
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
+          console.log('PASS Jogada ensaiada: 3 stages, two players move together, ball follows carrier, pass and shot move ball, shared 15fps GIF at 1280px with '+gifMetrics.frames+' frames / '+(gifMetrics.durationMs/1000).toFixed(2)+'s.');
 
           const ballToolResult=await page.evaluate(()=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,ball=replay.ballPlayer;
