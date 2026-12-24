@@ -993,7 +993,7 @@
     .replay-gif-stage-toolbar span,.replay-gif-stage-toolbar button { pointer-events:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(13,13,18,.86); color:#fff; font-size:10px; }
     .replay-gif-view #replayDrawLayer { z-index:5!important; pointer-events:none!important; }
     /* The normal transport has an intentional global display override; hide it explicitly in GIF mode. */
-    #replays-tab:has(.replay-gif-view) #replayControls { display:none!important; }
+    #replayControls.replay-gif-hidden { display:none!important; }
     .replay-gif-view #replayPlayers { visibility:hidden!important; }
     #replays-tab .replay-return-to-replay {
       display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;
