@@ -42,7 +42,7 @@ assert.match(html,/id="replayGifFileInput" accept="\.gif,image\/gif"/,'users mus
 assert.match(main,/async importReplayGif\(file\)/,'uploaded GIFs must be validated and imported');
 assert.match(main,/async openReplayGif\(blob,item=\{\}\)/,'GIFs must play in the Replay field');
 assert.match(main,/async exitReplayGifMode\(/,'the original HBR2 playback state must be restorable');
-assert.match(main,/async updateReplayGalleryItem\(mode\.itemId/,'drawings made over a GIF must be stored with the GIF');
+assert.match(main,/await updateReplayGalleryItem\(mode\.itemId/,'drawings made over a GIF must be stored with the GIF');
 assert.match(annotations,/if\(r\.replayGifMode\)[\s\S]*?r\.replayGifMode\.annotations/,'GIF overlays must remain local and must not publish to shared-room drawings');
 const galleryStorage=readFileSync(new URL('../src/replay/annotations/storage.js',import.meta.url),'utf8');
 assert.match(galleryStorage,/item\?\.kind==='gif'[\s\S]*?item\.gif instanceof Blob/,'the local Gallery must store GIF blobs separately from HBR2 frames');
