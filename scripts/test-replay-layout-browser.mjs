@@ -36,8 +36,8 @@ try {
     await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove());
     await page.locator('#replaysTabButton').click();
     await page.waitForFunction(()=>document.querySelector('#replays-tab')?.classList.contains('active'));
-    await page.waitForSelector('#replayStudioToolbarRow1');
-    await page.waitForSelector('#replayStudioToolbarRow2');
+    await page.waitForSelector('#replayStudioToolbarRow1',{state:'attached'});
+    await page.waitForSelector('#replayStudioToolbarRow2',{state:'attached'});
     await page.waitForSelector('#replayStudioControlDock');
     await page.waitForTimeout(150);
 
