@@ -31,15 +31,13 @@ try {
     page.on('pageerror', error => console.error('[pageerror ' + item.screen + '/' + item.zoom + '] ' + error.message));
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const whatsNewDialog = page.locator('#replayWhatsNewDialog');
+    await page.waitForTimeout(500);
+    await whatsNewDialog.evaluate(node => { if (node.open) node.close(); });
+    await whatsNewDialog.waitFor({ state: 'hidden' });
     await page.locator('#replaysTabButton').click();
     await page.waitForFunction(() => document.querySelector('#replays-tab')?.classList.contains('active'));
     await page.waitForSelector('#replayStudioControlDock');
-    const whatsNewDialog = page.locator('#replayWhatsNewDialog');
-    if (await whatsNewDialog.evaluate(node => node.open)) {
-      await page.keyboard.press('Escape');
-      await whatsNewDialog.evaluate(node => { if (node.open) node.close(); });
-      await whatsNewDialog.waitFor({ state: 'hidden' });
-    }
     await page.waitForTimeout(350);
 
     const metrics = await page.evaluate(() => {
