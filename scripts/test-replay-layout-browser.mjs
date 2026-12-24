@@ -80,6 +80,15 @@ try {
         return bands.length;
       };
       const actionRows = rowBands(actions);
+      const drawingRows = rowBands([...document.querySelectorAll('#replayStudioDockDrawPanel .replay-tools-main button')]
+        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
+        .map(node => ({top:node.getBoundingClientRect().top})));
+      const focusRows = rowBands([...document.querySelectorAll('#replayStudioDockFocusPanel button, #replayStudioDockFocusPanel label')]
+        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
+        .map(node => ({top:node.getBoundingClientRect().top})));
+      const brushRows = rowBands([...document.querySelectorAll('#replayStudioDockBrushSettingsMount .replay-tool-colors label, #replayStudioDockBrushSettingsMount .replay-size-control')]
+        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
+        .map(node => ({top:node.getBoundingClientRect().top})));
       const topActions = [...document.querySelectorAll('#replays-tab .replay-actions button')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top}; });
@@ -130,6 +139,9 @@ try {
         })(),
         dockActionOverflow: buttonsOverflowing('#replayStudioDockActionsMount button','#replayStudioDockActionsMount'),
         actionRows: actionRows,
+        drawingRows,
+        focusRows,
+        brushRows,
         dockActions: actions,
         topActions: topActions,
         topActionRows: topActionRows
@@ -141,6 +153,9 @@ try {
       topImport: metrics.topImportVisible,
       sidebarImportHidden: metrics.duplicateImportHidden,
       actionRows: metrics.actionRows,
+      drawingRows: metrics.drawingRows,
+      focusRows: metrics.focusRows,
+      brushRows: metrics.brushRows,
       topActions: metrics.topActions,
       topActionRows: metrics.topActionRows,
       cards: metrics.captureCards,
@@ -196,11 +211,12 @@ try {
     assert.equal(metrics.gifButtonOverflow.length,0,context + ': GIF controls leave their card: ' + metrics.gifButtonOverflow.join(', '));
     assert.equal(metrics.roomChildOverflow.length,0,context + ': room controls are cut off: ' + metrics.roomChildOverflow.join(', '));
     assert.equal(metrics.dockActionOverflow.length,0,context + ': header actions are clipped by the panel: ' + metrics.dockActionOverflow.join(', '));
-    if (item.zoom === 100) {
-      assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
-      assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
-      assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
-    }
+    assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
+    assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
+    assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
+    assert.ok(metrics.drawingRows <= 1, context + ': drawing tools should fit in one organized row at desktop zoom');
+    assert.ok(metrics.focusRows <= 1, context + ': focus and analysis tools should fit in one organized row at desktop zoom');
+    assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
     console.log('PASS ' + context + ' -> ' + filename);
     await page.context().close();
