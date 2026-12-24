@@ -49,7 +49,7 @@ assert.equal(carrier.player.id,'near','ball possession must follow the player cl
 assert.equal(Math.round(carrier.distance),1);
 const actualTouch=findReplayBallCarrier([
  {id:'red-kicker',name:'Red Kicker',team:'red',x:-55,y:0},
- {id:'blue-near',name:'Blue Near',team:'blue',x:9,y:4}
+ {id:'blue-near',name:'Blue Near',team:'blue',x:65,y:4}
 ],{x:10,y:4},{
  kicks:[{match:2,tick:180,player:'Red Kicker',playerId:'red-kicker',team:'Red'}],
  matchIndex:2,tick:220,maxKickAge:60
