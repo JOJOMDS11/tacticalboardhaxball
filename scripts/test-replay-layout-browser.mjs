@@ -151,6 +151,7 @@ try {
         scoreboardRow: rect('#replayStudioScoreboardRow'),
         captureCard: rect('#replayStudioScoreboardRow .replay-capture-card'),
         scoreCore: rect('#replayStudioScoreboardRow .replay-studio-score-core'),
+        coreTools: rect('#replayStudioCoreToolsMount'),
         gifCard: rect('#replayStudioScoreboardRow .replay-gif-controls'),
         saveFrameMount: rect('#replayStudioSaveFrameMount'),
         saveFrameButton: rect('#replayStudioSaveFrameMount #replaySaveFrameBtn'),
@@ -269,7 +270,7 @@ try {
     assert.ok(metrics.drawingColorInsideCore, context + ': Cor 1/Cor 2 must sit in the score/tools card');
     assert.ok(metrics.duplicateImportHidden && metrics.topImportVisible, context + ': exactly one visible import button is expected');
     assert.ok(!metrics.cardOverlap, context + ': capture and GIF cards overlap');
-    assert.ok(metrics.scoreboardRow && metrics.captureCard && metrics.scoreCore && metrics.gifCard, context + ': the three-column scoreboard row is incomplete');
+    assert.ok(metrics.scoreboardRow && metrics.captureCard && metrics.scoreCore && metrics.gifCard, context + ': the scoreboard row is incomplete');
     assert.ok(metrics.saveFrameInCenter && metrics.saveFrameVisible, context + ': Save frame/photo must be visible in the center column');
     assert.ok(metrics.colorsAboveScore, context + ': Cor 1/Cor 2 must sit in the center above RED/BLUE');
     assert.ok(metrics.color1.width >= 26 && metrics.color1.width <= 30 && metrics.color1.height >= 26 && metrics.color1.height <= 30,
@@ -278,7 +279,7 @@ try {
       context + ': Cor 2 must be a 28px square');
     assert.ok(metrics.saveFrameButton.bottom <= metrics.scoreColorsMount.top + 1, context + ': save frame must be first in the center order');
     assert.ok(metrics.scoreColorsMount.bottom <= metrics.score.top + 1, context + ': colors must appear above the score/time');
-    assert.ok(metrics.score.bottom <= metrics.scoreCore.bottom + 1, context + ': the center score must stay inside its card');
+    assert.ok(metrics.score.bottom <= metrics.coreTools.top + 1, context + ': center order must be score/time before drawing and analysis buttons');
     assert.ok(metrics.captureControlOverlaps.length===0, context + ': capture controls overlap: '+metrics.captureControlOverlaps.join(', '));
     assert.ok(metrics.gifControlOverlaps.length===0, context + ': GIF controls overlap: '+metrics.gifControlOverlaps.join(', '));
     if (item.width > 1180) {
