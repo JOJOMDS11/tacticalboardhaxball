@@ -71,6 +71,10 @@ try {
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top,bottom:r.bottom}; });
       const actionRows = new Set(actions.map(x => Math.round(x.top)));
+      const topActions = [...document.querySelectorAll('#replays-tab .replay-actions button')]
+        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
+        .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top}; });
+      const topActionRows = new Set(topActions.map(x => Math.round(x.top)));
       return {
         viewport: {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},
         shell: rect('.replay-studio-shell'),
@@ -99,7 +103,8 @@ try {
         drawingButtonOverflow: buttonsOverflowing('#replayStudioDockDrawPanel button','#replayStudioDockDrawPanel'),
         focusButtonOverflow: buttonsOverflowing('#replayStudioDockFocusPanel button','#replayStudioDockFocusPanel'),
         captureButtonOverflow: buttonsOverflowing('#replayStudioDockCapturePanel button','#replayStudioDockCapturePanel'),
-        actionRows: actionRows.size
+        actionRows: actionRows.size,
+        topActionRows: topActionRows.size
       };
     });
 
@@ -132,7 +137,8 @@ try {
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': GIF/capture controls leave their cards: ' + metrics.captureButtonOverflow.join(', '));
     if (item.zoom === 100 || (item.screen === 1920 && item.zoom === 125)) {
-      assert.ok(metrics.actionRows <= 1, context + ': top quick actions wrap into multiple rows');
+      assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
+      assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
     }
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
     console.log('PASS ' + context + ' -> ' + filename);
