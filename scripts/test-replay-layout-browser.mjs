@@ -346,6 +346,19 @@ try {
           assert.equal(shadowResult.editable,true,'Shadow tool itself must be able to grab its own line');
           assert.equal(shadowResult.moved,true,'Shadow line must move when adjusted');
           assert.equal(shadowResult.deleted,true,'Shadow right-click must delete the markup');
+
+          const replayFrameBeforeGif=await page.evaluate(()=>window.hbr2BoardReplay.frameCursor);
+          await page.evaluate(async()=>{
+            const encoded='R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+            const bytes=Uint8Array.from(atob(encoded),character=>character.charCodeAt(0));
+            await window.hbr2BoardReplay.openReplayGif(new Blob([bytes],{type:'image/gif'}),{name:'GIF de teste'});
+          });
+          assert.equal(await page.locator('#replayGifStageReturnBtn').isVisible(),true,'GIF mode must expose its return button above the image');
+          assert.equal(await page.locator('#replayPlayPlanBtn').isVisible(),false,'planned-play controls must not cover the GIF viewer or its return action');
+          await page.locator('#replayGifStageReturnBtn').click();
+          await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode);
+          assert.equal(await page.evaluate(()=>window.hbr2BoardReplay.frameCursor),replayFrameBeforeGif,'returning from GIF must restore the same HBR2 frame');
+
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
           console.log('PASS attached line, planned-play movement, GIF capture, Stop restore, Mover reset and Shadow edit/delete.');
         }
