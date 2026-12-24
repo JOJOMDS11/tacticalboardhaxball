@@ -220,6 +220,7 @@ assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
 assert.match(main,/move\(stageControls,focusPanel\)/,'the stage selector must survive the original annotation container being removed');
+assert.match(main,/replayActiveStage=1;this\.replayStageDurationMs=3000/,'loading another HBR2 must restart stage selection and duration defaults');
 assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
 assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
 assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
