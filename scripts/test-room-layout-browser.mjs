@@ -81,9 +81,9 @@ try {
   assert.equal(hostState.connected, true);
   assert.equal(guestState.connected, true);
   assert.ok(hostState.names.includes('Host E2E') && hostState.names.includes('Guest E2E'));
-  assert.equal(await host.locator('#createRoomButton').evaluate(node => getComputedStyle(node).display), 'none',
+  assert.equal(await host.locator('#createRoomButton').isVisible(), false,
     'Create must disappear after entering a room');
-  assert.equal(await host.locator('#joinRoomButton').evaluate(node => getComputedStyle(node).display), 'none',
+  assert.equal(await host.locator('#joinRoomButton').isVisible(), false,
     'Join must disappear after entering a room');
   assert.equal(await host.locator('#copyRoomInviteButton').isVisible(), true);
   assert.equal(await host.locator('#leaveRoomButton').isVisible(), true);
