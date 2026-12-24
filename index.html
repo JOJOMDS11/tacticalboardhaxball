@@ -2866,6 +2866,231 @@
       #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar>label{flex:0 0 160px}
     }
 
+  
+    /* Replay full-width workspace: compact toolbars and a 320px collaboration rail. */
+    @media (min-width:1300px) {
+      body:has(#replays-tab.active) .app { max-width:none!important; }
+    }
+    #replays-tab .replay-studio-layout {
+      display:grid;grid-template-columns:minmax(0,1fr) 320px;
+      align-items:start;gap:12px;width:100%;min-width:0
+    }
+    #replays-tab .replay-studio-left-column {
+      display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-width:0
+    }
+    #replays-tab .replay-studio-right-column {
+      display:flex;flex-direction:column;gap:8px;width:320px;min-width:0;align-self:start
+    }
+    #replays-tab .replay-studio-toolbar-row {
+      display:flex;align-items:center;width:100%;min-width:0;height:36px;min-height:36px;
+      max-height:40px;margin:0;padding:0;border:0;background:transparent;box-sizing:border-box
+    }
+    #replays-tab #replayStudioToolbarOneMount {
+      display:flex;align-items:center;flex-wrap:nowrap;gap:6px;width:100%;min-width:0;
+      height:36px;max-height:40px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin
+    }
+    #replays-tab #replayStudioToolbarOneMount .replay-tools-group,
+    #replays-tab #replayStudioToolbarOneMount .replay-edit-tools {
+      display:flex!important;align-items:center;flex:0 0 auto;flex-wrap:nowrap!important;
+      gap:4px;min-width:0;margin:0;padding:0;border:0;background:transparent
+    }
+    #replays-tab #replayStudioToolbarOneMount button {
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      width:auto;min-width:0;height:29px;min-height:29px;max-height:30px;padding:4px 8px;
+      border:1px solid #514a5c;border-radius:7px;background:#292630;color:#eee;
+      font-size:11px;font-weight:650;line-height:1;white-space:nowrap
+    }
+    #replays-tab #replayStudioToolbarOneMount #replayDrawToggle {
+      border-color:#327e5c;background:#176342;color:#fff
+    }
+    #replays-tab #replayStudioToolbarOneMount #replayClearDrawBtn {
+      border-color:#8b4b5c;background:#45232c;color:#ffe6eb
+    }
+    #replays-tab #replayStudioToolbarOneMount .replay-tool-colors {
+      display:flex;align-items:center;flex:0 0 auto;flex-wrap:nowrap;gap:5px;margin:0;padding:0
+    }
+    #replays-tab #replayStudioToolbarOneMount .replay-tool-colors label {
+      display:inline-flex;align-items:center;gap:4px;min-height:28px;height:28px;padding:2px 5px;
+      border:1px solid #514a5c;border-radius:6px;background:#292630;color:#eee;
+      font-size:11px;line-height:1;white-space:nowrap
+    }
+    #replays-tab #replayStudioToolbarOneMount .replay-tool-colors input[type=color] {
+      width:24px;height:24px;min-width:24px;margin:0;padding:0;border:0;background:transparent;cursor:pointer
+    }
+    #replays-tab #replayStudioToolbarTwoScoreMount {
+      display:flex;align-items:center;flex:0 0 auto;min-width:0;height:34px;max-height:40px
+    }
+    #replays-tab #replayStudioToolbarTwoScoreMount #replayScorebar {
+      display:flex!important;align-items:center;justify-content:flex-start;gap:7px;min-width:0;
+      height:34px;max-height:40px;margin:0;padding:0 5px;border:0;border-radius:0;
+      background:transparent;box-shadow:none
+    }
+    #replays-tab #replayStudioToolbarTwoScoreMount .replay-score-number {font-size:19px;line-height:1}
+    #replays-tab #replayStudioToolbarTwoScoreMount .replay-score-clock {
+      min-width:58px;padding-left:8px;font-size:17px;line-height:1
+    }
+    #replays-tab #replayStudioToolbarTwoAnalysisMount {
+      display:flex;align-items:center;justify-content:flex-end;flex:1 1 auto;min-width:0;
+      height:36px;max-height:40px
+    }
+    #replays-tab #replayStudioAnalysisBar {
+      display:flex!important;align-items:center;justify-content:flex-end;width:auto!important;
+      max-width:100%;height:34px;max-height:40px;min-width:0;margin:0;padding:0;
+      border:0;border-radius:0;background:transparent;box-shadow:none;gap:6px
+    }
+    #replays-tab #replayStudioAnalysisBar>strong {display:none!important}
+    #replays-tab #replayStudioAnalysisButtonsMount {
+      display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:5px;
+      min-width:0;height:34px;max-height:40px
+    }
+    #replays-tab #replayStudioAnalysisButtonsMount button {
+      height:29px;min-height:29px;max-height:30px;padding:4px 9px;white-space:nowrap;font-size:11px
+    }
+    #replays-tab #replayStudioFieldMount,
+    #replays-tab .replay-field-panel,
+    #replays-tab #replayBoardMount {
+      display:block;width:100%;min-width:0;max-width:none;margin:0;padding:0;
+      border:0;border-radius:0;background:transparent;box-sizing:border-box
+    }
+    #replays-tab .replay-field-panel {
+      display:flex;flex-direction:column;align-items:stretch;gap:6px
+    }
+    #replays-tab #replayBoard {
+      position:relative;display:block;width:100%!important;min-width:0;max-width:none!important;
+      height:auto!important;min-height:0;max-height:none!important;aspect-ratio:2.05/1;
+      flex:0 0 auto;margin:0;overflow:hidden;box-sizing:border-box
+    }
+    #replays-tab #replayDrawLayer,
+    #replays-tab #replayPlayers,
+    #replays-tab #replayCursorLayer {width:100%;height:100%}
+    #replays-tab #replayTimelineMount {
+      display:block;width:100%;min-width:0;max-width:none;margin:2px 0 0;padding:0
+    }
+    #replays-tab #replayControls {
+      display:flex!important;flex-direction:column;gap:4px;width:100%;min-width:0;
+      max-width:none;margin:0;padding:0
+    }
+    #replays-tab #replayStudioRestMount {
+      display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0;
+      margin:6px 0 0;padding:0
+    }
+    #replays-tab #replayStudioRestMount #replayStudioAnnotationPanel,
+    #replays-tab #replayStudioRestMount #replayStudioScoreboardRow {width:100%;min-width:0;margin:0}
+    #replays-tab #replayStudioDockDrawPanel,
+    #replays-tab .replay-control-dock-drawing {display:none!important}
+    @media (orientation:landscape) and (min-width:1300px) {
+      #replays-tab .replay-room-sidebar {
+        position:relative!important;
+        display:grid!important;
+        grid-template-columns:minmax(0,1fr)!important;
+        grid-template-rows:minmax(0,var(--replay-room-chat-top,0px))
+          minmax(0,var(--replay-room-board-height,360px)) auto!important;
+        align-content:start;
+        align-self:start;
+        row-gap:0!important;
+        column-gap:0;
+        width:100%;
+        min-width:0;
+        min-height:0;
+      }
+      #replays-tab .replay-room-sidebar .collaboration-dock,
+      #replays-tab .replay-room-sidebar .active-room-panel:not([hidden]),
+      #replays-tab .replay-room-sidebar .room-content-grid {
+        display:contents!important;
+      }
+      #replays-tab .replay-room-sidebar .room-info-panel {
+        grid-row:1;
+        display:flex!important;
+        flex-direction:column;
+        gap:6px;
+        width:100%;
+        min-width:0;
+        min-height:0;
+        max-height:none;
+        overflow:visible;
+        position:relative;
+        z-index:4;
+      }
+      #replays-tab .replay-room-sidebar .room-invite-row {flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-participants-panel {
+        display:flex!important;
+        flex:0 0 auto;
+        flex-direction:column;
+        min-width:0;
+        min-height:0;
+        overflow:visible;
+        position:relative;
+        z-index:5;
+      }
+      #replays-tab .replay-room-sidebar .room-participants-panel h3 {flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-participants {
+        flex:0 1 auto;
+        min-height:0;
+        height:auto;
+        max-height:154px!important;
+        overflow-y:auto;
+        overflow-x:hidden;
+        overscroll-behavior:contain;
+        position:relative;
+        z-index:6;
+      }
+      #replays-tab .replay-room-sidebar .room-participants:has(.room-member-row.selected) {
+        max-height:240px!important;
+      }
+      #replays-tab .replay-room-sidebar .room-chat {
+        grid-row:2;
+        display:flex!important;
+        flex-direction:column;
+        align-self:stretch;
+        width:100%;
+        height:100%;
+        min-width:0;
+        min-height:0;
+        margin:0;
+        overflow:hidden;
+        box-sizing:border-box;
+      }
+      #replays-tab .replay-room-sidebar .room-chat h3 {flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-messages {
+        flex:1 1 0;
+        height:0;
+        min-height:0!important;
+        max-height:none!important;
+        overflow-y:auto;
+        overflow-x:hidden;
+        overscroll-behavior:contain;
+      }
+      #replays-tab .replay-room-sidebar .room-chat-compose {flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .replay-donation-panel {
+        grid-row:3;
+        align-self:start;
+        margin:8px 0 0;
+      }
+    }
+    @media (max-width:1299px) {
+      #replays-tab .replay-studio-layout {grid-template-columns:minmax(0,1fr)}
+      #replays-tab .replay-studio-right-column {width:100%}
+      /* The compact bars stay on one line at every viewport; narrow screens scroll inside the bar. */
+      #replays-tab .replay-studio-toolbar-row,
+      #replays-tab #replayStudioToolbarOneMount,
+      #replays-tab #replayStudioToolbarTwoScoreMount,
+      #replays-tab #replayStudioToolbarTwoAnalysisMount,
+      #replays-tab #replayStudioAnalysisBar,
+      #replays-tab #replayStudioAnalysisButtonsMount {
+        height:36px;
+        min-height:36px;
+        max-height:40px;
+        flex-wrap:nowrap;
+      }
+      #replays-tab .replay-studio-toolbar-row {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarOneMount {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarRow2 {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarTwoScoreMount {flex:0 0 auto}
+      #replays-tab #replayStudioToolbarTwoAnalysisMount {flex:0 0 auto}
+      #replays-tab #replayStudioLeftColumn {gap:6px}
+      #replays-tab .replay-studio-left-column {gap:6px}
+    }
+
   </style>
 </head>
 
@@ -3047,6 +3272,13 @@
         </section></div>
         <div class="replay-studio-layout">
           <main class="replay-studio-left-column">
+            <div id="replayStudioToolbarRow1" class="replay-studio-toolbar-row replay-studio-toolbar-row-one">
+              <div id="replayStudioToolbarOneMount" class="replay-studio-toolbar-one-mount"></div>
+            </div>
+            <div id="replayStudioToolbarRow2" class="replay-studio-toolbar-row replay-studio-toolbar-row-two">
+              <div id="replayStudioToolbarTwoScoreMount" class="replay-studio-toolbar-two-score"></div>
+              <div id="replayStudioToolbarTwoAnalysisMount" class="replay-studio-toolbar-two-analysis"></div>
+            </div>
             <div id="replayStudioFieldMount"></div>
           </main>
           <aside id="replayStudioRoomMount" class="replay-studio-right-column"></aside>
@@ -3386,6 +3618,7 @@
               </div>
             </div>
             <div id="replayTimelineMount"></div>
+            <div id="replayStudioRestMount"></div>
             <div id="replayStudioAnnotationActionsMount"></div>
             <section id="replayLoopPanel" class="replay-loop-panel" aria-label="Capturar e repetir trecho do replay">
               <div class="replay-capture-card">

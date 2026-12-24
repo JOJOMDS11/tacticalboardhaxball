@@ -25,6 +25,7 @@ import { ReplayAnnotationController } from './src/replay/annotations/controller.
 import { cloneReplayAnnotations } from './src/replay/annotations/model.js';
 import { deleteReplayGalleryItem, getReplayGalleryItem, listReplayGallery, saveReplayGalleryItem, updateReplayGalleryItem } from './src/replay/annotations/storage.js';
 import { formatClipTime, parseClipTime } from './src/replay/clip-time.js';
+import { selectActiveReplayPlayers } from './src/replay/active-roster.js';
 
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
 const x11Formations = {
@@ -2058,6 +2059,7 @@ class HBR2BoardReplay {
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
     this.setFrame(0);this.updateReplayLoopUi();this.updateReplayCaptureUi();
+    requestAnimationFrame(()=>document.getElementById('replayStudioToolbarRow1')?.scrollIntoView({behavior:'smooth',block:'start'}));
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
@@ -2900,20 +2902,11 @@ class HBR2BoardReplay {
       this.kickFlashByMatchPlayer.get(key).push(event);
     });
     this.kickFlashByMatchPlayer.forEach(events=>events.sort((a,b)=>Number(a.tick||0)-Number(b.tick||0)));
-    const entries=this.analysis.playerEntries||[],teamByName=new Map();
-    (this.analysis.matches||[]).forEach(match=>{
-      (match.redTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'red');});
-      (match.blueTeam||[]).forEach(name=>{if(!teamByName.has(name))teamByName.set(name,'blue');});
-    });
-    const teamById=new Map((this.analysis.playersAtEnd||[]).map(player=>[
-      String(player.id),Number(player.team)===1?'red':(Number(player.team)===2?'blue':'spectator')
-    ]));
+    const entries=selectActiveReplayPlayers(this.analysis.playerEntries||[],this.analysis.matches||[]);
     const playerRadius=Number(this.stadium&&this.stadium.playerPhysics&&this.stadium.playerPhysics.radius);
     const radiusUnits=Number.isFinite(playerRadius)&&playerRadius>0?playerRadius:15;
     this.replayPlayers=entries.map(entry=>{
-      const recordedTeam=String(entry.team||'').toLowerCase();
-      const team=recordedTeam==='red'?'red':(recordedTeam==='blue'?'blue':
-        teamByName.get(entry.name)||teamById.get(String(entry.id))||'spectator');
+      const team=entry.team;
       const number=entry.number===null||entry.number===undefined?null:Number(entry.number);
       const colors=entry.teamColors||{};
       return {
@@ -5044,6 +5037,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const byId=id=>document.getElementById(id);
   const move=(node,target)=>{if(node&&target)target.appendChild(node);};
   const replayControls=byId('replayControls');
+  const toolbarOneMount=byId('replayStudioToolbarOneMount');
+  const toolbarTwoScoreMount=byId('replayStudioToolbarTwoScoreMount');
+  const toolbarTwoAnalysisMount=byId('replayStudioToolbarTwoAnalysisMount');
+  const restMount=byId('replayStudioRestMount');
   const scorebarMount=byId('replayStudioScorebarMount');
   const saveFrameMount=byId('replayStudioSaveFrameMount');
   const scoreColorsMount=byId('replayStudioScoreColorsMount');
@@ -5063,6 +5060,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const annotationExtras=annotationDock?.querySelector('.replay-annotation-extras');
   const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
   const editTools=annotationToolbar?.querySelector('.replay-edit-tools');
+  const drawingShapes=annotationToolbar?.querySelector('.replay-tools-group[aria-label="Ferramentas de desenho"]');
   const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
   const shotTool=annotationToolbar?.querySelector('[data-replay-tool="shot"]');
   const passToggle=byId('replayPassLinesToggle');
@@ -5072,7 +5070,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ghostTool=quickTools?.querySelector('[data-replay-tool="ghost"]');
 
   // Move the original interactive controls; do not clone or replace their behavior.
-  move(byId('replayScorebar'),scorebarMount);
+  move(byId('replayScorebar'),toolbarTwoScoreMount);
   move(byId('replayDrawToggle'),coreToolsMount);
   move(specialTools,coreToolsMount);
   move(ghostTool,coreToolsMount);
@@ -5081,7 +5079,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Keep drawing controls together; IDs, listeners, values and checked state stay intact.
   move(annotationToolbar,drawPanel);
-  move(toolColors,scoreColorsMount);
+  move(toolColors,toolbarOneMount);
   brushSizeControls.forEach(control=>move(control,brushSettingsMount));
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
@@ -5108,13 +5106,22 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
   focusShapes?.remove();
 
+  // Reparent the original buttons so their IDs, listeners and behavior remain intact.
+  move(drawingShapes,toolbarOneMount);
+  move(editTools,toolbarOneMount);
+  // Colors follow all drawing/edit tools, before activation and clear.
+  move(toolColors,toolbarOneMount);
+  move(byId('replayDrawToggle'),toolbarOneMount);
+  move(byId('replayClearDrawBtn'),toolbarOneMount);
+  move(byId('replayStudioAnalysisBar'),toolbarTwoAnalysisMount);
+
   // Header action order: mark moment, board, coaching prompt, uniform, shortcuts.
   move(byId('replayMarkMomentBtn'),dockActions);
   move(byId('replayToBoardBtn'),dockActions);
   move(byId('replayChallengeOpenBtn'),dockActions);
   move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
-  move(byId('replaySaveFrameBtn'),saveFrameMount);
+  move(byId('replaySaveFrameBtn'),coreToolsMount);
 
   move(objectList,focusPanel);
   move(annotationMarkers,focusPanel);
@@ -5133,6 +5140,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Leave the user's correct Replay timeline/transport block unchanged below the pitch.
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
+  move(annotationPanel,restMount);
+  move(scoreboardRow,restMount);
   move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
   move(replayControls,byId('replayTimelineMount'));
   move(byId('replayAnalysis'),byId('replayStudioAnalysisMount'));
@@ -5146,29 +5155,28 @@ document.addEventListener('DOMContentLoaded', () => {
   setupPixDonation();
 
   const fitReplayStudioViewport=()=>{
-    const field=byId('replayStudioFieldMount')?.querySelector('.replay-field-panel');
     const board=byId('replayBoard');
-    const sidebar=byId('replayStudioRoomMount')?.querySelector('.replay-room-sidebar');
-    const analysisBar=byId('replayStudioAnalysisBar');
+    if(!board)return;
+    // CSS controls full-column width and the original 2.05:1 ratio; remove legacy inline caps.
+    board.style.removeProperty('width');
+    board.style.removeProperty('height');
+    board.style.removeProperty('max-height');
     const timeline=byId('replayControls');
-    if(!field||!board||!sidebar)return;
-    const fieldRect=field.getBoundingClientRect(),boardRect=board.getBoundingClientRect();
-    const upper=Math.max(0,boardRect.top-fieldRect.top);
-    const lower=Math.max(0,fieldRect.bottom-boardRect.bottom);
-    const viewportHeight=Math.max(320,window.innerHeight||320);
-    const fitHeight=Math.max(160,Math.min(viewportHeight-230,viewportHeight-upper-lower-12));
-    const width=Math.max(1,Math.min(field.clientWidth,Math.floor(fitHeight*2.05)));
-    board.style.width=width+'px';
-    board.style.maxHeight='calc(100vh - 230px)';
-    board.style.aspectRatio='2.05 / 1';
-    requestAnimationFrame(()=>{
-      const nextBoard=board.getBoundingClientRect(),nextField=field.getBoundingClientRect();
-      sidebar.style.setProperty('--replay-room-chat-top',Math.max(0,Math.round(nextBoard.top-nextField.top))+'px');
-      sidebar.style.setProperty('--replay-room-board-height',Math.max(1,Math.round(nextBoard.height))+'px');
-      if(analysisBar){analysisBar.style.width=Math.round(nextBoard.width)+'px';analysisBar.style.maxWidth='100%';}
-      if(timeline){timeline.style.width='100%';timeline.style.maxWidth='100%';}
+    if(timeline){
+      timeline.style.removeProperty('width');
+      timeline.style.removeProperty('max-width');
+    }
+    const sidebar=byId('replayStudioRoomMount')?.querySelector('.replay-room-sidebar');
+    const syncRoomGeometry=()=>{
+      if(sidebar){
+        const boardRect=board.getBoundingClientRect();
+        const sidebarRect=sidebar.getBoundingClientRect();
+        sidebar.style.setProperty('--replay-room-chat-top',Math.max(0,Math.round(boardRect.top-sidebarRect.top))+'px');
+        sidebar.style.setProperty('--replay-room-board-height',Math.max(1,Math.round(boardRect.height))+'px');
+      }
       window.hbr2BoardReplay?.resizeHandler?.();
-    });
+    };
+    requestAnimationFrame(syncRoomGeometry);
   };
   let replayFitFrame=0;
   const scheduleReplayStudioFit=()=>{

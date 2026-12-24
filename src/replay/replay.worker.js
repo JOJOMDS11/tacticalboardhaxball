@@ -145,6 +145,15 @@ self.onmessage = (event) => {
       goals: match.goals || [],
       passes: match.passes || [],
       touches: match.touches || [],
+      playerTime: (match.playerTime || []).map(entry => ({
+        id: entry.id,
+        nick: entry.nick || '',
+        team: entry.team || '',
+        from: Number(entry.from) || 0,
+        to: Number(entry.to) || 0,
+        ticks: Number(entry.ticks) || 0
+      })),
+      realSoccerMode: !!match.realSoccerMode,
       spaceMode: !!match.spaceMode,
       player: (match.player || []).map(p => ({
         id: p.id, nick: p.nick, goals: p.goals || 0, assists: p.assists || 0, kicks: p.kicks || 0,

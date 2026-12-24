@@ -432,16 +432,19 @@ try {
       return {
         viewport:{width:innerWidth,height:innerHeight},pageWidth:document.documentElement.scrollWidth,
         board:box(board),bar:box(bar),timeline:box(timeline),chat:box(chat),
-        composer:box(composer),info:box(info),support:box(support),panel:box(panel)
+        composer:box(composer),info:box(info),support:box(support),panel:box(panel),
+        maxHeight:board?getComputedStyle(document.querySelector('#replayBoard')).maxHeight:null
       };
     });
     assert.ok(geometry.pageWidth<=viewport.width+1,viewport.label+': the replay page must not scroll horizontally');
     assert.ok(geometry.board&&geometry.bar&&geometry.timeline&&geometry.chat&&geometry.composer,viewport.label+': field, analysis bar, timeline and chat must all exist');
-    assert.ok(geometry.board.height<=viewport.height-230+6,viewport.label+': field must obey max-height calc(100vh - 230px)');
+    assert.equal(geometry.maxHeight,'none',viewport.label+': full-width field must not have a max-height.');
+    assert.ok(Math.abs(geometry.board.width-geometry.panel.width)<=2,viewport.label+': field must occupy the full Replay column width.');
     assert.ok(Math.abs(geometry.board.width/geometry.board.height-2.05)<.08,viewport.label+': field must keep its original aspect ratio');
     assert.ok(geometry.bar.bottom<=geometry.board.top+2&&geometry.board.top-geometry.bar.bottom<=12,viewport.label+': analysis bar must be attached above the field');
+    assert.ok(geometry.board.bottom<=viewport.height+5&&geometry.board.bottom<=geometry.timeline.top+8,
+      viewport.label+': full-width field must remain visible above the controls and timeline');
     assert.ok(geometry.timeline.bottom<=viewport.height+5,viewport.label+': timeline must be visible in the same viewport: '+JSON.stringify(geometry));
-    assert.ok(geometry.panel.bottom<=viewport.height+5,viewport.label+': field panel must fit on one screen after scrolling to Replay');
     assert.ok(Math.abs(geometry.chat.top-geometry.board.top)<=2,viewport.label+': chat top must align with field top');
     assert.ok(Math.abs(geometry.chat.bottom-geometry.board.bottom)<=2,viewport.label+': chat input edge must align with field base');
     assert.ok(geometry.composer.bottom<=geometry.chat.bottom+1,viewport.label+': message composer must remain visible');

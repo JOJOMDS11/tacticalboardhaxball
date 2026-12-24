@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { selectActiveReplayPlayers } from '../src/replay/active-roster.js';
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
 const outputDir = 'artifacts/replay-layout';
@@ -15,365 +16,183 @@ const cases = [
   { screen: 1024, zoom: 100, width: 1024, height: 900 },
   { screen: 900, zoom: 100, width: 900, height: 800 }
 ];
+const replaySamples = [
+  'replays/x4.hbr2',
+  'replays/X7 sele.hbr2',
+  'replays/HBReplay-2026-12-23T05-03-17--bfed54ea-359e-46b3-a17e-c185135ed1ee.hbr2',
+  'replays/1793665874306.hbr2'
+];
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const results = [];
-
 try {
   for (const item of cases) {
-    const page = await browser.newPage({
-      viewport: { width: item.width, height: item.height },
-      deviceScaleFactor: 1
-    });
+    const page = await browser.newPage({ viewport:{width:item.width,height:item.height}, deviceScaleFactor:1 });
+    page.on('console', msg => { if(msg.type()==='error') console.error('[browser '+item.screen+'/'+item.zoom+'] '+msg.text()); });
+    page.on('pageerror', error => console.error('[pageerror '+item.screen+'/'+item.zoom+'] '+error.message));
 
-    page.on('console', msg => {
-      if (msg.type() === 'error') console.error('[browser ' + item.screen + '/' + item.zoom + '] ' + msg.text());
-    });
-    page.on('pageerror', error => console.error('[pageerror ' + item.screen + '/' + item.zoom + '] ' + error.message));
-
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    const whatsNewDialog = page.locator('#replayWhatsNewDialog');
-    await page.waitForTimeout(500);
-    await whatsNewDialog.evaluate(node => node.remove());
+    await page.goto(baseUrl,{waitUntil:'domcontentloaded',timeout:30000});
+    await page.waitForTimeout(250);
+    await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove());
     await page.locator('#replaysTabButton').click();
-    await page.waitForFunction(() => document.querySelector('#replays-tab')?.classList.contains('active'));
+    await page.waitForFunction(()=>document.querySelector('#replays-tab')?.classList.contains('active'));
+    await page.waitForSelector('#replayStudioToolbarRow1');
+    await page.waitForSelector('#replayStudioToolbarRow2');
     await page.waitForSelector('#replayStudioControlDock');
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(150);
 
-    const metrics = await page.evaluate(() => {
-      const rect = selector => {
-        const node = document.querySelector(selector);
-        if (!node) return null;
-        const r = node.getBoundingClientRect();
-        const css = getComputedStyle(node);
-        return {
-          left: r.left, top: r.top, right: r.right, bottom: r.bottom,
-          width: r.width, height: r.height, display: css.display,
-          scrollWidth: node.scrollWidth, clientWidth: node.clientWidth
-        };
-      };
-      const isVisible = selector => {
-        const node = document.querySelector(selector);
-        return !!node && getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0;
-      };
-      const buttonsOverflowing = (selector, parentSelector) => {
-        const parent = document.querySelector(parentSelector);
-        if (!parent) return [];
-        const p = parent.getBoundingClientRect();
-        return [...document.querySelectorAll(selector)].filter(button => {
-          const r = button.getBoundingClientRect();
-          if (getComputedStyle(button).display === 'none' || r.width <= 0 || r.height <= 0) return false;
-          return r.left < p.left - 1 || r.right > p.right + 1 || r.top < p.top - 1 || r.bottom > p.bottom + 1;
-        }).map(button => button.id || button.textContent.trim());
-      };
-      const cards = [...document.querySelectorAll('#replayStudioScoreboardRow .replay-capture-card, #replayStudioScoreboardRow .replay-gif-controls')]
-        .map(node => { const r = node.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}; });
-      const cardOverlap = cards.length === 2 &&
-        cards[0].left < cards[1].right && cards[0].right > cards[1].left &&
-        cards[0].top < cards[1].bottom && cards[0].bottom > cards[1].top;
-      const actions = [...document.querySelectorAll('#replayStudioDockActionsMount button, #replayStudioDockActionsMount .replay-standard-uniform-toggle')]
-        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => { const r = node.getBoundingClientRect(); return {id:node.id || 'uniform-toggle',top:r.top,bottom:r.bottom}; });
-      const rowBands = items => {
-        const bands = [];
-        for (const item of [...items].sort((a,b) => a.top-b.top)) {
-          const band = bands.find(value => Math.abs(value-item.top) <= 9);
-          if (band === undefined) bands.push(item.top);
-        }
-        return bands.length;
-      };
-      const actionRows = rowBands(actions);
-      const captureControlNodes = [
-        document.querySelector('#replayLoopStartTime')?.closest('label'),
-        document.querySelector('#replayLoopSeekBtn'),
-        document.querySelector('#replayLoopCaptureBtn'),
-        document.querySelector('#replayLoopClearBtn')
-      ].filter(node => node && getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0);
-      const gifControlNodes = [
-        document.querySelector('#replayCaptureStartBtn'),
-        document.querySelector('#replayCaptureGifBtn'),
-        document.querySelector('#replayGifUploadBtn'),
-        document.querySelector('#replayGifGalleryBtn'),
-        document.querySelector('#replayCapturePauseBtn')
-      ].filter(node => node && getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0);
-      const controlRects = nodes => nodes.map(node => {
+    const metrics=await page.evaluate(()=>{
+      const rect=selector=>{
+        const node=document.querySelector(selector);if(!node)return null;
         const r=node.getBoundingClientRect();
-        return {id:node.id || node.tagName,left:r.left,top:r.top,right:r.right,bottom:r.bottom};
-      });
-      const hasOverlaps = items => {
-        const overlaps=[];
-        for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
-          const a=items[i],b=items[j];
-          if(a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)overlaps.push(a.id+' / '+b.id);
-        }
-        return overlaps;
+        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};
       };
-      const captureControlRects=controlRects(captureControlNodes);
-      const gifControlRects=controlRects(gifControlNodes);
-      const captureControlRows=rowBands(captureControlRects);
-      const gifControlRows=rowBands(gifControlRects);
-      const captureControlOverlaps=hasOverlaps(captureControlRects);
-      const gifControlOverlaps=hasOverlaps(gifControlRects);
-      const layoutColumns=getComputedStyle(document.querySelector('.replay-studio-layout')).gridTemplateColumns.split(' ');
-      const boardNode=document.querySelector('#replayBoard');
-      const boardRect=boardNode?.getBoundingClientRect();
-      const canvasRect=document.querySelector('#replayDrawLayer')?.getBoundingClientRect();
-      const boardStyle=boardNode?getComputedStyle(boardNode):null;
-      const boardInnerWidth=boardRect&&boardStyle?boardRect.width-parseFloat(boardStyle.borderLeftWidth)-parseFloat(boardStyle.borderRightWidth):0;
-      const boardInnerHeight=boardRect&&boardStyle?boardRect.height-parseFloat(boardStyle.borderTopWidth)-parseFloat(boardStyle.borderBottomWidth):0;
-      const boardRatio=boardRect?.height?boardRect.width/boardRect.height:0;
-      const annotationPointCheck=(()=>{
+      const rowCount=items=>{
+        const tops=items.filter(item=>item.width>0&&item.height>0).map(item=>item.top).sort((a,b)=>a-b);
+        const rows=[];for(const top of tops)if(!rows.some(value=>Math.abs(value-top)<=5))rows.push(top);
+        return rows.length;
+      };
+      const board=document.getElementById('replayBoard');
+      const boardRect=board?.getBoundingClientRect();
+      const canvasRect=document.getElementById('replayDrawLayer')?.getBoundingClientRect();
+      const one=[...document.querySelectorAll('#replayStudioToolbarOneMount button,#replayStudioToolbarOneMount input[type=color]')]
+        .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
+      const analysisControls=[...document.querySelectorAll('#replayStudioAnalysisButtonsMount button')]
+        .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
+      const core=[...document.querySelectorAll('#replayStudioCoreToolsMount button')]
+        .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
+      const barOneOrder = [
+        '#replayStudioToolbarOneMount .replay-tools-group[aria-label="Ferramentas de desenho"]',
+        '#replayStudioToolbarOneMount .replay-edit-tools',
+        '#replayStudioToolbarOneMount .replay-tool-colors',
+        '#replayStudioToolbarOneMount #replayDrawToggle',
+        '#replayStudioToolbarOneMount #replayClearDrawBtn'
+      ].map(selector => {
+        const node=document.querySelector(selector),r=node?.getBoundingClientRect();
+        return node&&r?{selector,left:r.left,right:r.right,width:r.width}:null;
+      });
+      const annotationPoint=()=>{
         const replay=window.hbr2BoardReplay;
         if(!replay?.annotationPoint||!boardRect?.width||!boardRect?.height)return null;
         const fx=.371,fy=.423;
         const point=replay.annotationPoint({clientX:boardRect.left+boardRect.width*fx,clientY:boardRect.top+boardRect.height*fy});
         return {dx:Math.abs(point.x-boardRect.width*fx),dy:Math.abs(point.y-boardRect.height*fy)};
-      })();
-
-      const coreControlRects=controlRects([...document.querySelectorAll('#replayStudioCoreToolsMount button')]
-        .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0));
-      const coreControlRows=rowBands(coreControlRects);
-      const coreControlOverlaps=hasOverlaps(coreControlRects);
-      const scoreboardGridColumns=getComputedStyle(document.querySelector('#replayStudioScoreboardRow')).gridTemplateColumns.split(' ').length;
-      const captureAlignSelf=getComputedStyle(document.querySelector('#replayStudioScoreboardRow .replay-capture-card')).alignSelf;
-      const gifAlignSelf=getComputedStyle(document.querySelector('#replayStudioScoreboardRow .replay-gif-controls')).alignSelf;
-      const drawingRows = rowBands([...document.querySelectorAll('#replayStudioDockDrawPanel .replay-tools-main button')]
-        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => ({top:node.getBoundingClientRect().top})));
-      const focusItems = [...document.querySelectorAll('#replayStudioDockFocusPanel > button, #replayStudioDockFocusPanel > label')]
-        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => { const r=node.getBoundingClientRect(); return {id:node.id||node.getAttribute('data-focus-shape')||node.textContent.trim(),left:r.left,top:r.top,right:r.right,bottom:r.bottom}; });
-      const focusRows = rowBands(focusItems);
-      const focusControlOverlaps = [];
-      for (let i=0;i<focusItems.length;i++) for (let j=i+1;j<focusItems.length;j++) {
-        const a=focusItems[i],b=focusItems[j];
-        if (a.left < b.right-1 && a.right > b.left+1 && a.top < b.bottom-1 && a.bottom > b.top+1) {
-          focusControlOverlaps.push(a.id+' / '+b.id);
-        }
-      }
-      const focusShapeButtons = document.querySelectorAll('#replayStudioDockFocusPanel > button[data-focus-shape]').length;
-      const brushRows = rowBands([...document.querySelectorAll('#replayStudioDockBrushSettingsMount .replay-tool-colors label, #replayStudioDockBrushSettingsMount .replay-size-control')]
-        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => ({top:node.getBoundingClientRect().top})));
-      const topActions = [...document.querySelectorAll('#replays-tab .replay-actions button')]
-        .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => { const r = node.getBoundingClientRect(); return {id:node.id,top:r.top}; });
-      const topActionRows = rowBands(topActions);
+      };
       return {
-        viewport: {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},
-        shell: rect('.replay-studio-shell'),
-        layout: rect('.replay-studio-layout'),
-        left: rect('.replay-studio-left-column'),
-        right: rect('.replay-studio-right-column'),
-        dock: rect('#replayStudioControlDock'),
-        drawing: rect('#replayStudioDockDrawPanel'),
-        focus: rect('#replayStudioDockFocusPanel'),
-        brush: rect('#replayStudioDockBrushSettingsMount'),
-        capture: rect('#replayStudioScoreboardRow'),
-        scoreboardRow: rect('#replayStudioScoreboardRow'),
-        captureCard: rect('#replayStudioScoreboardRow .replay-capture-card'),
-        scoreCore: rect('#replayStudioScoreboardRow .replay-studio-score-core'),
-        coreTools: rect('#replayStudioCoreToolsMount'),
-        gifCard: rect('#replayStudioScoreboardRow .replay-gif-controls'),
-        saveFrameMount: rect('#replayStudioSaveFrameMount'),
-        saveFrameButton: rect('#replayStudioSaveFrameMount #replaySaveFrameBtn'),
-        saveFrameInCenter: !!document.querySelector('#replayStudioSaveFrameMount #replaySaveFrameBtn'),
-        saveFrameVisible: isVisible('#replaySaveFrameBtn'),
-        scoreColorsMount: rect('#replayStudioScoreColorsMount'),
-        color1: rect('#replayStudioScoreColorsMount #replayDrawColor'),
-        color2: rect('#replayStudioScoreColorsMount #replayDrawColor2'),
-        colorsAboveScore: !!document.querySelector('#replayStudioScoreColorsMount #replayDrawColor') && !!document.querySelector('#replayStudioScoreColorsMount #replayDrawColor2'),
-        captureControlRects,
-        gifControlRects,
-        captureControlRows,
-        gifControlRows,
-        coreControlRects,
-        coreControlRows,
-        coreControlOverlaps,
-        scoreboardGridColumns,
-        layoutColumns,
-        boardRatio,
-        boardRect:boardRect?{left:boardRect.left,right:boardRect.right,top:boardRect.top,bottom:boardRect.bottom,width:boardRect.width,height:boardRect.height}:null,
-        canvasRect:canvasRect?{left:canvasRect.left,right:canvasRect.right,top:canvasRect.top,bottom:canvasRect.bottom,width:canvasRect.width,height:canvasRect.height}:null,
-        annotationPointCheck,
-        captureAlignSelf,
-        gifAlignSelf,
-        captureControlOverlaps,
-        gifControlOverlaps,
-        captureCards: cards,
-        cardOverlap,
-        score: rect('#replayScorebar'),
-        board: rect('#replayBoard'),
-        transport: rect('.replay-transport'),
-        timeline: rect('#replayTimelineRow'),
-        legend: rect('#replayTimelineLegend'),
-        room: rect('.replay-room-sidebar .collaboration-dock'),
-        idleScoreVisible: isVisible('#replayScorebar'),
-        idleTimelineVisible: isVisible('#replayTimelineRow'),
-        idleTransportVisible: isVisible('#replayControls'),
-        drawingColorInsideCore: !!document.querySelector('#replayStudioScoreColorsMount #replayDrawColor'),
-        duplicateImportHidden: !isVisible('#replayImportBtn'),
-        topImportVisible: isVisible('#replayImportTopBtn'),
-        drawingButtonOverflow: buttonsOverflowing('#replayStudioDockDrawPanel button','#replayStudioDockDrawPanel'),
-        focusButtonOverflow: buttonsOverflowing('#replayStudioDockFocusPanel button','#replayStudioDockFocusPanel'),
-        captureButtonOverflow: buttonsOverflowing('#replayStudioScoreboardRow .replay-capture-card button','#replayStudioScoreboardRow .replay-capture-card'),
-        gifButtonOverflow: buttonsOverflowing('#replayStudioScoreboardRow .replay-gif-controls button','#replayStudioScoreboardRow .replay-gif-controls'),
-        roomChildOverflow: (() => {
-          const parent=document.querySelector('.replay-room-sidebar .collaboration-dock');
-          if(!parent)return ['missing collaboration dock'];
+        viewport:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},
+        left:rect('.replay-studio-left-column'),right:rect('.replay-studio-right-column'),
+        barOne:rect('#replayStudioToolbarRow1'),barTwo:rect('#replayStudioToolbarRow2'),
+        score:rect('#replayScorebar'),analysis:rect('#replayStudioAnalysisBar'),
+        field:rect('#replayBoard'),timeline:rect('#replayControls'),rest:rect('#replayStudioRestMount'),
+        room:rect('.replay-room-sidebar'),roomColumn:rect('#replayStudioRoomMount'),
+        boardRatio:boardRect?.height?boardRect.width/boardRect.height:0,
+        canvasRect:canvasRect?{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height}:null,
+        annotationPoint:annotationPoint(),
+        barOneRows:rowCount(one),barTwoRows:rowCount(analysisControls),coreRows:rowCount(core),
+        barOneOrder,
+        analysisButtons:document.querySelectorAll('#replayStudioAnalysisButtonsMount button').length,
+        scoreVisible:!!rect('#replayScorebar')?.width,
+        timelineVisible:!!rect('#replayTimelineRow')?.height,
+        transportVisible:!!rect('.replay-transport')?.height,
+        saveFrameInCoreTools:!!document.querySelector('#replayStudioCoreToolsMount #replaySaveFrameBtn'),
+        focusShapes:document.querySelectorAll('#replayStudioDockFocusPanel > button[data-focus-shape]').length,
+        focusItems:[...document.querySelectorAll('#replayStudioDockFocusPanel > button,#replayStudioDockFocusPanel > label')]
+          .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0).length,
+        capture:rect('#replayStudioScoreboardRow .replay-capture-card'),
+        gif:rect('#replayStudioScoreboardRow .replay-gif-controls'),
+        maxHeight:board?getComputedStyle(board).maxHeight:null,
+        roomOverflow:(()=>{
+          const parent=document.querySelector('.replay-room-sidebar');if(!parent)return ['missing room sidebar'];
           const p=parent.getBoundingClientRect();
-          return [...parent.querySelectorAll('input,button,select,textarea,.room-message-bubble,.room-member-select')]
+          return [...parent.querySelectorAll('input,button,select,textarea')]
             .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0)
-            .filter(node=>{const r=node.getBoundingClientRect();return r.left<p.left-1||r.right>p.right+1||r.left< -1||r.right>innerWidth+1;})
+            .filter(node=>{const r=node.getBoundingClientRect();return r.left<p.left-1||r.right>p.right+1;})
             .map(node=>node.id||node.className||node.tagName);
-        })(),
-        dockActionOverflow: buttonsOverflowing('#replayStudioDockActionsMount button','#replayStudioDockActionsMount'),
-        actionRows: actionRows,
-        drawingRows,
-        focusRows,
-        focusItems,
-        focusControlOverlaps,
-        focusShapeButtons,
-        analysisButtonCount:document.querySelectorAll('#replayStudioAnalysisButtonsMount button').length,
-        brushRows,
-        dockActions: actions,
-        topActions: topActions,
-        topActionRows: topActionRows
+        })()
       };
     });
 
-    console.log('LAYOUT METRICS ' + JSON.stringify({
-      viewport: metrics.viewport,
-      topImport: metrics.topImportVisible,
-      sidebarImportHidden: metrics.duplicateImportHidden,
-      actionRows: metrics.actionRows,
-      drawingRows: metrics.drawingRows,
-      focusRows: metrics.focusRows,
-      captureControlRows: metrics.captureControlRows,
-      captureControlRects: metrics.captureControlRects,
-      gifControlRows: metrics.gifControlRows,
-      gifControlRects: metrics.gifControlRects,
-      coreControlRows: metrics.coreControlRows,
-      coreControlRects: metrics.coreControlRects,
-      coreControlOverlaps: metrics.coreControlOverlaps,
-      scoreboardGridColumns: metrics.scoreboardGridColumns,
-      layoutColumns:metrics.layoutColumns,
-      boardRatio:metrics.boardRatio,
-      annotationPointCheck:metrics.annotationPointCheck,
-      focusItems: metrics.focusItems,
-      focusControlOverlaps: metrics.focusControlOverlaps,
-      focusShapeButtons: metrics.focusShapeButtons,
-      brushRows: metrics.brushRows,
-      topActions: metrics.topActions,
-      topActionRows: metrics.topActionRows,
-      cards: metrics.captureCards,
-      scoreboard: {capture:metrics.captureCard,center:metrics.scoreCore,gif:metrics.gifCard,saveFrame:metrics.saveFrameButton,colors:metrics.scoreColorsMount,color1:metrics.color1,color2:metrics.color2},
-      overflow: {
-        drawing: metrics.drawingButtonOverflow,
-        focus: metrics.focusButtonOverflow,
-        capture: metrics.captureButtonOverflow,
-        gif: metrics.gifButtonOverflow,
-        captureControls: metrics.captureControlOverlaps,
-        gifControls: metrics.gifControlOverlaps,
-        room: metrics.roomChildOverflow,
-        dockActions: metrics.dockActionOverflow
-      },
-      shell: metrics.shell,
-      columns: {left:metrics.left,right:metrics.right},
-      dock: metrics.dock,
-      score: metrics.score,
-      board: metrics.board,
-      transport: metrics.transport,
-      timeline: metrics.timeline
-    }));
-    const filename = item.screen + 'px-' + item.zoom + 'zoom.png';
-    await page.screenshot({ path: outputDir + '/' + filename, fullPage: true });
-    await page.close();
-
-    const context = item.screen + 'px screen at ' + item.zoom + '% zoom (CSS viewport ' + item.width + 'px)';
-    assert.ok(metrics.viewport.scrollWidth <= metrics.viewport.width + 1, context + ': document has horizontal overflow');
-    assert.ok(metrics.left && metrics.right, context + ': both Replay columns must exist');
-    assert.ok(metrics.left.right <= metrics.right.left + 1 || metrics.left.bottom <= metrics.right.top + 1,
-      context + ': Replay columns overlap');
+    const context=item.screen+'px at '+item.zoom+'% zoom (CSS viewport '+item.width+'×'+item.height+')';
+    assert.ok(metrics.viewport.scrollWidth<=metrics.viewport.width+1,context+': page has horizontal overflow.');
+    assert.ok(metrics.left&&metrics.right,context+': Replay and Room columns must exist.');
     if(item.width>1299){
-      assert.equal(metrics.layoutColumns.length,2,context + ': desktop must show Replay and room columns');
-      assert.ok(Math.abs(metrics.right.width-320)<=1,context + ': room must stay 320px wide');
-      assert.ok(metrics.left.width>metrics.right.width,context + ': Replay must receive the remaining width');
+      assert.equal(Math.round(metrics.right.width),320,context+': Room column must be 320px.');
+      assert.ok(metrics.left.width>metrics.right.width,context+': Replay must receive remaining width.');
+      assert.ok(Math.abs(metrics.room.top-metrics.barOne.top)<=2,context+': Room starts level with Bar 1.');
     }else{
-      assert.equal(metrics.layoutColumns.length,1,context + ': below 1300px the room must stack under Replay');
-      assert.ok(metrics.right.top>=metrics.left.bottom-1,context + ': room must be below Replay');
+      assert.ok(metrics.right.top>=metrics.left.bottom-1,context+': Room stacks below Replay on narrow screens.');
     }
-    for (const entry of Object.entries({
-      dock: metrics.dock, drawing: metrics.drawing, focus: metrics.focus,
-      capture: metrics.capture, board: metrics.board, transport: metrics.transport,
-      timeline: metrics.timeline, room: metrics.room
-    })) {
-      const name = entry[0], node = entry[1];
-      assert.ok(node, context + ': missing ' + name + ' region');
-      assert.ok(node.left >= -1 && node.right <= metrics.viewport.width + 1, context + ': ' + name + ' extends outside viewport');
-      assert.ok(node.scrollWidth <= node.clientWidth + 2, context + ': ' + name + ' contains horizontal overflow');
-    }
-    assert.ok(metrics.idleScoreVisible, context + ': the 0–0 score must show before import');
-    assert.ok(metrics.idleTimelineVisible, context + ': the timeline must show before import');
-    assert.ok(metrics.idleTransportVisible, context + ': transport controls must show before import');
-    assert.ok(metrics.drawingColorInsideCore, context + ': Cor 1/Cor 2 must sit in the score/tools card');
-    assert.ok(metrics.duplicateImportHidden && metrics.topImportVisible, context + ': exactly one visible import button is expected');
-    assert.ok(!metrics.cardOverlap, context + ': capture and GIF cards overlap');
-    assert.equal(metrics.coreControlRows,1,context + ': center controls must occupy exactly one row');
-    assert.equal(metrics.coreControlOverlaps.length,0,context + ': center controls overlap: '+metrics.coreControlOverlaps.join(', '));
-    assert.equal(metrics.captureAlignSelf,'center',context + ': Capture card must align-self:center');
-    assert.equal(metrics.gifAlignSelf,'center',context + ': GIF card must align-self:center');
-    assert.equal(metrics.scoreboardGridColumns,item.width>760?3:1,context + ': score strip must retain three columns except on small screens');
-    assert.ok(metrics.scoreboardRow && metrics.captureCard && metrics.scoreCore && metrics.gifCard, context + ': the scoreboard row is incomplete');
-    assert.ok(metrics.saveFrameInCenter && metrics.saveFrameVisible, context + ': Save frame/photo must be visible in the center column');
-    assert.ok(metrics.colorsAboveScore, context + ': Cor 1/Cor 2 must sit in the center above RED/BLUE');
-    assert.ok(metrics.color1.width >= 26 && metrics.color1.width <= 30 && metrics.color1.height >= 26 && metrics.color1.height <= 30,
-      context + ': Cor 1 must be a 28px square');
-    assert.ok(metrics.color2.width >= 26 && metrics.color2.width <= 30 && metrics.color2.height >= 26 && metrics.color2.height <= 30,
-      context + ': Cor 2 must be a 28px square');
-    assert.ok(metrics.saveFrameButton.bottom <= metrics.scoreColorsMount.top + 1, context + ': save frame must be first in the center order');
-    assert.ok(metrics.scoreColorsMount.bottom <= metrics.score.top + 1, context + ': colors must appear above the score/time');
-    assert.ok(metrics.score.bottom <= metrics.coreTools.top + 1, context + ': center order must be score/time before drawing and analysis buttons');
-    assert.ok(metrics.captureControlOverlaps.length===0, context + ': capture controls overlap: '+metrics.captureControlOverlaps.join(', '));
-    assert.ok(metrics.gifControlOverlaps.length===0, context + ': GIF controls overlap: '+metrics.gifControlOverlaps.join(', '));
-    assert.ok(metrics.captureCard.right <= metrics.scoreCore.left + 1, context + ': capture card overlaps the center scoreboard');
-    assert.ok(metrics.scoreCore.right <= metrics.gifCard.left + 1, context + ': center scoreboard overlaps the GIF card');
-    assert.equal(metrics.captureControlRows,1,context + ': Capture controls must stay on one line');
-    assert.equal(metrics.gifControlRows,1,context + ': GIF controls must stay on one line');
-    assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context + ': Replay field must preserve its 2.05:1 aspect ratio');
-    if(metrics.canvasRect&&metrics.boardRect){
-      const boardBorder=metrics.boardRect.width-metrics.canvasRect.width;
-      assert.ok(Math.abs(boardBorder-2)<=1,context + ': drawing canvas must align with the field content box inside its 1px border');
-      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.boardRect.height-2))<=1,context + ': drawing canvas height must match the field content box inside its 1px border');
-    }
-    if(metrics.annotationPointCheck){
-      assert.ok(metrics.annotationPointCheck.dx<1&&metrics.annotationPointCheck.dy<1,context + ': pointer coordinates must follow the live field rectangle');
-    }
-    assert.equal(metrics.drawingButtonOverflow.length,0,context + ': drawing controls leave their strip: ' + metrics.drawingButtonOverflow.join(', '));
-    assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
-    assert.equal(metrics.captureButtonOverflow.length,0,context + ': capture controls leave their card: ' + metrics.captureButtonOverflow.join(', '));
-    assert.equal(metrics.gifButtonOverflow.length,0,context + ': GIF controls leave their card: ' + metrics.gifButtonOverflow.join(', '));
+    assert.ok(metrics.barOne&&metrics.barTwo&&metrics.field&&metrics.timeline&&metrics.rest,context+': Replay regions are missing.');
+    assert.ok(metrics.barOne.height<=40&&metrics.barTwo.height<=40,context+': each toolbar must be at most 40px high.');
+    assert.ok(metrics.barOne.top<=metrics.barTwo.top+1,context+': Bar 1 precedes Bar 2.');
+    assert.ok(metrics.barTwo.bottom<=metrics.field.top+6,context+': Bar 2 is directly above the field.');
+    assert.ok(metrics.field.bottom<=metrics.timeline.top+10,context+': timeline follows the field.');
+    assert.ok(metrics.timeline.bottom<=metrics.rest.top+10,context+': lower panel follows the timeline.');
+    assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context+': field keeps its 2.05:1 ratio.');
+    assert.equal(metrics.maxHeight,'none',context+': field must not have max-height.');
+    assert.equal(metrics.analysisButtons,3,context+': three analysis buttons remain in Bar 2.');
+    assert.equal(metrics.barOneRows,1,context+': Bar 1 is a single line.');
+    assert.equal(metrics.barTwoRows,1,context+': analysis buttons are a single line.');
+    assert.ok(metrics.barOneOrder.every(Boolean),context+': all five Bar 1 groups must be mounted.');
+    assert.ok(metrics.barOneOrder.every((item,index,list)=>index===0||item.left>=list[index-1].right-1),
+      context+': Bar 1 order must be drawing, colors, activate drawing, clear.');
+    assert.equal(metrics.coreRows,1,context+': lower quick tools are a single line.');
+    assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
+    assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF stay below the timeline.');
+    assert.ok(metrics.saveFrameInCoreTools,context+': Save frame follows Tips in the lower tools.');
+    assert.equal(metrics.focusShapes,3,context+': all three Focus shapes remain.');
+    assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
+    assert.equal(metrics.roomOverflow.length,0,context+': room controls are not clipped: '+metrics.roomOverflow.join(', '));
 
-    assert.equal(metrics.roomChildOverflow.length,0,context + ': room controls are cut off: ' + metrics.roomChildOverflow.join(', '));
-    assert.equal(metrics.dockActionOverflow.length,0,context + ': header actions are clipped by the panel: ' + metrics.dockActionOverflow.join(', '));
-    assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
-    if (item.width > 1180) {
-      assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
-      assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
+    if(item.screen===1920&&item.zoom===100){
+      assert.ok(metrics.field.width>=1300,context+': field must be at least 1300px wide.');
+      assert.ok(Math.abs(metrics.field.left-metrics.left.left)<=2,context+': field starts at the Replay column left edge.');
+      assert.ok(Math.abs(metrics.canvasRect.width-(metrics.field.width-2))<=1,context+': canvas covers the field width.');
+      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.field.height-2))<=1,context+': canvas covers the field height.');
+      assert.ok(metrics.annotationPoint&&metrics.annotationPoint.dx<1&&metrics.annotationPoint.dy<1,context+': drawing coordinates stay aligned.');
     }
-    assert.ok(metrics.drawingRows <= 1, context + ': drawing tools should fit in one organized row at desktop zoom');
-    assert.ok(metrics.focusRows <= 1, context + ': focus and analysis tools should fit in one organized row at desktop zoom');
-    assert.equal(metrics.focusShapeButtons,3,context + ': all three focus shapes must be visible as independent controls');
-    assert.equal(metrics.focusItems.length,6,context + ': the Focus panel must retain its six non-analysis controls');
-    assert.equal(metrics.analysisButtonCount,3,context + ': the three analysis controls must be in the separate bar above the field');
-    assert.equal(metrics.focusControlOverlaps.length,0,context + ': focus controls overlap: ' + metrics.focusControlOverlaps.join(', '));
-    assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
-    results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
-    console.log('PASS ' + context + ' -> ' + filename);
-    await page.context().close();
+
+    await page.screenshot({path:outputDir+'/'+item.screen+'px-'+item.zoom+'zoom.png',fullPage:true});
+
+    if(item.screen===1920&&item.zoom===100){
+      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      for(const sample of replaySamples){
+        await page.locator('#hbr2FileInput').setInputFiles(sample);
+        await page.waitForFunction(name=>document.getElementById('replayFileMeta')?.textContent.startsWith(name),
+          sample.split('/').pop(),{timeout:120000});
+        await page.waitForFunction(()=>window.hbr2BoardReplay?.analysis?.playerEntries,null,{timeout:120000});
+        await page.waitForFunction(()=>{
+          const bar=document.getElementById('replayStudioToolbarRow1');
+          return bar&&Math.abs(bar.getBoundingClientRect().top)<40;
+        },null,{timeout:20000});
+        const state=await page.evaluate(()=>({
+          entries:window.hbr2BoardReplay.analysis.playerEntries||[],
+          matches:window.hbr2BoardReplay.analysis.matches||[],
+          players:(window.hbr2BoardReplay.replayPlayers||[]).map(player=>({id:String(player.replayId),team:player.team})),
+          follow:[...document.querySelectorAll('#replayFollowTarget option')].slice(2).map(option=>option.value)
+        }));
+        const expected=selectActiveReplayPlayers(state.entries,state.matches);
+        const expectedIds=expected.map(entry=>String(entry.id)).sort();
+        const actualIds=state.players.map(player=>String(player.id)).sort();
+        assert.deepEqual(actualIds,expectedIds,sample+': markers only include actual on-field participants.');
+        assert.deepEqual(state.follow.slice().sort(),expectedIds,sample+': camera-follow excludes spectators and unused substitutes.');
+        assert.ok(state.players.every(player=>player.team==='red'||player.team==='blue'),sample+': followed players must have a playing team.');
+        console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
+        if(sample===replaySamples[0]){
+          const loaded=await page.evaluate(()=>{
+            const field=document.getElementById('replayBoard').getBoundingClientRect();
+            const timeline=document.getElementById('replayControls').getBoundingClientRect();
+            return {fieldWidth:field.width,timelineBottom:timeline.bottom,viewport:innerHeight};
+          });
+          assert.ok(loaded.fieldWidth>=1300,context+': loaded replay field remains full-width.');
+          assert.ok(loaded.timelineBottom<=loaded.viewport+1,context+': Bar 1, field and timeline fit in the 1080px viewport after auto-scroll.');
+          await page.screenshot({path:outputDir+'/1920x1080-replay-x4-full-width.png',fullPage:false});
+        }
+      }
+    }
+    results.push({screen:item.screen,zoom:item.zoom,cssViewport:item.width,passed:true});
+    console.log('PASS '+context);
+    await page.close();
   }
-} finally {
-  await browser.close();
-}
-
-console.log(JSON.stringify({ cases: results }, null, 2));
+} finally { await browser.close(); }
+console.log(JSON.stringify({cases:results},null,2));

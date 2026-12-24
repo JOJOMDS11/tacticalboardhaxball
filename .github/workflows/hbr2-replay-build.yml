@@ -33,6 +33,7 @@ jobs:
       - run: npm run test:security
       - run: npm run test:replay-header
       - run: npm run test:replay
+      - run: npm run test:replay-active-roster
       - run: npm run test:replay-hostile
       - run: npm run test:rooms
       - run: npm run test:security-regressions
