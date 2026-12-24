@@ -5108,6 +5108,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Keep the original drawing tools in the tactical panel and the color pickers in the center card.
   move(drawingShapes,drawPanel);
   move(editTools,drawPanel);
+  move(byId('replayClearDrawBtn'),coreToolsMount);
   move(toolColors,scoreColorsMount);
   annotationToolbar?.remove();
 
