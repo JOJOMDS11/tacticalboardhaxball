@@ -1,0 +1,608 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desafio Tático — Gol em 3 Lances</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D14DB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#B917FF',
+        'on-primary-container': '#FFFFFF',
+        'primary-soft': '#E9B3FF',
+        'on-primary-soft': '#310048',
+        'secondary': '#5865F2',
+        'on-secondary': '#FFFFFF',
+        'tertiary': '#FFB867',
+        'on-tertiary': '#482900',
+        'team-red': '#D32F2F',
+        'on-team-red': '#FFFFFF',
+        'team-blue': '#1565C0',
+        'on-team-blue': '#FFFFFF',
+        'pitch': '#3A3D42',
+        'pitch-alt': '#2F3236',
+        'pitch-line': '#9CA3AF',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'background': '#141417',
+        'on-background': '#F4F4F5',
+        'surface': '#18181B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#111114',
+        'surface-container-low': '#1F1F24',
+        'surface-container': '#26262C',
+        'surface-container-high': '#303038',
+        'surface-container-highest': '#3B3B45',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#52525B',
+        'outline-variant': '#3A3A42',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Chivo Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Hubot+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; box-sizing:content-box; overflow:hidden; white-space:nowrap; direction:ltr; vertical-align:middle; }
+    [hidden] { display: none !important; }
+    canvas#c { touch-action: none; display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Cabeçalho Cyberpunk Roxo/Rosa Neon JOJO HaxBall -->
+    <header class="relative bg-surface-container-lowest border-b-2 border-primary-container px-6 py-4 shadow-[0_6px_30px_rgba(185,23,255,0.28)]" style="background-image: radial-gradient(circle at 50% 0%, rgba(233,179,255,0.16), transparent 68%);">
+      <div class="max-w-[1240px] mx-auto flex flex-col gap-3">
+        <!-- Linha 1: Marca + Título Central + Status do Desafio -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary-container border border-primary-soft/60 flex items-center justify-center text-on-primary-container font-display font-bold text-title-md shadow-[0_0_16px_rgba(185,23,255,0.65)]">J</div>
+            <div>
+              <span class="font-display font-bold text-title-md text-on-surface tracking-tight">JOJO HaxBall</span>
+              <span class="block font-label text-label-sm text-primary-soft">Estúdio Tático &amp; Replays</span>
+            </div>
+          </div>
+
+          <h2 class="font-display font-bold text-headline-md text-on-surface tracking-tight text-center drop-shadow-[0_0_14px_rgba(233,179,255,0.55)]">
+            Desafio Tático Haxball — <span class="text-primary-soft">Gol em 3 Lances</span>
+          </h2>
+
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-primary/60 font-mono text-mono-sm text-on-surface tabular-nums shadow-[0_0_12px_rgba(157,20,219,0.3)]">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              Desafio do Dia
+            </span>
+            <span id="headerLives" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-tertiary/50 font-mono text-mono-sm text-tertiary tabular-nums">
+              3 Vidas
+            </span>
+          </div>
+        </div>
+
+        <!-- Linha 2: Banner Discord Torneios -->
+        <a href="https://discord.gg/YGKxAc7sZf" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-4 rounded-md bg-secondary hover:bg-secondary/90 border border-primary-soft/40 text-on-secondary font-label text-label-lg text-center tracking-wide shadow-[0_0_20px_rgba(88,101,242,0.4)] flex items-center justify-center gap-2 transition">
+          <span class="material-symbols-outlined text-[18px]">sports_esports</span>
+          <span>NOSSO DISCORD DE TORNEIOS TIME FECHADO (SOMENTE BRASIL)</span>
+          <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-surface-container-lowest/40">BR</span>
+        </a>
+
+        <!-- Linha 3: Navegação Cyberpunk -->
+        <nav class="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface font-label text-label-lg transition">Quadro Tático</a>
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface font-label text-label-lg transition">Replays</a>
+          <a href="#" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-lg shadow-[0_0_22px_rgba(185,23,255,0.65)]">
+            <span>Desafio</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary-soft font-label text-label-sm font-bold border border-primary-soft/50">NOVO MODO</span>
+          </a>
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface-variant hover:text-on-surface font-label text-label-lg transition">Twitch</a>
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface-variant hover:text-on-surface font-label text-label-lg transition">YouTube</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-[1240px] w-full mx-auto px-5 py-5 flex flex-col gap-5">
+
+      <!-- 1. TOPO DO DESAFIO: Seleção de Desafio + Modo + Idioma -->
+      <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2" id="tabs">
+            <span class="inline-flex items-center gap-1.5 font-title text-title-md text-on-surface mr-1">
+              <span class="material-symbols-outlined text-[20px] text-primary-soft">trophy</span>
+              Desafio do dia
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-label text-label-sm text-on-surface-variant mr-1">Modo:</span>
+            <button type="button" id="easy" aria-pressed="true" class="mode-btn px-3.5 py-1.5 rounded-md bg-primary text-on-primary border border-primary-soft font-label text-label-sm cursor-pointer transition">Fácil: um lance por vez</button>
+            <button type="button" id="hard" aria-pressed="false" class="mode-btn px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition">Difícil: planeja os 3</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PALCO PRINCIPAL (9 cols) + PAINEL LATERAL TÁTICO (3 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- COLUNA PRINCIPAL (9 cols) -->
+        <div class="lg:col-span-9 flex flex-col gap-3">
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5 flex flex-col gap-3 shadow-lg">
+
+            <!-- Barra de Ferramentas de Desenho -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5" id="draw">
+                <span class="font-label text-label-sm text-primary-soft font-semibold mr-1">Desenho:</span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant">Atalhos visuais livres no campo</span>
+            </div>
+
+            <!-- Instrução + Popout Contextual Passe / Chute -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-3 min-h-[48px]">
+              <p class="font-body text-body-sm text-on-surface-variant">
+                Arraste um <strong class="text-on-surface">jogador vermelho</strong> para correr. Se a seta chegar na bola, aparecem <strong class="text-primary-soft">Passe</strong> e <strong class="text-tertiary">Chute</strong>: escolha um e arraste no campo para mirar.
+              </p>
+              <div id="pop" style="display:none" class="flex items-center gap-2 bg-surface-container-lowest border-2 border-tertiary rounded-md px-2.5 py-1 shadow-[0_0_16px_rgba(255,184,103,0.25)]">
+                <span id="who" class="flex items-center gap-1"></span>
+                <strong id="pn" class="font-label text-label-sm text-on-surface"></strong>
+                <button type="button" id="bp" class="px-2.5 py-1 rounded bg-secondary text-on-secondary font-label text-label-sm cursor-pointer hover:bg-secondary/90">↗ Passe</button>
+                <button type="button" id="bc" class="px-2.5 py-1 rounded bg-tertiary text-on-tertiary font-label text-label-sm cursor-pointer hover:bg-tertiary/90">⚽ Chute</button>
+              </div>
+            </div>
+
+            <!-- Campo Interativo do Desafio -->
+            <div class="relative rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-inner">
+              <canvas id="c" width="1200" height="540"></canvas>
+            </div>
+
+            <!-- Barra de Replay & Timeline -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center gap-3">
+              <button type="button" id="pp" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">play_arrow</span>
+                <span>Ver replay</span>
+              </button>
+              <input id="tl" type="range" min="0" value="0" aria-label="Linha do tempo" class="flex-1 min-w-[160px] accent-primary cursor-pointer">
+              <button type="button" id="sp" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-primary font-mono text-mono-sm text-on-surface cursor-pointer tabular-nums">Velocidade 1×</button>
+            </div>
+
+            <!-- Barra de Ações, Vidas e Status -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="lv" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface"></span>
+                <button type="button" id="go" class="px-4 py-1.5 rounded-md bg-primary-container hover:bg-primary border border-primary-soft text-on-primary-container font-label text-label-lg shadow-[0_0_16px_rgba(185,23,255,0.45)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
+                <button type="button" id="clr" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm cursor-pointer">Limpar ordens</button>
+                <button type="button" id="rs" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm cursor-pointer">Recomeçar</button>
+                <button type="button" id="new" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-tertiary text-tertiary font-label text-label-sm cursor-pointer">Gerar outro</button>
+              </div>
+              <span id="msg" aria-live="polite" class="font-body text-body-sm text-primary-soft font-medium">Sua vez.</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- BARRA LATERAL DIREITA (3 cols): Como Jogar + Status + Apoie -->
+        <aside class="lg:col-span-3 flex flex-col gap-4">
+
+          <!-- Card: Como Jogar -->
+          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px] text-primary-soft">sports_soccer</span>
+              <h3 class="font-title text-title-md text-on-surface">Como Jogar</h3>
+            </div>
+            <ol class="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant">
+              <li class="flex items-start gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">1</span>
+                <span>Arraste um jogador vermelho para definir a corrida no lance.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">2</span>
+                <span>Quando ele alcançar a bola, escolha <strong class="text-on-surface">Passe</strong> ou <strong class="text-on-surface">Chute</strong> e mire no campo.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">3</span>
+                <span>Marque o gol em até <strong class="text-on-surface">3 lances</strong> antes de perder a posse.</span>
+              </li>
+            </ol>
+
+            <!-- Legenda rápida -->
+            <div class="pt-2 border-t border-outline-variant grid grid-cols-2 gap-2 font-label text-label-sm">
+              <div class="flex items-center gap-1.5 text-on-surface-variant">
+                <span class="w-3 h-3 rounded-full bg-team-red border border-on-surface"></span>
+                <span>Seu time</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-on-surface-variant">
+                <span class="w-3 h-3 rounded-full bg-team-blue border border-on-surface"></span>
+                <span>Defesa</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-on-surface-variant">
+                <span class="w-3 h-3 rounded-full bg-secondary"></span>
+                <span>Passe</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-on-surface-variant">
+                <span class="w-3 h-3 rounded-full bg-tertiary"></span>
+                <span>Chute</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card: Status do Desafio -->
+          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface">Status do Desafio</span>
+              <span id="badgeDesafio" class="px-2 py-0.5 rounded bg-primary/20 border border-primary/50 font-mono text-mono-sm text-primary-soft">Desafio 1</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-surface-container-low border border-outline-variant rounded-md p-2.5">
+                <span class="block font-label text-label-sm text-on-surface-variant">Modo atual</span>
+                <span id="statModo" class="font-title text-title-md text-on-surface">Fácil</span>
+              </div>
+              <div class="bg-surface-container-low border border-outline-variant rounded-md p-2.5">
+                <span class="block font-label text-label-sm text-on-surface-variant">Lances</span>
+                <span id="statLance" class="font-mono text-title-md text-primary-soft tabular-nums">1 / 3</span>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              Use <strong class="text-on-surface">Gerar outro</strong> para treinar cenários aleatórios sem gastar vidas do desafio diário.
+            </p>
+          </section>
+
+          <!-- Apoie o projeto -->
+          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+            <span class="font-title text-title-md text-on-surface">Ajude o projeto</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-success/20 border border-success/50 text-success font-label text-label-sm cursor-pointer">PIX</button>
+              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-secondary border border-secondary text-on-secondary font-label text-label-sm cursor-pointer">PAYPAL</button>
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-primary/20 border border-primary/50 text-primary-soft font-label text-label-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+              <span>Gerar QR Code PIX</span>
+            </button>
+          </section>
+
+        </aside>
+      </div>
+    </main>
+
+    <!-- Rodapé Completo com Visitantes e Links -->
+    <footer class="border-t border-outline-variant py-6 px-5 mt-auto flex flex-col items-center gap-4 text-center">
+      <div class="px-5 py-2.5 rounded-md bg-surface-container border border-outline-variant font-body text-body-md text-on-surface-variant">
+        Visitantes: <span class="font-mono font-bold text-primary-soft tabular-nums">2.345</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-5 font-label text-label-sm text-primary-soft">
+        <a href="#" class="hover:underline">Sobre o projeto</a>
+        <a href="#" class="hover:underline">Contato</a>
+        <a href="#" class="hover:underline">Privacidade</a>
+        <a href="#" class="hover:underline">Termos de uso</a>
+      </div>
+      <p class="font-body text-body-sm text-on-surface-variant">© 2026 JOJO Haxball. Todos os direitos reservados.</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // SIMULAÇÃO FÍSICA HAXBALL — GOL EM 3 LANCES
+    const RP=[{"F":[[[-244,211],[-268,187],[-299,-26],[-54,106],[8,91],[-189,213],[-109,-2]],[[-235,198],[-265,182],[-298,-30],[-52,110],[15,97],[-194,212],[-109,1]],[[-227,185],[-261,176],[-295,-33],[-50,112],[23,102],[-199,212],[-109,3]],[[-218,173],[-256,169],[-290,-36],[-47,112],[31,106],[-204,209],[-108,5]],[[-211,161],[-250,162],[-284,-39],[-43,110],[40,107],[-207,205],[-107,7]],[[-203,150],[-243,154],[-277,-42],[-38,107],[49,106],[-208,200],[-104,8]],[[-196,140],[-236,146],[-269,-47],[-32,103],[58,104],[-207,194],[-102,12]],[[-189,130],[-228,138],[-261,-51],[-25,100],[69,103],[-205,189],[-102,17]],[[-183,121],[-220,129],[-252,-57],[-17,97],[79,100],[-205,185],[-104,22]],[[-177,112],[-212,120],[-243,-63],[-7,95],[89,97],[-207,182],[-107,29]],[[-171,103],[-203,111],[-238,-70],[3,93],[100,94],[-212,180],[-110,37]],[[-166,95],[-194,103],[-236,-75],[14,91],[112,91],[-218,178],[-114,44]],[[-161,87],[-184,95],[-236,-78],[26,90],[124,89],[-226,176],[-119,53]],[[-131,81],[-174,91],[-238,-78],[37,89],[136,88],[-234,175],[-125,61]],[[-115,119],[-164,89],[-241,-77],[49,88],[148,85],[-243,172],[-131,68]],[[-99,169],[-158,91],[-245,-74],[60,85],[159,81],[-252,169],[-134,73]],[[-84,217],[-154,98],[-251,-69],[70,82],[171,77],[-261,164],[-135,75]],[[-70,223],[-150,105],[-257,-64],[79,82],[182,72],[-270,159],[-137,77]],[[-56,206],[-144,112],[-264,-58],[87,84],[194,68],[-276,153],[-139,78]],[[-43,189],[-137,117],[-267,-51],[93,84],[205,66],[-279,149],[-139,80]],[[-31,174],[-128,122],[-268,-46],[98,82],[216,66],[-278,145],[-136,81]],[[-19,159],[-119,125],[-266,-42],[102,78],[228,67],[-276,142],[-132,80]],[[-8,145],[-109,128],[-263,-40],[105,72],[240,67],[-271,140],[-127,78]],[[3,132],[-98,131],[-258,-39],[107,65],[252,67],[-264,138],[-120,75]],[[13,119],[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72]]],"dt":5},{"F":[[[241,89],[-23,-12],[66,72],[192,65],[-16,34],[257,68],[118,33]],[[245,96],[-25,-16],[73,73],[197,68],[-19,33],[260,64],[119,32]],[[250,103],[-29,-18],[81,74],[200,73],[-19,32],[264,59],[122,31]],[[254,109],[-34,-17],[89,76],[204,80],[-18,32],[270,55],[126,31]],[[259,115],[-39,-15],[96,80],[209,87],[-17,35],[277,52],[131,34]],[[263,120],[-46,-12],[103,85],[214,94],[-15,40],[284,52],[137,37]],[[266,126],[-52,-7],[110,92],[221,102],[-12,45],[292,54],[144,42]],[[270,131],[-58,-1],[118,98],[228,110],[-8,52],[300,57],[151,48]],[[274,135],[-63,5],[126,106],[235,119],[-3,59],[309,61],[158,55]],[[277,140],[-65,10],[135,113],[243,128],[4,66],[318,66],[165,62]],[[280,144],[-63,14],[145,118],[250,138],[11,74],[326,72],[171,71]],[[283,149],[-60,17],[155,120],[255,148],[19,80],[335,79],[179,78]],[[286,152],[-54,20],[164,120],[260,159],[28,85],[345,86],[187,85]],[[288,156],[-47,22],[174,118],[267,168],[38,89],[353,94],[197,90]],[[291,160],[-39,23],[183,115],[272,175],[49,92],[360,103],[205,93]],[[293,163],[-31,23],[188,110],[277,181],[60,95],[364,109],[213,92]],[[296,166],[-23,20],[193,105],[279,185],[71,95],[365,115],[221,90]],[[298,169],[-16,15],[197,98],[279,187],[82,94],[363,120],[227,85]],[[300,172],[-11,9],[201,90],[280,188],[92,91],[361,124],[231,80]],[[302,175],[-7,2],[204,81],[283,190],[103,88],[358,128],[234,76]],[[304,178],[-3,-4],[207,72],[287,193],[115,86],[355,132],[237,73]],[[305,180],[0,-9],[210,63],[292,198],[127,84],[354,134],[239,70]],[[307,183],[2,-13],[214,57],[299,202],[139,82],[352,137],[241,68]],[[309,184],[4,-16],[217,53],[305,206],[152,81],[351,139],[245,65]],[[311,186],[5,-19],[221,53],[308,209],[164,80],[350,140],[250,61]]],"dt":5},{"F":[[[-450,-25],[-190,-96],[-318,-72],[-469,-16],[-87,-154],[-313,-153],[-215,36]],[[-452,-22],[-185,-88],[-307,-71],[-471,-12],[-80,-146],[-315,-144],[-219,45]],[[-451,-19],[-180,-80],[-296,-70],[-470,-10],[-73,-138],[-317,-135],[-221,52]],[[-449,-17],[-173,-71],[-285,-69],[-468,-9],[-68,-128],[-317,-125],[-220,57]],[[-445,-16],[-166,-63],[-273,-68],[-465,-8],[-64,-117],[-316,-114],[-218,59]],[[-441,-16],[-158,-54],[-262,-67],[-461,-9],[-61,-106],[-315,-104],[-214,59]],[[-435,-16],[-150,-45],[-251,-65],[-456,-11],[-58,-95],[-312,-93],[-209,57]],[[-400,-21],[-142,-36],[-239,-64],[-450,-15],[-54,-84],[-311,-83],[-203,54]],[[-360,-28],[-133,-28],[-227,-62],[-444,-20],[-49,-73],[-313,-74],[-197,49]],[[-322,-34],[-123,-21],[-215,-60],[-437,-26],[-43,-62],[-315,-69],[-190,44]],[[-286,-40],[-113,-15],[-203,-57],[-429,-32],[-36,-52],[-317,-68],[-182,38]],[[-252,-46],[-103,-8],[-191,-55],[-421,-39],[-29,-42],[-316,-68],[-174,31]],[[-219,-51],[-92,-2],[-179,-53],[-413,-47],[-20,-35],[-314,-70],[-166,24]],[[-188,-57],[-81,2],[-166,-51],[-405,-55],[-11,-31],[-310,-72],[-156,18]],[[-168,-65],[-70,4],[-151,-50],[-396,-63],[-2,-30],[-305,-76],[-147,12]],[[-150,-73],[-60,3],[-136,-51],[-387,-72],[7,-30],[-299,-80],[-137,5]],[[-132,-81],[-49,1],[-122,-54],[-378,-80],[16,-32],[-292,-85],[-128,-3]],[[-116,-88],[-39,-2],[-110,-58],[-369,-89],[25,-36],[-285,-91],[-118,-11]],[[-100,-96],[-28,-7],[-97,-63],[-359,-98],[35,-41],[-277,-98],[-109,-19]],[[-85,-102],[-18,-12],[-85,-68],[-349,-105],[44,-46],[-269,-106],[-99,-28]],[[-71,-109],[-8,-18],[-74,-75],[-338,-111],[54,-53],[-260,-113],[-89,-36]],[[-58,-115],[3,-23],[-63,-82],[-327,-116],[64,-58],[-251,-121],[-79,-44]],[[-45,-121],[15,-26],[-52,-90],[-315,-119],[75,-62],[-242,-128],[-68,-50]],[[-33,-126],[26,-29],[-41,-98],[-303,-123],[86,-66],[-232,-135],[-57,-55]],[[-21,-131],[39,-32],[-30,-105],[-290,-125],[98,-69],[-222,-141],[-45,-59]]],"dt":5},{"F":[[[-135,133],[-278,82],[-1,58],[-155,127],[-242,11],[-158,163],[204,80]],[[-126,128],[-271,76],[6,55],[-147,125],[-232,10],[-149,161],[211,74]],[[-118,124],[-263,70],[13,51],[-139,122],[-221,9],[-139,158],[219,69]],[[-109,120],[-254,62],[21,45],[-130,118],[-210,9],[-128,156],[229,65]],[[-100,116],[-245,55],[29,39],[-121,116],[-198,9],[-117,154],[238,61]],[[-90,112],[-237,46],[38,32],[-111,113],[-186,8],[-106,152],[248,57]],[[-80,108],[-227,39],[46,25],[-101,111],[-173,8],[-95,148],[257,53]],[[-70,105],[-217,32],[55,17],[-91,110],[-161,8],[-84,143],[264,51]],[[-60,101],[-207,27],[64,9],[-80,109],[-148,8],[-73,139],[269,50]],[[-49,98],[-195,22],[73,1],[-68,107],[-135,8],[-62,136],[276,49]],[[-39,94],[-184,19],[82,-8],[-57,105],[-122,8],[-49,134],[283,46]],[[-29,90],[-171,16],[92,-17],[-46,103],[-109,6],[-37,132],[288,42]],[[-19,86],[-159,13],[101,-26],[-34,100],[-96,4],[-26,129],[291,36]],[[-9,81],[-146,11],[111,-35],[-23,97],[-84,2],[-14,125],[295,31]],[[1,77],[-134,8],[120,-44],[-13,92],[-71,0],[-3,121],[300,27]],[[11,72],[-122,4],[130,-53],[-7,86],[-58,-2],[8,115],[307,24]],[[20,68],[-111,-1],[139,-63],[0,80],[-46,-5],[19,108],[316,21]],[[29,64],[-100,-7],[149,-72],[7,73],[-34,-9],[29,101],[325,19]],[[37,61],[-89,-14],[158,-82],[15,65],[-22,-12],[40,94],[334,17]],[[45,57],[-78,-20],[168,-91],[22,57],[-9,-15],[50,86],[341,16]],[[67,48],[-67,-26],[178,-100],[29,48],[4,-17],[59,78],[348,14]],[[111,13],[-55,-30],[188,-108],[34,40],[17,-19],[69,71],[352,11]],[[152,-21],[-43,-34],[200,-114],[36,35],[29,-21],[79,65],[358,7]],[[191,-53],[-31,-35],[211,-119],[37,32],[42,-24],[91,60],[365,4]],[[229,-83],[-19,-34],[223,-123],[35,32],[54,-29],[102,56],[372,1]]],"dt":5},{"F":[[[487,229],[81,101],[491,207],[472,86],[522,80],[521,211],[240,123]],[[484,230],[76,106],[492,210],[466,90],[516,82],[522,210],[231,126]],[[480,231],[69,112],[492,212],[459,93],[508,83],[522,208],[222,127]],[[477,232],[62,119],[490,214],[450,96],[499,84],[520,205],[216,126]],[[473,232],[55,126],[486,214],[441,100],[490,85],[516,203],[209,122]],[[470,233],[47,134],[481,213],[432,105],[482,85],[511,200],[201,118]],[[464,234],[41,143],[475,211],[423,110],[479,86],[505,196],[193,115]],[[448,220],[36,153],[469,207],[414,116],[479,86],[497,193],[187,112]],[[432,208],[32,164],[463,203],[403,120],[481,87],[490,190],[185,111]],[[418,195],[30,174],[458,199],[392,123],[485,87],[484,185],[184,112]],[[404,184],[30,183],[453,195],[381,127],[491,88],[479,181],[181,114]],[[390,173],[31,188],[449,191],[370,132],[494,91],[475,176],[176,115]],[[378,163],[32,190],[445,187],[362,135],[498,93],[471,171],[172,115]],[[366,153],[33,189],[443,182],[356,135],[503,94],[467,163],[170,113]],[[358,151],[33,185],[441,175],[349,131],[509,92],[464,155],[166,110]],[[351,149],[34,180],[440,168],[341,127],[515,89],[460,145],[162,105]],[[344,147],[34,173],[440,161],[333,126],[521,85],[455,136],[156,100]],[[337,145],[34,165],[439,154],[325,127],[527,80],[450,126],[149,95]],[[332,144],[35,158],[438,147],[316,130],[529,77],[444,118],[144,93]],[[327,144],[35,155],[436,141],[308,133],[528,74],[437,111],[142,93]],[[323,144],[35,154],[434,136],[303,138],[526,72],[431,106],[142,94]],[[321,144],[35,156],[430,131],[300,144],[522,73],[426,102],[144,96]],[[319,144],[35,159],[425,128],[297,149],[519,75],[421,99],[147,98]],[[317,145],[35,159],[419,125],[294,153],[519,77],[416,95],[151,97]],[[316,145],[35,157],[414,122],[291,153],[520,76],[412,92],[152,95]]],"dt":5}];
+    const P=[
+      [[[-86,133],[-252,-40],[107,57]],[[265,68],[-256,136],[-113,72]],[13,119]],
+      [[[5,-19],[221,53],[308,209]],[[164,80],[350,140],[250,61]],[311,186]],
+      [[[190,-129],[-251,84],[-116,-176]],[[-19,25],[-135,118],[237,-139]],[216,-216]],
+      [[[-19,-34],[223,-123],[35,32]],[[54,-29],[102,56],[372,1]],[229,-83]],
+      [[[35,157],[414,122],[291,153]],[[520,76],[412,92],[152,95]],[316,145]]
+    ];
+    const W=550,H=240,G=80,T=100;
+    function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+    function make(i,seed,jit){const r=rng(seed),f=r()<.5?-1:1,{F,dt}=RP[i],A=F[F.length-1],B=F[F.length-2];
+    const d=(n,R,m)=>{const j=jit?(r()-.5)*40:0,k=jit?(r()-.5)*40:0;return{x:A[n][0]+j,y:A[n][1]*f+k,vx:(A[n][0]-B[n][0])/dt,vy:(A[n][1]-B[n][1])/dt*f,r:R,m,cd:0,jx:j,jy:k}};
+    const s={a:[1,2,3].map(n=>d(n,15,.5)),d:[4,5,6].map(n=>d(n,15,.5)),b:d(0,6.25,1),seed,n:0,end:null,f,F};
+    const k=s.d.reduce((m,q)=>q.x>m.x?q:m);k.gk=1;return s}
+    function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
+    function run(q,tx,ty){const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy),v=Math.hypot(q.vx,q.vy);
+    if(l<6&&v<1)return;const ax=dx-q.vx*20,ay=dy-q.vy*20,n=Math.hypot(ax,ay)||1;q.vx+=ax/n*.1;q.vy+=ay/n*.1}
+    function hit(a,b,e){const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),o=a.r+b.r-l;if(o<=0||!l)return;
+    const nx=dx/l,ny=dy/l,k=a.m/(a.m+b.m);a.x-=nx*o*k;a.y-=ny*o*k;b.x+=nx*o*(1-k);b.y+=ny*o*(1-k);
+    const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const J=v*(1+e)/(a.m+b.m);a.vx-=nx*J*a.m;a.vy-=ny*J*a.m;b.vx+=nx*J*b.m;b.vy+=ny*J*b.m}}
+    function kick(q,b,tx,ty,pow){const dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1;b.vx=dx/l*pow;b.vy=dy/l*pow;q.cd=30}
+    function tick(s,mv,aim,pl,t,hist){const b=s.b;hist.push([b.x,b.y]);
+    let near=0;s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
+    s.a.forEach((q,i)=>{const m=aim[i]&&!s.used[i]?[b.x,b.y]:mv[i];if(m)run(q,...m)});
+    s.d.forEach((q,i)=>{const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
+    if(q.gk){tx=505;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
+    else if(c.mode==0){tx=h[0];ty=h[1]}
+    else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
+    else{const o=s.a.filter((_,k)=>k!=near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
+    run(q,tx,ty)});
+    const all=[...s.a,...s.d];
+    for(const q of [...all,b]){q.x+=q.vx;q.y+=q.vy;const k=q==b?.99:.96;q.vx*=k;q.vy*=k;if(q.cd)q.cd--}
+    for(const q of all){const near2=Math.hypot(q.x-b.x,q.y-b.y)<q.r+b.r+4;
+    if(near2){s.last=s.d.includes(q)?'b':'r';if(s.last=='r')s.red=1}
+    if(near2&&!q.cd){if(s.d.includes(q))kick(q,b,-W,q.y*2,4.5);else{const i=s.a.indexOf(q),k=aim[i];if(k&&!s.used[i]){kick(q,b,k[0],k[1],k[2]);s.used[i]=1}}}
+    hit(q,b,.25)}
+    for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(all[i],all[k],.25);
+    if(Math.abs(b.y)>H-b.r){b.y=Math.sign(b.y)*(H-b.r);b.vy*=-.5}
+    if(Math.abs(b.x)>W-b.r&&Math.abs(b.y)>G){b.x=Math.sign(b.x)*(W-b.r);b.vx*=-.5}
+    for(const y of[-G,G])for(const x of[-W,W]){const post={x,y,vx:0,vy:0,r:8,m:0};hit(post,b,.5)}
+    if(b.x>W+b.r)s.end='gol';if(b.x<-W-b.r)s.end='contra'}
+
+    const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d');
+    const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
+    let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1;
+    const X=v=>600+v,Y=v=>270+v,say=t=>$('msg').textContent=t,all=()=>[s.b,...s.a,...s.d],snap=()=>all().map(q=>[q.x,q.y]);
+
+    function load(skipAnim){
+      cancelAnimationFrame(anim);
+      s=make(cur,base*10+cur+extra*131,extra>0);
+      mv=[];kk=[];plans=[];shapes=[];drag=null;sel=null;tool='mover';
+      const end=snap(),n=s.F.length-1;
+      hist=[];
+      for(let t=0;t<n*5;t++){
+        const i=t/5|0,u=t/5-i;
+        hist.push(all().map((q,e)=>{const a=s.F[i][e],b=s.F[i+1][e];return[a[0]+(b[0]-a[0])*u+q.jx,(a[1]+(b[1]-a[1])*u)*s.f+q.jy]}))
+      }
+      hist.push(end);
+      press();
+      if(skipAnim){
+        busy=0;frame=hist.length-1;$('tl').max=hist.length-1;$('tl').value=frame;render();say('Sua vez.');
+      }else{
+        play(0,'Sua vez.');
+      }
+    }
+
+    function play(from,after){
+      cancelAnimationFrame(anim);busy=1;frame=from;say('Replay...');
+      (function step(){
+        frame=Math.min(hist.length-1,frame+speed);
+        const i=Math.floor(frame);$('tl').max=hist.length-1;$('tl').value=i;render();
+        if(frame<hist.length-1)return anim=requestAnimationFrame(step);
+        busy=0;render();say(after);
+      })();
+    }
+
+    const mem={},key=()=>'gol3:'+base+':'+cur+':'+hard,max=()=>hard?1:3;
+    function lost(){if(mem[key()]==null){try{mem[key()]=+localStorage.getItem(key())||0}catch(e){mem[key()]=0}}return mem[key()]}
+    function die(){if(extra)return;mem[key()]=lost()+1;try{localStorage.setItem(key(),mem[key()])}catch(e){}}
+    const lives=()=>extra?max():Math.max(0,max()-lost());
+
+    function stylePressed(el,pressed){
+      el.setAttribute('aria-pressed',pressed);
+      if(pressed){
+        el.classList.add('bg-primary','text-on-primary','border-primary-soft');
+        el.classList.remove('bg-surface-container','text-on-surface','border-outline-variant');
+      }else{
+        el.classList.remove('bg-primary','text-on-primary','border-primary-soft');
+        el.classList.add('bg-surface-container','text-on-surface','border-outline-variant');
+      }
+    }
+
+    function press(){
+      const lvText=extra?'Treino':('Vidas: '+('❤️'.repeat(lives())||'0'));
+      $('lv').textContent=lvText;
+      $('headerLives').textContent=extra?'Modo Treino':(lives()+' Vida'+(lives()===1?'':'s'));
+      stylePressed($('easy'),!hard);
+      stylePressed($('hard'),!!hard);
+      document.querySelectorAll('[data-t]').forEach(b=>stylePressed(b,b.dataset.t==tool));
+      document.querySelectorAll('[data-c]').forEach(b=>stylePressed(b,b.dataset.c==cur));
+      const n=hard?plans.length+1:s.n+1;
+      $('go').textContent=s.end?'Fim':hard?(n<3?'Salvar lance '+n:'Simular os 3 lances'):'Jogar lance '+n;
+      $('go').disabled=!!s.end||!lives();
+      if(!lives())$('go').textContent='Sem vidas hoje';
+      $('badgeDesafio').textContent='Desafio '+(cur+1);
+      $('statModo').textContent=hard?'Difícil':'Fácil';
+      $('statLance').textContent=Math.min(3,n)+' / 3';
+    }
+
+    function sim1(O){
+      s.used=[];const pl=plan(s),h=[];s.last=null;s.red=0;
+      for(let t=0;t<T&&!s.end;t++){tick(s,O.mv,O.kk,pl,t,h);hist.push(snap())}
+      s.n++;
+      const d=a=>Math.min(...a.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
+      if(!s.end&&(s.last=='b'||!s.red&&d(s.d)<d(s.a)))s.end='posse';
+    }
+
+    $('go').onclick=()=>{
+      if(busy||s.end||!lives())return;
+      frame=hist.length-1;
+      if(hard){
+        plans.push({mv,kk});mv=[];kk=[];sel=null;tool='mover';
+        if(plans.length<3){press();render();return say('Lance salvo. Os fantasmas mostram onde teu time vai estar.')}
+      }
+      const from=hist.length-1;
+      if(hard){for(const O of plans)if(!s.end)sim1(O)}else sim1({mv,kk});
+      mv=[];kk=[];sel=null;tool='mover';
+      if(!s.end&&s.n>=3)s.end='fim';
+      if(s.end&&s.end!='gol')die();
+      press();
+      play(from,s.end=='gol'?'GOL em '+s.n+' lance(s)!':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
+    };
+
+    function line(a,b,col,head){
+      x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(X(a[0]),Y(a[1]));x.lineTo(X(b[0]),Y(b[1]));x.stroke();
+      if(!head)return;
+      const g=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      x.beginPath();x.moveTo(X(b[0]),Y(b[1]));
+      for(const d of[-.45,.45])x.lineTo(X(b[0]-16*Math.cos(g+d)),Y(b[1]-16*Math.sin(g+d)));
+      x.fill();
+    }
+
+    function circ(a,b,r,f,l='#111114'){
+      x.beginPath();x.arc(X(a),Y(b),r,0,7);
+      if(f){x.fillStyle=f;x.fill()}
+      x.lineWidth=3;x.strokeStyle=l;x.stroke();
+    }
+
+    function court(){
+      x.fillStyle='#26262C';x.fillRect(0,0,1200,540);
+      x.fillStyle='#3A3D42';x.fillRect(50,30,1100,480);
+      for(let sx=50;sx<1150;sx+=110){x.fillStyle='#2F3236';x.fillRect(sx,30,55,480)}
+      x.strokeStyle='#9CA3AF';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+      line([0,-H],[0,H],'#9CA3AF');circ(0,0,80,0,'#9CA3AF');
+      for(const g of[-1,1]){
+        x.beginPath();x.moveTo(X(g*W),Y(-200));x.quadraticCurveTo(X(g*390),Y(-190),X(g*390),Y(-60));
+        x.lineTo(X(g*390),Y(60));x.quadraticCurveTo(X(g*390),Y(190),X(g*W),Y(200));x.strokeStyle='#9CA3AF';x.stroke();
+        x.strokeRect(X(g*W)-(g<0?35:0),Y(-G),35,G*2);
+        for(const y of[-G,G])circ(g*W,y,8,g<0?'#D32F2F':'#1565C0');
+      }
+      x.fillStyle='#E9B3FF';x.font='bold 16px "Hubot Sans", Arial, sans-serif';x.textAlign='center';
+      x.fillText('VOCÊ ATACA ➜',X(400),Y(-H)-9);
+    }
+
+    function ball(){let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p}
+    function reach(i){
+      const a=ghosts()[i],b=mv[i]||a,path=[ball()];
+      if(!plans.length){let{x:u,y:v,vx,vy}=s.b;for(let t=0;t<60;t++){u+=vx;v+=vy;vx*=.99;vy*=.99;path.push([u,v])}}
+      const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;
+      return path.some(q=>{const t=l?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/l)):0;return Math.hypot(a[0]+dx*t-q[0],a[1]+dy*t-q[1])<40});
+    }
+
+    function pop(show){
+      $('pop').style.display=show?'flex':'none';
+      if(!show)return;
+      const w=$('who');w.textContent='';
+      [0,1,2].filter(i=>i!=sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
+        const b=document.createElement('button');b.type='button';b.textContent=i+1;
+        b.className='px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer '+(i==sel?'bg-primary text-on-primary':'bg-surface-container text-on-surface border border-outline-variant');
+        b.onclick=()=>{sel=i;kk=[];tool='mover';render()};
+        w.append(b,' ');
+      });
+      $('pn').textContent='Jogador '+(sel+1)+':';
+      $('bp').setAttribute('aria-pressed',tool=='passe');
+      $('bc').setAttribute('aria-pressed',tool=='chute');
+    }
+
+    function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
+
+    function render(){
+      court();
+      const f=hist[Math.floor(frame)],g=ghosts(),live=!busy&&!s.end&&frame>=hist.length-1;
+      if(live){
+        if(s.n==0&&!plans.length)[s.b,...s.a].forEach(q=>{if(Math.hypot(q.vx,q.vy)>.15)line([q.x,q.y],[q.x+q.vx*40,q.y+q.vy*40],q==s.b?'#FFB867':'#FF9D8A',1)});
+        if(plans.length){x.globalAlpha=.4;g.forEach(p=>circ(p[0],p[1],15,'#D32F2F'));x.globalAlpha=1}
+        if(sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
+        s.a.forEach((q,i)=>{if(mv[i])line(g[i],mv[i],'#F4F4F5',1);if(kk[i]){const target=kk[i],shot=target[2]>5;line(ball(),target,shot?'#FFB867':'#5865F2',1);circ(target[0],target[1],13,'rgba(255,184,103,.18)',shot?'#FFB867':'#5865F2');x.fillStyle=shot?'#FFE1BA':'#C4C6FF';x.font='bold 10px "Chivo Mono",Arial,sans-serif';x.textAlign='center';x.fillText('PONTO FUTURO',X(target[0]),Y(target[1])-17)}});
+      }
+      f.forEach((p,e)=>{
+        if(!e)return;
+        circ(p[0],p[1],15,e<4?'#D32F2F':'#1565C0');
+        x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';
+        x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
+      });
+      circ(f[0][0],f[0][1],8,'#B917FF','#FFFFFF');
+      pop(live&&sel!=null&&!drag);
+      for(const k of shapes){
+        const a=k.p[0],b=k.p[k.p.length-1];
+        if(k.t=='circulo')circ(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,'#B917FF');
+        else if(k.t=='livre')k.p.slice(1).forEach((q,i)=>line(k.p[i],q,'#B917FF'));
+        else line(a,b,'#B917FF',k.t=='seta');
+      }
+    }
+
+    const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1200-600,(e.clientY-r.top)/r.height*540-270]};
+    c.onpointerdown=e=>{
+      if(busy)return;const p=pt(e);
+      if(tool=='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
+      if(['mover','passe','chute'].includes(tool)){
+        if(s.end||frame<hist.length-1)return;
+        if(tool!='mover'){drag={aim:1};kk=[];kk[sel]=[...p,tool=='chute'?6.5:4.2]}
+        else{const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');drag={i,from:p}}
+      }else{drag={k:{t:tool,p:[p,p]}};shapes.push(drag.k)}
+      c.setPointerCapture(e.pointerId);
+    };
+    c.onpointermove=e=>{
+      if(!drag)return;const p=pt(e);
+      if(drag.k){tool=='livre'?drag.k.p.push(p):drag.k.p[1]=p}
+      else if(drag.aim)kk[sel]=[...p,kk[sel][2]];
+      else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;
+      render();
+    };
+    c.onpointerup=c.onpointercancel=()=>{
+      const d=drag;drag=null;if(!d)return;
+      if(d.aim){tool='mover';say('Pronto. Pode mover os outros ou jogar o lance.')}
+      else if(!d.k){
+        if(reach(d.i)){sel=d.i;kk=[];say('Jogador '+(d.i+1)+' chega na bola: escolha Passe ou Chute.')}
+        else{if(sel==d.i){sel=null;kk=[]}say('Essa seta não chega na bola, ele só corre.')}
+      }
+      render();
+    };
+
+    for(const[id,t]of[['bp','passe'],['bc','chute']])$(id).onclick=()=>{tool=t;render();say('Arraste no campo para mirar o '+t+'.')};
+    function btn(box,label,fn,k,v){
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      b.className='px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition';
+      if(k)b.dataset[k]=v;
+      b.onclick=fn;$(box).append(b);
+    }
+    for(const[t,l]of[['livre','✎ Livre'],['linha','╱ Linha'],['seta','➚ Seta'],['circulo','○ Círculo'],['borracha','Borracha']])btn('draw',l,()=>{tool=tool==t?'mover':t;press();render()},'t',t);
+    btn('draw','↶ Desfazer',()=>{shapes.pop();render()});
+    btn('draw','Limpar desenho',()=>{shapes=[];render()});
+    P.forEach((_,i)=>btn('tabs','Desafio '+(i+1),()=>{cur=i;extra=0;load()},'c',i));
+    $('pp').onclick=()=>play(0,'Fim do replay.');
+    $('tl').oninput=e=>{cancelAnimationFrame(anim);busy=0;frame=+e.target.value;render()};
+    $('sp').onclick=()=>{speed=speed==1?2:speed==2?.5:1;$('sp').textContent='Velocidade '+speed+'×'};
+    $('easy').onclick=()=>{hard=0;load()};
+    $('hard').onclick=()=>{hard=1;load()};
+    $('rs').onclick=()=>{if(s.n&&!s.end)die();load()};
+    $('new').onclick=()=>{extra++;load()};
+    $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;tool='mover';press();render()};
+    load(true);
+  </script>
+
+
+</body></html>

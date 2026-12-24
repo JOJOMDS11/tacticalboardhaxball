@@ -383,6 +383,18 @@ assert.match(html,/body:has\(#replays-tab\.active\)\{padding-left:0;padding-righ
 assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center/,'Capture card must align-self:center');
 assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center/,'GIF card must align-self:center');
 
+assert.match(html,/id="replayStageEditBtn"/,'the current stage must offer a direct edit action');
+assert.match(html,/id="replayPassActionTool"/,'Replay must expose a dedicated animated pass action');
+assert.match(html,/id="replayKickActionTool"/,'Replay must expose a dedicated animated shot action');
+assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustable before downloading');
+assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
+assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load the visual daily challenge page');
+assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
+assert.match(main,/this\.renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition,exportZoom\)/,'MP4 frames must use the preview zoom');
+assert.match(main,/this\.setReplayCursorVisibility\(false,false\)/,'room join must initially hide member cursors');
+assert.match(main,/roomCanDraw\(\)\)return/,'readonly members must not publish cursors');
+assert.match(html,/id="roomChatMutedNotice"/,'muted chat members must receive an explanation');
+assert.match(test,/chat\.mute/,'room security tests must cover muting');
 console.log('UI regression checks passed.');
 
 assert.match(html,/class="area-replay"[\s\S]*?class="bloco-replay"[\s\S]*?class="replay-studio-layout container-replay"/,'field and room share one sticky wrapper');
