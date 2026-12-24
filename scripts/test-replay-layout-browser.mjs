@@ -234,6 +234,7 @@ try {
         focusItems,
         focusControlOverlaps,
         focusShapeButtons,
+        analysisButtonCount:document.querySelectorAll('#replayStudioAnalysisButtonsMount button').length,
         brushRows,
         dockActions: actions,
         topActions: topActions,
@@ -318,7 +319,7 @@ try {
     assert.ok(metrics.drawingColorInsideCore, context + ': Cor 1/Cor 2 must sit in the score/tools card');
     assert.ok(metrics.duplicateImportHidden && metrics.topImportVisible, context + ': exactly one visible import button is expected');
     assert.ok(!metrics.cardOverlap, context + ': capture and GIF cards overlap');
-    assert.equal(metrics.coreControlRows,2,context + ': center controls must occupy exactly two rows');
+    assert.equal(metrics.coreControlRows,1,context + ': center controls must occupy exactly one row');
     assert.equal(metrics.coreControlOverlaps.length,0,context + ': center controls overlap: '+metrics.coreControlOverlaps.join(', '));
     assert.equal(metrics.captureAlignSelf,'center',context + ': Capture card must align-self:center');
     assert.equal(metrics.gifAlignSelf,'center',context + ': GIF card must align-self:center');
@@ -363,7 +364,8 @@ try {
     assert.ok(metrics.drawingRows <= 1, context + ': drawing tools should fit in one organized row at desktop zoom');
     assert.ok(metrics.focusRows <= 1, context + ': focus and analysis tools should fit in one organized row at desktop zoom');
     assert.equal(metrics.focusShapeButtons,3,context + ': all three focus shapes must be visible as independent controls');
-    assert.equal(metrics.focusItems.length,9,context + ': all nine focus controls must be visible');
+    assert.equal(metrics.focusItems.length,6,context + ': the Focus panel must retain its six non-analysis controls');
+    assert.equal(metrics.analysisButtonCount,3,context + ': the three analysis controls must be in the separate bar above the field');
     assert.equal(metrics.focusControlOverlaps.length,0,context + ': focus controls overlap: ' + metrics.focusControlOverlaps.join(', '));
     assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });

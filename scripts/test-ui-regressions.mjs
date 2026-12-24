@@ -32,6 +32,19 @@ assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must exp
 assert.match(html,/data-heatmap-mode="movement"[\s\S]*?data-heatmap-mode="passes"/,'heatmap buttons must cover movement, goals, shots, kicks and passes');
 assert.match(main,/document\.querySelectorAll\('\[data-heatmap-mode\]'\)/,'map-mode buttons must update the selected heatmap');
 assert.match(html,/id="replayHeatmapPlayerSelect"/,'individual heatmaps must keep the player dropdown');
+
+assert.match(html,/id="replayStudioAnalysisBar"/,'the three analysis controls must live in one strip directly above the replay field');
+assert.match(html,/id="replayPassLinesToggle" aria-pressed="false"/,'Linha de passe must be a real toggle button');
+assert.match(html,/id="replayShotLaneToggle" aria-pressed="false"/,'Chute 1×1 must be a real toggle button');
+assert.match(html,/id="replayShotDrawToggle" data-replay-tool="shot"/,'Linha de chute must reuse the original shot drawing tool');
+assert.doesNotMatch(html,/type="checkbox" id="replayPassLinesToggle|type="checkbox" id="replayShotLaneToggle/,'analysis controls must not be checkboxes');
+assert.doesNotMatch(html,/replayGoalJumpList|Gols do replay/,'the GIF card must not contain the removed replay-goals block');
+assert.match(html,/max-height:calc\(100vh - 230px\)/,'the replay field must respect the viewport height cap');
+assert.match(html,/max-height:60px!important/,'marked moments must stay inside a 60px scroll area');
+assert.match(main,/fitReplayStudioViewport/,'desktop replay must fit its field and timeline to the available viewport');
+assert.match(main,/move\(document\.querySelector\('#replayPlayersSection \.replay-heatmap-modebar'\),heatmaps\)/,'the original heatmap filter bar must move above both maps');
+assert.match(main,/syncReplayAnalysisButtons/,'analysis buttons must reflect local and shared playback state');
+assert.match(annotations,/button\.id==='replayShotDrawToggle'&&r\.annotationMode==='shot'/,'Linha de chute must toggle off when clicked while active');
 assert.match(html,/id="replayCameraMoveToggle"/,'camera pan must have a visible mode toggle');
 assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay transform');
 assert.match(main,/this\.setCameraPanMode\(true\);this\.connectedMatches=null/,'camera movement must be enabled when a replay is loaded');
@@ -187,8 +200,9 @@ assert.match(main,/focusShapeButtons\.forEach\(button=>move\(button,focusPanel\)
 assert.match(main,/move\(byId\('replayMarkMomentBtn'\),dockActions\)/,'mark moment must remain in the dock quick-action row');
 assert.match(main,/move\(byId\('replayToBoardBtn'\),dockActions\)/,'send frame to board must remain in the dock quick-action row');
 assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'interval capture and GIF must sit in the three-column scoreboard row');
-assert.match(main,/move\(passToggleLabel,focusPanel\)/,'pass-line toggle must remain in Focus & Analysis');
-assert.match(main,/move\(shotTool,focusPanel\)/,'shot trajectory drawing must be in Focus & Analysis');
+assert.match(main,/move\(passToggle,analysisButtonsMount\)/,'Linha de passe must move into the analysis strip above the field');
+assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must reuse the original tool inside the analysis strip');
+assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
@@ -265,13 +279,14 @@ assert.match(main,/publishSharedReplayState\(\)/,'chat timecode navigation must 
 assert.match(main,/roomChatUnreadCount/,'portrait chat must count unread messages for the closed floating panel');
 assert.match(main,/selectedRow\.appendChild\(panel\)/,'participant permissions must open directly below the selected participant');
 assert.match(main,/openButton\.hidden=Boolean\(session&&!isHost\)/,'only the room owner can publish a shared “O que você faria?” challenge');
-assert.match(main,/renderReplayJumpCards\(\)/,'marked moments and Replay goals must populate the cards below Capture and GIF');
+assert.match(main,/renderReplayJumpCards\(\)/,'marked moments must populate the Capture card without a GIF goals list');
 assert.match(html,/id="roomChatToggleBtn"[\s\S]*?id="roomChatUnreadBadge"/,'portrait chat must use one existing chat with a toggle and unread counter');
 assert.equal((html.match(/id="roomMessages"/g)||[]).length,1,'there must be only one chat message list and no duplicated chat IDs');
-assert.match(html,/id="replayBookmarkJumpList"[\s\S]*?id="replayGoalJumpList"/,'Capture and GIF cards must contain their own jump lists');
+assert.match(html,/id="replayBookmarkJumpList"/,'the Capture card must retain its marked-moment list');
+assert.doesNotMatch(html,/id="replayGoalJumpList"/,'the GIF card must not retain a goals list');
 assert.match(html,/@media\s*\(orientation:\s*portrait\)/,'portrait layout must be driven by orientation, not a width-only breakpoint');
 assert.match(html,/height:min\(420px,calc\(100dvh - 184px\)\)/,'floating chat must stay within the 320×420 portrait panel limit');
-assert.match(html,/max-height:110px/,'saved-moment lists must be capped at 110px with their own scroll area');
+assert.match(html,/max-height:60px!important/,'saved moments must be capped at 60px with their own scroll area');
 assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every room participant must be assigned an available member color');
 assert.match(serverSource,/color: member\.color, text: message/,'chat messages must retain the sender color after they leave the room');
 
