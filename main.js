@@ -4220,7 +4220,7 @@ class HBR2BoardReplay {
     start.hidden=true;pause.hidden=false;pause.textContent=capture.paused?'▶ Retomar':'Ⅱ Pausar';
     const seconds=Math.floor(this.captureReplayElapsedMs()/1000);
     elapsed.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-    status.textContent=(capture.autoPaused?'Limite de 8s · pronto para salvar':capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' quadros';
+    status.textContent=(capture.autoPaused?'Limite de 12s · pronto para salvar':capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' quadros';
     pause.disabled=Boolean(capture.autoPaused);
   }
   startReplayCapture() {
@@ -4233,11 +4233,11 @@ class HBR2BoardReplay {
     this.captureReplayCaptureStep(true);
     this.replayCaptureTimer=setInterval(()=>{
       const capture=this.replayCapture;
-      if(capture&&!capture.paused&&this.captureReplayElapsedMs()>=8000){
+      if(capture&&!capture.paused&&this.captureReplayElapsedMs()>=12000){
         this.captureReplayCaptureStep(true);capture.resumePlayback=false;
         if(this.isPlaying)this.pause(true);
         capture.paused=true;capture.pausedAt=Date.now();capture.autoPaused=true;
-        this.setStatus('Limite de 8 segundos atingido. A gravação foi pausada; clique em “Salvar GIF” para finalizar.');
+        this.setStatus('Limite de 12 segundos atingido. A gravação foi pausada; clique em “Salvar GIF” para finalizar.');
       }
       this.updateReplayCaptureUi();
     },50);
@@ -4250,11 +4250,11 @@ class HBR2BoardReplay {
     const frame=this.frames[this.frameCursor]||{};
     const annotations=this.annotationController?.allObjects?.()||this.annotationObjects||[];
     const positions=[...(this.replayPlayers||[]),...(this.ballPlayer?[this.ballPlayer]:[])].filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:Number(player.x)||0,y:Number(player.y)||0,worldPosition:player.worldPosition?{x:Number(player.worldPosition.x)||0,y:Number(player.worldPosition.y)||0}:null}));
-    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(8000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations),positions};
+    const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,capturedAt:Math.min(12000,this.captureReplayElapsedMs()),annotations:cloneReplayAnnotations(annotations),positions};
     const previous=capture.steps[capture.steps.length-1];
     if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations)&&JSON.stringify(previous.positions)===JSON.stringify(next.positions))return;
     if(previous&&!force&&next.capturedAt-Number(previous.capturedAt||0)<67)return;
-    if(capture.steps.length>=121&&!force)return;
+    if(capture.steps.length>=181&&!force)return;
     capture.steps.push(next);
     this.updateReplayCaptureUi();
   }
@@ -4294,7 +4294,7 @@ class HBR2BoardReplay {
     let generatedBlob=null,galleryItem=null,galleryError=null;
     this._exportingCaptureGif=true;this.pause(true);
     try{
-      const sourceSteps=capture.steps.slice(-121),boardRect=this.replayBoard.getBoundingClientRect();
+      const sourceSteps=capture.steps.slice(-181),boardRect=this.replayBoard.getBoundingClientRect();
       if(!boardRect.width||!boardRect.height)throw new Error('O campo do Replay não está visível para gerar o GIF.');
       const outputScale=Math.min(1280/boardRect.width,960/boardRect.height);
       const outputWidth=Math.max(1,Math.round(boardRect.width*outputScale));
