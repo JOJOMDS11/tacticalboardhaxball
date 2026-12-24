@@ -1557,6 +1557,83 @@
       #replays-tab .replay-donation-actions{grid-template-columns:minmax(0,1fr)}
     }
 
+  
+    /* JOJO Replay: visual language inspired by love/replay.html; original controls remain mounted. */
+    #replays-tab .replay-studio-shell{max-width:1240px;gap:18px}
+    #replays-tab .replay-studio-topbar>.replay-dock{
+      overflow:hidden;border:1px solid #4b355b;border-bottom:2px solid #9d14db;
+      background:radial-gradient(circle at 50% 0%,rgba(185,23,255,.12),transparent 68%),#18181b;
+      box-shadow:0 8px 28px rgba(157,20,219,.13),0 5px 18px rgba(0,0,0,.2)
+    }
+    #replays-tab .replay-dock-head>div:first-child strong{
+      color:#f4f4f5;text-shadow:0 0 14px rgba(233,179,255,.23);letter-spacing:-.2px
+    }
+    #replays-tab .replay-actions{gap:7px}
+    #replays-tab .replay-actions .replay-stats-cta,
+    #replays-tab .replay-actions .replay-sheet-nav-cta{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+      padding:9px 13px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;
+      transition:filter .15s ease,transform .15s ease
+    }
+    #replays-tab .replay-actions .replay-stats-cta{
+      border:1px solid #536c9c;background:linear-gradient(135deg,#293d62,#1b293f);color:#eaf2ff
+    }
+    #replays-tab .replay-actions .replay-sheet-nav-cta{
+      border:1px solid #76558e;background:linear-gradient(135deg,#352441,#211b28);color:#f3e4ff
+    }
+    #replays-tab .replay-actions .replay-stats-cta:hover,
+    #replays-tab .replay-actions .replay-sheet-nav-cta:hover{filter:brightness(1.16);transform:translateY(-1px)}
+    #replays-tab .replay-studio-layout{grid-template-columns:minmax(0,8fr) minmax(300px,4fr);gap:18px}
+    #replays-tab .replay-room-sidebar .collaboration-dock{
+      border:1px solid #403347;background:radial-gradient(circle at 100% 0%,rgba(157,20,219,.08),transparent 45%),#18181b;
+      box-shadow:0 8px 24px rgba(0,0,0,.2)
+    }
+    #replays-tab .replay-room-sidebar .room-chat{
+      padding:11px;border:1px solid #393442;border-radius:9px;
+      background:linear-gradient(180deg,rgba(157,20,219,.045),transparent 60%),#151519
+    }
+    #replays-tab .replay-room-sidebar .room-chat h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #replays-tab .replay-room-sidebar .room-messages{
+      display:flex;flex-direction:column;align-items:flex-start;gap:9px;
+      min-height:190px;max-height:360px;padding:10px;
+      border:1px solid #35313d;border-radius:9px;background:#111114
+    }
+    #replays-tab .room-messages .room-message{
+      display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+      align-self:flex-start;width:max-content;max-width:92%;min-width:0;
+      color:#eee;overflow-wrap:anywhere
+    }
+    #replays-tab .room-messages .room-message.is-own{align-self:flex-end;align-items:flex-end;text-align:right}
+    #replays-tab .room-message-author{
+      max-width:100%;color:var(--room-message-color,#b917ff);
+      font-size:10px;font-weight:800;line-height:1.2;overflow-wrap:anywhere
+    }
+    #replays-tab .room-message-bubble{
+      max-width:100%;padding:7px 10px;border:1px solid rgba(255,255,255,.1);
+      border-left:3px solid var(--room-message-color,#b917ff);border-radius:10px 10px 10px 3px;
+      background:#24232c;color:#f4f4f5;font-size:12px;line-height:1.45;text-align:left;
+      box-shadow:0 3px 10px rgba(0,0,0,.12)
+    }
+    #replays-tab .room-message.is-own .room-message-bubble{
+      border-left:1px solid rgba(255,255,255,.1);
+      border-right:3px solid var(--room-message-color,#b917ff);
+      border-radius:10px 10px 3px 10px;background:#2a2432;text-align:right
+    }
+    #replays-tab .room-chat-timecode{
+      display:inline;padding:0 2px;border:0;border-bottom:1px dotted currentColor;
+      background:transparent;color:#d9a4ff;font:700 11px/1.4 ui-monospace,monospace;
+      cursor:pointer;vertical-align:baseline
+    }
+    #replays-tab .room-chat-timecode:hover{color:#fff;text-shadow:0 0 9px rgba(185,23,255,.7)}
+    #replays-tab #replayPlayersSection,#replays-tab #replayScoreSheetSection{scroll-margin-top:24px}
+    #replays-tab .replay-stats-jump-highlight{outline:2px solid rgba(185,23,255,.65);outline-offset:5px;border-radius:10px;transition:outline-color .25s ease}
+    @media(max-width:900px){#replays-tab .replay-studio-layout{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:640px){
+      #replays-tab .replay-actions .replay-stats-cta,
+      #replays-tab .replay-actions .replay-sheet-nav-cta{flex:1 1 auto}
+      #replays-tab .room-messages .room-message{max-width:96%}
+    }
+
   </style>
 </head>
 
@@ -1726,6 +1803,7 @@
             <button type="button" id="replayWhatsNewOpenBtn" data-replay-i18n="whatsNew" class="replay-news-open">✨ Novidades do Replay</button>
             <button type="button" id="replayDownloadHelpBtn" data-replay-i18n="downloadHighlight" class="replay-download-cta">⬇ Baixar seu lance</button>
             <button type="button" id="replayGoToStatsBtn" data-replay-i18n="playerStats" class="replay-stats-cta">📊 Jogadores</button>
+            <button type="button" id="replayGoToSheetBtn" data-replay-i18n="scoreSheetNav" class="replay-sheet-nav-cta">📋 Súmula</button>
             <button type="button" id="replayImportTopBtn" class="replay-primary replay-import-cta" data-replay-i18n="import">⬆ Importar .hbr2</button>
             <button type="button" id="replayCloseBtn" disabled data-replay-i18n="close">Fechar replay</button>
           </div>
@@ -1891,7 +1969,7 @@
             </div>
             <div id="replayGalleryItems" class="replay-gallery-items"></div>
           </section>
-          <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" data-replay-i18n="createScoreSheet" class="replay-sheet-cta">📋 Criar súmula</button></div>
+          <div id="replayScoreSheetSection" class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" data-replay-i18n="createScoreSheet" class="replay-sheet-cta">📋 Criar súmula</button></div>
           <div id="replayMatchStats" class="replay-match-stats"></div>
           <div id="replayMatchConnect" class="replay-match-connect" hidden>
             <div><strong data-replay-i18n="connectTitle">Conectar tempos desta gravação</strong><p id="replayMatchConnectHint" data-replay-i18n="connectHint">O mesmo arquivo HBR2 pode conter dois períodos como partidas separadas.</p></div>
@@ -1901,7 +1979,7 @@
             <button type="button" id="replayDisconnectMatchesBtn" data-replay-i18n="disconnect" hidden>Desconectar</button>
           </div>
           <div class="replay-analysis-columns">
-            <div class="replay-analysis-players-column">
+            <div id="replayPlayersSection" class="replay-analysis-players-column">
               <h3 data-replay-i18n="players">Jogadores</h3>
               <div class="replay-heatmap-modebar" role="group" aria-label="Escolher mapa e jogador">
                 <div class="replay-heatmap-mode-picker">

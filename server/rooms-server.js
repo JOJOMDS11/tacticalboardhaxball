@@ -434,6 +434,11 @@ function colorForUid(uid, isHost = false, slot = null) {
   const index = Number.isInteger(slot) ? Math.max(0, slot) : hash;
   return CURSOR_COLORS[1 + (index % (CURSOR_COLORS.length - 1))];
 }
+function nextMemberColor(room,isHost,uid) {
+  if(isHost)return CURSOR_COLORS[0];
+  const used=new Set(Array.from(room.members.values(),member=>String(member.color||'').toUpperCase()));
+  return CURSOR_COLORS.slice(1).find(color=>!used.has(color.toUpperCase()))||colorForUid(uid,false);
+}
 function memberPublic(member, room) {
   return {
     uid: member.uid,
@@ -634,7 +639,7 @@ function createMember(room, name, isHost, resumeToken) {
     name: cleanName(name),
     tokenHash: hashToken(token),
     canDraw: Boolean(isHost),
-    color: colorForUid(uid, false, Math.max(0, room.members.size - 1)),
+    color: nextMemberColor(room,isHost,uid),
     joinedAt: Date.now(),
     online: false,
     disconnectedAt: Date.now(),
@@ -904,7 +909,7 @@ async function actionResponse(room, member, type, payload) {
   } else if (type === 'chat.send') {
     const message = String(payloadData.text || '').trim().slice(0, 500);
     if (!message) throw Object.assign(new Error('Digite uma mensagem antes de enviar.'), { status: 400 });
-    room.chat.push({ id: randomBytes(8).toString('hex'), uid: member.uid, name: member.name, text: message, createdAt: Date.now() });
+    room.chat.push({ id: randomBytes(8).toString('hex'), uid: member.uid, name: member.name, color: member.color, text: message, createdAt: Date.now() });
     room.chat = room.chat.slice(-200);
     broadcast(room, 'chat', room.chat.slice(-60));
     schedulePersist();

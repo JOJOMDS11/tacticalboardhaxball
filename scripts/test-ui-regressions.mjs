@@ -158,4 +158,13 @@ assert.match(annotations,/event\.button===2[\s\S]*?r\.annotationColor1/,'left cl
 assert.doesNotMatch(renderer,/jojoBrandImage|strokeText/,'MP4 must not include a JOJO watermark or outlined site URL');
 const moveRenderer=annotations.slice(annotations.indexOf("if(object.type==='move'||object.type==='shadow')"),annotations.indexOf("if(object.type==='focus')"));
 assert.doesNotMatch(moveRenderer,/fillText\(object\.playerName|strokeText\(object\.playerName/,'Pegar and Shadow must not duplicate the live player name');
+assert.match(html,/id="replayGoToSheetBtn"/,'the Replay header must offer a direct jump to the score sheet area');
+assert.match(html,/id="replayPlayersSection"/,'the player analytics section must have a stable jump target');
+assert.match(html,/id="replayScoreSheetSection"/,'the score sheet action must have a stable jump target');
+assert.match(main,/function appendRoomChatText\(/,'chat messages must render detected replay timecodes as safe controls');
+assert.match(main,/room-message '\+\(own\?'is-own':'is-other'\)/,'own messages must be right-aligned and other messages left-aligned');
+assert.match(main,/publishSharedReplayState\(\)/,'chat timecode navigation must synchronize the selected replay position');
+assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every room participant must be assigned an available member color');
+assert.match(serverSource,/color: member\.color, text: message/,'chat messages must retain the sender color after they leave the room');
+
 console.log('UI regression checks passed.');

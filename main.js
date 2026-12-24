@@ -507,6 +507,10 @@ Object.assign(replayTranslations.es,{supportTitle:'☕ APOYA A JOJO HAXBALL',ass
 Object.assign(replayTranslations.tr,{supportTitle:'☕ JOJO HAXBALL’I DESTEKLE',assistFilter:'Asist',kickedByOwner:'Oda sahibi seni odadan çıkardı.'});
 Object.assign(replayTranslations.en,{disableDraw:'✎ Disable drawing'});
 Object.assign(replayTranslations.tr,{disableDraw:'✎ Çizimi kapat'});
+Object.assign(replayTranslations.pt,{scoreSheetNav:'📋 Súmula'});
+Object.assign(replayTranslations.en,{scoreSheetNav:'📋 Match sheet'});
+Object.assign(replayTranslations.es,{scoreSheetNav:'📋 Acta'});
+Object.assign(replayTranslations.tr,{scoreSheetNav:'📋 Maç raporu'});
 Object.assign(replayTranslations.es,{disableDraw:'✎ Desactivar dibujo'});
 Object.assign(replayTranslations.pt,{boardTab:"Quadro Tático",colorOne:"Cor 1",colorTwo:"Cor 2",individualHeatmapTitle:"Mapa de calor individual",teamHeatmapTitle:"Mapa de calor do time",heatmapPlayerCaption:"Mapa de {map} de {player}. Escolha outro mapa ou jogador nos controles acima. A seta indica a direção do ataque.",heatmapPlayerSelect:"Selecione um jogador e escolha o tipo de mapa. A seta indica a direção do ataque.",pauseOnFieldClick:"Pausar ao clicar no campo",focusShade:"Escurecer fora do foco",defaultUniform:"Uniforme padrão",keeperInLine:"GOLEIRO NA LINHA",clearShotLane:"CHUTE LIVRE"});
 Object.assign(replayTranslations.en,{boardTab:"Tactical Board",colorOne:"Color 1",colorTwo:"Color 2",individualHeatmapTitle:"Individual heatmap",teamHeatmapTitle:"Team heatmap",heatmapPlayerCaption:"{map} heatmap for {player}. Choose another map or player above. The arrow shows the attack direction.",heatmapPlayerSelect:"Choose a player and a heatmap type. The arrow shows the attack direction.",pauseOnFieldClick:"Pause when clicking the field",focusShade:"Dim outside focus",defaultUniform:"Default uniform",keeperInLine:"GOALKEEPER IN THE WAY",clearShotLane:"OPEN SHOT"});
@@ -878,7 +882,48 @@ function renderRoomCursors(cursors,session=roomSession){
  });
  for(const [uid,marker] of nodes){if(!seen.has(uid)){marker.remove();nodes.delete(uid);}}
 }
-function renderRoomChat(messages){const list=document.getElementById('roomMessages');list.replaceChildren();(messages||[]).slice(-60).forEach(m=>{const row=document.createElement('div');row.className='room-message';const name=document.createElement('b');name.textContent=(m.name||'Convidado')+':';const body=document.createElement('span');body.textContent=m.text||'';row.append(name,body);list.appendChild(row);});list.scrollTop=list.scrollHeight;}
+function appendRoomChatText(container,value){
+ const text=String(value||''),pattern=/(?<![\\d:])(\\d{1,3}):([0-5]\\d)(?![\\d:])/g;
+ let cursor=0,match;
+ while((match=pattern.exec(text))){
+  if(match.index>cursor)container.appendChild(document.createTextNode(text.slice(cursor,match.index)));
+  const minutes=Number(match[1]),seconds=Number(match[2]),totalSeconds=minutes*60+seconds;
+  const timestampLabel=match[0];
+  const link=document.createElement('button');link.type='button';link.className='room-chat-timecode';
+  link.textContent=timestampLabel;link.title='Ir para '+timestampLabel+' no Replay';
+  link.setAttribute('aria-label','Ir para '+timestampLabel+' no Replay');
+  link.addEventListener('click',()=>{
+   const activeReplay=window.hbr2BoardReplay;
+   if(!activeReplay?.analysis||!Array.isArray(activeReplay.frames)||!activeReplay.frames.length){
+    roomSetStatus('Importe ou abra um Replay HBR2 para usar este timecode.',true);return;
+   }
+   activeReplay.pause();
+   activeReplay.setFrame(activeReplay.findFrameByTick(totalSeconds*60));
+   activeReplay.setStatus('Replay posicionado em '+timestampLabel+'.');
+   activeReplay.publishSharedReplayState();
+  });
+  container.appendChild(link);cursor=pattern.lastIndex;
+ }
+ if(cursor<text.length)container.appendChild(document.createTextNode(text.slice(cursor)));
+}
+function renderRoomChat(messages){
+ const list=document.getElementById('roomMessages');if(!list)return;list.replaceChildren();
+ (messages||[]).slice(-60).forEach(message=>{
+  const row=document.createElement('div'),uid=String(message?.uid||'');
+  const own=Boolean(roomSession&&uid===roomSession.uid);
+  const member=latestRoomMembers.find(item=>item.uid===uid);
+  const candidate=String(message?.color||member?.color||'#B917FF');
+  const color=/^#[0-9a-f]{6}$/i.test(candidate)?candidate:'#B917FF';
+  row.className='room-message '+(own?'is-own':'is-other');
+  row.dataset.uid=uid;row.style.setProperty('--room-message-color',color);
+  const name=document.createElement('b');name.className='room-message-author';
+  name.textContent=(message?.name||member?.name||'Convidado');
+  const bubble=document.createElement('div');bubble.className='room-message-bubble';
+  appendRoomChatText(bubble,message?.text||'');
+  row.append(name,bubble);list.appendChild(row);
+ });
+ list.scrollTop=list.scrollHeight;
+}
 function roomCallbacks(){return{
   onBoardState:(state,session)=>applyRemoteRoomState(state,session),
   onMembers:(members,session)=>renderRoomMembers(members,session),
@@ -4426,8 +4471,15 @@ class HBR2BoardReplay {
     }));
     document.getElementById('replayGoToStatsBtn')?.addEventListener('click',()=>{
       if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de abrir as estatísticas.',true);return;}
-      const target=document.getElementById('replayPlayerStats');
-      target?.scrollIntoView({behavior:'smooth',block:'center'});
+      const target=document.getElementById('replayPlayersSection')||document.getElementById('replayPlayerStats');
+      target?.scrollIntoView({behavior:'smooth',block:'start'});
+      target?.classList.add('replay-stats-jump-highlight');
+      window.setTimeout(()=>target?.classList.remove('replay-stats-jump-highlight'),1500);
+    });
+    document.getElementById('replayGoToSheetBtn')?.addEventListener('click',()=>{
+      if(!this.analysis){this.setStatus('Importe um replay HBR2 antes de abrir a área da súmula.',true);return;}
+      const target=document.getElementById('replayScoreSheetSection');
+      target?.scrollIntoView({behavior:'smooth',block:'start'});
       target?.classList.add('replay-stats-jump-highlight');
       window.setTimeout(()=>target?.classList.remove('replay-stats-jump-highlight'),1500);
     });
