@@ -43,20 +43,42 @@ jobs:
       - run: npm run test:clip-time
       - run: npm run test:ui
       - run: npm run build
+        env:
+          VITE_ROOMS_API_URL: http://127.0.0.1:3210
       - name: Install headless Chromium for Replay layout screenshots
         run: |
           npm install --no-save playwright
           npx playwright install chromium
+      - name: Start local Rooms API for two-person browser tests
+        run: |
+          mkdir -p /tmp/jojo-room-e2e
+          ROOMS_HOST=127.0.0.1 ROOMS_PORT=3210 ROOMS_DATA_DIR=/tmp/jojo-room-e2e ROOMS_ALLOWED_ORIGINS=http://127.0.0.1:4173 node server/rooms-server.js > /tmp/jojo-room-e2e.log 2>&1 &
+          echo $! > /tmp/jojo-room-e2e.pid
+          for attempt in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:3210/health > /dev/null; then exit 0; fi
+            sleep 0.2
+          done
+          cat /tmp/jojo-room-e2e.log
+          exit 1
       - name: Start local production preview
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
           echo $! > /tmp/replay-preview.pid
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         run: node scripts/test-replay-layout-browser.mjs
+      - name: Verify shared Room with two people in landscape and portrait
+        run: node scripts/test-room-layout-browser.mjs
       - name: Upload Replay layout screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: replay-layout-screenshots
           path: artifacts/replay-layout/
+          if-no-files-found: ignore
+      - name: Upload two-person room screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-layout-screenshots
+          path: artifacts/room-layout/
           if-no-files-found: ignore
