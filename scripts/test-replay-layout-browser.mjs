@@ -365,17 +365,21 @@ try {
             const apply=plan.applyAt.bind(plan);plan.samples=[];
             plan.applyAt=elapsed=>{
               const result=apply(elapsed),point=controller.targetWorld(player);
-              plan.samples.push({x:point.x,y:point.y,elapsed});return result;
+              plan.samples.push({x:point.x,y:point.y,elapsed,stage:plan.activeStage});return result;
             };
           },attached.id);
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
+          await page.waitForFunction(()=>{
+            const plan=window.hbr2BoardReplay?.annotationController?.plannedPlay;
+            return (plan?.samples||[]).filter(item=>item.stage>=3).length>=3;
+          },{timeout:15000});
           const played=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
             const samples=controller.plannedPlay?.samples||[];
-            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length};
+            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length,stageThreeSamples:samples.filter(item=>item.stage>=3).length};
           },attached.id);
           assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
           assert.ok(played.uniquePositions>=3&&played.sampleCount>=3,'planned-play interpolation must retain changing player positions across its generated frames');
+          await page.locator('#replayStopPlanBtn').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
