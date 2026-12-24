@@ -4987,7 +4987,6 @@ document.addEventListener('DOMContentLoaded', () => {
   move(annotationToolbar,drawPanel);
   move(toolColors,brushSettingsMount);
   brushSizeControls.forEach(control=>move(control,brushSettingsMount));
-  move(uniformToggle,dockActions);
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
 
@@ -5011,6 +5010,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayMarkMomentBtn'),dockActions);
   move(byId('replayToBoardBtn'),dockActions);
   move(byId('replayChallengeOpenBtn'),dockActions);
+  move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
   move(byId('replaySaveFrameBtn'),saveFrameMount);
 
