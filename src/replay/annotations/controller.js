@@ -337,8 +337,8 @@ export class ReplayAnnotationController {
     const ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);if(!ball||ball.el?.hidden)return;
     const frame=r.frames[r.frameCursor]||{},ballWorld=this.targetWorld(ball);
     const active=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden&&['red','blue'].includes(player.team));
-    const candidates=active.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y};});
-    const possession=findReplayBallCarrier(candidates,ballWorld,{
+    const playerCandidates=active.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y};});
+    const possession=findReplayBallCarrier(playerCandidates,ballWorld,{
       kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120
     });
     if(!possession)return;
@@ -356,9 +356,9 @@ export class ReplayAnnotationController {
       const ids=metric.replayIds instanceof Set?metric.replayIds:new Set([String(metric.id)]),names=metric.replayNames instanceof Set?metric.replayNames:new Set();
       return ids.has(String(player.replayId))||names.has(r.normalizeRosterName(player.name));
     }));
-    const candidates=keepers.length?keepers:opponents.filter(player=>{const p=this.targetWorld(player),ownGoalX=carrier.player.team==='red'?halfX:-halfX;return Math.abs(p.x-ownGoalX)<halfX*.3;});
+    const goalCandidates=keepers.length?keepers:opponents.filter(player=>{const p=this.targetWorld(player),ownGoalX=carrier.player.team==='red'?halfX:-halfX;return Math.abs(p.x-ownGoalX)<halfX*.3;});
     let blocker=null,closest=Infinity;
-    if(ray.goal)candidates.forEach(player=>{const p=this.targetWorld(player),distance=this.segmentWorldDistance(p,carrier.point,ray.end);
+    if(ray.goal)goalCandidates.forEach(player=>{const p=this.targetWorld(player),distance=this.segmentWorldDistance(p,carrier.point,ray.end);
       if(distance<(Number(player.radiusUnits)||15)+12&&distance<closest){closest=distance;blocker=player;}});
     const a=this.screen(carrier.point),b=this.screen(ray.end);ctx.save();ctx.strokeStyle=blocker?'#ff6678':ray.goal?'#ffc45f':'#9ba7b8';
     ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=3;ctx.setLineDash(blocker?[8,5]:ray.goal?[]:[5,5]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
