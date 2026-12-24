@@ -9,7 +9,8 @@ const syntheticEntries = [
   { id: 2, name: 'Reserva não utilizado' },
   { id: 3, name: 'Substituto' },
   { id: 4, name: 'Espectador' },
-  { id: 5, name: 'Jogador que mudou de lado' }
+  { id: 5, name: 'Jogador que mudou de lado' },
+  { id: 6, name: 'Titular' } // Same nickname as an active player, but a different replay ID that never played.
 ];
 const syntheticMatches = [
   {
@@ -35,7 +36,10 @@ assert.deepEqual(
   syntheticActive.map(entry => [entry.name, entry.team]),
   [['Titular', 'red'], ['Substituto', 'blue'], ['Jogador que mudou de lado', 'blue']]
 );
-assert.ok(!syntheticActive.some(entry => entry.name === 'Reserva não utilizado' || entry.name === 'Espectador'));
+assert.ok(!syntheticActive.some(entry =>
+  entry.name === 'Reserva não utilizado' || entry.name === 'Espectador' ||
+  (entry.name === 'Titular' && String(entry.id) === '6')
+), 'an idle lobby user must not be included just because their nickname matches a player who entered the field.');
 
 const sampleDirectory = 'replays';
 const sampleFiles = (await readdir(sampleDirectory)).filter(name => name.toLowerCase().endsWith('.hbr2')).sort();
