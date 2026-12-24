@@ -256,13 +256,21 @@ try {
           await page.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
           await page.locator('#replayShotDrawToggle').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='shot'&&window.hbr2BoardReplay?.annotationEnabled===true);
-          const field=await page.locator('#replayBoard').boundingBox();
+          const boardLocator=page.locator('#replayBoard');
+          await boardLocator.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(100);
+          const field=await boardLocator.boundingBox();
           assert.ok(field&&field.width>0&&field.height>0,sample+': replay field must be available for shot-lane drawing.');
-          await page.mouse.move(field.x+field.width*.38,field.y+field.height*.58);
+          assert.ok(field.y>=0&&field.y+field.height<=await page.evaluate(()=>window.innerHeight)+2,
+            sample+': replay field must be inside the viewport before testing mouse drawing: '+JSON.stringify(field));
+          const start={x:field.x+field.width*.38,y:field.y+field.height*.58};
+          const end={x:field.x+field.width*.53,y:field.y+field.height*.45};
+          await page.mouse.move(start.x,start.y);
           await page.mouse.down();
-          await page.mouse.move(field.x+field.width*.53,field.y+field.height*.45,{steps:5});
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationDrawing===true,{timeout:5000});
+          await page.mouse.move(end.x,end.y,{steps:8});
           await page.mouse.up();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.type==='shot'));
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.type==='shot'),{timeout:10000});
           const analysisState=await page.evaluate(()=>({
             pass:window.hbr2BoardReplay.replayPassLines,
             lane:window.hbr2BoardReplay.replayShotLane,
