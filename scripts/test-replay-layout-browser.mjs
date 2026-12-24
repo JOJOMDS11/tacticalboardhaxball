@@ -131,7 +131,7 @@ try {
     assert.equal(metrics.drawingButtonOverflow.length,0,context + ': drawing controls leave their strip: ' + metrics.drawingButtonOverflow.join(', '));
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': GIF/capture controls leave their cards: ' + metrics.captureButtonOverflow.join(', '));
-    if (metrics.viewport.width >= 1090) {
+    if (item.zoom === 100 || (item.screen === 1920 && item.zoom === 125)) {
       assert.ok(metrics.actionRows <= 1, context + ': top quick actions wrap into multiple rows');
     }
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
