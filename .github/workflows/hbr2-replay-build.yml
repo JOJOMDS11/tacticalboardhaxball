@@ -51,7 +51,7 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
           echo $! > /tmp/replay-preview.pid
-      - name: Verify Replay layout at 80%, 100% and 125% zoom equivalents
+      - name: Verify Replay layout at 80% and 100% zoom equivalents
         run: node scripts/test-replay-layout-browser.mjs
       - name: Upload Replay layout screenshots
         if: always()
