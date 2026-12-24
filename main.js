@@ -3304,7 +3304,7 @@ class HBR2BoardReplay {
     if(go)go.disabled=!this.frames.length;
     if(clear)clear.disabled=!loop.enabled&&!loop.capturing;
     if(loop.capturing){
-      button.textContent='Marcar final da jogada';
+      button.textContent='Finalizar';
       button.title='Escolha o frame final na linha do tempo e confirme';
       status.textContent=message||('Início em '+timeAt(loop.startFrame)+'. Selecione o final na linha do tempo.');
       if(input&&Number.isInteger(loop.startFrame))input.value=timeAt(loop.startFrame);
@@ -3314,7 +3314,7 @@ class HBR2BoardReplay {
       status.textContent=message||('Loop ativo: '+timeAt(loop.startFrame)+' → '+timeAt(loop.endFrame)+'. As anotações acompanham todo o intervalo.');
       if(input&&Number.isInteger(loop.startFrame))input.value=timeAt(loop.startFrame);
     }else{
-      button.textContent='Iniciar captura';
+      button.textContent='Iniciar';
       button.title='Definir o início do trecho no frame atual ou pela minutagem';
       status.textContent=message||'Selecione a minutagem inicial.';
     }
@@ -3997,17 +3997,17 @@ class HBR2BoardReplay {
     const gif=document.getElementById('replayCaptureGifBtn'),elapsed=document.getElementById('replayCaptureElapsed'),status=document.getElementById('replayCaptureStatus');
     if(!start||!pause||!gif||!elapsed||!status)return;
     if(!capture){
-      start.hidden=false;pause.hidden=true;start.textContent='● Iniciar gravação GIF';
+      start.hidden=false;pause.hidden=true;start.textContent='● Gravar';
       elapsed.textContent='00:00';
       status.textContent=this.analysis&&this.currentFile
-        ?'Marque o lance no controle acima, depois grave os movimentos e desenhos para criar um GIF.'
-        :'Importe um replay HBR2 para gravar um novo GIF, ou envie um GIF pronto.';
+        ?'Pronto para gravar.'
+        :'Pronto.';
       return;
     }
     start.hidden=true;pause.hidden=false;pause.textContent=capture.paused?'▶ Retomar':'Ⅱ Pausar';
     const seconds=Math.floor(this.captureReplayElapsedMs()/1000);
     elapsed.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-    status.textContent=(capture.paused?'Gravação GIF pausada':'Gravando GIF')+' · '+capture.steps.length+' etapas';
+    status.textContent=(capture.paused?'Pausado':'Gravando')+' · '+capture.steps.length+' etapas';
   }
   startReplayCapture() {
     if(!this.analysis||!this.currentFile||!this.currentReplayHash){
@@ -4952,6 +4952,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const replayControls=byId('replayControls');
   const scorebarMount=byId('replayStudioScorebarMount');
   const saveFrameMount=byId('replayStudioSaveFrameMount');
+  const scoreColorsMount=byId('replayStudioScoreColorsMount');
   const scoreboardRow=byId('replayStudioScoreboardRow');
   const coreToolsMount=byId('replayStudioCoreToolsMount');
   const dockActions=byId('replayStudioDockActionsMount');
@@ -4985,7 +4986,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Keep drawing controls together; IDs, listeners, values and checked state stay intact.
   move(annotationToolbar,drawPanel);
-  move(toolColors,brushSettingsMount);
+  move(toolColors,scoreColorsMount);
   brushSizeControls.forEach(control=>move(control,brushSettingsMount));
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
