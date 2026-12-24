@@ -46,7 +46,7 @@ try {
       const rect=selector=>{
         const node=document.querySelector(selector);if(!node)return null;
         const r=node.getBoundingClientRect();
-        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};
+        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,clientHeight:node.clientHeight};
       };
       const rowCount=items=>{
         const tops=items.filter(item=>item.width>0&&item.height>0).map(item=>item.top).sort((a,b)=>a-b);
@@ -166,12 +166,12 @@ try {
     assert.ok(metrics.roomOverflow.length===0,context+': room controls are not clipped: '+metrics.roomOverflow.join(', '));
 
     if(item.screen===1920&&item.zoom===100){
-      console.log('[1920-100 alignment]',JSON.stringify({board:metrics.board,canvas:metrics.canvasRect,annotationPoint:metrics.annotationPoint}));
+
       assert.ok(metrics.board.width>=998&&metrics.board.width<=1001,context+': field fills its 1000px grid column.');
       assert.ok(Math.abs((metrics.board.left+metrics.board.width/2)-(metrics.left.left+metrics.left.width/2))<=2,
         context+': field stays centered in the Replay column.');
-      assert.ok(Math.abs(metrics.canvasRect.width-(metrics.board.width-2))<=1,context+': canvas covers the reduced field width.');
-      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.board.height-2))<=1,context+': canvas covers the field height.');
+      assert.ok(Math.abs(metrics.canvasRect.width-metrics.board.clientWidth)<=1,context+': drawing canvas exactly covers the field content width.');
+      assert.ok(Math.abs(metrics.canvasRect.height-metrics.board.clientHeight)<=1,context+': drawing canvas exactly covers the field content height.');
       assert.ok(metrics.annotationPoint&&metrics.annotationPoint.dx<1&&metrics.annotationPoint.dy<1,
         context+': drawing coordinates stay aligned after field scaling.');
     }
