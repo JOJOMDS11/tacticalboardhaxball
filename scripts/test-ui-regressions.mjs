@@ -369,7 +369,7 @@ assert.match(html,/replay-score-dot\{display:none!important\}/,'RED/BLUE score b
 assert.match(html,/padding:4px 12px;border-radius:6px;color:#fff/,'RED/BLUE score badges must use solid padded labels');
 assert.match(html,/\.replay-loop-controls\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'Capture controls must be a single flex row with a 6px gap');
 assert.match(html,/\.replay-gif-control-actions\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'GIF controls must be a single flex row with a 6px gap');
-assert.match(html,/id="replayCaptureGifBtn"[^>]*>✓ Salvar<\/button>/,'GIF save button must include text');
+assert.match(html,/id="replayCaptureGifBtn"[^>]*>🎞 Gerar GIF<\/button>/,'GIF generation button must clearly identify its action');
 assert.match(html,/id="replayGifUploadBtn"[^>]*>⬆ Enviar<\/button>/,'GIF upload button must include text');
 assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery button must include text');
 assert.doesNotMatch(html,/#replayStudioScoreboardRow #replayGifGalleryBtn\{[^}]*width:27px/,'legacy fixed icon-only gallery width must be removed');
