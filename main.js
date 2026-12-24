@@ -2158,7 +2158,9 @@ class HBR2BoardReplay {
       await this.setGalleryFilter('gifs');
       const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();
     });
-    document.getElementById('replayGifStageReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
+    document.getElementById('replayGifStageReturnBtn')?.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();this.exitReplayGifMode();
+    });
     ['replayGalleryFramesTab','replayGalleryDialogFramesTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('frames')));
     ['replayGalleryGifsTab','replayGalleryDialogGifsTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('gifs')));
     document.getElementById('replayGalleryOpenBtn')?.addEventListener('click',async()=>{await this.renderGallery();const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();});
@@ -4410,6 +4412,7 @@ class HBR2BoardReplay {
     if(!stage||!image){this.setStatus('O visualizador de GIF não está disponível.',true);return false;}
     const previousGifMode=this.replayGifMode;
     if(previousGifMode)await this.exitReplayGifMode({resumePrevious:false});
+    if(this.annotationController?.plannedPlay)this.annotationController.stopPlannedPlay({restore:true,silent:true});
     const board=this.replayBoard,rect=board?.getBoundingClientRect();
     const hadReplay=Boolean(this.analysis&&this.frames?.length);
     const snapshot={
@@ -4425,6 +4428,10 @@ class HBR2BoardReplay {
       playerVisibility:this.replayPlayersLayer?.style.visibility||'',
       annotationCanvasZ:this.annotationCanvas?.style.zIndex||'',
       controlsHidden:document.getElementById('replayControls')?.hidden??true,
+      plannedPlayControlsHidden:{
+        play:document.getElementById('replayPlayPlanBtn')?.hidden??true,
+        stop:document.getElementById('replayStopPlanBtn')?.hidden??true
+      },
       analysisHidden:document.getElementById('replayAnalysis')?.hidden??true,
       panelHidden:document.getElementById('replayStudioAnnotationPanel')?.hidden??true,
       scorebarHidden:document.getElementById('replayScorebar')?.hidden??true,
@@ -4447,6 +4454,7 @@ class HBR2BoardReplay {
     image.src=url;stage.hidden=false;
     const stageReturn=document.getElementById('replayGifStageReturnBtn');
     if(stageReturn){stageReturn.textContent=hadReplay?'↩ Voltar para o Replay':'✕ Fechar GIF';stageReturn.hidden=false;}
+    ['replayPlayPlanBtn','replayStopPlanBtn'].forEach(id=>{const button=document.getElementById(id);if(button)button.hidden=true;});
     board?.classList.add('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility='hidden';
     if(this.annotationCanvas)this.annotationCanvas.style.zIndex='5';
@@ -4487,6 +4495,9 @@ class HBR2BoardReplay {
     const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
     if(stage)stage.hidden=true;if(image)image.removeAttribute('src');
     const stageReturn=document.getElementById('replayGifStageReturnBtn');if(stageReturn)stageReturn.hidden=true;
+    const plannedPlay=document.getElementById('replayPlayPlanBtn'),plannedStop=document.getElementById('replayStopPlanBtn');
+    if(plannedPlay)plannedPlay.hidden=Boolean(mode.plannedPlayControlsHidden?.play);
+    if(plannedStop)plannedStop.hidden=Boolean(mode.plannedPlayControlsHidden?.stop);
     if(mode.url)URL.revokeObjectURL(mode.url);
     this.replayBoard?.classList.remove('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility=mode.playerVisibility;
