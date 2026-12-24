@@ -148,8 +148,16 @@ try {
       const css = getComputedStyle(node);
       return { height: node.getBoundingClientRect().height, background: css.backgroundColor, radius: css.borderRadius };
     };
+    const select=row.querySelector('.room-member-select').getBoundingClientRect();
+    const panelRect=panel.getBoundingClientRect(),rowRect=row.getBoundingClientRect();
+    const actionButtons=[...panel.querySelectorAll('.room-permission-actions button')].map(node=>node.getBoundingClientRect());
     return {
       isInsideSelectedRow: panel.parentElement === row,
+      permissionTop: panelRect.top,
+      participantBottom: select.bottom,
+      permissionWidth: panelRect.width,
+      rowWidth: rowRect.width,
+      buttonsStayInside: actionButtons.every(rect=>rect.left>=panelRect.left-1&&rect.right<=panelRect.right+1),
       actionGap: getComputedStyle(actions).gap,
       allow: style('.room-permission-toggle'),
       clear: style('.room-clear-member-drawings'),
@@ -157,6 +165,9 @@ try {
     };
   });
   assert.equal(permissionStyles.isInsideSelectedRow, true, 'permissions must open directly below the clicked participant');
+  assert.ok(permissionStyles.permissionTop>=permissionStyles.participantBottom-1,'permission panel must be physically below the clicked participant row');
+  assert.ok(permissionStyles.permissionWidth>=permissionStyles.rowWidth-2,'permission panel must use the full selected participant row width');
+  assert.equal(permissionStyles.buttonsStayInside,true,'all permission buttons must remain fully visible inside the selected row');
   assert.equal(permissionStyles.actionGap, '6px');
   assert.equal(permissionStyles.allow.height, 30);
   assert.equal(permissionStyles.clear.height, 30);
