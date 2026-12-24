@@ -1881,10 +1881,26 @@
     #replays-tab #replayStudioCoreToolsMount #replayClearDrawBtn{
       border-color:#8b4b5c;background:#45232c;color:#ffe6eb
     }
-    #replays-tab #replayStudioCoreToolsMount [data-replay-tool="shadow"]{border-color:#70572f;background:#302719;color:#ffe8b5}
-    #replays-tab #replayStudioCoreToolsMount [data-replay-tool="grab"]{border-color:#3d6683;background:#1e3344;color:#e0f2ff}
-    #replays-tab #replayStudioCoreToolsMount [data-replay-tool="focus"]{border-color:#625e97;background:#2b2947;color:#eae8ff}
-    #replays-tab #replayStudioCoreToolsMount [data-replay-tool="ghost"]{border-color:#536b75;background:#253238;color:#e2f6fb}
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="shadow"],
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="grab"],
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="focus"]{
+      border-color:#46404d!important;color:#c8c2d0!important;background:#262630!important
+    }
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="shadow"].active{
+      background:#5b4525!important;border-color:#e6bd71!important;color:#fff0c9!important
+    }
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="grab"].active{
+      background:#214b68!important;border-color:#8bcaff!important;color:#e8f7ff!important
+    }
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="focus"].active{
+      background:#3f3c70!important;border-color:#aaa6ff!important;color:#f3f1ff!important
+    }
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ghost"]{
+      border-color:#46404d;background:#262630;color:#c8c2d0
+    }
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ghost"].active{
+      background:#3c5963;border-color:#8bc7d5;color:#effcff
+    }
     #replays-tab #replayStudioCoreToolsMount button.active{filter:brightness(1.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 
     #replays-tab #replayBoardMount{width:100%;min-width:0;margin:0}
