@@ -23,7 +23,7 @@ import { createReplayViewTransform, worldToNormalizedPosition, worldToCanvasPoin
 import { encodeGifFrames } from './src/replay/gif-encoder.js';
 import { ReplayAnnotationController } from './src/replay/annotations/controller.js';
 import { cloneReplayAnnotations } from './src/replay/annotations/model.js';
-import { deleteReplayGalleryItem, getReplayGalleryItem, listReplayGallery, saveReplayGalleryItem } from './src/replay/annotations/storage.js';
+import { deleteReplayGalleryItem, getReplayGalleryItem, listReplayGallery, saveReplayGalleryItem, updateReplayGalleryItem } from './src/replay/annotations/storage.js';
 import { formatClipTime, parseClipTime } from './src/replay/clip-time.js';
 
 // Configurações dos jogos (movido para dentro do arquivo para evitar problemas de importação)
@@ -1712,7 +1712,8 @@ class HBR2BoardReplay {
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.playbackAnnotationKeys=[];this._exportingClip=false;this.deferredRoomPlaybackState=null;
-    this.replayCapture=null;this.replayCaptureTimer=null;this.cameraDrag=null;this.replayCaptureBaseSavedHash='';
+    this.replayCapture=null;this.replayCaptureTimer=null;this.cameraDrag=null;
+    this.replayCaptureBaseSavedHash='';this.replayGifMode=null;this.galleryFilter='frames';
   }
   init() {
     this.fileInput=document.getElementById('hbr2FileInput');
