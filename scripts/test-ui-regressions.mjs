@@ -269,6 +269,7 @@ assert.match(serverSource,/color: member\.color, text: message/,'chat messages m
 assert.match(html,/grid-template-columns:minmax\(180px,1fr\) minmax\(360px,2fr\) minmax\(180px,1fr\)/,'the HBR2 strip must use the requested 1:2:1 CSS grid columns');
 assert.doesNotMatch(html,/id="replaySaveFrameBtn"[^>]*\shidden(?:\s|>)/,'Salvar frame / foto must not start hidden');
 assert.doesNotMatch(html,/#replayStudioSaveFrameMount #replaySaveFrameBtn\[hidden\]/,'CSS must not hide Salvar frame / foto');
+assert.match(html,/#replayStudioScoreboardRow \\[hidden\\]:not\\(#replaySaveFrameBtn\\):not\\(#replayScorebar\\)/,'the generic hidden rule must preserve the 0–0 scoreboard before import');
 assert.doesNotMatch(main,/saveFrameHidden|saveFrameButton\.hidden|saveFrame\.hidden/,'JavaScript must not hide Salvar frame / foto');
 assert.match(html,/grid-template-columns:repeat\(4,max-content\)/,'the center controls must be constrained to four columns and at most two rows');
 assert.match(html,/replay-special-tools\{display:contents!important\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
