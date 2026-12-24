@@ -1,0 +1,959 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Replay Pro A — Estúdio Direto</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D14DB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#B917FF',
+        'on-primary-container': '#FFFFFF',
+        'primary-soft': '#E9B3FF',
+        'on-primary-soft': '#310048',
+        'secondary': '#5865F2',
+        'on-secondary': '#FFFFFF',
+        'tertiary': '#FFB867',
+        'on-tertiary': '#482900',
+        'team-red': '#D32F2F',
+        'on-team-red': '#FFFFFF',
+        'team-blue': '#1565C0',
+        'on-team-blue': '#FFFFFF',
+        'pitch': '#3A3D42',
+        'pitch-alt': '#2F3236',
+        'pitch-line': '#9CA3AF',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'background': '#141417',
+        'on-background': '#F4F4F5',
+        'surface': '#18181B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#111114',
+        'surface-container-low': '#1F1F24',
+        'surface-container': '#26262C',
+        'surface-container-high': '#303038',
+        'surface-container-highest': '#3B3B45',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#52525B',
+        'outline-variant': '#3A3A42',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Chivo Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Hubot+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; box-sizing:content-box; overflow:hidden; white-space:nowrap; direction:ltr; vertical-align:middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Cabeçalho Cyberpunk Roxo/Rosa Neon JOJO HaxBall -->
+    <header class="relative bg-surface-container-lowest border-b-2 border-primary-container px-6 py-4 shadow-[0_6px_30px_rgba(185,23,255,0.28)]" style="background-image: radial-gradient(circle at 50% 0%, rgba(233,179,255,0.16), transparent 68%);">
+      <div class="max-w-[1240px] mx-auto flex flex-col gap-3">
+        <!-- Linha 1: Marca + Título Central + Status da Sala -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-md bg-primary-container border border-primary-soft/60 flex items-center justify-center text-on-primary-container font-display font-bold text-title-md shadow-[0_0_16px_rgba(185,23,255,0.65)]">J</div>
+            <div>
+              <span class="font-display font-bold text-title-md text-on-surface tracking-tight">JOJO HaxBall</span>
+              <span class="block font-label text-label-sm text-primary-soft">Estúdio Tático &amp; Replays</span>
+            </div>
+          </div>
+
+          <h2 class="font-display font-bold text-headline-md text-on-surface tracking-tight text-center drop-shadow-[0_0_14px_rgba(233,179,255,0.55)]">
+            Quadro Tático Haxball — <span class="text-primary-soft">3x3 Futsal</span>
+          </h2>
+
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-primary/60 font-mono text-mono-sm text-on-surface tabular-nums shadow-[0_0_12px_rgba(157,20,219,0.3)]">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              4 / 10 na sala
+            </span>
+          </div>
+        </div>
+
+        <!-- Linha 2: Banner Discord Torneios -->
+        <a href="#" class="w-full py-2 px-4 rounded-md bg-secondary hover:bg-secondary/90 border border-primary-soft/40 text-on-secondary font-label text-label-lg text-center tracking-wide shadow-[0_0_20px_rgba(88,101,242,0.4)] flex items-center justify-center gap-2 transition">
+          <span class="material-symbols-outlined text-[18px]">sports_esports</span>
+          <span>NOSSO DISCORD DE TORNEIOS TIME FECHADO (SOMENTE BRASIL)</span>
+          <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-surface-container-lowest/40">BR</span>
+        </a>
+
+        <!-- Linha 3: Navegação Cyberpunk (Replays AO LADO de Quadro Tático + Twitch + YouTube) -->
+        <nav class="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface font-label text-label-lg transition">Quadro Tático</a>
+          <a href="#" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-lg shadow-[0_0_22px_rgba(185,23,255,0.65)]">
+            <span>Replays</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary-soft font-label text-label-sm font-bold border border-primary-soft/50">NOVA OPÇÃO</span>
+          </a>
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface-variant hover:text-on-surface font-label text-label-lg transition">Twitch</a>
+          <a href="#" class="px-4 py-2 rounded-md bg-surface-container border border-outline-variant hover:border-primary-soft text-on-surface-variant hover:text-on-surface font-label text-label-lg transition">YouTube</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-[1240px] w-full mx-auto px-5 py-5 flex flex-col gap-5">
+
+      <!-- 1. TOPO DA SALA: Título + Bandeiras Grandes + Botões Maiores e Chamativos -->
+      <section class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-on-surface">Sala de Replays</h1>
+            <p class="font-body text-body-md text-on-surface-variant mt-0.5">Crie ou entre em uma sala para conversar, desenhar e assistir a replays HBR2 juntos.</p>
+          </div>
+
+          <!-- Bandeiras BEM GRANDES para idioma (PT-BR, ES, EN, TR) -->
+          <div class="flex items-center gap-2 bg-surface-container-low border border-outline-variant rounded-lg p-1.5" role="group" aria-label="Selecionar idioma">
+            <button type="button" data-lang="pt" class="lang-btn flex items-center gap-2 px-2.5 py-2 rounded-md bg-primary/20 border-2 border-primary text-on-surface cursor-pointer shadow-sm">
+              <svg viewBox="0 0 36 24" class="w-9 h-6 rounded-sm shrink-0"><rect width="36" height="24" fill="#009B3A"></rect><polygon points="18,3 33,12 18,21 3,12" fill="#FEDF00"></polygon><circle cx="18" cy="12" r="5" fill="#002776"></circle></svg>
+              <span class="font-label text-label-lg">PT-BR</span>
+            </button>
+            <button type="button" data-lang="es" class="lang-btn flex items-center gap-2 px-2.5 py-2 rounded-md border-2 border-transparent hover:border-outline text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <svg viewBox="0 0 36 24" class="w-9 h-6 rounded-sm shrink-0"><rect width="36" height="6" fill="#AA151B"></rect><rect y="6" width="36" height="12" fill="#F1BF00"></rect><rect y="18" width="36" height="6" fill="#AA151B"></rect></svg>
+              <span class="font-label text-label-lg">ES</span>
+            </button>
+            <button type="button" data-lang="en" class="lang-btn flex items-center gap-2 px-2.5 py-2 rounded-md border-2 border-transparent hover:border-outline text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <svg viewBox="0 0 36 24" class="w-9 h-6 rounded-sm shrink-0"><rect width="36" height="24" fill="#B22234"></rect><rect y="3" width="36" height="3" fill="#FFF"></rect><rect y="9" width="36" height="3" fill="#FFF"></rect><rect y="15" width="36" height="3" fill="#FFF"></rect><rect y="21" width="36" height="3" fill="#FFF"></rect><rect width="16" height="13" fill="#3C3B6E"></rect></svg>
+              <span class="font-label text-label-lg">EN</span>
+            </button>
+            <button type="button" data-lang="tr" class="lang-btn flex items-center gap-2 px-2.5 py-2 rounded-md border-2 border-transparent hover:border-outline text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <svg viewBox="0 0 36 24" class="w-9 h-6 rounded-sm shrink-0"><rect width="36" height="24" fill="#E30A17"></rect><circle cx="14" cy="12" r="6" fill="#FFF"></circle><circle cx="15.5" cy="12" r="4.8" fill="#E30A17"></circle><polygon points="22,12 24.5,12.8 23,10.7 23,13.3 24.5,11.2" fill="#FFF"></polygon></svg>
+              <span class="font-label text-label-lg">TR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botões principais MAIORES e mais chamativos -->
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-tertiary/20 border border-tertiary/60 text-tertiary hover:bg-tertiary/30 font-label text-label-lg shadow-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+            <span>Novidades do Replay</span>
+          </button>
+          <button type="button" id="openMp4Btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-secondary/25 border border-secondary/60 text-on-surface hover:bg-secondary/35 font-label text-label-lg shadow-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">download</span>
+            <span>Baixar seu lance</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-surface-container-high border border-outline text-on-surface hover:border-primary font-label text-label-lg shadow-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+            <span>Jogadores</span>
+          </button>
+          <button type="button" onclick="document.getElementById(&#39;sumulaSection&#39;)?.scrollIntoView({behavior:&#39;smooth&#39;})" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-surface-container-high border border-outline text-on-surface hover:border-primary font-label text-label-lg shadow-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            <span>Súmula</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary hover:bg-primary-container text-on-primary font-label text-label-lg shadow-md cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">upload_file</span>
+            <span>Importar .hbr2</span>
+          </button>
+          <button type="button" class="ml-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-error/25 border border-error text-on-surface hover:bg-error/25 font-label text-label-lg cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+            <span>Fechar replay</span>
+          </button>
+        </div>
+
+        <!-- Barra de progresso do replay -->
+        <div class="flex items-center gap-3">
+          <div class="flex-1 h-2 rounded-full bg-surface-container-lowest overflow-hidden border border-outline-variant">
+            <div class="h-full w-full bg-primary rounded-full"></div>
+          </div>
+          <span class="font-mono text-mono-sm text-primary-soft tabular-nums">100%</span>
+        </div>
+      </section>
+
+      <!-- 2. PALCO PRINCIPAL (ESQUERDA) + SALA & CHAT & PIX (DIREITA) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- COLUNA ESQUERDA (8 cols): Dock de Anotações/Captura/Foco -> Placar + Core colado acima do Replay -> Campo -> Controles & Timeline -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+
+          <!-- QUADRO TÁTICO -->
+          <div class="bg-surface border border-outline-variant rounded-lg p-3 flex flex-col gap-2.5 shadow-lg">
+
+            <!-- DOCK SUPERIOR LIMPO (3 abas organizadas: Desenho | Foco & Análise | Captura & GIF) -->
+            <div class="bg-surface-container-low border border-outline-variant rounded-md p-2.5 flex flex-col gap-2.5">
+              <!-- Barra de abas + ações rápidas essenciais -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-outline-variant/60">
+                <div class="inline-flex items-center gap-0.5 bg-surface-container-lowest p-0.5 rounded-md border border-outline-variant" role="tablist">
+                  <button type="button" data-dock-tab="desenho" class="dock-tab px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm shadow-sm cursor-pointer">Desenho</button>
+                  <button type="button" data-dock-tab="foco" class="dock-tab px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Foco &amp; Análise</button>
+                  <button type="button" data-dock-tab="captura" class="dock-tab px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Captura &amp; GIF</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" class="px-2 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-tertiary font-label text-label-sm cursor-pointer">Marcar (M)</button>
+                  <button type="button" class="px-2 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-secondary font-label text-label-sm cursor-pointer">Levar ao Quadro</button>
+                  <button type="button" class="px-2 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Salvar foto</button>
+                  <button type="button" class="px-2 py-1 rounded-md bg-primary/20 border border-primary/50 text-primary-soft font-label text-label-sm cursor-pointer">O que você faria?</button>
+                </div>
+              </div>
+
+              <!-- ABA 1: DESENHO (ativa por padrão) -->
+              <div id="dock-desenho" class="dock-panel flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-1">
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-primary text-on-primary font-label text-label-sm cursor-pointer">Livre</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Linha</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Quadrado</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Triângulo</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Círculo</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Seta</button>
+                  <button type="button" class="tool-btn px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Linha de chute</button>
+                  <span class="mx-0.5 h-4 w-px bg-outline-variant"></span>
+                  <button type="button" class="px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Selecionar</button>
+                  <button type="button" class="px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Borracha</button>
+                  <button type="button" class="px-1.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Desfazer</button>
+                  <button type="button" class="px-1.5 py-1 rounded-md bg-error/25 border border-error text-on-surface font-label text-label-sm cursor-pointer">Limpar</button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-color="1" class="color-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/25 border-2 border-primary text-on-surface font-label text-label-sm shadow-sm cursor-pointer">
+                      <span class="w-3.5 h-3.5 rounded-sm bg-primary border border-on-primary"></span>
+                      <span>Cor 1</span>
+                    </button>
+                    <button type="button" data-color="2" class="color-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">
+                      <span class="w-3.5 h-3.5 rounded-sm bg-tertiary border border-on-tertiary"></span>
+                      <span>Cor 2</span>
+                    </button>
+                    <button type="button" class="pill-toggle px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer" data-active="false" data-active-class="bg-primary text-on-primary border-primary shadow-sm">Uniforme padrão</button>
+                  </div>
+
+                  <div class="flex items-center gap-3 font-mono text-mono-sm text-on-surface-variant">
+                    <label class="inline-flex items-center gap-1.5">Traço <input type="range" min="1" max="10" value="3" class="w-16 accent-primary"> 3px</label>
+                    <label class="inline-flex items-center gap-1.5">Borracha <input type="range" min="8" max="40" value="22" class="w-16 accent-primary"> 22px</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ABA 2: FOCO & ANÁLISE -->
+              <div id="dock-foco" hidden class="dock-panel flex flex-wrap items-center gap-2">
+                <span class="font-label text-label-sm text-on-surface-variant">Forma:</span>
+                <button type="button" class="px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-label-sm cursor-pointer">Círculo</button>
+                <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Quadrado</button>
+                <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Triângulo</button>
+                <span class="mx-0.5 h-4 w-px bg-outline-variant"></span>
+                <button type="button" class="pill-toggle px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer" data-active="false" data-active-class="bg-primary text-on-primary border-primary shadow-sm">Escurecer fora do foco</button>
+                <button type="button" class="pill-toggle px-3 py-1 rounded-full bg-secondary text-on-secondary border border-secondary font-label text-label-sm shadow-sm cursor-pointer" data-active="true" data-active-class="bg-secondary text-on-secondary border-secondary shadow-sm">Pausar ao clicar no campo</button>
+                <button type="button" class="pill-toggle px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer" data-active="false" data-active-class="bg-tertiary text-on-tertiary border-tertiary shadow-sm">Passes livres/bloqueadas</button>
+                <button type="button" class="pill-toggle px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer" data-active="false" data-active-class="bg-success text-on-success border-success shadow-sm">Chute · 1×1 com o goleiro</button>
+              </div>
+
+              <!-- ABA 3: CAPTURA & GIF -->
+              <div id="dock-captura" hidden class="dock-panel grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div class="bg-surface-container/70 border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface font-semibold">↻ Captura de jogada</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <input type="text" value="00:00" aria-label="Minutagem inicial" class="w-14 bg-surface-container-lowest border border-outline-variant rounded px-1.5 py-1 font-mono text-mono-sm text-on-surface text-center">
+                    <button type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Ir</button>
+                    <button type="button" class="px-2.5 py-1 rounded bg-primary hover:bg-primary-container text-on-primary font-label text-label-sm cursor-pointer">Iniciar</button>
+                    <button type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Limpar</button>
+                  </div>
+                </div>
+
+                <div class="bg-surface-container/70 border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface font-semibold">🎞 GIF <span class="font-mono text-primary-soft">00:00</span></span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" class="px-2.5 py-1 rounded bg-error/25 border border-error text-on-surface font-label text-label-sm cursor-pointer">● Gravar</button>
+                    <button type="button" class="px-2.5 py-1 rounded bg-success text-on-success font-label text-label-sm cursor-pointer">✓ Salvar</button>
+                    <button type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">⬆ Enviar</button>
+                    <button type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">▦ Galeria</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PLACAR + OPÇÕES CORE (Ativar desenho, Shadow, Pegar, Foco, Dicas) COMO PRIMEIRA COISA LOGO ACIMA DO REPLAY -->
+            <div class="relative bg-surface-container-low border border-outline-variant rounded-md px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5">
+              <!-- Placar -->
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-sm bg-team-red text-on-team-red font-label text-label-lg font-bold">RED</span>
+                <span class="font-mono text-headline-md text-on-surface tabular-nums font-bold">0 - 0</span>
+                <span class="px-2.5 py-1 rounded-sm bg-team-blue text-on-team-blue font-label text-label-lg font-bold">BLUE</span>
+                <span class="ml-1 px-2.5 py-1 rounded-md bg-surface-container-lowest border border-outline-variant font-mono text-mono-md text-on-surface tabular-nums">01:25</span>
+              </div>
+
+              <!-- Opções CORE coladas logo acima do vídeo -->
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary text-on-primary border border-primary font-label text-label-lg shadow-sm cursor-pointer" data-active="true" data-on="bg-primary text-on-primary border-primary shadow-sm">
+                  <span class="material-symbols-outlined text-[17px]">edit</span>
+                  <span>Ativar desenho</span>
+                </button>
+                <button type="button" class="core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer" data-active="false" data-on="bg-tertiary text-on-tertiary border-tertiary shadow-sm">
+                  <span class="material-symbols-outlined text-[17px]">blur_on</span>
+                  <span>Shadow</span>
+                </button>
+                <button type="button" class="core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer" data-active="false" data-on="bg-secondary text-on-secondary border-secondary shadow-sm">
+                  <span class="material-symbols-outlined text-[17px]">pan_tool</span>
+                  <span>Pegar</span>
+                </button>
+                <button type="button" class="core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer" data-active="false" data-on="bg-success text-on-success border-success shadow-sm">
+                  <span class="material-symbols-outlined text-[17px]">center_focus_strong</span>
+                  <span>Foco</span>
+                </button>
+
+                <!-- Lâmpada de Dicas ao lado do placar -->
+                <button type="button" id="tipsBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-tertiary/20 border border-tertiary/60 text-tertiary hover:bg-tertiary/30 font-label text-label-lg cursor-pointer" title="Atalhos e dicas">
+                  <span class="material-symbols-outlined text-[18px]">lightbulb</span>
+                  <span>Dicas</span>
+                </button>
+              </div>
+
+              <!-- Popout de Dicas -->
+              <div id="tipsPopout" hidden class="absolute right-4 top-14 z-30 w-80 bg-surface-container-high border border-primary/50 rounded-lg p-4 shadow-2xl">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-title text-title-md text-on-surface flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[18px] text-tertiary">lightbulb</span>
+                    Atalhos do Replay
+                  </span>
+                  <button type="button" id="closeTips" class="text-on-surface-variant hover:text-on-surface cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                  </button>
+                </div>
+                <ul class="space-y-1.5 text-body-sm text-on-surface-variant font-body">
+                  <li><span class="font-mono text-primary-soft">Espaço</span> — Play / Pause</li>
+                  <li><span class="font-mono text-primary-soft">← / →</span> — Voltar ou avançar frame</li>
+                  <li><span class="font-mono text-primary-soft">M</span> — Marcar lance atual</li>
+                  <li><span class="font-mono text-primary-soft">D</span> — Ativar / desativar desenho</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- CAMPO DE REPLAY -->
+            <div class="rounded-md overflow-hidden border border-outline-variant bg-pitch-alt">
+              <svg viewBox="0 0 800 420" class="w-full h-auto block" role="img" aria-label="Campo do replay HaxBall">
+                <rect width="800" height="420" fill="#2F3236"></rect>
+                <g transform="translate(65, 35)">
+                  <rect width="670" height="350" fill="#3A3D42"></rect>
+                  <rect x="0" y="0" width="670" height="350" fill="none" stroke="#9CA3AF" stroke-width="2.5"></rect>
+                  <line x1="335" y1="0" x2="335" y2="350" stroke="#9CA3AF" stroke-width="2"></line>
+                  <circle cx="335" cy="175" r="55" fill="none" stroke="#9CA3AF" stroke-width="2"></circle>
+                  <circle cx="335" cy="175" r="3.5" fill="#9CA3AF"></circle>
+                  <rect x="0" y="75" width="90" height="200" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+                  <rect x="-22" y="125" width="22" height="100" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+                  <path d="M 90 120 A 55 55 0 0 1 90 230" fill="none" stroke="#9CA3AF" stroke-width="2"></path>
+                  <rect x="580" y="75" width="90" height="200" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+                  <rect x="670" y="125" width="22" height="100" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+                  <path d="M 580 120 A 55 55 0 0 0 580 230" fill="none" stroke="#9CA3AF" stroke-width="2"></path>
+                  <!-- Jogadores e bola -->
+                  <circle cx="145" cy="115" r="14" fill="#D32F2F" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <text x="145" y="119" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">9</text>
+                  <circle cx="175" cy="118" r="14" fill="#1565C0" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <text x="175" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">1</text>
+                  <circle cx="160" cy="128" r="7" fill="#FACC15" stroke="#141417" stroke-width="2"></circle>
+                  <circle cx="315" cy="155" r="14" fill="#D32F2F" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <text x="315" y="159" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">2</text>
+                  <circle cx="395" cy="175" r="14" fill="#1565C0" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <text x="395" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">0</text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Controles de Replay VIVOS (sem botões brancos crus) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" class="w-9 h-9 rounded-md bg-primary hover:bg-primary-container text-on-primary flex items-center justify-center shadow-sm cursor-pointer">
+                  <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+                </button>
+                <button type="button" class="w-8 h-8 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary flex items-center justify-center cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">skip_previous</span>
+                </button>
+                <button type="button" class="w-8 h-8 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary flex items-center justify-center cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">skip_next</span>
+                </button>
+                <button type="button" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Restaurar posições do frame</button>
+                <button type="button" class="px-2.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-sm cursor-pointer">-5s</button>
+                <button type="button" class="px-2.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-sm cursor-pointer">+5s</button>
+                <button type="button" class="px-2.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">+ Zoom</button>
+                <button type="button" class="px-2.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">- Zoom</button>
+                <span class="font-mono text-mono-sm text-primary-soft px-1.5 tabular-nums">100%</span>
+                <button type="button" class="px-2.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Mover câmera</button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <select class="bg-surface-container border border-outline-variant rounded-md px-2.5 py-1.5 text-on-surface font-label text-label-sm focus:border-primary">
+                  <option>Câmera: Livre</option>
+                  <option>Câmera: Bola</option>
+                </select>
+                <select class="bg-surface-container border border-outline-variant rounded-md px-2.5 py-1.5 text-on-surface font-mono text-mono-sm focus:border-primary">
+                  <option>1x</option>
+                  <option>0.5x</option>
+                  <option>2x</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Timeline LIMPA (apenas bolinhas pequenas das cores dos times) -->
+            <div class="flex flex-col gap-1.5 pt-1">
+              <div class="relative h-5 flex items-center">
+                <div class="w-full h-1.5 rounded-full bg-surface-container-highest relative">
+                  <div class="h-full w-[38%] rounded-full bg-primary"></div>
+                  <span class="absolute left-[38%] top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-on-surface border-2 border-primary shadow"></span>
+                  <!-- Apenas bolinhas pequenas dos gols (sem X) -->
+                  <span class="absolute left-[18%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-team-red border border-background" title="Gol RED"></span>
+                  <span class="absolute left-[49%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-team-blue border border-background" title="Gol BLUE"></span>
+                  <span class="absolute left-[76%] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-team-blue border border-background" title="Gol BLUE"></span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-label-sm font-label text-on-surface-variant">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-team-red"></span>Gol RED</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-team-blue"></span>Gol BLUE</span>
+                </div>
+                <span class="font-mono text-mono-sm tabular-nums">01:25 / 03:42</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUNA DIREITA (4 cols): Sala compartilhada + Chat colorido + Participantes (max 10) + Apoie -->
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+
+          <!-- Sala Compartilhada + Chat com cores individuais + Contador 4/10 -->
+          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3.5 shadow-lg">
+            <div class="flex items-center justify-between">
+              <h2 class="font-title text-title-md text-on-surface">Sala compartilhada</h2>
+              <span class="px-2.5 py-1 rounded-full bg-primary/20 border border-primary/50 text-primary-soft font-mono text-mono-sm tabular-nums">4 / 10 na sala</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" value="jojo" class="col-span-2 bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 text-on-surface font-body text-body-sm">
+              <button type="button" class="px-3 py-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary font-label text-label-sm cursor-pointer">Criar sala</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" placeholder="Código da sala" class="col-span-2 bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 text-on-surface font-body text-body-sm">
+              <button type="button" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Entrar</button>
+            </div>
+
+            <!-- Chat da sala com cores por participante -->
+            <div class="flex flex-col gap-2 pt-2 border-t border-outline-variant">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-on-surface">Chat da sala</span>
+                <span class="font-label text-label-sm text-on-surface-variant">Máx. 10 pessoas</span>
+              </div>
+              <div id="chatMessages" class="bg-surface-container-lowest border border-outline-variant rounded-md p-3 h-48 overflow-y-auto space-y-2 text-body-sm">
+                <p><span class="font-label font-semibold" style="color:#38BDF8">jojo:</span> olha o corte do pivô aos 01:25</p>
+                <p><span class="font-label font-semibold" style="color:#FFB867">trezza:</span> ali dava pra bater cruzado direto</p>
+                <p><span class="font-label font-semibold" style="color:#4ADE80">sekita:</span> marquei o passe livre no meio</p>
+                <p><span class="font-label font-semibold" style="color:#F472B6">R34L:</span> boa, vou ativar o Foco aqui</p>
+              </div>
+              <form id="chatForm" class="flex gap-2">
+                <input id="chatInput" type="text" placeholder="Escreva uma mensagem..." class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 text-on-surface font-body text-body-sm">
+                <button type="submit" class="px-3.5 py-1.5 rounded-md bg-primary hover:bg-primary-container text-on-primary font-label text-label-sm cursor-pointer">Enviar</button>
+              </form>
+            </div>
+
+            <!-- Participantes -->
+            <div class="flex flex-col gap-1.5 pt-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Participantes (4/10)</span>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-primary-soft font-label text-label-sm">jojo</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-tertiary font-label text-label-sm">trezza</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-success font-label text-label-sm">sekita</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container border border-outline-variant text-primary-soft font-label text-label-sm">R34L</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Apoie o projeto -->
+          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+            <span class="font-title text-title-md text-on-surface">Ajude o projeto</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-success/20 border border-success/50 text-success font-label text-label-sm cursor-pointer">PIX</button>
+              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-secondary border border-secondary text-on-secondary font-label text-label-sm cursor-pointer">PAYPAL</button>
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-primary/20 border border-primary/50 text-primary-soft font-label text-label-sm cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+              <span>Gerar QR Code PIX</span>
+            </button>
+          </section>
+        </aside>
+      </div>
+
+      <!-- 3. MVP / H2H + GALERIA + KPIs -->
+      <section class="bg-surface border border-outline-variant rounded-lg p-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px] text-tertiary">emoji_events</span>
+          <span class="font-title text-title-md text-on-surface">MVP · H2H</span>
+          <span class="px-2.5 py-0.5 rounded-sm bg-tertiary/20 text-tertiary font-label text-label-sm">R34L · 7.9 / 10</span>
+        </div>
+        <span class="font-body text-body-sm text-on-surface-variant">MVP calculado pelas ações decisivas da partida</span>
+      </section>
+
+      <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="font-title text-title-md text-on-surface">Galeria de capturas</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0 / 20 capturas</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Abrir pasta</button>
+          <button type="button" class="px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Minimizar galeria</button>
+        </div>
+      </section>
+
+      <!-- Criar súmula + 6 KPIs -->
+      <div id="sumulaSection" class="flex flex-col gap-3">
+        <div class="flex justify-end">
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary hover:bg-primary-container text-on-primary font-label text-label-lg shadow-md cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+            <span>Criar súmula</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">4</div><div class="font-body text-body-sm text-on-surface-variant">Partidas</div></div>
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">1 × 8</div><div class="font-body text-body-sm text-on-surface-variant">Placar combinado</div></div>
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">23</div><div class="font-body text-body-sm text-on-surface-variant">Chutes ao gol</div></div>
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">188</div><div class="font-body text-body-sm text-on-surface-variant">Passes</div></div>
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">52% × 48%</div><div class="font-body text-body-sm text-on-surface-variant">Posse</div></div>
+          <div class="bg-surface border border-outline-variant rounded-lg p-3.5"><div class="font-mono text-headline-md text-on-surface tabular-nums">770</div><div class="font-body text-body-sm text-on-surface-variant">Kicks</div></div>
+        </div>
+
+        <!-- Conectar tempos desta gravação -->
+        <div class="bg-surface border border-outline-variant rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-title text-title-md text-on-surface">Conectar tempos desta gravação</div>
+            <p class="font-body text-body-sm text-on-surface-variant">Tempos conectados. O segundo foi mantido nos mesmos lados. Os dados agora formam uma única partida.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Primeiro tempo</span>
+              <select class="bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 text-on-surface font-body text-body-sm">
+                <option>Partida 1 · warden, sekita × Josu, Kat.</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Segundo tempo</span>
+              <select class="bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 text-on-surface font-body text-body-sm">
+                <option>Partida 2 · warden, sekita × Josu, Kat.</option>
+              </select>
+            </div>
+            <button type="button" class="mt-4 px-4 py-1.5 rounded-md bg-surface-container-high border border-outline text-on-surface hover:border-primary font-label text-label-sm cursor-pointer">Desconectar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. JOGADORES (TIMES SEPARADOS + FICHA MINIMIZADA) + EVENTOS COM MP4 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <section class="lg:col-span-6 bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+          <h3 class="font-title text-title-md text-on-surface">Jogadores</h3>
+          <!-- RED TEAM -->
+          <div class="rounded-md border border-team-red/40 bg-team-red/10 overflow-hidden">
+            <div class="px-3 py-2 bg-team-red/20 flex items-center justify-between">
+              <span class="font-label text-label-lg text-on-surface">RED TEAM</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">1 gol · 3 jogadores</span>
+            </div>
+            <table class="w-full text-left text-body-sm">
+              <thead class="text-on-surface-variant border-b border-outline-variant"><tr><th class="px-3 py-1.5">Jogador</th><th>G</th><th>A</th><th>Chutes</th><th>Passes</th><th>Score</th></tr></thead>
+              <tbody class="divide-y divide-outline-variant font-mono text-mono-sm tabular-nums">
+                <tr><td class="px-3 py-2 font-body">Kat.</td><td>2</td><td>0</td><td>5</td><td>34</td><td>5.4/10</td></tr>
+                <tr><td class="px-3 py-2 font-body">Josu</td><td>1</td><td>0</td><td>6</td><td>29</td><td>5.0/10</td></tr>
+                <tr><td class="px-3 py-2 font-body">renzooooo <span class="px-1.5 py-0.5 rounded-sm bg-success/20 text-success text-label-sm">GOL</span></td><td>0</td><td>1</td><td>1</td><td>28</td><td>4.7/10</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <!-- BLUE TEAM -->
+          <div class="rounded-md border border-team-blue/40 bg-team-blue/10 overflow-hidden">
+            <div class="px-3 py-2 bg-team-blue/20 flex items-center justify-between">
+              <span class="font-label text-label-lg text-on-surface">BLUE TEAM</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">8 gols · 3 jogadores</span>
+            </div>
+            <table class="w-full text-left text-body-sm">
+              <thead class="text-on-surface-variant border-b border-outline-variant"><tr><th class="px-3 py-1.5">Jogador</th><th>G</th><th>A</th><th>Chutes</th><th>Passes</th><th>Score</th></tr></thead>
+              <tbody class="divide-y divide-outline-variant font-mono text-mono-sm tabular-nums">
+                <tr><td class="px-3 py-2 font-body">R34L</td><td>6</td><td>1</td><td>6</td><td>36</td><td class="text-tertiary">7.9/10 MVP</td></tr>
+                <tr><td class="px-3 py-2 font-body">sekita</td><td>3</td><td>4</td><td>3</td><td>26</td><td>7.1/10</td></tr>
+                <tr><td class="px-3 py-2 font-body">warden <span class="px-1.5 py-0.5 rounded-sm bg-success/20 text-success text-label-sm">GOL</span></td><td>1</td><td>4</td><td>2</td><td>35</td><td>6.0/10</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Ficha do jogador (MINIMIZADA por padrão; clique para abrir as ações) -->
+          <div class="rounded-md border border-outline-variant bg-surface-container-low overflow-hidden">
+            <button type="button" id="fichaToggle" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-surface-container cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-primary-soft">badge</span>
+                <span class="font-title text-title-md text-on-surface">Ficha do jogador · R34L</span>
+              </div>
+              <span id="fichaChevron" class="font-label text-label-sm text-on-surface-variant">clique para expandir</span>
+            </button>
+            <div id="fichaBody" hidden class="px-3.5 pb-3.5 pt-2 border-t border-outline-variant flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-body-sm text-on-surface-variant">
+                <span>0 passes registrados · 6 chutes · 6 gols · 0 defesas estimadas</span>
+              </div>
+              <div class="space-y-1.5 font-mono text-mono-sm">
+                <div class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant flex items-center justify-between">
+                  <span>02:42 · Chute ao gol</span>
+                </div>
+                <div class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant flex items-center justify-between">
+                  <span>06:09 · Gol</span>
+                  <button type="button" class="mp4-trigger px-2.5 py-0.5 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+                </div>
+                <div class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant flex items-center justify-between">
+                  <span>12:03 · Gol</span>
+                  <button type="button" class="mp4-trigger px-2.5 py-0.5 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+                </div>
+                <div class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant flex items-center justify-between">
+                  <span>15:29 · Gol</span>
+                  <button type="button" class="mp4-trigger px-2.5 py-0.5 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lg:col-span-6 bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-title text-title-md text-on-surface">Eventos — clique para ir ao momento</h3>
+            <span class="font-body text-body-sm text-on-surface-variant">Os lances abrem 10s antes</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="px-2.5 py-1 rounded-md bg-primary text-on-primary font-label text-label-sm cursor-pointer">Todos (807)</button>
+            <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer">Chute (770)</button>
+            <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer">Chute ao gol (23)</button>
+            <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer">Gol (13)</button>
+            <button type="button" class="px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer">Defesa (1)</button>
+          </div>
+          <div class="space-y-1.5 font-mono text-mono-sm">
+            <div class="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+              <span>Gol · R34L · Partida 3 · 06:09 · -10s</span>
+              <button type="button" class="mp4-trigger px-2.5 py-1 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+            </div>
+            <div class="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+              <span>Gol · sekita · Partida 3 · 06:26 · -10s</span>
+              <button type="button" class="mp4-trigger px-2.5 py-1 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+            </div>
+            <div class="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+              <span>Gol · Kat. · Partida 3 · 06:54 · -10s</span>
+              <button type="button" class="mp4-trigger px-2.5 py-1 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+            </div>
+            <div class="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+              <span>Gol · warden · Partida 4 · 13:44 · -10s</span>
+              <button type="button" class="mp4-trigger px-2.5 py-1 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+            </div>
+            <div class="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+              <span>Gol · R34L · Partida 4 · 15:29 · -10s</span>
+              <button type="button" class="mp4-trigger px-2.5 py-1 rounded bg-primary/20 border border-primary/50 text-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm cursor-pointer">↓ MP4</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 5. HEATMAPS LADO A LADO LÁ EMBAIXO (LARGURA TOTAL + BOTÕES PARA CRIAR/ALTERNAR) -->
+      <section class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-headline text-headline-md text-on-surface">Mapas de Calor Lado a Lado</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Escolha o tipo de mapa e o jogador/time para gerar os dois quadros alinhados lado a lado.</p>
+          </div>
+          <!-- Botões para criar/alternar os 5 modos de mapa -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg p-1">
+            <button type="button" data-hm="mov" class="hm-btn px-3 py-1.5 rounded-md bg-primary text-on-primary font-label text-label-sm cursor-pointer">Movimentação</button>
+            <button type="button" data-hm="gols" class="hm-btn px-3 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Gols</button>
+            <button type="button" data-hm="chutes" class="hm-btn px-3 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Chutes ao gol</button>
+            <button type="button" data-hm="kicks" class="hm-btn px-3 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Kicks</button>
+            <button type="button" data-hm="passes" class="hm-btn px-3 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">Passes</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Individual -->
+          <div class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface">Mapa Individual · R34L</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-team-blue/20 border border-team-blue/50 text-on-surface font-label text-label-sm">BLUE TEAM →</span>
+            </div>
+            <div class="rounded overflow-hidden border border-outline-variant bg-surface-container-lowest">
+              <svg viewBox="0 0 600 320" class="w-full h-auto block">
+                <defs><filter id="hbA" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"></feGaussianBlur></filter></defs>
+                <rect width="600" height="320" fill="#0F2012"></rect>
+                <g transform="translate(50,25)">
+                  <rect width="500" height="270" fill="#2E5A32"></rect>
+                  <rect x="0" width="50" height="270" fill="#346539"></rect><rect x="100" width="50" height="270" fill="#346539"></rect><rect x="200" width="50" height="270" fill="#346539"></rect><rect x="300" width="50" height="270" fill="#346539"></rect><rect x="400" width="50" height="270" fill="#346539"></rect>
+                  <rect width="500" height="270" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <line x1="250" y1="0" x2="250" y2="270" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></line>
+                  <circle cx="250" cy="135" r="42" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></circle>
+                  <rect x="0" y="55" width="70" height="160" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <rect x="430" y="55" width="70" height="160" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <g filter="url(#hbA)">
+                    <ellipse cx="165" cy="135" rx="95" ry="70" fill="#FACC15" fill-opacity="0.55"></ellipse>
+                    <ellipse cx="265" cy="145" rx="80" ry="58" fill="#F97316" fill-opacity="0.6"></ellipse>
+                    <ellipse cx="135" cy="130" rx="48" ry="40" fill="#EF4444" fill-opacity="0.65"></ellipse>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Coletivo -->
+          <div class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface">Mapa do Time</span>
+              <div class="inline-flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-sm bg-team-red text-on-team-red font-label text-label-sm">← RED TEAM</span>
+                <span class="px-2.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm">BLUE TEAM →</span>
+              </div>
+            </div>
+            <div class="rounded overflow-hidden border border-outline-variant bg-surface-container-lowest">
+              <svg viewBox="0 0 600 320" class="w-full h-auto block">
+                <rect width="600" height="320" fill="#0F2012"></rect>
+                <g transform="translate(50,25)">
+                  <rect width="500" height="270" fill="#2E5A32"></rect>
+                  <rect x="0" width="50" height="270" fill="#346539"></rect><rect x="100" width="50" height="270" fill="#346539"></rect><rect x="200" width="50" height="270" fill="#346539"></rect><rect x="300" width="50" height="270" fill="#346539"></rect><rect x="400" width="50" height="270" fill="#346539"></rect>
+                  <rect width="500" height="270" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <line x1="250" y1="0" x2="250" y2="270" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></line>
+                  <circle cx="250" cy="135" r="42" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></circle>
+                  <rect x="0" y="55" width="70" height="160" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <rect x="430" y="55" width="70" height="160" fill="none" stroke="#D1FAE5" stroke-opacity="0.7" stroke-width="2"></rect>
+                  <g filter="url(#hbA)">
+                    <ellipse cx="195" cy="135" rx="135" ry="85" fill="#FACC15" fill-opacity="0.5"></ellipse>
+                    <ellipse cx="125" cy="135" rx="75" ry="58" fill="#F97316" fill-opacity="0.65"></ellipse>
+                    <ellipse cx="95" cy="130" rx="45" ry="40" fill="#EF4444" fill-opacity="0.7"></ellipse>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Rodapé Completo com Visitantes e Links -->
+    <footer class="border-t border-outline-variant py-6 px-5 mt-4 flex flex-col items-center gap-4 text-center">
+      <div class="px-5 py-2.5 rounded-md bg-surface-container border border-outline-variant font-body text-body-md text-on-surface-variant">
+        Visitantes: <span class="font-mono font-bold text-primary-soft tabular-nums">2.345</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-5 font-label text-label-sm text-primary-soft">
+        <a href="#" class="underline hover:text-on-surface">Sobre o projeto</a>
+        <a href="#" class="underline hover:text-on-surface">Contato</a>
+        <a href="#" class="underline hover:text-on-surface">Privacidade</a>
+        <a href="#" class="underline hover:text-on-surface">Termos de uso</a>
+      </div>
+      <div class="text-body-sm text-on-surface-variant space-y-1">
+        <p>JOJO Haxball Tactical Board é um projeto independente e gratuito para planejamento tático.</p>
+        <p>© 2026 JOJO Haxball. Todos os direitos reservados.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL DE EXPORTAR VÍDEO MP4 (Preview centralizado dentro da caixa, sem vazar na tela!) -->
+  <div id="mp4Modal" hidden class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-surface border border-outline-variant rounded-xl p-5 flex flex-col gap-4 shadow-2xl max-h-[921px] overflow-y-auto" data-stitch-vh="max-h-[921px]===max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-primary-soft">movie</span>
+          <h3 class="font-headline text-headline-md text-on-surface">Baixar vídeo MP4 do lance</h3>
+        </div>
+        <button type="button" id="closeMp4Btn" class="w-8 h-8 rounded-md bg-surface-container border border-outline-variant text-on-surface flex items-center justify-center hover:border-primary cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Formato + Câmera -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="flex flex-col gap-2">
+          <span class="font-label text-label-sm text-on-surface-variant">Formato do vídeo</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" class="p-2.5 rounded-md bg-primary/20 border-2 border-primary text-left cursor-pointer">
+              <div class="font-label text-label-sm text-on-surface">Horizontal · 16:9</div>
+              <div class="text-body-sm text-on-surface-variant">YouTube / Discord</div>
+            </button>
+            <button type="button" class="p-2.5 rounded-md bg-surface-container border border-outline-variant text-left cursor-pointer">
+              <div class="font-label text-label-sm text-on-surface">Vertical · 9:16</div>
+              <div class="text-body-sm text-on-surface-variant">Reels, Shorts, Stories</div>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <span class="font-label text-label-sm text-on-surface-variant">Quem a câmera deve acompanhar?</span>
+          <select class="bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-2 text-on-surface font-body text-body-sm">
+            <option>Livre · campo inteiro</option>
+            <option>Bola</option>
+            <option>R34L</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Trecho do replay -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-variant">De</span>
+          <input type="text" value="4:21" class="bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 font-mono text-mono-sm text-on-surface">
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface-variant">Até (máx. 30s)</span>
+          <input type="text" value="4:51" class="bg-surface-container-lowest border border-outline-variant rounded-md px-3 py-1.5 font-mono text-mono-sm text-on-surface">
+        </div>
+      </div>
+
+      <!-- Prévia antes de baixar (CENTRALIZADA DENTRO DO QUADRO) -->
+      <div class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-lg text-on-surface">Prévia antes de baixar</span>
+          <span class="text-body-sm text-on-surface-variant">Atualiza ao mudar formato, câmera ou posição do endereço.</span>
+        </div>
+        <div class="w-full flex items-center justify-center bg-surface-container-lowest border border-outline-variant rounded-md p-3">
+          <svg viewBox="0 0 600 320" class="w-full max-w-[440px] h-auto rounded">
+            <rect width="600" height="320" fill="#2F3236"></rect>
+            <g transform="translate(50,25)">
+              <rect width="500" height="270" fill="#3A3D42"></rect>
+              <rect width="500" height="270" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+              <line x1="250" y1="0" x2="250" y2="270" stroke="#9CA3AF" stroke-width="2"></line>
+              <circle cx="250" cy="135" r="42" fill="none" stroke="#9CA3AF" stroke-width="2"></circle>
+              <rect x="0" y="55" width="70" height="160" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+              <rect x="430" y="55" width="70" height="160" fill="none" stroke="#9CA3AF" stroke-width="2"></rect>
+              <circle cx="120" cy="100" r="11" fill="#D32F2F" stroke="#FFF" stroke-width="2"></circle>
+              <circle cx="145" cy="105" r="11" fill="#1565C0" stroke="#FFF" stroke-width="2"></circle>
+              <circle cx="132" cy="112" r="5.5" fill="#FACC15" stroke="#141417" stroke-width="1.5"></circle>
+            </g>
+            <text x="585" y="308" text-anchor="end" font-size="11" fill="#A1A1AA">haxballboard.netlify.app</text>
+          </svg>
+        </div>
+      </div>
+
+      <button type="button" class="w-full py-2.5 rounded-md bg-primary hover:bg-primary-container text-on-primary font-label text-label-lg shadow-md cursor-pointer">
+        ↓ Baixar vídeo MP4
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.dock-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.dock-tab').forEach((t) => {
+            t.className = 'dock-tab px-3 py-1 rounded text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer';
+          });
+          tab.className = 'dock-tab px-3 py-1 rounded bg-primary text-on-primary font-label text-label-sm shadow-sm cursor-pointer';
+          document.querySelectorAll('.dock-panel').forEach((p) => p.setAttribute('hidden', ''));
+          document.getElementById('dock-' + tab.dataset.dockTab)?.removeAttribute('hidden');
+        });
+      });
+
+      document.querySelectorAll('.core-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isOn = btn.dataset.active === 'true';
+          btn.dataset.active = isOn ? 'false' : 'true';
+          btn.className = isOn
+            ? 'core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer'
+            : 'core-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border font-label text-label-lg cursor-pointer ' + btn.dataset.on;
+        });
+      });
+
+      document.querySelectorAll('.pill-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isOn = btn.dataset.active === 'true';
+          btn.dataset.active = isOn ? 'false' : 'true';
+          btn.className = isOn
+            ? 'pill-toggle px-3 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer'
+            : 'pill-toggle px-3 py-1 rounded-full border font-label text-label-sm cursor-pointer ' + btn.dataset.activeClass;
+        });
+      });
+
+      const tipsBtn = document.getElementById('tipsBtn');
+      const tipsPopout = document.getElementById('tipsPopout');
+      const closeTips = document.getElementById('closeTips');
+      tipsBtn.addEventListener('click', () => tipsPopout.toggleAttribute('hidden'));
+      closeTips.addEventListener('click', () => tipsPopout.setAttribute('hidden', ''));
+
+      const fichaToggle = document.getElementById('fichaToggle');
+      const fichaBody = document.getElementById('fichaBody');
+      const fichaChevron = document.getElementById('fichaChevron');
+      fichaToggle.addEventListener('click', () => {
+        const willOpen = fichaBody.hasAttribute('hidden');
+        fichaBody.toggleAttribute('hidden');
+        fichaChevron.textContent = willOpen ? 'clique para recolher' : 'clique para expandir';
+      });
+
+      const mp4Modal = document.getElementById('mp4Modal');
+      const openMp4Btn = document.getElementById('openMp4Btn');
+      const closeMp4Btn = document.getElementById('closeMp4Btn');
+      openMp4Btn.addEventListener('click', () => mp4Modal.removeAttribute('hidden'));
+      document.querySelectorAll('.mp4-trigger').forEach((b) => {
+        b.addEventListener('click', () => mp4Modal.removeAttribute('hidden'));
+      });
+      closeMp4Btn.addEventListener('click', () => mp4Modal.setAttribute('hidden', ''));
+
+      const palette = ['#38BDF8', '#FFB867', '#4ADE80', '#F472B6', '#C084FC', '#FACC15'];
+      const chatForm = document.getElementById('chatForm');
+      const chatInput = document.getElementById('chatInput');
+      const chatMessages = document.getElementById('chatMessages');
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = chatInput.value.trim();
+        if (!val) return;
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const p = document.createElement('p');
+        p.innerHTML = `<span class="font-label font-semibold" style="color:${color}">jojo:</span> `;
+        p.appendChild(document.createTextNode(val));
+        chatMessages.appendChild(p);
+        chatInput.value = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      });
+    })();
+  </script>
+
+
+</body></html>
