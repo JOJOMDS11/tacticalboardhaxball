@@ -100,7 +100,7 @@ try{
           return{visible:getComputedStyle(node).display!=='none'&&!node.hidden,left:r.left,top:r.top,right:r.right,bottom:r.bottom,
             field:{left:f.left,top:f.top,right:f.right,bottom:f.bottom}};
         });
-        assert.equal(popup.visible,true,'the UI must open the action chooser when the physics forecast confirms reach');
+        assert.equal(popup.visible,true,'the UI must open the action chooser when the physics forecast confirms reach: '+JSON.stringify({state:await snapshot(),forecast}));
         assert.ok(popup.left>=popup.field.left-1&&popup.top>=popup.field.top-1&&popup.right<=popup.field.right+1&&popup.bottom<=popup.field.bottom+1,
           'Passe and Chute must float beside ALCANÇA without leaving the field edges');
         return target;
