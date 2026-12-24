@@ -111,7 +111,7 @@ for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel']) {
   const panelTagEnd=html.indexOf('>',panelStart);
   assert.doesNotMatch(html.slice(panelStart,panelTagEnd),/hidden/,'drawing and focus controls must remain visible: '+id);
 }
-assert.match(html,/class="replay-control-dock-capture"[^>]*hidden/,'the old capture section must be removed from the tactical dock but its mount ID retained');
+assert.match(html,/class="[^"]*replay-control-dock-capture"[^>]*hidden/,'the old capture section must be removed from the tactical dock but its mount ID retained');
 assert.match(html,/id="replayStudioDockBrushSettingsMount"/,'the existing color, uniform, stroke and eraser controls need a dedicated visible row');
 assert.match(main,/move\(toolColors,brushSettingsMount\)/,'the original color pickers must stay functional in the brush settings row');
 assert.match(main,/move\(uniformToggle,dockActions\)/,'the original uniform toggle must sit in the requested title/action line');
