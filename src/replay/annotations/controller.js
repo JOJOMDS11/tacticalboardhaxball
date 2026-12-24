@@ -652,7 +652,8 @@ export class ReplayAnnotationController {
     if(!paths.length){r.setStatus('Desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
     const originals=targets.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
     this.plannedPlay={paths,originals,startTime:0,handle:null,completed:false};
-    if(!r.replayCapture&&typeof r.startReplayCapture==='function')r.startReplayCapture();
+    if(typeof r.startReplayCapture==='function'&&(!r.replayCapture||r.replayCapture.autoPaused))r.startReplayCapture();
+    else if(r.replayCapture?.paused&&!r.replayCapture.autoPaused)r.toggleReplayCapturePause?.();
     this.setPlannedPlayUi(true);const total=paths.reduce((sum,path)=>sum+path.duration,0);
     const pointAt=(points,progress)=>{
       const lengths=[];let totalLength=0;for(let i=1;i<points.length;i++){const length=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lengths.push(length);totalLength+=length;}
@@ -664,7 +665,8 @@ export class ReplayAnnotationController {
       const state=this.plannedPlay;if(!state)return;if(!state.startTime)state.startTime=now;
       const elapsed=Math.max(0,now-state.startTime);let cursor=elapsed,activeIndex=paths.length-1,progress=1;
       for(let i=0;i<paths.length;i++){if(cursor<=paths[i].duration){activeIndex=i;progress=cursor/paths[i].duration;break;}cursor-=paths[i].duration;}
-      paths.forEach((path,index)=>{const p=index<activeIndex?path.points[path.points.length-1]:index===activeIndex?pointAt(path.points,progress):null;if(!p)return;
+      const easedProgress=progress*progress*(3-2*progress);
+      paths.forEach((path,index)=>{const p=index<activeIndex?path.points[path.points.length-1]:index===activeIndex?pointAt(path.points,easedProgress):null;if(!p)return;
         const normalized=r.toBoardPosition(p.x,p.y);path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...p};path.target.el?.classList.add('replay-proposed-active');});
       r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.();
       if(elapsed<total)state.handle=requestAnimationFrame(animate);
