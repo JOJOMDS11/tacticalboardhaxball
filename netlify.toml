@@ -13,12 +13,6 @@
 # The Challenge is a same-origin page embedded only inside the Replay application.
 # Keep this specific rule before the global /* rule, because Netlify evaluates matching headers in order.
 [[headers]]
-  for = "/desafio-haxball.html"
-  [headers.values]
-    X-Frame-Options = "SAMEORIGIN"
-    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
-
-[[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
