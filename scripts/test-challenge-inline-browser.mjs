@@ -95,8 +95,14 @@ try{
       await dragWorld(candidate.point,target);
       const forecast=await preview();
       if(forecast?.contacts?.[candidate.index]){
-        assert.notEqual(await page.locator('#challenge-app #pop').evaluate(node=>getComputedStyle(node).display),'none',
-          'the UI must open the action chooser when the physics forecast confirms reach');
+        const popup=await page.locator('#challenge-app #pop').evaluate(node=>{
+          const r=node.getBoundingClientRect(),f=node.parentElement.getBoundingClientRect();
+          return{visible:getComputedStyle(node).display!=='none'&&!node.hidden,left:r.left,top:r.top,right:r.right,bottom:r.bottom,
+            field:{left:f.left,top:f.top,right:f.right,bottom:f.bottom}};
+        });
+        assert.equal(popup.visible,true,'the UI must open the action chooser when the physics forecast confirms reach');
+        assert.ok(popup.left>=popup.field.left-1&&popup.top>=popup.field.top-1&&popup.right<=popup.field.right+1&&popup.bottom<=popup.field.bottom+1,
+          'Passe and Chute must float beside ALCANÇA without leaving the field edges');
         return target;
       }
       tried.push({player:candidate.index+1,contact:false});
@@ -126,6 +132,11 @@ try{
     if(scenario===0){
       const ball=await selectCarrier();
       assert.equal((await snapshot()).guide,'Escolha Passe ou Chute','a reachable player must advance the guide to the pass/shot step');
+      const selectedBeforeHotkey=(await snapshot()).selectedPlayer;
+      await page.keyboard.press('1');
+      assert.equal((await snapshot()).selectedPlayer,0,'1 must select the first player while Challenge is open');
+      await page.keyboard.press(String(selectedBeforeHotkey+1));
+      assert.equal((await snapshot()).selectedPlayer,selectedBeforeHotkey,'the selected carrier can be restored after keyboard validation');
       const firstPreview=await preview();
       assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
       assert.equal(firstPreview.contacts.filter(Boolean).length>0,true,'physics preview must detect an actual red-player/ball meeting');
@@ -133,14 +144,14 @@ try{
       assert.deepEqual(firstPreview.lines,[],'a movement-only order must not invent a pass or shot');
       assert.equal(firstPreview.blueEnd,undefined,'the preview must not expose future blue-player positions');
       await page.locator('#challenge-app #bp').click();
-      assert.match((await snapshot()).guide,/Arraste para mirar o passe/);
+      assert.match((await snapshot()).guide,/arraste para mirar o passe/i);
       await dragWorld(ball,{x:Math.min(430,495),y:22});
       assert.equal((await snapshot()).intent,'pass','dragging a pass target must store a pass order');
       assert.equal((await snapshot()).guide,'Clique em Jogar lance','after aiming, the guide must prompt to play the move');
       const passPreview=await preview();
       assert.ok(passPreview.lines.some(line=>line.type==='PASSE'&&line.kicked&&line.points.length>1),'a pass preview must follow the real kicked-ball physics');
       assert.ok(passPreview.lines[0].points[0].speed>0,'trajectory must carry measured physics speed');
-      if(scenario===0)passProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
+      if(scenario===0)passProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/passe.png',animations:'disabled'});
 
       // Replace the pass order with a shot order and verify its orange-tip trajectory.
       await page.locator('#challenge-app #bc').click();
@@ -149,7 +160,9 @@ try{
       assert.equal((await snapshot()).intent,'shot','dragging a shot target must store a shot order');
       const shotPreview=await preview();
       assert.ok(shotPreview.lines.some(line=>line.type==='CHUTE'&&line.kicked&&line.points.length>1),'a shot preview must follow the real kicked-ball physics');
-      shotProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({animations:'disabled'});
+      shotProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/chute.png',animations:'disabled'});
+      await page.keyboard.press('Control+z');
+      assert.equal((await snapshot()).intent,'pass','Ctrl+Z must undo the latest shot and restore the pass order');
     }
 
     await page.locator('#challenge-app #hard').click();
@@ -201,6 +214,11 @@ try{
   await page.locator('#challenge-app #pp').click();
   await page.waitForFunction(()=>document.querySelector('#challenge-app #msg')?.textContent==='Fim do replay.',{timeout:20000});
   await page.locator('#challenge-app #tl').evaluate(node=>{node.value='0';node.dispatchEvent(new Event('input',{bubbles:true}));});
+  const selectionBeforeClosedTab=(await snapshot()).selectedPlayer;
+  await page.locator('#replaysTabButton').click();
+  await page.keyboard.press('1');
+  assert.equal((await snapshot()).selectedPlayer,selectionBeforeClosedTab,'Challenge shortcuts must not run when another tab is active');
+  await page.locator('#challengeTabButton').click();
   assert.deepEqual(errors,[],'Challenge must run all scenarios and actions without browser runtime errors');
   console.log('PASS Challenge: full-width Replay stadium, local styling, 5 scenarios × Easy/Hard, drag/pass/shot, wall/post/goal physics, training and replay timeline');
   await page.close();
