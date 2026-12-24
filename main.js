@@ -1090,23 +1090,74 @@ function setupRoomCollaboration(){
   const name=document.getElementById('roomNameInput');
   try{name.value=localStorage.getItem('hbr-room-name')||'';}catch(_){}
   name.addEventListener('change',()=>{try{localStorage.setItem('hbr-room-name',name.value.trim().slice(0,24));}catch(_){}});
-  const inviteCode=getRoomCodeFromUrl();
-  if(inviteCode){document.getElementById('roomCodeInput').value=inviteCode;roomSetStatus(replayText('inviteDetected'));requestAnimationFrame(()=>document.querySelector('[data-tab="replays"]')?.click());}
   const buttons=[document.getElementById('createRoomButton'),document.getElementById('joinRoomButton')];
+  const joinDialog=document.getElementById('roomJoinModal');
+  const joinForm=document.getElementById('roomJoinForm');
+  const joinNick=document.getElementById('roomJoinNick');
+  const joinCode=document.getElementById('roomJoinCode');
+  const joinError=document.getElementById('roomJoinError');
+  const joinSubmit=document.getElementById('roomJoinSubmit');
+  const joinCancel=document.getElementById('roomJoinCancel');
+  const openRoomJoinModal=(code=document.getElementById('roomCodeInput').value)=>{
+    joinNick.value=name.value.trim().slice(0,24);
+    joinCode.value=String(code||document.getElementById('roomCodeInput').value||'').trim().slice(0,12);
+    joinError.textContent='';
+    if(!joinDialog.open){
+      if(typeof joinDialog.showModal==='function')joinDialog.showModal();
+      else joinDialog.setAttribute('open','');
+    }
+    requestAnimationFrame(()=>{joinNick.focus();joinNick.select();});
+  };
+  joinCancel.addEventListener('click',()=>joinDialog.close());
+  joinDialog.addEventListener('cancel',()=>{joinError.textContent='';});
+  joinDialog.addEventListener('close',()=>{joinError.textContent='';});
+  const inviteCode=getRoomCodeFromUrl();
+  if(inviteCode){
+    document.getElementById('roomCodeInput').value=inviteCode;
+    roomSetStatus(replayText('inviteDetected'));
+    requestAnimationFrame(()=>{
+      document.querySelector('[data-tab="replays"]')?.click();
+      openRoomJoinModal(inviteCode);
+    });
+  }
   document.getElementById('createRoomButton').addEventListener('click',async()=>{
     buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('creating'));
     try{await attachRoomSession(await createRoom(name.value,roomSnapshot(),roomCallbacks()));}
     catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('createError')+e.message,true);}
   });
-  document.getElementById('joinRoomButton').addEventListener('click',async()=>{
-    const enteredNick=window.prompt('Digite seu nick para entrar na sala:',name.value.trim());
-    if(enteredNick===null)return;
-    const nick=enteredNick.trim().slice(0,24);
-    if(!nick){roomSetStatus('Digite um nick para entrar na sala.',true);name.focus();return;}
-    name.value=nick;try{localStorage.setItem('hbr-room-name',nick);}catch(_){}
-    buttons.forEach(b=>b.disabled=true);roomSetStatus(replayText('joining'));
-    try{await attachRoomSession(await joinRoom(document.getElementById('roomCodeInput').value,nick,roomCallbacks()));}
-    catch(e){buttons.forEach(b=>b.disabled=false);roomSetStatus(replayText('joinError')+e.message,true);}
+  document.getElementById('joinRoomButton').addEventListener('click',()=>openRoomJoinModal());
+  joinForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(joinSubmit.disabled)return;
+    const nick=joinNick.value.trim().slice(0,24);
+    const code=joinCode.value.trim().slice(0,12);
+    joinError.textContent='';
+    if(!nick){
+      joinError.textContent='Digite seu nick para entrar na sala.';
+      joinNick.focus();
+      return;
+    }
+    if(!code){
+      joinError.textContent='Informe o código da sala.';
+      joinCode.focus();
+      return;
+    }
+    name.value=nick;
+    document.getElementById('roomCodeInput').value=code;
+    try{localStorage.setItem('hbr-room-name',nick);}catch(_){}
+    buttons.forEach(b=>b.disabled=true);
+    joinSubmit.disabled=true;joinCancel.disabled=true;
+    roomSetStatus(replayText('joining'));
+    try{
+      await attachRoomSession(await joinRoom(code,nick,roomCallbacks()));
+      joinDialog.close();
+    }catch(e){
+      buttons.forEach(b=>b.disabled=false);
+      joinError.textContent=replayText('joinError')+e.message;
+      joinNick.focus();
+    }finally{
+      joinSubmit.disabled=false;joinCancel.disabled=false;
+    }
   });
   document.getElementById('copyRoomInviteButton').addEventListener('click',async()=>{
     const input=document.getElementById('roomInviteLink');
@@ -5139,6 +5190,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Capture and GIF now flank the existing score/clock/control card.
   move(byId('replayLoopPanel'),scoreboardRow);
+  const rightScoreCard=byId('replayLoopPanel')?.querySelector('.replay-gif-controls');
+  move(byId('replayStudioAnalysisBar'),rightScoreCard);
   // The keyboard shortcuts and all existing action listeners remain unchanged.
 
   // Keep the existing panel, three-column capture block and field in one centered Replay column.
