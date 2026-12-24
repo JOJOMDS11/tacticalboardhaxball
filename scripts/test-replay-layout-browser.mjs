@@ -465,6 +465,9 @@ try {
             const redStart=world(red),receiverStart=world(receiver);
             // Place the sample's live ball at the first actor for a deterministic carrier fixture.
             const originalBall={x:ball.x,y:ball.y,worldPosition:ball.worldPosition?{...ball.worldPosition}:null};
+            const fixtureFrame=replay.frames[replay.frameCursor]||{};
+            const originalFrameBall=Array.isArray(fixtureFrame.ball)?fixtureFrame.ball.slice():null;
+            fixtureFrame.ball=[redStart.x,redStart.y];
             ball.x=red.x;ball.y=red.y;ball.worldPosition={...redStart};
             const redEnd={x:clamp(redStart.x+85,halfX),y:clamp(redStart.y+48,halfY)};
             const receiverEnd={x:clamp(receiverStart.x-72,halfX),y:clamp(receiverStart.y-52,halfY)};
@@ -489,7 +492,7 @@ try {
             const carrierDistance=Math.hypot(passOrigin.x-redEnd.x,passOrigin.y-redEnd.y);
             return{
               carrierId:String(red.replayId),receiverId:String(receiver.replayId),ballId:String(ball.replayId),
-              originalBall,redStart,redEnd,receiverStart,receiverEnd,passOrigin,passDestination,kickOrigin,kickDestination,
+              originalBall,originalFrameBall,frameIndex:replay.frameCursor,redStart,redEnd,receiverStart,receiverEnd,passOrigin,passDestination,kickOrigin,kickDestination,
               actionCount:replay.annotationObjects.length,carrierDistance,
               moveTypes:replay.annotationObjects.slice(0,2).map(item=>item.type),
               passPoints:points(pass).length,kickPoints:points(kick).length
@@ -549,10 +552,12 @@ try {
           await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode);
           await page.locator('#replayStopPlanBtn').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
-          await page.evaluate(({ballId,originalBall})=>{
+          await page.evaluate(({ballId,originalBall,originalFrameBall,frameIndex})=>{
             const replay=window.hbr2BoardReplay,ball=replay.replayPlayers.find(player=>String(player.replayId)===ballId)||replay.ballPlayer;
-            if(ball){ball.x=originalBall.x;ball.y=originalBall.y;ball.worldPosition=originalBall.worldPosition?{...originalBall.worldPosition}:null;replay.placeReplayPlayers();}
-          },{ballId:stageSetup.ballId,originalBall:stageSetup.originalBall});
+            const frame=replay.frames[frameIndex];
+            if(frame&&originalFrameBall)frame.ball=originalFrameBall.slice();
+            if(ball){ball.x=originalBall.x;ball.y=originalBall.y;ball.worldPosition=originalBall.worldPosition?{...originalBall.worldPosition}:null;replay.applyFrame(replay.frameCursor);}
+          },{ballId:stageSetup.ballId,originalBall:stageSetup.originalBall,originalFrameBall:stageSetup.originalFrameBall,frameIndex:stageSetup.frameIndex});
           await page.screenshot({path:outputDir+'/jogada-ensaiada-painel.png',fullPage:false});
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
           console.log('PASS Jogada ensaiada: 3 stages, two players move together, ball follows carrier, pass and shot move ball, shared 15fps GIF at 1280px with '+gifMetrics.frames+' frames / '+(gifMetrics.durationMs/1000).toFixed(2)+'s.');
