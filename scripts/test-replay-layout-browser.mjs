@@ -186,10 +186,20 @@ try {
     assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
     assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF remain visible in the scoreboard block.');
     assert.ok(metrics.capture.bottom<=metrics.board.top+1&&metrics.gif.bottom<=metrics.board.top+1,context+': Capture and GIF precede the field, not the timeline.');
-    assert.ok(Math.abs(metrics.capture.top-metrics.scoreCore.top)<=2&&Math.abs(metrics.gif.top-metrics.scoreCore.top)<=2,
-      context+': Capture, score and GIF cards align in three columns.');
-    assert.ok(Math.abs(metrics.capture.height-metrics.scoreCore.height)<=2&&Math.abs(metrics.gif.height-metrics.scoreCore.height)<=2,
-      context+': Capture and GIF cards stretch to the center block height.');
+    if(item.width>980&&item.width>=item.height){
+      assert.ok(Math.abs(metrics.capture.top-metrics.scoreCore.top)<=2&&Math.abs(metrics.gif.top-metrics.scoreCore.top)<=2,
+        context+': Capture, score and GIF cards align in three columns.');
+      assert.ok(Math.abs(metrics.capture.height-metrics.scoreCore.height)<=2&&Math.abs(metrics.gif.height-metrics.scoreCore.height)<=2,
+        context+': Capture and GIF cards stretch to the center block height.');
+    }else if(item.width<=560){
+      assert.ok(metrics.capture.bottom<=metrics.scoreCore.top+8&&metrics.scoreCore.bottom<=metrics.gif.top+8,
+        context+': Capture, score and GIF cards stack without overlap on very narrow screens.');
+    }else{
+      assert.ok(Math.abs(metrics.capture.top-metrics.gif.top)<=2,
+        context+': Capture and GIF cards share the first responsive row.');
+      assert.ok(metrics.capture.bottom<=metrics.scoreCore.top+8&&metrics.gif.bottom<=metrics.scoreCore.top+8,
+        context+': the center score card wraps below Capture and GIF on portrait/narrow screens.');
+    }
     assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
     assert.ok(metrics.saveFrameInSaveMount&&metrics.colorsInScoreMount,context+': Save frame and colors occupy the top of the center card.');
     assert.ok(metrics.activateInCore&&metrics.clearInCore,context+': activate and clear controls remain in the center quick-tool row.');
