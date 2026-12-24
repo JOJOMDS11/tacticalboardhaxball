@@ -283,9 +283,10 @@ try {
             const replay=window.hbr2BoardReplay,player=replay.replayPlayers.find(item=>!item.el.hidden&&item.team==='red');
             const rect=player.el.getBoundingClientRect();return{id:String(player.replayId),x:rect.left+rect.width/2,y:rect.top+rect.height/2};
           });
-          await page.locator('[data-replay-tool="line"]').click();
+          await page.evaluate(()=>window.hbr2BoardReplay.annotationController.setTool('line'));
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='line'&&window.hbr2BoardReplay?.annotationEnabled===true,null,{timeout:5000});
           await page.mouse.move(attached.x,attached.y);await page.mouse.down();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationDrawing===true,{timeout:5000});
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationDrawing===true,null,{timeout:5000});
           await page.mouse.move(attached.x+Math.min(130,field.width*.18),attached.y+Math.min(55,field.height*.12),{steps:8});await page.mouse.up();
           await page.waitForFunction(id=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.attachedPlayerId===id),attached.id,{timeout:10000});
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);

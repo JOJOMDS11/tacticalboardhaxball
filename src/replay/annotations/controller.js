@@ -334,7 +334,9 @@ export class ReplayAnnotationController {
     if(!carrier)return;
     let dx=ballWorld.x-carrier.point.x,dy=ballWorld.y-carrier.point.y;
     if(Math.hypot(dx,dy)<.5){dx=carrier.player.team==='red'?1:-1;dy=0;}
-    const halfX=Number(r.scale?.halfX)||0,halfY=Number(r.scale?.halfY)||0,goalHalfWidth=Math.max(24,Math.min(75,halfY*.28));
+    const halfX=Number(r.scale?.halfX)||0,halfY=Number(r.scale?.halfY)||0;
+    const goalWidths=(r.stadium?.goals||[]).map(goal=>Math.abs(Number(goal.p1?.[1])-Number(goal.p0?.[1]))/2).filter(value=>Number.isFinite(value)&&value>0);
+    const goalHalfWidth=goalWidths.length?Math.max(...goalWidths):Math.max(24,Math.min(75,halfY*.28));
     const ray=traceReplayShot(carrier.point,{x:dx,y:dy},halfX,halfY,goalHalfWidth);if(!ray)return;
     const opponents=active.filter(player=>player.team!==carrier.player.team),metrics=(r.playerMetrics||[]).filter(metric=>metric.isGoalkeeper);
     const keepers=opponents.filter(player=>metrics.some(metric=>{
@@ -515,7 +517,7 @@ export class ReplayAnnotationController {
       return;
     }
     if(r.annotationMode==='select'){
-      const selected=this.findAnnotation(world);this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
+      const found=this.findAnnotation(world),selected=found?.type==='shadow'?null:found;this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
       if(selected&&!selected.locked){
         const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
         if(owner!==self){r.setStatus('Você pode visualizar essa anotação, mas só o autor pode movê-la.',true);this.renderList();return;}
