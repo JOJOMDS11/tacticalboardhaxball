@@ -2262,14 +2262,14 @@
 
     /* Final pass: keep each Focus control as a real, independent flex item. */
     #replays-tab #replayStudioDockFocusPanel{
-      display:flex!important;align-items:center;justify-content:flex-start;gap:4px;
-      flex:1 1 0;min-width:0;flex-wrap:wrap!important;overflow:visible
+      display:flex!important;align-items:center;justify-content:flex-start;gap:3px;
+      flex:1 1 0;min-width:0;flex-wrap:nowrap!important;overflow:visible
     }
     #replays-tab #replayStudioDockFocusPanel > button,
     #replays-tab #replayStudioDockFocusPanel > button[data-replay-tool="shot"],
     #replays-tab #replayStudioDockFocusPanel > button[data-focus-shape]{
       display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;
-      width:auto!important;min-width:0;max-width:100%;height:29px;min-height:29px;padding:4px 7px;
+      width:auto!important;min-width:0;max-width:100%;height:29px;min-height:29px;padding:4px 6px;
       border:1px solid #514a5c!important;border-radius:999px!important;
       background:#292630!important;color:#e9e5ef!important;
       font-family:inherit;font-size:11px;font-weight:650;line-height:1.15;
@@ -2285,7 +2285,7 @@
     #replays-tab #replayStudioDockFocusPanel > label{
       display:inline-flex!important;align-items:center;gap:4px;flex:0 0 auto!important;
       width:auto!important;min-width:0;max-width:100%;height:29px;min-height:29px;
-      padding:4px 7px;border:1px solid #514a5c;border-radius:999px;
+      padding:4px 6px;border:1px solid #514a5c;border-radius:999px;
       background:#292630;color:#d8cfdf;font-size:11px;line-height:1.15;
       white-space:nowrap;box-sizing:border-box
     }
@@ -2548,7 +2548,7 @@
                 <button type="button" data-replay-tool="triangle" data-replay-i18n="triangleTool">△ Triângulo</button>
                 <button type="button" data-replay-tool="circle" data-replay-i18n="circleTool">○ Círculo</button>
                 <button type="button" data-replay-tool="arrow" data-replay-i18n="arrowTool">↗ Seta</button>
-                <button type="button" data-replay-tool="shot" data-replay-i18n="shotTool" title="Desenhe a linha de chute até o gol">⚽ Linha de chute</button>
+                <button type="button" data-replay-tool="shot" title="Linha de chute: desenhe a trajetória até o gol">⚽ Chute</button>
               </div>
               <div class="replay-tools-group replay-special-tools" aria-label="Modos especiais">
                 <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Clique e arraste sobre jogador ou bola para marcar origem e destino">◐ Shadow</button>
@@ -2585,12 +2585,12 @@
               <button type="button" data-focus-shape="circle" class="active">Círculo</button>
               <button type="button" data-focus-shape="square">Quadrado</button>
               <button type="button" data-focus-shape="triangle">Triângulo</button>
-              <label title="Escurecer toda a área fora do foco"><input type="checkbox" id="replayFocusShadeToggle"> Escurecer fora</label>
-              <label title="Pausar o Replay quando clicar no campo"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar ao clicar</label>
+              <label title="Escurecer toda a área fora do foco"><input type="checkbox" id="replayFocusShadeToggle"> Escurecer</label>
+              <label title="Pausar o Replay quando clicar no campo"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar</label>
             </div>
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool" title="Selecionar e mover uma anotação">Selecionar/mover</button>
-              <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir selecionada</button>
+              <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir</button>
               <button type="button" id="replayMarkMomentBtn" aria-label="Marcar lance" title="Marcar o lance neste frame (atalho M)">Marcar lance</button>
               <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
               <label title="Exibir linhas de passe livres ou bloqueadas"><input type="checkbox" id="replayPassLinesToggle"> Passes</label>
