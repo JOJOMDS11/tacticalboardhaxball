@@ -4450,7 +4450,7 @@ class HBR2BoardReplay {
     board?.classList.add('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility='hidden';
     if(this.annotationCanvas)this.annotationCanvas.style.zIndex='5';
-    const controls=document.getElementById('replayControls');if(controls)controls.hidden=true;
+    const controls=document.getElementById('replayControls');if(controls){controls.hidden=true;controls.classList.add('replay-gif-hidden');}
     const analysis=document.getElementById('replayAnalysis');if(analysis)analysis.hidden=true;
     const scorebar=document.getElementById('replayScorebar');if(scorebar)scorebar.hidden=true;
     const panel=document.getElementById('replayStudioAnnotationPanel');if(panel)panel.hidden=false;
@@ -4499,7 +4499,7 @@ class HBR2BoardReplay {
     this.viewTransform=mode.viewTransform;this.scale=mode.scale;this.stadium=mode.stadium;this.stadiumCanvas=mode.stadiumCanvas;
     this.replayPlayers=mode.replayPlayers;this.ballPlayer=mode.ballPlayer;this.zoom=mode.zoom;this.cameraOffsetX=mode.cameraOffsetX;this.cameraOffsetY=mode.cameraOffsetY;
     this.useDefaultUniform=mode.useDefaultUniform;
-    const controls=document.getElementById('replayControls');if(controls)controls.hidden=mode.controlsHidden;
+    const controls=document.getElementById('replayControls');if(controls){controls.classList.remove('replay-gif-hidden');controls.hidden=mode.controlsHidden;}
     const analysis=document.getElementById('replayAnalysis');if(analysis)analysis.hidden=mode.analysisHidden;
     const panel=document.getElementById('replayStudioAnnotationPanel');if(panel)panel.hidden=mode.panelHidden;
     const scorebar=document.getElementById('replayScorebar');if(scorebar)scorebar.hidden=mode.scorebarHidden;
