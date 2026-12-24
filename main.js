@@ -4281,6 +4281,7 @@ class HBR2BoardReplay {
   }
   async restoreGalleryItem(id,index=-1) {
     try{
+      if(this.replayGifMode)await this.exitReplayGifMode({resumePrevious:false});
       const item=await getReplayGalleryItem(id);if(!item)throw new Error('Captura não encontrada.');
       if(!this.analysis||this.currentReplayHash!==item.fileHash){
         if(!item.replayFile)throw new Error('O arquivo HBR2 desta captura não está salvo.');
@@ -4295,9 +4296,11 @@ class HBR2BoardReplay {
     }catch(error){this.setStatus('Não foi possível restaurar a captura: '+error.message,true);}
   }
   async restoreGalleryStep(direction) {
-    if(!this.galleryItems.length)await this.renderGallery();
-    const next=Math.max(0,Math.min(this.galleryItems.length-1,(this.galleryRestoreIndex<0?0:this.galleryRestoreIndex)+direction));
-    if(this.galleryItems[next])await this.restoreGalleryItem(this.galleryItems[next].id,next);
+    if(!this.galleryItems?.length)await this.renderGallery();
+    const frames=(this.galleryItems||[]).filter(item=>item.kind!=='gif');
+    if(!frames.length)return;
+    const next=Math.max(0,Math.min(frames.length-1,(this.galleryRestoreIndex<0?0:this.galleryRestoreIndex)+direction));
+    if(frames[next])await this.restoreGalleryItem(frames[next].id,next);
   }
   createRoomChallenge() {
     if(!this.analysis){this.setStatus('Abra um replay HBR2 antes de criar um desafio.',true);return;}
