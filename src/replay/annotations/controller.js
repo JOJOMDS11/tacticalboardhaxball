@@ -685,8 +685,8 @@ export class ReplayAnnotationController {
   }
   focusAnnotationAt(world) {
     const r=this.r;
-    const focusable=new Set(['line','arrow','shot','pass','kick','stroke','move','shadow']);
-    const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>focusable.has(item.type)));
+    const focusable=new Set(['line','arrow','shot','stroke','move','shadow']);
+    const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>focusable.has(item.type)||item.type==='pass'||item.type==='kick'));
     if(!selected)return false;
     const points=selected.type==='stroke'?this.pathPoints(selected):this.pathPoints(selected).length?this.pathPoints(selected):[selected.origin,selected.dest];
     const valid=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y)));
