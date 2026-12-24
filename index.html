@@ -989,8 +989,9 @@
     .replay-gif-stage { position:absolute; inset:0; z-index:2; display:grid; place-items:center; overflow:hidden; background:#101014; }
     .replay-gif-stage[hidden] { display:none!important; }
     .replay-gif-stage>img { display:block; width:100%; height:100%; object-fit:contain; background:#101014; }
-    .replay-gif-stage-toolbar { position:absolute; left:9px; right:9px; bottom:9px; z-index:6; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; pointer-events:none; }
-    .replay-gif-stage-toolbar span,.replay-gif-stage-toolbar button { pointer-events:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(13,13,18,.86); color:#fff; font-size:10px; }
+    .replay-gif-stage-toolbar { position:absolute; left:9px; right:9px; top:9px; bottom:auto; z-index:20; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; pointer-events:none; }
+    .replay-gif-stage-toolbar span,.replay-gif-stage-toolbar button { pointer-events:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(13,13,18,.92); color:#fff; font-size:10px; }
+    #replays-tab .replay-return-to-replay { position:relative; z-index:21; pointer-events:auto; touch-action:manipulation; }
     .replay-gif-view #replayDrawLayer { z-index:5!important; pointer-events:none!important; }
     /* The normal transport has an intentional global display override; hide it explicitly in GIF mode. */
     #replays-tab #replayControls.replay-gif-hidden[hidden] { display:none!important; }
@@ -1002,6 +1003,7 @@
     }
     #replays-tab .replay-return-to-replay:hover { background:#4b2d60;border-color:#d6a0f0; }
     #replays-tab .replay-return-to-replay[hidden] { display:none!important; }
+    #replays-tab #replayStudioDockFocusPanel .replay-annotation-actions button[data-replay-plan-control][hidden] { display:none!important; }
     .replay-gallery-filter-row { display:flex; gap:6px; flex-wrap:wrap; }
     .replay-gallery-filter { padding:6px 9px; border:1px solid #46404f; border-radius:6px; background:#25232d; color:#c9c1d1; font-size:10px; }
     .replay-gallery-filter.active { border-color:#b879dc; background:#40274f; color:#fff; }
@@ -3445,8 +3447,6 @@
 
           <div class="replay-transport">
             <button type="button" id="replayPlayBtn" aria-label="Reproduzir" data-replay-aria="play">▶</button>
-            <button type="button" id="replayPlayPlanBtn" title="Reproduzir as trajetórias presas aos jogadores, na ordem das marcações">▶ Jogada</button>
-            <button type="button" id="replayStopPlanBtn" title="Parar a jogada e restaurar as posições originais" hidden>■ Parar</button>
             <button type="button" id="replayBackBtn" aria-label="Voltar um frame" data-replay-aria="previousFrame">◀|</button>
             <button type="button" id="replayForwardBtn" aria-label="Avançar um frame" data-replay-aria="nextFrame">|▶</button>
             <button type="button" id="replayResetFrameBtn" data-replay-i18n="restore">Restaurar posições do frame</button>
@@ -3533,6 +3533,8 @@
               <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
               <button type="button" id="replayPassLinesToggle" aria-pressed="false" title="Exibir linhas de passe livres ou bloqueadas">↗ Linha de passe</button>
               <button type="button" id="replayShotLaneToggle" aria-pressed="false" title="Analisar a linha de chute no 1×1 com o goleiro">🎯 Chute 1×1</button>
+              <button type="button" id="replayPlayPlanBtn" data-replay-plan-control title="Reproduzir as trajetórias presas aos jogadores, na ordem das marcações">▶ Jogada</button>
+              <button type="button" id="replayStopPlanBtn" data-replay-plan-control title="Parar a jogada e restaurar as posições originais" hidden>■ Parar</button>
             </div>
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
