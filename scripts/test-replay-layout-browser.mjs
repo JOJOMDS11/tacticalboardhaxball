@@ -61,6 +61,16 @@ try {
         .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
       const core=[...document.querySelectorAll('#replayStudioCoreToolsMount button')]
         .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
+      const barOneOrder = [
+        '#replayStudioToolbarOneMount .replay-tools-group[aria-label="Ferramentas de desenho"]',
+        '#replayStudioToolbarOneMount .replay-edit-tools',
+        '#replayStudioToolbarOneMount .replay-tool-colors',
+        '#replayStudioToolbarOneMount #replayDrawToggle',
+        '#replayStudioToolbarOneMount #replayClearDrawBtn'
+      ].map(selector => {
+        const node=document.querySelector(selector),r=node?.getBoundingClientRect();
+        return node&&r?{selector,left:r.left,right:r.right,width:r.width}:null;
+      });
       const annotationPoint=()=>{
         const replay=window.hbr2BoardReplay;
         if(!replay?.annotationPoint||!boardRect?.width||!boardRect?.height)return null;
@@ -79,6 +89,7 @@ try {
         canvasRect:canvasRect?{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height}:null,
         annotationPoint:annotationPoint(),
         barOneRows:rowCount(one),barTwoRows:rowCount(analysisControls),coreRows:rowCount(core),
+        barOneOrder,
         analysisButtons:document.querySelectorAll('#replayStudioAnalysisButtonsMount button').length,
         scoreVisible:!!rect('#replayScorebar')?.width,
         timelineVisible:!!rect('#replayTimelineRow')?.height,
@@ -122,6 +133,9 @@ try {
     assert.equal(metrics.analysisButtons,3,context+': three analysis buttons remain in Bar 2.');
     assert.equal(metrics.barOneRows,1,context+': Bar 1 is a single line.');
     assert.equal(metrics.barTwoRows,1,context+': analysis buttons are a single line.');
+    assert.ok(metrics.barOneOrder.every(Boolean),context+': all five Bar 1 groups must be mounted.');
+    assert.ok(metrics.barOneOrder.every((item,index,list)=>index===0||item.left>=list[index-1].right-1),
+      context+': Bar 1 order must be drawing, colors, activate drawing, clear.');
     assert.equal(metrics.coreRows,1,context+': lower quick tools are a single line.');
     assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
     assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF stay below the timeline.');
