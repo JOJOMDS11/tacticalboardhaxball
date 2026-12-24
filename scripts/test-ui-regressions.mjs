@@ -392,7 +392,7 @@ assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load th
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
 assert.match(main,/renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,'MP4 must use the shared layout renderer');
-assert.match(main,/this\.setReplayCursorVisibility\(false,false\)/,'room join must initially hide member cursors');
+assert.match(main,/replay\.setReplayCursorVisibility\(false,false\)/,'room join must initially hide member cursors on the active Replay instance');
 assert.match(annotations,/\['move','pass','kick'\]\.includes\(item\.type\)/,'animated pass and shot actions must be included in planned playback');
 assert.match(html,/data-replay-hotkey="playPause"/,'play/pause must be a customizable shortcut');
 assert.match(html,/data-replay-hotkey="toggleMouse"/,'mouse visibility must have a customizable shortcut');
