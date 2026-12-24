@@ -1639,15 +1639,15 @@
       flex-wrap:nowrap;min-width:0;padding:0 0 7px;border-bottom:1px solid #3a3442
     }
     #replays-tab .replay-control-dock-title{
-      flex:0 0 164px;min-width:max-content;margin:0;color:#f4eff8;font-size:12px;font-weight:850;line-height:1.25;white-space:nowrap
+      flex:0 0 144px;min-width:max-content;margin:0;color:#f4eff8;font-size:12px;font-weight:850;line-height:1.25;white-space:nowrap
     }
     #replays-tab .replay-control-dock-actions{
-      display:flex;align-items:center;justify-content:flex-start;gap:5px;
+      display:flex;align-items:center;justify-content:flex-start;gap:3px;
       flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:visible
     }
     #replays-tab .replay-control-dock-actions button{
       display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-      width:auto;min-height:29px;height:29px;padding:4px 7px;
+      width:auto;min-height:29px;height:29px;padding:4px 5px;
       border:1px solid #51455d;border-radius:999px;background:#2a2531;color:#e8dfee;
       font-size:12px;font-weight:700;line-height:1.1;white-space:nowrap;cursor:pointer
     }
@@ -2309,7 +2309,7 @@
           </div>
           <div class="replay-file-meta" id="replayFileMeta"></div>
           <div id="replayAnnotationDock" class="replay-annotation-dock">
-          <button type="button" id="replayHotkeysInlineOpenBtn" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos do replay — ver comandos</button>
+          <button type="button" id="replayHotkeysInlineOpenBtn" aria-label="Atalhos do replay" title="Atalhos do replay — ver comandos" data-replay-i18n="hotkeys" class="replay-hotkeys-cta replay-help-open">⌨ Atalhos</button>
           <div class="replay-annotation-toolbar replay-annotation-toolbar-v2" aria-label="Ferramentas de anotação do replay">
             <div class="replay-tools-row replay-tools-main">
               <strong>✎ Anotações</strong>
