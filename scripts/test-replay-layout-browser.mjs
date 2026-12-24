@@ -345,8 +345,7 @@ try {
             const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:2,preventDefault(){}});
             const rect=player.el.getBoundingClientRect(),start={x:rect.left+rect.width/2,y:rect.top+rect.height/2},end={x:start.x+65,y:start.y+24};
             const before={x:player.x,y:player.y};controller.setTool('grab');controller.start(event(0,start.x,start.y));controller.move(event(0,end.x,end.y));controller.end(event(0,end.x,end.y));
-            const moved={x:player.x,y:player.y},afterRect=player.el.getBoundingClientRect();
-            controller.start(event(2,afterRect.left+afterRect.width/2,afterRect.top+afterRect.height/2));
+            const moved={x:player.x,y:player.y};
             const moveAnnotation=replay.annotationObjects.find(item=>item.type==='move'&&String(item.playerId)===id);
             const originalPlayers=replay.replayPlayers,origin=moveAnnotation?.origin,dest=moveAnnotation?.dest;
             let routeCount=0;
@@ -358,6 +357,8 @@ try {
               const route=controller.buildAutoRoute(moveAnnotation);replay.replayPlayers=originalPlayers;
               if(route&&route.length>2){moveAnnotation.routePoints=route;routeCount=route.length;}
             }
+            const afterRect=player.el.getBoundingClientRect();
+            controller.start(event(2,afterRect.left+afterRect.width/2,afterRect.top+afterRect.height/2));
             return {before,moved,restored:{x:player.x,y:player.y},routeCount};
           },attached.id);
           assert.ok(Math.hypot(moveReset.moved.x-moveReset.before.x,moveReset.moved.y-moveReset.before.y)>.01,'Mover must reposition the player');
