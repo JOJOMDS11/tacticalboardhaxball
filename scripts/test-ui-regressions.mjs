@@ -177,8 +177,10 @@ assert.match(main,/move\(annotationToolbar,drawPanel\)/,'the original drawing to
 assert.match(main,/move\(focusShapes,focusPanel\)/,'the existing focus tools must move into the Focus tab');
 assert.match(main,/move\(byId\('replayMarkMomentBtn'\),dockActions\)/,'mark moment must remain in the dock quick-action row');
 assert.match(main,/move\(byId\('replayToBoardBtn'\),dockActions\)/,'send frame to board must remain in the dock quick-action row');
-assert.match(main,/move\(byId\('replayLoopPanel'\),capturePanel\)/,'interval capture and GIF must live in the Capture & GIF tab');
-assert.match(main,/move\(annotationActions,focusPanel\)/,'selection, delete and analysis actions must remain in the Focus tab');
+assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'interval capture and GIF must sit in the three-column scoreboard row');
+assert.match(main,/move\(passToggleLabel,focusPanel\)/,'pass-line toggle must remain in Focus & Analysis');
+assert.match(main,/move\(shotTool,focusPanel\)/,'shot trajectory drawing must be in Focus & Analysis');
+assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 assert.match(html,/id="roomParticipantCount"/,'room must show participants out of ten');
