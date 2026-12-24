@@ -136,7 +136,7 @@ function initChallengeApp(){
   
       $('go').onclick=()=>{
         if(busy||s.end||!lives())return;
-        frame=hist.length-1;
+        frame=hist.length-1;reachStatus=null;
         if(hard){
           plans.push({mv,kk});mv=[];kk=[];sel=null;tool='mover';
           if(plans.length<3){press();render();return say('Lance salvo. Os fantasmas mostram onde teu time vai estar.')}
