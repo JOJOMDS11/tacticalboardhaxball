@@ -4956,8 +4956,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const drawPanel=byId('replayStudioDockDrawPanel');
   const focusPanel=byId('replayStudioDockFocusPanel');
   const capturePanel=byId('replayStudioDockCapturePanel');
+  const brushSettingsMount=byId('replayStudioDockBrushSettingsMount');
   const annotationDock=byId('replayAnnotationDock');
   const annotationToolbar=annotationDock?.querySelector('.replay-annotation-toolbar');
+  const annotationSettings=annotationToolbar?.querySelector('.replay-tools-settings');
   const annotationExtras=annotationDock?.querySelector('.replay-annotation-extras');
   const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
   const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
@@ -4971,8 +4973,9 @@ document.addEventListener('DOMContentLoaded', () => {
   move(ghostTool,coreToolsMount);
   move(byId('replayHotkeysLampBtn'),coreToolsMount);
 
-  // Drawing tab: original drawing tools, edit controls and synchronized color inputs.
+  // The full dock remains expanded: drawing tools, focus analysis, brush settings and capture stay visible together.
   move(annotationToolbar,drawPanel);
+  move(annotationSettings,brushSettingsMount);
   quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
   quickTools?.remove();
 
@@ -5000,16 +5003,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // The existing interval loop and separate GIF recorder live in Captura & GIF.
   move(byId('replayLoopPanel'),capturePanel);
-  document.querySelectorAll('[data-replay-studio-tab]').forEach(button=>button.addEventListener('click',()=>{
-    const active=button.dataset.replayStudioTab;
-    const panels={draw:drawPanel,focus:focusPanel,capture:capturePanel};
-    document.querySelectorAll('[data-replay-studio-tab]').forEach(tab=>{
-      const selected=tab===button;
-      tab.classList.toggle('active',selected);
-      tab.setAttribute('aria-selected',String(selected));
-    });
-    Object.entries(panels).forEach(([key,panel])=>{if(panel)panel.hidden=key!==active;});
-  }));
+  // No tab switching: all three tool groups stay visible at the same time.
 
   // Leave the user's correct Replay timeline/transport block unchanged below the pitch.
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
