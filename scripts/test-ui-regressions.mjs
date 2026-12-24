@@ -141,10 +141,24 @@ assert.match(main,/move\(byId\('replayDrawToggle'\),coreToolsMount\)/,'draw acti
 assert.match(main,/move\(specialTools,coreToolsMount\)/,'Shadow, Mover and Focus must sit in the score/core row');
 assert.match(main,/move\(ghostTool,coreToolsMount\)/,'the no-trail movement mode must remain in the core row');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
-assert.match(html,/grid-template-columns:minmax\(0,520px\) minmax\(0,255px\)/,'desktop Replay layout must use the requested 520px/255px columns');
-assert.match(html,/height:265px!important/,'the replay pitch must use the reference 265px height');
-assert.match(html,/height:16px;padding:0 6px/,'panel quick actions must use compact 16px pill controls');
-assert.match(html,/grid-template-rows:16px 16px/,'capture and GIF cards must fit in the compact two-row layout');
+assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport buttons must appear before the timeline');
+assert.match(html,/\.replay-studio-score-core\{[\s\S]*?flex-direction:column/,'the score and core tools must occupy the requested two-line card');
+assert.match(html,/\.replayStudioDockDrawPanel|#replayStudioDockDrawPanel/,'the drawing controls must remain inside the tactical panel');
+assert.match(html,/\.replayStudioDockBrushSettingsMount|#replayStudioDockBrushSettingsMount/,'both brush sliders must share the brush row');
+assert.match(html,/\.replayStudioDockFocusPanel|#replayStudioDockFocusPanel/,'focus controls must remain in their dedicated strip');
+assert.doesNotMatch(html,/\.replay-scorebar\s*\{[^}]*position:absolute/,'the scoreboard must not be absolutely positioned over the field');
+assert.doesNotMatch(html,/#replayBoard\s*\{[^}]*height:265px/,'the pitch must not use the previous fixed 265px height');
+
+assert.match(html,/max-width:1400px/,'the Replay workspace must use the available desktop width up to 1400px');
+assert.match(html,/grid-template-columns:minmax\(0,1.8fr\) minmax\(300px,\.95fr\)/,'the field and shared-room columns must use responsive proportions');
+assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clipping controls');
+assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
+assert.match(html,/\.replay-loop-panel\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:wrap/,'capture and GIF cards must use a wrapping flex layout');
+assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
+assert.match(html,/aspect-ratio:16\/9/,'the pitch must scale responsively rather than use a fixed height');
+assert.match(html,/\.replay-scorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
+assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
+assert.match(html,/#replayImportBtn\{display:none\}/,'the sidebar duplicate import button must be hidden while keeping its input and handler');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
