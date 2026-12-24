@@ -216,6 +216,11 @@ assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must 
 assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
 assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
 assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
+assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayAutoDetourToggle"/,'automatic obstacle avoidance must be available in Replay analysis');
+assert.match(main,/replayAutoDetours=true/,'automatic obstacle avoidance must be enabled by default');
+assert.match(annotations,/buildReplayAutoDetourPath/,'attached planned paths must use the automatic wall/player detour planner');
+assert.match(annotations,/route-point-edit/,'route waypoints must be individually draggable with Select/Move');
+assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
 assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
 assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
 assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF status label must remain in a clear top toolbar');
