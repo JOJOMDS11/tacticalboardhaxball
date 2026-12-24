@@ -5226,6 +5226,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const brushSizeControls=annotationSettings?[...annotationSettings.querySelectorAll('.replay-size-control')]:[];
   const annotationExtras=annotationDock?.querySelector('.replay-annotation-extras');
   const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
+  const stageControls=annotationExtras?.querySelector('.replay-stage-controls');
   const editTools=annotationToolbar?.querySelector('.replay-edit-tools');
   const drawingShapes=annotationToolbar?.querySelector('.replay-tools-group[aria-label="Ferramentas de desenho"]');
   const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
@@ -5270,6 +5271,7 @@ document.addEventListener('DOMContentLoaded', () => {
   move(shotTool,analysisButtonsMount);
   move(shotLaneToggle,analysisButtonsMount);
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
+  move(stageControls,focusPanel);
   move(annotationActions,focusPanel);
   focusShapes?.remove();
 
