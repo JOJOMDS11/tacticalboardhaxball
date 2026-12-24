@@ -107,7 +107,7 @@ for(const key of ['individualHeatmapTitle','teamHeatmapTitle','colorOne','colorT
 assert.equal((replayDonationPanel.match(/class="openPixDonationBtn"/g)||[]).length,1,'Replay support must show only one custom PIX QR generator');
 assert.match(html,/id="replayToggleMouseBtn"/,'Replay must provide a control to hide participant mouse cursors');
 assert.match(html,/id="replayExportFollowTarget"[^>]*>\s*<option value="ball" selected>Seguir bola<\/option>/,'MP4 camera must default to following the ball');
-assert.match(html,/class="replay-studio-layout"/,'Replay must use the Stitch two-column 8/4 page structure');
+assert.match(html,/class="replay-studio-layout container-replay"/,'Replay must use the centered field-and-room grid structure');
 const replayFieldStart=html.indexOf('<section class="replay-field-panel"');
 const replayFieldEnd=html.indexOf('<aside class="replay-room-sidebar"',replayFieldStart);
 const replayFieldMarkup=html.slice(replayFieldStart,replayFieldEnd);
@@ -139,7 +139,7 @@ assert.match(main,/editTools\.insertBefore\(selectAnnotationTool,editTools\.firs
 assert.match(main,/move\(byId\('replayClearDrawBtn'\),coreToolsMount\)/,'clear drawings must remain with the center quick controls');
 assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'the actual capture and GIF controls must sit beside the score in the scoreboard row');
 assert.match(html,/grid-template-areas:"capture score gif"/,'wide screens must place capture, score and GIF in three columns');
-assert.match(html,/@media\(max-width:1299px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/,'below 1300px the room column must move below the Replay field');
+assert.match(html,/@media \(max-width:1351px\)[\s\S]*?grid-template-columns:minmax\(0,1000px\)/,'narrow screens stack the Replay and room columns without exceeding 1000px');
 assert.match(html,/id="replayLoopClearBtn"[^>]*>Limpar<\/button>/,'capture clear must restore its Limpar text');
 assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery must restore its text');
 assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
@@ -177,20 +177,20 @@ assert.doesNotMatch(html,/\.replay-scorebar\s*\{[^}]*position:absolute/,'the sco
 assert.doesNotMatch(html,/#replayBoard\s*\{[^}]*height:265px/,'the pitch must not use the previous fixed 265px height');
 
 assert.match(html,/body:has\(#replays-tab\.active\) \.app \{ max-width:none!important; \}/,'the Replay app must not retain the narrow global max-width on desktop');
-assert.match(html,/grid-template-columns:minmax\(0,1fr\) 320px/,'the Replay field must receive all remaining width beside a fixed 320px room column');
+assert.match(html,/grid-template-columns:minmax\(0,1000px\) 340px/,'the field and room use centered 1000px + 340px columns');
 assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clipping controls');
 assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
 assert.match(html,/\.replay-studio-scoreboard-row #replayLoopPanel\{display:contents!important\}/,'the original capture and GIF cards must become children of the three-column scoreboard grid');
 assert.match(html,/\.replay-studio-scoreboard-row \.replay-capture-card/,'the left capture card must be placed in the scoreboard grid');
 assert.match(html,/\.replay-studio-scoreboard-row \.replay-gif-controls/,'the right GIF card must be placed in the scoreboard grid');
-assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
+assert.match(html,/height:30px!important;min-height:30px!important;max-height:30px!important;[\s\S]*?font-size:12px!important/,'Replay buttons must be 30px high with 12px text');
 assert.match(html,/aspect-ratio:2\.05\/1/,'the pitch must follow the wider field proportions in the reference');
 assert.match(html,/replayCaptureStartBtn/,'the original GIF recording action must remain present');
 assert.match(html,/class="replay-capture-card"/,'the original loop controls must remain grouped in their own flex card');
 assert.match(html,/#replayScorebar\[hidden\]\{display:flex!important\}/,'the 0–0 score must remain visible before a replay is loaded');
 assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
-assert.match(html,/id="replayImportBtn"[^>]*hidden/,'the sidebar duplicate import button must remain in the DOM but carry the hidden state');
-assert.match(html,/#replayImportBtn\[hidden\]\{display:none!important\}/,'the sidebar import button must stay hidden even when generic button styles are applied');
+assert.match(html,/id="replayImportBtn"[^>]*>⬆ Importar \.hbr2<\/button>/,'the room import button must be visible below Join and keep the original ID');
+assert.match(html,/#replayImportBtn\{[\s\S]*?display:inline-flex!important/,'the room import button is visible');
 assert.doesNotMatch(html,/\.replay-help-open\s*\{[^}]*width:100%/,'the original shortcut button must not inherit full-width panel sizing');
 assert.doesNotMatch(html,/\.replay-hotkeys-cta\s*\{[^}]*min-height:40px/,'the shortcut button must use the compact dock row sizing');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
@@ -214,8 +214,8 @@ assert.match(main,/move\(editTools,drawPanel\)/,'Select/Move, Eraser and Undo mu
 assert.match(main,/move\(byId\('replaySaveFrameBtn'\),saveFrameMount\)/,'Save frame must be first in the center column');
 assert.match(main,/leftColumn\.insertBefore\(scoreboardRow,fieldMount\)/,'the capture/score/GIF block must precede the field');
 assert.match(main,/move\(byId\('replayHotkeysInlineOpenBtn'\),dockActions\)/,'shortcuts must remain in the tactical panel header');
-assert.match(html,/#replays-tab #replayStudioFieldMount\{[\s\S]*?max-width:1100px/,'the field container must be capped at 1100px');
-assert.match(html,/#replays-tab #replayBoard\{[\s\S]*?max-width:1100px!important;height:auto!important/,'the original field must scale proportionally inside the 1100px container');
+assert.match(html,/#replays-tab #replayStudioFieldMount[,\{][\s\S]*?width:100%;min-width:0;max-width:none/,'the field mount fills its grid track without an independent max-width');
+assert.match(html,/#replays-tab #replayBoard\{[\s\S]*?max-width:none!important;[\s\S]*?height:auto!important;[\s\S]*?aspect-ratio:2\.05\/1/,'the field fills its track at the original ratio');
 assert.match(html,/grid-template-areas:"capture score gif"/,'capture, center tools and GIF must use the requested three columns');
 assert.match(html,/#replays-tab #replayStudioToolbarRow1,[\s\S]*?display:none!important/,'the detached top bars must not render');
 assert.match(html,/#replayStudioScorebarMount \.replay-score-dot\{display:none!important\}/,'RED and BLUE badges must not show colored dots');
@@ -334,3 +334,15 @@ assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center/,'Capture ca
 assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center/,'GIF card must align-self:center');
 
 console.log('UI regression checks passed.');
+
+assert.match(html,/class="area-replay"[\s\S]*?class="bloco-replay"[\s\S]*?class="replay-studio-layout container-replay"/,'field and room share one sticky wrapper');
+assert.match(html,/class="replay-sticky-spacer"[^>]*aria-hidden="true"/,'sticky wrapper has a spacer');
+assert.match(html,/height:300px;min-height:300px/,'sticky spacer is 300px');
+assert.match(main,/Math\.min\(0,window\.innerHeight-stickyBlock\.offsetHeight\)\+'px'/,'sticky top uses viewport and block height');
+assert.match(main,/replayFitObserver\.observe\(stickyBlock\)/,'sticky height is watched by ResizeObserver');
+assert.match(main,/window\.innerHeight>=window\.innerWidth/,'sticky is disabled on portrait');
+assert.match(main,/replayStudioAnalysisBar'\)\?\.scrollIntoView/,'loading scrolls to the pass-line bar');
+assert.match(main,/--replay-room-chat-height/,'chat bottom aligns to timeline');
+assert.doesNotMatch(html,/max-width:1100px/,'old 1100px field caps were removed');
+
+assert.match(html,/html:has\(#replays-tab\.active\),body:has\(#replays-tab\.active\),#replays-tab\.active\{overflow-x:clip!important;overflow-y:visible!important\}/,'sticky ancestors clip horizontal overflow without creating a vertical scroll container');
