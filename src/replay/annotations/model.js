@@ -15,6 +15,8 @@ export function normalizeReplayAnnotation(value) {
     matchIndex: Math.max(0, Math.floor(Number(value.matchIndex) || 0)),
     tick: Math.max(0, Number(value.tick) || 0), author: String(value.author || 'Convidado').slice(0, 40),
     ownerUid: String(value.ownerUid || '').slice(0, 100),
+    stepIndex: Math.max(1, Math.min(30, Math.floor(Number(value.stepIndex) || 1))),
+    stageDurationMs: Math.max(500, Math.min(10000, Math.floor(Number(value.stageDurationMs) || 3000))),
     color: /^#[0-9a-f]{6}$/i.test(String(value.color || '')) ? value.color : '#b917ff',
     width: Math.max(1, Math.min(20, Number(value.width) || 3)), visible: value.visible !== false,
     locked: Boolean(value.locked), createdAt: Math.max(0, Number(value.createdAt) || Date.now())

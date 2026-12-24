@@ -1838,11 +1838,11 @@
     #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="focus"].active{
       background:#3f3c70!important;border-color:#aaa6ff!important;color:#f3f1ff!important
     }
-    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ghost"]{
-      border-color:#46404d;background:#262630;color:#c8c2d0
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ball"]{
+      border-color:#3c5a68;background:#202f37;color:#d8f7ff
     }
-    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ghost"].active{
-      background:#3c5963;border-color:#8bc7d5;color:#effcff
+    #replays-tab #replayStudioCoreToolsMount button[data-replay-tool="ball"].active{
+      background:#18536a;border-color:#7ddcff;color:#effcff
     }
     #replays-tab #replayStudioCoreToolsMount button.active{filter:brightness(1.25);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 
@@ -2296,6 +2296,37 @@
       font:600 11px/1.2 ui-monospace,monospace;box-sizing:border-box
     }
 
+    #replays-tab .replay-loop-timebar{
+      display:flex;align-items:center;gap:12px;width:100%;min-width:0;
+      padding:3px 2px;color:#d8d0e1;font-size:10px
+    }
+    #replays-tab .replay-loop-timebar span{display:flex;flex-direction:column;gap:2px;min-width:0}
+    #replays-tab .replay-loop-timebar small{color:#a99db4;font-size:9px;line-height:1.1}
+    #replays-tab .replay-loop-timebar strong{color:#f2e8ff;font:700 14px/1.1 ui-monospace,monospace}
+    #replays-tab .replay-capture-segment{display:flex;align-items:center;gap:4px;min-width:0}
+    #replays-tab .replay-capture-segment.selected .replay-jump-bookmark{border-color:#9d72c5;background:#342342}
+    #replays-tab .replay-capture-segment>button:last-child{
+      flex:0 0 24px;width:24px;min-width:24px;height:24px;padding:0;border:1px solid #67434d;
+      border-radius:6px;background:#35232a;color:#ffe3e8;font-weight:900
+    }
+    #replays-tab .replay-stage-controls{
+      display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0;padding:7px 8px;
+      border:1px solid #40394a;border-radius:8px;background:#1b1922;color:#ddd3e9;font-size:11px
+    }
+    #replays-tab .replay-stage-controls label{display:inline-flex;align-items:center;gap:4px;margin:0;white-space:nowrap}
+    #replays-tab .replay-stage-controls select,
+    #replays-tab .replay-annotation-stage-select{
+      min-height:25px;height:25px;padding:3px 6px;border:1px solid #5b5067;border-radius:6px;
+      background:#211e29;color:#f1e9fb;font-size:11px
+    }
+    #replays-tab .replay-stage-controls button{
+      min-height:25px;height:25px;padding:3px 8px;border:1px solid #76528c;border-radius:6px;
+      background:#33243e;color:#f7eaff;font-size:11px;font-weight:800
+    }
+    #replays-tab .replay-stage-controls span{color:#a99db4;font-size:10px}
+    #replays-tab .replay-annotation-object{display:flex;align-items:center;gap:4px;min-width:0}
+    #replays-tab .replay-annotation-object>button:first-child{min-width:0;flex:1 1 auto}
+    #replays-tab .replay-annotation-stage-select{flex:0 0 42px;width:42px;min-width:42px;padding:2px}
     /* GIF: Gravar, Salvar, Enviar e Galeria, todos com texto e na mesma linha. */
     #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions{
       display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
@@ -3526,6 +3557,14 @@
               <label title="Escurecer toda a área fora do foco"><input type="checkbox" id="replayFocusShadeToggle"> Escurecer</label>
               <label title="Pausar o Replay quando clicar no campo"><input type="checkbox" id="replayPauseOnBoardClickToggle"> Pausar</label>
             </div>
+            <div class="replay-stage-controls" aria-label="Etapas da jogada ensaiada">
+              <label>Etapa <select id="replayStageSelect" aria-label="Etapa atual"><option value="1">Etapa 1</option></select></label>
+              <label>Tempo <select id="replayStageDuration" aria-label="Duração da etapa">
+                <option value="2000">2 s</option><option value="3000" selected>3 s</option><option value="4000">4 s</option><option value="5000">5 s</option><option value="6000">6 s</option>
+              </select></label>
+              <button type="button" id="replayStageAddBtn" title="Criar a próxima etapa da jogada">＋ Nova etapa</button>
+              <span>Os movimentos da mesma etapa acontecem juntos.</span>
+            </div>
             <div class="replay-annotation-actions">
               <button type="button" id="replayAnnotationSelectTool" title="Selecionar e mover uma anotação">Selecionar/mover</button>
               <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir</button>
@@ -3694,7 +3733,7 @@
                 <button type="button" data-replay-tool="free" data-replay-i18n="freeTool" title="Desenho livre">✎ Desenho</button>
                 <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Arraste para mostrar origem e destino">◐ Shadow</button>
                 <button type="button" data-replay-tool="grab" data-replay-i18n="grabTool" title="Arraste várias vezes para continuar o trajeto">✋ Mover</button>
-                <button type="button" data-replay-tool="ghost" data-replay-i18n="ghostTool" title="Mova jogador ou bola sem criar linha">🌫 Névoa</button>
+                <button type="button" data-replay-tool="ball" data-replay-i18n="ballTool" title="Arraste somente a bola; jogadores não serão selecionados">⚽ Bola</button>
                 <button type="button" data-replay-tool="focus" data-replay-i18n="focusTool" title="Destacar jogador ou área">◎ Foco</button>
                 <label>Cor 1 <input type="color" id="replayQuickDrawColor" value="#b917ff" aria-label="Cor 1 rápida"></label>
                 <label>Cor 2 <input type="color" id="replayQuickDrawColor2" value="#ffb454" aria-label="Cor 2 rápida"></label>
@@ -3770,19 +3809,23 @@
             <section id="replayLoopPanel" class="replay-loop-panel" aria-label="Capturar e repetir trecho do replay">
               <div class="replay-capture-card">
                 <div class="replay-loop-head">
-                  <div><strong title="Marque o início e o final do lance. As anotações ficam visíveis durante todo o intervalo.">↻ Captura</strong></div>
-                  <span id="replayLoopStatus" role="status" title="Escolha uma minutagem ou pause no frame inicial para começar.">Nenhum trecho selecionado.</span>
+                  <div><strong title="Escolha um minuto e clique em Ir. O relógio acompanha o Replay até você parar.">↻ Captura</strong></div>
+                  <span id="replayLoopStatus" role="status" title="Escolha a minutagem inicial e clique em Ir.">Escolha o início e clique em Ir.</span>
+                </div>
+                <div class="replay-loop-timebar" aria-label="Relógio da captura">
+                  <span><small>Tempo do Replay</small><strong id="replayLoopClock">00:00</strong></span>
+                  <span><small>Duração capturada</small><strong id="replayLoopElapsed">00:00</strong></span>
                 </div>
                 <div class="replay-loop-controls">
-                  <label for="replayLoopStartTime" title="Minutagem inicial do lance"><input id="replayLoopStartTime" type="text" inputmode="numeric" maxlength="8" value="00:00" placeholder="05:27" aria-label="Minutagem inicial"></label>
-                  <button type="button" id="replayLoopSeekBtn" title="Ir para a minutagem informada">Ir</button>
-                  <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary">Iniciar</button>
-                  <button type="button" id="replayLoopClearBtn" title="Limpar a captura de jogada" aria-label="Limpar captura">Limpar</button>
+                  <label for="replayLoopStartTime" title="Minutagem inicial do lance"><input id="replayLoopStartTime" type="text" inputmode="numeric" maxlength="8" value="00:00" placeholder="12:15" aria-label="Minutagem inicial"></label>
+                  <button type="button" id="replayLoopSeekBtn" title="Ir para a minutagem e iniciar a captura">Ir</button>
+                  <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary" title="Parar e salvar o trecho" disabled>■ Parar</button>
+                  <button type="button" id="replayLoopClearBtn" title="Limpar a captura selecionada" aria-label="Limpar captura" disabled>Limpar</button>
                 </div>
-                <div class="replay-card-jump-list" aria-label="Lances marcados">
-                  <strong>Lances marcados</strong>
-                  <div id="replayBookmarkJumpList" class="replay-card-jump-items" aria-live="polite">
-                    <span class="replay-card-jump-empty">Nenhum lance marcado ainda.</span>
+                <div class="replay-card-jump-list" aria-label="Trechos capturados">
+                  <strong>Trechos capturados</strong>
+                  <div id="replayCaptureSegmentList" class="replay-card-jump-items" aria-live="polite">
+                    <span class="replay-card-jump-empty">Nenhum trecho capturado. Digite a minutagem inicial e clique em Ir.</span>
                   </div>
                 </div>
               </div>

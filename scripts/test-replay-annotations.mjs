@@ -10,8 +10,10 @@ const objects=cloneReplayAnnotations([
 ]);
 assert.equal(objects.length,4,'unknown annotation types must be rejected');
 assert.ok(normalizeReplayAnnotation({id:'shot-lane',type:'shot',p1:{x:0,y:0},p2:{x:50,y:0}}),'shot-lane annotations must be accepted and retained');
-const attached=normalizeReplayAnnotation({id:'attached-arrow',type:'arrow',p1:{x:1,y:2},p2:{x:40,y:50},attachedPlayerId:'player-7'});
+const attached=normalizeReplayAnnotation({id:'attached-arrow',type:'arrow',p1:{x:1,y:2},p2:{x:40,y:50},attachedPlayerId:'player-7',stepIndex:3,stageDurationMs:4500});
 assert.equal(attached.attachedPlayerId,'player-7','trajectory annotations must preserve their attached player identity');
+assert.equal(attached.stepIndex,3,'actions must retain the stage in which they were created');
+assert.equal(attached.stageDurationMs,4500,'actions must retain the selected stage duration');
 const ghost=normalizeReplayAnnotation({id:'ghost-7',type:'ghost',frameIndex:6,matchIndex:1,playerId:'7',origin:{x:10,y:10},dest:{x:40,y:30},loopStartFrame:6,loopEndFrame:8});
 assert.ok(ghost,'ghost movement must be accepted as a position-only annotation');
 assert.equal(getLatestReplayMove([ghost],'7',6,1).dest.x,40,'ghost position-only movement must apply at the frame where it was created');

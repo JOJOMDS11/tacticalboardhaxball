@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
@@ -209,37 +209,65 @@ try {
   })));
   assert.ok(roomButtons.every(button => button.height === 30), 'Copy and Leave must match the 30px tactical button size');
 
-  // Marked moments and goals use the existing Replay, not separate mock cards.
-  const fixture = await readFile(new URL('../test/fixtures/recording-01.hbr2', import.meta.url));
-  await host.locator('#hbr2FileInput').setInputFiles({
-    name: 'recording-01.hbr2',
-    mimeType: 'application/octet-stream',
-    buffer: fixture
-  });
-  await host.waitForFunction(() =>
-    Boolean(window.hbr2BoardReplay?.analysis && window.hbr2BoardReplay.frames.length > 10),
-    null,
-    { timeout: 60000 }
-  );
+  // This room page has not loaded a replay yet. Load the same deterministic HBR2
+  // fixture used by the Replay browser test before exercising capture segments.
+  await host.locator('#hbr2FileInput').setInputFiles('replays/x4.hbr2');
+  await host.waitForFunction(() => {
+    const replay=window.hbr2BoardReplay;
+    return Boolean(replay?.analysis && replay.frames?.length>0) &&
+      document.getElementById('replayFileMeta')?.textContent.startsWith('x4.hbr2');
+  }, null, { timeout: 120000 });
 
-  const bookmarkTargetFrame = await host.evaluate(() => {
-    const replay = window.hbr2BoardReplay;
-    const target = Math.min(8, replay.frames.length - 1);
-    replay.setFrame(target);
-    const controller = replay.annotationController;
-    controller.add(controller.make('bookmark', {
-      label: 'Lance E2E salvo',
-      p1: { x: 0, y: 0 },
-      color: '#ffd166'
-    }));
-    replay.renderReplayJumpCards();
-    replay.setFrame(0);
-    return target;
+  // Captures must become selectable replay segments, not the old marked-moments list.
+  await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay;
+    const seconds=(Number(replay.frames[0]?.tick)||0)/60;
+    document.getElementById('replayLoopStartTime').value=replay.formatTime(seconds);
   });
-  await host.locator('#replayBookmarkJumpList button').filter({ hasText: 'Lance E2E salvo' }).click();
-  await host.waitForFunction(target => window.hbr2BoardReplay?.frameCursor === target, bookmarkTargetFrame);
-  assert.equal(await host.locator('#replayBookmarkJumpList').evaluate(node => getComputedStyle(node).maxHeight === '60px'),
-    true, 'marked moments list must be capped at 60px');
+  const captureUiState = await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay;
+    const go=document.getElementById('replayLoopSeekBtn');
+    return {
+      frameCount:replay?.frames?.length,
+      captureRecording:Boolean(replay?.captureSegmentRecording),
+      loop:replay?.replayLoop,
+      goDisabled:go?.disabled,
+      statusExists:Boolean(document.getElementById('replayLoopStatus')),
+      stopExists:Boolean(document.getElementById('replayLoopCaptureBtn')),
+      captureCardExists:Boolean(document.querySelector('.replay-capture-card'))
+    };
+  });
+  console.log('Replay capture UI after HBR2 load:', JSON.stringify(captureUiState));
+  assert.ok(captureUiState.frameCount>0,'the Replay must have frames before starting a captured segment');
+  assert.equal(captureUiState.captureRecording,false,'no stale capture recording may block the Go button');
+  await host.locator('#replayLoopSeekBtn').click();
+  await host.waitForFunction(() => {
+    const replay=window.hbr2BoardReplay,recording=replay?.captureSegmentRecording;
+    return Boolean(recording&&replay.isPlaying&&replay.frameCursor>recording.startFrame+3);
+  }, null, { timeout: 15000 });
+  await host.locator('#replayLoopCaptureBtn').click();
+  await host.waitForFunction(() => window.hbr2BoardReplay?.replayCaptureSegments?.length===1, null, { timeout: 10000 });
+  const capturedSegment=await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay,segment=replay.replayCaptureSegments[0];
+    const list=document.getElementById('replayCaptureSegmentList');
+    return {
+      start:segment.startFrame,end:segment.endFrame,
+      selected:replay.activeReplaySegmentId===segment.id,
+      loopEnabled:replay.replayLoop.enabled,
+      text:list?.innerText||'',
+      maxHeight:list?getComputedStyle(list).maxHeight:'',
+      overflowY:list?getComputedStyle(list).overflowY:''
+    };
+  });
+  assert.ok(capturedSegment.end>capturedSegment.start,'Ir/Parar must save a real HBR2 time segment');
+  assert.equal(capturedSegment.selected,true,'the newly captured segment must become selected for editing');
+  assert.equal(capturedSegment.loopEnabled,true,'the new segment must be the active drawing interval');
+  assert.match(capturedSegment.text,/→/,'the captured start and end times must appear in the new list');
+  assert.equal(capturedSegment.maxHeight,'60px','the captured-segment list must keep the compact card height');
+  assert.equal(capturedSegment.overflowY,'auto','the captured-segment list must scroll when it contains many items');
+  await host.locator('#replayCaptureSegmentList .replay-jump-bookmark').click();
+  await host.waitForFunction(start => window.hbr2BoardReplay?.frameCursor===start, capturedSegment.start);
+  assert.equal(await host.locator('#replayBookmarkJumpList').count(),0,'the obsolete marked-moments list must not return');
   assert.equal(await host.locator('#replayGoalJumpList').count(),0,'the GIF card must not render a Gols do replay block');
 
   // The three analysis actions are unique real buttons in one strip directly above the field.
@@ -257,6 +285,7 @@ try {
     const id='e2e-analysis-red-source',name='E2E Red Source',syntheticEls=[];
     window.__analysisTestRestore={
       replayPlayers:replay.replayPlayers,ballPlayer:replay.ballPlayer,playerMetrics:replay.playerMetrics,
+      analysisKicks:replay.analysis?.kicks,
       selectedHeatPlayerId:replay.selectedHeatPlayerId,selectedHeatPlayerName:replay.selectedHeatPlayerName,
       optionCount:select.options.length,syntheticEls,
       framePlayers:replay.frames.map(frame=>({frame,players:frame.players}))
@@ -267,6 +296,7 @@ try {
       el.style.setProperty('--size','28px');layer.appendChild(el);syntheticEls.push(el);
       return {replayId,name:playerName,team,worldPosition,x:.5,y:.5,radiusUnits:15,size:28,isBall:false,el};
     };
+    if(replay.analysis)replay.analysis.kicks=[];
     const source=player('e2e-red-source',name,'red',{x:-110,y:0});
     const teammate=player('e2e-red-target','E2E Red Target','red',{x:-10,y:72});
     const opponent=player('e2e-blue-blocker','E2E Blue Blocker','blue',{x:-65,y:34});
@@ -274,7 +304,7 @@ try {
     const ballEl=document.createElement('div');
     ballEl.className='player ball';ballEl.hidden=false;ballEl.style.setProperty('--size','10px');
     layer.appendChild(ballEl);syntheticEls.push(ballEl);
-    replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:0,y:0},
+    replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:-105,y:0},
       x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:ballEl};
     // applyFrame() is invoked after the toggles; make the synthetic test players
     // exist in every HBR2 frame so the normal renderer keeps them visible.
@@ -334,26 +364,30 @@ try {
   await host.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='free');
   assert.equal(await host.locator('#replayShotDrawToggle').getAttribute('aria-pressed'),'false');
 
-  // Use a real RED player from the active HBR2 frame for the 1×1 visibility check.
+  // Chute 1×1 reuses the deterministic synthetic carrier from the pass-lane check.
+  // Keep only those known positions visible and place the ball within contact range.
   await host.evaluate(()=>{
     const replay=window.hbr2BoardReplay,select=document.getElementById('replayHeatmapPlayerSelect');
-    const frame=replay.frames[replay.frameCursor]||{};
-    const visibleRedIds=new Set((frame.players||[])
-      .filter(row=>String(row[3]||'').toLowerCase()==='red')
-      .map(row=>String(row[0])));
-    const source=replay.replayPlayers.find(player=>visibleRedIds.has(String(player.replayId))&&player.team==='red')
-      ||replay.replayPlayers.find(player=>player.team==='red'&&!player.el?.hidden);
-    if(!source)throw new Error('The HBR2 test fixture needs a visible RED player for Chute 1×1.');
-    const id=String(source.replayId),name=String(source.name||'RED player');
+    const syntheticIds=new Set(['e2e-red-source','e2e-red-target','e2e-blue-blocker']);
+    replay.replayPlayers.forEach(player=>{
+      if(player.el)player.el.hidden=!syntheticIds.has(String(player.replayId));
+    });
+    const source=replay.replayPlayers.find(player=>String(player.replayId)==='e2e-red-source');
+    if(!source||!replay.ballPlayer)throw new Error('The Chute 1×1 fixture needs its synthetic RED carrier and ball.');
     replay.playerMetrics=[{
-      id,nick:name,team:'red',replayIds:new Set([id]),
-      replayNames:new Set([replay.normalizeRosterName(name)]),
+      id:'e2e-analysis-red-source',nick:'E2E Red Source',team:'red',
+      replayIds:new Set([String(source.replayId)]),
+      replayNames:new Set([replay.normalizeRosterName(source.name)]),
       goals:0,assists:0,kicks:1,shots:1,passes:1,saves:0,jojoScore:6
     }];
-    replay.selectedHeatPlayerId=id;replay.selectedHeatPlayerName=name;
-    let option=Array.from(select.options).find(item=>String(item.value)===id);
-    if(!option){option=document.createElement('option');option.value=id;option.textContent=name;select.appendChild(option);}
-    select.value=id;replay.applyFrame(replay.frameCursor);replay.renderHeatmaps();
+    replay.selectedHeatPlayerId='e2e-analysis-red-source';replay.selectedHeatPlayerName='E2E Red Source';
+    let option=Array.from(select.options).find(item=>String(item.value)==='e2e-analysis-red-source');
+    if(!option){option=document.createElement('option');option.value='e2e-analysis-red-source';option.textContent='E2E Red Source';select.appendChild(option);}
+    select.value='e2e-analysis-red-source';
+    const sourceWorld=replay.annotationController.targetWorld(source);
+    replay.ballPlayer.worldPosition={x:sourceWorld.x+5,y:sourceWorld.y};
+    if(replay.ballPlayer.el)replay.ballPlayer.el.hidden=false;
+    replay.renderHeatmaps();
   });
 
   // Chute 1×1: turns its existing live overlay renderer on and off.
@@ -403,6 +437,7 @@ try {
     if(restore){
       replay.replayPlayers=restore.replayPlayers;replay.ballPlayer=restore.ballPlayer;replay.playerMetrics=restore.playerMetrics;
       replay.selectedHeatPlayerId=restore.selectedHeatPlayerId;replay.selectedHeatPlayerName=restore.selectedHeatPlayerName;
+      if(replay.analysis&&restore.analysisKicks!==undefined)replay.analysis.kicks=restore.analysisKicks;
       restore.framePlayers?.forEach(({frame,players})=>{if(players===undefined)delete frame.players;else frame.players=players;});
       restore.syntheticEls?.forEach(element=>element.remove());
       while(select.options.length>restore.optionCount)select.remove(select.options.length-1);
@@ -569,7 +604,7 @@ try {
     roomCode,
     landscape: { participants: hostState.names, chatHeight: landscapeOrder.chatHeight, message: compactMessage },
     permissions: permissionStyles,
-    replayCards: { bookmarkTargetFrame },
+    replayCapture: { start: capturedSegment.start, end: capturedSegment.end },
     desktopViewports: ['1920x1080-with-bookmarks','1366x768'],
     portrait: portraitGeometry,
     floatingChat,

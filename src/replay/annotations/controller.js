@@ -13,6 +13,8 @@ export class ReplayAnnotationController {
     this.lastPointerWorld = null;
     this.passLaneSnapshot = null;
     this.plannedPlay = null;
+    if (!Number.isInteger(this.r.replayActiveStage)) this.r.replayActiveStage = 1;
+    if (!Number.isFinite(Number(this.r.replayStageDurationMs))) this.r.replayStageDurationMs = 3000;
   }
   bind() {
     const r=this.r,canvas=r.annotationCanvas;
@@ -42,6 +44,22 @@ export class ReplayAnnotationController {
     document.getElementById('replayPauseOnBoardClickToggle')?.addEventListener('change',event=>{r.pauseOnBoardClick=Boolean(event.target.checked);});
     document.getElementById('replayPlayPlanBtn')?.addEventListener('click',()=>this.playPlannedPlay());
     document.getElementById('replayStopPlanBtn')?.addEventListener('click',()=>this.stopPlannedPlay());
+    document.getElementById('replayStageAddBtn')?.addEventListener('click',()=>{
+      const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(r.replayActiveStage)||1);
+      if(maxStage>=30){r.setStatus('Limite de 30 etapas atingido.',true);return;}
+      r.replayActiveStage=maxStage+1;
+      this.syncStageUi();this.renderList();
+      r.setStatus('Etapa '+r.replayActiveStage+' criada. Desenhe ou mova os participantes desta etapa.');
+    });
+    document.getElementById('replayStageSelect')?.addEventListener('change',event=>{
+      r.replayActiveStage=Math.max(1,Math.min(30,Number(event.target.value)||1));
+      this.syncStageUi();this.renderList();
+    });
+    document.getElementById('replayStageDuration')?.addEventListener('change',event=>{
+      r.replayStageDurationMs=Math.max(500,Math.min(10000,Number(event.target.value)||3000));
+      r.setStatus('Duração das novas ações: '+(r.replayStageDurationMs/1000).toFixed(1)+' s por etapa.');
+    });
+    this.syncStageUi();
     if(canvas){
       canvas.style.pointerEvents='none';
       const surface=r.replayBoard||canvas;
@@ -64,12 +82,13 @@ export class ReplayAnnotationController {
     if(button){button.textContent=r.annotationEnabled?(r.replayText?.('disableDraw')||'✎ Desativar desenho'):(r.replayText?.('enableDraw')||'✎ Ativar desenho');button.classList.toggle('active',r.annotationEnabled);}
     if(r.annotationCanvas){
       r.annotationCanvas.style.pointerEvents='none';
-      if(r.replayBoard)r.replayBoard.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'?'grab':'crosshair'):'default';
+      if(r.replayBoard)r.replayBoard.style.cursor=r.annotationEnabled?(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ball'||r.annotationMode==='ghost'?'grab':'crosshair'):'default';
     }
     r.replayBoard?.classList.toggle('replay-shadow-mode',r.annotationEnabled&&r.annotationMode==='shadow');
     r.replayBoard?.classList.toggle('replay-grab-mode',r.annotationEnabled&&r.annotationMode==='grab');
     r.replayBoard?.classList.toggle('replay-focus-mode',r.annotationEnabled&&r.annotationMode==='focus');
     r.replayBoard?.classList.toggle('replay-ghost-mode',r.annotationEnabled&&r.annotationMode==='ghost');
+    r.replayBoard?.classList.toggle('replay-ball-mode',r.annotationEnabled&&r.annotationMode==='ball');
     if(!r.annotationEnabled&&r.annotationDrawing)this.end(null);
   }
   setTool(mode) {
@@ -94,6 +113,8 @@ export class ReplayAnnotationController {
       type,frameIndex:meta.frameIndex,matchIndex:meta.matchIndex,tick:meta.tick,
       author:r.roomSession?.name||'Local',ownerUid:r.roomSession?.uid||'local',
       color:r.annotationColor,width:r.annotationSize,visible:true,locked:false,createdAt:Date.now(),
+      stepIndex:Math.max(1,Math.min(30,Number(r.replayActiveStage)||1)),
+      stageDurationMs:Math.max(500,Math.min(10000,Number(r.replayStageDurationMs)||3000)),
       ...(r.replayLoop?.enabled&&r.replayLoop.matchIndex===meta.matchIndex&&meta.frameIndex>=r.replayLoop.startFrame&&meta.frameIndex<=r.replayLoop.endFrame?{loopStartFrame:r.replayLoop.startFrame,loopEndFrame:r.replayLoop.endFrame}:{}),...values
     });
   }
@@ -172,6 +193,46 @@ export class ReplayAnnotationController {
       obstacles,walls,clearance:radius+5,gridStep:18,padding:radius+5
     });
   }
+  findAnnotationHandle(world,pad=14) {
+    if(!world)return null;
+    const pointer=this.screen(world);
+    const objects=this.visibleObjects().slice().sort((a,b)=>
+      Number(b.id===this.selectedId)-Number(a.id===this.selectedId));
+    for(const object of objects){
+      if(object.locked)continue;
+      let handles=[];
+      if(object.type==='move'||object.type==='shadow'){
+        handles=[{key:'origin',point:object.origin},{key:'dest',point:object.dest}];
+      }else if(Array.isArray(object.routePoints)&&object.routePoints.length>1){
+        handles=[{key:'routePoints',index:0,point:object.routePoints[0]},{key:'routePoints',index:object.routePoints.length-1,point:object.routePoints[object.routePoints.length-1]}];
+      }else if(Array.isArray(object.points)&&object.points.length){
+        handles=[{key:'points',index:0,point:object.points[0]}];
+        if(object.points.length>1)handles.push({key:'points',index:object.points.length-1,point:object.points[object.points.length-1]});
+      }else{
+        handles=[{key:'p1',point:object.p1},{key:'p2',point:object.p2}];
+      }
+      for(const handle of handles){
+        if(!handle.point)continue;
+        const screen=this.screen(handle.point),distance=Math.hypot(pointer.x-screen.x,pointer.y-screen.y);
+        if(distance<=pad)return{object,...handle};
+      }
+    }
+    return null;
+  }
+  drawAnnotationHandles(ctx,object) {
+    if(!object||this.r.annotationMode!=='select'||this.selectedId!==object.id)return;
+    let handles=[];
+    if(object.type==='move'||object.type==='shadow')handles=[object.origin,object.dest];
+    else if(Array.isArray(object.routePoints)&&object.routePoints.length>1)handles=[object.routePoints[0],object.routePoints[object.routePoints.length-1]];
+    else if(Array.isArray(object.points)&&object.points.length)handles=[object.points[0],object.points[object.points.length-1]];
+    else handles=[object.p1,object.p2];
+    ctx.save();ctx.lineWidth=2;ctx.fillStyle='#102432';ctx.strokeStyle='#65dcff';
+    handles.filter(Boolean).forEach(value=>{
+      const point=this.screen(value);ctx.beginPath();ctx.arc(point.x,point.y,6,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(point.x,point.y,1.6,0,Math.PI*2);ctx.fillStyle='#e1fbff';ctx.fill();
+    });
+    ctx.restore();
+  }
   findRoutePoint(world,pad=16) {
     if(!world)return null;
     const pointer=this.screen(world);let closest=null,minimum=pad;
@@ -185,12 +246,14 @@ export class ReplayAnnotationController {
     }
     return closest;
   }
-  targetAt(point) {
+  targetAt(point,kind='any') {
     const r=this.r;if(r.replayGifMode)return null;
     const width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
     let nearest=null,distance=Infinity;
     [...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].forEach(player=>{
       if(!player?.el||player.el.hidden)return;
+      if(kind==='ball'&&!player.isBall)return;
+      if(kind==='players'&&player.isBall)return;
       const d=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
       if(d<distance){distance=d;nearest=player;}
     });
@@ -464,7 +527,7 @@ export class ReplayAnnotationController {
       });
       ctx.fill('evenodd');ctx.restore();
     }
-    objects.forEach((object,index)=>{this.drawObject(ctx,object);this.drawNumberBadge(ctx,index+1,object);this.drawRouteHandles(ctx,object);});
+    objects.forEach((object,index)=>{this.drawObject(ctx,object);this.drawNumberBadge(ctx,index+1,object);this.drawRouteHandles(ctx,object);this.drawAnnotationHandles(ctx,object);});
     if(this.draft&&this.draft.type!=='edit')this.drawObject(ctx,this.draft);
     this.drawPassLanes(ctx);this.drawShotLane(ctx);ctx.restore();
   }
@@ -478,20 +541,46 @@ export class ReplayAnnotationController {
     });
     ctx.restore();
   }
+  syncStageUi() {
+    const r=this.r,select=document.getElementById('replayStageSelect'),duration=document.getElementById('replayStageDuration');
+    const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(r.replayActiveStage)||1);
+    if(select){
+      const active=Math.max(1,Math.min(30,Number(r.replayActiveStage)||1));
+      select.replaceChildren();
+      for(let stage=1;stage<=maxStage;stage++){
+        const option=document.createElement('option');option.value=String(stage);option.textContent='Etapa '+stage;select.appendChild(option);
+      }
+      select.value=String(active);
+    }
+    if(duration)duration.value=String(Math.max(500,Math.min(10000,Number(r.replayStageDurationMs)||3000)));
+    const add=document.getElementById('replayStageAddBtn');if(add)add.disabled=maxStage>=30;
+  }
   renderList() {
     const list=document.getElementById('replayAnnotationObjectList');if(!list)return;list.replaceChildren();
     const visible=this.visibleObjects(),numberByKey=new Map(visible.map((item,index)=>[this.annotationKey(item),index+1]));
-    const objects=this.currentObjects();
-    if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma marcação neste frame.';list.appendChild(empty);return;}
-    const typeLabels={move:'Mover',ghost:'Névoa',shadow:'Shadow',focus:'Foco',bookmark:'Lance',stroke:'Desenho',line:'Linha',arrow:'Seta',shot:'Chute',square:'Quadrado',triangle:'Triângulo',circle:'Círculo'};
+    const objects=visible;
+    this.syncStageUi();
+    if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma ação neste frame. Selecione uma etapa e desenhe a jogada.';list.appendChild(empty);return;}
+    const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(this.r.replayActiveStage)||1);
+    const typeLabels={move:'Mover',ghost:'Posição sem rastro (antiga)',shadow:'Shadow',focus:'Foco',bookmark:'Lance',stroke:'Desenho',line:'Linha',arrow:'Seta',shot:'Chute',square:'Quadrado',triangle:'Triângulo',circle:'Círculo'};
     objects.forEach(object=>{
       const number=numberByKey.get(this.annotationKey(object))||objects.indexOf(object)+1;
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
       const button=document.createElement('button');button.type='button';button.textContent='#'+number+' '+(typeLabels[object.type]||object.type)+' · '+(object.playerName||object.label||object.author||'Anotação')+(object.attachedPlayerId?' · preso ao jogador':'');
-      button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
-      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';remove.setAttribute('aria-label','Excluir anotação #'+number);
+      button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.r.replayActiveStage=Math.max(1,Number(object.stepIndex)||1);this.syncStageUi();this.setTool('select');this.renderList();this.render();});
+      const stageSelect=document.createElement('select');stageSelect.className='replay-annotation-stage-select';stageSelect.setAttribute('aria-label','Etapa da ação #'+number);
+      for(let stage=1;stage<=maxStage;stage++){const option=document.createElement('option');option.value=String(stage);option.textContent='E'+stage;stageSelect.appendChild(option);}
+      stageSelect.value=String(Math.max(1,Number(object.stepIndex)||1));
+      const self=String(this.r.roomSession?.uid||'local'),owner=String(object.ownerUid||'local');
+      stageSelect.disabled=owner!==self||Boolean(object.locked);
+      stageSelect.addEventListener('change',()=>{
+        const target=this.r.annotationObjects.find(item=>item.id===object.id);if(!target)return;
+        this.snapshotUndo();target.stepIndex=Math.max(1,Math.min(30,Number(stageSelect.value)||1));
+        this.renderList();this.renderTimeline();this.render();this.publish();
+      });
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir ação';remove.setAttribute('aria-label','Excluir ação #'+number);
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
-      row.append(button,remove);list.appendChild(row);
+      row.append(button,stageSelect,remove);list.appendChild(row);
     });
   }
   renderTimeline() {
@@ -587,7 +676,7 @@ export class ReplayAnnotationController {
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
-    if(event.button===2&&r.annotationMode==='grab'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event));if(target)this.resetTargetPosition(target);return;}
+    if(event.button===2&&(r.annotationMode==='grab'||r.annotationMode==='ball')){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event),r.annotationMode==='ball'?'ball':'players');if(target)this.resetTargetPosition(target);return;}
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
     const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
@@ -626,6 +715,15 @@ export class ReplayAnnotationController {
         try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
         this.render();this.renderList();return;
       }
+      const endpointHandle=this.findAnnotationHandle(world);
+      if(endpointHandle){
+        const object=endpointHandle.object,owner=String(object.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
+        if(owner!==self){r.setStatus('Você pode visualizar essa ação, mas só o autor pode editá-la.',true);return;}
+        this.snapshotUndo();this.selectedId=object.id;r.annotationSelectedId=object.id;r.annotationDrawing=true;
+        this.draft={type:'endpoint-edit',objectId:object.id,key:endpointHandle.key,index:endpointHandle.index};
+        try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
+        this.render();this.renderList();return;
+      }
       const found=this.findAnnotation(world),selected=found?.type==='shadow'?null:found;this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
       if(selected&&!selected.locked){
         const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
@@ -641,8 +739,9 @@ export class ReplayAnnotationController {
       if(selected){this.snapshotUndo();r.annotationObjects=r.annotationObjects.filter(item=>item.id!==selected.id);r.applyFrame(r.frameCursor);this.renderList();this.renderTimeline();this.publish();}
       return;
     }
-    if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'){
-      const mode=r.annotationMode,target=this.targetAt(screen);
+    if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ball'||r.annotationMode==='ghost'){
+      const mode=r.annotationMode;
+      const target=this.targetAt(screen,mode==='ball'?'ball':mode==='grab'?'players':'any');
       if(mode==='shadow'){
         const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>item.type==='shadow'));
         if(selected&&!selected.locked){
@@ -653,15 +752,15 @@ export class ReplayAnnotationController {
           try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}this.renderList();return;
         }
       }
-      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Mover')+': clique e arraste um jogador ou a bola.',true);return;}
+      if(!target){r.setStatus(mode==='ball'?'Bola: clique e arraste somente a bola.':mode==='grab'?'Mover: clique e arraste somente um jogador.':'Shadow: clique e arraste um jogador ou a bola.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
       this.snapshotUndo();r.annotationShadowTarget=target;
       if(r.replayPassLines)this.passLaneSnapshot=this.buildCurrentPassLanes();
       const meta=this.frameMeta();
-      const prior=mode==='grab'?this.currentObjects().filter(item=>item.type==='move'&&item.appliedPosition!==false&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
+      const prior=(mode==='grab'||mode==='ball')?this.currentObjects().filter(item=>item.type==='move'&&item.appliedPosition!==false&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
         :mode==='ghost'?this.currentObjects().filter(item=>item.type==='ghost'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]:null;
       const origin=prior?.dest||this.targetWorld(target,true);
-      const type=mode==='grab'?'move':mode==='ghost'?'ghost':'shadow';
+      const type=(mode==='grab'||mode==='ball')?'move':mode==='ghost'?'ghost':'shadow';
       this.draft=this.make(type,{playerId:String(target.replayId),playerName:target.name||'Bola',team:target.team,isBall:Boolean(target.isBall),
         appliedPosition:mode!=='shadow',origin:{...origin},dest:{...this.targetWorld(target)},color:target.isBall?'#f4f4f4':(target.team==='red'?'#ff7777':'#78b7ff')});
       r.annotationDrawing=true;r.annotationStart=origin;r.annotationLast=world;
@@ -682,6 +781,12 @@ export class ReplayAnnotationController {
     const r=this.r;if(!r.annotationDrawing||!this.draft)return;
     const world=this.world(event),draft=this.draft;
     if(draft.type==='move'||draft.type==='shadow'||draft.type==='ghost'){const p=this.moveTarget(world);if(p)draft.dest=p;this.render();return;}
+    if(draft.type==='endpoint-edit'){
+      const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
+      if(['points','routePoints'].includes(draft.key)&&Array.isArray(object[draft.key])&&object[draft.key][draft.index])object[draft.key][draft.index]={x:Number(world.x),y:Number(world.y)};
+      else if(['p1','p2','origin','dest'].includes(draft.key))object[draft.key]={x:Number(world.x),y:Number(world.y)};
+      this.render();return;
+    }
     if(draft.type==='route-point-edit'){
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);
       if(!object||!Array.isArray(object.routePoints)||!object.routePoints[draft.index])return;
@@ -691,6 +796,7 @@ export class ReplayAnnotationController {
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
       const dx=world.x-draft.origin.x,dy=world.y-draft.origin.y,before=draft.before;
       if(Array.isArray(before.points))object.points=before.points.map(p=>({x:p.x+dx,y:p.y+dy}));
+      if(Array.isArray(before.routePoints))object.routePoints=before.routePoints.map(p=>({x:p.x+dx,y:p.y+dy}));
       for(const key of ['p1','p2','origin','dest'])if(before[key])object[key]={x:before[key].x+dx,y:before[key].y+dy};
       this.render();return;
     }
@@ -713,6 +819,10 @@ export class ReplayAnnotationController {
         this.draft=null;
         this.add(draft);if(draft.type!=='move')r.setStatus((draft.type==='ghost'?'Posição alterada sem rastro':draft.type==='shadow'?'Shadow':'Trajeto')+' para '+draft.playerName+'.');
       }else r.applyFrame(r.frameCursor);
+    }else if(draft.type==='endpoint-edit'){
+      r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
+      this.render();this.renderList();this.renderTimeline();this.publish();
+      r.setStatus('Ponto da ação ajustado. A jogada e o GIF usarão a nova trajetória.');return;
     }else if(draft.type==='route-point-edit'){
       r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;this.draft=null;r.annotationDraft=null;
       this.render();this.renderList();this.renderTimeline();this.publish();
@@ -767,52 +877,92 @@ export class ReplayAnnotationController {
   playPlannedPlay() {
     const r=this.r;this.stopPlannedPlay({restore:true,silent:true});
     const allowed=new Set(['move','line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
-    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(item.type==='move'&&item.playerId!=null)));
-    const plannedEnds=new Map();
-    const paths=objects.map(object=>{
+    const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&(item.attachedPlayerId||(item.type==='move'&&item.playerId!=null)))
+      .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
+    const stageMap=new Map(),plannedEnds=new Map();
+    for(const object of objects){
       const targetId=object.attachedPlayerId??object.playerId;
-      const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)return null;
-      const points=this.pathPoints(object);
-      if(points.length<2)return null;
-      if(plannedEnds.has(String(target.replayId)))points[0]=plannedEnds.get(String(target.replayId));
-      else if(object.type!=='move')points[0]=this.targetWorld(target);
-      const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
-      plannedEnds.set(String(target.replayId),points[points.length-1]);
-      return{object,target,points,duration:Math.max(550,Math.min(1600,length/300*1000))};
-    }).filter(Boolean);
-    if(!paths.length){r.setStatus('Use Mover ou desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
-    const originals=targets.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
-    this.plannedPlay={paths,originals,startTime:0,handle:null,completed:false};
+      const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)continue;
+      const rawPoints=this.pathPoints(object);if(rawPoints.length<2)continue;
+      const stageIndex=Math.max(1,Math.min(30,Number(object.stepIndex)||1));
+      const actionDuration=Math.max(500,Math.min(10000,Number(object.stageDurationMs)||Number(r.replayStageDurationMs)||3000));
+      if(!stageMap.has(stageIndex))stageMap.set(stageIndex,{index:stageIndex,duration:actionDuration,paths:new Map()});
+      const stage=stageMap.get(stageIndex);
+      stage.duration=Math.max(stage.duration,actionDuration);
+      const entityId=String(target.replayId);
+      let path=stage.paths.get(entityId);
+      const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));
+      if(!path){
+        points[0]={...(plannedEnds.get(entityId)||this.targetWorld(target))};
+        path={target,points};stage.paths.set(entityId,path);
+      }else{
+        points[0]={...path.points[path.points.length-1]};
+        path.points.push(...points.slice(1));
+      }
+      plannedEnds.set(entityId,path.points[path.points.length-1]);
+    }
+    const stages=Array.from(stageMap.values()).sort((a,b)=>a.index-b.index)
+      .map(stage=>({...stage,paths:Array.from(stage.paths.values())}))
+      .filter(stage=>stage.paths.length);
+    if(!stages.length){r.setStatus('Crie ações usando Mover, Bola, Linha, Seta ou Desenho preso a um participante. Organize-as por etapa.');return;}
+    const movedIds=new Set(stages.flatMap(stage=>stage.paths.map(path=>String(path.target.replayId))));
+    const originals=targets.filter(player=>player&&!player.el?.hidden&&movedIds.has(String(player.replayId)))
+      .map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
+    this.plannedPlay={stages,originals,startTime:0,handle:null,completed:false,activeStage:0};
     if(typeof r.startReplayCapture==='function'&&(!r.replayCapture||r.replayCapture.autoPaused))r.startReplayCapture();
     else if(r.replayCapture?.paused&&!r.replayCapture.autoPaused)r.toggleReplayCapturePause?.();
-    this.setPlannedPlayUi(true);const total=paths.reduce((sum,path)=>sum+path.duration,0);
+    this.setPlannedPlayUi(true);
     const pointAt=(points,progress)=>{
-      const lengths=[];let totalLength=0;for(let i=1;i<points.length;i++){const length=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lengths.push(length);totalLength+=length;}
-      if(totalLength<1e-6)return points[points.length-1];let remaining=totalLength*Math.max(0,Math.min(1,progress));
-      for(let i=0;i<lengths.length;i++){if(remaining<=lengths[i]||i===lengths.length-1){const t=lengths[i]?remaining/lengths[i]:1;return{x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};}remaining-=lengths[i];}
+      const lengths=[];let totalLength=0;
+      for(let i=1;i<points.length;i++){const length=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);lengths.push(length);totalLength+=length;}
+      if(totalLength<1e-6)return points[points.length-1];
+      let remaining=totalLength*Math.max(0,Math.min(1,progress));
+      for(let i=0;i<lengths.length;i++){
+        if(remaining<=lengths[i]||i===lengths.length-1){
+          const t=lengths[i]?remaining/lengths[i]:1;
+          return{x:points[i].x+(points[i+1].x-points[i].x)*t,y:points[i].y+(points[i+1].y-points[i].y)*t};
+        }
+        remaining-=lengths[i];
+      }
       return points[points.length-1];
     };
+    const setPosition=(path,point)=>{
+      const normalized=r.toBoardPosition(point.x,point.y);
+      path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...point};
+      path.target.el?.classList.add('replay-proposed-active');
+    };
+    const total=stages.reduce((sum,stage)=>sum+stage.duration,0);
     const animate=now=>{
       const state=this.plannedPlay;if(!state)return;if(!state.startTime)state.startTime=now;
-      const elapsed=Math.max(0,now-state.startTime);let cursor=elapsed,activeIndex=paths.length-1,progress=1;
-      for(let i=0;i<paths.length;i++){if(cursor<=paths[i].duration){activeIndex=i;progress=cursor/paths[i].duration;break;}cursor-=paths[i].duration;}
-      const easedProgress=progress*progress*(3-2*progress);
-      paths.forEach((path,index)=>{const p=index<activeIndex?path.points[path.points.length-1]:index===activeIndex?pointAt(path.points,easedProgress):null;if(!p)return;
-        const normalized=r.toBoardPosition(p.x,p.y);path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...p};path.target.el?.classList.add('replay-proposed-active');});
+      const elapsed=Math.max(0,now-state.startTime);let remaining=elapsed,activeIndex=0;
+      while(activeIndex<stages.length&&remaining>=stages[activeIndex].duration){
+        const completedStage=stages[activeIndex];
+        completedStage.paths.forEach(path=>setPosition(path,path.points[path.points.length-1]));
+        remaining-=completedStage.duration;activeIndex++;
+      }
+      if(activeIndex<stages.length){
+        const stage=stages[activeIndex],progress=Math.max(0,Math.min(1,remaining/stage.duration));
+        const eased=progress*progress*(3-2*progress);
+        stage.paths.forEach(path=>setPosition(path,pointAt(path.points,eased)));
+      }
+      state.activeStage=Math.min(activeIndex+1,stages.length);
       r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.();
       if(elapsed<total)state.handle=requestAnimationFrame(animate);
-      else{paths.forEach(path=>{const p=path.points[path.points.length-1],normalized=r.toBoardPosition(p.x,p.y);path.target.x=normalized.x;path.target.y=normalized.y;path.target.worldPosition={...p};});
-        r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.(true);state.handle=null;state.completed=true;this.setPlannedPlayUi(true);
-        r.setStatus('Jogada ensaiada concluída. Clique em “Parar” para voltar às posições originais.');}
+      else{
+        stages.forEach(stage=>stage.paths.forEach(path=>setPosition(path,path.points[path.points.length-1])));
+        r.placeReplayPlayers();this.render();r.captureReplayCaptureStep?.(true);
+        state.handle=null;state.completed=true;state.activeStage=stages.length;this.setPlannedPlayUi(true);
+        r.setStatus('Jogada concluída: '+stages.length+' etapa(s). Os movimentos de cada etapa aconteceram juntos. Clique em Parar para restaurar.');
+      }
     };
     this.plannedPlay.handle=requestAnimationFrame(animate);
-    r.setStatus('Reproduzindo jogada ensaiada: '+paths.length+' trajetória(s), na ordem das marcações. O GIF está gravando os movimentos.');
+    r.setStatus('Reproduzindo '+stages.length+' etapa(s). Todos os movimentos da mesma etapa começam juntos; cada etapa dura '+(stages[0].duration/1000).toFixed(1)+' s. O GIF acompanha o mesmo ritmo.');
   }
   stopPlannedPlay({restore=true,silent=false}={}) {
     const state=this.plannedPlay;if(!state)return;if(state.handle)cancelAnimationFrame(state.handle);this.plannedPlay=null;
     if(restore){const targets=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])];
       state.originals.forEach(saved=>{const target=targets.find(player=>String(player.replayId)===saved.id);if(!target)return;target.x=saved.x;target.y=saved.y;target.worldPosition=saved.worldPosition?{...saved.worldPosition}:null;target.el?.classList.remove('replay-proposed-active');});
-      this.r.placeReplayPlayers();this.render();this.r.captureReplayCaptureStep?.(true);if(!silent)this.r.setStatus('Jogada parada. Posições originais restauradas.');}
+      this.r.placeReplayPlayers();this.render();if(!silent)this.r.setStatus('Jogada parada. Posições originais restauradas.');}
     this.setPlannedPlayUi(false);
   }
   deleteSelected() {
