@@ -344,3 +344,5 @@ assert.match(main,/window\.innerHeight>=window\.innerWidth/,'sticky is disabled 
 assert.match(main,/replayStudioAnalysisBar'\)\?\.scrollIntoView/,'loading scrolls to the pass-line bar');
 assert.match(main,/--replay-room-chat-height/,'chat bottom aligns to timeline');
 assert.doesNotMatch(html,/max-width:1100px/,'old 1100px field caps were removed');
+
+assert.match(html,/html:has\(#replays-tab\.active\),body:has\(#replays-tab\.active\),#replays-tab\.active\{overflow-x:clip!important;overflow-y:visible!important\}/,'sticky ancestors clip horizontal overflow without creating a vertical scroll container');
