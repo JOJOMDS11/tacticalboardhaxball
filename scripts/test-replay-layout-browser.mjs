@@ -355,9 +355,11 @@ try {
           });
           assert.equal(await page.locator('#replayGifStageReturnBtn').isVisible(),true,'GIF mode must expose its return button above the image');
           assert.equal(await page.locator('#replayPlayPlanBtn').isVisible(),false,'planned-play controls must not cover the GIF viewer or its return action');
+          assert.equal(await page.locator('#replayStopPlanBtn').isVisible(),false,'the Stop control must also disappear while the GIF viewer is open');
           await page.locator('#replayGifStageReturnBtn').click();
           await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode);
           assert.equal(await page.evaluate(()=>window.hbr2BoardReplay.frameCursor),replayFrameBeforeGif,'returning from GIF must restore the same HBR2 frame');
+          assert.equal(await page.locator('#replayPlayPlanBtn').isVisible(),true,'returning from GIF must restore the Jogada button in the analysis row');
 
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
           console.log('PASS attached line, planned-play movement, GIF capture, Stop restore, Mover reset and Shadow edit/delete.');
