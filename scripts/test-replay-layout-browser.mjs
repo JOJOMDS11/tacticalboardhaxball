@@ -308,8 +308,10 @@ try {
     } else {
       assert.ok(metrics.scoreCore.top < metrics.captureCard.top && metrics.scoreCore.top < metrics.gifCard.top,
         context + ': center scoreboard must be above Capture and GIF');
-      assert.ok(Math.abs(metrics.captureCard.top-metrics.gifCard.top) <= 2,
-        context + ': Capture and GIF must share the lower row');
+      assert.ok(Math.abs(
+        (metrics.captureCard.top+metrics.captureCard.bottom)/2-
+        (metrics.gifCard.top+metrics.gifCard.bottom)/2
+      ) <= 2, context + ': Capture and GIF must share the same vertical center in the lower row');
       assert.ok(metrics.captureCard.right <= metrics.gifCard.left + 2,
         context + ': Capture and GIF must sit side by side without overlap');
     }
