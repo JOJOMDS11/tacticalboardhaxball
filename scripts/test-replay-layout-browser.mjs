@@ -347,10 +347,22 @@ try {
             const before={x:player.x,y:player.y};controller.setTool('grab');controller.start(event(0,start.x,start.y));controller.move(event(0,end.x,end.y));controller.end(event(0,end.x,end.y));
             const moved={x:player.x,y:player.y},afterRect=player.el.getBoundingClientRect();
             controller.start(event(2,afterRect.left+afterRect.width/2,afterRect.top+afterRect.height/2));
-            return {before,moved,restored:{x:player.x,y:player.y}};
+            const moveAnnotation=replay.annotationObjects.find(item=>item.type==='move'&&String(item.playerId)===id);
+            const originalPlayers=replay.replayPlayers,origin=moveAnnotation?.origin,dest=moveAnnotation?.dest;
+            let routeCount=0;
+            if(origin&&dest){
+              const middle={x:(origin.x+dest.x)/2,y:(origin.y+dest.y)/2};
+              const blocker={replayId:'e2e-mover-route-blocker',team:player.team==='red'?'blue':'red',radiusUnits:18,
+                worldPosition:middle,x:player.x,y:player.y,el:{hidden:false}};
+              replay.replayPlayers=[...originalPlayers,blocker];
+              const route=controller.buildAutoRoute(moveAnnotation);replay.replayPlayers=originalPlayers;
+              if(route&&route.length>2){moveAnnotation.routePoints=route;routeCount=route.length;}
+            }
+            return {before,moved,restored:{x:player.x,y:player.y},routeCount};
           },attached.id);
           assert.ok(Math.hypot(moveReset.moved.x-moveReset.before.x,moveReset.moved.y-moveReset.before.y)>.01,'Mover must reposition the player');
           assert.ok(Math.abs(moveReset.restored.x-moveReset.before.x)<.002&&Math.abs(moveReset.restored.y-moveReset.before.y)<.002,'Mover right-click must restore the original player position');
+          assert.ok(moveReset.routeCount>=3,'Mover trajectories must receive an editable detour when another player blocks the route');
 
           const shadowResult=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);
