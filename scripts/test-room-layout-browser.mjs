@@ -273,7 +273,12 @@ try {
   assert.notEqual(portraitGeometry.toggleDisplay, 'none', 'portrait must show the chat toggle');
   assert.equal(portraitGeometry.sameChatCount, 1, 'portrait must reuse the existing chat node');
 
+  // Keep the guest chat closed; open the host chat only long enough to send.
+  await host.locator('#roomChatToggleBtn').click();
+  await host.waitForFunction(() => getComputedStyle(document.querySelector('#roomChatPanel')).display !== 'none');
   await sendMessage(host, 'Mensagem não lida em retrato');
+  await host.locator('#roomChatToggleBtn').click();
+  await host.waitForFunction(() => getComputedStyle(document.querySelector('#roomChatPanel')).display === 'none');
   await guest.waitForFunction(() => {
     const badge = document.querySelector('#roomChatUnreadBadge');
     return badge && !badge.hidden && badge.textContent.trim() === '1';
