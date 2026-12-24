@@ -286,7 +286,7 @@ function initChallengeApp(){
   
       function pop(show){
         const panel=$('pop');panel.hidden=!show;if(!show)return;
-        const point=predictionCache?.contacts[sel];if(!point){panel.hidden=true;return;}
+        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);if(!point){panel.hidden=true;return;}
         const w=$('who');w.textContent='';
         [0,1,2].filter(i=>i!==sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
           const b=document.createElement('button');b.type='button';b.textContent=i+1;
@@ -336,7 +336,7 @@ function initChallengeApp(){
         if(live&&reachStatus){drawReachMark(reachStatus.i);if(!reachStatus.ok)drawBallPath(predictionCache?.ballPath||[])}
         else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
         updateGuide();
-        pop(live&&sel!=null&&!drag&&Boolean(predictionCache?.contacts[sel]));
+        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)));
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
           if(k.t=='circulo')circ(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,'#B917FF');
