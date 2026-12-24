@@ -100,12 +100,21 @@ const replayFieldEnd=html.indexOf('<aside class="replay-room-sidebar"',replayFie
 const replayFieldMarkup=html.slice(replayFieldStart,replayFieldEnd);
 assert.ok(replayFieldStart>=0&&replayFieldEnd>replayFieldStart,'replay field source must exist');
 assert.ok(replayFieldMarkup.indexOf('class="replay-field-heading"')<replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"'),'the tool dock must sit below the field heading');
-assert.ok(replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"')<replayFieldMarkup.indexOf('class="replay-studio-score-core"'),'the three-tab tool dock must appear ABOVE the score/core row like the love reference');
+assert.ok(replayFieldMarkup.indexOf('id="replayStudioAnnotationPanel"')<replayFieldMarkup.indexOf('class="replay-studio-score-core"'),'the complete expanded tool dock must appear ABOVE the score/core row like VERSAO FINAL.png');
 assert.ok(replayFieldMarkup.indexOf('class="replay-studio-score-core"')<replayFieldMarkup.indexOf('id="replayBoardMount"'),'the score/core row must sit between the dock and pitch');
 assert.ok(replayFieldMarkup.indexOf('id="replayBoardMount"')<replayFieldMarkup.indexOf('id="replayTimelineMount"'),'the pitch must remain above the existing Replay transport/timeline block');
-assert.match(html,/data-replay-studio-tab="draw"/,'the Drawing tab must exist');
-assert.match(html,/data-replay-studio-tab="focus"/,'the Focus & Analysis tab must exist');
-assert.match(html,/data-replay-studio-tab="capture"/,'the Capture & GIF tab must exist');
+assert.doesNotMatch(html,/data-replay-studio-tab=/,'the reference layout must not use tabs that hide the other tool groups');
+assert.match(html,/class="replay-control-dock-title">Painel Tático Completo/,'the dock must have the full tactical panel heading');
+assert.ok(html.indexOf('id="replayStudioDockDrawPanel"')<html.indexOf('id="replayStudioDockFocusPanel"')&&html.indexOf('id="replayStudioDockFocusPanel"')<html.indexOf('id="replayStudioDockBrushSettingsMount"')&&html.indexOf('id="replayStudioDockBrushSettingsMount"')<html.indexOf('id="replayStudioDockCapturePanel"'),'Drawing, Focus, brush settings and Capture must be stacked in the reference order');
+for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel','replayStudioDockCapturePanel']) {
+  const panelStart=html.indexOf('id="'+id+'"');
+  const panelTagEnd=html.indexOf('>',panelStart);
+  assert.doesNotMatch(html.slice(panelStart,panelTagEnd),/hidden/,'all dock groups must be visible together: '+id);
+}
+assert.match(html,/id="replayStudioDockBrushSettingsMount"/,'the existing color, uniform, stroke and eraser controls need a dedicated visible row');
+assert.match(main,/move\(annotationSettings,brushSettingsMount\)/,'the original brush/color controls must move without cloning or losing event listeners');
+assert.match(main,/move\(byId\('replayLoopPanel'\),capturePanel\)/,'the actual capture and GIF controls must remain together in the visible final section');
+assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
 assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real tool dock must be visible after Replay load');
 const replayControlsStart=html.indexOf('<div id="replayControls"');
 const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayControlsStart);
