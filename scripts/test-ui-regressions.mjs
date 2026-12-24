@@ -79,7 +79,7 @@ assert.match(html,/id="replayGifFileInput" accept="\.gif,image\/gif"/,'users mus
 assert.match(main,/async importReplayGif\(file\)/,'uploaded GIFs must be validated and imported');
 assert.match(main,/async openReplayGif\(blob,item=\{\}\)/,'GIFs must play in the Replay field');
 assert.match(main,/async exitReplayGifMode\(/,'the original HBR2 playback state must be restorable');
-assert.match(main,/replayGifStageReturnBtn.*exitReplayGifMode/,'the single visible GIF return action must close the overlay directly');
+assert.match(main,/replayGifStageReturnBtn'\)\?\.addEventListener\('click',event=>[\s\S]*?event\.stopPropagation\(\);this\.exitReplayGifMode\(\)/,'the visible GIF return action must receive its click and close the overlay directly');
 assert.match(main,/this\.mappedTeam\(frameMatchIndex,recordedTeam\)/,'replay team membership must respect connected-match side swaps');
 assert.match(main,/await updateReplayGalleryItem\(mode\.itemId/,'drawings made over a GIF must be stored with the GIF');
 assert.match(annotations,/if\(r\.replayGifMode\)[\s\S]*?r\.replayGifMode\.annotations/,'GIF overlays must remain local and must not publish to shared-room drawings');
