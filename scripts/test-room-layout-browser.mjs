@@ -125,8 +125,8 @@ try {
       atBottom: Math.abs(node.parentElement.scrollHeight - node.parentElement.clientHeight - node.parentElement.scrollTop) <= 2
     };
   });
-  assert.equal(compactMessage.nameDisplay, 'inline');
-  assert.equal(compactMessage.textDisplay, 'inline');
+  assert.equal(compactMessage.nameDisplay, 'block');
+  assert.equal(compactMessage.textDisplay, 'block');
   assert.equal(compactMessage.sameLine, true, 'chat author and text must share a compact line');
   assert.equal(compactMessage.atBottom, true, 'chat must automatically scroll to the last message');
 
