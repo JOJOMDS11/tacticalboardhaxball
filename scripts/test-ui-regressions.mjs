@@ -274,6 +274,7 @@ assert.match(html,/grid-template-columns:repeat\\(4,max-content\\)/,'the center 
 assert.match(html,/replay-special-tools\\{display:contents!important\\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
 assert.match(html,/replay-score-dot\\{display:none!important\\}/,'RED/BLUE score badges must not use colored dots');
 assert.match(html,/padding:4px 12px;border-radius:6px;color:#fff/,'RED/BLUE score badges must use solid padded labels');
+assert.match(html,/replay-score-team\\.blue span:first-child\\{background:#1e88e5\\}/,'BLUE must use its first span as a solid badge');
 assert.match(html,/\.replay-capture-card\\{[\\s\\S]*?align-self:center!important/,'Capture card must align-self:center');
 assert.match(html,/\.replay-gif-controls\\{[\\s\\S]*?align-self:center!important/,'GIF card must align-self:center');
 
