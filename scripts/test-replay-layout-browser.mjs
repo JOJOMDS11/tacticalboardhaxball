@@ -312,8 +312,42 @@ try {
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+          const moveReset=await page.evaluate(id=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:2,preventDefault(){}});
+            const rect=player.el.getBoundingClientRect(),start={x:rect.left+rect.width/2,y:rect.top+rect.height/2},end={x:start.x+65,y:start.y+24};
+            const before={x:player.x,y:player.y};controller.setTool('grab');controller.start(event(0,start.x,start.y));controller.move(event(0,end.x,end.y));controller.end(event(0,end.x,end.y));
+            const moved={x:player.x,y:player.y},afterRect=player.el.getBoundingClientRect();
+            controller.start(event(2,afterRect.left+afterRect.width/2,afterRect.top+afterRect.height/2));
+            return {before,moved,restored:{x:player.x,y:player.y}};
+          },attached.id);
+          assert.ok(Math.hypot(moveReset.moved.x-moveReset.before.x,moveReset.moved.y-moveReset.before.y)>.01,'Mover must reposition the player');
+          assert.ok(Math.abs(moveReset.restored.x-moveReset.before.x)<.002&&Math.abs(moveReset.restored.y-moveReset.before.y)<.002,'Mover right-click must restore the original player position');
+
+          const shadowResult=await page.evaluate(id=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:3,preventDefault(){}});
+            const rect=player.el.getBoundingClientRect(),start={x:rect.left+rect.width/2,y:rect.top+rect.height/2},end={x:start.x+220,y:start.y+70};
+            controller.setTool('shadow');controller.start(event(0,start.x,start.y));controller.move(event(0,end.x,end.y));controller.end(event(0,end.x,end.y));
+            const shadow=replay.annotationObjects.find(item=>item.type==='shadow');if(!shadow)return {created:false};
+            const midpoint={x:(shadow.origin.x+shadow.dest.x)/2,y:(shadow.origin.y+shadow.dest.y)/2};
+            const board=replay.replayBoard.getBoundingClientRect(),screen=controller.screen(midpoint);
+            const click={x:board.left+screen.x,y:board.top+screen.y};
+            const before={origin:{...shadow.origin},dest:{...shadow.dest}};
+            controller.start(event(0,click.x,click.y));const editable=replay.annotationDrawing;
+            controller.move(event(0,click.x+22,click.y+12));controller.end(event(0,click.x+22,click.y+12));
+            const after=replay.annotationObjects.find(item=>item.id===shadow.id);
+            const moved=Boolean(after&&(Math.abs(after.origin.x-before.origin.x)+Math.abs(after.origin.y-before.origin.y)+Math.abs(after.dest.x-before.dest.x)+Math.abs(after.dest.y-before.dest.y))>.1);
+            const newMid={x:(after.origin.x+after.dest.x)/2,y:(after.origin.y+after.dest.y)/2},newScreen=controller.screen(newMid);
+            controller.start(event(2,board.left+newScreen.x,board.top+newScreen.y));
+            return {created:true,editable,moved,deleted:!replay.annotationObjects.some(item=>item.id===shadow.id)};
+          },attached.id);
+          assert.equal(shadowResult.created,true,'Shadow tool must create its own line');
+          assert.equal(shadowResult.editable,true,'Shadow tool itself must be able to grab its own line');
+          assert.equal(shadowResult.moved,true,'Shadow line must move when adjusted');
+          assert.equal(shadowResult.deleted,true,'Shadow right-click must delete the markup');
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
-          console.log('PASS attached line, planned-play movement, GIF position capture and Stop restore.');
+          console.log('PASS attached line, planned-play movement, GIF capture, Stop restore, Mover reset and Shadow edit/delete.');
         }
         console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
         if(sample===replaySamples[0]){
