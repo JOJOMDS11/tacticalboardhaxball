@@ -27,6 +27,30 @@ function canvasFrom(seed, width = 120, height = 80) {
   };
 }
 
+const gradientCanvas = {
+  width: 256,
+  height: 1,
+  getContext(type) {
+    assert.equal(type, '2d');
+    return { getImageData() {
+      const data = new Uint8ClampedArray(256 * 4);
+      for (let x = 0; x < 256; x += 1) {
+        data[x * 4] = x;
+        data[x * 4 + 1] = x;
+        data[x * 4 + 2] = x;
+        data[x * 4 + 3] = 255;
+      }
+      return { width: 256, height: 1, data };
+    }};
+  }
+};
+const gradientGif = new Uint8Array(await encodeGifFrames([gradientCanvas]).arrayBuffer());
+const adaptivePalette = new Set();
+for (let offset = 13; offset < 13 + 256 * 3; offset += 3) {
+  adaptivePalette.add(gradientGif[offset] + ',' + gradientGif[offset + 1] + ',' + gradientGif[offset + 2]);
+}
+assert.ok(adaptivePalette.size >= 24, 'GIF palette must preserve many intermediate shades instead of the old 3-3-2 fixed colour grid');
+
 const blob = encodeGifFrames([canvasFrom(20), canvasFrom(90)], { delayMs: 700 });
 assert.equal(blob.type, 'image/gif', 'the capture export must return a GIF blob');
 const bytes = new Uint8Array(await blob.arrayBuffer());
