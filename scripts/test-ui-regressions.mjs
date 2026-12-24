@@ -177,7 +177,7 @@ assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedic
 assert.match(main,/move\(byId\('replaySaveFrameBtn'\),saveFrameMount\)/,'save frame must remain at the top of the center column');
 assert.match(main,/move\(byId\('replayDrawToggle'\),coreToolsMount\)/,'draw activation must sit in the center quick controls');
 assert.match(main,/move\(specialTools,coreToolsMount\)/,'Shadow, Mover and Focus must sit in the score/core row');
-assert.match(main,/move\(ballTool,coreToolsMount\)/,'the ball-only tool must remain in the core row');
+assert.match(main,/move\(ballTool,ballActionsMount\)/,'the ball action must sit in the dedicated ball-actions row');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
 assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport buttons must appear before the timeline');
 assert.match(html,/id="replayStudioScoreboardRow"[^>]*class="replay-studio-scoreboard-row"/,'the score, capture and GIF must share a dedicated scoreboard row');
