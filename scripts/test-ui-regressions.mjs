@@ -217,7 +217,9 @@ assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.ind
 assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
 assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
 assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
-assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF return button must remain in a clear top toolbar');
+assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF status label must remain in a clear top toolbar');
+assert.match(html,/id="replayCursorLayer"[^]*?id="replayGifStageReturnBtn"/,'the GIF return button must be a sibling above the canvas and cursor layers, not trapped inside the image overlay');
+assert.match(html,/#replays-tab #replayBoard #replayGifStageReturnBtn \{[^}]*z-index:50/,'the GIF return button must sit above every Replay drawing/cursor layer');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 
