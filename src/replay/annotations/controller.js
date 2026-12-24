@@ -884,9 +884,10 @@ export class ReplayAnnotationController {
       const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)continue;
       const rawPoints=this.pathPoints(object);if(rawPoints.length<2)continue;
       const stageIndex=Math.max(1,Math.min(30,Number(object.stepIndex)||1));
-      if(!stageMap.has(stageIndex))stageMap.set(stageIndex,{index:stageIndex,duration:3000,paths:new Map()});
+      const actionDuration=Math.max(500,Math.min(10000,Number(object.stageDurationMs)||Number(r.replayStageDurationMs)||3000));
+      if(!stageMap.has(stageIndex))stageMap.set(stageIndex,{index:stageIndex,duration:actionDuration,paths:new Map()});
       const stage=stageMap.get(stageIndex);
-      stage.duration=Math.max(stage.duration,Math.max(500,Math.min(10000,Number(object.stageDurationMs)||Number(r.replayStageDurationMs)||3000)));
+      stage.duration=Math.max(stage.duration,actionDuration);
       const entityId=String(target.replayId);
       let path=stage.paths.get(entityId);
       const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));
