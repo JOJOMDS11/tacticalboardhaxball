@@ -239,6 +239,28 @@ try {
         assert.ok(state.players.every(player=>player.team==='red'||player.team==='blue'),sample+': followed players must have a playing team.');
         assert.ok(state.fieldWidth<=1400+1,sample+': loaded field remains inside its 1400px desktop maximum.');
         assert.ok(state.fieldRatio>2.04&&state.fieldRatio<2.06,sample+': loaded field preserves its aspect ratio.');
+        if(sample===replaySamples[0]){
+          await page.locator('#replayPassLinesToggle').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.replayPassLines===true);
+          await page.locator('#replayShotLaneToggle').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
+          await page.locator('#replayShotDrawToggle').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='shot'&&window.hbr2BoardReplay?.annotationEnabled===true);
+          const field=await page.locator('#replayBoard').boundingBox();
+          assert.ok(field&&field.width>0&&field.height>0,sample+': replay field must be available for shot-lane drawing.');
+          await page.mouse.move(field.x+field.width*.38,field.y+field.height*.58);
+          await page.mouse.down();
+          await page.mouse.move(field.x+field.width*.53,field.y+field.height*.45,{steps:5});
+          await page.mouse.up();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.type==='shot'));
+          const analysisState=await page.evaluate(()=>({
+            pass:window.hbr2BoardReplay.replayPassLines,
+            lane:window.hbr2BoardReplay.replayShotLane,
+            shot:window.hbr2BoardReplay.annotationObjects.some(item=>item.type==='shot')
+          }));
+          assert.deepEqual(analysisState,{pass:true,lane:true,shot:true},sample+': all three Analysis controls must keep their original behavior and draw shot trajectories on the field.');
+          console.log('PASS Analysis buttons retain their behavior and shot drawing works on the field.');
+        }
         console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
         if(sample===replaySamples[0]){
           await page.screenshot({path:outputDir+'/1920x1080-replay-x4-full-width.png',fullPage:false});
