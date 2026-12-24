@@ -400,6 +400,8 @@ assert.doesNotMatch(netlifyConfig,/for = "\/desafio-haxball\.html"/,'the standal
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/root\.querySelectorAll\('\[data-t\]'\)/,'Challenge controls must query only inside the Challenge component');
+assert.match(challengeApp,/challengeTabButton\.addEventListener\('click'/,'Challenge must initialize only when its tab is opened');
+assert.match(challengeApp,/loader\.src='https:\/\/cdn\.tailwindcss\.com/,'Challenge styling must load on demand instead of affecting the Replay on page load');
 assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
