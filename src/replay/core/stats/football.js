@@ -257,7 +257,7 @@ function createFootballStats(options) {
       var key = w + "|" + nick;
       var e = ptIndex[key];
       if (e === undefined) {
-        e = ptIndex[key] = { nick: nick, team: w === "Red" ? "red" : "blue", from: t, to: t, ticks: 0 };
+        e = ptIndex[key] = { id: b[i].V, nick: nick, team: w === "Red" ? "red" : "blue", from: t, to: t, ticks: 0 };
         m.playerTime.push(e);
       }
       ptById.set(idKey, e);
