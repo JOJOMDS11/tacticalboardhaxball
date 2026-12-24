@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
@@ -365,6 +365,74 @@ try {
     assert.equal(metrics.focusShapeButtons,3,context + ': all three focus shapes must be visible as independent controls');
     assert.equal(metrics.focusItems.length,9,context + ': all nine focus controls must be visible');
     assert.equal(metrics.focusControlOverlaps.length,0,context + ': focus controls overlap: ' + metrics.focusControlOverlaps.join(', '));
+
+    // Import a real HBR2 fixture and prove the full desktop Replay stack fits without page scrolling.
+    if (item.width >= 1300) {
+      const fixture = await readFile(new URL('../test/fixtures/recording-01.hbr2', import.meta.url));
+      await page.locator('#hbr2FileInput').setInputFiles({
+        name: 'recording-01.hbr2',
+        mimeType: 'application/octet-stream',
+        buffer: fixture
+      });
+      await page.waitForFunction(() =>
+        Boolean(window.hbr2BoardReplay?.analysis && window.hbr2BoardReplay.frames.length > 10),
+        null,
+        { timeout: 60000 }
+      );
+      await page.evaluate(() => {
+        window.hbr2BoardReplay.pause();
+        window.scrollTo(0, 0);
+      });
+      await page.waitForTimeout(120);
+      const fit = await page.evaluate(() => {
+        const rect = selector => {
+          const node = document.querySelector(selector);
+          if (!node) return null;
+          const r = node.getBoundingClientRect();
+          return { top:r.top, bottom:r.bottom, width:r.width, height:r.height };
+        };
+        const focus = [...document.querySelectorAll(
+          '#replayStudioDockFocusPanel > button, #replayStudioDockFocusPanel > label'
+        )].filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0);
+        const focusWithinViewport = focus.every(node => {
+          const r = node.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight + 1;
+        });
+        return {
+          viewportHeight: innerHeight,
+          documentWidth: document.documentElement.scrollWidth,
+          fieldPanel: rect('.replay-field-panel'),
+          score: rect('#replayStudioScorebarMount'),
+          board: rect('#replayBoard'),
+          transport: rect('.replay-transport'),
+          timeline: rect('#replayTimelineRow'),
+          focusCount: focus.length,
+          focusWithinViewport,
+          scoreVisible: getComputedStyle(document.querySelector('#replayScorebar')).display !== 'none'
+            && document.querySelector('#replayScorebar').getBoundingClientRect().height > 0,
+          saveFrameVisible: document.querySelector('#replaySaveFrameBtn').getBoundingClientRect().height > 0
+        };
+      });
+      const fitBottom = Math.max(
+        fit.fieldPanel?.bottom || 0,
+        fit.score?.bottom || 0,
+        fit.board?.bottom || 0,
+        fit.transport?.bottom || 0,
+        fit.timeline?.bottom || 0
+      );
+      assert.ok(fit.board && fit.timeline && fit.transport, context + ': imported Replay must expose field and timeline');
+      assert.ok(fit.board.height <= fit.viewportHeight - 230 + 1,
+        context + ': the field must respect max-height: calc(100vh - 230px)');
+      assert.ok(fitBottom <= fit.viewportHeight + 1,
+        context + ': score, field, controls and timeline must fit in one landscape viewport; bottom=' + fitBottom);
+      assert.equal(fit.focusCount, 9, context + ': all nine Focus & Analysis controls must remain visible after HBR2 import');
+      assert.equal(fit.focusWithinViewport, true, context + ': Focus & Analysis controls must remain inside the visible viewport');
+      assert.equal(fit.scoreVisible, true, context + ': imported HBR2 score must be visible');
+      assert.equal(fit.saveFrameVisible, true, context + ': Save frame/photo must remain visible');
+      assert.ok(fit.documentWidth <= item.width + 1, context + ': imported Replay must not introduce horizontal overflow');
+      console.log('PASS one-screen HBR2 ' + context + ' -> ' + JSON.stringify(fit));
+    }
+
     assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
     console.log('PASS ' + context + ' -> ' + filename);
