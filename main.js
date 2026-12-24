@@ -1874,6 +1874,7 @@ class HBR2BoardReplay {
     this._loadingSharedReplay=Boolean(options.fromRoom);
     if(!file.name.toLowerCase().endsWith('.hbr2')){this._loadingSharedReplay=false;this.setStatus('Escolha um arquivo com extensão .hbr2.',true);return;}
     if(file.size>50*1024*1024){this._loadingSharedReplay=false;this.setStatus('O arquivo ultrapassa o limite de 50 MB.',true);return;}
+    if(this.replayGifMode)await this.exitReplayGifMode({resumePrevious:false});
     if(this.worker)this.worker.terminate();
     this.pause();
     if(this.snapshot)this.restoreBoard();
@@ -3960,12 +3961,12 @@ class HBR2BoardReplay {
   }
   captureReplayCaptureStep(force=false) {
     const capture=this.replayCapture;
-    if(!capture||(!force&&capture.paused)||this._exportingCaptureGif||capture.fileHash!==(this.currentReplayHash||''))return;
+    if(!capture||(capture.paused&&!force)||this._exportingCaptureGif||capture.fileHash!==(this.currentReplayHash||''))return;
     const frame=this.frames[this.frameCursor]||{};
     const annotations=this.annotationController?.allObjects?.()||this.annotationObjects||[];
     const next={frameIndex:this.frameCursor,matchIndex:Number(frame.matchIndex)||0,annotations:cloneReplayAnnotations(annotations)};
     const previous=capture.steps[capture.steps.length-1];
-    if(!force&&previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations))return;
+    if(previous&&previous.frameIndex===next.frameIndex&&JSON.stringify(previous.annotations)===JSON.stringify(next.annotations))return;
     capture.steps.push(next);
     if(capture.steps.length>48){
       const compact=[];for(let index=0;index<capture.steps.length;index+=2)compact.push(capture.steps[index]);
@@ -3976,8 +3977,14 @@ class HBR2BoardReplay {
   }
   toggleReplayCapturePause() {
     const capture=this.replayCapture;if(!capture)return;
-    if(capture.paused){capture.totalPausedMs+=Math.max(0,Date.now()-capture.pausedAt);capture.pausedAt=0;capture.paused=false;}
-    else{this.captureReplayCaptureStep(true);capture.paused=true;capture.pausedAt=Date.now();}
+    if(capture.paused){
+      capture.totalPausedMs+=Math.max(0,Date.now()-capture.pausedAt);capture.pausedAt=0;capture.paused=false;
+      if(capture.resumePlayback){capture.resumePlayback=false;this.play(true);}
+    }else{
+      this.captureReplayCaptureStep();
+      capture.resumePlayback=Boolean(this.isPlaying);if(this.isPlaying)this.pause(true);
+      capture.paused=true;capture.pausedAt=Date.now();
+    }
     this.updateReplayCaptureUi();
   }
   stopReplayCapture() {
