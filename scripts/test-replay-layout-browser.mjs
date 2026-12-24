@@ -115,9 +115,10 @@ try {
         drawingButtonOverflow: buttonsOverflowing('#replayStudioDockDrawPanel button','#replayStudioDockDrawPanel'),
         focusButtonOverflow: buttonsOverflowing('#replayStudioDockFocusPanel button','#replayStudioDockFocusPanel'),
         captureButtonOverflow: buttonsOverflowing('#replayStudioDockCapturePanel button','#replayStudioDockCapturePanel'),
-        actionRows: actionRows.size,
-        topActions: actions,
-        topActionRows: topActionRows.size
+        actionRows: actionRows,
+        dockActions: actions,
+        topActions: topActions,
+        topActionRows: topActionRows
       };
     });
 
@@ -171,6 +172,7 @@ try {
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': GIF/capture controls leave their cards: ' + metrics.captureButtonOverflow.join(', '));
     if (item.zoom === 100 || (item.screen === 1920 && item.zoom === 125)) {
+      assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
       assert.ok(metrics.actionRows <= 1, context + ': panel quick actions wrap into multiple rows');
       assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
     }
