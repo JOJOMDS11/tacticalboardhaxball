@@ -267,7 +267,7 @@ function initChallengeApp(){
         result.ballEnd={x:state.b.x,y:state.b.y};
         return result;
       }
-      function reach(i){return Boolean(predictionCache?.contacts[i])}
+      function reach(i){if(!predictionCache&&hasOrders())predictionCache=predict();return Boolean(predictionCache?.contacts[i])}
       const cloneOrderList=value=>(value||[]).map(item=>Array.isArray(item)?[...item]:item==null?null:item);
       function pushUndo(){undoStack.push({mv:cloneOrderList(mv),kk:cloneOrderList(kk),plans:(plans||[]).map(order=>({mv:cloneOrderList(order.mv),kk:cloneOrderList(order.kk)})),sel,tool});if(undoStack.length>40)undoStack.shift();}
       function undoLastOrder(){const previous=undoStack.pop();if(!previous){say('Não há ordem anterior para desfazer.');return false;}mv=previous.mv;kk=previous.kk;plans=previous.plans;sel=previous.sel;tool='mover';drag=null;reachStatus=null;predictionCache=null;press();render();say('Última ordem desfeita.');return true;}
