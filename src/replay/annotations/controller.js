@@ -167,6 +167,10 @@ export class ReplayAnnotationController {
   }
   publish() {
     const r=this.r;
+    if(r.replayGifMode){
+      r.replayGifMode.annotations=cloneReplayAnnotations(r.annotationObjects);
+      return;
+    }
     if(!r._exportingCaptureGif)r.captureReplayCaptureStep?.();
     if(r.roomSession&&!r.applyingRemoteRoomState&&r.roomCanDraw?.()&&typeof r.roomSession.publishReplayAnnotations==='function'){
       r.roomSession.publishReplayAnnotations(r.annotationObjects).catch(error=>r.roomSetStatus?.('Falha ao sincronizar as anotações: '+error.message,true));
