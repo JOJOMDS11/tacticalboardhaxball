@@ -105,19 +105,20 @@ assert.ok(replayFieldMarkup.indexOf('class="replay-studio-score-core"')<replayFi
 assert.ok(replayFieldMarkup.indexOf('id="replayBoardMount"')<replayFieldMarkup.indexOf('id="replayTimelineMount"'),'the pitch must remain above the existing Replay transport/timeline block');
 assert.doesNotMatch(html,/data-replay-studio-tab=/,'the reference layout must not use tabs that hide the other tool groups');
 assert.match(html,/class="replay-control-dock-title">Painel Tático Completo/,'the dock must have the full tactical panel heading');
-assert.ok(html.indexOf('id="replayStudioDockDrawPanel"')<html.indexOf('id="replayStudioDockFocusPanel"')&&html.indexOf('id="replayStudioDockFocusPanel"')<html.indexOf('id="replayStudioDockBrushSettingsMount"')&&html.indexOf('id="replayStudioDockBrushSettingsMount"')<html.indexOf('id="replayStudioDockCapturePanel"'),'Drawing, Focus, brush settings and Capture must be stacked in the reference order');
-for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel','replayStudioDockCapturePanel']) {
+assert.ok(html.indexOf('id="replayStudioDockDrawPanel"')<html.indexOf('id="replayStudioDockFocusPanel"')&&html.indexOf('id="replayStudioDockFocusPanel"')<html.indexOf('id="replayStudioDockBrushSettingsMount"')&&html.indexOf('id="replayStudioDockBrushSettingsMount"')<html.indexOf('id="replayStudioDockCapturePanel"'),'Drawing, Focus and brush must keep their expected order in the tactical dock');
+for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel']) {
   const panelStart=html.indexOf('id="'+id+'"');
   const panelTagEnd=html.indexOf('>',panelStart);
-  assert.doesNotMatch(html.slice(panelStart,panelTagEnd),/hidden/,'all dock groups must be visible together: '+id);
+  assert.doesNotMatch(html.slice(panelStart,panelTagEnd),/hidden/,'drawing and focus controls must remain visible: '+id);
 }
+assert.match(html,/class="replay-control-dock-capture"[^>]*hidden/,'the old capture section must be removed from the tactical dock but its mount ID retained');
 assert.match(html,/id="replayStudioDockBrushSettingsMount"/,'the existing color, uniform, stroke and eraser controls need a dedicated visible row');
-assert.match(main,/move\(toolColors,coreToolsMount\)/,'the original color pickers must stay functional in the score/core row');
-assert.match(main,/move\(uniformToggle,drawPanel\)/,'the original uniform toggle must sit below the drawing tools');
+assert.match(main,/move\(toolColors,brushSettingsMount\)/,'the original color pickers must stay functional in the brush settings row');
+assert.match(main,/move\(uniformToggle,dockActions\)/,'the original uniform toggle must sit in the requested title/action line');
 assert.match(main,/brushSizeControls\.forEach\(control=>move\(control,brushSettingsMount\)\)/,'the original stroke and eraser sliders must occupy the single brush row');
-assert.match(main,/move\(byId\('replayAnnotationSelectTool'\),editTools\)/,'the original selection control must sit with the drawing edit tools');
+assert.match(main,/editTools\.insertBefore\(selectAnnotationTool,editTools\.firstChild\)/,'the original selection control must lead the drawing edit tools');
 assert.match(main,/move\(byId\('replayClearDrawBtn'\),coreToolsMount\)/,'the original clear-drawing control must remain in the score/core row');
-assert.match(main,/move\(byId\('replayLoopPanel'\),capturePanel\)/,'the actual capture and GIF controls must remain together in the visible final section');
+assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'the actual capture and GIF controls must sit beside the score in the scoreboard row');
 assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
 assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real tool dock must be visible after Replay load');
 const replayControlsStart=html.indexOf('<div id="replayControls"');
@@ -136,13 +137,16 @@ assert.match(html,/data-replay-tool="ghost"/,'Replay must expose a no-trail move
 assert.ok(html.indexOf('id="replayHotkeysInlineOpenBtn"')<html.indexOf('class="replay-annotation-toolbar replay-annotation-toolbar-v2"'),'annotation tools must sit below the Replay shortcuts button');
 assert.match(html,/id="replayAnnotationDock"/,'shortcuts and annotation controls must share one movable dock');
 assert.match(html,/id="replayStudioScorebarMount"/,'scoreboard must have a dedicated row above the field');
-assert.match(main,/move\(byId\('replaySaveFrameBtn'\),dockActions\)/,'save frame must be mounted in the tool dock quick-action row');
+assert.match(main,/move\(byId\('replaySaveFrameBtn'\),saveFrameMount\)/,'save frame must sit in the center scoreboard column above the score');
 assert.match(main,/move\(byId\('replayDrawToggle'\),coreToolsMount\)/,'draw activation must sit beside the scoreboard');
 assert.match(main,/move\(specialTools,coreToolsMount\)/,'Shadow, Mover and Focus must sit in the score/core row');
 assert.match(main,/move\(ghostTool,coreToolsMount\)/,'the no-trail movement mode must remain in the core row');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
 assert.match(html,/\.replay-transport\{[\s\S]*?order:1/,'transport buttons must appear before the timeline');
-assert.match(html,/\.replay-studio-score-core\{[\s\S]*?flex-direction:column/,'the score and core tools must occupy the requested two-line card');
+assert.match(html,/id="replayStudioScoreboardRow"[^>]*class="replay-studio-scoreboard-row"/,'the score, capture and GIF must share a dedicated scoreboard row');
+assert.match(html,/grid-template-areas:"capture score gif"/,'capture, score and GIF must be arranged in three columns');
+assert.match(main,/move\(byId\('replaySaveFrameBtn'\),saveFrameMount\)/,'the save-frame control must be mounted above the central score');
+assert.match(html,/\.replay-studio-score-core\{[\s\S]*?flex-direction:column/,'the central score and core tools must use a vertical center card');
 assert.match(html,/\.replayStudioDockDrawPanel|#replayStudioDockDrawPanel/,'the drawing controls must remain inside the tactical panel');
 assert.match(html,/\.replayStudioDockBrushSettingsMount|#replayStudioDockBrushSettingsMount/,'both brush sliders must share the brush row');
 assert.match(html,/\.replayStudioDockFocusPanel|#replayStudioDockFocusPanel/,'focus controls must remain in their dedicated strip');
@@ -153,7 +157,9 @@ assert.match(html,/max-width:1400px/,'the Replay workspace must use the availabl
 assert.match(html,/grid-template-columns:minmax\(0,1.8fr\) minmax\(300px,\.95fr\)/,'the field and shared-room columns must use responsive proportions');
 assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clipping controls');
 assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
-assert.match(html,/\.replay-loop-panel\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:wrap/,'capture and GIF cards must use a wrapping flex layout');
+assert.match(html,/\.replay-studio-scoreboard-row #replayLoopPanel\{display:contents\}/,'the original capture and GIF cards must become children of the three-column scoreboard grid');
+assert.match(html,/\.replay-studio-scoreboard-row \.replay-capture-card/,'the left capture card must be placed in the scoreboard grid');
+assert.match(html,/\.replay-studio-scoreboard-row \.replay-gif-controls/,'the right GIF card must be placed in the scoreboard grid');
 assert.match(html,/min-height:29px;height:29px/,'interactive panel buttons must use the full-size 100% zoom scale');
 assert.match(html,/aspect-ratio:2\.05\/1/,'the pitch must follow the wider field proportions in the reference');
 assert.match(html,/replayCaptureStartBtn/,'the original GIF recording action must remain present');
