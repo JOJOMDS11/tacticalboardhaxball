@@ -117,7 +117,8 @@ export class ReplayAnnotationController {
     }:{x:0,y:0};
   }
   targetAt(point) {
-    const r=this.r,width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
+    const r=this.r;if(r.replayGifMode)return null;
+    const width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
     let nearest=null,distance=Infinity;
     [...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].forEach(player=>{
       if(!player?.el||player.el.hidden)return;
