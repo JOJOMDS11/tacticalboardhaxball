@@ -65,6 +65,8 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
           echo $! > /tmp/replay-preview.pid
+      - name: Verify inline Challenge opens and works inside the main page
+        run: node scripts/test-challenge-inline-browser.mjs
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         run: node scripts/test-replay-layout-browser.mjs
       - name: Verify shared Room with two people in landscape and portrait
