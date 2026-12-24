@@ -52,7 +52,7 @@ jobs:
       - name: Start local Rooms API for two-person browser tests
         run: |
           mkdir -p /tmp/jojo-room-e2e
-          ROOMS_HOST=127.0.0.1 ROOMS_PORT=3210 ROOMS_DATA_DIR=/tmp/jojo-room-e2e ROOMS_ALLOWED_ORIGINS=http://127.0.0.1:4173 node server/rooms-server.js > /tmp/jojo-room-e2e.log 2>&1 &
+          ROOMS_HOST=127.0.0.1 ROOMS_PORT=3210 ROOMS_DATA_DIR=/tmp/jojo-room-e2e ROOMS_ALLOW_LOOPBACK_ORIGINS=true node server/rooms-server.js > /tmp/jojo-room-e2e.log 2>&1 &
           echo $! > /tmp/jojo-room-e2e.pid
           for attempt in $(seq 1 50); do
             if curl -fsS http://127.0.0.1:3210/health > /dev/null; then exit 0; fi
