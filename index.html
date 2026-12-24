@@ -3197,6 +3197,27 @@
       #replays-tab #replayStudioAnalysisButtonsMount{justify-content:flex-start;flex-wrap:wrap}
     }
 
+
+    /* The prior compact layout hid the whole Drawing section; restore the section, not its legacy toolbar. */
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing{
+      display:flex!important;flex-direction:row;align-items:center;gap:10px;
+      width:100%;min-width:0;flex-wrap:nowrap
+    }
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>.replay-control-dock-section-title{
+      display:block;flex:0 0 116px;min-width:0;margin:0;white-space:nowrap
+    }
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>#replayStudioDockDrawPanel{
+      display:flex!important;flex:1 1 0;min-width:0
+    }
+    @media(max-width:740px){
+      #replays-tab #replayStudioControlDock>.replay-control-dock-drawing{
+        align-items:flex-start;flex-wrap:wrap
+      }
+      #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>.replay-control-dock-section-title{
+        flex:0 0 100%
+      }
+    }
+
 </style>
 </head>
 
