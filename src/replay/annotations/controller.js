@@ -521,8 +521,12 @@ export class ReplayAnnotationController {
       }
       if(object.type==='move'||object.type==='shadow'){
         if(!object.origin||!object.dest)continue;
-        const a=this.screen(object.origin),b=this.screen(object.dest);
-        if(this.distanceToScreenSegment(point,a,b)<=pad+4||Math.hypot(point.x-b.x,point.y-b.y)<=pad+8)return object;
+        const path=object.type==='move'?this.pathPoints(object):[object.origin,object.dest];
+        const screenPath=path.map(value=>this.screen(value));
+        const hit=screenPath.some((value,index)=>index>0
+          &&this.distanceToScreenSegment(point,screenPath[index-1],value)<=pad+4);
+        const end=screenPath[screenPath.length-1];
+        if(hit||(end&&Math.hypot(point.x-end.x,point.y-end.y)<=pad+8))return object;
         continue;
       }
       if(object.type==='bookmark'){
