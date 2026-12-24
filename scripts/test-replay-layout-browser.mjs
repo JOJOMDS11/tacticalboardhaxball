@@ -459,6 +459,7 @@ try {
               ||players.find(player=>player.team==='blue'&&!player.el?.hidden&&player!==red);
             if(!ball||!red||!receiver)throw new Error('Replay sample must contain a ball, a first player and a receiver');
             replay.annotationObjects=[];replay.annotationUndoStack=[];replay.annotationRedoStack=[];
+            replay.remoteAnnotationsByUid={};replay.playbackAnnotationKeys=[];
             replay.replayStageDurationMs=2000;replay.replayActiveStage=1;
             const world=player=>controller.targetWorld(player),clamp=(value,half)=>Math.max(-half+45,Math.min(half-45,value));
             const halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
