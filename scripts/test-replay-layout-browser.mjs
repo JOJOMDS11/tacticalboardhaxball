@@ -504,7 +504,7 @@ try {
             if(!plan)throw new Error('Reproduzir did not create planned-play state');
             const apply=plan.applyAt.bind(plan);plan.samples=[];
             plan.applyAt=elapsed=>{const result=apply(elapsed),p=controller.targetWorld(ball);plan.samples.push({elapsed,x:p.x,y:p.y,stage:result.stageIndex+1});return result;};
-            return{stageCount:plan.stages.length,durations:plan.stages.map(stage=>stage.duration),
+            return{stageCount:plan.stages.length,durations:plan.stages.map(stage=>stage.duration),debug:plan.debug,
               stageOnePaths:plan.stages[0]?.paths.length||0,stageTwoPaths:plan.stages[1]?.paths.length||0,stageThreePaths:plan.stages[2]?.paths.length||0,
               continuity:plan.stages.slice(1).map((stage,index)=>{
                 const previous=plan.stages[index].paths.find(path=>String(path.target.replayId)===String(ball.replayId));
@@ -514,7 +514,7 @@ try {
           });
           assert.equal(livePlan.stageCount,3,'Reproduzir must preserve exactly three ordered stages');
           assert.deepEqual(livePlan.durations,[2000,2000,2000],'each stage must use the chosen two-second duration');
-          assert.ok(livePlan.stageOnePaths>=3,'stage one must move two players and carry the ball with its player');
+          assert.ok(livePlan.stageOnePaths>=3,'stage one must move two players and carry the ball with its player: '+JSON.stringify(livePlan.debug));
           assert.ok(livePlan.stageTwoPaths>=1&&livePlan.stageThreePaths>=1,'the ball must have a path in both pass and shot stages');
           assert.ok(livePlan.continuity.every(distance=>distance<.01),'each stage must start from the previous stage endpoint');
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:20000});
