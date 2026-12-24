@@ -1642,12 +1642,12 @@
       flex:0 0 144px;min-width:max-content;margin:0;color:#f4eff8;font-size:12px;font-weight:850;line-height:1.25;white-space:nowrap
     }
     #replays-tab .replay-control-dock-actions{
-      display:flex;align-items:center;justify-content:flex-start;gap:2px;
+      display:flex;align-items:center;justify-content:flex-start;gap:1px;
       flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:visible
     }
     #replays-tab .replay-control-dock-actions button{
       display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-      width:auto;min-height:29px;height:29px;padding:4px 3px;
+      width:auto;min-height:29px;height:29px;padding:4px 2px;
       border:1px solid #51455d;border-radius:999px;background:#2a2531;color:#e8dfee;
       font-size:12px;font-weight:700;line-height:1.1;white-space:nowrap;cursor:pointer
     }
@@ -2365,14 +2365,14 @@
               <button type="button" id="replayAnnotationSelectTool" data-replay-i18n="selectTool">Selecionar / mover</button>
               <button type="button" id="replayDeleteAnnotationBtn" data-replay-i18n="deleteTool">Excluir selecionada</button>
               <button type="button" id="replayMarkMomentBtn" data-replay-i18n="markMoment">📌 Marcar lance (M)</button>
-              <button type="button" id="replayToBoardBtn" data-replay-i18n="toBoard">➡️ Levar frame ao Quadro</button>
+              <button type="button" id="replayToBoardBtn" aria-label="Levar frame ao Quadro" title="Levar frame ao Quadro" data-replay-i18n="toBoard">➡️ Levar ao Quadro</button>
               <label data-replay-i18n="passLanes"><input type="checkbox" id="replayPassLinesToggle"> Linhas de passe livres/bloqueadas</label>
               <label data-replay-i18n="shotLaneToggle"><input type="checkbox" id="replayShotLaneToggle"> Linha de chute · 1×1 com o goleiro</label>
             </div>
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
-              <button type="button" id="replaySaveFrameBtn" data-replay-i18n="saveFrame" hidden>📸 Salvar frame / foto</button>
+              <button type="button" id="replaySaveFrameBtn" aria-label="Salvar frame ou foto" title="Salvar frame ou foto" data-replay-i18n="saveFrame" hidden>📸 Salvar foto</button>
               <button type="button" id="replayChallengeOpenBtn" data-replay-i18n="challengeQuestion" class="replay-challenge-open" hidden>🧠 O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
