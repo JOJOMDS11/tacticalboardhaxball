@@ -238,7 +238,7 @@ assert.match(annotations,/kind==='ball'&&!player\.isBall/,'the Bola tool must ig
 assert.match(annotations,/kind==='players'&&player\.isBall/,'Mover must ignore the ball when selecting its target');
 assert.match(annotations,/this\.targetAt\(screen,mode==='ball'\?'ball':mode==='grab'\?'players':'any'\)/,'Mover and Bola must resolve different target types even when they overlap');
 assert.match(annotations,/stepIndex/,'saved actions must retain their assigned stage');
-assert.match(annotations,/stage\.paths\.forEach\(path=>setPosition/,'all actor paths in a stage must advance together');
+assert.match(annotations,/stage\.paths\.forEach\(path=>positions\.set[\s\S]*?positions\.forEach\(\(point,id\)=>\{const target=targetsById\.get\(id\);if\(target\)setPosition\(target,point\);\}\)/,'all actor paths in a stage must advance together');
 assert.match(annotations,/plannedEnds\.get\(entityId\)/,'a participant must continue from the endpoint of their previous stage');
 assert.match(annotations,/endpoint-edit/,'existing annotations must expose editable endpoints with Select/Move');
 assert.ok(annotations.includes('if(Array.isArray(before.routePoints))object.routePoints=before.routePoints.map'),'moving an entire action must translate all saved detour points too');
