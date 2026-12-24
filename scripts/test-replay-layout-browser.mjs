@@ -121,7 +121,7 @@ try {
         idleScoreVisible: isVisible('#replayScorebar'),
         idleTimelineVisible: isVisible('#replayTimelineRow'),
         idleTransportVisible: isVisible('#replayControls'),
-        drawingColorInsideCore: !!document.querySelector('#replayStudioCoreToolsMount #replayDrawColor'),
+        drawingColorInsideCore: !!document.querySelector('#replayStudioDockBrushSettingsMount #replayDrawColor'),
         duplicateImportHidden: !isVisible('#replayImportBtn'),
         topImportVisible: isVisible('#replayImportTopBtn'),
         drawingButtonOverflow: buttonsOverflowing('#replayStudioDockDrawPanel button','#replayStudioDockDrawPanel'),
