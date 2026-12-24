@@ -1114,7 +1114,7 @@ function setupRoomCollaboration(){
   joinForm.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||event.target===joinSubmit)return;
     event.preventDefault();
-    joinForm.requestSubmit(joinSubmit);
+    joinSubmit.click();
   });
   const inviteCode=getRoomCodeFromUrl();
   if(inviteCode){
