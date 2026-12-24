@@ -436,7 +436,13 @@ try {
           const plannedPanel=await page.evaluate(()=>{
             const panel=document.getElementById('replayPlannedPlayPanel'),field=document.getElementById('replayBoard');
             const p=panel.getBoundingClientRect(),f=field.getBoundingClientRect();
+            const overflowing=[...panel.querySelectorAll('*')].map(el=>{
+              const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+              return{tag:el.tagName,id:el.id||'',className:typeof el.className==='string'?el.className:'',left:Math.round(r.left),right:Math.round(r.right),
+                width:Math.round(r.width),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,whiteSpace:cs.whiteSpace,flex:cs.flex};
+            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1||item.scrollWidth>item.clientWidth+1).slice(0,18);
             return{top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
+              panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
               controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn','replayCaptureGifBtn']
                 .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))}))};
           });
