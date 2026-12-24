@@ -1084,15 +1084,43 @@
     .replay-annotation-toolbar button[data-replay-tool="grab"].active { background:#214b68!important; border-color:#8bcaff!important; color:#e8f7ff; }
     .replay-annotation-toolbar button[data-replay-tool="focus"] { border-color:#8d8ac8; color:#dcd9ff; }
     .replay-annotation-toolbar button[data-replay-tool="focus"].active { background:#3f3c70!important; border-color:#aaa6ff!important; color:#f3f1ff; }
+    .replay-annotation-toolbar button[data-replay-tool="shadow"],
+    .replay-annotation-toolbar button[data-replay-tool="grab"],
+    .replay-annotation-toolbar button[data-replay-tool="focus"],
+    #replayStudioQuickTools button[data-replay-tool="shadow"],
+    #replayStudioQuickTools button[data-replay-tool="grab"],
+    #replayStudioQuickTools button[data-replay-tool="focus"] { border-color:#46404d!important; color:#c8c2d0!important; background:#262630!important; }
+    .replay-annotation-toolbar button[data-replay-tool="shadow"].active,
+    #replayStudioQuickTools button[data-replay-tool="shadow"].active { background:#5b4525!important; border-color:#e6bd71!important; color:#fff0c9!important; }
+    .replay-annotation-toolbar button[data-replay-tool="grab"].active,
+    #replayStudioQuickTools button[data-replay-tool="grab"].active { background:#214b68!important; border-color:#8bcaff!important; color:#e8f7ff!important; }
+    .replay-annotation-toolbar button[data-replay-tool="focus"].active,
+    #replayStudioQuickTools button[data-replay-tool="focus"].active { background:#3f3c70!important; border-color:#aaa6ff!important; color:#f3f1ff!important; }
+
 
 
     .replay-annotation-extras,.tactical-animation-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; padding:10px; border:1px solid #403849; border-radius:8px; background:#191820; color:#e6e0ec; }
-    .replay-capture-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin-left:8px; padding:6px 9px; border:1px solid #5a4869; border-radius:8px; background:rgba(83,48,105,.22); }
-    .replay-capture-controls strong { color:#f0d8ff; font-size:11px; }
+    .replay-gif-controls { display:grid; gap:8px; margin-top:10px; padding:10px 12px; border:1px solid #46404f; border-radius:8px; background:#191920; }
+    .replay-gif-controls-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .replay-gif-controls-head strong { color:#eee; font-size:12px; }
+    .replay-gif-controls-head #replayCaptureStatus { flex-basis:100%; color:#aaa1b5; font-size:10px; }
     .replay-capture-time { min-width:42px; color:#fff; font:700 12px ui-monospace,monospace; }
-    .replay-capture-controls button { padding:5px 8px; font-size:10px; }
-    .replay-capture-controls button:disabled { opacity:.45; cursor:not-allowed; }
-    .replay-capture-controls #replayCaptureStatus { flex-basis:100%; color:#aaa1b5; font-size:10px; }
+    .replay-gif-control-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+    .replay-gif-control-actions button { padding:7px 10px; font-size:10px; }
+    .replay-gif-control-actions #replayCaptureStartBtn { border-color:#76558e; background:#30243a; color:#f1e5fa; }
+    .replay-gif-control-actions #replayCapturePauseBtn { border-color:#856c42; background:#30291e; color:#ffedc3; }
+    .replay-gif-control-actions #replayCaptureGifBtn { border-color:#426f59; background:#1e3328; color:#dfffe9; }
+    .replay-gif-control-actions #replayGifUploadBtn,.replay-gif-control-actions #replayGifGalleryBtn { background:#292832; border-color:#514a5c; color:#e4e0eb; }
+    .replay-gif-stage { position:absolute; inset:0; z-index:2; display:grid; place-items:center; overflow:hidden; background:#101014; }
+    .replay-gif-stage[hidden] { display:none!important; }
+    .replay-gif-stage>img { display:block; width:100%; height:100%; object-fit:contain; background:#101014; }
+    .replay-gif-stage-toolbar { position:absolute; left:9px; right:9px; bottom:9px; z-index:6; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; pointer-events:none; }
+    .replay-gif-stage-toolbar span,.replay-gif-stage-toolbar button { pointer-events:auto; padding:6px 9px; border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(13,13,18,.86); color:#fff; font-size:10px; }
+    .replay-gif-view #replayDrawLayer { z-index:5!important; pointer-events:none!important; }
+    .replay-gif-view #replayPlayers { visibility:hidden!important; }
+    .replay-gallery-filter-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .replay-gallery-filter { padding:6px 9px; border:1px solid #46404f; border-radius:6px; background:#25232d; color:#c9c1d1; font-size:10px; }
+    .replay-gallery-filter.active { border-color:#b879dc; background:#40274f; color:#fff; }
 
     .replay-focus-shapes,.replay-annotation-actions,.replay-gallery-toolbar,.replay-gallery-navigation { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
     .replay-annotation-extras button,.tactical-animation-toolbar button { padding:6px 9px; font-size:11px; }
@@ -1792,14 +1820,6 @@
                 <label id="replayDrawColor2Label" for="replayDrawColor2" data-replay-i18n="colorTwo"><span class="replay-color-swatch replay-color-swatch-two"></span> Cor 2</label>
                 <input type="color" id="replayDrawColor2" value="#ffb454" aria-label="Cor 2">
               </div>
-              <div class="replay-capture-controls" aria-label="Captura de jogada">
-                <strong>🎬 Captura de jogada</strong>
-                <span id="replayCaptureElapsed" class="replay-capture-time">00:00</span>
-                <button type="button" id="replayCaptureStartBtn">● Iniciar</button>
-                <button type="button" id="replayCapturePauseBtn" hidden>Ⅱ Pausar</button>
-                <button type="button" id="replayCaptureGifBtn" disabled>GIF da jogada</button>
-                <span id="replayCaptureStatus" role="status" aria-live="polite">Salve um frame e registre os movimentos para montar o GIF.</span>
-              </div>
               <label class="replay-standard-uniform-toggle" data-replay-i18n="defaultUniform" for="replayDefaultUniformToggle"><input type="checkbox" id="replayDefaultUniformToggle"> Uniforme padrão</label>
               <div class="replay-size-control">
                 <label for="replayDrawSize">Traço <output id="replayDrawSizeValue">3 px</output></label>
@@ -1861,6 +1881,8 @@
                 <select id="replayGalleryLimit"><option value="10">10</option><option value="30" selected>30</option><option value="50">50</option><option value="100">100</option></select>
               </label>
               <button type="button" id="replayGalleryOpenBtn" data-replay-i18n="openGallery">↗ Abrir Galeria</button>
+              <button type="button" id="replayGalleryFramesTab" class="replay-gallery-filter active" aria-pressed="true">🖼 Frames</button>
+              <button type="button" id="replayGalleryGifsTab" class="replay-gallery-filter" aria-pressed="false">🎞 GIFs</button>
               <button type="button" id="replayGalleryExpandBtn" data-replay-i18n="minimizeGallery" aria-expanded="true">▁ Minimizar galeria</button>
             </div>
             <div class="replay-gallery-navigation" id="replayGalleryInlineNavigation">
@@ -1958,6 +1980,10 @@
           </div>
           <div class="replay-gallery-dialog-toolbar">
             <span id="replayGalleryDialogCount">0 / 30 capturas</span>
+            <div class="replay-gallery-filter-row">
+              <button type="button" id="replayGalleryDialogFramesTab" class="replay-gallery-filter active" aria-pressed="true">🖼 Frames</button>
+              <button type="button" id="replayGalleryDialogGifsTab" class="replay-gallery-filter" aria-pressed="false">🎞 GIFs</button>
+            </div>
             <div class="replay-gallery-navigation">
               <button type="button" id="replayGalleryPreviousBtn">← Anterior</button>
               <button type="button" id="replayGalleryNextBtn">Próxima →</button>
@@ -1994,6 +2020,13 @@
           </div></div>
             <div id="replayBoardMount" class="board-mount">
               <div class="board-wrap replay-board-wrap" id="replayBoard">
+                <div id="replayGifStage" class="replay-gif-stage" hidden>
+                  <img id="replayGifImage" alt="GIF da jogada">
+                  <div class="replay-gif-stage-toolbar">
+                    <span id="replayGifPlayingLabel">GIF em reprodução · você pode desenhar por cima</span>
+                    <button type="button" id="replayGifReturnBtn">↩ Voltar para o Replay</button>
+                  </div>
+                </div>
                 <canvas id="replayDrawLayer" aria-label="Anotações do replay"></canvas>
                 <div class="players-layer" id="replayPlayers"></div>
                 <div class="room-cursor-layer" id="replayCursorLayer" aria-hidden="true"></div>
@@ -2011,6 +2044,21 @@
                 <button type="button" id="replayLoopSeekBtn">Ir</button>
                 <button type="button" id="replayLoopCaptureBtn" class="replay-loop-primary">Iniciar captura</button>
                 <button type="button" id="replayLoopClearBtn">Limpar loop</button>
+              </div>
+              <div class="replay-gif-controls" aria-label="Criar e reproduzir GIF da jogada">
+                <div class="replay-gif-controls-head">
+                  <strong>🎞 GIF da jogada</strong>
+                  <span id="replayCaptureElapsed" class="replay-capture-time">00:00</span>
+                  <span id="replayCaptureStatus" role="status" aria-live="polite">Grave uma sequência de movimentos e desenhos sem alterar o intervalo de captura acima.</span>
+                </div>
+                <div class="replay-gif-control-actions">
+                  <button type="button" id="replayCaptureStartBtn">● Iniciar gravação GIF</button>
+                  <button type="button" id="replayCapturePauseBtn" hidden>Ⅱ Pausar</button>
+                  <button type="button" id="replayCaptureGifBtn">✓ Finalizar e salvar GIF</button>
+                  <button type="button" id="replayGifUploadBtn">⬆ Enviar GIF</button>
+                  <button type="button" id="replayGifGalleryBtn">▦ Galeria de GIFs</button>
+                  <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
+                </div>
               </div>
             </section>
           </section>
