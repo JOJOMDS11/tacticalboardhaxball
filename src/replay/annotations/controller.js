@@ -961,9 +961,12 @@ export class ReplayAnnotationController {
     const ballPoint=ball?this.targetWorld(ball):{x:0,y:0};
     const carrier=findReplayBallCarrier(roster,ballPoint,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball?.radiusUnits)||10,contactPadding:8});
     let carrierId=carrier?.player?.id==null?null:String(carrier.player.id);
-    if(!carrierId&&ball){
+    if(ball){
       const nearest=roster.map(player=>({...player,distance:Math.hypot(player.x-ballPoint.x,player.y-ballPoint.y)})).sort((a,b)=>a.distance-b.distance)[0];
-      if(nearest&&nearest.distance<=(Number(ball.radiusUnits)||10)+(Number(nearest.radius)||15)+8)carrierId=String(nearest.id);
+      // Physical contact takes precedence over stale kick history: when a player
+      // is actually touching the ball, that player is the carrier for this move.
+      const contactDistance=(Number(ball.radiusUnits)||10)+(Number(nearest?.radius)||15)+8;
+      if(nearest&&nearest.distance<=contactDistance)carrierId=String(nearest.id);
     }
     const stageMap=new Map(),plannedEnds=new Map(),targetsById=new Map(players.map(player=>[String(player.replayId),player]));
     const originals=players.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:this.targetWorld(player)}));
