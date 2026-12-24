@@ -4674,7 +4674,7 @@ class HBR2BoardReplay {
       if(!alreadyRead){
         const joinDialog=document.getElementById('roomJoinModal');
         const showNewsAfterJoin=()=>{
-          if(news.open)return;
+          if(!news.isConnected||news.open)return;
           if(joinDialog?.open){joinDialog.addEventListener('close',showNewsAfterJoin,{once:true});return;}
           news.showModal();
         };
