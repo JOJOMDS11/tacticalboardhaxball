@@ -2821,6 +2821,15 @@
       }
     }
 
+    @media (orientation:landscape) and (min-width:1300px){
+      #replays-tab .replay-room-sidebar:not(:has(#collaborationDock.is-connected)){
+        display:flex!important;flex-direction:column;gap:8px
+      }
+      #replays-tab .replay-room-sidebar:not(:has(#collaborationDock.is-connected)) .collaboration-dock{
+        display:flex!important;flex-direction:column;gap:8px
+      }
+    }
+
     @media (max-width:900px){
       #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar{overflow-x:auto}
       #replays-tab #replayStudioHeatmapsMount .replay-heatmap-mode-picker{flex:0 0 auto}
