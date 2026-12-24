@@ -2105,6 +2105,7 @@ class HBR2BoardReplay {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
     this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.setCameraPanMode(true);this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.replayCaptureSegments=[];this.captureSegmentRecording=null;this.activeReplaySegmentId=null;
+    this.replayActiveStage=1;this.replayStageDurationMs=3000;
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
     this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.renderReplayJumpCards();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
@@ -2121,7 +2122,7 @@ class HBR2BoardReplay {
     document.getElementById('replayFileMeta').textContent=filename+' · '+(bytes/1024).toFixed(1)+' KB · HBR2 v'+data.header.version+' · '+this.formatTime(data.totalFrames/60)+' · '+this.frames.length.toLocaleString()+' frames';
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
-    this.setFrame(0);this.updateReplayLoopUi();this.updateReplayCaptureUi();
+    this.setFrame(0);this.updateReplayLoopUi();this.updateReplayCaptureUi();this.annotationController?.syncStageUi?.();
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('replayStudioAnalysisBar')?.scrollIntoView({behavior:'smooth',block:'start'})));
   }
   bindAnnotationTools() {
