@@ -709,12 +709,12 @@ export class ReplayAnnotationController {
     const meta=this.frameMeta(),ballId=String(ball.replayId);let point=this.targetWorld(ball);
     const previous=this.allObjects().filter(item=>Number(item.matchIndex)===meta.matchIndex&&Number(item.frameIndex)===meta.frameIndex&&Number(item.stepIndex||1)<beforeStage&&String(item.playerId)===ballId&&['move','pass','kick'].includes(item.type))
       .sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
-    let alreadyPassed=false;
-    previous.forEach(item=>{if(item.dest)point={...item.dest};if(['pass','kick'].includes(item.type))alreadyPassed=true;});
+    let hasPreviousBallAction=false;
+    previous.forEach(item=>{if(item.dest)point={...item.dest};hasPreviousBallAction=true;});
     const players=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden);
     const roster=players.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
     const frame=r.frames[r.frameCursor]||{},carrier=findReplayBallCarrier(roster,point,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball.radiusUnits)||10,contactPadding:8});
-    if(carrier&&!alreadyPassed){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
+    if(carrier&&!hasPreviousBallAction){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
     return point;
   }
   start(event) {
@@ -1006,7 +1006,7 @@ export class ReplayAnnotationController {
     };
     this.plannedPlay=state;this.setPlannedPlayUi(true);r.updateReplayCaptureUi?.();
     const animate=now=>{if(this.plannedPlay!==state)return;if(!state.startTime)state.startTime=now;const elapsed=Math.max(0,now-state.startTime);this.renderPlannedPlayAt(elapsed);
-      if(elapsed<total)state.handle=requestAnimationFrame(animate);else{this.renderPlannedPlayAt(total);state.handle=null;state.completed=true;this.setPlannedPlayUi(true);r.setStatus('Jogada concluída: '+stages.length+' etapa(s). A bola acompanha o portador e viaja nos passes e chutes.');}};
+      if(elapsed<total)state.handle=requestAnimationFrame(animate);else{this.renderPlannedPlayAt(total);state.handle=null;state.completed=true;this.setPlannedPlayUi(true);r.updateReplayCaptureUi?.();r.setStatus('Jogada concluída: '+stages.length+' etapa(s). A bola acompanha o portador e viaja nos passes e chutes.');}};
     this.plannedPlay.handle=requestAnimationFrame(animate);
     r.setStatus('Reproduzindo '+stages.length+' etapa(s), em sequência. Duração padrão de cada etapa: 2 s.');
   }
