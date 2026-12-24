@@ -20,8 +20,8 @@ for (const [label, page] of [['host', host], ['guest', guest]]) {
       console.warn('[known browser policy ' + label + '] ' + error.message);
       return;
     }
-    pageErrors.push(label + ': ' + error.message);
-    console.error('[pageerror ' + label + '] ' + error.message);
+    pageErrors.push(label + ': ' + error.stack);
+    console.error('[pageerror ' + label + '] ' + error.stack);
   });
 }
 
