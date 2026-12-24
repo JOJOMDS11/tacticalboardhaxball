@@ -4069,37 +4069,197 @@ class HBR2BoardReplay {
     if(button){button.textContent=this.galleryExpanded?'▁ Minimizar galeria':'⛶ Maximizar galeria';button.setAttribute('aria-expanded',String(this.galleryExpanded));}
     if(this.galleryExpanded)this.renderGallery();
   }
+  setGalleryFilter(filter='frames') {
+    this.galleryFilter=filter==='gifs'?'gifs':'frames';
+    const active=this.galleryFilter;
+    ['replayGalleryFramesTab','replayGalleryGifsTab','replayGalleryDialogFramesTab','replayGalleryDialogGifsTab'].forEach(id=>{
+      const button=document.getElementById(id);if(!button)return;
+      const isActive=button.id.toLowerCase().includes('gifs')?active==='gifs':active==='frames';
+      button.classList.toggle('active',isActive);button.setAttribute('aria-pressed',String(isActive));
+    });
+    this.renderGallery();
+  }
   async renderGallery() {
     const inline=document.getElementById('replayGalleryItems'),popup=document.getElementById('replayGalleryDialogItems');
     if(!inline&&!popup)return;
     try{
       this.galleryItems=await listReplayGallery(100);
+      const frames=this.galleryItems.filter(item=>item.kind!=='gif');
+      const gifs=this.galleryItems.filter(item=>item.kind==='gif');
+      this.visibleGalleryItems=this.galleryFilter==='gifs'?gifs:frames;
       (this._galleryObjectUrls||[]).forEach(url=>URL.revokeObjectURL(url));this._galleryObjectUrls=[];
       const renderCards=host=>{
         if(!host)return;host.replaceChildren();
-        if(!this.galleryItems.length){const note=document.createElement('p');note.className='replay-footnote';note.textContent='Nenhuma captura salva ainda. Pause em um lance e clique em “Salvar frame / foto”.';host.appendChild(note);return;}
-        this.galleryItems.forEach((item,index)=>{
-          const card=document.createElement('article');card.className='replay-gallery-card';
-          const image=document.createElement('img');image.alt=item.name||'Frame salvo';const imageUrl=URL.createObjectURL(item.image);this._galleryObjectUrls.push(imageUrl);image.src=imageUrl;
-          image.addEventListener('click',()=>window.open(image.src,'_blank','noopener'));
-          const title=document.createElement('strong');title.textContent=item.name||'Frame';
-          const meta=document.createElement('span');meta.textContent=(item.timecode||'00:00')+' · '+(item.filename||'Replay');
-          const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar análise';restore.addEventListener('click',()=>{this.restoreGalleryItem(item.id,index);document.getElementById('replayGalleryDialog')?.close();});
-          const remove=document.createElement('button');remove.type='button';remove.textContent='Excluir';remove.addEventListener('click',async()=>{await deleteReplayGalleryItem(item.id);await this.renderGallery();});
-          card.append(image,title,meta,restore,remove);host.appendChild(card);
+        const items=this.visibleGalleryItems;
+        if(!items.length){
+          const note=document.createElement('p');note.className='replay-footnote';
+          note.textContent=this.galleryFilter==='gifs'
+            ?'Nenhum GIF salvo ainda. Grave uma jogada ou envie um arquivo GIF para começar.'
+            :'Nenhum frame salvo ainda. Pause no lance e clique em “Salvar frame / foto”.';
+          host.appendChild(note);return;
+        }
+        items.forEach((item,index)=>{
+          const isGif=item.kind==='gif',card=document.createElement('article');card.className='replay-gallery-card'+(isGif?' replay-gallery-gif-card':'');
+          const media=isGif?item.gif:item.image;
+          if(media){
+            const image=document.createElement('img');image.alt=item.name||(isGif?'GIF da jogada':'Frame salvo');
+            image.loading='lazy';const imageUrl=URL.createObjectURL(media);this._galleryObjectUrls.push(imageUrl);image.src=imageUrl;
+            image.addEventListener('click',()=>{
+              if(isGif)this.openReplayGif(item.gif,item);
+              else window.open(image.src,'_blank','noopener');
+            });
+            card.appendChild(image);
+          }
+          const title=document.createElement('strong');title.textContent=item.name||(isGif?'GIF da jogada':'Frame');
+          const meta=document.createElement('span');
+          meta.textContent=isGif
+            ?((item.stepCount?item.stepCount+' etapas · ':'')+(item.filename||'GIF enviado'))
+            :((item.timecode||'00:00')+' · '+(item.filename||'Replay'));
+          const restore=document.createElement('button');restore.type='button';
+          restore.textContent=isGif?'▶ Reproduzir GIF':'Restaurar análise';
+          restore.addEventListener('click',async()=>{
+            if(isGif)await this.openReplayGif(item.gif,item);
+            else await this.restoreGalleryItem(item.id,index);
+            document.getElementById('replayGalleryDialog')?.close();
+          });
+          const remove=document.createElement('button');remove.type='button';remove.textContent='Excluir';
+          remove.addEventListener('click',async()=>{await deleteReplayGalleryItem(item.id);await this.renderGallery();});
+          card.append(title,meta,restore,remove);host.appendChild(card);
         });
       };
       renderCards(inline);renderCards(popup);
-      const count=this.galleryItems.length+' / '+this.galleryLimit+' capturas';
+      const count=frames.length+' frames · '+gifs.length+' GIFs · '+this.galleryItems.length+'/'+this.galleryLimit;
       if(inline)inline.hidden=!this.galleryExpanded;
-      const nav=document.getElementById('replayGalleryInlineNavigation');if(nav)nav.hidden=!this.galleryExpanded;
+      const nav=document.getElementById('replayGalleryInlineNavigation');if(nav)nav.hidden=!this.galleryExpanded||this.galleryFilter!=='frames';
       const toggle=document.getElementById('replayGalleryExpandBtn');
       if(toggle){toggle.textContent=this.galleryExpanded?'▁ Minimizar galeria':'⛶ Maximizar galeria';toggle.setAttribute('aria-expanded',String(this.galleryExpanded));}
       const label=document.getElementById('replayGalleryCount');if(label)label.textContent=count;
       const dialogCount=document.getElementById('replayGalleryDialogCount');if(dialogCount)dialogCount.textContent=count;
+      const dialogNav=document.querySelector('.replay-gallery-dialog-toolbar .replay-gallery-navigation');if(dialogNav)dialogNav.hidden=this.galleryFilter!=='frames';
+      ['replayGalleryFramesTab','replayGalleryGifsTab','replayGalleryDialogFramesTab','replayGalleryDialogGifsTab'].forEach(id=>{
+        const button=document.getElementById(id);if(!button)return;
+        const isActive=button.id.toLowerCase().includes('gifs')?this.galleryFilter==='gifs':this.galleryFilter==='frames';
+        button.classList.toggle('active',isActive);button.setAttribute('aria-pressed',String(isActive));
+      });
     }catch(error){
       [inline,popup].filter(Boolean).forEach(host=>{host.replaceChildren();const note=document.createElement('p');note.textContent='A Galeria precisa de armazenamento IndexedDB neste navegador: '+error.message;host.appendChild(note);});
     }
+  }
+  async openReplayGif(blob,item={}) {
+    if(!(blob instanceof Blob)||!blob.size){this.setStatus('O arquivo GIF não está disponível.',true);return false;}
+    const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
+    if(!stage||!image){this.setStatus('O visualizador de GIF não está disponível.',true);return false;}
+    if(this.replayGifMode)await this.exitReplayGifMode({resumePrevious:false});
+    const board=this.replayBoard,rect=board?.getBoundingClientRect();
+    const hadReplay=Boolean(this.analysis&&this.frames?.length);
+    const snapshot={
+      hadReplay,analysis:this.analysis,frames:this.frames,events:this.events,currentFile:this.currentFile,currentReplayHash:this.currentReplayHash,
+      frameCursor:this.frameCursor,playCursor:this.playCursor,wasPlaying:Boolean(this.isPlaying),connectedMatches:this.connectedMatches,
+      annotationObjects:cloneReplayAnnotations(this.annotationObjects||[]),remoteAnnotationsByUid:this.remoteAnnotationsByUid,
+      playbackAnnotationKeys:[...(this.playbackAnnotationKeys||[])],annotationUndoStack:this.annotationUndoStack,
+      annotationRedoStack:this.annotationRedoStack,annotationMode:this.annotationMode,annotationEnabled:this.annotationEnabled,
+      annotationSelectedId:this.annotationSelectedId,selectedAnnotationId:this.annotationController?.selectedId||null,
+      viewTransform:this.viewTransform,scale:this.scale,stadium:this.stadium,stadiumCanvas:this.stadiumCanvas,
+      replayPlayers:this.replayPlayers,ballPlayer:this.ballPlayer,zoom:this.zoom,cameraOffsetX:this.cameraOffsetX,cameraOffsetY:this.cameraOffsetY,
+      useDefaultUniform:this.useDefaultUniform,boardBackground:board?.style.backgroundColor||'',
+      playerVisibility:this.replayPlayersLayer?.style.visibility||'',
+      annotationCanvasZ:this.annotationCanvas?.style.zIndex||'',
+      controlsHidden:document.getElementById('replayControls')?.hidden??true,
+      analysisHidden:document.getElementById('replayAnalysis')?.hidden??true,
+      panelHidden:document.getElementById('replayStudioAnnotationPanel')?.hidden??true,
+      scorebarHidden:document.getElementById('replayScorebar')?.hidden??true,
+      saveFrameHidden:document.getElementById('replaySaveFrameBtn')?.hidden??true
+    };
+    this.pause(true);
+    const url=URL.createObjectURL(blob);
+    this.replayGifMode={...snapshot,url,itemId:item.id||'',itemName:item.name||item.filename||'GIF da jogada',annotations:cloneReplayAnnotations(item.annotations||[])};
+    this.annotationObjects=cloneReplayAnnotations(item.annotations||[]);
+    this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationUndoStack=[];this.annotationRedoStack=[];
+    this.annotationController&&(this.annotationController.selectedId=null);
+    if(!hadReplay){
+      const width=Math.max(1,rect?.width||480),height=Math.max(1,rect?.height||270);
+      this.analysis={kind:'gif-overlay'};this.frames=[{tick:0,matchIndex:0,players:[],ball:null}];this.events=[];
+      this.frameCursor=0;this.playCursor=0;this.currentFile=null;this.currentReplayHash='gif-overlay';
+      this.connectedMatches=null;this.replayPlayers=[];this.ballPlayer=null;this.stadium=null;this.stadiumCanvas=null;
+      this.scale={halfX:420,halfY:200};this.viewTransform=createReplayViewTransform(width,height,420,200,12);
+      this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;
+    }
+    image.src=url;stage.hidden=false;
+    board?.classList.add('replay-gif-view');
+    if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility='hidden';
+    if(this.annotationCanvas)this.annotationCanvas.style.zIndex='5';
+    const controls=document.getElementById('replayControls');if(controls)controls.hidden=true;
+    const analysis=document.getElementById('replayAnalysis');if(analysis)analysis.hidden=true;
+    const scorebar=document.getElementById('replayScorebar');if(scorebar)scorebar.hidden=true;
+    const panel=document.getElementById('replayStudioAnnotationPanel');if(panel)panel.hidden=false;
+    const saveFrame=document.getElementById('replaySaveFrameBtn');if(saveFrame)saveFrame.hidden=true;
+    const label=document.getElementById('replayGifPlayingLabel');if(label)label.textContent=(item.name||'GIF da jogada')+' · desenhe por cima ou volte ao Replay';
+    this.setAnnotationTool('free');this.setAnnotationEnabled(true);
+    this.resizeReplayAnnotations();this.annotationController?.render();this.renderAnnotationList();this.renderAnnotationTimelineMarkers();
+    this.setStatus('GIF em reprodução. As anotações ficam sobre o GIF; use “Voltar para o Replay” para retornar ao HBR2 anterior.');
+    return true;
+  }
+  async exitReplayGifMode({resumePrevious=true}={}) {
+    const mode=this.replayGifMode;if(!mode)return;
+    const overlayAnnotations=cloneReplayAnnotations(this.annotationObjects||mode.annotations||[]);
+    if(mode.itemId){
+      try{await updateReplayGalleryItem(mode.itemId,{annotations:overlayAnnotations});}catch(error){this.setStatus('Não foi possível salvar as anotações do GIF na Galeria: '+error.message,true);}
+    }
+    this.replayGifMode=null;
+    const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
+    if(stage)stage.hidden=true;if(image)image.removeAttribute('src');
+    if(mode.url)URL.revokeObjectURL(mode.url);
+    this.replayBoard?.classList.remove('replay-gif-view');
+    if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility=mode.playerVisibility;
+    if(this.annotationCanvas)this.annotationCanvas.style.zIndex=mode.annotationCanvasZ;
+    this.analysis=mode.analysis;this.frames=mode.frames;this.events=mode.events;this.currentFile=mode.currentFile;this.currentReplayHash=mode.currentReplayHash;
+    this.frameCursor=mode.frameCursor;this.playCursor=mode.playCursor;this.connectedMatches=mode.connectedMatches;
+    this.annotationObjects=mode.annotationObjects;this.remoteAnnotationsByUid=mode.remoteAnnotationsByUid;
+    this.playbackAnnotationKeys=mode.playbackAnnotationKeys;this.annotationUndoStack=mode.annotationUndoStack;this.annotationRedoStack=mode.annotationRedoStack;
+    this.annotationMode=mode.annotationMode;this.annotationSelectedId=mode.annotationSelectedId;
+    this.viewTransform=mode.viewTransform;this.scale=mode.scale;this.stadium=mode.stadium;this.stadiumCanvas=mode.stadiumCanvas;
+    this.replayPlayers=mode.replayPlayers;this.ballPlayer=mode.ballPlayer;this.zoom=mode.zoom;this.cameraOffsetX=mode.cameraOffsetX;this.cameraOffsetY=mode.cameraOffsetY;
+    this.useDefaultUniform=mode.useDefaultUniform;
+    const controls=document.getElementById('replayControls');if(controls)controls.hidden=mode.controlsHidden;
+    const analysis=document.getElementById('replayAnalysis');if(analysis)analysis.hidden=mode.analysisHidden;
+    const panel=document.getElementById('replayStudioAnnotationPanel');if(panel)panel.hidden=mode.panelHidden;
+    const scorebar=document.getElementById('replayScorebar');if(scorebar)scorebar.hidden=mode.scorebarHidden;
+    const saveFrame=document.getElementById('replaySaveFrameBtn');if(saveFrame)saveFrame.hidden=mode.saveFrameHidden;
+    if(this.replayBoard)this.replayBoard.style.backgroundColor=mode.boardBackground;
+    this.setAnnotationTool(mode.annotationMode||'free');this.setAnnotationEnabled(Boolean(mode.annotationEnabled));
+    if(mode.hadReplay){
+      this.applyFrame(this.frameCursor);
+      this.annotationController&&(this.annotationController.selectedId=mode.selectedAnnotationId);
+      this.annotationController?.render();this.renderAnnotationList();this.renderAnnotationTimelineMarkers();
+      if(resumePrevious&&mode.wasPlaying)this.play(true);
+      this.setStatus('Replay HBR2 restaurado no mesmo frame em que estava antes do GIF.');
+    }else{
+      this.annotationObjects=[];this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];this.annotationController&&(this.annotationController.selectedId=null);
+      this.setStatus('Visualização do GIF encerrada. Importe um HBR2 para continuar a análise.');
+    }
+    this.updateReplayCaptureUi();
+  }
+  async importReplayGif(file) {
+    if(!file)return;
+    if(file.size>32*1024*1024){this.setStatus('O GIF ultrapassa o limite de 32 MB.',true);return;}
+    try{
+      const header=new TextDecoder().decode(new Uint8Array(await file.slice(0,6).arrayBuffer()));
+      if(header!=='GIF87a'&&header!=='GIF89a')throw new Error('O arquivo enviado não é um GIF válido.');
+      const previewUrl=URL.createObjectURL(file),preview=new Image();
+      try{
+        preview.src=previewUrl;await preview.decode();
+        if(!preview.naturalWidth||!preview.naturalHeight||preview.naturalWidth>2048||preview.naturalHeight>2048||preview.naturalWidth*preview.naturalHeight>4_194_304)throw new Error('As dimensões do GIF são grandes demais para a análise.');
+      }finally{URL.revokeObjectURL(previewUrl);}
+      const item={id:globalThis.crypto?.randomUUID?.()||('gif-'+Date.now()),kind:'gif',
+        name:file.name.replace(/\.gif$/i,'').slice(0,80)||'GIF enviado',filename:file.name.slice(0,120),
+        createdAt:Date.now(),gif:file,width:preview.naturalWidth,height:preview.naturalHeight,annotations:[]};
+      let stored=true;
+      try{await saveReplayGalleryItem(item,this.galleryLimit);}
+      catch(error){stored=false;this.setStatus('GIF aberto, mas não foi possível salvá-lo na Galeria: '+error.message,true);}
+      this.galleryFilter='gifs';await this.renderGallery();
+      await this.openReplayGif(file,item);
+      if(stored)this.setStatus('GIF enviado, salvo na Galeria de GIFs e aberto no Replay.');
+    }catch(error){this.setStatus('Não foi possível abrir o GIF: '+error.message,true);}
   }
   async restoreGalleryItem(id,index=-1) {
     try{
