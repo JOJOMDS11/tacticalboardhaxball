@@ -3125,7 +3125,7 @@
   #replays-tab #replayStudioScoreColorsMount .replay-tool-colors{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:5px;min-width:0}
   #replays-tab .replay-studio-scoreboard-row .replay-loop-controls,
   #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions{
-    display:flex;align-items:stretch;justify-content:stretch;flex-wrap:nowrap;
+    display:flex;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;
     gap:6px;width:100%;min-width:0;max-width:100%;box-sizing:border-box
   }
   #replays-tab .replay-studio-scoreboard-row .replay-loop-controls button,
@@ -4176,10 +4176,10 @@
       </div>
       <form id="roomJoinForm" class="room-join-form">
         <label for="roomJoinNick">Seu nick
-          <input id="roomJoinNick" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="Digite seu nick" required autofocus>
+          <input id="roomJoinNick" name="nickname" type="text" maxlength="24" autocomplete="nickname" placeholder="Digite seu nick" autofocus>
         </label>
         <label for="roomJoinCode">Código da sala
-          <input id="roomJoinCode" name="roomCode" type="text" maxlength="12" autocomplete="off" placeholder="Código da sala" required>
+          <input id="roomJoinCode" name="roomCode" type="text" maxlength="12" autocomplete="off" placeholder="Código da sala">
         </label>
         <p id="roomJoinError" class="room-join-error" role="alert" aria-live="assertive"></p>
         <div class="room-join-actions">
