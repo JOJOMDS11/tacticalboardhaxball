@@ -157,9 +157,9 @@ try{
       await page.locator('#challenge-app #go').click();
       assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 2/);
       await page.locator('#challenge-app #go').click();
-      assert.match(await page.locator('#challenge-app #go').textContent(),/Salvar lance 3/);
-      await page.locator('#challenge-app #go').click();
       assert.match(await page.locator('#challenge-app #go').textContent(),/Simular os 3 lances/);
+      await page.locator('#challenge-app #go').click();
+      await waitIdle();
     }
     if(scenario<4){
       await page.locator('#challenge-app #easy').click();
