@@ -270,7 +270,7 @@ assert.match(html,/grid-template-columns:minmax\(180px,1fr\) minmax\(360px,2fr\)
 assert.doesNotMatch(html,/id="replaySaveFrameBtn"[^>]*\shidden(?:\s|>)/,'Salvar frame / foto must not start hidden');
 assert.doesNotMatch(html,/#replayStudioSaveFrameMount #replaySaveFrameBtn\[hidden\]/,'CSS must not hide Salvar frame / foto');
 assert.ok(html.includes('#replays-tab .replay-studio-scoreboard-row [hidden]:not(#replaySaveFrameBtn):not(#replayScorebar)'), 'the generic hidden rule must preserve the 0–0 scoreboard before import');
-assert.doesNotMatch(html,/<label for="replayLoopStartTime"[^>]*>Tempo\\s*<input/,'the capture row must show the time field without an extra help label');
+assert.ok(!html.includes('>Tempo <input id="replayLoopStartTime"'), 'the capture row must show the time field without an extra help label');
 assert.doesNotMatch(main,/saveFrameHidden|saveFrameButton\.hidden|saveFrame\.hidden/,'JavaScript must not hide Salvar frame / foto');
 assert.match(html,/grid-template-columns:repeat\(4,max-content\)/,'the center controls must be constrained to four columns and at most two rows');
 assert.match(html,/replay-special-tools\{display:contents!important\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
