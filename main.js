@@ -1111,6 +1111,11 @@ function setupRoomCollaboration(){
   joinCancel.addEventListener('click',()=>joinDialog.close());
   joinDialog.addEventListener('cancel',()=>{joinError.textContent='';});
   joinDialog.addEventListener('close',()=>{joinError.textContent='';});
+  joinForm.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.target===joinSubmit)return;
+    event.preventDefault();
+    joinForm.requestSubmit(joinSubmit);
+  });
   const inviteCode=getRoomCodeFromUrl();
   if(inviteCode){
     document.getElementById('roomCodeInput').value=inviteCode;
