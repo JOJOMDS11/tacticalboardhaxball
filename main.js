@@ -4426,7 +4426,10 @@ class HBR2BoardReplay {
       if(original.wasPlaying)this.play(true);
       if(button){button.textContent='🎞 Gerar GIF';button.disabled=!this.analysis;button.removeAttribute('aria-busy');}
       this.updateReplayCaptureUi();
-      if(frameCount)this.setStatus('GIF pronto: '+frameCount+' quadros, '+(durationMs/1000).toFixed(2)+' s, 15 fps e 1280 px de largura.');
+      if(frameCount){
+        this.setStatus('GIF pronto: '+frameCount+' quadros, '+(durationMs/1000).toFixed(2)+' s, 15 fps e 1280 px de largura.');
+        if(status)status.textContent=frameCount+' quadros · '+(durationMs/1000).toFixed(2)+' s · 15 fps · 1280 px';
+      }
     }
     if(generatedBlob)await this.openReplayGif(generatedBlob,galleryItem||{kind:'gif',name:'Jogada ensaiada',filename:'jogada.gif'});
   }
