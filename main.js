@@ -2059,7 +2059,7 @@ class HBR2BoardReplay {
     document.getElementById('replayTotalTime').textContent=this.formatTime(data.totalFrames/60);
     this.setStatus(this.stadium?'Replay carregado com o estádio original e posições reais. Pause para analisar e desenhar.':'Replay carregado com posições reais; este arquivo não forneceu geometria completa do estádio.');
     this.setFrame(0);this.updateReplayLoopUi();this.updateReplayCaptureUi();
-    requestAnimationFrame(()=>document.getElementById('replayStudioAnnotationPanel')?.scrollIntoView({behavior:'smooth',block:'start'}));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.getElementById('replayStudioAnalysisBar')?.scrollIntoView({behavior:'smooth',block:'start'})));
   }
   bindAnnotationTools() {
     this.annotationController?.bind();
@@ -5153,6 +5153,15 @@ document.addEventListener('DOMContentLoaded', () => {
   setupRoomCollaboration();
   setupPixDonation();
 
+  const stickyBlock=document.querySelector('.bloco-replay');
+  const updateReplayStickyTop=()=>{
+    if(!stickyBlock)return;
+    const portrait=window.matchMedia?.('(orientation: portrait)').matches||window.innerHeight>=window.innerWidth;
+    const desktopLandscape=!portrait&&window.innerWidth>=1352;
+    if(!desktopLandscape){stickyBlock.style.position='static';stickyBlock.style.removeProperty('top');return;}
+    stickyBlock.style.position='sticky';
+    stickyBlock.style.top=Math.min(0,window.innerHeight-stickyBlock.offsetHeight)+'px';
+  };
   const fitReplayStudioViewport=()=>{
     const board=byId('replayBoard');
     if(!board)return;
@@ -5160,6 +5169,8 @@ document.addEventListener('DOMContentLoaded', () => {
     board.style.removeProperty('width');
     board.style.removeProperty('height');
     board.style.removeProperty('max-height');
+    board.style.removeProperty('max-width');
+    board.style.removeProperty('margin');
     const timeline=byId('replayControls');
     if(timeline){
       timeline.style.removeProperty('width');
@@ -5170,9 +5181,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if(sidebar){
         const boardRect=board.getBoundingClientRect();
         const sidebarRect=sidebar.getBoundingClientRect();
+        const timelineRect=byId('replayTimelineMount')?.getBoundingClientRect();
+        const chatBottom=Math.max(boardRect.bottom,timelineRect?.bottom||boardRect.bottom);
         sidebar.style.setProperty('--replay-room-chat-top',Math.max(0,Math.round(boardRect.top-sidebarRect.top))+'px');
-        sidebar.style.setProperty('--replay-room-board-height',Math.max(1,Math.round(boardRect.height))+'px');
+        sidebar.style.setProperty('--replay-room-chat-height',Math.max(1,Math.round(chatBottom-boardRect.top))+'px');
       }
+      updateReplayStickyTop();
       window.hbr2BoardReplay?.resizeHandler?.();
     };
     requestAnimationFrame(syncRoomGeometry);
@@ -5189,8 +5203,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const boardForObserver=byId('replayBoard');
     if(fieldForObserver)replayFitObserver.observe(fieldForObserver);
     if(boardForObserver)replayFitObserver.observe(boardForObserver);
+    if(stickyBlock)replayFitObserver.observe(stickyBlock);
   }
   window.hbr2BoardReplay.syncReplayAnalysisButtons?.();
+  updateReplayStickyTop();
   scheduleReplayStudioFit();
   requestAnimationFrame(()=>requestAnimationFrame(scheduleReplayStudioFit));
 
