@@ -3291,108 +3291,99 @@
     #challenge-app [hidden] { display:none !important; }
     #challenge-app canvas#c { touch-action:none; display:block; width:100%; height:auto; }
   </style>
-  <script id="challenge-tailwind-config">
-/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  important: '#challenge-app',
-  corePlugins: { preflight: false },
-  theme: {
-    extend: {
-      colors: {
-        'primary': '#9D14DB',
-        'on-primary': '#FFFFFF',
-        'primary-container': '#B917FF',
-        'on-primary-container': '#FFFFFF',
-        'primary-soft': '#E9B3FF',
-        'on-primary-soft': '#310048',
-        'secondary': '#5865F2',
-        'on-secondary': '#FFFFFF',
-        'tertiary': '#FFB867',
-        'on-tertiary': '#482900',
-        'team-red': '#D32F2F',
-        'on-team-red': '#FFFFFF',
-        'team-blue': '#1565C0',
-        'on-team-blue': '#FFFFFF',
-        'pitch': '#3A3D42',
-        'pitch-alt': '#2F3236',
-        'pitch-line': '#9CA3AF',
-        'success': '#22C55E',
-        'on-success': '#052E16',
-        'error': '#EF4444',
-        'on-error': '#1C1C1C',
-        'background': '#141417',
-        'on-background': '#F4F4F5',
-        'surface': '#18181B',
-        'on-surface': '#F4F4F5',
-        'surface-container-lowest': '#111114',
-        'surface-container-low': '#1F1F24',
-        'surface-container': '#26262C',
-        'surface-container-high': '#303038',
-        'surface-container-highest': '#3B3B45',
-        'on-surface-variant': '#A1A1AA',
-        'outline': '#52525B',
-        'outline-variant': '#3A3A42',
-      },
-      borderRadius: {
-        'sm': '6px',
-        'DEFAULT': '8px',
-        'md': '10px',
-        'lg': '12px',
-        'xl': '16px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '12px',
-        'gutter-lg': '16px',
-        'gutter-xl': '24px',
-        'section': '32px',
-        'page-margin': '16px',
-      },
-      fontFamily: {
-        'display': ['"Hubot Sans"', 'sans-serif'],
-        'headline': ['"Hubot Sans"', 'sans-serif'],
-        'title': ['"Hubot Sans"', 'sans-serif'],
-        'body': ['"Commissioner"', 'sans-serif'],
-        'label': ['"Commissioner"', 'sans-serif'],
-        'mono': ['"Chivo Mono"', 'monospace'],
-      },
-      fontSize: {
-        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
-        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
-        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
-        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
-        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
-        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
-        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
-      },
-      transitionDuration: {
-        'state-change': '100ms',
-        'panel-switch': '180ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'panel-switch': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
-  </script>
-
-</head>
+  <style id="challenge-app-layout-styles">
+    body:has(#challenge-tab.active){padding-left:0!important;padding-right:0!important}
+    .app:has(#challenge-tab.active){width:100%;max-width:none!important;margin:0 auto}
+    #challenge-tab.active{width:100%;min-width:0;max-width:none}
+    #challenge-tab .challenge-app-shell{width:100%;max-width:none;margin:0 auto;padding:14px;border:1px solid #403747;border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(185,23,255,.12),transparent 55%),#15121b;box-shadow:0 12px 40px rgba(0,0,0,.3);box-sizing:border-box}
+    #challenge-tab .challenge-app-shell>header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 8px 12px;color:#aaa;font-size:11px}
+    #challenge-tab .challenge-app-shell>header strong{display:block;color:#f0d8ff;font-size:18px;line-height:1.3}
+    #challenge-tab .challenge-app-shell>header p{margin:4px 0 0;color:#aaa;font-size:12px}
+    #challenge-app{display:block;width:100%;min-width:0;min-height:0;overflow:visible;background:transparent;color:#f4f4f5;color-scheme:dark;font-family:"Commissioner",Arial,sans-serif}
+    #challenge-app .challenge-layout{display:flex;flex-direction:column;min-height:0;width:100%;background:transparent;color:#f4f4f5}
+    #challenge-app .challenge-main{display:flex;flex-direction:column;gap:14px;width:100%;max-width:none;margin:0;padding:10px clamp(8px,1.5vw,20px) 18px;box-sizing:border-box}
+    #challenge-app .challenge-topbar-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #3a3541;border-radius:10px;background:#1b1a20;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+    #challenge-app .challenge-topbar-card>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+    #challenge-app #tabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    #challenge-app #tabs>span{color:#f4eff8;font-size:13px;font-weight:800;margin-right:3px}
+    #challenge-app .challenge-content-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:16px;align-items:start;width:100%;min-width:0}
+    #challenge-app .challenge-primary-column{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+    #challenge-app .challenge-primary-card{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%;padding:12px;border:1px solid #38323f;border-radius:10px;background:#19181e;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    #challenge-app .challenge-drawing-toolbar,#challenge-app .challenge-instruction-row,#challenge-app .challenge-timeline,#challenge-app .challenge-action-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;padding:8px 10px;border:1px solid #37323e;border-radius:8px;background:#211f27}
+    #challenge-app .challenge-drawing-toolbar{justify-content:space-between}
+    #challenge-app #draw{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #challenge-app #draw>span{color:#e9b3ff;font-size:11px;font-weight:800}
+    #challenge-app .challenge-drawing-toolbar>span:last-child{color:#aaa;font-size:10px}
+    #challenge-app .challenge-instruction-row{justify-content:space-between;min-height:42px}
+    #challenge-app .challenge-instruction-row p{color:#b8b1c2;font-size:11px;line-height:1.45}
+    #challenge-app .challenge-instruction-row strong{color:#fff}
+    #challenge-app #pop{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;border:2px solid #ffb867;border-radius:8px;background:#17141c}
+    #challenge-app #pop[style*="display: flex"]{display:flex!important}
+    #challenge-app .challenge-field-stage{position:relative;display:block;width:100%;min-width:0;aspect-ratio:2.05/1;overflow:hidden;border:1px solid #4a4350;border-radius:8px;background-color:#383a3e;background-image:url('https://i.imgur.com/UiOK7Gr.png'),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20585%22%3E%3Cdefs%3E%3Cpattern%20id%3D%22s%22%20width%3D%22120%22%20height%3D%22585%22%20patternUnits%3D%22userSpaceOnUse%22%3E%3Crect%20width%3D%22120%22%20height%3D%22585%22%20fill%3D%22%23383a3e%22%2F%3E%3Crect%20width%3D%2260%22%20height%3D%22585%22%20fill%3D%22%232f3135%22%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D%221200%22%20height%3D%22585%22%20fill%3D%22url(%23s)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23aeb5c0%22%20stroke-width%3D%223%22%20opacity%3D%22.92%22%3E%3Crect%20x%3D%2230%22%20y%3D%2230%22%20width%3D%221140%22%20height%3D%22525%22%2F%3E%3Cpath%20d%3D%22M600%2030V555%22%2F%3E%3Ccircle%20cx%3D%22600%22%20cy%3D%22292.5%22%20r%3D%2286%22%2F%3E%3Cpath%20d%3D%22M30%2082C155%2082%20195%20162%20195%20292.5S155%20503%2030%20503M1170%2082C1045%2082%201005%20162%201005%20292.5S1045%20503%201170%20503%22%2F%3E%3Cpath%20d%3D%22M30%20225H0V360H30M1170%20225H1200V360H1170%22%2F%3E%3Cpath%20d%3D%22M30%20245H75V340H30M1170%20245H1125V340H1170%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-position:center,center;background-size:contain,100% 100%;background-repeat:no-repeat,no-repeat;box-shadow:inset 0 0 18px rgba(0,0,0,.22)}
+    #challenge-app canvas#c{position:static!important;inset:auto!important;display:block!important;width:100%!important;max-width:100%;height:auto!important;aspect-ratio:1200/585;z-index:auto!important;margin:0!important;padding:0;touch-action:none;border:0;border-radius:7px;background:transparent}
+    #challenge-app .challenge-timeline{flex-wrap:nowrap}
+    #challenge-app #pp{flex:0 0 auto}
+    #challenge-app #tl{flex:1 1 auto;min-width:90px;width:auto;margin:0;accent-color:#b917ff;cursor:pointer}
+    #challenge-app #sp{flex:0 0 auto}
+    #challenge-app .challenge-action-row{justify-content:space-between}
+    #challenge-app .challenge-action-row>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+    #challenge-app #lv{padding:6px 9px;border:1px solid #3d3547;border-radius:7px;background:#28242f;color:#f6e9ff;font-size:11px;font-weight:800}
+    #challenge-app #go{background:#8d12c9!important;border-color:#d46bff!important;color:#fff!important;box-shadow:0 0 14px rgba(185,23,255,.25)}
+    #challenge-app #go:hover{background:#a21ce0!important}
+    #challenge-app #new{color:#ffbd74}
+    #challenge-app #msg{color:#e9b3ff;font-size:11px}
+    #challenge-app .challenge-sidebar{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+    #challenge-app .challenge-info-card{display:flex;flex-direction:column;gap:11px;padding:13px;border:1px solid #38323f;border-radius:10px;background:#1b1a20;box-shadow:0 6px 18px rgba(0,0,0,.18);color:#eee}
+    #challenge-app .challenge-info-card h3,#challenge-app .challenge-info-card>span{color:#f4eff8;font-size:13px;font-weight:850}
+    #challenge-app .challenge-info-card>div:first-child{display:flex;align-items:center;gap:7px}
+    #challenge-app .challenge-info-card ol{display:flex;flex-direction:column;gap:9px;padding:0;margin:0;list-style:none;color:#b8b1c2;font-size:11px;line-height:1.45}
+    #challenge-app .challenge-info-card ol li{display:flex;align-items:flex-start;gap:8px}
+    #challenge-app .challenge-info-card ol li>span:first-child{display:inline-flex;flex:0 0 20px;width:20px;height:20px;align-items:center;justify-content:center;border:1px solid #74408f;border-radius:50%;background:#35213f;color:#e9b3ff;font-size:10px}
+    #challenge-app .challenge-info-card strong{color:#f4eff8}
+    #challenge-app .challenge-info-card>div.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:9px;border-top:1px solid #3b3542}
+    #challenge-app .challenge-info-card>div.grid>div{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;padding:9px;border:1px solid #3b3542;border-radius:7px;background:#24222a;color:#b8b1c2;font-size:10px}
+    #challenge-app .challenge-info-card>div.grid>div>span{display:block;line-height:1.3}
+    #challenge-app .challenge-info-card>div.grid>div>span:first-child{width:auto;height:auto;flex:0 0 auto;border-radius:0;background:transparent!important;color:#aaa;font-size:10px}
+    #challenge-app .challenge-info-card>div.grid>div>#statModo,#challenge-app .challenge-info-card>div.grid>div>#statLance{color:#f4eff8;font-size:13px;font-weight:850}
+    #challenge-app #headerLives{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    #challenge-app .challenge-info-card>div.grid>div>span:first-child{width:11px;height:11px;flex:0 0 11px;border-radius:50%}
+    #challenge-app .challenge-info-card>div.grid>div:nth-child(1)>span:first-child{background:#e53935}
+    #challenge-app .challenge-info-card>div.grid>div:nth-child(2)>span:first-child{background:#1e88e5}
+    #challenge-app .challenge-info-card>div.grid>div:nth-child(3)>span:first-child{background:#5865f2}
+    #challenge-app .challenge-info-card>div.grid>div:nth-child(4)>span:first-child{background:#ffb867}
+    #challenge-app .challenge-info-card p{color:#b8b1c2;font-size:10px;line-height:1.45}
+    #challenge-app #badgeDesafio{padding:3px 7px;border:1px solid #75428f;border-radius:6px;background:#321f3b;color:#e9b3ff;font-family:"Chivo Mono",monospace;font-size:10px}
+    #challenge-app .challenge-support-card>div:first-of-type{display:flex;gap:7px}
+    #challenge-app .challenge-pix-button,#challenge-app .challenge-paypal-button{display:inline-flex;justify-content:center;align-items:center;flex:1 1 0;min-height:34px;text-decoration:none}
+    #challenge-app .challenge-support-card .challenge-pix-button{border-color:#177b45!important;background:#123b29!important;color:#58e394!important}
+    #challenge-app .challenge-support-card .challenge-paypal-button{border-color:#5265e8!important;background:#5865f2!important;color:#fff!important}
+    #challenge-app .challenge-support-card .challenge-pix-qr-button{width:100%;display:inline-flex;justify-content:center;align-items:center;border-color:#7b2699;background:#35133f;color:#f0cfff}
+    #challenge-app button{min-height:29px;padding:6px 9px;border:1px solid #494052;border-radius:7px;background:#292631;color:#e9e2ef;font-family:inherit;font-size:11px;font-weight:750;line-height:1.2;cursor:pointer;transition:background .15s,border-color .15s,filter .15s}
+    #challenge-app button:hover{border-color:#9a6bb2;filter:brightness(1.08)}
+    #challenge-app button:disabled{opacity:.42;cursor:not-allowed;filter:none}
+    #challenge-app button[aria-pressed="true"]{border-color:#d46bff!important;background:#8d12c9!important;color:#fff!important;box-shadow:0 0 12px rgba(185,23,255,.22)}
+    #challenge-app input[type="range"]{accent-color:#b917ff}
+    #challenge-app .material-symbols-outlined{color:#e9b3ff}
+    @media(max-width:900px){
+      #challenge-app .challenge-content-grid{grid-template-columns:minmax(0,1fr)}
+      #challenge-app .challenge-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+      #challenge-app .challenge-support-card{grid-column:1/-1}
+    }
+    @media(max-width:600px){
+      #challenge-tab .challenge-app-shell{padding:8px}
+      #challenge-tab .challenge-app-shell>header{padding:4px 3px 10px}
+      #challenge-app .challenge-main{padding:7px 0 12px;gap:9px}
+      #challenge-app .challenge-topbar-card{padding:9px;gap:9px}
+      #challenge-app .challenge-content-grid{gap:9px}
+      #challenge-app .challenge-primary-card{padding:7px;gap:7px}
+      #challenge-app .challenge-sidebar{grid-template-columns:minmax(0,1fr)}
+      #challenge-app .challenge-timeline{gap:5px}
+      #challenge-app #sp{font-size:10px}
+      #challenge-app .challenge-action-row{justify-content:flex-start}
+    }
+  </style>
+  </head>
 
 <body>
   <div class="app">
@@ -4050,14 +4041,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span>JOJO HaxBall · Estúdio Tático</span>
         </header>
         <div id="challenge-app">
-          <div class="min-h-[1024px] flex flex-col bg-background text-on-background font-body antialiased">
+          <div class="challenge-layout">
             <div class="flex items-center justify-end px-5 pt-4">
               <span id="headerLives" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-tertiary/50 font-mono text-mono-sm text-tertiary tabular-nums">3 Vidas</span>
             </div>
-            <main class="max-w-[1240px] w-full mx-auto px-5 py-5 flex flex-col gap-5">
+            <main class="challenge-main">
 
       <!-- 1. TOPO DO DESAFIO: Seleção de Desafio + Modo + Idioma -->
-      <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+      <section class="challenge-topbar-card">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-2" id="tabs">
             <span class="inline-flex items-center gap-1.5 font-title text-title-md text-on-surface mr-1">
@@ -4075,14 +4066,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- 2. PALCO PRINCIPAL (9 cols) + PAINEL LATERAL TÁTICO (3 cols) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="challenge-content-grid">
 
         <!-- COLUNA PRINCIPAL (9 cols) -->
-        <div class="lg:col-span-9 flex flex-col gap-3">
-          <div class="bg-surface border border-outline-variant rounded-lg p-3.5 flex flex-col gap-3 shadow-lg">
+        <div class="challenge-primary-column">
+          <div class="challenge-primary-card">
 
             <!-- Barra de Ferramentas de Desenho -->
-            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="challenge-drawing-toolbar">
               <div class="flex flex-wrap items-center gap-1.5" id="draw">
                 <span class="font-label text-label-sm text-primary-soft font-semibold mr-1">Desenho:</span>
               </div>
@@ -4090,7 +4081,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <!-- Instrução + Popout Contextual Passe / Chute -->
-            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center justify-between gap-3 min-h-[48px]">
+            <div class="challenge-instruction-row">
               <p class="font-body text-body-sm text-on-surface-variant">
                 Arraste um <strong class="text-on-surface">jogador vermelho</strong> para correr. Se a seta chegar na bola, aparecem <strong class="text-primary-soft">Passe</strong> e <strong class="text-tertiary">Chute</strong>: escolha um e arraste no campo para mirar.
               </p>
@@ -4103,12 +4094,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <!-- Campo Interativo do Desafio -->
-            <div class="relative rounded-md overflow-hidden border border-outline-variant bg-surface-container-lowest shadow-inner">
-              <canvas id="c" width="1200" height="540"></canvas>
+            <div class="challenge-field-stage">
+              <canvas id="c" width="1200" height="585" aria-label="Campo do desafio Haxball"></canvas>
             </div>
 
             <!-- Barra de Replay & Timeline -->
-            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2 flex flex-wrap items-center gap-3">
+            <div class="challenge-timeline">
               <button type="button" id="pp" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">play_arrow</span>
                 <span>Ver replay</span>
@@ -4118,7 +4109,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <!-- Barra de Ações, Vidas e Status -->
-            <div class="bg-surface-container-low border border-outline-variant rounded-md px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="challenge-action-row">
               <div class="flex flex-wrap items-center gap-2">
                 <span id="lv" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface"></span>
                 <button type="button" id="go" class="px-4 py-1.5 rounded-md bg-primary-container hover:bg-primary border border-primary-soft text-on-primary-container font-label text-label-lg shadow-[0_0_16px_rgba(185,23,255,0.45)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
@@ -4133,10 +4124,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- BARRA LATERAL DIREITA (3 cols): Como Jogar + Status + Apoie -->
-        <aside class="lg:col-span-3 flex flex-col gap-4">
+        <aside class="challenge-sidebar">
 
           <!-- Card: Como Jogar -->
-          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+          <section class="challenge-info-card">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-[20px] text-primary-soft">sports_soccer</span>
               <h3 class="font-title text-title-md text-on-surface">Como Jogar</h3>
@@ -4178,7 +4169,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </section>
 
           <!-- Card: Status do Desafio -->
-          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+          <section class="challenge-info-card">
             <div class="flex items-center justify-between">
               <span class="font-title text-title-md text-on-surface">Status do Desafio</span>
               <span id="badgeDesafio" class="px-2 py-0.5 rounded bg-primary/20 border border-primary/50 font-mono text-mono-sm text-primary-soft">Desafio 1</span>
@@ -4199,13 +4190,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </section>
 
           <!-- Apoie o projeto -->
-          <section class="bg-surface border border-outline-variant rounded-lg p-4 flex flex-col gap-3 shadow-lg">
+          <section class="challenge-info-card challenge-support-card">
             <span class="font-title text-title-md text-on-surface">Ajude o projeto</span>
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-success/20 border border-success/50 text-success font-label text-label-sm cursor-pointer">PIX</button>
-              <button type="button" class="flex-1 px-3 py-2 rounded-md bg-secondary border border-secondary text-on-secondary font-label text-label-sm cursor-pointer">PAYPAL</button>
+              <button type="button" class="challenge-pix-button openPixDonationBtn">PIX</button>
+              <a class="challenge-paypal-button" href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener noreferrer">PAYPAL</a>
             </div>
-            <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-primary/20 border border-primary/50 text-primary-soft font-label text-label-sm cursor-pointer">
+            <button type="button" class="challenge-pix-qr-button openPixDonationBtn">
               <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
               <span>Gerar QR Code PIX</span>
             </button>
