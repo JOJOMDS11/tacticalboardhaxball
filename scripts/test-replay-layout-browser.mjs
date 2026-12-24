@@ -278,6 +278,33 @@ try {
           }));
           assert.deepEqual(analysisState,{pass:true,lane:true,shot:true},sample+': all three Analysis controls must keep their original behavior and draw shot trajectories on the field.');
           console.log('PASS Analysis buttons retain their behavior and shot drawing works on the field.');
+
+          const attached=await page.evaluate(()=>{
+            const replay=window.hbr2BoardReplay,player=replay.replayPlayers.find(item=>!item.el.hidden&&item.team==='red');
+            const rect=player.el.getBoundingClientRect();return{id:String(player.replayId),x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+          });
+          await page.locator('[data-replay-tool="line"]').click();
+          await page.mouse.move(attached.x,attached.y);await page.mouse.down();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationDrawing===true,{timeout:5000});
+          await page.mouse.move(attached.x+Math.min(130,field.width*.18),attached.y+Math.min(55,field.height*.12),{steps:8});await page.mouse.up();
+          await page.waitForFunction(id=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.attachedPlayerId===id),attached.id,{timeout:10000});
+          const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
+          await page.locator('#replayPlayPlanBtn').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:15000});
+          const played=await page.evaluate(id=>{
+            const replay=window.hbr2BoardReplay,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
+            const samples=replay.replayCapture?.steps||[];
+            const positions=samples.map(step=>step.positions?.find(item=>item.id===id)).filter(Boolean);
+            return {position:{x:p.x,y:p.y},uniquePositions:new Set(positions.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,captureCount:samples.length};
+          },attached.id);
+          assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
+          assert.ok(played.uniquePositions>=3&&played.captureCount>=3,'GIF capture must retain changing player positions during the planned play');
+          await page.locator('#replayStopPlanBtn').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
+          const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
+          assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+          await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
+          console.log('PASS attached line, planned-play movement, GIF position capture and Stop restore.');
         }
         console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
         if(sample===replaySamples[0]){

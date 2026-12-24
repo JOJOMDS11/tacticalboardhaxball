@@ -239,6 +239,8 @@ assert.match(annotations,/attachedPlayerId/,'drawing from a player or ball must 
 assert.match(annotations,/playPlannedPlay\(\)/,'planned-play playback must animate attached trajectories inside Replay');
 assert.match(annotations,/findReplayBallCarrier/,'shot and pass analysis must use the player nearest to the ball');
 assert.match(annotations,/passLaneSnapshot/,'previous pass lanes must remain faintly visible for comparison');
+const shotAnalysis=annotations.slice(annotations.indexOf('  drawShotLane(ctx){'),annotations.indexOf('  render() {',annotations.indexOf('  drawShotLane(ctx){')));
+assert.doesNotMatch(shotAnalysis,/selectedHeatPlayerId/,'the 1×1 shot analysis must follow the player nearest the ball, not the heatmap selection');
 assert.match(html,/data-pix-amount="1\.50"[\s\S]*?data-pix-amount="4\.20"[\s\S]*?data-pix-amount="6\.66"/,'PIX dialog must expose the three requested amount presets');
 assert.match(html,/id="pixDonationRefreshBtn"/,'PIX payment must have a manual status refresh button');
 assert.match(main,/setTimeout\(\(\)=>poll\(false\),5000\)/,'PIX payment status must refresh automatically every five seconds');

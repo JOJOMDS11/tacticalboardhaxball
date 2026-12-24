@@ -532,7 +532,7 @@ export class ReplayAnnotationController {
     }
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ghost'){
       const mode=r.annotationMode,target=this.targetAt(screen);
-      if(!target&&mode==='shadow'){
+      if(mode==='shadow'){
         const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>item.type==='shadow'));
         if(selected&&!selected.locked){
           const owner=String(selected.ownerUid||'local'),self=String(r.roomSession?.uid||'local');
@@ -634,7 +634,8 @@ export class ReplayAnnotationController {
     if(play)play.hidden=Boolean(playing);if(stop)stop.hidden=!playing;
   }
   playPlannedPlay() {
-    const r=this.r,allowed=new Set(['line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
+    const r=this.r;this.stopPlannedPlay({restore:true,silent:true});
+    const allowed=new Set(['line','arrow','stroke']),targets=[...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])];
     const objects=this.visibleObjects().filter(item=>allowed.has(item.type)&&item.attachedPlayerId);
     const plannedEnds=new Map();
     const paths=objects.map(object=>{
@@ -647,7 +648,6 @@ export class ReplayAnnotationController {
       return{object,target,points,duration:Math.max(550,Math.min(1600,length/300*1000))};
     }).filter(Boolean);
     if(!paths.length){r.setStatus('Desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
-    this.stopPlannedPlay({restore:true,silent:true});
     const originals=targets.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
     this.plannedPlay={paths,originals,startTime:0,handle:null,completed:false};
     if(!r.replayCapture&&typeof r.startReplayCapture==='function')r.startReplayCapture();
