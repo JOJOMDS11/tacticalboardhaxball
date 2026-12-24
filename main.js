@@ -5109,6 +5109,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Reparent the original buttons so their IDs, listeners and behavior remain intact.
   move(drawingShapes,toolbarOneMount);
   move(editTools,toolbarOneMount);
+  // Colors follow all drawing/edit tools, before activation and clear.
+  move(toolColors,toolbarOneMount);
   move(byId('replayDrawToggle'),toolbarOneMount);
   move(byId('replayClearDrawBtn'),toolbarOneMount);
   move(byId('replayStudioAnalysisBar'),toolbarTwoAnalysisMount);
