@@ -2781,7 +2781,7 @@
         grid-template-columns:minmax(0,1fr);
         grid-template-rows:minmax(0,var(--replay-room-chat-top,0px))
           minmax(180px,var(--replay-room-board-height,360px)) auto;
-        align-content:start;align-self:start;gap:8px;min-width:0;min-height:0
+        align-content:start;align-self:start;row-gap:0;column-gap:0;min-width:0;min-height:0
       }
       #replays-tab .replay-room-sidebar .collaboration-dock,
       #replays-tab .replay-room-sidebar .active-room-panel:not([hidden]),
@@ -2811,7 +2811,7 @@
       }
       #replays-tab .replay-room-sidebar .room-chat-compose{flex:0 0 auto}
       #replays-tab .replay-room-sidebar .replay-donation-panel{
-        grid-row:3;align-self:start;margin:0
+        grid-row:3;align-self:start;margin:8px 0 0
       }
     }
 
