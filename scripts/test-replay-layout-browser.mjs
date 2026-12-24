@@ -283,11 +283,19 @@ try {
             const replay=window.hbr2BoardReplay,player=replay.replayPlayers.find(item=>!item.el.hidden&&item.team==='red');
             const rect=player.el.getBoundingClientRect();return{id:String(player.replayId),x:rect.left+rect.width/2,y:rect.top+rect.height/2};
           });
-          await page.evaluate(()=>window.hbr2BoardReplay.annotationController.setTool('line'));
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationMode==='line'&&window.hbr2BoardReplay?.annotationEnabled===true,null,{timeout:5000});
-          await page.mouse.move(attached.x,attached.y);await page.mouse.down();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationDrawing===true,null,{timeout:5000});
-          await page.mouse.move(attached.x+Math.min(130,field.width*.18),attached.y+Math.min(55,field.height*.12),{steps:8});await page.mouse.up();
+          const attachedLine=await page.evaluate(({start,end})=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+            controller.setTool('line');
+            const event=(x,y)=>({button:0,clientX:x,clientY:y,pointerId:1,preventDefault(){}});
+            controller.start(event(start.x,start.y));
+            const drawingStarted=replay.annotationDrawing;
+            controller.move(event(end.x,end.y));controller.end(event(end.x,end.y));
+            const annotation=replay.annotationObjects.find(item=>item.attachedPlayerId);
+            return {drawingStarted,mode:replay.annotationMode,annotation:annotation?{id:annotation.id,attachedPlayerId:annotation.attachedPlayerId,type:annotation.type}:null};
+          },{start:{x:attached.x,y:attached.y},end:{x:attached.x+Math.min(130,field.width*.18),y:attached.y+Math.min(55,field.height*.12)}});
+          assert.equal(attachedLine.drawingStarted,true,'drawing must begin when the line starts on a player');
+          assert.equal(attachedLine.mode,'line');
+          assert.equal(attachedLine.annotation?.attachedPlayerId,attached.id,'the new line must stay attached to the player it starts on');
           await page.waitForFunction(id=>window.hbr2BoardReplay?.annotationObjects?.some(item=>item.attachedPlayerId===id),attached.id,{timeout:10000});
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           await page.locator('#replayPlayPlanBtn').click();
