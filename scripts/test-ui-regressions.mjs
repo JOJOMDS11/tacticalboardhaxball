@@ -176,7 +176,7 @@ assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the righ
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
 assert.match(main,/move\(annotationToolbar,drawPanel\)/,'the original drawing toolbar must move into the Drawing tab');
-assert.match(main,/move\(focusShapes,focusPanel\)/,'the existing focus tools must move into the Focus tab');
+assert.match(main,/focusShapeButtons\.forEach\(button=>move\(button,focusPanel\)\)/,'the original focus shape buttons must be moved individually into the Focus row');
 assert.match(main,/move\(byId\('replayMarkMomentBtn'\),dockActions\)/,'mark moment must remain in the dock quick-action row');
 assert.match(main,/move\(byId\('replayToBoardBtn'\),dockActions\)/,'send frame to board must remain in the dock quick-action row');
 assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'interval capture and GIF must sit in the three-column scoreboard row');
