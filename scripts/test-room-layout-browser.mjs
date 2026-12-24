@@ -255,14 +255,16 @@ try {
       selected:replay.activeReplaySegmentId===segment.id,
       loopEnabled:replay.replayLoop.enabled,
       text:list?.innerText||'',
-      maxHeight:list?getComputedStyle(list).maxHeight:''
+      maxHeight:list?getComputedStyle(list).maxHeight:'',
+      overflowY:list?getComputedStyle(list).overflowY:''
     };
   });
   assert.ok(capturedSegment.end>capturedSegment.start,'Ir/Parar must save a real HBR2 time segment');
   assert.equal(capturedSegment.selected,true,'the newly captured segment must become selected for editing');
   assert.equal(capturedSegment.loopEnabled,true,'the new segment must be the active drawing interval');
   assert.match(capturedSegment.text,/→/,'the captured start and end times must appear in the new list');
-  assert.equal(capturedSegment.maxHeight,'110px','the captured-segment list must scroll within its card');
+  assert.equal(capturedSegment.maxHeight,'60px','the captured-segment list must keep the compact card height');
+  assert.equal(capturedSegment.overflowY,'auto','the captured-segment list must scroll when it contains many items');
   await host.locator('#replayCaptureSegmentList .replay-jump-bookmark').click();
   await host.waitForFunction(start => window.hbr2BoardReplay?.frameCursor===start, capturedSegment.start);
   assert.equal(await host.locator('#replayBookmarkJumpList').count(),0,'the obsolete marked-moments list must not return');
