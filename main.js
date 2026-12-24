@@ -2158,8 +2158,7 @@ class HBR2BoardReplay {
       await this.setGalleryFilter('gifs');
       const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();
     });
-    document.getElementById('replayGifReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
-    document.getElementById('replayCaptureReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
+    document.getElementById('replayGifStageReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
     ['replayGalleryFramesTab','replayGalleryDialogFramesTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('frames')));
     ['replayGalleryGifsTab','replayGalleryDialogGifsTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('gifs')));
     document.getElementById('replayGalleryOpenBtn')?.addEventListener('click',async()=>{await this.renderGallery();const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();});
@@ -3240,7 +3239,10 @@ class HBR2BoardReplay {
     this.replayPlayers.forEach(player=>{
       const position=positions.get(player.replayId);
       if(!position||!Number.isFinite(position[1])||!Number.isFinite(position[2])){player.el.hidden=true;return;}
-      player.el.hidden=false;const team=position[3]==='Red'?'red':(position[3]==='Blue'?'blue':'spectator');
+      player.el.hidden=false;
+      const recordedTeam=String(position[3]||'').trim().toLowerCase();
+      const mappedTeam=this.mappedTeam(frameMatchIndex,recordedTeam);
+      const team=['red','blue'].includes(mappedTeam)?mappedTeam:'spectator';
       if(player.team!==team){player.team=team;player.el.classList.remove('red','blue','spectator');player.el.classList.add(team);}
       const real={x:Number(position[1]),y:Number(position[2])},move=this.annotationController?.restorePosition(player,frameIndex,frameMatchIndex);
       const world=move?.dest||real,normalized=this.toBoardPosition(world.x,world.y);
@@ -3892,6 +3894,7 @@ class HBR2BoardReplay {
     context.fillStyle=this.replayBoard.style.backgroundColor||'#273329';
     context.fillRect(0,0,canvas.width,canvas.height);
     context.setTransform(sx,0,0,sy,0,0);
+    context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
     if(this.stadiumCanvas)context.drawImage(this.stadiumCanvas,0,0,rect.width,rect.height);
     if(includeAnnotations&&this.annotationCanvas)context.drawImage(this.annotationCanvas,0,0,rect.width,rect.height);
     [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
@@ -4442,8 +4445,8 @@ class HBR2BoardReplay {
       this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;
     }
     image.src=url;stage.hidden=false;
-    const gifReturn=document.getElementById('replayGifReturnBtn');if(gifReturn)gifReturn.hidden=false;
-    const captureReturn=document.getElementById('replayCaptureReturnBtn');if(captureReturn)captureReturn.hidden=false;
+    const stageReturn=document.getElementById('replayGifStageReturnBtn');
+    if(stageReturn){stageReturn.textContent=hadReplay?'↩ Voltar para o Replay':'✕ Fechar GIF';stageReturn.hidden=false;}
     board?.classList.add('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility='hidden';
     if(this.annotationCanvas)this.annotationCanvas.style.zIndex='5';
@@ -4483,8 +4486,7 @@ class HBR2BoardReplay {
     this.replayGifMode=null;
     const stage=document.getElementById('replayGifStage'),image=document.getElementById('replayGifImage');
     if(stage)stage.hidden=true;if(image)image.removeAttribute('src');
-    const gifReturn=document.getElementById('replayGifReturnBtn');if(gifReturn)gifReturn.hidden=true;
-    const captureReturn=document.getElementById('replayCaptureReturnBtn');if(captureReturn)captureReturn.hidden=true;
+    const stageReturn=document.getElementById('replayGifStageReturnBtn');if(stageReturn)stageReturn.hidden=true;
     if(mode.url)URL.revokeObjectURL(mode.url);
     this.replayBoard?.classList.remove('replay-gif-view');
     if(this.replayPlayersLayer)this.replayPlayersLayer.style.visibility=mode.playerVisibility;
