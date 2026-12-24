@@ -391,9 +391,15 @@ assert.match(html,/id="replayKickActionTool"/,'Replay must expose a dedicated an
 assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustable before downloading');
 assert.equal((main.match(/const exportZoom=document\.getElementById\('replayExportZoom'/g)||[]).length,1,'the export zoom event handlers must be registered only once');
 assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
-assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load the visual daily challenge page');
-assert.match(netlifyConfig,/for = "\/desafio-haxball\.html"[\s\S]*?X-Frame-Options = "SAMEORIGIN"[\s\S]*?frame-ancestors 'self'/,'the same-origin Challenge iframe must be allowed without weakening framing protection on other pages');
-assert.ok(netlifyConfig.indexOf('for = "/desafio-haxball.html"')<netlifyConfig.indexOf('for = "/*"'),'the specific Challenge header rule must be evaluated before the global deny rule');
+assert.match(html,/id="challenge-app"/,'the Challenge must be mounted directly inside the main application like Replay');
+assert.doesNotMatch(html,/<iframe[^>]+desafio-haxball\.html/i,'the Challenge must not depend on an embedded standalone page');
+assert.match(html,/src="\/challenge-app\.js"/,'the direct Challenge module must be loaded by the main page');
+assert.match(netlifyConfig,/frame-ancestors 'none'/,'the main site must keep its anti-framing protection after Challenge is integrated');
+assert.doesNotMatch(netlifyConfig,/for = "\/desafio-haxball\.html"/,'the standalone Challenge route must not need a special iframe CSP exception');
+const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
+assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
+assert.match(challengeApp,/root\.querySelectorAll\('\[data-t\]'\)/,'Challenge controls must query only inside the Challenge component');
+assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
 assert.match(main,/renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,'MP4 must use the shared layout renderer');
