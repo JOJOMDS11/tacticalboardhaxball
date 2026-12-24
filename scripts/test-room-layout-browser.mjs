@@ -250,7 +250,8 @@ try {
     window.__analysisTestRestore={
       replayPlayers:replay.replayPlayers,ballPlayer:replay.ballPlayer,playerMetrics:replay.playerMetrics,
       selectedHeatPlayerId:replay.selectedHeatPlayerId,selectedHeatPlayerName:replay.selectedHeatPlayerName,
-      optionCount:select.options.length,syntheticEls
+      optionCount:select.options.length,syntheticEls,
+      framePlayers:replay.frames.map(frame=>({frame,players:frame.players}))
     };
     const player=(replayId,playerName,team,worldPosition)=>{
       const el=document.createElement('div');
@@ -267,6 +268,15 @@ try {
     layer.appendChild(ballEl);syntheticEls.push(ballEl);
     replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:0,y:0},
       x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:ballEl};
+    // applyFrame() is invoked after the toggles; make the synthetic test players
+    // exist in every HBR2 frame so the normal renderer keeps them visible.
+    replay.frames.forEach(frame=>{
+      frame.players=[...(frame.players||[]),
+        ['e2e-red-source',-110,0,'Red'],
+        ['e2e-red-target',-10,72,'Red'],
+        ['e2e-blue-blocker',-65,34,'Blue']
+      ];
+    });
     replay.playerMetrics=[{
       id,nick:name,team:'red',replayIds:new Set([source.replayId]),
       replayNames:new Set([replay.normalizeRosterName(name)]),
@@ -361,6 +371,7 @@ try {
     if(restore){
       replay.replayPlayers=restore.replayPlayers;replay.ballPlayer=restore.ballPlayer;replay.playerMetrics=restore.playerMetrics;
       replay.selectedHeatPlayerId=restore.selectedHeatPlayerId;replay.selectedHeatPlayerName=restore.selectedHeatPlayerName;
+      restore.framePlayers?.forEach(({frame,players})=>{if(players===undefined)delete frame.players;else frame.players=players;});
       restore.syntheticEls?.forEach(element=>element.remove());
       while(select.options.length>restore.optionCount)select.remove(select.options.length-1);
       select.value=replay.selectedHeatPlayerId==null?'':String(replay.selectedHeatPlayerId);
