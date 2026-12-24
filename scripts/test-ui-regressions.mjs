@@ -69,12 +69,15 @@ assert.match(replayIntervalAndGifPanel,/replayLoopCaptureBtn/,'the existing minu
 assert.match(replayIntervalAndGifPanel,/replayCaptureStartBtn[\s\S]*?replayGifUploadBtn[\s\S]*?replayGifGalleryBtn/,'GIF recording, upload and GIF gallery must sit beside the interval capture above the MVP');
 assert.doesNotMatch(html.slice(html.indexOf('replay-annotation-toolbar replay-annotation-toolbar-v2'),html.indexOf('replay-annotation-extras')),/replayCaptureStartBtn|replayCaptureGifBtn/,'GIF controls must not be mixed into annotation colors or drawing tools');
 assert.match(html,/id="replayGifStage"/,'a GIF must play inside the Replay field');
-assert.match(html,/id="replayGifReturnBtn"/,'GIF playback must provide a return-to-original-Replay control');
+assert.match(html,/id="replayGifStage"[^]*?id="replayGifStageReturnBtn"/,'GIF playback must keep its return-to-Replay button on top of the GIF itself');
+assert.doesNotMatch(html,/id="replayGifReturnBtn|replayCaptureReturnBtn/,'GIF playback must not duplicate the return button in the capture and gallery cards');
 assert.match(html,/id="replayGalleryGifsTab"/,'the Gallery must have a separate GIF view');
 assert.match(html,/id="replayGifFileInput" accept="\.gif,image\/gif"/,'users must be able to upload an existing GIF');
 assert.match(main,/async importReplayGif\(file\)/,'uploaded GIFs must be validated and imported');
 assert.match(main,/async openReplayGif\(blob,item=\{\}\)/,'GIFs must play in the Replay field');
 assert.match(main,/async exitReplayGifMode\(/,'the original HBR2 playback state must be restorable');
+assert.match(main,/replayGifStageReturnBtn.*exitReplayGifMode/,'the single visible GIF return action must close the overlay directly');
+assert.match(main,/this\.mappedTeam\(frameMatchIndex,recordedTeam\)/,'replay team membership must respect connected-match side swaps');
 assert.match(main,/await updateReplayGalleryItem\(mode\.itemId/,'drawings made over a GIF must be stored with the GIF');
 assert.match(annotations,/if\(r\.replayGifMode\)[\s\S]*?r\.replayGifMode\.annotations/,'GIF overlays must remain local and must not publish to shared-room drawings');
 const galleryStorage=readFileSync(new URL('../src/replay/annotations/storage.js',import.meta.url),'utf8');
@@ -205,7 +208,9 @@ assert.match(main,/move\(passToggle,analysisButtonsMount\)/,'Linha de passe must
 assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must reuse the original tool inside the analysis strip');
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
-assert.match(main,/move\(annotationActions,focusPanel\)/,'the planned-play buttons must remain in the existing Focus & Analysis action row');
+assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
+assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"[\s\S]*?id="replayBackBtn"/,'planned-play controls must sit with Replay transport and disappear while the GIF viewer is open');
+assert.doesNotMatch(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must stay out of the Focus & Analysis row');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 
