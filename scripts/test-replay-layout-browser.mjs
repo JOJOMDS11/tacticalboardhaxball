@@ -36,7 +36,8 @@ try {
     await page.waitForSelector('#replayStudioControlDock');
     const whatsNewDialog = page.locator('#replayWhatsNewDialog');
     if (await whatsNewDialog.evaluate(node => node.open)) {
-      await whatsNewDialog.locator('form[method="dialog"] button').click();
+      await page.keyboard.press('Escape');
+      await whatsNewDialog.evaluate(node => { if (node.open) node.close(); });
       await whatsNewDialog.waitFor({ state: 'hidden' });
     }
     await page.waitForTimeout(350);
