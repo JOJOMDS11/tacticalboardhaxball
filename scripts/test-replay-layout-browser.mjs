@@ -447,7 +447,7 @@ try {
                 .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))}))};
           });
           assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
-          assert.equal(plannedPanel.overflow,false,'stage actions must wrap vertically, never scroll sideways');
+          assert.equal(plannedPanel.overflow,false,'stage actions must wrap vertically, never scroll sideways: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
           assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Duração, Nova etapa, Reproduzir, Parar and Gerar GIF must live below the field');
 
           const stageSetup=await page.evaluate(attachedId=>{
