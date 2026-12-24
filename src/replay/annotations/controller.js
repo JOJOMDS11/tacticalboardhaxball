@@ -709,11 +709,12 @@ export class ReplayAnnotationController {
     const meta=this.frameMeta(),ballId=String(ball.replayId);let point=this.targetWorld(ball);
     const previous=this.allObjects().filter(item=>Number(item.matchIndex)===meta.matchIndex&&Number(item.frameIndex)===meta.frameIndex&&Number(item.stepIndex||1)<beforeStage&&String(item.playerId)===ballId&&['move','pass','kick'].includes(item.type))
       .sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
-    previous.forEach(item=>{if(item.dest)point={...item.dest};});
+    let alreadyPassed=false;
+    previous.forEach(item=>{if(item.dest)point={...item.dest};if(['pass','kick'].includes(item.type))alreadyPassed=true;});
     const players=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden);
     const roster=players.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
     const frame=r.frames[r.frameCursor]||{},carrier=findReplayBallCarrier(roster,point,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball.radiusUnits)||10,contactPadding:8});
-    if(carrier){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
+    if(carrier&&!alreadyPassed){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
     return point;
   }
   start(event) {
@@ -957,8 +958,13 @@ export class ReplayAnnotationController {
       .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
     const ball=players.find(player=>player.isBall),frame=r.frames[r.frameCursor]||{};
     const roster=players.filter(player=>!player.isBall&&!player.el?.hidden).map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
-    const carrier=findReplayBallCarrier(roster,ball?this.targetWorld(ball):{x:0,y:0},{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball?.radiusUnits)||10,contactPadding:8});
-    const carrierId=carrier?.player?.id==null?null:String(carrier.player.id);
+    const ballPoint=ball?this.targetWorld(ball):{x:0,y:0};
+    const carrier=findReplayBallCarrier(roster,ballPoint,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball?.radiusUnits)||10,contactPadding:8});
+    let carrierId=carrier?.player?.id==null?null:String(carrier.player.id);
+    if(!carrierId&&ball){
+      const nearest=roster.map(player=>({...player,distance:Math.hypot(player.x-ballPoint.x,player.y-ballPoint.y)})).sort((a,b)=>a.distance-b.distance)[0];
+      if(nearest&&nearest.distance<=(Number(ball.radiusUnits)||10)+(Number(nearest.radius)||15)+8)carrierId=String(nearest.id);
+    }
     const stageMap=new Map(),plannedEnds=new Map(),targetsById=new Map(players.map(player=>[String(player.replayId),player]));
     const originals=players.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:this.targetWorld(player)}));
     for(const object of objects){
@@ -996,7 +1002,7 @@ export class ReplayAnnotationController {
       while(activeIndex<stages.length&&remaining>=stages[activeIndex].duration){stages[activeIndex].paths.forEach(path=>positions.set(String(path.target.replayId),{...path.points[path.points.length-1]}));remaining-=stages[activeIndex].duration;activeIndex++;}
       if(activeIndex<stages.length){const stage=stages[activeIndex],progress=Math.max(0,Math.min(1,remaining/stage.duration)),eased=progress*progress*(3-2*progress);stage.paths.forEach(path=>positions.set(String(path.target.replayId),pointAt(path.points,eased)));}
       positions.forEach((point,id)=>{const target=targetsById.get(id);if(target)setPosition(target,point);});
-      state.activeStage=Math.min(activeIndex+1,stages.length);state.completed=elapsed>=total;return{activeStage:state.activeStage,stageIndex:Math.min(activeIndex,stages.length-1),elapsed,total,completed:state.completed};
+      state.activeStage=Math.min(activeIndex+1,stages.length);state.completed=elapsed>=total;state.elapsed=elapsed;return{activeStage:state.activeStage,stageIndex:Math.min(activeIndex,stages.length-1),elapsed,total,completed:state.completed};
     };
     this.plannedPlay=state;this.setPlannedPlayUi(true);r.updateReplayCaptureUi?.();
     const animate=now=>{if(this.plannedPlay!==state)return;if(!state.startTime)state.startTime=now;const elapsed=Math.max(0,now-state.startTime);this.renderPlannedPlayAt(elapsed);
