@@ -112,15 +112,21 @@ for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel','repla
   assert.doesNotMatch(html.slice(panelStart,panelTagEnd),/hidden/,'all dock groups must be visible together: '+id);
 }
 assert.match(html,/id="replayStudioDockBrushSettingsMount"/,'the existing color, uniform, stroke and eraser controls need a dedicated visible row');
-assert.match(main,/move\(annotationSettings,brushSettingsMount\)/,'the original brush/color controls must move without cloning or losing event listeners');
+assert.match(main,/move\(toolColors,coreToolsMount\)/,'the original color pickers must stay functional in the score/core row');
+assert.match(main,/move\(uniformToggle,drawPanel\)/,'the original uniform toggle must sit below the drawing tools');
+assert.match(main,/brushSizeControls\.forEach\(control=>move\(control,brushSettingsMount\)\)/,'the original stroke and eraser sliders must occupy the single brush row');
+assert.match(main,/move\(byId\('replayAnnotationSelectTool'\),editTools\)/,'the original selection control must sit with the drawing edit tools');
+assert.match(main,/move\(byId\('replayClearDrawBtn'\),coreToolsMount\)/,'the original clear-drawing control must remain in the score/core row');
 assert.match(main,/move\(byId\('replayLoopPanel'\),capturePanel\)/,'the actual capture and GIF controls must remain together in the visible final section');
 assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
 assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real tool dock must be visible after Replay load');
 const replayControlsStart=html.indexOf('<div id="replayControls"');
 const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayControlsStart);
 const replayControlsMarkup=html.slice(replayControlsStart,replayDockStart);
-assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('class="replay-transport"'),'the timeline must be visually above the play/pause/camera controls');
-assert.ok(replayControlsMarkup.indexOf('id="replayTimelineLegend"')<replayControlsMarkup.indexOf('class="replay-transport"'),'goal timeline legend must remain beside the timeline above transport controls');
+assert.ok(replayControlsMarkup.indexOf('class="replay-transport"')<replayControlsMarkup.indexOf('id="replayTimelineRow"'),'transport controls must be visually above the thin timeline');
+assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('id="replayTimelineLegend"'),'goal legend must remain below the timeline');
+assert.match(html,/\.replay-transport\{order:1/,'transport must be visually ordered before the timeline row');
+assert.match(html,/#replayTimelineRow\{order:7/,'the timeline row must follow the transport row');
 assert.ok(replayControlsMarkup.indexOf('class="replay-transport"')<replayControlsMarkup.indexOf('id="replayFileMeta"'),'file details must not split the timeline from the play/pause/camera controls');
 
 assert.match(html,/id="replayStudioAnnotationActionsMount"/,'focus and annotation actions must have a mount below the board');
@@ -135,6 +141,10 @@ assert.match(main,/move\(byId\('replayDrawToggle'\),coreToolsMount\)/,'draw acti
 assert.match(main,/move\(specialTools,coreToolsMount\)/,'Shadow, Mover and Focus must sit in the score/core row');
 assert.match(main,/move\(ghostTool,coreToolsMount\)/,'the no-trail movement mode must remain in the core row');
 assert.match(html,/id="replayStudioCoreToolsMount"/,'core controls must have a dedicated row above the field');
+assert.match(html,/grid-template-columns:minmax\(0,520px\) minmax\(0,255px\)/,'desktop Replay layout must use the requested 520px/255px columns');
+assert.match(html,/height:265px!important/,'the replay pitch must use the reference 265px height');
+assert.match(html,/height:16px;padding:0 6px/,'panel quick actions must use compact 16px pill controls');
+assert.match(html,/grid-template-rows:16px 16px/,'capture and GIF cards must fit in the compact two-row layout');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
