@@ -2661,7 +2661,173 @@
       #replays-tab .replay-room-sidebar .room-messages{flex:1 1 auto;min-height:0!important}
     }
 
-</style>
+
+    /* Replay viewport fit: keep the complete field and its timeline visible at desktop zoom 100%. */
+    html:has(#replays-tab.active),
+    body:has(#replays-tab.active){overflow-x:clip!important}
+    #replays-tab.active{overflow-x:clip!important}
+    #replays-tab .replay-studio-shell,
+    #replays-tab .replay-studio-layout,
+    #replays-tab .replay-studio-left-column,
+    #replays-tab .replay-studio-right-column,
+    #replays-tab .replay-field-panel{min-width:0;max-width:100%;box-sizing:border-box}
+    #replays-tab #replayBoardMount{
+      display:flex;align-items:flex-start;justify-content:flex-end;
+      width:100%;min-width:0;max-width:100%;overflow:visible
+    }
+    #replays-tab #replayBoard{
+      width:min(100%,calc((100vh - 230px)*2.05));
+      max-width:100%;max-height:calc(100vh - 230px);
+      height:auto;aspect-ratio:2.05/1;flex:0 1 auto;margin:0
+    }
+    #replays-tab #replayStudioAnalysisBar{
+      display:flex;align-items:center;justify-content:flex-end;gap:7px;
+      width:auto;max-width:100%;min-width:0;margin:4px 0 5px auto;
+      padding:5px 7px;border:1px solid #44384e;border-radius:7px;
+      background:#1b1921;box-sizing:border-box
+    }
+    #replays-tab #replayStudioAnalysisBar>strong{
+      flex:0 0 auto;margin:0 3px 0 0;color:#e9d6ff;font-size:11px;font-weight:850;white-space:nowrap
+    }
+    #replays-tab #replayStudioAnalysisButtonsMount{
+      display:flex;align-items:center;justify-content:flex-end;gap:5px;
+      flex:0 1 auto;min-width:0;flex-wrap:nowrap
+    }
+    #replays-tab #replayStudioAnalysisButtonsMount button{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      min-width:0;height:27px;min-height:27px;margin:0;padding:4px 8px;
+      border:1px solid #514a5c;border-radius:999px;background:#292630;
+      color:#e9e5ef;font:700 11px/1.1 Arial,sans-serif;white-space:nowrap;cursor:pointer
+    }
+    #replays-tab #replayStudioAnalysisButtonsMount button.active{
+      border-color:#bd63f2;background:#7520a8;color:#fff;
+      box-shadow:0 0 7px rgba(185,23,255,.22)
+    }
+
+    /* Reduce the vertical footprint of the panel above the field. */
+    #replays-tab #replayStudioControlDock{gap:5px;padding:7px}
+    #replays-tab .replay-control-dock-header{gap:6px;padding-bottom:5px}
+    #replays-tab .replay-control-dock-title{font-size:12px}
+    #replays-tab .replay-control-dock-section,
+    #replays-tab .replay-control-dock-brush-section{gap:4px}
+    #replays-tab .replay-control-dock-section-title{margin:0;font-size:10px;line-height:1.15}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main>strong{display:none}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main{gap:3px}
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-tools-group,
+    #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-edit-tools{gap:3px}
+    #replays-tab #replayStudioDockFocusPanel{gap:3px}
+    #replays-tab #replayStudioDockBrushSettingsMount{gap:6px}
+    #replays-tab .replay-studio-scoreboard-row{gap:5px;padding:4px}
+    #replays-tab .replay-studio-scoreboard-row .replay-capture-card,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{gap:4px;padding:5px}
+    #replays-tab .replay-studio-scoreboard-row .replay-studio-score-core{gap:3px;padding:2px}
+    #replays-tab #replayStudioSaveFrameMount{min-height:25px}
+    #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn{height:25px;min-height:25px;padding:3px 8px;font-size:11px}
+    #replays-tab #replayStudioScoreColorsMount{min-height:25px}
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors input[type=color]{
+      width:24px;height:24px;flex-basis:24px
+    }
+    #replays-tab #replayStudioCoreToolsMount{
+      display:flex!important;align-items:center;justify-content:center;flex-wrap:nowrap!important;
+      gap:4px;width:100%;min-width:0;overflow:visible
+    }
+    #replays-tab #replayStudioCoreToolsMount button{
+      height:26px;min-height:26px;padding:3px 5px;font-size:10px;line-height:1
+    }
+    #replays-tab #replayStudioCoreToolsMount #replayDrawToggle{height:26px;min-height:26px;padding:3px 6px}
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions{gap:4px}
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls input{
+      height:26px;min-height:26px;flex-basis:68px;width:68px;min-width:68px;max-width:68px
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls button,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions button{
+      height:26px;min-height:26px;padding:3px 6px;font-size:10px
+    }
+    #replays-tab .replay-card-jump-items{max-height:60px!important;overflow-y:auto;overscroll-behavior:contain}
+    #replays-tab #replayControls{width:auto;max-width:100%;margin-left:auto}
+
+    /* One shared filter bar spans both heatmaps; all original IDs and handlers are retained. */
+    #replays-tab #replayStudioHeatmapsMount{align-items:start}
+    #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar{
+      grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+      flex-wrap:nowrap;gap:10px;width:100%;min-width:0;margin:0;padding:7px 9px;
+      border:1px solid #3d3545;border-radius:8px;background:#18181b;box-sizing:border-box
+    }
+    #replays-tab #replayStudioHeatmapsMount .replay-heatmap-mode-picker{
+      display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;flex-wrap:nowrap
+    }
+    #replays-tab #replayStudioHeatmapsMount .replay-heatmap-mode-label{
+      flex:0 0 auto;color:#ddd;font-size:11px;font-weight:800;white-space:nowrap
+    }
+    #replays-tab #replayStudioHeatmapsMount #replayHeatmapModeButtons{
+      display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0
+    }
+    #replays-tab #replayStudioHeatmapsMount #replayHeatmapModeButtons button{
+      flex:0 0 auto;min-height:27px;height:27px;padding:4px 7px;
+      border:1px solid #4a4652;border-radius:6px;background:#292630;color:#ddd;
+      font-size:10px;line-height:1;white-space:nowrap
+    }
+    #replays-tab #replayStudioHeatmapsMount #replayHeatmapModeButtons button.active{
+      border-color:#b55be9;background:#67218f;color:#fff
+    }
+    #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar>label{
+      display:flex;align-items:center;gap:6px;flex:0 0 190px;min-width:0;
+      color:#ddd;font-size:11px;white-space:nowrap
+    }
+    #replays-tab #replayStudioHeatmapsMount #replayHeatmapPlayerSelect{
+      flex:1 1 auto;min-width:0;max-width:100%;height:27px;padding:3px 7px;
+      border:1px solid #514a5c;border-radius:6px;background:#15141b;color:#fff;font-size:11px
+    }
+
+    /* Landscape: info above, chat exactly alongside the pitch, support below. */
+    @media (orientation:landscape) and (min-width:1300px){
+      #replays-tab .replay-room-sidebar{
+        position:relative;display:grid!important;
+        grid-template-columns:minmax(0,1fr);
+        grid-template-rows:minmax(0,var(--replay-room-chat-top,0px))
+          minmax(180px,var(--replay-room-board-height,360px)) auto;
+        align-content:start;align-self:start;gap:8px;min-width:0;min-height:0
+      }
+      #replays-tab .replay-room-sidebar .collaboration-dock,
+      #replays-tab .replay-room-sidebar .active-room-panel:not([hidden]),
+      #replays-tab .replay-room-sidebar .room-content-grid{display:contents!important}
+      #replays-tab .replay-room-sidebar .room-info-panel{
+        grid-row:1;display:flex;flex-direction:column;gap:6px;
+        width:100%;min-width:0;min-height:0;max-height:100%;overflow:hidden
+      }
+      #replays-tab .replay-room-sidebar .room-invite-row{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-participants-panel{
+        display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;overflow:hidden
+      }
+      #replays-tab .replay-room-sidebar .room-participants-panel h3{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-participants{
+        flex:1 1 auto;min-height:0;height:100%;max-height:none!important;
+        overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain
+      }
+      #replays-tab .replay-room-sidebar .room-chat{
+        grid-row:2;display:flex!important;flex-direction:column;align-self:stretch;
+        width:100%;height:100%;min-width:0;min-height:0;margin:0;
+        overflow:hidden;box-sizing:border-box
+      }
+      #replays-tab .replay-room-sidebar .room-chat h3{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .room-messages{
+        flex:1 1 0;height:0;min-height:0!important;max-height:none!important;
+        overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain
+      }
+      #replays-tab .replay-room-sidebar .room-chat-compose{flex:0 0 auto}
+      #replays-tab .replay-room-sidebar .replay-donation-panel{
+        grid-row:3;align-self:start;margin:0
+      }
+    }
+
+    @media (max-width:900px){
+      #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar{overflow-x:auto}
+      #replays-tab #replayStudioHeatmapsMount .replay-heatmap-mode-picker{flex:0 0 auto}
+      #replays-tab #replayStudioHeatmapsMount .replay-heatmap-modebar>label{flex:0 0 160px}
+    }
+
+  </style>
 </head>
 
 <body>
@@ -2905,7 +3071,7 @@
                 <button type="button" data-replay-tool="triangle" data-replay-i18n="triangleTool">△ Triângulo</button>
                 <button type="button" data-replay-tool="circle" data-replay-i18n="circleTool">○ Círculo</button>
                 <button type="button" data-replay-tool="arrow" data-replay-i18n="arrowTool">↗ Seta</button>
-                <button type="button" data-replay-tool="shot" title="Linha de chute: desenhe a trajetória até o gol">⚽ Chute</button>
+                <button type="button" id="replayShotDrawToggle" data-replay-tool="shot" aria-pressed="false" title="Linha de chute: desenhe a trajetória até o gol">⚽ Linha de chute</button>
               </div>
               <div class="replay-tools-group replay-special-tools" aria-label="Modos especiais">
                 <button type="button" data-replay-tool="shadow" data-replay-i18n="shadowTool" title="Clique e arraste sobre jogador ou bola para marcar origem e destino">◐ Shadow</button>
@@ -2950,8 +3116,8 @@
               <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir</button>
               <button type="button" id="replayMarkMomentBtn" aria-label="Marcar lance" title="Marcar o lance neste frame (atalho M)">Marcar lance</button>
               <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
-              <label title="Exibir linhas de passe livres ou bloqueadas"><input type="checkbox" id="replayPassLinesToggle"> Passes</label>
-              <label title="Analisar a linha de chute no 1×1 com o goleiro"><input type="checkbox" id="replayShotLaneToggle"> Chute 1×1</label>
+              <button type="button" id="replayPassLinesToggle" aria-pressed="false" title="Exibir linhas de passe livres ou bloqueadas">↗ Linha de passe</button>
+              <button type="button" id="replayShotLaneToggle" aria-pressed="false" title="Analisar a linha de chute no 1×1 com o goleiro">🎯 Chute 1×1</button>
             </div>
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
@@ -3162,6 +3328,10 @@
             <div class="replay-score-team blue"><span>BLUE</span><i class="replay-score-dot"></i></div>
             <time class="replay-score-clock" id="replayClock">00:00</time>
           </div></div>
+            <div id="replayStudioAnalysisBar" class="replay-analysis-bar" role="group" aria-label="Análise">
+              <strong>Análise</strong>
+              <div id="replayStudioAnalysisButtonsMount" class="replay-analysis-buttons"></div>
+            </div>
             <div id="replayBoardMount" class="board-mount">
               <div class="board-wrap replay-board-wrap" id="replayBoard">
                 <div id="replayGifStage" class="replay-gif-stage" hidden>
@@ -3211,12 +3381,6 @@
                   <button type="button" id="replayGifGalleryBtn" title="Abrir a galeria de GIFs" aria-label="Galeria de GIFs">▦ Galeria</button>
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
                 </div>
-                <div class="replay-card-jump-list" aria-label="Gols do replay">
-                  <strong>Gols do replay</strong>
-                  <div id="replayGoalJumpList" class="replay-card-jump-items" aria-live="polite">
-                    <span class="replay-card-jump-empty">Nenhum gol identificado neste replay.</span>
-                  </div>
-                </div>
               </div>
             </section>
           </section>
@@ -3238,23 +3402,25 @@
         </div>
         <p id="roomStatus" class="room-status" role="status" aria-live="polite" data-replay-i18n="roomStatus">Crie uma sala ou entre com um código de convite.</p>
         <div id="activeRoomPanel" class="active-room-panel" hidden>
-          <div class="room-invite-row">
-            <span><b data-replay-i18n="invite">Código:</b> <strong id="roomCodeText"></strong></span>
-            <input id="roomInviteLink" type="text" readonly aria-label="Link de convite">
-            <button type="button" id="copyRoomInviteButton" data-replay-i18n="copy">Copiar convite</button>
-            <button type="button" id="leaveRoomButton" data-replay-i18n="leave">Sair da sala</button>
-          </div>
-          <p id="roomPermissionNotice" class="room-permission-notice" data-replay-i18n="permissionNotice" hidden>Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.</p>
           <div class="room-content-grid">
-            <section class="room-participants-panel">
-              <h3 class="room-participants-heading"><span data-replay-i18n="participants">Participantes</span><strong id="roomParticipantCount" class="room-participant-count">0/10</strong></h3>
-              <ul id="roomParticipants" class="room-participants"></ul>
-              <div id="roomMemberPermissionPanel" class="room-member-permission" hidden></div>
-              <button type="button" id="roomChatToggleBtn" class="room-chat-toggle" aria-controls="roomChatPanel" aria-expanded="false">
-                <span id="roomChatToggleLabel">Abrir chat</span>
-                <span id="roomChatUnreadBadge" class="room-chat-unread" hidden>0</span>
-              </button>
-            </section>
+            <div class="room-info-panel">
+              <div class="room-invite-row">
+                <span><b data-replay-i18n="invite">Código:</b> <strong id="roomCodeText"></strong></span>
+                <input id="roomInviteLink" type="text" readonly aria-label="Link de convite">
+                <button type="button" id="copyRoomInviteButton" data-replay-i18n="copy">Copiar convite</button>
+                <button type="button" id="leaveRoomButton" data-replay-i18n="leave">Sair da sala</button>
+              </div>
+              <p id="roomPermissionNotice" class="room-permission-notice" data-replay-i18n="permissionNotice" hidden>Somente visualização: o dono da sala precisa liberar sua permissão para desenhar.</p>
+              <section class="room-participants-panel">
+                <h3 class="room-participants-heading"><span data-replay-i18n="participants">Participantes</span><strong id="roomParticipantCount" class="room-participant-count">0/10</strong></h3>
+                <ul id="roomParticipants" class="room-participants"></ul>
+                <div id="roomMemberPermissionPanel" class="room-member-permission" hidden></div>
+                <button type="button" id="roomChatToggleBtn" class="room-chat-toggle" aria-controls="roomChatPanel" aria-expanded="false">
+                  <span id="roomChatToggleLabel">Abrir chat</span>
+                  <span id="roomChatUnreadBadge" class="room-chat-unread" hidden>0</span>
+                </button>
+              </section>
+            </div>
             <section class="room-chat" id="roomChatPanel">
               <h3 data-replay-i18n="chat">Chat da sala</h3>
               <div id="roomMessages" class="room-messages" aria-live="polite"></div>
