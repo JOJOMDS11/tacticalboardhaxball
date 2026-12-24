@@ -266,16 +266,16 @@ assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every r
 assert.match(serverSource,/color: member\.color, text: message/,'chat messages must retain the sender color after they leave the room');
 
 
-assert.match(html,/grid-template-columns:minmax\\(180px,1fr\\) minmax\\(360px,2fr\\) minmax\\(180px,1fr\\)/,'the HBR2 strip must use the requested 1:2:1 CSS grid columns');
-assert.doesNotMatch(html,/id="replaySaveFrameBtn"[^>]*\\shidden(?:\\s|>)/,'Salvar frame / foto must not start hidden');
-assert.doesNotMatch(html,/#replayStudioSaveFrameMount #replaySaveFrameBtn\\[hidden\\]/,'CSS must not hide Salvar frame / foto');
-assert.doesNotMatch(main,/saveFrameHidden|saveFrameButton\\.hidden|saveFrame\\.hidden/,'JavaScript must not hide Salvar frame / foto');
-assert.match(html,/grid-template-columns:repeat\\(4,max-content\\)/,'the center controls must be constrained to four columns and at most two rows');
-assert.match(html,/replay-special-tools\\{display:contents!important\\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
-assert.match(html,/replay-score-dot\\{display:none!important\\}/,'RED/BLUE score badges must not use colored dots');
+assert.match(html,/grid-template-columns:minmax\(180px,1fr\) minmax\(360px,2fr\) minmax\(180px,1fr\)/,'the HBR2 strip must use the requested 1:2:1 CSS grid columns');
+assert.doesNotMatch(html,/id="replaySaveFrameBtn"[^>]*\shidden(?:\s|>)/,'Salvar frame / foto must not start hidden');
+assert.doesNotMatch(html,/#replayStudioSaveFrameMount #replaySaveFrameBtn\[hidden\]/,'CSS must not hide Salvar frame / foto');
+assert.doesNotMatch(main,/saveFrameHidden|saveFrameButton\.hidden|saveFrame\.hidden/,'JavaScript must not hide Salvar frame / foto');
+assert.match(html,/grid-template-columns:repeat\(4,max-content\)/,'the center controls must be constrained to four columns and at most two rows');
+assert.match(html,/replay-special-tools\{display:contents!important\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
+assert.match(html,/replay-score-dot\{display:none!important\}/,'RED/BLUE score badges must not use colored dots');
 assert.match(html,/padding:4px 12px;border-radius:6px;color:#fff/,'RED/BLUE score badges must use solid padded labels');
-assert.match(html,/replay-score-team\\.blue span:first-child\\{background:#1e88e5\\}/,'BLUE must use its first span as a solid badge');
-assert.match(html,/\.replay-capture-card\\{[\\s\\S]*?align-self:center!important/,'Capture card must align-self:center');
-assert.match(html,/\.replay-gif-controls\\{[\\s\\S]*?align-self:center!important/,'GIF card must align-self:center');
+assert.match(html,/replay-score-team\.blue span:first-child\{background:#1e88e5\}/,'BLUE must use its first span as a solid badge');
+assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center!important/,'Capture card must align-self:center');
+assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center!important/,'GIF card must align-self:center');
 
 console.log('UI regression checks passed.');
