@@ -3091,7 +3091,145 @@
       #replays-tab .replay-studio-left-column {gap:6px}
     }
 
-  </style>
+  
+    /* Restore the original Replay control order while keeping the field centered and capped at 1100px. */
+    #replays-tab #replayStudioToolbarRow1,
+    #replays-tab #replayStudioToolbarRow2{
+      display:none!important;height:0!important;min-height:0!important;max-height:0!important;
+      margin:0!important;padding:0!important;overflow:hidden!important
+    }
+    #replays-tab .replay-studio-left-column{gap:8px}
+    #replays-tab #replayStudioAnnotationPanel{
+      display:block!important;width:100%;max-width:1100px;min-width:0;margin:0 auto!important
+    }
+    #replays-tab #replayStudioControlDock{width:100%;min-width:0;box-sizing:border-box}
+    #replays-tab #replayStudioDockDrawPanel{
+      display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start;
+      flex-wrap:wrap;gap:7px;width:100%;min-width:0
+    }
+    #replays-tab #replayStudioDockDrawPanel #replayStudioAnnotationMount:empty{display:none!important}
+    #replays-tab #replayStudioDockDrawPanel>.replay-tools-group,
+    #replays-tab #replayStudioDockDrawPanel>.replay-edit-tools{
+      display:flex!important;align-items:center;justify-content:flex-start;gap:5px;
+      flex:0 1 auto;flex-wrap:wrap;min-width:0;margin:0;padding:0;border:0;background:transparent
+    }
+    #replays-tab #replayStudioDockDrawPanel>.replay-tools-group button,
+    #replays-tab #replayStudioDockDrawPanel>.replay-edit-tools button{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      min-width:0;min-height:29px;height:29px;padding:4px 9px;
+      border:1px solid #514a5c;border-radius:7px;background:#292630;color:#e9e5ef;
+      font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap
+    }
+    #replays-tab #replayStudioDockFocusPanel{
+      display:flex!important;align-items:center;justify-content:flex-start;gap:7px;
+      flex:1 1 auto;flex-wrap:wrap;min-width:0
+    }
+    #replays-tab #replayStudioDockBrushSettingsMount{
+      display:flex!important;align-items:center;justify-content:flex-start;gap:12px;
+      flex:1 1 auto;flex-wrap:wrap;min-width:0
+    }
+    #replays-tab #replayStudioScoreboardRow{
+      display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,1.2fr) minmax(0,1fr);
+      grid-template-areas:"capture score gif";align-items:stretch;gap:10px;
+      width:100%;max-width:1100px;min-width:0;margin:0 auto!important;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayLoopPanel{display:contents!important}
+    #replays-tab .replay-studio-scoreboard-row .replay-capture-card{
+      grid-area:capture;align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-studio-score-core{
+      grid-area:score;align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{
+      grid-area:gif;align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box
+    }
+    #replays-tab #replayStudioSaveFrameMount{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+    #replays-tab #replayStudioScoreColorsMount{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+    #replays-tab #replayStudioScorebarMount{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+    #replays-tab #replayStudioCoreToolsMount{
+      display:flex;align-items:center;justify-content:center;align-content:flex-start;
+      flex-wrap:wrap;gap:6px;width:100%;min-width:0
+    }
+    #replays-tab #replayStudioScorebarMount .replay-score-dot{display:none!important}
+    #replays-tab #replayStudioScorebarMount .replay-score-team{
+      display:inline-flex;align-items:center;justify-content:center;gap:0;
+      min-width:0;padding:4px 9px;border:0;border-radius:6px;
+      color:#fff!important;font-size:12px;font-weight:900;line-height:1;
+      text-shadow:none!important;user-select:none
+    }
+    #replays-tab #replayStudioScorebarMount .replay-score-team.red{background:#e53935!important}
+    #replays-tab #replayStudioScorebarMount .replay-score-team.blue{background:#1e88e5!important}
+    #replays-tab #replayStudioScorebarMount .replay-score-team span:last-child{
+      color:#fff!important;font-size:12px;font-weight:900;letter-spacing:.35px
+    }
+    #replays-tab #replayStudioRestMount{display:none!important}
+    #replays-tab #replayStudioAnalysisBar{
+      display:flex!important;align-items:center;justify-content:flex-end;gap:7px;
+      width:100%;max-width:1100px;min-width:0;margin:0 auto 6px;padding:0;
+      border:0;background:transparent;box-sizing:border-box
+    }
+    #replays-tab #replayStudioAnalysisBar>strong{display:none!important}
+    #replays-tab #replayStudioAnalysisButtonsMount{
+      display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;
+      gap:6px;width:100%;min-width:0
+    }
+    #replays-tab #replayStudioFieldMount{
+      display:block;width:100%;max-width:1100px;min-width:0;margin:0 auto;box-sizing:border-box
+    }
+    #replays-tab .replay-field-panel{
+      width:100%;max-width:1100px;min-width:0;margin:0 auto;box-sizing:border-box
+    }
+    #replays-tab #replayBoardMount{
+      display:flex;align-items:flex-start;justify-content:center;
+      width:100%;max-width:1100px;min-width:0;margin:0 auto;box-sizing:border-box
+    }
+    #replays-tab #replayBoard{
+      display:block;width:100%!important;max-width:1100px!important;height:auto!important;
+      max-height:none!important;aspect-ratio:2.05/1;flex:0 1 auto;margin:0 auto!important;
+      box-sizing:border-box
+    }
+    @media(max-width:740px){
+      #replays-tab #replayStudioScoreboardRow{
+        grid-template-columns:minmax(0,1fr);grid-template-areas:"capture" "score" "gif"
+      }
+      #replays-tab .replay-control-dock-header{align-items:flex-start;flex-wrap:wrap}
+      #replays-tab #replayStudioDockActionsMount{flex:1 1 100%;flex-wrap:wrap}
+      #replays-tab #replayStudioAnalysisButtonsMount{justify-content:flex-start;flex-wrap:wrap}
+    }
+
+
+    /* The prior compact layout hid the whole Drawing section; restore the section, not its legacy toolbar. */
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing{
+      display:flex!important;flex-direction:row;align-items:center;gap:10px;
+      width:100%;min-width:0;flex-wrap:nowrap
+    }
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>.replay-control-dock-section-title{
+      display:block;flex:0 0 116px;min-width:0;margin:0;white-space:nowrap
+    }
+    #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>#replayStudioDockDrawPanel{
+      display:flex!important;flex:1 1 0;min-width:0
+    }
+    @media(max-width:740px){
+      #replays-tab #replayStudioControlDock>.replay-control-dock-drawing{
+        align-items:flex-start;flex-wrap:wrap
+      }
+      #replays-tab #replayStudioControlDock>.replay-control-dock-drawing>.replay-control-dock-section-title{
+        flex:0 0 100%
+      }
+    }
+
+
+    #replays-tab #replayStudioDockActionsMount #replayHotkeysInlineOpenBtn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      flex:0 0 auto;width:auto;min-width:78px;height:30px;min-height:30px;
+      padding:4px 9px;font-size:11px
+    }
+    #replays-tab #replayStudioDockActionsMount #replayHotkeysInlineOpenBtn::after{
+      content:"Atalhos";display:inline-block;color:inherit;font-size:11px;font-weight:800;line-height:1
+    }
+    #replays-tab #replayStudioDockActionsMount #replayHotkeysInlineOpenBtn svg{flex:0 0 19px}
+
+</style>
 </head>
 
 <body>
@@ -3556,7 +3694,7 @@
             <section id="replayStudioAnnotationPanel" class="replay-studio-annotation-panel" aria-label="Painel Tático Completo">
               <div id="replayStudioControlDock" class="replay-control-dock">
                 <header class="replay-control-dock-header">
-                  <strong class="replay-control-dock-title">Painel Tático Completo</strong>
+                  <strong class="replay-control-dock-title">PAINEL TÁTICO</strong>
                   <div id="replayStudioDockActionsMount" class="replay-control-dock-actions" aria-label="Ações rápidas do Replay"></div>
                 </header>
 
