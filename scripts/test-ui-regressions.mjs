@@ -36,6 +36,9 @@ assert.match(html,/id="replayCameraMoveToggle"/,'camera pan must have a visible 
 assert.match(main,/panCamera\(dx,dy\)/,'camera pan must work through the replay transform');
 assert.match(main,/this\.setCameraPanMode\(true\);this\.connectedMatches=null/,'camera movement must be enabled when a replay is loaded');
 assert.match(main,/this\.cameraDrag=\{pointerId:event\.pointerId/,'camera must support drag navigation while the replay is paused');
+assert.match(main,/applyReplayBackgroundZoom\(\)/,'free-camera zoom must update the fallback field background as well as the markers');
+assert.match(main,/backgroundSize:\s*this\.replayBoard\.style\.backgroundSize/,'the original board background size must be snapshotted before Replay');
+assert.match(main,/this\.replayBoard\.style\.backgroundSize=this\.snapshot\.backgroundSize/,'closing Replay must restore the original field background size');
 assert.match(main,/encodeGifFrames\(canvases/,'Replay capture must export an animated GIF locally');
 assert.match(html,/id="replayCaptureStartBtn"/,'Replay must expose the start-capture control');
 assert.match(html,/id="replayCapturePauseBtn"/,'Replay capture must be pausable');
