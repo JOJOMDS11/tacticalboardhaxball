@@ -209,37 +209,38 @@ try {
   })));
   assert.ok(roomButtons.every(button => button.height === 30), 'Copy and Leave must match the 30px tactical button size');
 
-  // Marked moments and goals use the existing Replay, not separate mock cards.
-  const fixture = await readFile(new URL('../test/fixtures/recording-01.hbr2', import.meta.url));
-  await host.locator('#hbr2FileInput').setInputFiles({
-    name: 'recording-01.hbr2',
-    mimeType: 'application/octet-stream',
-    buffer: fixture
+  // Captures must become selectable replay segments, not the old marked-moments list.
+  await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay;
+    const seconds=(Number(replay.frames[0]?.tick)||0)/60;
+    document.getElementById('replayLoopStartTime').value=replay.formatTime(seconds);
   });
-  await host.waitForFunction(() =>
-    Boolean(window.hbr2BoardReplay?.analysis && window.hbr2BoardReplay.frames.length > 10),
-    null,
-    { timeout: 60000 }
-  );
-
-  const bookmarkTargetFrame = await host.evaluate(() => {
-    const replay = window.hbr2BoardReplay;
-    const target = Math.min(8, replay.frames.length - 1);
-    replay.setFrame(target);
-    const controller = replay.annotationController;
-    controller.add(controller.make('bookmark', {
-      label: 'Lance E2E salvo',
-      p1: { x: 0, y: 0 },
-      color: '#ffd166'
-    }));
-    replay.renderReplayJumpCards();
-    replay.setFrame(0);
-    return target;
+  await host.locator('#replayLoopSeekBtn').click();
+  await host.waitForFunction(() => {
+    const replay=window.hbr2BoardReplay,recording=replay?.captureSegmentRecording;
+    return Boolean(recording&&replay.isPlaying&&replay.frameCursor>recording.startFrame+3);
+  }, null, { timeout: 15000 });
+  await host.locator('#replayLoopCaptureBtn').click();
+  await host.waitForFunction(() => window.hbr2BoardReplay?.replayCaptureSegments?.length===1, null, { timeout: 10000 });
+  const capturedSegment=await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay,segment=replay.replayCaptureSegments[0];
+    const list=document.getElementById('replayCaptureSegmentList');
+    return {
+      start:segment.startFrame,end:segment.endFrame,
+      selected:replay.activeReplaySegmentId===segment.id,
+      loopEnabled:replay.replayLoop.enabled,
+      text:list?.innerText||'',
+      maxHeight:list?getComputedStyle(list).maxHeight:''
+    };
   });
-  await host.locator('#replayBookmarkJumpList button').filter({ hasText: 'Lance E2E salvo' }).click();
-  await host.waitForFunction(target => window.hbr2BoardReplay?.frameCursor === target, bookmarkTargetFrame);
-  assert.equal(await host.locator('#replayBookmarkJumpList').evaluate(node => getComputedStyle(node).maxHeight === '60px'),
-    true, 'marked moments list must be capped at 60px');
+  assert.ok(capturedSegment.end>capturedSegment.start,'Ir/Parar must save a real HBR2 time segment');
+  assert.equal(capturedSegment.selected,true,'the newly captured segment must become selected for editing');
+  assert.equal(capturedSegment.loopEnabled,true,'the new segment must be the active drawing interval');
+  assert.match(capturedSegment.text,/→/,'the captured start and end times must appear in the new list');
+  assert.equal(capturedSegment.maxHeight,'110px','the captured-segment list must scroll within its card');
+  await host.locator('#replayCaptureSegmentList .replay-jump-bookmark').click();
+  await host.waitForFunction(start => window.hbr2BoardReplay?.frameCursor===start, capturedSegment.start);
+  assert.equal(await host.locator('#replayBookmarkJumpList').count(),0,'the obsolete marked-moments list must not return');
   assert.equal(await host.locator('#replayGoalJumpList').count(),0,'the GIF card must not render a Gols do replay block');
 
   // The three analysis actions are unique real buttons in one strip directly above the field.
