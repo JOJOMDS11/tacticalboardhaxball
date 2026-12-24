@@ -319,8 +319,8 @@ assert.match(html, /data-replay-tool="grab"/,
   'the replay drawing bar must expose the Mover mode');
 assert.match(html, /data-replay-tool="focus"/,
   'the replay drawing bar must expose the Foco mode');
-assert.match(html, /Modo Mover: reposicionar jogador ou bola/,
-  'the replay help popout must explain how Mover works');
+assert.match(html, /Modo Mover: arraste jogador\/bola; botão direito restaura a posição original/,
+  'the replay help popout must explain left-drag and right-click reset for Mover');
 assert.match(html, /Adicione vários focos no mesmo frame/,
   'the replay help popout must explain multiple editable focus areas');
 assert.match(html, /id="replayHotkeysInlineOpenBtn"/,
