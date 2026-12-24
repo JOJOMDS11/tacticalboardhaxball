@@ -8,6 +8,7 @@ try{
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(baseUrl,{waitUntil:'domcontentloaded',timeout:30000});
+  await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove());
   await page.waitForSelector('#challengeTabButton');
   assert.equal(await page.locator('#challenge-app').count(),1,'Challenge root must exist in the main page');
   assert.equal(await page.locator('iframe[src*="desafio-haxball"]').count(),0,'Challenge must not be embedded in an iframe');
