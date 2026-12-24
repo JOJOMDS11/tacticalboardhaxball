@@ -1989,7 +1989,7 @@ class HBR2BoardReplay {
       const file=event.target.files?.[0];if(file)this.importReplayGif(file);event.target.value='';
     });
     document.getElementById('replayGifGalleryBtn')?.addEventListener('click',async()=>{
-      this.setGalleryFilter('gifs');await this.renderGallery();
+      await this.setGalleryFilter('gifs');
       const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();
     });
     document.getElementById('replayGifReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
@@ -4098,7 +4098,7 @@ class HBR2BoardReplay {
       const isActive=button.id.toLowerCase().includes('gifs')?active==='gifs':active==='frames';
       button.classList.toggle('active',isActive);button.setAttribute('aria-pressed',String(isActive));
     });
-    this.renderGallery();
+    return this.renderGallery();
   }
   async renderGallery() {
     const inline=document.getElementById('replayGalleryItems'),popup=document.getElementById('replayGalleryDialogItems');
@@ -4229,7 +4229,7 @@ class HBR2BoardReplay {
     mode.annotationSaveTimer=setTimeout(()=>{
       if(this.replayGifMode?.itemId!==itemId)return;
       this.replayGifMode.annotationSaveTimer=null;
-      this.replayGifMode.annotationSavePromise=this.replayGifMode.annotationSavePromise.then(()=>updateReplayGalleryItem(itemId,{annotations:snapshot}));
+      this.replayGifMode.annotationSavePromise=this.replayGifMode.annotationSavePromise.catch(()=>{}).then(()=>updateReplayGalleryItem(itemId,{annotations:snapshot}));
       this.replayGifMode.annotationSavePromise.catch(error=>this.setStatus('Não foi possível salvar as anotações do GIF: '+error.message,true));
     },450);
   }
@@ -4239,7 +4239,7 @@ class HBR2BoardReplay {
     if(mode.annotationSaveTimer)clearTimeout(mode.annotationSaveTimer);
     if(mode.itemId){
       try{
-        await mode.annotationSavePromise;
+        await mode.annotationSavePromise.catch(()=>{});
         await updateReplayGalleryItem(mode.itemId,{annotations:overlayAnnotations});
       }catch(error){this.setStatus('Não foi possível salvar as anotações do GIF na Galeria: '+error.message,true);}
     }
