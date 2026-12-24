@@ -883,7 +883,7 @@ function renderRoomCursors(cursors,session=roomSession){
  for(const [uid,marker] of nodes){if(!seen.has(uid)){marker.remove();nodes.delete(uid);}}
 }
 function appendRoomChatText(container,value){
- const text=String(value||''),pattern=/(?<![\\d:])(\\d{1,3}):([0-5]\\d)(?![\\d:])/g;
+ const text=String(value||''),pattern=/(?<![\d:])(\d{1,3}):([0-5]\d)(?![\d:])/g;
  let cursor=0,match;
  while((match=pattern.exec(text))){
   if(match.index>cursor)container.appendChild(document.createTextNode(text.slice(cursor,match.index)));

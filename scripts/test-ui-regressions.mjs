@@ -162,6 +162,7 @@ assert.match(html,/id="replayGoToSheetBtn"/,'the Replay header must offer a dire
 assert.match(html,/id="replayPlayersSection"/,'the player analytics section must have a stable jump target');
 assert.match(html,/id="replayScoreSheetSection"/,'the score sheet action must have a stable jump target');
 assert.match(main,/function appendRoomChatText\(/,'chat messages must render detected replay timecodes as safe controls');
+assert.ok(main.includes(String.raw`pattern=/(?<![\d:])(\d{1,3}):([0-5]\d)(?![\d:])/g`),'chat timecode detection must match numeric mm:ss values such as 2:05');
 assert.match(main,/room-message '\+\(own\?'is-own':'is-other'\)/,'own messages must be right-aligned and other messages left-aligned');
 assert.match(main,/publishSharedReplayState\(\)/,'chat timecode navigation must synchronize the selected replay position');
 assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every room participant must be assigned an available member color');
