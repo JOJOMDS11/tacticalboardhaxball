@@ -3066,6 +3066,25 @@
     #replays-tab .replay-gallery-toolbar button,#replays-tab .replay-gallery-navigation button,#replayGalleryDialog .replay-gallery-navigation button{display:inline-flex;align-items:center;justify-content:center;height:30px;min-height:30px;padding:5px 10px;border:1px solid #514a5c;border-radius:7px;background:#292630;color:#eee;font:700 12px/1.05 Arial,sans-serif;cursor:pointer;box-sizing:border-box}
     #replays-tab .replay-gallery-toolbar button:hover,#replays-tab .replay-gallery-navigation button:hover,#replayGalleryDialog .replay-gallery-navigation button:hover{filter:brightness(1.14)}
 
+  /* AJUSTE FINAL DO REPLAY */
+@media (orientation:landscape) and (min-width:1352px){
+  #replays-tab .container-replay{
+    grid-template-columns:minmax(0,1400px) 340px;
+  }
+  #replays-tab .bloco-replay{
+    max-width:1776px;
+    margin:0 auto;
+    padding:10px;
+    border:2px solid #76558e;
+    border-radius:14px;
+    background:#17151d;
+    box-shadow:0 0 22px rgba(185,23,255,.18);
+  }
+  #replays-tab .replay-field-panel>#replayBoardMount{order:1}
+  #replays-tab .replay-field-panel>#replayStudioAnalysisBar{order:2}
+  #replays-tab .replay-field-panel>#replayTimelineMount{order:3}
+  #replays-tab #replayStudioAnalysisButtonsMount{justify-content:center}
+}
   </style>
 </head>
 
