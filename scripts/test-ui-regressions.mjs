@@ -232,7 +232,7 @@ assert.match(annotations,/buildReplayAutoDetourPath/,'attached planned paths mus
 assert.match(annotations,/route-point-edit/,'route waypoints must be individually draggable with Select/Move');
 assert.match(annotations,/drawRouteHandles/,'automatically generated routes must show draggable waypoint handles');
 assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annotations must use the same automatic obstacle planner');
-assert.match(annotations,/new Set\(\['move','line','arrow','stroke'\]\)/,'player and ball routes must be playable and captured in GIF alongside drawn trajectories');
+assert.match(annotations,/\['move','line','arrow','stroke','pass','kick'\]\.includes\(item\.type\)/,'player and ball routes, passes and shots must be playable alongside drawn trajectories');
 assert.match(annotations,/targetAt\(point,kind='any'\)/,'the pointer resolver must support filtering the selected entity type');
 assert.match(annotations,/kind==='ball'&&!player\.isBall/,'the Bola tool must ignore every player when selecting its target');
 assert.match(annotations,/kind==='players'&&player\.isBall/,'Mover must ignore the ball when selecting its target');
