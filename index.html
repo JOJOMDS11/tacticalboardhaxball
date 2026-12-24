@@ -3401,7 +3401,55 @@
       #challenge-app .challenge-action-row{justify-content:flex-start}
     }
   </style>
-  </head>
+  <style>
+/* Jogada ensaiada: controls are grouped below the field, while ball actions live under Analysis. */
+#replays-tab .replay-planned-play-panel{display:flex;flex-direction:column;gap:9px;margin:12px 0;padding:12px;border:1px solid #4a3b58;border-radius:10px;background:#17151d;color:#f4eff8}
+#replays-tab .replay-planned-play-panel>header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#replays-tab .replay-planned-play-panel>header strong,#replays-tab .replay-ball-actions>strong{font-size:12px;font-weight:900;letter-spacing:.08em;color:#e8c6ff}
+#replays-tab .replay-planned-play-panel>header span{color:#aaa2b4;font-size:11px}
+#replays-tab .replay-planned-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#replays-tab .replay-studio-stage-controls-mount,#replays-tab .replay-studio-planned-action-mount{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+#replays-tab .replay-planned-play-panel .replay-stage-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#replays-tab .replay-planned-play-panel .replay-stage-controls>span,#replays-tab #replayStageEditBtn{display:none!important}
+#replays-tab .replay-studio-planned-action-mount button,#replays-tab .replay-stage-controls button,#replays-tab .replay-stage-controls select{min-height:31px;padding:6px 10px;border:1px solid #69517d;border-radius:7px;background:#28212f;color:#fff;font-size:11px;font-weight:800}
+#replays-tab .replay-studio-planned-list-mount{width:100%;min-width:0}
+#replays-tab #replayAnnotationObjectList{display:flex;flex-direction:column;gap:7px;max-width:100%;min-width:0;overflow:visible}
+#replays-tab .replay-annotation-stage-row{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;width:100%;min-width:0;padding:7px 8px;border:1px solid #3d3546;border-radius:7px;background:#211e28}
+#replays-tab .replay-annotation-stage-row>strong{flex:0 0 70px;color:#e4c4f7;font-size:11px;padding-top:4px}
+#replays-tab .replay-annotation-stage-items{display:flex;align-items:center;gap:6px;flex:1 1 250px;flex-wrap:wrap;min-width:0}
+#replays-tab .replay-annotation-stage-row .replay-annotation-object{display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;padding:2px 4px}
+#replays-tab .replay-annotation-stage-row .replay-annotation-object button:first-child{max-width:230px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+#replays-tab .replay-annotation-stage-row .replay-annotation-object button:last-child{flex:0 0 24px}
+#replays-tab .replay-ball-actions{display:flex;flex-direction:column;gap:6px;margin-top:7px;padding-top:8px;border-top:1px solid #44394e}
+#replays-tab .replay-ball-actions-buttons{display:flex;gap:6px;flex-wrap:wrap}
+#replays-tab .replay-ball-actions-buttons button{min-height:30px;padding:6px 11px;border:1px solid #62506f;border-radius:7px;background:#29232f;color:#eee;font-size:11px;font-weight:850}
+#replays-tab .replay-ball-actions-buttons button.active{border-color:#d7a1f5;background:#4a2c5d;box-shadow:0 0 0 1px #d7a1f5 inset;color:#fff}
+#replays-tab #replayCaptureStartBtn,#replays-tab #replayCapturePauseBtn{display:none!important}
+#replays-tab #replayCaptureGifBtn{font-weight:900}
+#challenge-app .challenge-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:29px;padding:3px 7px;color:#c8c0ce;font-size:10px}
+#challenge-app .challenge-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#challenge-app .challenge-legend i{display:inline-block;flex:0 0 auto}
+#challenge-app .challenge-legend .team-red,#challenge-app .challenge-legend .team-blue{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.65)}
+#challenge-app .challenge-legend .team-red{background:#e53935}
+#challenge-app .challenge-legend .team-blue{background:#1e88e5}
+#challenge-app .challenge-legend .pass-line,#challenge-app .challenge-legend .shot-line{width:19px;height:0;border-top:3px solid #5865f2}
+#challenge-app .challenge-legend .shot-line{border-color:#ff9b45}
+#challenge-app .challenge-instruction-guide-band{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px;padding:6px 9px;border:1px solid #45364f;border-radius:8px;background:linear-gradient(90deg,rgba(141,18,201,.16),rgba(33,31,39,.96))}
+#challenge-app .challenge-instruction-guide-band .challenge-instruction{flex:1 1 330px;margin:0;color:#b8b1c2;font-size:11px;line-height:1.35}
+#challenge-app .challenge-instruction-guide-band .challenge-instruction strong{color:#fff}
+#challenge-app #challengeGuide{color:#f0d8ff;font-size:11px;font-weight:850}
+#challenge-app #howToPlayButton{padding:5px 8px;border:1px solid #745087;border-radius:7px;background:#30233a;color:#f2dcff;font-size:10px;font-weight:850}
+#challenge-app .challenge-field-stage{position:relative;isolation:isolate}
+#challenge-app .challenge-action-pop{position:absolute;z-index:8;display:flex;align-items:center;gap:5px;max-width:calc(100% - 12px);padding:5px;border:1px solid #d3a1f0;border-radius:8px;background:rgba(18,15,23,.96);box-shadow:0 6px 20px rgba(0,0,0,.45);transform:translate(-50%,-50%)}
+#challenge-app .challenge-action-pop[hidden]{display:none!important}
+#challenge-app .challenge-action-pop button{min-height:28px;padding:5px 8px;white-space:nowrap}
+#challenge-app #bp[aria-pressed="true"]{border-color:#8f91ff;background:#39419b;color:#fff}
+#challenge-app #bc[aria-pressed="true"]{border-color:#ffba78;background:#88451d;color:#fff}
+#challenge-app .challenge-drawing-toolbar,#challenge-app .challenge-guide-row{display:none!important}
+#challenge-app .challenge-info-card>div.grid{display:none!important}
+@media(max-width:760px){#challenge-app .challenge-instruction-guide-band{gap:6px}#challenge-app .challenge-instruction-guide-band .challenge-instruction{flex-basis:100%}}
+</style>
+</head>
 
 <body>
   <div class="app">
@@ -3700,7 +3748,7 @@
             <div class="replay-stage-controls" aria-label="Etapas da jogada ensaiada">
               <label>Etapa <select id="replayStageSelect" aria-label="Etapa atual"><option value="1">Etapa 1</option></select></label>
               <label>Tempo <select id="replayStageDuration" aria-label="Duração da etapa">
-                <option value="2000">2 s</option><option value="3000" selected>3 s</option><option value="4000">4 s</option><option value="5000">5 s</option><option value="6000">6 s</option>
+                <option value="2000" selected>2 s</option><option value="3000">3 s</option><option value="4000">4 s</option><option value="5000">5 s</option><option value="6000">6 s</option>
               </select></label>
               <button type="button" id="replayStageAddBtn" title="Criar a próxima etapa da jogada">＋ Nova etapa</button>
               <button type="button" id="replayStageEditBtn" aria-pressed="false" title="Editar as ações da etapa selecionada">✎ Editar etapa 1</button>
@@ -3916,7 +3964,6 @@
             <section id="replayStudioScoreboardRow" class="replay-studio-scoreboard-row" aria-label="Captura, placar e GIF">
               <div class="replay-studio-score-core">
                 <div id="replayStudioSaveFrameMount" class="replay-studio-save-frame-mount"></div>
-                <div id="replayStudioStageControlsMount" class="replay-studio-stage-controls-mount"></div>
                 <div id="replayStudioScoreColorsMount" class="replay-studio-score-colors-mount" aria-label="Cores das anotações"></div>
                 <div id="replayStudioScorebarMount"></div>
                 <div id="replayStudioCoreToolsMount"></div>
@@ -3947,6 +3994,16 @@
                 <button type="button" id="replayGifStageReturnBtn" class="replay-return-to-replay" hidden>↩ Voltar para o Replay</button>
               </div>
             </div>
+            <section id="replayPlannedPlayPanel" class="replay-planned-play-panel" aria-label="Jogada ensaiada">
+              <header><strong>JOGADA ENSAIADA</strong><span>Organize o movimento em etapas que acontecem em sequência.</span></header>
+              <div class="replay-planned-controls">
+                <div id="replayStudioStageControlsMount" class="replay-studio-stage-controls-mount"></div>
+                <div id="replayStudioPlannedActionMount" class="replay-studio-planned-action-mount"></div>
+              </div>
+              <div id="replayStudioPlannedListMount" class="replay-studio-planned-list-mount">
+                <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Ações organizadas por etapa"></div>
+              </div>
+            </section>
             <div id="replayTimelineMount"></div>
             <div id="replayStudioRestMount"></div>
             <div id="replayStudioAnnotationActionsMount"></div>
@@ -3980,12 +4037,16 @@
                   <span id="replayCaptureStatus" role="status" aria-live="polite" title="Grave uma sequência de movimentos e desenhos sem alterar o intervalo de captura acima.">Pronto para gravar.</span>
                 </div>
                 <div class="replay-gif-control-actions">
-                  <button type="button" id="replayCaptureStartBtn" title="Gravar os movimentos e desenhos do lance" aria-label="Gravar GIF">● Gravar</button>
-                  <button type="button" id="replayCapturePauseBtn" title="Pausar ou retomar a gravação" aria-label="Pausar gravação" hidden>Ⅱ</button>
-                  <button type="button" id="replayCaptureGifBtn" title="Salvar a gravação como GIF" aria-label="Salvar GIF">✓ Salvar</button>
+                  <button type="button" id="replayCaptureStartBtn" title="Gravação ao vivo desativada; o GIF é montado diretamente das etapas" aria-label="Gravar GIF" hidden>● Gravar</button>
+                  <button type="button" id="replayCapturePauseBtn" title="A gravação ao vivo não é usada" aria-label="Pausar gravação" hidden>Ⅱ</button>
+                  <button type="button" id="replayCaptureGifBtn" title="Gerar GIF diretamente das etapas da jogada ensaiada" aria-label="Gerar GIF">🎞 Gerar GIF</button>
                   <button type="button" id="replayGifUploadBtn" title="Enviar um arquivo GIF" aria-label="Enviar GIF">⬆ Enviar</button>
                   <button type="button" id="replayGifGalleryBtn" title="Abrir a galeria de GIFs" aria-label="Galeria de GIFs">▦ Galeria</button>
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
+                </div>
+                <div id="replayStudioBallActions" class="replay-ball-actions" aria-label="Jogadas com a bola">
+                  <strong>JOGADAS COM A BOLA</strong>
+                  <div id="replayStudioBallActionsMount" class="replay-ball-actions-buttons"></div>
                 </div>
               </div>
             </section>
@@ -4090,34 +4151,26 @@
         <div class="challenge-primary-column">
           <div class="challenge-primary-card">
 
-            <!-- Barra de Ferramentas de Desenho -->
-            <div class="challenge-drawing-toolbar">
-              <div class="flex flex-wrap items-center gap-1.5" id="draw">
-                <span class="font-label text-label-sm text-primary-soft font-semibold mr-1">Desenho:</span>
-              </div>
-              <span class="font-body text-body-sm text-on-surface-variant">Atalhos visuais livres no campo</span>
+            <div class="challenge-legend" aria-label="Legenda do campo">
+              <span><i class="team-red"></i>Seu time</span>
+              <span><i class="team-blue"></i>Defesa</span>
+              <span><i class="pass-line"></i>Passe</span>
+              <span><i class="shot-line"></i>Chute</span>
             </div>
-
-            <!-- Instrução + Popout Contextual Passe / Chute -->
-            <div class="challenge-instruction-row">
-              <p class="font-body text-body-sm text-on-surface-variant">
-                Arraste um <strong class="text-on-surface">jogador vermelho</strong> para correr. Se a seta chegar na bola, aparecem <strong class="text-primary-soft">Passe</strong> e <strong class="text-tertiary">Chute</strong>: escolha um e arraste no campo para mirar.
-              </p>
-              <div id="pop" style="display:none" class="flex items-center gap-2 bg-surface-container-lowest border-2 border-tertiary rounded-md px-2.5 py-1 shadow-[0_0_16px_rgba(255,184,103,0.25)]">
-                <span id="who" class="flex items-center gap-1"></span>
-                <strong id="pn" class="font-label text-label-sm text-on-surface"></strong>
-                <button type="button" id="bp" class="px-2.5 py-1 rounded bg-secondary text-on-secondary font-label text-label-sm cursor-pointer hover:bg-secondary/90">↗ Passe</button>
-                <button type="button" id="bc" class="px-2.5 py-1 rounded bg-tertiary text-on-tertiary font-label text-label-sm cursor-pointer hover:bg-tertiary/90">⚽ Chute</button>
-              </div>
-            </div>
-            <div class="challenge-guide-row">
+            <div class="challenge-instruction-guide-band">
+              <p class="challenge-instruction">Arraste um <strong>jogador vermelho</strong> para definir a corrida. Quando ele alcançar a bola, escolha Passe ou Chute e mire no campo.</p>
               <strong id="challengeGuide" role="status" aria-live="polite">Arraste um vermelho</strong>
               <button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayModal">❓ Como jogar</button>
             </div>
-
             <!-- Campo Interativo do Desafio -->
             <div class="challenge-field-stage">
               <canvas id="c" width="1200" height="585" aria-label="Campo do desafio Haxball"></canvas>
+              <div id="pop" class="challenge-action-pop" hidden>
+                <span id="who" class="flex items-center gap-1"></span>
+                <strong id="pn" class="font-label text-label-sm text-on-surface"></strong>
+                <button type="button" id="bp">↗ Passe</button>
+                <button type="button" id="bc">⚽ Chute</button>
+              </div>
             </div>
 
             <!-- Barra de Replay & Timeline -->
@@ -4169,25 +4222,7 @@
               </li>
             </ol>
 
-            <!-- Legenda rápida -->
-            <div class="pt-2 border-t border-outline-variant grid grid-cols-2 gap-2 font-label text-label-sm">
-              <div class="flex items-center gap-1.5 text-on-surface-variant">
-                <span class="w-3 h-3 rounded-full bg-team-red border border-on-surface"></span>
-                <span>Seu time</span>
-              </div>
-              <div class="flex items-center gap-1.5 text-on-surface-variant">
-                <span class="w-3 h-3 rounded-full bg-team-blue border border-on-surface"></span>
-                <span>Defesa</span>
-              </div>
-              <div class="flex items-center gap-1.5 text-on-surface-variant">
-                <span class="w-3 h-3 rounded-full bg-secondary"></span>
-                <span>Passe</span>
-              </div>
-              <div class="flex items-center gap-1.5 text-on-surface-variant">
-                <span class="w-3 h-3 rounded-full bg-tertiary"></span>
-                <span>Chute</span>
-              </div>
-            </div>
+
           </section>
 
           <!-- Card: Status do Desafio -->
@@ -4242,6 +4277,7 @@
                 <li><strong>Legenda:</strong> seta branca contínua = corrida; seta tracejada = embalo atual; linha vermelha que clareia = trajetória da bola; ponta azul = passe; ponta laranja = chute; fantasmas translúcidos numerados = posições futuras do seu time e da bola.</li>
                 <li><strong>Fácil x Difícil:</strong> no Fácil, jogue um lance por vez; no Difícil, planeje até três lances antes de simular. As vidas disponíveis aparecem ao lado do botão Jogar lance.</li>
                 <li><strong>Treino:</strong> use <strong>Gerar outro</strong> para praticar em um cenário novo sem gastar vidas do desafio diário.</li>
+                <li><strong>Atalhos:</strong> 1, 2, 3 selecionam jogadores; P = passe; C = chute; Ctrl+Z desfaz a última ordem; Enter joga o lance; Esc cancela; R recomeça. Os atalhos só funcionam com a aba Desafio aberta.</li>
               </ol>
               <div class="challenge-how-tip"><strong>Dicas:</strong> mire onde o companheiro VAI estar, não onde ele está agora. Observe o embalo tracejado antes de dar uma ordem.</div>
             </section>
