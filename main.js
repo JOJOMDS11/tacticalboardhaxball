@@ -4671,7 +4671,15 @@ class HBR2BoardReplay {
     if(news){
       news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
       let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
-      if(!alreadyRead)setTimeout(()=>{if(!news.open)news.showModal();},650);
+      if(!alreadyRead){
+        const joinDialog=document.getElementById('roomJoinModal');
+        const showNewsAfterJoin=()=>{
+          if(news.open)return;
+          if(joinDialog?.open){joinDialog.addEventListener('close',showNewsAfterJoin,{once:true});return;}
+          news.showModal();
+        };
+        setTimeout(showNewsAfterJoin,650);
+      }
     }
   }
   syncReplayHotkeyInputs(){
