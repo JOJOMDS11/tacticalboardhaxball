@@ -118,7 +118,7 @@ assert.ok(html.indexOf('id="replayStudioAnalysisBar"')<html.indexOf('id="replayB
 assert.match(main,/move\(byId\('replayScorebar'\),scorebarMount\)/,'the original score and clock must move into the center column');
 assert.match(main,/leftColumn\.insertBefore\(annotationPanel,fieldMount\)/,'the tactical dock must precede the three-column block and field');
 assert.doesNotMatch(html,/data-replay-studio-tab=/,'the reference layout must not use tabs that hide the other tool groups');
-assert.match(html,/class="replay-control-dock-title">Painel Tático Completo/,'the dock must have the full tactical panel heading');
+assert.match(html,/class="replay-control-dock-title">PAINEL TÁTICO/,'the dock must have the requested tactical panel heading');
 assert.ok(html.indexOf('id="replayStudioDockDrawPanel"')<html.indexOf('id="replayStudioDockFocusPanel"')&&html.indexOf('id="replayStudioDockFocusPanel"')<html.indexOf('id="replayStudioDockBrushSettingsMount"')&&html.indexOf('id="replayStudioDockBrushSettingsMount"')<html.indexOf('id="replayStudioDockCapturePanel"'),'Drawing, Focus and brush must keep their expected order in the tactical dock');
 for(const id of ['replayStudioDockDrawPanel','replayStudioDockFocusPanel']) {
   const panelStart=html.indexOf('id="'+id+'"');
