@@ -89,8 +89,7 @@ try{
     await dragWorld(ball,{x:Math.min(430,550-55),y:22});
     assert.equal((await snapshot()).intent,'pass','dragging a pass target must store a pass order');
 
-    // Re-select the same player and exercise the separate shot target action.
-    await selectCarrier();
+    // Re-use the selected carrier and exercise the separate shot target action.
     await page.locator('#challenge-app #bc').click();
     const nextBall=(await snapshot()).ball;
     await dragWorld(nextBall,{x:510,y:0});
