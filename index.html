@@ -2776,6 +2776,42 @@
 
     /* Landscape: info above, chat exactly alongside the pitch, support below. */
     @media (orientation:landscape) and (min-width:1300px){
+      /* Keep transport, timeline and goal legend compact on shorter desktop viewports. */
+      #replays-tab #replayControls{gap:2px!important;width:100%;max-width:100%}
+      #replays-tab .replay-transport{
+        flex-wrap:nowrap!important;gap:3px!important;align-items:center;min-width:0
+      }
+      #replays-tab .replay-transport>button,
+      #replays-tab .replay-transport select{
+        height:24px;min-height:24px;padding:2px 5px;font-size:10px;line-height:1;
+        border-radius:6px
+      }
+      #replays-tab .replay-transport #replayResetFrameBtn{font-size:9px;letter-spacing:-.15px}
+      #replays-tab .replay-transport #replayCameraMoveToggle,
+      #replays-tab .replay-transport #replayToggleMouseBtn{padding-inline:4px;font-size:9px}
+      #replays-tab .replay-follow-control{gap:3px;font-size:9px}
+      #replays-tab .replay-follow-control select{min-width:84px;max-width:100px}
+      #replays-tab .replay-speed-label{font-size:9px}
+      #replays-tab #replaySpeed{min-width:54px}
+      #replays-tab #replayTimelineRow{min-height:18px;gap:5px}
+      #replays-tab #replayTimelineRow>span{font-size:9px}
+      #replays-tab #replayTimeline{height:14px}
+      #replays-tab #replayTimelineLegend{
+        flex-wrap:nowrap!important;gap:7px;font-size:9px;line-height:1;min-height:10px
+      }
+      #replays-tab .replay-timeline-legend{gap:6px;font-size:9px;line-height:1}
+      #replays-tab #replayTimelineMount{margin-top:2px}
+      #replays-tab #replayStudioControlDock{gap:3px!important;padding:5px!important}
+      #replays-tab .replay-control-dock-header{gap:5px;padding-bottom:3px}
+      #replays-tab .replay-control-dock-actions{gap:4px}
+      #replays-tab .replay-control-dock-actions button{height:25px;min-height:25px;padding:3px 6px;font-size:10px}
+      #replays-tab .replay-control-dock-section,
+      #replays-tab .replay-control-dock-brush-section{gap:3px!important;padding:1px 0!important}
+      #replays-tab .replay-control-dock-section-title{font-size:9px;line-height:1.05}
+      #replays-tab #replayStudioDockDrawPanel{gap:3px!important}
+      #replays-tab #replayStudioDockBrushSettingsMount{gap:4px}
+      #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control{gap:4px}
+      #replays-tab #replayStudioDockBrushSettingsMount input[type=range]{min-height:14px}
       #replays-tab .replay-room-sidebar{
         position:relative;display:grid!important;
         grid-template-columns:minmax(0,1fr);
