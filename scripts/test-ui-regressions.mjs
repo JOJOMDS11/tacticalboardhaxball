@@ -5,6 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 const annotations=readFileSync(new URL('../src/replay/annotations/controller.js',import.meta.url),'utf8');
 const serverSource=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
+const netlifyConfig=readFileSync(new URL('../netlify.toml',import.meta.url),'utf8');
 
 const primaryTabsStart=html.indexOf('<div class="tabs">');
 const primaryTabsEnd=html.indexOf('</div>',primaryTabsStart);
@@ -219,7 +220,8 @@ assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must r
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
-assert.match(main,/move\(stageControls,focusPanel\)/,'the stage selector must survive the original annotation container being removed');
+assert.match(html,/id="replayStudioStageControlsMount"/,'stage controls must have a separate compact row beside Save frame / photo');
+assert.match(main,/move\(stageControls,stageControlsMount\)/,'the stage selector must move into its adjacent row without displacing Save frame or the two colors');
 assert.match(main,/replayActiveStage=1;this\.replayStageDurationMs=3000/,'loading another HBR2 must restart stage selection and duration defaults');
 assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
 assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
@@ -383,6 +385,25 @@ assert.match(html,/body:has\(#replays-tab\.active\)\{padding-left:0;padding-righ
 assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center/,'Capture card must align-self:center');
 assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center/,'GIF card must align-self:center');
 
+assert.match(html,/id="replayStageEditBtn"/,'the current stage must offer a direct edit action');
+assert.match(html,/id="replayPassActionTool"/,'Replay must expose a dedicated animated pass action');
+assert.match(html,/id="replayKickActionTool"/,'Replay must expose a dedicated animated shot action');
+assert.match(html,/id="replayExportZoom"/,'the MP4 preview zoom must be adjustable before downloading');
+assert.equal((main.match(/const exportZoom=document\.getElementById\('replayExportZoom'/g)||[]).length,1,'the export zoom event handlers must be registered only once');
+assert.match(html,/id="challengeTabButton"/,'the tactical Challenge mode must have a dedicated tab');
+assert.match(html,/src="\/desafio-haxball.html"/,'the Challenge tab must load the visual daily challenge page');
+assert.match(netlifyConfig,/for = "\/desafio-haxball\.html"[\s\S]*?X-Frame-Options = "SAMEORIGIN"[\s\S]*?frame-ancestors 'self'/,'the same-origin Challenge iframe must be allowed without weakening framing protection on other pages');
+assert.ok(netlifyConfig.indexOf('for = "/desafio-haxball.html"')<netlifyConfig.indexOf('for = "/*"'),'the specific Challenge header rule must be evaluated before the global deny rule');
+assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
+assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
+assert.match(main,/renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,'MP4 must use the shared layout renderer');
+assert.match(main,/replay\.setReplayCursorVisibility\(false,false\)/,'room join must initially hide member cursors on the active Replay instance');
+assert.match(annotations,/\['move','pass','kick'\]\.includes\(item\.type\)/,'animated pass and shot actions must be included in planned playback');
+assert.match(html,/data-replay-hotkey="playPause"/,'play/pause must be a customizable shortcut');
+assert.match(html,/data-replay-hotkey="toggleMouse"/,'mouse visibility must have a customizable shortcut');
+assert.match(html,/data-replay-hotkey="previewZoomIn"/,'export preview zoom must have a customizable shortcut');assert.match(main,/roomCanDraw\(\)\)return/,'readonly members must not publish cursors');
+assert.match(html,/id="roomChatMutedNotice"/,'muted chat members must receive an explanation');
+assert.match(serverSource,/type === 'chat\.mute'/,'the Rooms server must implement host-controlled chat muting');
 console.log('UI regression checks passed.');
 
 assert.match(html,/class="area-replay"[\s\S]*?class="bloco-replay"[\s\S]*?class="replay-studio-layout container-replay"/,'field and room share one sticky wrapper');

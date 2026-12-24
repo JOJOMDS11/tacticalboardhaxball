@@ -447,6 +447,7 @@ function memberPublic(member, room) {
     presence: member.online ? (Date.now() - (Number(member.lastActivityAt) || Date.now()) >= MEMBER_AWAY_AFTER_MS ? 'away' : 'online') : 'offline',
     isHost: member.uid === room.hostUid,
     canDraw: member.uid === room.hostUid || Boolean(member.canDraw),
+    chatMuted: Boolean(member.chatMuted),
     color: member.color
   };
 }
@@ -561,6 +562,7 @@ function schedulePersist() {
           name: member.name,
           tokenHash: member.tokenHash,
           canDraw: Boolean(member.canDraw),
+          chatMuted: Boolean(member.chatMuted),
           color: member.color,
           joinedAt: member.joinedAt,
           lastActivityAt: Number(member.lastActivityAt) || Number(member.joinedAt) || Date.now(),
@@ -639,6 +641,7 @@ function createMember(room, name, isHost, resumeToken) {
     name: cleanName(name),
     tokenHash: hashToken(token),
     canDraw: Boolean(isHost),
+    chatMuted: false,
     color: nextMemberColor(room,isHost,uid),
     joinedAt: Date.now(),
     online: false,
@@ -920,7 +923,19 @@ async function actionResponse(room, member, type, payload) {
     };
     broadcast(room, 'drawings', room.drawings);
     schedulePersist();
+  } else if (type === 'chat.mute') {
+    if (member.uid !== room.hostUid) throw Object.assign(new Error('Somente o dono pode silenciar participantes.'), { status: 403 });
+    const target = room.members.get(String(payloadData.targetUid || ''));
+    if (!target || target.uid === room.hostUid || typeof payloadData.muted !== 'boolean') {
+      throw Object.assign(new Error('Participante ou estado de silêncio inválido.'), { status: 400 });
+    }
+    target.chatMuted = payloadData.muted;
+    broadcastMembers(room);
+    schedulePersist();
   } else if (type === 'chat.send') {
+    if (member.chatMuted && member.uid !== room.hostUid) {
+      throw Object.assign(new Error('Você foi silenciado pelo dono da sala e não pode enviar mensagens.'), { status: 403 });
+    }
     const message = String(payloadData.text || '').trim().slice(0, 500);
     if (!message) throw Object.assign(new Error('Digite uma mensagem antes de enviar.'), { status: 400 });
     room.chat.push({ id: randomBytes(8).toString('hex'), uid: member.uid, name: member.name, color: member.color, text: message, createdAt: Date.now() });
@@ -1097,6 +1112,9 @@ async function actionResponse(room, member, type, payload) {
     broadcast(room, 'replay-state', room.replay.state);
     schedulePersist();
   } else if (type === 'cursor.publish') {
+    if ((member.uid !== room.hostUid && !member.canDraw) && payloadData.cursor !== null && payloadData.cursor !== undefined) {
+      throw Object.assign(new Error('O dono da sala precisa liberar sua permissão de desenho antes de compartilhar o mouse.'), { status: 403 });
+    }
     const now = Date.now();
     if (now - (member.lastCursorAt || 0) < CURSOR_MIN_INTERVAL_MS) return { throttled: true };
     member.lastCursorAt = now;
@@ -1128,6 +1146,10 @@ async function actionResponse(room, member, type, payload) {
       }
     }
     target.canDraw = payloadData.canDraw;
+    if(!target.canDraw&&room.cursors.has(target.uid)){
+      room.cursors.delete(target.uid);
+      broadcast(room,'cursors',Object.fromEntries(room.cursors));
+    }
     broadcastMembers(room);
     broadcast(room, 'permission', { uid: target.uid, canDraw: target.canDraw });
     schedulePersist();

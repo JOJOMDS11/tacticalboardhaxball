@@ -1206,6 +1206,18 @@
     .replay-export-watermark-option small{color:#aaa1b4;font-size:10px;line-height:1.45}
     .replay-export-download-button{width:100%;min-height:44px;padding:11px 14px;border:1px solid #d56cff!important;border-radius:8px;background:linear-gradient(135deg,#a212df,#67108f)!important;color:#fff!important;font-size:13px;font-weight:900;box-shadow:0 5px 16px rgba(165,30,224,.28);cursor:pointer}
     .replay-export-preview-panel{display:grid;justify-items:stretch;gap:8px;grid-column:1/-1;padding:11px;border:1px solid #44394e;border-radius:9px;background:#17151d}
+    .replay-export-preview-zoom{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:7px 10px;border:1px solid #483753;border-radius:8px;background:#211b29}
+    .replay-export-preview-zoom label{display:flex;align-items:center;gap:7px;color:#e8d9f3;font-size:11px;font-weight:800}
+    .replay-export-preview-zoom output{color:#e9b3ff;font-variant-numeric:tabular-nums}
+    .replay-export-preview-zoom input{width:min(280px,42vw);accent-color:#b917ff}
+    .replay-export-preview-zoom button{min-width:34px;min-height:30px;padding:5px 9px;border:1px solid #604a70;border-radius:6px;background:#33243e;color:#f4e8ff;font-weight:800}
+    .challenge-mode-tab{width:100%;padding:10px 0 22px}
+    .challenge-app-shell{max-width:1500px;margin:0 auto;padding:14px;border:1px solid #523a64;border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(185,23,255,.15),transparent 55%),#15121b;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+    .challenge-app-shell header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 8px 12px}
+    .challenge-app-shell header strong{color:#f0d8ff;font-size:18px}
+    .challenge-app-shell header p{margin:4px 0 0;color:#aaa;font-size:12px}
+    .challenge-app-shell iframe{display:block;width:100%;min-height:1160px;border:0;border-radius:10px;background:#1b1b1d}
+    @media(max-width:720px){.challenge-app-shell{padding:7px}.challenge-app-shell iframe{min-height:1420px}}
     .replay-export-preview-panel>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .replay-export-preview-panel strong{color:#f1dcff;font-size:12px}
     .replay-export-preview-panel small{color:#aaa1b4;font-size:10px}
@@ -3159,12 +3171,14 @@
   }
   #replays-tab .replay-studio-scoreboard-row .replay-studio-score-core{
     display:grid!important;grid-template-columns:max-content minmax(0,1fr);
-    grid-template-areas:"save colors" "score score" "tools tools";
+    grid-template-areas:"save colors" "stages stages" "score score" "tools tools";
     align-content:stretch;align-items:center;justify-items:stretch;align-self:stretch;
     width:100%;height:100%;min-width:0;max-width:100%;min-height:100%;
     gap:6px;padding:7px 6px;box-sizing:border-box
   }
   #replays-tab #replayStudioSaveFrameMount{grid-area:save;display:flex;align-items:center;justify-content:flex-start;width:auto;min-width:0}
+  #replays-tab #replayStudioStageControlsMount{grid-area:stages;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+  #replays-tab #replayStudioStageControlsMount .replay-stage-controls{width:max-content;max-width:100%;justify-content:center;margin:0 auto;box-sizing:border-box}
   #replays-tab #replayStudioScoreColorsMount{grid-area:colors;display:flex;align-items:center;justify-content:flex-end;width:auto;min-width:0}
   #replays-tab #replayStudioScorebarMount{grid-area:score;display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
   #replays-tab #replayStudioCoreToolsMount{grid-area:tools;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;width:100%;min-width:0}
@@ -3280,6 +3294,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
         <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
+        <button class="tab" data-tab="challenge" id="challengeTabButton">🧠 Desafio</button>
         <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab" data-tab="videos" data-replay-i18n="videosTab">YouTube</button>
       </div>
@@ -3563,6 +3578,7 @@
                 <option value="2000">2 s</option><option value="3000" selected>3 s</option><option value="4000">4 s</option><option value="5000">5 s</option><option value="6000">6 s</option>
               </select></label>
               <button type="button" id="replayStageAddBtn" title="Criar a próxima etapa da jogada">＋ Nova etapa</button>
+              <button type="button" id="replayStageEditBtn" aria-pressed="false" title="Editar as ações da etapa selecionada">✎ Editar etapa 1</button>
               <span>Os movimentos da mesma etapa acontecem juntos.</span>
             </div>
             <div class="replay-annotation-actions">
@@ -3570,6 +3586,8 @@
               <button type="button" id="replayDeleteAnnotationBtn" title="Excluir a anotação selecionada">Excluir</button>
               <button type="button" id="replayMarkMomentBtn" aria-label="Marcar lance" title="Marcar o lance neste frame (atalho M)">Marcar lance</button>
               <button type="button" id="replayToBoardBtn" aria-label="Levar ao Quadro" title="Enviar o frame atual ao Quadro Tático">Levar ao Quadro</button>
+              <button type="button" data-replay-tool="pass" id="replayPassActionTool" title="Arraste a partir da bola até o destino do passe">↗ Passe</button>
+              <button type="button" data-replay-tool="kick" id="replayKickActionTool" title="Arraste a partir da bola até o alvo do chute">⚽ Chute</button>
               <button type="button" id="replayPassLinesToggle" aria-pressed="false" title="Exibir linhas de passe livres ou bloqueadas">↗ Linha de passe</button>
               <button type="button" id="replayShotLaneToggle" aria-pressed="false" title="Analisar a linha de chute no 1×1 com o goleiro">🎯 Chute 1×1</button>
               <button type="button" id="replayAutoDetourToggle" aria-pressed="true" title="Contornar automaticamente jogadores e paredes. Use Selecionar/mover para arrastar os pontos azuis e corrigir a rota.">↪ Auto desvio: ON</button>
@@ -3773,6 +3791,7 @@
             <section id="replayStudioScoreboardRow" class="replay-studio-scoreboard-row" aria-label="Captura, placar e GIF">
               <div class="replay-studio-score-core">
                 <div id="replayStudioSaveFrameMount" class="replay-studio-save-frame-mount"></div>
+                <div id="replayStudioStageControlsMount" class="replay-studio-stage-controls-mount"></div>
                 <div id="replayStudioScoreColorsMount" class="replay-studio-score-colors-mount" aria-label="Cores das anotações"></div>
                 <div id="replayStudioScorebarMount"></div>
                 <div id="replayStudioCoreToolsMount"></div>
@@ -3890,6 +3909,7 @@
                 <input id="roomMessageInput" type="text" maxlength="500" data-replay-placeholder="messagePlaceholder" data-replay-aria="messagePlaceholder" placeholder="Escreva uma mensagem..." aria-label="Mensagem do chat">
                 <button type="button" id="sendRoomMessageButton" data-replay-i18n="send">Enviar</button>
               </div>
+              <p id="roomChatMutedNotice" class="room-chat-muted-notice" role="status" hidden></p>
             </section>
           </div>
         </div>
@@ -3905,6 +3925,16 @@
       </section>
           </aside>
       </div>
+    </div>
+
+    <div id="challenge-tab" class="tab-content challenge-mode-tab">
+      <section class="challenge-app-shell">
+        <header>
+          <div><strong>🧠 Desafio Tático Haxball</strong><p>5 cenários iniciais · modo diário · passe, chute e planejamento em 3 lances.</p></div>
+          <span>JOJO HaxBall · Estúdio Tático</span>
+        </header>
+        <iframe src="/desafio-haxball.html" title="Modo Desafio Tático Haxball" loading="lazy" allow="clipboard-write"></iframe>
+      </section>
     </div>
 
     <!-- Aba Stream -->
@@ -4032,6 +4062,12 @@
       </div>
       <section class="replay-export-preview-panel" aria-label="Prévia do vídeo">
         <div><strong>Prévia antes de baixar</strong><small>Atualiza ao mudar formato, câmera, endereço ou desenhos.</small></div>
+        <div class="replay-export-preview-zoom" aria-label="Ajustar zoom da prévia e do MP4">
+          <label for="replayExportZoom">Zoom do vídeo <output id="replayExportZoomValue">110%</output></label>
+          <button type="button" id="replayExportZoomOutBtn" aria-label="Diminuir zoom da prévia">−</button>
+          <input id="replayExportZoom" type="range" min="100" max="160" step="5" value="110">
+          <button type="button" id="replayExportZoomInBtn" aria-label="Aumentar zoom da prévia">＋ Mais zoom</button>
+        </div>
         <div class="replay-export-preview-stage"><canvas id="replayExportPreview" width="1280" height="720" aria-label="Prévia do vídeo que será exportado"></canvas></div>
       </section>
       <button type="button" id="replayExportClipBtn" data-replay-i18n="downloadMp4" class="replay-export-download-button">⬇ Baixar vídeo MP4</button>
@@ -4058,6 +4094,49 @@
           <label data-replay-i18n="hotkeyPanDownLabel">Mover câmera para baixo <input type="text" data-replay-hotkey="panDown" value="S" maxlength="20"></label>
           <label data-replay-i18n="hotkeyPanLeftLabel">Mover câmera para esquerda <input type="text" data-replay-hotkey="panLeft" value="A" maxlength="20"></label>
           <label data-replay-i18n="hotkeyPanRightLabel">Mover câmera para direita <input type="text" data-replay-hotkey="panRight" value="D" maxlength="20"></label>
+          <label>Selecionar / mover anotação <input type="text" data-replay-hotkey="toolSelect" value="V" maxlength="20"></label>
+          <label>Borracha <input type="text" data-replay-hotkey="toolEraser" value="E" maxlength="20"></label>
+          <label>Desenho livre <input type="text" data-replay-hotkey="toolFree" value="Q" maxlength="20"></label>
+          <label>Linha <input type="text" data-replay-hotkey="toolLine" value="L" maxlength="20"></label>
+          <label>Seta <input type="text" data-replay-hotkey="toolArrow" value="R" maxlength="20"></label>
+          <label>Quadrado <input type="text" data-replay-hotkey="toolSquare" value="Shift+Q" maxlength="20"></label>
+          <label>Triângulo <input type="text" data-replay-hotkey="toolTriangle" value="Shift+L" maxlength="20"></label>
+          <label>Círculo <input type="text" data-replay-hotkey="toolCircle" value="Shift+O" maxlength="20"></label>
+          <label>Linha de chute (análise) <input type="text" data-replay-hotkey="toolShot" value="G" maxlength="20"></label>
+          <label>Shadow <input type="text" data-replay-hotkey="toolShadow" value="H" maxlength="20"></label>
+          <label>Movimentar somente a bola <input type="text" data-replay-hotkey="toolBall" value="B" maxlength="20"></label>
+          <label>Passe animado <input type="text" data-replay-hotkey="toolPass" value="O" maxlength="20"></label>
+          <label>Chute animado <input type="text" data-replay-hotkey="toolKick" value="K" maxlength="20"></label>
+          <label>Alternar linhas de passe <input type="text" data-replay-hotkey="togglePassLines" value="Alt+I" maxlength="20"></label>
+          <label>Alternar análise de chute 1×1 <input type="text" data-replay-hotkey="toggleShotLane" value="Alt+U" maxlength="20"></label>
+          <label>Nova etapa <input type="text" data-replay-hotkey="stageAdd" value="Ctrl+Shift+N" maxlength="20"></label>
+          <label>Etapa anterior <input type="text" data-replay-hotkey="stagePrevious" value="," maxlength="20"></label>
+          <label>Próxima etapa <input type="text" data-replay-hotkey="stageNext" value="." maxlength="20"></label>
+          <label>Editar etapa atual <input type="text" data-replay-hotkey="editStage" value="Shift+Enter" maxlength="20"></label>
+          <label>Reproduzir jogada planejada <input type="text" data-replay-hotkey="playPlan" value="Alt+Space" maxlength="20"></label>
+          <label>Parar jogada planejada <input type="text" data-replay-hotkey="stopPlan" value="Alt+X" maxlength="20"></label>
+          <label>Iniciar captura GIF <input type="text" data-replay-hotkey="captureStart" value="Alt+R" maxlength="20"></label>
+          <label>Pausar / retomar captura GIF <input type="text" data-replay-hotkey="capturePause" value="Alt+T" maxlength="20"></label>
+          <label>Salvar GIF <input type="text" data-replay-hotkey="captureSave" value="Alt+G" maxlength="20"></label>
+          <label>Salvar frame / foto <input type="text" data-replay-hotkey="saveFrame" value="Ctrl+Shift+S" maxlength="20"></label>
+          <label>Câmera seguir bola <input type="text" data-replay-hotkey="followBall" value="Shift+F" maxlength="20"></label>
+          <label>Reproduzir / pausar <input type="text" data-replay-hotkey="playPause" value="Space" maxlength="20"></label>
+          <label>Voltar 5s <input type="text" data-replay-hotkey="skipBack" value="ArrowLeft" maxlength="20"></label>
+          <label>Avançar 5s <input type="text" data-replay-hotkey="skipForward" value="ArrowRight" maxlength="20"></label>
+          <label>Voltar 15s <input type="text" data-replay-hotkey="skipBackLong" value="Shift+ArrowLeft" maxlength="20"></label>
+          <label>Avançar 15s <input type="text" data-replay-hotkey="skipForwardLong" value="Shift+ArrowRight" maxlength="20"></label>
+          <label>Voltar 1 frame <input type="text" data-replay-hotkey="frameBack" value="Ctrl+ArrowLeft" maxlength="20"></label>
+          <label>Avançar 1 frame <input type="text" data-replay-hotkey="frameForward" value="Ctrl+ArrowRight" maxlength="20"></label>
+          <label>Ir ao início <input type="text" data-replay-hotkey="firstFrame" value="Home" maxlength="20"></label>
+          <label>Ir ao fim <input type="text" data-replay-hotkey="lastFrame" value="End" maxlength="20"></label>
+          <label>Diminuir velocidade <input type="text" data-replay-hotkey="speedDown" value="[" maxlength="20"></label>
+          <label>Aumentar velocidade <input type="text" data-replay-hotkey="speedUp" value="]" maxlength="20"></label>
+          <label>Restaurar posições do frame <input type="text" data-replay-hotkey="restorePositions" value="Alt+Backspace" maxlength="20"></label>
+          <label>Ocultar / mostrar mouse <input type="text" data-replay-hotkey="toggleMouse" value="Shift+M" maxlength="20"></label>
+          <label>Diminuir tempo da etapa <input type="text" data-replay-hotkey="stageShorter" value="Alt+-" maxlength="20"></label>
+          <label>Aumentar tempo da etapa <input type="text" data-replay-hotkey="stageLonger" value="Alt+=" maxlength="20"></label>
+          <label>Diminuir zoom da prévia MP4 <input type="text" data-replay-hotkey="previewZoomOut" value="Alt+9" maxlength="20"></label>
+          <label>Aumentar zoom da prévia MP4 <input type="text" data-replay-hotkey="previewZoomIn" value="Alt+0" maxlength="20"></label>          <label>Câmera livre <input type="text" data-replay-hotkey="followFree" value="Shift+G" maxlength="20"></label>
 
         </div>
         <button type="button" id="replayHotkeysSaveBtn" class="replay-hotkeys-save" data-replay-i18n="saveHotkeys">Salvar atalhos</button>

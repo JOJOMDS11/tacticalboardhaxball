@@ -134,17 +134,49 @@ function createAdaptivePalette(canvases) {
 export function quantizeGifFrame(imageData, paletteColors, lookup) {
   const { width, height, data } = imageData;
   const indexes = new Uint8Array(width * height);
-  for (let target = 0; target < width * height; target += 1) {
-    const source = target * 4;
-    if (data[source + 3] < 128) {
-      indexes[target] = 0;
-      continue;
+  // Restore the Floyd–Steinberg diffusion used by the sharper 11:02 encoder.
+  // Keep the current 6-bit adaptive palette lookup for finer colour sampling.
+  const rowLength = (width + 2) * 3;
+  let current = new Float32Array(rowLength);
+  let next = new Float32Array(rowLength);
+  const clamp = value => Math.max(0, Math.min(255, value));
+
+  for (let y = 0, target = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1, target += 1) {
+      const source = target * 4, errorOffset = (x + 1) * 3;
+      if (data[source + 3] < 128) {
+        indexes[target] = 0;
+        continue;
+      }
+      const red = clamp(data[source] + current[errorOffset]);
+      const green = clamp(data[source + 1] + current[errorOffset + 1]);
+      const blue = clamp(data[source + 2] + current[errorOffset + 2]);
+      const key = ((Math.round(red) >> 2) << 12) |
+        ((Math.round(green) >> 2) << 6) | (Math.round(blue) >> 2);
+      const paletteIndex = lookup[key] ?? 0;
+      indexes[target] = paletteIndex;
+      const chosen = paletteColors[paletteIndex] || paletteColors[0] || [0, 0, 0];
+      const errorR = red - chosen[0], errorG = green - chosen[1], errorB = blue - chosen[2];
+
+      // Floyd–Steinberg carries quantization error to nearby pixels, preserving
+      // thin pitch markings, text, and gradients in the 256-colour GIF.
+      current[errorOffset + 3] += errorR * (7 / 16);
+      current[errorOffset + 4] += errorG * (7 / 16);
+      current[errorOffset + 5] += errorB * (7 / 16);
+      next[errorOffset - 3] += errorR * (3 / 16);
+      next[errorOffset - 2] += errorG * (3 / 16);
+      next[errorOffset - 1] += errorB * (3 / 16);
+      next[errorOffset] += errorR * (5 / 16);
+      next[errorOffset + 1] += errorG * (5 / 16);
+      next[errorOffset + 2] += errorB * (5 / 16);
+      next[errorOffset + 3] += errorR * (1 / 16);
+      next[errorOffset + 4] += errorG * (1 / 16);
+      next[errorOffset + 5] += errorB * (1 / 16);
     }
-    const red = data[source], green = data[source + 1], blue = data[source + 2];
-    // The adaptive lookup table is 6 bits per channel (64³ entries). Keep the
-    // exact same 6-bit packing used when the palette table was constructed.
-    const key = ((red >> 2) << 12) | ((green >> 2) << 6) | (blue >> 2);
-    indexes[target] = lookup[key] ?? 0;
+    const previous = current;
+    current = next;
+    next = previous;
+    next.fill(0);
   }
   return indexes;
 }

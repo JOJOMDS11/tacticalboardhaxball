@@ -39,6 +39,25 @@ const quantizedSample = quantizeGifFrame({
 }, [[0, 0, 0], [sampleRed, sampleGreen, sampleBlue]], sixBitLookup);
 assert.equal(quantizedSample[0], 1, 'quantizer must use the same 6-bit RGB lookup key as adaptive palette construction');
 
+const grayPalette = [[0, 0, 0], [255, 255, 255]];
+const grayLookup = new Uint8Array(64 ** 3);
+for (let red = 0; red < 64; red += 1) {
+  for (let green = 0; green < 64; green += 1) {
+    for (let blue = 0; blue < 64; blue += 1) {
+      const luminance = (red + green + blue) * 4 / 3;
+      grayLookup[(red << 12) | (green << 6) | blue] = luminance >= 128 ? 1 : 0;
+    }
+  }
+}
+const gradientData = new Uint8ClampedArray(32 * 4);
+for (let x = 0; x < 32; x += 1) {
+  const value = 112 + x;
+  gradientData.set([value, value, value, 255], x * 4);
+}
+const dithered = quantizeGifFrame({ width: 32, height: 1, data: gradientData }, grayPalette, grayLookup);
+const transitions = dithered.reduce((total, value, index) => total + (index > 0 && value !== dithered[index - 1] ? 1 : 0), 0);
+assert.ok(transitions > 2, 'Floyd–Steinberg diffusion must distribute near-threshold gradient shades instead of forming one harsh colour boundary');
+
 const gradientCanvas = {
   width: 256,
   height: 1,

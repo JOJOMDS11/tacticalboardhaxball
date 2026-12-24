@@ -186,6 +186,10 @@ try {
   const joined = await post('/api/rooms/' + code + '/join', { name: 'Convidado' });
   assert.equal(joined.response.status, 200);
   const guestToken = joined.data.member.token;
+  const deniedInitialCursor = await post('/api/rooms/' + code + '/actions', {
+    type: 'cursor.publish', payload: { cursor: { x: 0.3, y: 0.4 } }
+  }, guestToken);
+  assert.equal(deniedInitialCursor.response.status, 403, 'a read-only participant cannot publish a visible mouse before drawing permission is granted');
   assert.equal(joined.data.member.canDraw, false);
   assert.equal(created.data.member.color, '#B917FF', 'the room owner cursor must use purple');
   assert.notEqual(joined.data.member.color, created.data.member.color, 'guest cursors must use a different colour');
@@ -267,6 +271,22 @@ try {
     type: 'chat.send', payload: { text: '<img src=x onerror=alert(1)>' }
   }, guestToken);
   assert.equal(chat.response.status, 200);
+const muted = await post('/api/rooms/' + code + '/actions', {
+    type: 'chat.mute', payload: { targetUid: joined.data.member.uid, muted: true }
+  }, hostToken);
+  assert.equal(muted.response.status, 200, 'the room owner can mute a participant in chat');
+  const mutedSend = await post('/api/rooms/' + code + '/actions', {
+    type: 'chat.send', payload: { text: 'Esta mensagem deve ser bloqueada' }
+  }, guestToken);
+  assert.equal(mutedSend.response.status, 403, 'a muted participant cannot bypass the disabled composer');
+  const unmuted = await post('/api/rooms/' + code + '/actions', {
+    type: 'chat.mute', payload: { targetUid: joined.data.member.uid, muted: false }
+  }, hostToken);
+  assert.equal(unmuted.response.status, 200, 'the room owner can unmute a participant');
+  const chatAgain = await post('/api/rooms/' + code + '/actions', {
+    type: 'chat.send', payload: { text: 'Chat liberado novamente' }
+  }, guestToken);
+  assert.equal(chatAgain.response.status, 200, 'an unmuted participant can send messages again');
 
   const revoked = await post('/api/rooms/' + code + '/actions', {
     type: 'permission.set', payload: { targetUid: joined.data.member.uid, canDraw: false }
