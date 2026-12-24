@@ -245,22 +245,28 @@ try {
   // Add deterministic test-only players because the tiny fixture intentionally has no player stat table.
   await host.evaluate(()=>{
     const replay=window.hbr2BoardReplay,select=document.getElementById('replayHeatmapPlayerSelect');
-    const id='e2e-analysis-red-source',name='E2E Red Source';
+    const layer=document.getElementById('replayPlayers');
+    const id='e2e-analysis-red-source',name='E2E Red Source',syntheticEls=[];
     window.__analysisTestRestore={
       replayPlayers:replay.replayPlayers,ballPlayer:replay.ballPlayer,playerMetrics:replay.playerMetrics,
       selectedHeatPlayerId:replay.selectedHeatPlayerId,selectedHeatPlayerName:replay.selectedHeatPlayerName,
-      optionCount:select.options.length
+      optionCount:select.options.length,syntheticEls
     };
-    const player=(replayId,playerName,team,worldPosition)=>({
-      replayId,name:playerName,team,worldPosition,x:.5,y:.5,radiusUnits:15,size:28,
-      isBall:false,el:{hidden:false}
-    });
+    const player=(replayId,playerName,team,worldPosition)=>{
+      const el=document.createElement('div');
+      el.className='player replay-marker '+team;el.hidden=false;
+      el.style.setProperty('--size','28px');layer.appendChild(el);syntheticEls.push(el);
+      return {replayId,name:playerName,team,worldPosition,x:.5,y:.5,radiusUnits:15,size:28,isBall:false,el};
+    };
     const source=player('e2e-red-source',name,'red',{x:-110,y:0});
     const teammate=player('e2e-red-target','E2E Red Target','red',{x:-10,y:72});
     const opponent=player('e2e-blue-blocker','E2E Blue Blocker','blue',{x:-65,y:34});
     replay.replayPlayers=[...(replay.replayPlayers||[]),source,teammate,opponent];
+    const ballEl=document.createElement('div');
+    ballEl.className='player ball';ballEl.hidden=false;ballEl.style.setProperty('--size','10px');
+    layer.appendChild(ballEl);syntheticEls.push(ballEl);
     replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:0,y:0},
-      x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:{hidden:false}};
+      x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:ballEl};
     replay.playerMetrics=[{
       id,nick:name,team:'red',replayIds:new Set([source.replayId]),
       replayNames:new Set([replay.normalizeRosterName(name)]),
@@ -355,6 +361,7 @@ try {
     if(restore){
       replay.replayPlayers=restore.replayPlayers;replay.ballPlayer=restore.ballPlayer;replay.playerMetrics=restore.playerMetrics;
       replay.selectedHeatPlayerId=restore.selectedHeatPlayerId;replay.selectedHeatPlayerName=restore.selectedHeatPlayerName;
+      restore.syntheticEls?.forEach(element=>element.remove());
       while(select.options.length>restore.optionCount)select.remove(select.options.length-1);
       select.value=replay.selectedHeatPlayerId==null?'':String(replay.selectedHeatPlayerId);
     }
