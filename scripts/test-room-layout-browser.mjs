@@ -14,6 +14,12 @@ const guest = await guestContext.newPage();
 const pageErrors = [];
 for (const [label, page] of [['host', host], ['guest', guest]]) {
   page.on('pageerror', error => {
+    // Chromium can reject the optional keyboard layout API in a headless page;
+    // this browser permission-policy warning is unrelated to the room UI.
+    if (/getLayoutMap\(\) must be called from a top-level browsing context or allowed by the permission policy/.test(error.message)) {
+      console.warn('[known browser policy ' + label + '] ' + error.message);
+      return;
+    }
     pageErrors.push(label + ': ' + error.message);
     console.error('[pageerror ' + label + '] ' + error.message);
   });
