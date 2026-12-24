@@ -285,8 +285,8 @@ function initChallengeApp(){
 
   
       function pop(show){
-        const panel=$('pop');panel.hidden=!show;if(!show)return;
-        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);if(!point){panel.hidden=true;return;}
+        const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
+        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);if(!point){panel.hidden=true;panel.style.display='none';return;}
         const w=$('who');w.textContent='';
         [0,1,2].filter(i=>i!==sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
           const b=document.createElement('button');b.type='button';b.textContent=i+1;
