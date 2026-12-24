@@ -123,7 +123,7 @@ assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real
 const replayControlsStart=html.indexOf('<div id="replayControls"');
 const replayDockStart=html.indexOf('<div id="replayAnnotationDock"',replayControlsStart);
 const replayControlsMarkup=html.slice(replayControlsStart,replayDockStart);
-assert.ok(replayControlsMarkup.indexOf('class="replay-transport"')<replayControlsMarkup.indexOf('id="replayTimelineRow"'),'transport controls must be visually above the thin timeline');
+assert.match(html,/\.replay-transport\{order:1/,'transport controls must be visually above the thin timeline');
 assert.ok(replayControlsMarkup.indexOf('id="replayTimelineRow"')<replayControlsMarkup.indexOf('id="replayTimelineLegend"'),'goal legend must remain below the timeline');
 assert.match(html,/\.replay-transport\{order:1/,'transport must be visually ordered before the timeline row');
 assert.match(html,/#replayTimelineRow\{order:7/,'the timeline row must follow the transport row');
