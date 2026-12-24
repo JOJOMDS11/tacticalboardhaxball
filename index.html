@@ -2661,6 +2661,183 @@
       #replays-tab .replay-room-sidebar .room-messages{flex:1 1 auto;min-height:0!important}
     }
 
+
+    /* Replay desktop landscape: fit score, tactical controls, pitch and timeline in one viewport. */
+    @media (orientation: landscape) and (min-width: 1300px) and (min-height: 768px) {
+      #replays-tab .replay-studio-shell {
+        height: calc(100dvh - 230px);
+        max-height: calc(100dvh - 230px);
+        min-height: 0;
+        gap: 8px;
+      }
+      #replays-tab .replay-workspace-head { display: none; }
+      #replays-tab .replay-studio-layout {
+        flex: 1 1 0;
+        min-height: 0;
+        align-items: stretch;
+      }
+      #replays-tab .replay-studio-left-column,
+      #replays-tab .replay-studio-right-column {
+        height: 100%;
+        min-height: 0;
+      }
+      #replays-tab .replay-field-panel {
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        gap: 5px;
+        padding: 8px;
+        overflow: hidden;
+      }
+      #replays-tab #replayStudioControlDock {
+        flex: 0 0 auto;
+        gap: 5px;
+        padding: 8px;
+      }
+      #replays-tab .replay-control-dock-header {
+        gap: 7px;
+        padding-bottom: 5px;
+      }
+      #replays-tab .replay-control-dock-title { font-size: 12px; }
+      #replays-tab .replay-control-dock-actions { gap: 5px; }
+      #replays-tab .replay-control-dock-actions button {
+        height: 27px;
+        min-height: 27px;
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      #replays-tab .replay-control-dock-section,
+      #replays-tab .replay-control-dock-brush-section {
+        gap: 5px;
+        padding: 1px 0;
+      }
+      #replays-tab .replay-control-dock-section-title {
+        flex-basis: 108px;
+        font-size: 11px;
+      }
+      #replays-tab #replayStudioDockDrawPanel .replay-tools-main,
+      #replays-tab #replayStudioDockDrawPanel .replay-annotation-toolbar,
+      #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-tools-group,
+      #replays-tab #replayStudioDockDrawPanel .replay-tools-main .replay-edit-tools {
+        gap: 3px;
+      }
+      #replays-tab #replayStudioDockDrawPanel .replay-tools-main button,
+      #replays-tab #replayStudioDockFocusPanel > button,
+      #replays-tab #replayStudioDockFocusPanel > label {
+        height: 27px;
+        min-height: 27px;
+        padding: 3px 6px;
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioDockFocusPanel { gap: 3px; }
+      #replays-tab #replayStudioDockFocusPanel .replay-focus-shapes { gap: 3px; }
+      #replays-tab #replayStudioDockBrushSettingsMount { gap: 6px; }
+      #replays-tab #replayStudioDockBrushSettingsMount .replay-tool-colors { gap: 4px; }
+      #replays-tab #replayStudioDockBrushSettingsMount .replay-tool-colors label,
+      #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control label {
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioDockBrushSettingsMount .replay-size-control { gap: 5px; }
+      #replays-tab #replayStudioDockBrushSettingsMount input[type=range] { min-width: 54px; }
+      #replays-tab #replayStudioScoreboardRow {
+        flex: 0 0 auto;
+        gap: 5px;
+        padding: 5px;
+      }
+      #replays-tab #replayStudioScoreboardRow .replay-capture-card,
+      #replays-tab #replayStudioScoreboardRow .replay-gif-controls {
+        padding: 5px;
+        gap: 4px;
+      }
+      #replays-tab #replayStudioScoreboardRow .replay-loop-controls,
+      #replays-tab #replayStudioScoreboardRow .replay-gif-control-actions { gap: 4px; }
+      #replays-tab #replayStudioScoreboardRow .replay-loop-controls input {
+        flex-basis: 68px;
+        width: 68px;
+        min-width: 68px;
+        max-width: 68px;
+        height: 26px;
+        min-height: 26px;
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioScoreboardRow .replay-loop-controls button,
+      #replays-tab #replayStudioScoreboardRow .replay-gif-control-actions button {
+        height: 26px;
+        min-height: 26px;
+        padding: 3px 6px;
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioScoreboardRow .replay-studio-score-core { gap: 3px; }
+      #replays-tab #replayStudioSaveFrameMount { min-height: 26px; }
+      #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn {
+        height: 26px;
+        min-height: 26px;
+        padding: 3px 9px;
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioScoreColorsMount { min-height: 25px; }
+      #replays-tab #replayStudioScoreColorsMount .replay-tool-colors input[type=color] {
+        flex-basis: 24px;
+        width: 24px;
+        height: 24px;
+      }
+      #replays-tab #replayStudioScorebarMount .replay-scorebar { font-size: 14px; }
+      #replays-tab #replayStudioScorebarMount .replay-score-number { font-size: 15px; }
+      #replays-tab #replayStudioCoreToolsMount {
+        grid-auto-rows: 26px;
+        gap: 3px;
+      }
+      #replays-tab #replayStudioCoreToolsMount button {
+        height: 26px;
+        min-height: 26px;
+        padding: 3px 6px;
+        font-size: 10px;
+      }
+      #replays-tab #replayStudioCoreToolsMount #replayDrawToggle {
+        height: 26px;
+        min-height: 26px;
+      }
+      #replays-tab #replayBoardMount {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        max-height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+      #replays-tab #replayBoard {
+        flex: 0 1 auto;
+        width: min(100%, max(369px, calc((100dvh - 650px) * 2.05)));
+        max-height: calc(100vh - 230px);
+        height: auto;
+        aspect-ratio: 2.05 / 1;
+        margin: 0 auto;
+      }
+      #replays-tab #replayTimelineMount {
+        flex: 0 0 auto;
+        margin-top: 0;
+      }
+      #replays-tab #replayControls { gap: 3px; }
+      #replays-tab #replayTimelineRow { min-height: 18px; }
+      #replays-tab #replayTimeline { height: 12px; }
+      #replays-tab .replay-transport { gap: 4px; }
+      #replays-tab .replay-transport > button,
+      #replays-tab .replay-transport select {
+        height: 26px;
+        min-height: 26px;
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      #replays-tab .replay-transport #replayPlayBtn {
+        width: 27px;
+        height: 27px;
+        min-width: 27px;
+        min-height: 27px;
+      }
+    }
+
 </style>
 </head>
 
