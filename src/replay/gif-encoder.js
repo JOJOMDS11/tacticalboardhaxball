@@ -131,47 +131,20 @@ function createAdaptivePalette(canvases) {
   return { palette, paletteColors, lookup };
 }
 
-function quantize(imageData, paletteColors, lookup) {
+export function quantizeGifFrame(imageData, paletteColors, lookup) {
   const { width, height, data } = imageData;
   const indexes = new Uint8Array(width * height);
-  const rowLength = (width + 2) * 3;
-  let current = new Float32Array(rowLength);
-  let next = new Float32Array(rowLength);
-
-  for (let y = 0, target = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1, target += 1) {
-      const source = target * 4, errorOffset = (x + 1) * 3;
-      if (data[source + 3] < 128) {
-        indexes[target] = 0;
-        continue;
-      }
-      const red = Math.max(0, Math.min(255, data[source] + current[errorOffset]));
-      const green = Math.max(0, Math.min(255, data[source + 1] + current[errorOffset + 1]));
-      const blue = Math.max(0, Math.min(255, data[source + 2] + current[errorOffset + 2]));
-      const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
-      const paletteIndex = lookup[key];
-      indexes[target] = paletteIndex;
-      const chosen = paletteColors[paletteIndex];
-      const errorR = red - chosen[0], errorG = green - chosen[1], errorB = blue - chosen[2];
-
-      // Floyd–Steinberg error diffusion keeps pitch markings, text and gradients cleaner.
-      current[errorOffset + 3] += errorR * (7 / 16);
-      current[errorOffset + 4] += errorG * (7 / 16);
-      current[errorOffset + 5] += errorB * (7 / 16);
-      next[errorOffset - 3] += errorR * (3 / 16);
-      next[errorOffset - 2] += errorG * (3 / 16);
-      next[errorOffset - 1] += errorB * (3 / 16);
-      next[errorOffset] += errorR * (5 / 16);
-      next[errorOffset + 1] += errorG * (5 / 16);
-      next[errorOffset + 2] += errorB * (5 / 16);
-      next[errorOffset + 3] += errorR * (1 / 16);
-      next[errorOffset + 4] += errorG * (1 / 16);
-      next[errorOffset + 5] += errorB * (1 / 16);
+  for (let target = 0; target < width * height; target += 1) {
+    const source = target * 4;
+    if (data[source + 3] < 128) {
+      indexes[target] = 0;
+      continue;
     }
-    const previous = current;
-    current = next;
-    next = previous;
-    next.fill(0);
+    const red = data[source], green = data[source + 1], blue = data[source + 2];
+    // The adaptive lookup table is 6 bits per channel (64³ entries). Keep the
+    // exact same 6-bit packing used when the palette table was constructed.
+    const key = ((red >> 2) << 12) | ((green >> 2) << 6) | (blue >> 2);
+    indexes[target] = lookup[key] ?? 0;
   }
   return indexes;
 }
@@ -281,7 +254,7 @@ export function encodeGifFrames(canvases, { delayMs = 67, frameDelaysMs = [] } =
       : defaultDelay;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Não foi possível ler um frame da captura.');
-    const indexes = quantize(context.getImageData(0, 0, width, height), paletteColors, lookup);
+    const indexes = quantizeGifFrame(context.getImageData(0, 0, width, height), paletteColors, lookup);
 
     output.push(0x21, 0xF9, 0x04, 0x00);
     writeWord(delay);
