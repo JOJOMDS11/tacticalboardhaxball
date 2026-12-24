@@ -268,7 +268,7 @@ function initChallengeApp(){
       if(new URLSearchParams(location.search).get('challengeE2E')==='1'){
         root.__challengeE2E={
           snapshot:()=>({
-            scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,
+            scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
             ball:{x:s.b.x,y:s.b.y},
             players:s.a.map(q=>({x:q.x,y:q.y})),
             intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null
