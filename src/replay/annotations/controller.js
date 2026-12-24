@@ -20,8 +20,10 @@ export class ReplayAnnotationController {
     const r=this.r,canvas=r.annotationCanvas;
     document.getElementById('replayDrawToggle')?.addEventListener('click',()=>this.setEnabled(!r.annotationEnabled));
     document.querySelectorAll('[data-replay-tool]').forEach(button=>button.addEventListener('click',()=>{
+      const mode=button.dataset.replayTool;
       if(button.id==='replayShotDrawToggle'&&r.annotationMode==='shot')this.setTool('free');
-      else this.setTool(button.dataset.replayTool);
+      else if(['ball','pass','kick'].includes(mode)&&r.annotationMode===mode)this.setTool('select');
+      else this.setTool(mode);
     }));
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setTool('eraser'));
     document.getElementById('replayEraserSize')?.addEventListener('input',event=>{r.annotationEraserSize=Math.max(8,Number(event.target.value)||22);const out=document.getElementById('replayEraserSizeValue');if(out)out.textContent=r.annotationEraserSize+' px';});
@@ -996,7 +998,7 @@ export class ReplayAnnotationController {
       positions.forEach((point,id)=>{const target=targetsById.get(id);if(target)setPosition(target,point);});
       state.activeStage=Math.min(activeIndex+1,stages.length);state.completed=elapsed>=total;return{activeStage:state.activeStage,stageIndex:Math.min(activeIndex,stages.length-1),elapsed,total,completed:state.completed};
     };
-    this.plannedPlay=state;this.setPlannedPlayUi(true);
+    this.plannedPlay=state;this.setPlannedPlayUi(true);r.updateReplayCaptureUi?.();
     const animate=now=>{if(this.plannedPlay!==state)return;if(!state.startTime)state.startTime=now;const elapsed=Math.max(0,now-state.startTime);this.renderPlannedPlayAt(elapsed);
       if(elapsed<total)state.handle=requestAnimationFrame(animate);else{this.renderPlannedPlayAt(total);state.handle=null;state.completed=true;this.setPlannedPlayUi(true);r.setStatus('Jogada concluída: '+stages.length+' etapa(s). A bola acompanha o portador e viaja nos passes e chutes.');}};
     this.plannedPlay.handle=requestAnimationFrame(animate);
