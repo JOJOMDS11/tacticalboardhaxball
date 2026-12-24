@@ -71,7 +71,9 @@ assert.doesNotMatch(html.slice(html.indexOf('replay-annotation-toolbar replay-an
 assert.match(html,/id="replayGifStage"/,'a GIF must play inside the Replay field');
 assert.match(html,/id="replayGifStage"[^]*?id="replayGifStageReturnBtn"/,'GIF playback must keep its return-to-Replay button on top of the GIF itself');
 assert.doesNotMatch(html,/id="replayGifReturnBtn|replayCaptureReturnBtn/,'GIF playback must not duplicate the return button in the capture and gallery cards');
-assert.match(html,/#replays-tab:has\(\.replay-gif-view\) #replayControls\s*\{\s*display:none!important/,'GIF mode must force-hide the Replay transport despite its normal visible-state CSS override');
+assert.match(html,/#replayControls\.replay-gif-hidden\s*\{\s*display:none!important/,'GIF mode must force-hide the Replay transport despite its normal visible-state CSS override');
+assert.match(main,/controls\.classList\.add\('replay-gif-hidden'\)/,'opening a GIF must explicitly hide the transport controls');
+assert.match(main,/controls\.classList\.remove\('replay-gif-hidden'\)/,'returning from a GIF must restore the transport controls');
 assert.match(html,/id="replayGalleryGifsTab"/,'the Gallery must have a separate GIF view');
 assert.match(html,/id="replayGifFileInput" accept="\.gif,image\/gif"/,'users must be able to upload an existing GIF');
 assert.match(main,/async importReplayGif\(file\)/,'uploaded GIFs must be validated and imported');
