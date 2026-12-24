@@ -4333,9 +4333,11 @@ class HBR2BoardReplay {
     if(gif){gif.textContent='🎞 Gerar GIF';gif.disabled=!Boolean(this.annotationController?.plannedPlay?.stages?.length)||!this.analysis;}
     if(elapsed)elapsed.textContent=this.annotationController?.plannedPlay?.stages?.length
       ?this.formatTime((this.annotationController.plannedPlay.totalDurationMs||0)/1000):'00:00';
-    if(status)status.textContent=this.annotationController?.plannedPlay?.stages?.length
-      ?'GIF pronto: '+this.annotationController.plannedPlay.stages.length+' etapa(s), gerado sem gravação em tempo real.'
-      :'Monte as etapas e clique em Reproduzir antes de gerar o GIF.';
+    if(status)status.textContent=this.replayCaptureGifResult
+      ?this.replayCaptureGifResult
+      :this.annotationController?.plannedPlay?.stages?.length
+        ?'GIF pronto: '+this.annotationController.plannedPlay.stages.length+' etapa(s), gerado sem gravação em tempo real.'
+        :'Monte as etapas e clique em Reproduzir antes de gerar o GIF.';
   }
   startReplayCapture() {
     // Kept as a compatibility shim: planned-play GIFs are rendered from the stage model.
@@ -4411,6 +4413,7 @@ class HBR2BoardReplay {
       link.style.position='fixed';link.style.left='-10000px';document.body.appendChild(link);link.click();link.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),120000);
       const details=frameCount+' quadros · '+(durationMs/1000).toFixed(2)+' s · 15 fps · '+outputWidth+' px';
+      this.replayCaptureGifResult=details;
       this.setStatus(galleryError?'GIF gerado e baixado ('+details+'), mas não coube na Galeria: '+galleryError.message:'GIF gerado das '+plan.stages.length+' etapas: '+details+'.');
       if(status)status.textContent=details;
     }catch(error){
