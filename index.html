@@ -2256,9 +2256,7 @@
       }
     }
     #replays-tab #replayStudioDockActionsMount [hidden],
-    #replays-tab #replayStudioSaveFrameMount [hidden],
-    #replays-tab .replay-studio-scoreboard-row [hidden]{display:none!important}
-    #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn[hidden]{display:none!important}
+     #replays-tab .replay-studio-scoreboard-row [hidden]:not(#replaySaveFrameBtn){display:none!important}
 
     /* Final pass: keep each Focus control as a real, independent flex item. */
     #replays-tab #replayStudioDockFocusPanel{
@@ -2314,7 +2312,7 @@
       border:1px solid #76528c;border-radius:7px;background:#2a2033;
       color:#f4e7ff;font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap
     }
-    #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn[hidden]{display:none!important}
+
     #replays-tab #replayStudioScoreColorsMount{
       display:flex;align-items:center;justify-content:center;gap:10px;
       width:100%;min-width:0;min-height:30px
@@ -2428,6 +2426,168 @@
       #replays-tab #replayStudioScoreboardRow .replay-gif-control-actions{flex-wrap:wrap}
       #replays-tab #replayStudioScoreboardRow .replay-loop-controls label{flex:1 1 100%}
     }
+
+    /* HBR2 — bloco compacto Captura | Placar | GIF. */
+    #replays-tab .replay-studio-scoreboard-row{
+      display:grid!important;
+      grid-template-columns:minmax(180px,1fr) minmax(360px,2fr) minmax(180px,1fr);
+      grid-template-areas:"capture score gif";
+      align-items:center;justify-items:stretch;gap:8px;
+      width:100%;min-width:0;margin:0;padding:7px;
+      border:1px solid #403747;border-radius:9px;background:#202027;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayLoopPanel{display:contents!important}
+    #replays-tab .replay-studio-scoreboard-row .replay-capture-card{
+      grid-area:capture;align-self:center!important;justify-self:stretch;
+      display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+      width:100%;height:max-content;min-width:0;min-height:0;max-width:100%;
+      margin:0;padding:7px;gap:6px;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{
+      grid-area:gif;align-self:center!important;justify-self:stretch;
+      display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+      width:100%;height:max-content;min-width:0;min-height:0;max-width:100%;
+      margin:0;padding:7px;gap:6px;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-studio-score-core{
+      grid-area:score;align-self:center;justify-self:stretch;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      width:100%;height:max-content;min-width:0;min-height:0;margin:0;padding:5px 4px;
+      gap:5px;border:0;border-radius:0;background:transparent;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-head,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-controls-head{
+      display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
+      gap:6px;width:100%;min-width:0;margin:0;line-height:1.2
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-head strong,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-controls-head strong{
+      flex:0 0 auto;color:#f3e2ff;font-size:12px;font-weight:800;white-space:nowrap
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayLoopStatus,
+    #replays-tab .replay-studio-scoreboard-row #replayCaptureStatus{
+      position:absolute!important;width:1px!important;height:1px!important;padding:0!important;
+      margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;
+      clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls{
+      display:grid!important;grid-template-columns:max-content max-content;
+      grid-template-rows:29px 29px;align-items:center;justify-content:start;
+      gap:5px;min-width:0;margin:0
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls label{
+      grid-column:1;grid-row:1;display:inline-flex;align-items:center;
+      min-width:0;margin:0;padding:0;font-size:0;line-height:0
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls input{
+      display:block;width:76px;min-width:76px;height:29px;min-height:29px;
+      margin:0;padding:4px 6px;border:1px solid #514a5c;border-radius:6px;
+      background:#15141b;color:#fff;font:600 11px/1.2 ui-monospace,monospace;box-sizing:border-box
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayLoopSeekBtn{grid-column:2;grid-row:1}
+    #replays-tab .replay-studio-scoreboard-row #replayLoopCaptureBtn{grid-column:1;grid-row:2}
+    #replays-tab .replay-studio-scoreboard-row #replayLoopClearBtn{grid-column:2;grid-row:2}
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls button,
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions button{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      min-width:29px;width:auto;height:29px;min-height:29px;margin:0;padding:4px 7px;
+      border:1px solid #514a5c;border-radius:7px;background:#292630;
+      color:#eee;font-size:11px;font-weight:750;line-height:1;white-space:nowrap;cursor:pointer
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayLoopCaptureBtn{
+      border-color:#a44fd2;background:#67218f;color:#fff
+    }
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions{
+      display:grid!important;grid-template-columns:repeat(3,max-content);
+      grid-template-rows:29px 29px;align-items:center;justify-content:start;
+      gap:5px;min-width:0;margin:0
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayCaptureStartBtn{grid-column:1;grid-row:1}
+    #replays-tab .replay-studio-scoreboard-row #replayCaptureGifBtn{grid-column:2;grid-row:1}
+    #replays-tab .replay-studio-scoreboard-row #replayCapturePauseBtn{
+      grid-column:3;grid-row:1;width:29px;min-width:29px;padding:4px
+    }
+    #replays-tab .replay-studio-scoreboard-row #replayGifUploadBtn{grid-column:1;grid-row:2;width:29px;padding:4px}
+    #replays-tab .replay-studio-scoreboard-row #replayGifGalleryBtn{grid-column:2;grid-row:2;width:29px;min-width:29px;padding:4px}
+    #replays-tab .replay-studio-scoreboard-row .replay-gif-control-actions button:disabled,
+    #replays-tab .replay-studio-scoreboard-row .replay-loop-controls button:disabled{opacity:.45;cursor:not-allowed}
+    #replays-tab #replayStudioSaveFrameMount{
+      display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:30px
+    }
+    #replays-tab #replayStudioSaveFrameMount #replaySaveFrameBtn{
+      display:inline-flex!important;align-items:center;justify-content:center;
+      min-width:0;min-height:30px;height:30px;padding:5px 12px;
+      border:1px solid #76528c;border-radius:7px;background:#2a2033;
+      color:#f4e7ff;font-size:12px;font-weight:800;line-height:1.1;white-space:nowrap;
+      visibility:visible!important;opacity:1!important
+    }
+    #replays-tab #replayStudioScoreColorsMount{
+      display:flex;align-items:center;justify-content:center;gap:9px;
+      width:100%;min-width:0;min-height:30px
+    }
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors{
+      display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap
+    }
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors label{
+      display:inline-flex;align-items:center;gap:4px;min-height:28px;margin:0;padding:0;
+      border:0;background:transparent;color:#e7dfec;font-size:11px;font-weight:750;
+      line-height:1;white-space:nowrap
+    }
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors input[type=color]{
+      appearance:none;-webkit-appearance:none;display:block;flex:0 0 28px;
+      width:28px;height:28px;margin:0;padding:2px;border:1px solid #756783;
+      border-radius:6px;background:#17141d;cursor:pointer;box-sizing:border-box
+    }
+    #replays-tab #replayStudioCoreToolsMount{
+      display:grid!important;grid-template-columns:repeat(4,max-content);
+      grid-auto-flow:row;grid-auto-rows:29px;align-items:center;justify-content:center;
+      gap:5px;width:100%;min-width:0;max-width:100%;margin:0
+    }
+    #replays-tab #replayStudioCoreToolsMount .replay-special-tools{display:contents!important}
+    #replays-tab #replayStudioCoreToolsMount button{
+      display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+      width:auto;min-width:0;max-width:100%;height:29px;min-height:29px;
+      margin:0;padding:4px 7px;border:1px solid #514a5c;border-radius:7px;
+      background:#292630;color:#eee;font-size:11px;font-weight:700;
+      line-height:1.1;white-space:nowrap;cursor:pointer;box-sizing:border-box
+    }
+    #replays-tab #replayStudioCoreToolsMount #replayDrawToggle{
+      height:29px;min-height:29px;padding:4px 8px;
+      border-color:#327e5c;background:#176342;color:#fff
+    }
+    #replays-tab #replayStudioCoreToolsMount #replayHotkeysLampBtn{font-size:0}
+    #replays-tab #replayStudioCoreToolsMount #replayHotkeysLampBtn:after{
+      content:"Dicas";font-size:11px;font-weight:800
+    }
+    #replays-tab #replayStudioCoreToolsMount #replayClearDrawBtn{
+      border-color:#8b4b5c;background:#45232c;color:#ffe6eb
+    }
+    #replays-tab #replayStudioScorebarMount .replay-score-team{
+      display:flex;align-items:center;gap:0;min-width:0;background:transparent!important
+    }
+    #replays-tab #replayStudioScorebarMount .replay-score-dot{display:none!important}
+    #replays-tab #replayStudioScorebarMount .replay-score-team.red span:last-child,
+    #replays-tab #replayStudioScorebarMount .replay-score-team.blue span:last-child{
+      display:inline-flex;align-items:center;justify-content:center;
+      padding:4px 12px;border-radius:6px;color:#fff;font-size:12px;font-weight:850
+    }
+    #replays-tab #replayStudioScorebarMount .replay-score-team.red span:last-child{background:#e53935}
+    #replays-tab #replayStudioScorebarMount .replay-score-team.blue span:last-child{background:#1e88e5}
+    @media(max-width:1180px){
+      #replays-tab .replay-studio-scoreboard-row{
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        grid-template-areas:"score score" "capture gif"
+      }
+    }
+    @media(max-width:520px){
+      #replays-tab .replay-studio-scoreboard-row{
+        grid-template-columns:minmax(0,1fr);
+        grid-template-areas:"score" "capture" "gif"
+      }
+      #replays-tab .replay-studio-scoreboard-row .replay-capture-card,
+      #replays-tab .replay-studio-scoreboard-row .replay-gif-controls{justify-self:center;width:min(100%,360px)}
+    }
+
 </style>
 </head>
 
@@ -2723,7 +2883,7 @@
             <div id="replayAnnotationObjectList" class="replay-annotation-object-list" aria-label="Anotações deste frame"></div>
             <div id="replayAnnotationTimelineMarkers" class="replay-annotation-timeline-markers" aria-label="Frames com anotações"></div>
             <div class="replay-gallery-toolbar">
-              <button type="button" id="replaySaveFrameBtn" aria-label="Salvar frame ou foto" title="Salvar frame ou foto" data-replay-i18n="saveFrame" hidden>📸 Salvar foto</button>
+              <button type="button" id="replaySaveFrameBtn" aria-label="Salvar frame ou foto" title="Salvar frame ou foto" data-replay-i18n="saveFrame">📷 Salvar frame / foto</button>
               <button type="button" id="replayChallengeOpenBtn" aria-label="O que você faria?" title="Criar uma pergunta sobre este lance" class="replay-challenge-open">O que você faria?</button>
             </div>
             <section id="replayChallengePanel" class="replay-challenge-panel" hidden>
@@ -2948,7 +3108,7 @@
             <section id="replayLoopPanel" class="replay-loop-panel" aria-label="Capturar e repetir trecho do replay">
               <div class="replay-capture-card">
                 <div class="replay-loop-head">
-                  <div><strong title="Marque o início e o final do lance. As anotações ficam visíveis durante todo o intervalo.">↻ Captura de jogada</strong></div>
+                  <div><strong title="Marque o início e o final do lance. As anotações ficam visíveis durante todo o intervalo.">↻ Captura</strong></div>
                   <span id="replayLoopStatus" role="status" title="Escolha uma minutagem ou pause no frame inicial para começar.">Nenhum trecho selecionado.</span>
                 </div>
                 <div class="replay-loop-controls">
@@ -2960,15 +3120,15 @@
               </div>
               <div class="replay-gif-controls" aria-label="Criar e reproduzir GIF da jogada">
                 <div class="replay-gif-controls-head">
-                  <strong title="Grave os movimentos e desenhos da jogada e exporte como GIF.">🎞 GIF da jogada</strong>
+                  <strong title="Grave os movimentos e desenhos da jogada e exporte como GIF.">🎞 GIF</strong>
                   <span id="replayCaptureElapsed" class="replay-capture-time">00:00</span>
                   <span id="replayCaptureStatus" role="status" aria-live="polite" title="Grave uma sequência de movimentos e desenhos sem alterar o intervalo de captura acima.">Pronto para gravar.</span>
                 </div>
                 <div class="replay-gif-control-actions">
                   <button type="button" id="replayCaptureStartBtn" title="Gravar os movimentos e desenhos do lance" aria-label="Gravar GIF">● Gravar</button>
-                  <button type="button" id="replayCapturePauseBtn" title="Pausar ou retomar a gravação" aria-label="Pausar gravação" hidden>Ⅱ Pausar</button>
-                  <button type="button" id="replayCaptureGifBtn" title="Salvar a gravação como GIF" aria-label="Salvar GIF">✓ Salvar</button>
-                  <button type="button" id="replayGifUploadBtn" title="Enviar um arquivo GIF" aria-label="Enviar GIF">⬆ Enviar</button>
+                  <button type="button" id="replayCapturePauseBtn" title="Pausar ou retomar a gravação" aria-label="Pausar gravação" hidden>Ⅱ</button>
+                  <button type="button" id="replayCaptureGifBtn" title="Salvar a gravação como GIF" aria-label="Salvar GIF">✓</button>
+                  <button type="button" id="replayGifUploadBtn" title="Enviar um arquivo GIF" aria-label="Enviar GIF">⬆</button>
                   <button type="button" id="replayGifGalleryBtn" title="Abrir a galeria de GIFs" aria-label="Galeria de GIFs">▦</button>
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
                 </div>

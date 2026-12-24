@@ -38,8 +38,6 @@ try {
     await page.waitForFunction(() => document.querySelector('#replays-tab')?.classList.contains('active'));
     await page.waitForSelector('#replayStudioControlDock');
     await page.waitForTimeout(350);
-    // Layout-only fixture: emulate an imported HBR2 so the conditional Save Frame action is visible.
-    await page.locator('#replaySaveFrameBtn').evaluate(node => { node.hidden = false; });
 
     const metrics = await page.evaluate(() => {
       const rect = selector => {
@@ -115,6 +113,13 @@ try {
       const gifControlRows=rowBands(gifControlRects);
       const captureControlOverlaps=hasOverlaps(captureControlRects);
       const gifControlOverlaps=hasOverlaps(gifControlRects);
+      const coreControlRects=controlRects([...document.querySelectorAll('#replayStudioCoreToolsMount button')]
+        .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0));
+      const coreControlRows=rowBands(coreControlRects);
+      const coreControlOverlaps=hasOverlaps(coreControlRects);
+      const scoreboardGridColumns=getComputedStyle(document.querySelector('#replayStudioScoreboardRow')).gridTemplateColumns.split(' ').length;
+      const captureAlignSelf=getComputedStyle(document.querySelector('#replayStudioScoreboardRow .replay-capture-card')).alignSelf;
+      const gifAlignSelf=getComputedStyle(document.querySelector('#replayStudioScoreboardRow .replay-gif-controls')).alignSelf;
       const drawingRows = rowBands([...document.querySelectorAll('#replayStudioDockDrawPanel .replay-tools-main button')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => ({top:node.getBoundingClientRect().top})));
@@ -165,6 +170,12 @@ try {
         gifControlRects,
         captureControlRows,
         gifControlRows,
+        coreControlRects,
+        coreControlRows,
+        coreControlOverlaps,
+        scoreboardGridColumns,
+        captureAlignSelf,
+        gifAlignSelf,
         captureControlOverlaps,
         gifControlOverlaps,
         captureCards: cards,
@@ -219,6 +230,10 @@ try {
       captureControlRects: metrics.captureControlRects,
       gifControlRows: metrics.gifControlRows,
       gifControlRects: metrics.gifControlRects,
+      coreControlRows: metrics.coreControlRows,
+      coreControlRects: metrics.coreControlRects,
+      coreControlOverlaps: metrics.coreControlOverlaps,
+      scoreboardGridColumns: metrics.scoreboardGridColumns,
       focusItems: metrics.focusItems,
       focusControlOverlaps: metrics.focusControlOverlaps,
       focusShapeButtons: metrics.focusShapeButtons,
@@ -270,6 +285,11 @@ try {
     assert.ok(metrics.drawingColorInsideCore, context + ': Cor 1/Cor 2 must sit in the score/tools card');
     assert.ok(metrics.duplicateImportHidden && metrics.topImportVisible, context + ': exactly one visible import button is expected');
     assert.ok(!metrics.cardOverlap, context + ': capture and GIF cards overlap');
+    assert.equal(metrics.coreControlRows,2,context + ': center controls must occupy exactly two rows');
+    assert.equal(metrics.coreControlOverlaps.length,0,context + ': center controls overlap: '+metrics.coreControlOverlaps.join(', '));
+    assert.equal(metrics.captureAlignSelf,'center',context + ': Capture card must align-self:center');
+    assert.equal(metrics.gifAlignSelf,'center',context + ': GIF card must align-self:center');
+    assert.equal(metrics.scoreboardGridColumns,item.width>1180?3:item.width>520?2:1,context + ': responsive grid column count mismatch');
     assert.ok(metrics.scoreboardRow && metrics.captureCard && metrics.scoreCore && metrics.gifCard, context + ': the scoreboard row is incomplete');
     assert.ok(metrics.saveFrameInCenter && metrics.saveFrameVisible, context + ': Save frame/photo must be visible in the center column');
     assert.ok(metrics.colorsAboveScore, context + ': Cor 1/Cor 2 must sit in the center above RED/BLUE');
@@ -297,10 +317,8 @@ try {
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': capture controls leave their card: ' + metrics.captureButtonOverflow.join(', '));
     assert.equal(metrics.gifButtonOverflow.length,0,context + ': GIF controls leave their card: ' + metrics.gifButtonOverflow.join(', '));
-    if (item.width >= 760) {
-      assert.ok(metrics.captureControlRows<=1,context + ': capture time, seek, start and clear must stay on one line');
-      assert.ok(metrics.gifControlRows<=1,context + ': GIF record, save, upload and gallery must stay on one line');
-    }
+    assert.equal(metrics.captureControlRows,2,context + ': Capture time/Ir and Iniciar/Limpar must occupy two compact rows');
+    assert.equal(metrics.gifControlRows,2,context + ': GIF record/save and upload/gallery must occupy two compact rows');
     assert.equal(metrics.roomChildOverflow.length,0,context + ': room controls are cut off: ' + metrics.roomChildOverflow.join(', '));
     assert.equal(metrics.dockActionOverflow.length,0,context + ': header actions are clipped by the panel: ' + metrics.dockActionOverflow.join(', '));
     assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');
