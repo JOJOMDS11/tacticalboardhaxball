@@ -571,9 +571,10 @@ try {
           assert.equal(gifMetrics.looping,true,'the planned-play GIF must loop continuously');
           assert.match(await page.locator('#replayCaptureStatus').textContent(),/128 quadros|1280 px/,'GIF status must report the generated frames and dimensions');
           await page.locator('#replayGifStageReturnBtn').click();
-          await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode);
-          await page.locator('#replayStopPlanBtn').click();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
+          await page.waitForFunction(()=>{
+            const replay=window.hbr2BoardReplay;
+            return !replay?.replayGifMode&&replay?.annotationController?.plannedPlay===null;
+          });
           await page.evaluate(({ballId,originalBall,originalFrameBall,originalCarrierPosition,carrierRowId,frameIndex})=>{
             const replay=window.hbr2BoardReplay,ball=replay.replayPlayers.find(player=>String(player.replayId)===ballId)||replay.ballPlayer;
             const frame=replay.frames[frameIndex],row=frame?.players?.find(item=>String(item[0])===carrierRowId);
