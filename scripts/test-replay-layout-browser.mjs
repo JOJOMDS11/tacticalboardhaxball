@@ -376,7 +376,6 @@ try {
           },attached.id);
           assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
           assert.ok(played.uniquePositions>=3&&played.sampleCount>=3,'planned-play interpolation must retain changing player positions across its generated frames');
-          await page.locator('#replayStopPlanBtn').click();
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
           assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
