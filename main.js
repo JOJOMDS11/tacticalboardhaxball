@@ -5166,7 +5166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sidebar.style.setProperty('--replay-room-chat-top',Math.max(0,Math.round(nextBoard.top-nextField.top))+'px');
       sidebar.style.setProperty('--replay-room-board-height',Math.max(1,Math.round(nextBoard.height))+'px');
       if(analysisBar){analysisBar.style.width=Math.round(nextBoard.width)+'px';analysisBar.style.maxWidth='100%';}
-      if(timeline){timeline.style.width=Math.round(nextBoard.width)+'px';timeline.style.maxWidth='100%';}
+      if(timeline){timeline.style.width='100%';timeline.style.maxWidth='100%';}
       window.hbr2BoardReplay?.resizeHandler?.();
     });
   };
