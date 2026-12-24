@@ -1,7 +1,9 @@
 const GIF_PALETTE_SIZE = 256;
-const HISTOGRAM_LEVELS = 32;
+// Six bits per RGB channel retain finer colour boundaries before the mandatory
+// 256-colour GIF palette is built; sample more of the animation for a stable palette.
+const HISTOGRAM_LEVELS = 64;
 const HISTOGRAM_SIZE = HISTOGRAM_LEVELS ** 3;
-const PALETTE_SAMPLE_BUDGET = 400_000;
+const PALETTE_SAMPLE_BUDGET = 1_500_000;
 
 function createAdaptivePalette(canvases) {
   const counts = new Uint32Array(HISTOGRAM_SIZE);
@@ -22,7 +24,7 @@ function createAdaptivePalette(canvases) {
       for (let x = 0; x < width; x += stride, offset += stride * 4) {
         if (data[offset + 3] < 128) continue;
         const red = data[offset], green = data[offset + 1], blue = data[offset + 2];
-        const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
+        const key = ((red >> 2) << 12) | ((green >> 2) << 6) | (blue >> 2);
         counts[key] += 1;
         sumR[key] += red;
         sumG[key] += green;
@@ -114,9 +116,9 @@ function createAdaptivePalette(canvases) {
   // A small 5-bit RGB lookup table avoids a 256-colour search for every output pixel.
   const lookup = new Uint8Array(HISTOGRAM_SIZE);
   for (let key = 0; key < HISTOGRAM_SIZE; key += 1) {
-    const red = ((key >> 10) & 31) * 8 + 4;
-    const green = ((key >> 5) & 31) * 8 + 4;
-    const blue = (key & 31) * 8 + 4;
+    const red = ((key >> 12) & 63) * 4 + 2;
+    const green = ((key >> 6) & 63) * 4 + 2;
+    const blue = (key & 63) * 4 + 2;
     let nearest = 0, nearestDistance = Infinity;
     for (let index = 0; index < boxes.length; index += 1) {
       const color = paletteColors[index];

@@ -93,8 +93,15 @@ export function findReplayBallCarrier(players, ball, options = {}) {
   );
   if (!eligible.length) return null;
 
-  // The HBR2 kick event is the strongest possession signal: it records the player
-  // who actually contacted the ball, even after the ball has already moved away.
+  let nearest = null, nearestDistance = Infinity;
+  for (const player of eligible) {
+    const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
+    if (Number.isFinite(distance) && distance < nearestDistance) {
+      nearest = player;
+      nearestDistance = distance;
+    }
+  }
+
   const kicks = Array.isArray(options.kicks) ? options.kicks : [];
   const currentTick = Number(options.tick);
   const matchIndex = Number(options.matchIndex);
@@ -107,24 +114,34 @@ export function findReplayBallCarrier(players, ball, options = {}) {
     if (currentTick - tick > maxKickAge) continue;
     if (!latestKick || tick > Number(latestKick.tick)) latestKick = kick;
   }
+
   if (latestKick) {
     const id = latestKick.playerId == null ? '' : String(latestKick.playerId);
     const name = String(latestKick.player || '').trim().toLocaleLowerCase();
-    const player = eligible.find(item => id && String(item.id) === id)
+    const kicker = eligible.find(item => id && String(item.id) === id)
       || eligible.find(item => name && String(item.name || '').trim().toLocaleLowerCase() === name);
-    if (player) {
-      const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
-      return { player, distance, source: 'kick', kick: latestKick };
+    if (kicker) {
+      const ballRadius = Math.max(0, Number(options.ballRadius ?? 10) || 0);
+      const contactPadding = Math.max(0, Number(options.contactPadding ?? 8) || 0);
+      const receiverRadius = Math.max(0, Number(nearest?.radius) || 15);
+      const receiverContactDistance = ballRadius + receiverRadius + contactPadding;
+
+      // Keep the last confirmed kicker while the ball is travelling. Once another
+      // player physically reaches the ball, hand possession over to that receiver.
+      if (nearest && String(nearest.id) !== String(kicker.id)
+        && nearestDistance <= receiverContactDistance) {
+        return { player: nearest, distance: nearestDistance, source: 'receiver', kick: latestKick };
+      }
+      const distance = nearest && String(nearest.id) === String(kicker.id)
+        ? nearestDistance
+        : Math.hypot(Number(kicker.x) - Number(ball.x), Number(kicker.y) - Number(ball.y));
+      return { player: kicker, distance, source: 'kick', kick: latestKick };
     }
   }
 
-  let nearest = null, nearestDistance = Infinity;
-  for (const player of eligible) {
-    const distance = Math.hypot(Number(player.x) - Number(ball.x), Number(player.y) - Number(ball.y));
-    if (Number.isFinite(distance) && distance < nearestDistance) { nearest = player; nearestDistance = distance; }
-  }
   return nearest ? { player: nearest, distance: nearestDistance, source: 'distance', kick: null } : null;
 }
+
 export function traceReplayShot(origin, direction, halfX, halfY, goalHalfWidth) {
   const ox=Number(origin?.x),oy=Number(origin?.y),dx=Number(direction?.x),dy=Number(direction?.y);
   const hx=Math.abs(Number(halfX)),hy=Math.abs(Number(halfY));

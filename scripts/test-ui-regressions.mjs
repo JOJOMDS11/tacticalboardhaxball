@@ -79,7 +79,8 @@ assert.match(html,/id="replayGifFileInput" accept="\.gif,image\/gif"/,'users mus
 assert.match(main,/async importReplayGif\(file\)/,'uploaded GIFs must be validated and imported');
 assert.match(main,/async openReplayGif\(blob,item=\{\}\)/,'GIFs must play in the Replay field');
 assert.match(main,/async exitReplayGifMode\(/,'the original HBR2 playback state must be restorable');
-assert.match(main,/replayGifStageReturnBtn.*exitReplayGifMode/,'the single visible GIF return action must close the overlay directly');
+assert.match(main,/replayGifStageReturnBtn'\)\?\.addEventListener\('click',event=>[\s\S]*?event\.stopPropagation\(\);this\.exitReplayGifMode\(\)/,'the visible GIF return action must receive its click and close the overlay directly');
+assert.match(annotations,/surface\.addEventListener\('pointerdown',event=>\{[\s\S]*?event\.target\?\.closest\?\.\('button,input,select,textarea,a,label/,'drawing capture must ignore UI controls inside the Replay field so their click actions still work');
 assert.match(main,/this\.mappedTeam\(frameMatchIndex,recordedTeam\)/,'replay team membership must respect connected-match side swaps');
 assert.match(main,/await updateReplayGalleryItem\(mode\.itemId/,'drawings made over a GIF must be stored with the GIF');
 assert.match(annotations,/if\(r\.replayGifMode\)[\s\S]*?r\.replayGifMode\.annotations/,'GIF overlays must remain local and must not publish to shared-room drawings');
@@ -212,8 +213,14 @@ assert.match(main,/move\(shotTool,analysisButtonsMount\)/,'Linha de chute must r
 assert.match(main,/move\(shotLaneToggle,analysisButtonsMount\)/,'Chute 1×1 must move into the same analysis strip');
 assert.match(main,/move\(byId\('replayDeleteAnnotationBtn'\),focusPanel\)/,'delete-selected must remain in Focus & Analysis');
 assert.match(main,/move\(annotationActions,focusPanel\)/,'Focus & Analysis must retain its remaining controls');
-assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"[\s\S]*?id="replayBackBtn"/,'planned-play controls must sit with Replay transport and disappear while the GIF viewer is open');
-assert.doesNotMatch(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must stay out of the Focus & Analysis row');
+assert.match(html,/class="replay-transport"[\s\S]*?id="replayPlayBtn"[\s\S]*?id="replayBackBtn"/,'Replay transport must contain only real frame and playback controls');
+assert.doesNotMatch(html.slice(html.indexOf('class="replay-transport"'),html.indexOf('id="replayFileMeta"')),/replayPlayPlanBtn|replayStopPlanBtn/,'planned-play controls must not cover or crowd the Replay/GIF transport area');
+assert.match(html.slice(html.indexOf('class="replay-annotation-actions"'),html.indexOf('id="replayAnnotationObjectList"')),/id="replayPlayPlanBtn"[\s\S]*?id="replayStopPlanBtn"/,'planned-play controls must live in the separate analysis action row');
+assert.match(main,/plannedPlayControlsHidden/,'GIF mode must preserve the original play/stop control visibility');
+assert.match(main,/\['replayPlayPlanBtn','replayStopPlanBtn'\]\.forEach\(id=>\{const button=document\.getElementById\(id\);if\(button\)button\.hidden=true;\}\)/,'both planned-play controls must be hidden while the GIF viewer is open');
+assert.match(html,/replay-gif-stage-toolbar \{[^}]*top:9px; bottom:auto/,'the GIF status label must remain in a clear top toolbar');
+assert.match(html,/id="replayCursorLayer"[^]*?id="replayGifStageReturnBtn"/,'the GIF return button must be a sibling above the canvas and cursor layers, not trapped inside the image overlay');
+assert.match(html,/#replays-tab #replayBoard #replayGifStageReturnBtn \{[^}]*z-index:50/,'the GIF return button must sit above every Replay drawing/cursor layer');
 assert.match(main,/move\(replayControls,byId\('replayTimelineMount'\)\)/,'the correct Replay transport and timeline block must remain below the pitch');
 assert.match(main,/annotationPanel\.hidden=false/,'annotation dock must become visible after a replay is loaded');
 
