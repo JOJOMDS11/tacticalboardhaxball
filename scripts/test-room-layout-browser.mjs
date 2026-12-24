@@ -335,6 +335,12 @@ try {
       };
     };
   });
+  await host.evaluate(()=>{
+    const replay=window.hbr2BoardReplay;
+    const shooter=replay.replayPlayers.find(player=>String(player.replayId)==='e2e-red-source');
+    if(shooter?.el)shooter.el.hidden=false;
+    if(replay.ballPlayer?.el)replay.ballPlayer.el.hidden=false;
+  });
   await host.locator('#replayShotLaneToggle').click();
   await host.waitForFunction(()=>window.hbr2BoardReplay?.replayShotLane===true);
   assert.equal(await host.locator('#replayShotLaneToggle').getAttribute('aria-pressed'),'true');
