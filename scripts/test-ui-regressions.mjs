@@ -162,6 +162,8 @@ assert.match(html,/#replayScorebar\[hidden\]\{display:flex!important\}/,'the 0â€
 assert.match(html,/#replayTimelineRow\[hidden\]\{display:flex!important\}/,'the timeline must remain visible before a replay is loaded');
 assert.match(html,/id="replayImportBtn"[^>]*hidden/,'the sidebar duplicate import button must remain in the DOM but carry the hidden state');
 assert.match(html,/#replayImportBtn\[hidden\]\{display:none!important\}/,'the sidebar import button must stay hidden even when generic button styles are applied');
+assert.doesNotMatch(html,/\.replay-help-open\s*\{[^}]*width:100%/,'the original shortcut button must not inherit full-width panel sizing');
+assert.doesNotMatch(html,/\.replay-hotkeys-cta\s*\{[^}]*min-height:40px/,'the shortcut button must use the compact dock row sizing');
 assert.match(html,/id="replayStudioRoomMount"/,'shared room must occupy the right-hand column');
 assert.match(html,/id="replayStudioAnalysisMount"/,'replay analysis must sit below the main field and room grid');
 assert.match(html,/id="replayStudioHeatmapsMount"/,'team and player heatmaps must have their own lower row');
