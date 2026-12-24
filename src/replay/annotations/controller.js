@@ -246,12 +246,14 @@ export class ReplayAnnotationController {
     }
     return closest;
   }
-  targetAt(point) {
+  targetAt(point,kind='any') {
     const r=this.r;if(r.replayGifMode)return null;
     const width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
     let nearest=null,distance=Infinity;
     [...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].forEach(player=>{
       if(!player?.el||player.el.hidden)return;
+      if(kind==='ball'&&!player.isBall)return;
+      if(kind==='players'&&player.isBall)return;
       const d=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
       if(d<distance){distance=d;nearest=player;}
     });
@@ -739,9 +741,7 @@ export class ReplayAnnotationController {
     }
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ball'||r.annotationMode==='ghost'){
       const mode=r.annotationMode;
-      let target=this.targetAt(screen);
-      if(mode==='grab'&&target?.isBall)target=null;
-      if(mode==='ball'&&!target?.isBall)target=null;
+      const target=this.targetAt(screen,mode==='ball'?'ball':mode==='grab'?'players':'any');
       if(mode==='shadow'){
         const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>item.type==='shadow'));
         if(selected&&!selected.locked){
