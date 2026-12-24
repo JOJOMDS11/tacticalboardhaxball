@@ -218,7 +218,10 @@ function initChallengeApp(){
         x.clearRect(0,0,c.width,c.height);
       }
   
-      function ball(){let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p}
+      function ball(){
+        if(hard&&plans.length&&predictionCache?.ballEnd)return[predictionCache.ballEnd.x,predictionCache.ballEnd.y];
+        let p=[s.b.x,s.b.y];for(const O of plans)O.kk.forEach(k=>{if(k)p=[k[0],k[1]]});return p
+      }
       function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
       function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
       function predict(){
