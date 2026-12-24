@@ -83,9 +83,18 @@ try {
       const drawingRows = rowBands([...document.querySelectorAll('#replayStudioDockDrawPanel .replay-tools-main button')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => ({top:node.getBoundingClientRect().top})));
-      const focusRows = rowBands([...document.querySelectorAll('#replayStudioDockFocusPanel button, #replayStudioDockFocusPanel label')]
+      const focusItems = [...document.querySelectorAll('#replayStudioDockFocusPanel > button, #replayStudioDockFocusPanel > label')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
-        .map(node => ({top:node.getBoundingClientRect().top})));
+        .map(node => { const r=node.getBoundingClientRect(); return {id:node.id||node.getAttribute('data-focus-shape')||node.textContent.trim(),left:r.left,top:r.top,right:r.right,bottom:r.bottom}; });
+      const focusRows = rowBands(focusItems);
+      const focusControlOverlaps = [];
+      for (let i=0;i<focusItems.length;i++) for (let j=i+1;j<focusItems.length;j++) {
+        const a=focusItems[i],b=focusItems[j];
+        if (a.left < b.right-1 && a.right > b.left+1 && a.top < b.bottom-1 && a.bottom > b.top+1) {
+          focusControlOverlaps.push(a.id+' / '+b.id);
+        }
+      }
+      const focusShapeButtons = document.querySelectorAll('#replayStudioDockFocusPanel > button[data-focus-shape]').length;
       const brushRows = rowBands([...document.querySelectorAll('#replayStudioDockBrushSettingsMount .replay-tool-colors label, #replayStudioDockBrushSettingsMount .replay-size-control')]
         .filter(node => getComputedStyle(node).display !== 'none' && node.getBoundingClientRect().width > 0)
         .map(node => ({top:node.getBoundingClientRect().top})));
@@ -141,6 +150,9 @@ try {
         actionRows: actionRows,
         drawingRows,
         focusRows,
+        focusItems,
+        focusControlOverlaps,
+        focusShapeButtons,
         brushRows,
         dockActions: actions,
         topActions: topActions,
@@ -155,6 +167,9 @@ try {
       actionRows: metrics.actionRows,
       drawingRows: metrics.drawingRows,
       focusRows: metrics.focusRows,
+      focusItems: metrics.focusItems,
+      focusControlOverlaps: metrics.focusControlOverlaps,
+      focusShapeButtons: metrics.focusShapeButtons,
       brushRows: metrics.brushRows,
       topActions: metrics.topActions,
       topActionRows: metrics.topActionRows,
@@ -216,6 +231,9 @@ try {
     assert.ok(metrics.topActionRows <= 1, context + ': top navigation buttons wrap into multiple rows');
     assert.ok(metrics.drawingRows <= 1, context + ': drawing tools should fit in one organized row at desktop zoom');
     assert.ok(metrics.focusRows <= 1, context + ': focus and analysis tools should fit in one organized row at desktop zoom');
+    assert.equal(metrics.focusShapeButtons,3,context + ': all three focus shapes must be visible as independent controls');
+    assert.equal(metrics.focusItems.length,9,context + ': all nine focus controls must be visible');
+    assert.equal(metrics.focusControlOverlaps.length,0,context + ': focus controls overlap: ' + metrics.focusControlOverlaps.join(', '));
     assert.ok(metrics.brushRows <= 1, context + ': brush settings should remain in one row');
     results.push({ screen:item.screen, zoom:item.zoom, cssViewport:item.width, screenshot:filename, passed:true });
     console.log('PASS ' + context + ' -> ' + filename);
