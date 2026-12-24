@@ -285,6 +285,7 @@ try {
     const id='e2e-analysis-red-source',name='E2E Red Source',syntheticEls=[];
     window.__analysisTestRestore={
       replayPlayers:replay.replayPlayers,ballPlayer:replay.ballPlayer,playerMetrics:replay.playerMetrics,
+      analysisKicks:replay.analysis?.kicks,
       selectedHeatPlayerId:replay.selectedHeatPlayerId,selectedHeatPlayerName:replay.selectedHeatPlayerName,
       optionCount:select.options.length,syntheticEls,
       framePlayers:replay.frames.map(frame=>({frame,players:frame.players}))
@@ -295,6 +296,7 @@ try {
       el.style.setProperty('--size','28px');layer.appendChild(el);syntheticEls.push(el);
       return {replayId,name:playerName,team,worldPosition,x:.5,y:.5,radiusUnits:15,size:28,isBall:false,el};
     };
+    if(replay.analysis)replay.analysis.kicks=[];
     const source=player('e2e-red-source',name,'red',{x:-110,y:0});
     const teammate=player('e2e-red-target','E2E Red Target','red',{x:-10,y:72});
     const opponent=player('e2e-blue-blocker','E2E Blue Blocker','blue',{x:-65,y:34});
@@ -302,7 +304,7 @@ try {
     const ballEl=document.createElement('div');
     ballEl.className='player ball';ballEl.hidden=false;ballEl.style.setProperty('--size','10px');
     layer.appendChild(ballEl);syntheticEls.push(ballEl);
-    replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:0,y:0},
+    replay.ballPlayer={replayId:'e2e-ball',name:'Bola',team:'spectator',worldPosition:{x:-105,y:0},
       x:.5,y:.5,radiusUnits:10,size:10,isBall:true,el:ballEl};
     // applyFrame() is invoked after the toggles; make the synthetic test players
     // exist in every HBR2 frame so the normal renderer keeps them visible.
@@ -431,6 +433,7 @@ try {
     if(restore){
       replay.replayPlayers=restore.replayPlayers;replay.ballPlayer=restore.ballPlayer;replay.playerMetrics=restore.playerMetrics;
       replay.selectedHeatPlayerId=restore.selectedHeatPlayerId;replay.selectedHeatPlayerName=restore.selectedHeatPlayerName;
+      if(replay.analysis&&restore.analysisKicks!==undefined)replay.analysis.kicks=restore.analysisKicks;
       restore.framePlayers?.forEach(({frame,players})=>{if(players===undefined)delete frame.players;else frame.players=players;});
       restore.syntheticEls?.forEach(element=>element.remove());
       while(select.options.length>restore.optionCount)select.remove(select.options.length-1);
