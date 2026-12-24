@@ -228,7 +228,7 @@ function initChallengeApp(){
           if(state.end)return;
           const moves=O.mv||[],aim=O.kk||[];
           [0,1,2].forEach(i=>{if(moves[i]||aim[i])result.ordered[i]=true});
-          state.used=[];
+          state.used=[];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
           const aimIndex=aim.findIndex(Boolean);
           const entry=aimIndex>=0?{type:aim[aimIndex][2]>5?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex}:null;
