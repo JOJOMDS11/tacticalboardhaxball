@@ -1983,6 +1983,17 @@ class HBR2BoardReplay {
     document.getElementById('replayCaptureStartBtn')?.addEventListener('click',()=>this.startReplayCapture());
     document.getElementById('replayCapturePauseBtn')?.addEventListener('click',()=>this.toggleReplayCapturePause());
     document.getElementById('replayCaptureGifBtn')?.addEventListener('click',()=>this.downloadReplayCaptureGif());
+    document.getElementById('replayGifUploadBtn')?.addEventListener('click',()=>document.getElementById('replayGifFileInput')?.click());
+    document.getElementById('replayGifFileInput')?.addEventListener('change',event=>{
+      const file=event.target.files?.[0];if(file)this.importReplayGif(file);event.target.value='';
+    });
+    document.getElementById('replayGifGalleryBtn')?.addEventListener('click',async()=>{
+      this.setGalleryFilter('gifs');await this.renderGallery();
+      const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();
+    });
+    document.getElementById('replayGifReturnBtn')?.addEventListener('click',()=>this.exitReplayGifMode());
+    ['replayGalleryFramesTab','replayGalleryDialogFramesTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('frames')));
+    ['replayGalleryGifsTab','replayGalleryDialogGifsTab'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>this.setGalleryFilter('gifs')));
     document.getElementById('replayGalleryOpenBtn')?.addEventListener('click',async()=>{await this.renderGallery();const dialog=document.getElementById('replayGalleryDialog');if(dialog&&!dialog.open)dialog.showModal();});
     document.getElementById('replayGalleryExpandBtn')?.addEventListener('click',()=>{const items=document.getElementById('replayGalleryItems');this.setGalleryExpanded(Boolean(items?.hidden));});
     document.getElementById('replayGalleryInlinePreviousBtn')?.addEventListener('click',()=>this.restoreGalleryStep(-1));
