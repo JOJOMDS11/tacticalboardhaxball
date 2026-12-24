@@ -447,24 +447,25 @@ try {
             const rect=ball.el.getBoundingClientRect(),center={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
             const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:44,preventDefault(){}});
             const before={x:ball.x,y:ball.y};
-            controller.setTool('grab');controller.start(event(0,center.x,center.y));
-            const moverRejected=!replay.annotationDrawing;
-            controller.end(event(0,center.x,center.y));
+            const moverTarget=controller.targetAt(center,'players');
+            const moverRejected=!moverTarget?.isBall;
             controller.setTool('ball');controller.start(event(0,center.x,center.y));
             const ballStarted=replay.annotationDrawing;
             controller.move(event(0,center.x+52,center.y+22));controller.end(event(0,center.x+52,center.y+22));
             const move= replay.annotationObjects.filter(item=>item.type==='move'&&item.isBall&&String(item.playerId)===String(ball.replayId)).slice(-1)[0];
             const moved=Math.hypot(ball.x-before.x,ball.y-before.y)>.001;
-            controller.setTool('grab');
+            controller.setTool('ball');
             const movedRect=ball.el.getBoundingClientRect();
             controller.start(event(2,movedRect.left+movedRect.width/2,movedRect.top+movedRect.height/2));
-            return{hasBall:true,moverRejected,ballStarted,moved,storedAsBall:Boolean(move?.isBall)};
+            const restored=Math.abs(ball.x-before.x)<.002&&Math.abs(ball.y-before.y)<.002;
+            return{hasBall:true,moverRejected,ballStarted,moved,storedAsBall:Boolean(move?.isBall),restored};
           });
           if(ballToolResult.hasBall){
             assert.equal(ballToolResult.moverRejected,true,'Mover must not select or reposition the ball');
             assert.equal(ballToolResult.ballStarted,true,'Bola must start a drag on the ball');
             assert.equal(ballToolResult.moved,true,'Bola must reposition the ball');
             assert.equal(ballToolResult.storedAsBall,true,'the saved movement must target the ball only');
+            assert.equal(ballToolResult.restored,true,'Bola right-click must restore its prior position without using Mover');
           }
 
           await page.evaluate(()=>{
