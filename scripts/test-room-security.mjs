@@ -28,6 +28,8 @@ assert.match(client, /replay-upload/,'HBR2 uploads must go directly to private o
 assert.doesNotMatch(client, /toBase64|fromBase64/,'browser must not Base64-encode shared HBR2 files');
 assert.match(client, /setDrawPermission/);
 assert.match(client, /kickMember/,'room client must expose participant ejection');
+assert.match(client,/clearMemberDrawings/,'the host must be able to clear one participant\'s drawings');
+assert.match(client,/publishActivity/,'connected members must report real user activity');
 assert.match(client, /eventName === 'kicked'/,'removed participants must receive a terminal kicked event');
 assert.ok(client.includes('/api/donations/pix'), 'custom PIX requests must use the private rooms-server endpoint');
 assert.doesNotMatch(client + app + html, /MERCADOPAGO_ACCESS_TOKEN/, 'private Mercado Pago token must never ship in frontend code');
@@ -35,6 +37,10 @@ assert.match(serverSource, /X-Idempotency-Key/, 'PIX creation must prevent dupli
 assert.match(serverSource, /payment_method_id:'pix'/, 'PIX creation must explicitly select the Pix payment method');
 assert.match(serverSource, /permission\.set/);
 assert.match(serverSource, /type === 'member\.kick'/,'the rooms server must implement participant ejection');
+assert.match(serverSource,/MEMBER_AWAY_AFTER_MS = 10 \* 60 \* 1000/,'members must become away after ten minutes of inactivity');
+assert.match(serverSource,/MEMBER_KICK_AFTER_MS = 20 \* 60 \* 1000/,'inactive guests must be removed after twenty minutes');
+assert.match(serverSource,/type === 'member\.activity'/,'room activity must be reported to the server');
+assert.match(serverSource,/type === 'member\.drawings\.clear'/,'the host must be able to clear drawings from one member');
 assert.match(serverSource, /Somente o dono da sala pode expulsar participantes/,'only the room owner may eject a participant');
 assert.match(serverSource, /zoom: Math\.max\(0\.5, Math\.min\(3, Number\(s\.zoom\) \|\| 1\)\)/, 'room replay state must persist the synchronized camera zoom');
 assert.match(serverSource,/cameraOffsetX:/,'room replay state must synchronize horizontal camera panning');
@@ -92,8 +98,11 @@ assert.match(html, /id="replayScorebar"/);
 assert.match(html, /data-heatmap-team=/);
 assert.match(html, /data-tab="replays"/);
 assert.match(html, /id="roomMessages"/);
-assert.match(app, /body\.textContent=m\.text\|\|''/, 'untrusted chat text must be rendered as text, not HTML');
-assert.match(app, /name\.textContent=\(m\.name\|\|'Convidado'\)/, 'participant names must be rendered as text, not HTML');
+const roomChatRenderer = app.slice(app.indexOf('function appendRoomChatText'), app.indexOf('function roomCallbacks'));
+assert.ok(roomChatRenderer.includes('document.createTextNode('), 'untrusted chat text must be inserted through text nodes, not HTML');
+assert.match(roomChatRenderer, /name\.textContent=\(message\?\.name\|\|member\?\.name\|\|'Convidado'\)/, 'participant names must be rendered as text, not HTML');
+assert.match(roomChatRenderer, /appendRoomChatText\(bubble,message\?\.text\|\|''\)/, 'chat bubbles must use the safe text/timecode renderer');
+assert.doesNotMatch(roomChatRenderer, /\.innerHTML\s*=/, 'chat messages must never be interpreted as HTML');
 assert.match(html, /id="roomParticipantCount"/,'the room panel must show the participant count');
 assert.match(html, /id="roomCursorLayer"/);
 assert.match(html, /id="replayTimelineMarkers"/, 'Replay timeline must show goals and X press markers');
@@ -141,6 +150,19 @@ try {
   assert.deepEqual(await publicHealth.json(), { ok: true }, 'health endpoint must not disclose room counts or storage configuration');
   const allowedCors = await fetch(base + '/health', { headers: { Origin: 'https://haxballboard.netlify.app' } });
   assert.equal(allowedCors.headers.get('access-control-allow-origin'), 'https://haxballboard.netlify.app', 'configured production origin must be allowed');
+  const previewOrigin = 'https://deploy-preview-33--haxballboard.netlify.app';
+  const previewCors = await fetch(base + '/health', { headers: { Origin: previewOrigin } });
+  assert.equal(previewCors.headers.get('access-control-allow-origin'), previewOrigin, `this site's exact Netlify deploy-preview hostname must be allowed`);
+  const previewPreflight = await fetch(base + '/api/rooms', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: previewOrigin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type'
+    }
+  });
+  assert.equal(previewPreflight.status, 204, `room creation preflight must succeed from this site's Netlify preview`);
+  assert.equal(previewPreflight.headers.get('access-control-allow-origin'), previewOrigin, 'the preview preflight must receive the matching CORS origin');
   const blockedCors = await fetch(base + '/health', { headers: { Origin: 'https://evil.example' } });
   assert.equal(blockedCors.status, 403, 'unknown browser origins must be rejected by the room server');
   const pixConfigResponse=await fetch(base+'/api/donations/pix/config');

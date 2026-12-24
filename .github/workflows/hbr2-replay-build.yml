@@ -39,6 +39,24 @@ jobs:
       - run: npm run test:analytics-security
       - run: npm run test:renderer
       - run: npm run test:annotations
+      - run: npm run test:replay-gif
       - run: npm run test:clip-time
       - run: npm run test:ui
       - run: npm run build
+      - name: Install headless Chromium for Replay layout screenshots
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Start local production preview
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
+          echo $! > /tmp/replay-preview.pid
+      - name: Verify Replay layout at 80% and 100% zoom equivalents
+        run: node scripts/test-replay-layout-browser.mjs
+      - name: Upload Replay layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replay-layout-screenshots
+          path: artifacts/replay-layout/
+          if-no-files-found: ignore

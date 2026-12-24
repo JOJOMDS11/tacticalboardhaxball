@@ -25,7 +25,13 @@ assert.ok(pinned.some(item=>item.id==='focus-b'),'a focus from the starting fram
 assert.ok(pinned.some(item=>item.id==='other-frame'),'the current frame annotations remain visible');
 assert.equal(getVisibleReplayAnnotations(objects,5,2,['local\u001ffocus-b']).some(item=>item.id==='focus-b'),false,'annotations never leak into a different match');
 assert.equal(getLatestReplayMove(objects,'7',4,1).dest.x,20,'the proposed position must be recoverable');
-assert.equal(getLatestReplayMove(objects,'7',5,1).dest.x,2,'another frame must keep its own proposed position');
+assert.equal(getLatestReplayMove(objects,'7',5,1),null,'historical Shadow annotations must leave the actual replay position unchanged');
+assert.equal(normalizeReplayAnnotation({id:'legacy-shadow',type:'shadow',playerId:'7',origin:{x:0,y:0},dest:{x:5,y:5}}).appliedPosition,false,'legacy Shadow annotations must normalize as visual-only markers');
+const chainedMoves=cloneReplayAnnotations([
+ {id:'move-first',type:'move',frameIndex:9,matchIndex:2,playerId:'ball',origin:{x:0,y:0},dest:{x:10,y:5}},
+ {id:'move-second',type:'move',frameIndex:9,matchIndex:2,playerId:'ball',origin:{x:10,y:5},dest:{x:30,y:15}}
+]);
+assert.equal(getLatestReplayMove(chainedMoves,'ball',9,2).dest.x,30,'a later Mover action must continue from the previous proposed position');
 assert.equal(pointToSegmentDistance({x:5,y:4},{x:0,y:0},{x:10,y:0}),4);
 const lanes=buildReplayPassLanes([
  {id:'a',name:'Fonte',team:'red',x:0,y:0,radius:15},

@@ -316,11 +316,11 @@ assert.match(html, /<h3><span data-replay-i18n="teamHeatmapTitle">Mapa de calor 
 assert.match(html, /data-replay-tool="shadow"/,
   'the replay drawing bar must expose the Shadow mode');
 assert.match(html, /data-replay-tool="grab"/,
-  'the replay drawing bar must expose the Pegar mode');
+  'the replay drawing bar must expose the Mover mode');
 assert.match(html, /data-replay-tool="focus"/,
   'the replay drawing bar must expose the Foco mode');
-assert.match(html, /Modo Pegar: reposicionar jogador ou bola/,
-  'the replay help popout must explain how Pegar works');
+assert.match(html, /Modo Mover: reposicionar jogador ou bola/,
+  'the replay help popout must explain how Mover works');
 assert.match(html, /Adicione vários focos no mesmo frame/,
   'the replay help popout must explain multiple editable focus areas');
 assert.match(html, /id="replayHotkeysInlineOpenBtn"/,

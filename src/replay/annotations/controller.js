@@ -117,7 +117,8 @@ export class ReplayAnnotationController {
     }:{x:0,y:0};
   }
   targetAt(point) {
-    const r=this.r,width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
+    const r=this.r;if(r.replayGifMode)return null;
+    const width=r.replayBoard?.clientWidth||0,height=r.replayBoard?.clientHeight||0;
     let nearest=null,distance=Infinity;
     [...(r.replayPlayers||[]),...(r.ballPlayer?[r.ballPlayer]:[])].forEach(player=>{
       if(!player?.el||player.el.hidden)return;
@@ -167,6 +168,12 @@ export class ReplayAnnotationController {
   }
   publish() {
     const r=this.r;
+    if(r.replayGifMode){
+      r.replayGifMode.annotations=cloneReplayAnnotations(r.annotationObjects);
+      r.persistReplayGifAnnotations?.(r.replayGifMode.annotations);
+      return;
+    }
+    if(!r._exportingCaptureGif)r.captureReplayCaptureStep?.();
     if(r.roomSession&&!r.applyingRemoteRoomState&&r.roomCanDraw?.()&&typeof r.roomSession.publishReplayAnnotations==='function'){
       r.roomSession.publishReplayAnnotations(r.annotationObjects).catch(error=>r.roomSetStatus?.('Falha ao sincronizar as anotações: '+error.message,true));
     }
@@ -206,8 +213,17 @@ export class ReplayAnnotationController {
         else{ctx.beginPath();ctx.arc(b.x,b.y,size/2,0,Math.PI*2);ctx.fill();}
         ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,size*.72,0,Math.PI*2);ctx.stroke();
       }else{
-        ctx.strokeStyle='rgba(255,255,255,.58)';ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(b.x-9,b.y-4);ctx.lineTo(b.x,b.y);ctx.lineTo(b.x-9,b.y+4);ctx.stroke();
+        if(target?.avatarCanvas){
+          ctx.save();ctx.globalAlpha=.38;ctx.filter='grayscale(1) brightness(.32)';
+          ctx.drawImage(target.avatarCanvas,a.x-size*.68,a.y-size*.68,size*1.36,size*1.36);ctx.restore();
+          ctx.save();ctx.globalAlpha=.94;ctx.drawImage(target.avatarCanvas,b.x-size*.68,b.y-size*.68,size*1.36,size*1.36);ctx.restore();
+        }else{
+          ctx.save();ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(a.x,a.y,size/2,0,Math.PI*2);ctx.fill();ctx.restore();
+          ctx.save();ctx.globalAlpha=.96;ctx.beginPath();ctx.arc(b.x,b.y,size/2,0,Math.PI*2);ctx.fill();ctx.restore();
+        }
+        ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='rgba(20,20,28,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(a.x,a.y,size*.72,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=1;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(b.x,b.y,size*.76,0,Math.PI*2);ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();return;
     }
@@ -305,7 +321,7 @@ export class ReplayAnnotationController {
     if(!objects.length){const empty=document.createElement('span');empty.className='replay-annotation-empty';empty.textContent='Nenhuma marcação neste frame.';list.appendChild(empty);return;}
     objects.forEach(object=>{
       const row=document.createElement('div');row.className='replay-annotation-object'+(object.id===this.selectedId?' selected':'');
-      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Pegar':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
+      const button=document.createElement('button');button.type='button';button.textContent=(object.type==='move'?'Mover':object.type==='ghost'?'Névoa':object.type==='shadow'?'Shadow':object.type==='focus'?'Foco':object.type==='bookmark'?'Lance':object.type)+' · '+(object.playerName||object.label||object.author||'Anotação');
       button.addEventListener('click',()=>{this.selectedId=object.id;this.r.annotationSelectedId=object.id;this.setTool('select');this.renderList();});
       const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir anotação';
       remove.addEventListener('click',()=>{this.snapshotUndo();this.r.annotationObjects=this.r.annotationObjects.filter(item=>item.id!==object.id);this.selectedId=null;this.r.annotationSelectedId=null;this.r.applyFrame(this.r.frameCursor);this.renderList();this.renderTimeline();this.publish();});
@@ -408,8 +424,7 @@ export class ReplayAnnotationController {
     if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
     event.preventDefault();const world=this.world(event),screen=this.point(event);
     if(r.annotationMode==='focus'){
-      if(event.button===2){
-        if(this.focusAnnotationAt(world))return;
+      if(event.button===0){
         const target=this.targetAt(screen);
         if(target){
           if(r.pauseOnBoardClick)r.pause();
@@ -418,15 +433,18 @@ export class ReplayAnnotationController {
           this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));
           return;
         }
-        r.setStatus('Foco: clique com o botão direito sobre um jogador ou uma linha desenhada.',true);
+        if(this.focusAnnotationAt(world))return;
+        r.setStatus('Foco: clique com o botão esquerdo em um jogador, na bola ou em uma linha existente.',true);
         return;
       }
-      const target=this.targetAt(screen);if(r.pauseOnBoardClick)r.pause();this.snapshotUndo();
-      if(target){const center=this.targetWorld(target),radius=target.isBall?17:25;
-        this.add(this.make('focus',{focusShape:'circle',p1:{x:center.x-radius,y:center.y-radius},p2:{x:center.x+radius,y:center.y+radius},playerId:String(target.replayId),playerName:target.name||'Bola',color:'#ffe08a'}));return;}
-      this.draft=this.make('focus',{focusShape:r.annotationFocusShape,p1:{...world},p2:{...world},color:'#ffe08a'});
-      r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
-      try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}return;
+      if(event.button===2){
+        if(r.pauseOnBoardClick)r.pause();
+        this.snapshotUndo();
+        this.draft=this.make('focus',{focusShape:r.annotationFocusShape,p1:{...world},p2:{...world},color:'#ffe08a'});
+        r.annotationDrawing=true;r.annotationStart=world;r.annotationLast=world;
+        try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}return;
+      }
+      return;
     }
     if(r.annotationMode==='select'){
       const selected=this.findAnnotation(world);this.selectedId=selected?.id||null;r.annotationSelectedId=this.selectedId;
@@ -458,16 +476,16 @@ export class ReplayAnnotationController {
           this.renderList();return;
         }
       }
-      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Pegar')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
+      if(!target){r.setStatus((mode==='shadow'?'Shadow':mode==='ghost'?'Névoa':'Mover')+': clique e arraste um jogador, a bola ou um desenho.',true);return;}
       if(r.pauseOnBoardClick)r.pause();
       this.snapshotUndo();r.annotationShadowTarget=target;
       const meta=this.frameMeta();
-      const prior=mode==='grab'?this.currentObjects().filter(item=>item.type==='move'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
+      const prior=mode==='grab'?this.currentObjects().filter(item=>item.type==='move'&&item.appliedPosition!==false&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]
         :mode==='ghost'?this.currentObjects().filter(item=>item.type==='ghost'&&item.matchIndex===meta.matchIndex&&String(item.playerId)===String(target.replayId)).slice(-1)[0]:null;
       const origin=prior?.dest||this.targetWorld(target,true);
       const type=mode==='grab'?'move':mode==='ghost'?'ghost':'shadow';
       this.draft=this.make(type,{playerId:String(target.replayId),playerName:target.name||'Bola',team:target.team,isBall:Boolean(target.isBall),
-        origin:{...origin},dest:{...this.targetWorld(target)},color:target.isBall?'#f4f4f4':(target.team==='red'?'#ff7777':'#78b7ff')});
+        appliedPosition:mode!=='shadow',origin:{...origin},dest:{...this.targetWorld(target)},color:target.isBall?'#f4f4f4':(target.team==='red'?'#ff7777':'#78b7ff')});
       r.annotationDrawing=true;r.annotationStart=origin;r.annotationLast=world;
       try{r.replayBoard.setPointerCapture(event.pointerId);}catch(_){}
       return;
