@@ -4931,13 +4931,67 @@ document.addEventListener('DOMContentLoaded', () => {
   const move=(node,target)=>{if(node&&target)target.appendChild(node);};
   const replayControls=byId('replayControls');
   const scorebarMount=byId('replayStudioScorebarMount');
+  const coreToolsMount=byId('replayStudioCoreToolsMount');
+  const dockActions=byId('replayStudioDockActionsMount');
+  const drawPanel=byId('replayStudioDockDrawPanel');
+  const focusPanel=byId('replayStudioDockFocusPanel');
+  const capturePanel=byId('replayStudioDockCapturePanel');
+  const annotationDock=byId('replayAnnotationDock');
+  const annotationToolbar=annotationDock?.querySelector('.replay-annotation-toolbar');
+  const annotationExtras=annotationDock?.querySelector('.replay-annotation-extras');
+  const annotationActions=annotationExtras?.querySelector('.replay-annotation-actions');
+  const specialTools=annotationToolbar?.querySelector('.replay-special-tools');
+  const quickTools=byId('replayStudioQuickTools');
+  const ghostTool=quickTools?.querySelector('[data-replay-tool="ghost"]');
+
+  // Move the original interactive controls; do not clone or replace their behavior.
   move(byId('replayScorebar'),scorebarMount);
-  move(byId('replaySaveFrameBtn'),scorebarMount);
+  move(byId('replayDrawToggle'),coreToolsMount);
+  move(specialTools,coreToolsMount);
+  move(ghostTool,coreToolsMount);
+  move(byId('replayHotkeysLampBtn'),coreToolsMount);
+
+  // Drawing tab: original drawing tools, edit controls and synchronized color inputs.
+  move(annotationToolbar,drawPanel);
+  quickTools?.querySelectorAll('label').forEach(label=>move(label,byId('replayStudioDockQuickColorsMount')));
+  quickTools?.remove();
+
+  // Focus & analysis tab.
+  const focusShapes=annotationExtras?.querySelector('.replay-focus-shapes');
+  const objectList=byId('replayAnnotationObjectList');
+  const annotationMarkers=byId('replayAnnotationTimelineMarkers');
+  const galleryActions=annotationExtras?.querySelector('.replay-gallery-toolbar');
+  move(focusShapes,focusPanel);
+  move(byId('replayMarkMomentBtn'),dockActions);
+  move(byId('replayToBoardBtn'),dockActions);
+  move(byId('replaySaveFrameBtn'),dockActions);
+  move(byId('replayChallengeOpenBtn'),dockActions);
+  move(byId('replayHotkeysInlineOpenBtn'),dockActions);
+  move(annotationActions,focusPanel);
+  move(objectList,focusPanel);
+  move(annotationMarkers,focusPanel);
+  move(byId('replayChallengePanel'),focusPanel);
+  galleryActions?.remove();
+  annotationExtras?.remove();
+  annotationDock?.remove();
   byId('replayAnnotationMount')?.remove();
-  move(byId('replayAnnotationDock'),byId('replayStudioAnnotationMount'));
-  move(document.querySelector('#replayAnnotationDock .replay-annotation-extras'),byId('replayStudioAnnotationActionsMount'));
-  const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=true;
-  move(byId('replayStudioQuickTools'),byId('replayStudioCoreToolsMount'));
+  byId('replayStudioAnnotationActionsMount')?.remove();
+  const annotationPanel=byId('replayStudioAnnotationPanel');if(annotationPanel)annotationPanel.hidden=false;
+
+  // The existing interval loop and separate GIF recorder live in Captura & GIF.
+  move(byId('replayLoopPanel'),capturePanel);
+  document.querySelectorAll('[data-replay-studio-tab]').forEach(button=>button.addEventListener('click',()=>{
+    const active=button.dataset.replayStudioTab;
+    const panels={draw:drawPanel,focus:focusPanel,capture:capturePanel};
+    document.querySelectorAll('[data-replay-studio-tab]').forEach(tab=>{
+      const selected=tab===button;
+      tab.classList.toggle('active',selected);
+      tab.setAttribute('aria-selected',String(selected));
+    });
+    Object.entries(panels).forEach(([key,panel])=>{if(panel)panel.hidden=key!==active;});
+  }));
+
+  // Leave the user's correct Replay timeline/transport block unchanged below the pitch.
   move(document.querySelector('#replayStudioPayloadSource .replay-field-panel'),byId('replayStudioFieldMount'));
   move(document.querySelector('#replayStudioPayloadSource .replay-room-sidebar'),byId('replayStudioRoomMount'));
   move(replayControls,byId('replayTimelineMount'));
