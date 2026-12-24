@@ -1634,6 +1634,31 @@
       #replays-tab .room-messages .room-message{max-width:96%}
     }
 
+  
+    /* Complete score-sheet destination: the top shortcut lands on the full KPI block. */
+    #replays-tab #replayScoreSheetSection{
+      scroll-margin-top:24px;margin:8px 0 15px;padding:14px 15px;
+      border:1px solid #4a3b53;border-radius:11px;
+      background:linear-gradient(135deg,rgba(157,20,219,.075),transparent 55%),#18181b;
+      box-shadow:0 7px 20px rgba(0,0,0,.16)
+    }
+    #replays-tab .replay-score-sheet-head{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:11px
+    }
+    #replays-tab .replay-score-sheet-head h3{margin:0;color:#f4e8ff;font-size:15px;font-weight:850}
+    #replays-tab .replay-score-sheet-head p{margin:4px 0 0;color:#a9a1b1;font-size:11px}
+    #replays-tab .replay-score-sheet-head .replay-analysis-actions{margin:0}
+    #replays-tab #replayScoreSheetSection .replay-match-stats{
+      display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0
+    }
+    #replays-tab #replayScoreSheetSection .replay-stat-card{
+      min-width:0;padding:11px 12px;background:#202027;border:1px solid #3c3544;border-radius:8px
+    }
+    #replays-tab #replayScoreSheetSection .replay-stat-card b{font-size:20px;color:#f0d7ff;font-variant-numeric:tabular-nums}
+    #replays-tab #replayScoreSheetSection .replay-stat-card span{display:block;margin-top:3px;color:#aaa1b2;font-size:10px}
+    @media(max-width:900px){#replays-tab #replayScoreSheetSection .replay-match-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:520px){#replays-tab #replayScoreSheetSection .replay-match-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
   </style>
 </head>
 
@@ -1969,8 +1994,13 @@
             </div>
             <div id="replayGalleryItems" class="replay-gallery-items"></div>
           </section>
-          <div id="replayScoreSheetSection" class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" data-replay-i18n="createScoreSheet" class="replay-sheet-cta">📋 Criar súmula</button></div>
-          <div id="replayMatchStats" class="replay-match-stats"></div>
+          <section id="replayScoreSheetSection" class="replay-score-sheet-section" aria-label="Resumo e indicadores da partida">
+            <div class="replay-score-sheet-head">
+              <div><h3>📋 Súmula e resumo da partida</h3><p>Indicadores calculados a partir do replay HBR2 carregado.</p></div>
+              <div class="replay-analysis-actions"><button type="button" id="replayCreateSheetBtn" data-replay-i18n="createScoreSheet" class="replay-sheet-cta">📋 Criar súmula</button></div>
+            </div>
+            <div id="replayMatchStats" class="replay-match-stats"></div>
+          </section>
           <div id="replayMatchConnect" class="replay-match-connect" hidden>
             <div><strong data-replay-i18n="connectTitle">Conectar tempos desta gravação</strong><p id="replayMatchConnectHint" data-replay-i18n="connectHint">O mesmo arquivo HBR2 pode conter dois períodos como partidas separadas.</p></div>
             <label><span data-replay-i18n="firstHalf">Primeiro tempo</span><select id="replayConnectFirstMatch"></select></label>
