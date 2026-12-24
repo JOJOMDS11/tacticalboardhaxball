@@ -3017,14 +3017,24 @@
     @media (max-width:1299px) {
       #replays-tab .replay-studio-layout {grid-template-columns:minmax(0,1fr)}
       #replays-tab .replay-studio-right-column {width:100%}
-      #replays-tab .replay-studio-toolbar-row {max-height:none;min-height:36px;height:auto}
-      #replays-tab #replayStudioToolbarOneMount {
-        min-height:36px;height:auto;flex-wrap:wrap;overflow:visible
-      }
+      /* The compact bars stay on one line at every viewport; narrow screens scroll inside the bar. */
+      #replays-tab .replay-studio-toolbar-row,
+      #replays-tab #replayStudioToolbarOneMount,
       #replays-tab #replayStudioToolbarTwoScoreMount,
       #replays-tab #replayStudioToolbarTwoAnalysisMount,
       #replays-tab #replayStudioAnalysisBar,
-      #replays-tab #replayStudioAnalysisButtonsMount {max-height:none;height:auto;flex-wrap:wrap}
+      #replays-tab #replayStudioAnalysisButtonsMount {
+        height:36px;
+        min-height:36px;
+        max-height:40px;
+        flex-wrap:nowrap;
+      }
+      #replays-tab .replay-studio-toolbar-row {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarOneMount {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarRow2 {overflow-x:auto;overflow-y:hidden}
+      #replays-tab #replayStudioToolbarTwoScoreMount {flex:0 0 auto}
+      #replays-tab #replayStudioToolbarTwoAnalysisMount {flex:0 0 auto}
+      #replays-tab #replayStudioLeftColumn {gap:6px}
       #replays-tab .replay-studio-left-column {gap:6px}
     }
 
