@@ -1877,7 +1877,7 @@ class HBR2BoardReplay {
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
     this.playbackAnnotationKeys=[];this._exportingClip=false;this.deferredRoomPlaybackState=null;
-    this.replayCapture=null;this.replayCaptureTimer=null;this.cameraDrag=null;
+    this.replayCapture=null;this.replayCaptureTimer=null;this.replayCaptureSegments=[];this.captureSegmentRecording=null;this.activeReplaySegmentId=null;this.cameraDrag=null;
     this.replayGifMode=null;this.galleryFilter='frames';
   }
   init() {
@@ -2104,6 +2104,7 @@ class HBR2BoardReplay {
   activateReplay(data,filename,bytes) {
     if(!data||!Array.isArray(data.positions)||!data.positions.length)throw new Error('O arquivo foi reconhecido, mas não contém frames reproduzíveis.');
     this.analysis=data;this.frames=data.positions;this.positionsEvery=data.positionsEvery||2;this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.setCameraPanMode(true);this.connectedMatches=null;this.connectionCandidates=[];this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
+    this.replayCaptureSegments=[];this.captureSegmentRecording=null;this.activeReplaySegmentId=null;
     this.stadium=(data.matches||[]).map(m=>m.stadium).find(st=>st&&Array.isArray(st.vertexes)&&Array.isArray(st.segments))||null;
     this.frameCursor=0;this.playCursor=0;this.buildReplayEvents();this.renderReplayJumpCards();this.captureBoard();this.resizeReplayAnnotations();this.calculateScale();
     if(this.stadium)this.renderStadium();
@@ -2244,30 +2245,48 @@ class HBR2BoardReplay {
     this.setStatus('Lance marcado em '+this.formatTime((Number(frame.tick)||0)/60)+'.');
   }
   renderReplayJumpCards() {
-    const bookmarkList=document.getElementById('replayBookmarkJumpList');
-    if(bookmarkList){
-      bookmarkList.replaceChildren();
-      const bookmarks=(this.annotationController?.allObjects?.()||this.annotationObjects||[])
-        .filter(item=>item?.type==='bookmark')
-        .sort((a,b)=>Number(a.tick||0)-Number(b.tick||0))
-        .slice(0,100);
-      if(!bookmarks.length){
-        const empty=document.createElement('span');empty.className='replay-card-jump-empty';empty.textContent='Nenhum lance marcado ainda.';bookmarkList.appendChild(empty);
-      }else bookmarks.forEach(item=>{
-        const tick=Math.max(0,Number(item.tick)||Number(this.frames[item.frameIndex]?.tick)||0);
-        const button=document.createElement('button');button.type='button';
-        button.className='replay-jump-bookmark';
-        button.textContent=(item.label||'Lance marcado')+' · '+this.formatTime(tick/60);
-        button.title='Ir para '+this.formatTime(tick/60)+' · '+(item.label||'Lance marcado');
-        button.addEventListener('click',()=>{
-          this.pause();
-          const frame=Number.isInteger(Number(item.frameIndex))?Math.max(0,Math.min(this.frames.length-1,Number(item.frameIndex))):this.findFrameByTick(tick);
-          this.setFrame(frame);this.setStatus('Replay posicionado em '+this.formatTime(tick/60)+'.');
-        });
-        bookmarkList.appendChild(button);
-      });
+    const host=document.getElementById('replayCaptureSegmentList');if(!host)return;
+    host.replaceChildren();
+    const segments=(this.replayCaptureSegments||[]).slice().sort((a,b)=>Number(a.startTick)-Number(b.startTick)).slice(-100);
+    if(!segments.length){
+      const empty=document.createElement('span');empty.className='replay-card-jump-empty';
+      empty.textContent='Nenhum trecho capturado. Digite a minutagem inicial e clique em Ir.';
+      host.appendChild(empty);return;
     }
-
+    segments.forEach(segment=>{
+      const start=this.formatTime((Number(segment.startTick)||0)/60);
+      const end=this.formatTime((Number(segment.endTick)||0)/60);
+      const duration=this.formatTime((Number(segment.durationTicks)||0)/60);
+      const row=document.createElement('div');row.className='replay-capture-segment'+(segment.id===this.activeReplaySegmentId?' selected':'');
+      const select=document.createElement('button');select.type='button';select.className='replay-jump-bookmark';
+      select.textContent=start+' → '+end+' · '+duration;
+      select.title='Abrir captura '+start+' até '+end+' · duração '+duration;
+      select.setAttribute('aria-pressed',String(segment.id===this.activeReplaySegmentId));
+      select.addEventListener('click',()=>{
+        this.pause(true);
+        const prior=this.replayLoop||{};
+        if(prior.enabled&&Number.isInteger(prior.startFrame)&&Number.isInteger(prior.endFrame))
+          this.annotationController?.clearLoopPins(prior.startFrame,prior.endFrame,prior.matchIndex,true);
+        this.activeReplaySegmentId=segment.id;
+        this.replayLoop={startFrame:segment.startFrame,endFrame:segment.endFrame,matchIndex:segment.matchIndex,enabled:true,capturing:false};
+        this.annotationController?.pinAnnotationsToLoop(segment.startFrame,segment.endFrame,segment.matchIndex,true);
+        this.setFrame(segment.startFrame);this.updateReplayLoopUi();
+        this.setStatus('Captura '+start+' → '+end+' selecionada. Desenhe e edite as ações como quiser.');
+      });
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Excluir captura';
+      remove.setAttribute('aria-label','Excluir captura '+start+' até '+end);
+      remove.addEventListener('click',()=>{
+        const loop=this.replayLoop||{};
+        if(this.activeReplaySegmentId===segment.id&&loop.enabled)
+          this.annotationController?.clearLoopPins(loop.startFrame,loop.endFrame,loop.matchIndex,true);
+        this.replayCaptureSegments=(this.replayCaptureSegments||[]).filter(item=>item.id!==segment.id);
+        if(this.activeReplaySegmentId===segment.id){
+          this.activeReplaySegmentId=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
+        }
+        this.renderReplayJumpCards();this.updateReplayLoopUi('Captura excluída.');
+      });
+      row.append(select,remove);host.appendChild(row);
+    });
   }
   renderPlayerDossier() {
     const panel=document.getElementById('replayPlayerDossier');if(!panel)return;panel.replaceChildren();
@@ -3299,7 +3318,13 @@ class HBR2BoardReplay {
     this.timeline.style.setProperty('--replay-progress',(this.frames.length>1?this.frameCursor/(this.frames.length-1)*100:0)+'%');
     document.getElementById('replayCurrentTime').textContent=this.formatTime((frame.tick||0)/60);
     this.updateScoreboard(frame);
-    if(!fromPlayback&&!this.replayLoop?.capturing){const loopInput=document.getElementById('replayLoopStartTime');if(loopInput)loopInput.value=this.formatTime((Number(frame.tick)||0)/60);}
+    if(this.captureSegmentRecording){
+      const recording=this.captureSegmentRecording,currentMatch=Number(frame.matchIndex)||0;
+      if(currentMatch===recording.matchIndex)recording.lastFrame=this.frameCursor;
+      else this.finishReplaySegmentCapture(recording.lastFrame);
+    }
+    this.updateReplayLoopUi();
+    if(!fromPlayback&&!this.captureSegmentRecording&&!this.replayLoop?.capturing&&!this.activeReplaySegmentId){const loopInput=document.getElementById('replayLoopStartTime');if(loopInput)loopInput.value=this.formatTime((Number(frame.tick)||0)/60);}
     if(this.frameCursor>=this.frames.length-1&&this.isPlaying&&!this.replayLoop?.enabled)this.pause();
     if(!fromPlayback&&roomSession&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
@@ -3450,79 +3475,111 @@ class HBR2BoardReplay {
     return low;
   }
   updateReplayLoopUi(message=''){
-    const loop=this.replayLoop||{},button=document.getElementById('replayLoopCaptureBtn'),status=document.getElementById('replayLoopStatus');
+    const loop=this.replayLoop||{},recording=this.captureSegmentRecording;
+    const button=document.getElementById('replayLoopCaptureBtn'),status=document.getElementById('replayLoopStatus');
     const input=document.getElementById('replayLoopStartTime'),go=document.getElementById('replayLoopSeekBtn'),clear=document.getElementById('replayLoopClearBtn');
+    const clock=document.getElementById('replayLoopClock'),elapsed=document.getElementById('replayLoopElapsed');
     if(!button||!status)return;
-    const timeAt=index=>this.formatTime((Number(this.frames[index]?.tick)||0)/60);
-    button.disabled=!this.frames.length;
-    if(go)go.disabled=!this.frames.length;
-    if(clear)clear.disabled=!loop.enabled&&!loop.capturing;
-    if(loop.capturing){
-      button.textContent='Finalizar';
-      button.title='Escolha o frame final na linha do tempo e confirme';
-      status.textContent=message||('Início em '+timeAt(loop.startFrame)+'. Selecione o final na linha do tempo.');
-      if(input&&Number.isInteger(loop.startFrame))input.value=timeAt(loop.startFrame);
-    }else if(loop.enabled){
-      button.textContent='Nova captura';
-      button.title='Iniciar uma nova captura de trecho';
-      status.textContent=message||('Loop ativo: '+timeAt(loop.startFrame)+' → '+timeAt(loop.endFrame)+'. As anotações acompanham todo o intervalo.');
-      if(input&&Number.isInteger(loop.startFrame))input.value=timeAt(loop.startFrame);
+    const frame=this.frames[this.frameCursor]||{},currentTick=Math.max(0,Number(frame.tick)||0);
+    const timeAtTick=tick=>this.formatTime(Math.max(0,Number(tick)||0)/60);
+    if(clock)clock.textContent=timeAtTick(currentTick);
+    if(elapsed){
+      const durationTicks=recording?Math.max(0,currentTick-Number(recording.startTick||0))
+        :loop.enabled?Math.max(0,Number(this.frames[loop.endFrame]?.tick||0)-Number(this.frames[loop.startFrame]?.tick||0)):0;
+      elapsed.textContent=timeAtTick(durationTicks);
+    }
+    button.disabled=!this.frames.length||!recording;
+    button.textContent='■ Parar';
+    button.title=recording?'Finalizar este trecho e criar uma captura editável abaixo':'Inicie pelo botão Ir';
+    if(go)go.disabled=!this.frames.length||Boolean(recording);
+    if(input)input.disabled=Boolean(recording);
+    if(clear)clear.disabled=Boolean(recording)||(!this.activeReplaySegmentId&&!(this.replayCaptureSegments||[]).length);
+    if(recording){
+      status.textContent=message||('Gravando desde '+timeAtTick(recording.startTick)+'. O relógio acompanha o HBR2; clique em Parar para salvar o trecho.');
+      return;
+    }
+    const selected=(this.replayCaptureSegments||[]).find(item=>item.id===this.activeReplaySegmentId);
+    if(selected){
+      status.textContent=message||('Trecho selecionado: '+timeAtTick(selected.startTick)+' → '+timeAtTick(selected.endTick)+'. Desenhe e edite normalmente neste intervalo.');
+      if(input)input.value=timeAtTick(selected.startTick);
     }else{
-      button.textContent='Iniciar';
-      button.title='Definir o início do trecho no frame atual ou pela minutagem';
-      status.textContent=message||'Selecione a minutagem inicial.';
+      status.textContent=message||'Escolha a minutagem inicial e clique em Ir para começar a captura.';
+      if(input)input.disabled=false;
     }
   }
   setupReplayLoopControls(){
     const input=document.getElementById('replayLoopStartTime');
     document.getElementById('replayLoopSeekBtn')?.addEventListener('click',()=>{
       if(!this.frames.length){this.updateReplayLoopUi('Importe um replay primeiro.');return;}
+      if(this.captureSegmentRecording)return;
       const seconds=this.parseReplayTimestamp(input?.value);
-      if(seconds===null){this.updateReplayLoopUi('Use o formato MM:SS, por exemplo 05:27.');return;}
-      this.pause();this.setFrame(this.findReplayFrameAtSeconds(seconds));
-      this.updateReplayLoopUi('Início posicionado em '+this.formatTime((Number(this.frames[this.frameCursor]?.tick)||0)/60)+'.');
+      if(seconds===null){this.updateReplayLoopUi('Use MM:SS, por exemplo 12:15.');return;}
+      const prior=this.replayLoop||{};
+      if(prior.enabled&&Number.isInteger(prior.startFrame)&&Number.isInteger(prior.endFrame))
+        this.annotationController?.clearLoopPins(prior.startFrame,prior.endFrame,prior.matchIndex,true);
+      this.pause(true);
+      const startFrame=this.findReplayFrameAtSeconds(seconds);
+      this.setFrame(startFrame);
+      const frame=this.frames[startFrame]||{};
+      const startTick=Math.max(0,Number(frame.tick)||0),matchIndex=Number(frame.matchIndex)||0;
+      this.activeReplaySegmentId=null;
+      this.captureSegmentRecording={
+        id:globalThis.crypto?.randomUUID?.()||('segment-'+Date.now().toString(36)),
+        startFrame,lastFrame:startFrame,startTick,matchIndex,fileHash:this.currentReplayHash||'',startedAt:Date.now()
+      };
+      this.replayLoop={startFrame,endFrame:null,matchIndex,enabled:false,capturing:true};
+      this.updateReplayLoopUi('Captura iniciada em '+this.formatTime(startTick/60)+'.');
+      this.play();
+      this.setStatus('Capturando trecho desde '+this.formatTime(startTick/60)+'. O relógio avança junto com a partida.');
     });
     document.getElementById('replayLoopCaptureBtn')?.addEventListener('click',()=>{
-      if(!this.frames.length)return;
-      const loop=this.replayLoop||{};
-      if(!loop.capturing){
-        const seconds=this.parseReplayTimestamp(input?.value);
-        if(seconds!==null)this.setFrame(this.findReplayFrameAtSeconds(seconds));
-        if(loop.enabled&&Number.isInteger(loop.startFrame)&&Number.isInteger(loop.endFrame))
-          this.annotationController?.clearLoopPins(loop.startFrame,loop.endFrame,loop.matchIndex,true);
-        const frame=this.frames[this.frameCursor]||{};
-        this.replayLoop={startFrame:this.frameCursor,endFrame:null,matchIndex:Number(frame.matchIndex)||0,enabled:false,capturing:true};
-        this.updateReplayLoopUi();
-        this.publishSharedReplayState();
-        return;
-      }
-      const start=Number(loop.startFrame),end=this.frameCursor,frame=this.frames[end]||{};
-      if((Number(frame.matchIndex)||0)!==Number(loop.matchIndex)){
-        this.updateReplayLoopUi('O trecho precisa permanecer na mesma partida. Escolha o final antes da troca de partida.');
-        return;
-      }
-      if(!Number.isInteger(start)||end<=start){
-        this.updateReplayLoopUi('O final precisa estar depois do início. Avance a linha do tempo e tente novamente.');
-        return;
-      }
-      this.pause();
-      this.replayLoop={startFrame:start,endFrame:end,matchIndex:Number(loop.matchIndex)||0,enabled:true,capturing:false};
-      this.annotationController?.pinAnnotationsToLoop(start,end,this.replayLoop.matchIndex,true);
-      this.updateReplayLoopUi();
-      this.setFrame(start);
-      this.publishSharedReplayState();
-      this.play();
+      if(this.captureSegmentRecording)this.finishReplaySegmentCapture();
     });
     document.getElementById('replayLoopClearBtn')?.addEventListener('click',()=>{
+      if(this.captureSegmentRecording)return;
+      const all=this.replayCaptureSegments||[],selected=this.activeReplaySegmentId;
+      const targets=selected?all.filter(item=>item.id===selected):all;
+      if(!targets.length){this.updateReplayLoopUi('Nenhum trecho para limpar.');return;}
       const loop=this.replayLoop||{};
-      this.pause();
-      if(Number.isInteger(loop.startFrame)&&Number.isInteger(loop.endFrame))
+      if(loop.enabled&&Number.isInteger(loop.startFrame)&&Number.isInteger(loop.endFrame))
         this.annotationController?.clearLoopPins(loop.startFrame,loop.endFrame,loop.matchIndex,true);
+      const removeIds=new Set(targets.map(item=>item.id));
+      this.replayCaptureSegments=all.filter(item=>!removeIds.has(item.id));
+      this.activeReplaySegmentId=null;
       this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
-      this.updateReplayLoopUi('Loop removido. As anotações voltaram aos frames originais.');
+      this.renderReplayJumpCards();this.updateReplayLoopUi(selected?'Trecho removido.':'Capturas removidas.');
       this.publishSharedReplayState();
     });
     this.updateReplayLoopUi();
+  }
+  finishReplaySegmentCapture(endFrameOverride=null){
+    const recording=this.captureSegmentRecording;if(!recording)return false;
+    this.pause(true);
+    const last=Math.max(recording.startFrame,Math.min(this.frames.length-1,
+      Number.isInteger(endFrameOverride)?endFrameOverride:Number(recording.lastFrame??this.frameCursor)));
+    const endFrame=this.frames[last]||{},endTick=Math.max(recording.startTick,Number(endFrame.tick)||0);
+    if((Number(endFrame.matchIndex)||0)!==recording.matchIndex||last<=recording.startFrame||endTick<=recording.startTick){
+      this.captureSegmentRecording=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
+      this.updateReplayLoopUi('O trecho ficou curto demais ou atravessou uma partida. Tente novamente.');
+      return false;
+    }
+    const segment={
+      id:recording.id,startFrame:recording.startFrame,endFrame:last,matchIndex:recording.matchIndex,
+      startTick:recording.startTick,endTick,durationTicks:endTick-recording.startTick,
+      fileHash:recording.fileHash,createdAt:Date.now()
+    };
+    this.replayCaptureSegments=[...(this.replayCaptureSegments||[]),segment].slice(-100);
+    this.captureSegmentRecording=null;this.activeReplaySegmentId=segment.id;
+    const prior=this.replayLoop||{};
+    if(prior.enabled&&Number.isInteger(prior.startFrame)&&Number.isInteger(prior.endFrame))
+      this.annotationController?.clearLoopPins(prior.startFrame,prior.endFrame,prior.matchIndex,true);
+    this.replayLoop={startFrame:segment.startFrame,endFrame:segment.endFrame,matchIndex:segment.matchIndex,enabled:true,capturing:false};
+    this.annotationController?.pinAnnotationsToLoop(segment.startFrame,segment.endFrame,segment.matchIndex,true);
+    this.setFrame(segment.startFrame);
+    this.renderReplayJumpCards();this.updateReplayLoopUi();
+    this.publishSharedReplayState();
+    this.setStatus('Trecho '+this.formatTime(segment.startTick/60)+' → '+this.formatTime(segment.endTick/60)+' salvo. Agora você pode desenhar, mover e editar ações nessa captura.');
+    return true;
   }
   renderTimelineMarkers() {
     const host=document.getElementById('replayTimelineMarkers'),legend=document.getElementById('replayTimelineLegend');
