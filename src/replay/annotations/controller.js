@@ -269,7 +269,9 @@ export class ReplayAnnotationController {
     const points=Array.isArray(object.routePoints)&&object.routePoints.length>=2
       ?object.routePoints:(object.type==='stroke'?(object.points||[]):(['move','shadow'].includes(object.type)?[object.origin,object.dest]:[object.p1,object.p2]));
     const result=points.filter(point=>point&&Number.isFinite(Number(point.x))&&Number.isFinite(Number(point.y))).map(point=>({x:Number(point.x),y:Number(point.y)}));
-    const attachedId=object.attachedPlayerId??(object.type==='move'?object.playerId:null);
+    // A Mover annotation already places the player at its destination on the
+    // static frame. Keep its saved origin; only line/arrow paths follow a live carrier.
+    const attachedId=object.attachedPlayerId;
     if(result.length&&attachedId!=null){
       const target=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])].find(player=>String(player.replayId)===String(attachedId));
       if(target&&!target.el?.hidden)result[0]=this.targetWorld(target);
@@ -767,12 +769,14 @@ export class ReplayAnnotationController {
       const targetId=object.attachedPlayerId??object.playerId;
       const target=targets.find(player=>String(player.replayId)===String(targetId));if(!target||target.el?.hidden)return null;
       const points=this.pathPoints(object);
-      if(points.length<2)return null;points[0]=plannedEnds.get(String(target.replayId))||this.targetWorld(target);
+      if(points.length<2)return null;
+      if(plannedEnds.has(String(target.replayId)))points[0]=plannedEnds.get(String(target.replayId));
+      else if(object.type!=='move')points[0]=this.targetWorld(target);
       const length=points.slice(1).reduce((sum,point,index)=>sum+Math.hypot(point.x-points[index].x,point.y-points[index].y),0);
       plannedEnds.set(String(target.replayId),points[points.length-1]);
       return{object,target,points,duration:Math.max(550,Math.min(1600,length/300*1000))};
     }).filter(Boolean);
-    if(!paths.length){r.setStatus('Desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
+    if(!paths.length){r.setStatus('Use Mover ou desenhe uma Linha, Seta ou traço Livre começando em cima de um jogador ou da bola.');return;}
     const originals=targets.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:player.worldPosition?{...player.worldPosition}:null}));
     this.plannedPlay={paths,originals,startTime:0,handle:null,completed:false};
     if(typeof r.startReplayCapture==='function'&&(!r.replayCapture||r.replayCapture.autoPaused))r.startReplayCapture();
