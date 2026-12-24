@@ -37,7 +37,7 @@ try{
   assert.ok(shellWidth>1500,'Challenge shell must use the full Replay workspace width');
   assert.equal(await page.locator('#challenge-app .challenge-sidebar').count(),1,'How to Play, Status and Support cards must be in the right column');
   assert.equal(await page.locator('#challenge-app .challenge-support-card .challenge-pix-button').count(),1,'PIX support button must be present');
-  assert.equal(await page.locator('#challenge-app .challenge-support-card .challenge-paypal-button').getAttribute('href')?.includes('paypal.com/donate'),true,'PayPal support must have a working destination');
+  assert.match(await page.locator('#challenge-app .challenge-support-card .challenge-paypal-button').getAttribute('href'),/paypal\.com\/donate/,'PayPal support must have a working destination');
   const activeStyle=await page.locator('#challenge-app #easy').evaluate(node=>getComputedStyle(node).backgroundColor);
   assert.equal(activeStyle,'rgb(141, 18, 201)','active mode must use the local purple theme');
   const pixels=await canvas.evaluate(node=>{
