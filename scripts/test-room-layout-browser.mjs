@@ -408,6 +408,11 @@ try {
     await host.screenshot({path:outputDir+'/'+viewport.label+'.png',fullPage:false});
   }
 
+  // Restore the standard landscape test viewport after the compact desktop-size checks.
+  await host.setViewportSize({width:1680,height:1050});
+  await host.evaluate(()=>window.scrollTo(0,0));
+  await host.waitForTimeout(120);
+
   // The owner can publish a shared challenge; the viewer sees it but does not create one.
   assert.equal(await host.locator('#replayChallengeOpenBtn').isVisible(), true,
     'the room owner must have the shared challenge action');
