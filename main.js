@@ -4107,6 +4107,10 @@ class HBR2BoardReplay {
       const cropX=Math.max(0,Math.min(sourceCanvas.width-cropWidth,centerX-cropWidth/2));
       const cropY=Math.max(0,Math.min(sourceCanvas.height-cropHeight,centerY-cropHeight/2));
       context.drawImage(sourceCanvas,cropX,cropY,cropWidth,cropHeight,0,0,width,height);
+    }else if(exportZoom<=1.00001){
+      // At 100%, preserve the complete Replay board in a full 16:9 frame.
+      drawX=0;drawY=0;drawWidth=width;drawHeight=height;
+      context.drawImage(sourceCanvas,0,0,width,height);
     }else{
       const aspect=width/height;
       const baseWidth=Math.min(sourceCanvas.width,sourceCanvas.height*aspect);
