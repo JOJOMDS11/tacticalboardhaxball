@@ -2360,10 +2360,23 @@ class HBR2BoardReplay {
     return {x:this.getAttackDirection(matchIndex,recordedTeam)<0?-Number(x):Number(x),y:Number(y)};
   }
   adjustZoom(direction) { this.setReplayZoom(this.zoom+(direction>0?.15:-.15),false); }
+  applyReplayBackgroundZoom() {
+    if(!this.replayBoard||this.stadium)return false;
+    const zoom=Math.max(.65,Math.min(2.4,Number(this.zoom)||1));
+    this.replayBoard.style.backgroundSize=(Math.round(zoom*10000)/100)+'% auto';
+    this.replayBoard.style.backgroundPosition='50% 50%';
+    return true;
+  }
   setReplayZoom(value,fromRoom=false) {
     this.zoom=Math.max(.65,Math.min(2.4,Math.round((Number(value)||1)*100)/100));
     if(this.replayBoard)this.replayBoard.style.setProperty('--replay-zoom',String(this.zoom));
-    if(this.analysis){this.calculateScale();if(this.stadium)this.renderStadium();this.resizeReplayMarkers();this.applyFrame(this.frameCursor);}
+    if(this.analysis){
+      this.calculateScale();
+      this.applyReplayBackgroundZoom();
+      if(this.stadium)this.renderStadium();
+      this.resizeReplayMarkers();
+      this.applyFrame(this.frameCursor);
+    }
     const label=document.getElementById('replayZoomValue');if(label)label.textContent=Math.round(this.zoom*100)+'%';
     if(roomSession&&!fromRoom&&!this._applyingRemoteReplay&&!this._loadingSharedReplay){
       this._remotePlaybackOwner=roomSession.uid;
@@ -2628,7 +2641,12 @@ class HBR2BoardReplay {
   }
   captureBoard() {
     if(this.snapshot)return;
-    this.snapshot={backgroundImage:this.replayBoard.style.backgroundImage,backgroundColor:this.replayBoard.style.backgroundColor};
+    this.snapshot={
+      backgroundImage:this.replayBoard.style.backgroundImage,
+      backgroundColor:this.replayBoard.style.backgroundColor,
+      backgroundSize:this.replayBoard.style.backgroundSize,
+      backgroundPosition:this.replayBoard.style.backgroundPosition
+    };
     this.replayBoard.classList.add('replay-active');
   }
   createMarker(p,label,title) {
@@ -4716,6 +4734,8 @@ class HBR2BoardReplay {
     if(this.snapshot){
       this.replayBoard.style.backgroundImage=this.snapshot.backgroundImage||'';
       this.replayBoard.style.backgroundColor=this.snapshot.backgroundColor||'';
+      this.replayBoard.style.backgroundSize=this.snapshot.backgroundSize||'';
+      this.replayBoard.style.backgroundPosition=this.snapshot.backgroundPosition||'';
     }
     this.replayBoard?.classList.remove('replay-active');
     this.stadium=null;this.viewTransform=null;this.replayPlayers=[];this.ballPlayer=null;this.playerByReplayId.clear();
