@@ -1642,8 +1642,8 @@
       flex:0 0 164px;min-width:max-content;margin:0;color:#f4eff8;font-size:12px;font-weight:850;line-height:1.25;white-space:nowrap
     }
     #replays-tab .replay-control-dock-actions{
-      display:flex;align-items:center;justify-content:flex-end;gap:5px;
-      flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin
+      display:flex;align-items:center;justify-content:flex-start;gap:5px;
+      flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:visible
     }
     #replays-tab .replay-control-dock-actions button{
       display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
@@ -2050,6 +2050,10 @@
     }
     #replays-tab .replay-donation-actions .openPixDonationBtn{border-color:#258b62;background:#135d42;color:#eafff4}
 
+    @media(max-width:1150px){
+      #replays-tab .replay-studio-layout{grid-template-columns:minmax(0,1fr)}
+      #replays-tab .replay-studio-right-column{grid-row:auto}
+    }
     @media(max-width:1080px){
       #replays-tab .replay-dock-head{align-items:flex-start;flex-wrap:wrap}
       #replays-tab .replay-dock-head>div:first-child{flex:1 1 190px}
