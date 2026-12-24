@@ -796,6 +796,7 @@ export class ReplayAnnotationController {
       const object=r.annotationObjects.find(item=>item.id===draft.objectId);if(!object)return;
       const dx=world.x-draft.origin.x,dy=world.y-draft.origin.y,before=draft.before;
       if(Array.isArray(before.points))object.points=before.points.map(p=>({x:p.x+dx,y:p.y+dy}));
+      if(Array.isArray(before.routePoints))object.routePoints=before.routePoints.map(p=>({x:p.x+dx,y:p.y+dy}));
       for(const key of ['p1','p2','origin','dest'])if(before[key])object[key]={x:before[key].x+dx,y:before[key].y+dy};
       this.render();return;
     }
