@@ -503,18 +503,18 @@ try {
           assert.ok(livePlan.stageTwoPaths>=1&&livePlan.stageThreePaths>=1,'the ball must have a path in both pass and shot stages');
           assert.ok(livePlan.continuity.every(distance=>distance<.01),'each stage must start from the previous stage endpoint');
           await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,{timeout:20000});
-          const played=await page.evaluate(()=>{
+          const plannedPlayed=await page.evaluate(()=>{
             const plan=window.hbr2BoardReplay.annotationController.plannedPlay,samples=plan.samples||[];
             const drift=items=>items.length>1?Math.hypot(items.at(-1).x-items[0].x,items.at(-1).y-items[0].y):0;
             const byStage=[1,2,3].map(stage=>samples.filter(item=>item.elapsed>=(stage-1)*2000&&item.elapsed<stage*2000));
             return{sampleCount:samples.length,stageMovement:byStage.map(drift),samplesByStage:byStage.map(items=>items.length),
               total:plan.totalDurationMs,completed:plan.completed};
           });
-          assert.ok(played.sampleCount>=30,'live Reproduzir must apply the shared interpolator repeatedly');
-          assert.ok(played.stageMovement[0]>15,'the ball must travel with its carrier in stage one');
-          assert.ok(played.stageMovement[1]>15,'the ball must travel during the pass in stage two');
-          assert.ok(played.stageMovement[2]>15,'the ball must travel during the shot in stage three');
-          assert.ok(played.samplesByStage.every(count=>count>=5),'each two-second stage must produce repeated playback samples');
+          assert.ok(plannedPlayed.sampleCount>=30,'live Reproduzir must apply the shared interpolator repeatedly');
+          assert.ok(plannedPlayed.stageMovement[0]>15,'the ball must travel with its carrier in stage one');
+          assert.ok(plannedPlayed.stageMovement[1]>15,'the ball must travel during the pass in stage two');
+          assert.ok(plannedPlayed.stageMovement[2]>15,'the ball must travel during the shot in stage three');
+          assert.ok(plannedPlayed.samplesByStage.every(count=>count>=5),'each two-second stage must produce repeated playback samples');
 
           const [gifDownload]=await Promise.all([
             page.waitForEvent('download',{timeout:120000}),
