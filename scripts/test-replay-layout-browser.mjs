@@ -7,6 +7,7 @@ const outputDir = 'artifacts/replay-layout';
 await mkdir(outputDir, { recursive: true });
 
 const cases = [
+  { screen: 1680, zoom: 100, width: 1680, height: 1050 },
   { screen: 1366, zoom: 80, width: 1708, height: 1125 },
   { screen: 1366, zoom: 100, width: 1366, height: 900 },
   { screen: 1920, zoom: 80, width: 2400, height: 1350 },
@@ -113,6 +114,18 @@ try {
       const gifControlRows=rowBands(gifControlRects);
       const captureControlOverlaps=hasOverlaps(captureControlRects);
       const gifControlOverlaps=hasOverlaps(gifControlRects);
+      const layoutColumns=getComputedStyle(document.querySelector('.replay-studio-layout')).gridTemplateColumns.split(' ');
+      const boardRect=document.querySelector('#replayBoard')?.getBoundingClientRect();
+      const canvasRect=document.querySelector('#replayDrawLayer')?.getBoundingClientRect();
+      const boardRatio=boardRect?.height?boardRect.width/boardRect.height:0;
+      const annotationPointCheck=(()=>{
+        const replay=window.hbr2BoardReplay;
+        if(!replay?.annotationPoint||!boardRect?.width||!boardRect?.height)return null;
+        const fx=.371,fy=.423;
+        const point=replay.annotationPoint({clientX:boardRect.left+boardRect.width*fx,clientY:boardRect.top+boardRect.height*fy});
+        return {dx:Math.abs(point.x-boardRect.width*fx),dy:Math.abs(point.y-boardRect.height*fy)};
+      })();
+
       const coreControlRects=controlRects([...document.querySelectorAll('#replayStudioCoreToolsMount button')]
         .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0));
       const coreControlRows=rowBands(coreControlRects);
@@ -174,6 +187,11 @@ try {
         coreControlRows,
         coreControlOverlaps,
         scoreboardGridColumns,
+        layoutColumns,
+        boardRatio,
+        boardRect:boardRect?{left:boardRect.left,right:boardRect.right,top:boardRect.top,bottom:boardRect.bottom,width:boardRect.width,height:boardRect.height}:null,
+        canvasRect:canvasRect?{left:canvasRect.left,right:canvasRect.right,top:canvasRect.top,bottom:canvasRect.bottom,width:canvasRect.width,height:canvasRect.height}:null,
+        annotationPointCheck,
         captureAlignSelf,
         gifAlignSelf,
         captureControlOverlaps,
@@ -234,6 +252,9 @@ try {
       coreControlRects: metrics.coreControlRects,
       coreControlOverlaps: metrics.coreControlOverlaps,
       scoreboardGridColumns: metrics.scoreboardGridColumns,
+      layoutColumns:metrics.layoutColumns,
+      boardRatio:metrics.boardRatio,
+      annotationPointCheck:metrics.annotationPointCheck,
       focusItems: metrics.focusItems,
       focusControlOverlaps: metrics.focusControlOverlaps,
       focusShapeButtons: metrics.focusShapeButtons,
@@ -269,6 +290,14 @@ try {
     assert.ok(metrics.left && metrics.right, context + ': both Replay columns must exist');
     assert.ok(metrics.left.right <= metrics.right.left + 1 || metrics.left.bottom <= metrics.right.top + 1,
       context + ': Replay columns overlap');
+    if(item.width>1299){
+      assert.equal(metrics.layoutColumns.length,2,context + ': desktop must show Replay and room columns');
+      assert.ok(Math.abs(metrics.right.width-320)<=1,context + ': room must stay 320px wide');
+      assert.ok(metrics.left.width>metrics.right.width,context + ': Replay must receive the remaining width');
+    }else{
+      assert.equal(metrics.layoutColumns.length,1,context + ': below 1300px the room must stack under Replay');
+      assert.ok(metrics.right.top>=metrics.left.bottom-1,context + ': room must be below Replay');
+    }
     for (const entry of Object.entries({
       dock: metrics.dock, drawing: metrics.drawing, focus: metrics.focus,
       capture: metrics.capture, board: metrics.board, transport: metrics.transport,
@@ -289,7 +318,7 @@ try {
     assert.equal(metrics.coreControlOverlaps.length,0,context + ': center controls overlap: '+metrics.coreControlOverlaps.join(', '));
     assert.equal(metrics.captureAlignSelf,'center',context + ': Capture card must align-self:center');
     assert.equal(metrics.gifAlignSelf,'center',context + ': GIF card must align-self:center');
-    assert.equal(metrics.scoreboardGridColumns,item.width>1180?3:item.width>520?2:1,context + ': responsive grid column count mismatch');
+    assert.equal(metrics.scoreboardGridColumns,item.width>760?3:1,context + ': score strip must retain three columns except on small screens');
     assert.ok(metrics.scoreboardRow && metrics.captureCard && metrics.scoreCore && metrics.gifCard, context + ': the scoreboard row is incomplete');
     assert.ok(metrics.saveFrameInCenter && metrics.saveFrameVisible, context + ': Save frame/photo must be visible in the center column');
     assert.ok(metrics.colorsAboveScore, context + ': Cor 1/Cor 2 must sit in the center above RED/BLUE');
@@ -302,25 +331,23 @@ try {
     assert.ok(metrics.score.bottom <= metrics.coreTools.top + 1, context + ': center order must be score/time before drawing and analysis buttons');
     assert.ok(metrics.captureControlOverlaps.length===0, context + ': capture controls overlap: '+metrics.captureControlOverlaps.join(', '));
     assert.ok(metrics.gifControlOverlaps.length===0, context + ': GIF controls overlap: '+metrics.gifControlOverlaps.join(', '));
-    if (item.width > 1180) {
-      assert.ok(metrics.captureCard.right <= metrics.scoreCore.left + 1, context + ': capture card overlaps the center scoreboard');
-      assert.ok(metrics.scoreCore.right <= metrics.gifCard.left + 1, context + ': center scoreboard overlaps the GIF card');
-    } else {
-      assert.ok(metrics.scoreCore.top < metrics.captureCard.top && metrics.scoreCore.top < metrics.gifCard.top,
-        context + ': center scoreboard must be above Capture and GIF');
-      assert.ok(Math.abs(
-        (metrics.captureCard.top+metrics.captureCard.bottom)/2-
-        (metrics.gifCard.top+metrics.gifCard.bottom)/2
-      ) <= 2, context + ': Capture and GIF must share the same vertical center in the lower row');
-      assert.ok(metrics.captureCard.right <= metrics.gifCard.left + 2,
-        context + ': Capture and GIF must sit side by side without overlap');
+    assert.ok(metrics.captureCard.right <= metrics.scoreCore.left + 1, context + ': capture card overlaps the center scoreboard');
+    assert.ok(metrics.scoreCore.right <= metrics.gifCard.left + 1, context + ': center scoreboard overlaps the GIF card');
+    assert.equal(metrics.captureControlRows,1,context + ': Capture controls must stay on one line');
+    assert.equal(metrics.gifControlRows,1,context + ': GIF controls must stay on one line');
+    assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context + ': Replay field must preserve its 2.05:1 aspect ratio');
+    if(metrics.canvasRect&&metrics.boardRect){
+      assert.ok(Math.abs(metrics.canvasRect.width-metrics.boardRect.width)<=1,context + ': drawing canvas width must match the field');
+      assert.ok(Math.abs(metrics.canvasRect.height-metrics.boardRect.height)<=1,context + ': drawing canvas height must match the field');
+    }
+    if(metrics.annotationPointCheck){
+      assert.ok(metrics.annotationPointCheck.dx<1&&metrics.annotationPointCheck.dy<1,context + ': pointer coordinates must follow the live field rectangle');
     }
     assert.equal(metrics.drawingButtonOverflow.length,0,context + ': drawing controls leave their strip: ' + metrics.drawingButtonOverflow.join(', '));
     assert.equal(metrics.focusButtonOverflow.length,0,context + ': focus controls leave their strip: ' + metrics.focusButtonOverflow.join(', '));
     assert.equal(metrics.captureButtonOverflow.length,0,context + ': capture controls leave their card: ' + metrics.captureButtonOverflow.join(', '));
     assert.equal(metrics.gifButtonOverflow.length,0,context + ': GIF controls leave their card: ' + metrics.gifButtonOverflow.join(', '));
-    assert.equal(metrics.captureControlRows,2,context + ': Capture time/Ir and Iniciar/Limpar must occupy two compact rows');
-    assert.equal(metrics.gifControlRows,2,context + ': GIF record/save and upload/gallery must occupy two compact rows');
+
     assert.equal(metrics.roomChildOverflow.length,0,context + ': room controls are cut off: ' + metrics.roomChildOverflow.join(', '));
     assert.equal(metrics.dockActionOverflow.length,0,context + ': header actions are clipped by the panel: ' + metrics.dockActionOverflow.join(', '));
     assert.ok(metrics.dockActions.length >= 4, context + ': Replay panel quick actions are missing');

@@ -125,9 +125,9 @@ assert.match(main,/editTools\.insertBefore\(selectAnnotationTool,editTools\.firs
 assert.match(main,/move\(byId\('replayClearDrawBtn'\),coreToolsMount\)/,'the original clear-drawing control must remain in the score/core row');
 assert.match(main,/move\(byId\('replayLoopPanel'\),scoreboardRow\)/,'the actual capture and GIF controls must sit beside the score in the scoreboard row');
 assert.match(html,/grid-template-areas:"capture score gif"/,'wide screens must place capture, score and GIF in three columns');
-assert.match(html,/grid-template-areas:"score score" "capture gif"/,'narrower screens must place score above capture and GIF side by side');
-assert.match(html,/id="replayLoopClearBtn"[^>]*aria-label="Limpar captura"/,'capture clear remains accessible as an icon-only control');
-assert.match(html,/id="replayGifGalleryBtn"[^>]*aria-label="Galeria de GIFs"/,'GIF gallery remains accessible as an icon-only control');
+assert.match(html,/@media\(max-width:1299px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/,'below 1300px the room column must move below the Replay field');
+assert.match(html,/id="replayLoopClearBtn"[^>]*>Limpar<\/button>/,'capture clear must restore its Limpar text');
+assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery must restore its text');
 assert.doesNotMatch(main,/data-replay-studio-tab/,'the script must not hide any of the three tool groups behind tabs');
 assert.doesNotMatch(html,/id="replayStudioAnnotationPanel"[^>]*hidden/,'the real tool dock must be visible after Replay load');
 const replayControlsStart=html.indexOf('<div id="replayControls"');
@@ -162,8 +162,8 @@ assert.match(html,/\.replayStudioDockFocusPanel|#replayStudioDockFocusPanel/,'fo
 assert.doesNotMatch(html,/\.replay-scorebar\s*\{[^}]*position:absolute/,'the scoreboard must not be absolutely positioned over the field');
 assert.doesNotMatch(html,/#replayBoard\s*\{[^}]*height:265px/,'the pitch must not use the previous fixed 265px height');
 
-assert.match(html,/max-width:1400px/,'the Replay workspace must use the available desktop width up to 1400px');
-assert.match(html,/grid-template-columns:minmax\(0,1.8fr\) minmax\(300px,\.95fr\)/,'the field and shared-room columns must use responsive proportions');
+assert.match(html,/width:calc\(100% - 48px\);max-width:1700px/,'the Replay page container must use the requested 1700px maximum and side margins');
+assert.match(html,/grid-template-columns:minmax\(0,1fr\) 320px/,'the Replay field must receive all remaining width beside a fixed 320px room column');
 assert.match(html,/flex-wrap:wrap/,'Replay tool rows must wrap instead of clipping controls');
 assert.match(html,/replay-capture-card/,'capture controls must be grouped in their own card beside the GIF card');
 assert.match(html,/\.replay-studio-scoreboard-row #replayLoopPanel\{display:contents\}/,'the original capture and GIF cards must become children of the three-column scoreboard grid');
@@ -266,7 +266,7 @@ assert.match(serverSource,/function nextMemberColor\(room,isHost,uid\)/,'every r
 assert.match(serverSource,/color: member\.color, text: message/,'chat messages must retain the sender color after they leave the room');
 
 
-assert.match(html,/grid-template-columns:minmax\(180px,1fr\) minmax\(360px,2fr\) minmax\(180px,1fr\)/,'the HBR2 strip must use the requested 1:2:1 CSS grid columns');
+assert.match(html,/grid-template-columns:max-content minmax\(0,1fr\) max-content/,'the score strip must give the center all remaining width');
 assert.doesNotMatch(html,/id="replaySaveFrameBtn"[^>]*\shidden(?:\s|>)/,'Salvar frame / foto must not start hidden');
 assert.doesNotMatch(html,/#replayStudioSaveFrameMount #replaySaveFrameBtn\[hidden\]/,'CSS must not hide Salvar frame / foto');
 assert.ok(html.includes('#replays-tab .replay-studio-scoreboard-row [hidden]:not(#replaySaveFrameBtn):not(#replayScorebar)'), 'the generic hidden rule must preserve the 0–0 scoreboard before import');
@@ -276,7 +276,16 @@ assert.match(html,/grid-template-columns:repeat\(4,max-content\)/,'the center co
 assert.match(html,/replay-special-tools\{display:contents!important\}/,'Shadow, Mover and Foco must flow as individual center grid buttons');
 assert.match(html,/replay-score-dot\{display:none!important\}/,'RED/BLUE score badges must not use colored dots');
 assert.match(html,/padding:4px 12px;border-radius:6px;color:#fff/,'RED/BLUE score badges must use solid padded labels');
+assert.match(html,/\.replay-loop-controls\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'Capture controls must be a single flex row with a 6px gap');
+assert.match(html,/\.replay-gif-control-actions\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'GIF controls must be a single flex row with a 6px gap');
+assert.match(html,/id="replayCaptureGifBtn"[^>]*>✓ Salvar<\/button>/,'GIF save button must include text');
+assert.match(html,/id="replayGifUploadBtn"[^>]*>⬆ Enviar<\/button>/,'GIF upload button must include text');
+assert.match(html,/id="replayGifGalleryBtn"[^>]*>▦ Galeria<\/button>/,'GIF gallery button must include text');
+assert.match(html,/aspect-ratio:2\.05\/1/,'Replay field must preserve its 2.05:1 proportion');
+assert.match(main,/point\(event\)\s*\{\s*const rect=this\.r\.replayBoard\.getBoundingClientRect\(\)/,'annotation coordinates must use the live resized field rectangle');
+
 assert.match(html,/replay-score-team\.blue span:first-child\{background:#1e88e5\}/,'BLUE must use its first span as a solid badge');
+assert.match(html,/body:has\(#replays-tab\.active\)\{padding-left:0;padding-right:0\}/,'the Replay container must use the available viewport width');
 assert.match(html,/\.replay-capture-card\{[\s\S]*?align-self:center!important/,'Capture card must align-self:center');
 assert.match(html,/\.replay-gif-controls\{[\s\S]*?align-self:center!important/,'GIF card must align-self:center');
 
