@@ -55,22 +55,18 @@ try {
       const board=document.getElementById('replayBoard');
       const boardRect=board?.getBoundingClientRect();
       const canvasRect=document.getElementById('replayDrawLayer')?.getBoundingClientRect();
-      const one=[...document.querySelectorAll('#replayStudioToolbarOneMount button,#replayStudioToolbarOneMount input[type=color]')]
+      const drawing=[...document.querySelectorAll('#replayStudioDockDrawPanel>.replay-tools-group button,#replayStudioDockDrawPanel>.replay-edit-tools button')]
         .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
-      const analysisControls=[...document.querySelectorAll('#replayStudioAnalysisButtonsMount button')]
+      const focus=[...document.querySelectorAll('#replayStudioDockFocusPanel>button[data-focus-shape],#replayStudioDockFocusPanel>label,#replayStudioDockFocusPanel>#replayDeleteAnnotationBtn')]
+        .filter(node=>getComputedStyle(node).display!=='none')
         .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
       const core=[...document.querySelectorAll('#replayStudioCoreToolsMount button')]
         .map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};});
-      const barOneOrder = [
-        '#replayStudioToolbarOneMount .replay-tools-group[aria-label="Ferramentas de desenho"]',
-        '#replayStudioToolbarOneMount .replay-edit-tools',
-        '#replayStudioToolbarOneMount .replay-tool-colors',
-        '#replayStudioToolbarOneMount #replayDrawToggle',
-        '#replayStudioToolbarOneMount #replayClearDrawBtn'
-      ].map(selector => {
-        const node=document.querySelector(selector),r=node?.getBoundingClientRect();
-        return node&&r?{selector,left:r.left,right:r.right,width:r.width}:null;
-      });
+      const scoreTeam=selector=>{
+        const node=document.querySelector(selector);
+        if(!node)return null;
+        return {background:getComputedStyle(node).backgroundColor,dot:node.querySelector('.replay-score-dot')?getComputedStyle(node.querySelector('.replay-score-dot')).display:'missing'};
+      };
       const annotationPoint=()=>{
         const replay=window.hbr2BoardReplay;
         if(!replay?.annotationPoint||!boardRect?.width||!boardRect?.height)return null;
@@ -81,25 +77,32 @@ try {
       return {
         viewport:{width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth},
         left:rect('.replay-studio-left-column'),right:rect('.replay-studio-right-column'),
+        panel:rect('#replayStudioAnnotationPanel'),scoreboard:rect('#replayStudioScoreboardRow'),
+        scoreCore:rect('#replayStudioScoreboardRow .replay-studio-score-core'),
         barOne:rect('#replayStudioToolbarRow1'),barTwo:rect('#replayStudioToolbarRow2'),
-        score:rect('#replayScorebar'),analysis:rect('#replayStudioAnalysisBar'),
-        field:rect('#replayBoard'),timeline:rect('#replayControls'),rest:rect('#replayStudioRestMount'),
-        room:rect('.replay-room-sidebar'),roomColumn:rect('#replayStudioRoomMount'),
+        board:rect('#replayBoard'),fieldPanel:rect('.replay-field-panel'),
+        analysis:rect('#replayStudioAnalysisBar'),timeline:rect('#replayControls'),
+        rest:rect('#replayStudioRestMount'),room:rect('.replay-room-sidebar'),
         boardRatio:boardRect?.height?boardRect.width/boardRect.height:0,
         canvasRect:canvasRect?{left:canvasRect.left,top:canvasRect.top,width:canvasRect.width,height:canvasRect.height}:null,
         annotationPoint:annotationPoint(),
-        barOneRows:rowCount(one),barTwoRows:rowCount(analysisControls),coreRows:rowCount(core),
-        barOneOrder,
+        drawingRows:rowCount(drawing),focusRows:rowCount(focus),coreRows:rowCount(core),
+        toolbarRowsHidden:['#replayStudioToolbarRow1','#replayStudioToolbarRow2'].every(selector=>getComputedStyle(document.querySelector(selector)).display==='none'),
         analysisButtons:document.querySelectorAll('#replayStudioAnalysisButtonsMount button').length,
         scoreVisible:!!rect('#replayScorebar')?.width,
         timelineVisible:!!rect('#replayTimelineRow')?.height,
         transportVisible:!!rect('.replay-transport')?.height,
-        saveFrameInCoreTools:!!document.querySelector('#replayStudioCoreToolsMount #replaySaveFrameBtn'),
-        focusShapes:document.querySelectorAll('#replayStudioDockFocusPanel > button[data-focus-shape]').length,
-        focusItems:[...document.querySelectorAll('#replayStudioDockFocusPanel > button,#replayStudioDockFocusPanel > label')]
-          .filter(node=>getComputedStyle(node).display!=='none'&&node.getBoundingClientRect().width>0).length,
+        saveFrameInSaveMount:!!document.querySelector('#replayStudioSaveFrameMount #replaySaveFrameBtn'),
+        colorsInScoreMount:!!document.querySelector('#replayStudioScoreColorsMount .replay-tool-colors'),
+        activateInCore:!!document.querySelector('#replayStudioCoreToolsMount #replayDrawToggle'),
+        clearInCore:!!document.querySelector('#replayStudioCoreToolsMount #replayClearDrawBtn'),
+        focusShapes:document.querySelectorAll('#replayStudioDockFocusPanel>button[data-focus-shape]').length,
+        focusItems:focus.length,
         capture:rect('#replayStudioScoreboardRow .replay-capture-card'),
         gif:rect('#replayStudioScoreboardRow .replay-gif-controls'),
+        redBadge:scoreTeam('#replayStudioScorebarMount .replay-score-team.red'),
+        blueBadge:scoreTeam('#replayStudioScorebarMount .replay-score-team.blue'),
+        maxWidth:board?getComputedStyle(board).maxWidth:null,
         maxHeight:board?getComputedStyle(board).maxHeight:null,
         roomOverflow:(()=>{
           const parent=document.querySelector('.replay-room-sidebar');if(!parent)return ['missing room sidebar'];
@@ -118,58 +121,68 @@ try {
     if(item.width>1299){
       assert.equal(Math.round(metrics.right.width),320,context+': Room column must be 320px.');
       assert.ok(metrics.left.width>metrics.right.width,context+': Replay must receive remaining width.');
-      assert.ok(Math.abs(metrics.room.top-metrics.barOne.top)<=2,context+': Room starts level with Bar 1.');
+      assert.ok(Math.abs(metrics.room.top-metrics.panel.top)<=2,context+': room starts level with the tactical panel.');
     }else{
       assert.ok(metrics.right.top>=metrics.left.bottom-1,context+': Room stacks below Replay on narrow screens.');
     }
-    assert.ok(metrics.barOne&&metrics.barTwo&&metrics.field&&metrics.timeline&&metrics.rest,context+': Replay regions are missing.');
-    assert.ok(metrics.barOne.height<=40&&metrics.barTwo.height<=40,context+': each toolbar must be at most 40px high.');
-    assert.ok(metrics.barOne.top<=metrics.barTwo.top+1,context+': Bar 1 precedes Bar 2.');
-    assert.ok(metrics.barTwo.bottom<=metrics.field.top+6,context+': Bar 2 is directly above the field.');
-    assert.ok(metrics.field.bottom<=metrics.timeline.top+10,context+': timeline follows the field.');
-    assert.ok(metrics.timeline.bottom<=metrics.rest.top+10,context+': lower panel follows the timeline.');
+    assert.ok(metrics.panel&&metrics.scoreboard&&metrics.board&&metrics.analysis&&metrics.timeline,context+': Replay regions are missing.');
+    assert.equal(metrics.toolbarRowsHidden,true,context+': detached top bars must remain hidden.');
+    assert.ok(metrics.panel.top<=metrics.scoreboard.top+1,context+': tactical panel precedes the three-column block.');
+    assert.ok(metrics.scoreboard.bottom<=metrics.analysis.top+8,context+': three-column block precedes analysis controls.');
+    assert.ok(metrics.analysis.bottom<=metrics.board.top+8,context+': pass/shot controls sit directly above the field.');
+    assert.ok(metrics.board.bottom<=metrics.timeline.top+10,context+': transport and timeline follow the field.');
+    assert.ok(metrics.panel.width<=1100+1&&metrics.scoreboard.width<=1100+1,context+': tactical controls and capture block share the field width cap.');
+    assert.ok(Math.abs(metrics.panel.width-metrics.board.width)<=2,context+': tactical panel matches the field width.');
+    assert.ok(Math.abs(metrics.scoreboard.width-metrics.board.width)<=2,context+': capture block matches the field width.');
+    assert.ok(metrics.board.width<=1100+1,context+': field must be capped at 1100px.');
     assert.ok(metrics.boardRatio>2.04&&metrics.boardRatio<2.06,context+': field keeps its 2.05:1 ratio.');
+    assert.equal(metrics.maxWidth,'1100px',context+': field max-width must be 1100px.');
     assert.equal(metrics.maxHeight,'none',context+': field must not have max-height.');
-    assert.equal(metrics.analysisButtons,3,context+': three analysis buttons remain in Bar 2.');
-    assert.equal(metrics.barOneRows,1,context+': Bar 1 is a single line.');
-    assert.equal(metrics.barTwoRows,1,context+': analysis buttons are a single line.');
-    assert.ok(metrics.barOneOrder.every(Boolean),context+': all five Bar 1 groups must be mounted.');
-    assert.ok(metrics.barOneOrder.every((item,index,list)=>index===0||item.left>=list[index-1].right-1),
-      context+': Bar 1 order must be drawing, colors, activate drawing, clear.');
-    assert.equal(metrics.coreRows,1,context+': lower quick tools are a single line.');
-    assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
-    assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF stay below the timeline.');
-    assert.ok(metrics.saveFrameInCoreTools,context+': Save frame follows Tips in the lower tools.');
+    assert.equal(metrics.analysisButtons,3,context+': three analysis buttons remain above the field.');
+    assert.equal(metrics.drawingRows,1,context+': Drawing tools remain on one row.');
     assert.equal(metrics.focusShapes,3,context+': all three Focus shapes remain.');
     assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
-    assert.equal(metrics.roomOverflow.length,0,context+': room controls are not clipped: '+metrics.roomOverflow.join(', '));
+    assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF remain visible in the three-column block.');
+    assert.ok(metrics.capture.bottom<=metrics.board.top+1&&metrics.gif.bottom<=metrics.board.top+1,context+': Capture and GIF precede the field, not the timeline.');
+    assert.ok(Math.abs(metrics.capture.top-metrics.scoreCore.top)<=2&&Math.abs(metrics.gif.top-metrics.scoreCore.top)<=2,
+      context+': Capture, score and GIF cards align in three columns.');
+    assert.ok(metrics.scoreVisible&&metrics.timelineVisible&&metrics.transportVisible,context+': score, transport and timeline are visible.');
+    assert.ok(metrics.saveFrameInSaveMount&&metrics.colorsInScoreMount,context+': Save frame and colors occupy the top of the center card.');
+    assert.ok(metrics.activateInCore&&metrics.clearInCore,context+': activate and clear controls remain in the center quick-tool row.');
+    assert.ok(metrics.redBadge&&metrics.blueBadge,context+': RED and BLUE badges remain visible.');
+    assert.ok(metrics.redBadge.dot==='none'&&metrics.blueBadge.dot==='none',context+': RED and BLUE badges have no colored dot.');
+    assert.ok(metrics.roomOverflow.length===0,context+': room controls are not clipped: '+metrics.roomOverflow.join(', '));
 
     if(item.screen===1920&&item.zoom===100){
-      assert.ok(metrics.field.width>=1300,context+': field must be at least 1300px wide.');
-      assert.ok(Math.abs(metrics.field.left-metrics.left.left)<=2,context+': field starts at the Replay column left edge.');
-      assert.ok(Math.abs(metrics.canvasRect.width-(metrics.field.width-2))<=1,context+': canvas covers the field width.');
-      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.field.height-2))<=1,context+': canvas covers the field height.');
-      assert.ok(metrics.annotationPoint&&metrics.annotationPoint.dx<1&&metrics.annotationPoint.dy<1,context+': drawing coordinates stay aligned.');
+      assert.ok(metrics.board.width>=1098&&metrics.board.width<=1101,context+': field uses the full 1100px maximum width.');
+      assert.ok(Math.abs((metrics.board.left+metrics.board.width/2)-(metrics.left.left+metrics.left.width/2))<=2,
+        context+': field stays centered in the Replay column.');
+      assert.ok(Math.abs(metrics.canvasRect.width-(metrics.board.width-2))<=1,context+': canvas covers the reduced field width.');
+      assert.ok(Math.abs(metrics.canvasRect.height-(metrics.board.height-2))<=1,context+': canvas covers the field height.');
+      assert.ok(metrics.annotationPoint&&metrics.annotationPoint.dx<1&&metrics.annotationPoint.dy<1,
+        context+': drawing coordinates stay aligned after field scaling.');
     }
 
     await page.screenshot({path:outputDir+'/'+item.screen+'px-'+item.zoom+'zoom.png',fullPage:true});
 
     if(item.screen===1920&&item.zoom===100){
-      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
       for(const sample of replaySamples){
+        await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
         await page.locator('#hbr2FileInput').setInputFiles(sample);
         await page.waitForFunction(name=>document.getElementById('replayFileMeta')?.textContent.startsWith(name),
           sample.split('/').pop(),{timeout:120000});
         await page.waitForFunction(()=>window.hbr2BoardReplay?.analysis?.playerEntries,null,{timeout:120000});
         await page.waitForFunction(()=>{
-          const bar=document.getElementById('replayStudioToolbarRow1');
-          return bar&&Math.abs(bar.getBoundingClientRect().top)<40;
+          const panel=document.getElementById('replayStudioAnnotationPanel');
+          return panel&&Math.abs(panel.getBoundingClientRect().top)<40;
         },null,{timeout:20000});
         const state=await page.evaluate(()=>({
           entries:window.hbr2BoardReplay.analysis.playerEntries||[],
           matches:window.hbr2BoardReplay.analysis.matches||[],
           players:(window.hbr2BoardReplay.replayPlayers||[]).map(player=>({id:String(player.replayId),team:player.team})),
-          follow:[...document.querySelectorAll('#replayFollowTarget option')].slice(2).map(option=>option.value)
+          follow:[...document.querySelectorAll('#replayFollowTarget option')].slice(2).map(option=>option.value),
+          fieldWidth:document.getElementById('replayBoard').getBoundingClientRect().width,
+          fieldRatio:document.getElementById('replayBoard').getBoundingClientRect().width/document.getElementById('replayBoard').getBoundingClientRect().height
         }));
         const expected=selectActiveReplayPlayers(state.entries,state.matches);
         const expectedIds=expected.map(entry=>String(entry.id)).sort();
@@ -177,15 +190,10 @@ try {
         assert.deepEqual(actualIds,expectedIds,sample+': markers only include actual on-field participants.');
         assert.deepEqual(state.follow.slice().sort(),expectedIds,sample+': camera-follow excludes spectators and unused substitutes.');
         assert.ok(state.players.every(player=>player.team==='red'||player.team==='blue'),sample+': followed players must have a playing team.');
+        assert.ok(state.fieldWidth<=1100+1,sample+': loaded field remains capped at 1100px.');
+        assert.ok(state.fieldRatio>2.04&&state.fieldRatio<2.06,sample+': loaded field preserves its aspect ratio.');
         console.log('PASS active roster '+sample+': '+expected.length+' active / '+(state.entries.length-expected.length)+' lobby-only entries.');
         if(sample===replaySamples[0]){
-          const loaded=await page.evaluate(()=>{
-            const field=document.getElementById('replayBoard').getBoundingClientRect();
-            const timeline=document.getElementById('replayControls').getBoundingClientRect();
-            return {fieldWidth:field.width,timelineBottom:timeline.bottom,viewport:innerHeight};
-          });
-          assert.ok(loaded.fieldWidth>=1300,context+': loaded replay field remains full-width.');
-          assert.ok(loaded.timelineBottom<=loaded.viewport+1,context+': Bar 1, field and timeline fit in the 1080px viewport after auto-scroll.');
           await page.screenshot({path:outputDir+'/1920x1080-replay-x4-full-width.png',fullPage:false});
         }
       }
