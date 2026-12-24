@@ -357,6 +357,17 @@ try {
           assert.equal(routeEdit.started,true,'Select/Move must grab the blue automatic detour handle');
           assert.equal(routeEdit.moved,true,'the user must be able to drag a detour point to correct the automatic route');
           const originalPosition=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
+          // First run: exercise the visible Stop control while the plan is active.
+          await page.locator('#replayPlayPlanBtn').click();
+          await page.waitForFunction(()=>Boolean(window.hbr2BoardReplay?.annotationController?.plannedPlay),null,{timeout:10000});
+          await page.locator('#replayStopPlanBtn').click();
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null,null,{timeout:10000});
+          const restoredAfterStop=await page.evaluate(id=>{
+            const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};
+          },attached.id);
+          assert.ok(Math.abs(restoredAfterStop.x-originalPosition.x)<.002&&Math.abs(restoredAfterStop.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+
+          // Second run: let all three stages complete and record the shared interpolation.
           await page.locator('#replayPlayPlanBtn').click();
           await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,plan=controller.plannedPlay;
@@ -368,21 +379,19 @@ try {
               plan.samples.push({x:point.x,y:point.y,elapsed,stage:plan.activeStage});return result;
             };
           },attached.id);
-          await page.waitForFunction(()=>{
-            const plan=window.hbr2BoardReplay?.annotationController?.plannedPlay;
-            return (plan?.samples||[]).filter(item=>item.stage>=3).length>=3;
-          },{timeout:15000});
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay?.completed===true,null,{timeout:15000});
           const played=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,p=replay.replayPlayers.find(item=>String(item.replayId)===id);
             const samples=controller.plannedPlay?.samples||[];
-            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length,stageThreeSamples:samples.filter(item=>item.stage>=3).length};
+            return {position:{x:p.x,y:p.y},uniquePositions:new Set(samples.map(item=>item.x.toFixed(4)+','+item.y.toFixed(4))).size,sampleCount:samples.length,stages:[...new Set(samples.map(item=>item.stage))]};
           },attached.id);
           assert.ok(Math.hypot(played.position.x-originalPosition.x,played.position.y-originalPosition.y)>.01,'planned play must move the attached player inside Replay');
-          assert.ok(played.uniquePositions>=3&&played.sampleCount>=3,'planned-play interpolation must retain changing player positions across its generated frames');
-          await page.locator('#replayStopPlanBtn').click();
-          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null);
+          assert.ok(played.uniquePositions>=3&&played.sampleCount>=30,'planned-play interpolation must retain changing player positions across generated frames');
+          assert.ok(played.stages.length>=3,'playback must visit all three planned stages: '+JSON.stringify(played.stages));
+          await page.evaluate(()=>window.hbr2BoardReplay.annotationController.stopPlannedPlay({restore:true,silent:true}));
+          await page.waitForFunction(()=>window.hbr2BoardReplay?.annotationController?.plannedPlay===null,null,{timeout:10000});
           const restored=await page.evaluate(id=>{const p=window.hbr2BoardReplay.replayPlayers.find(item=>String(item.replayId)===id);return{x:p.x,y:p.y};},attached.id);
-          assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'Stop must restore the original Replay positions');
+          assert.ok(Math.abs(restored.x-originalPosition.x)<.002&&Math.abs(restored.y-originalPosition.y)<.002,'completed playback cleanup must restore the original positions');
           const moveReset=await page.evaluate(id=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,player=replay.replayPlayers.find(item=>String(item.replayId)===id);
             const event=(button,x,y)=>({button,clientX:x,clientY:y,pointerId:2,preventDefault(){}});
