@@ -5157,7 +5157,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const fitReplayStudioViewport=()=>{
     const board=byId('replayBoard');
     if(!board)return;
-    // CSS controls full-column width and the original field ratio; remove legacy inline caps.
+    // CSS controls full-column width and the original 2.05:1 ratio; remove legacy inline caps.
     board.style.removeProperty('width');
     board.style.removeProperty('height');
     board.style.removeProperty('max-height');
@@ -5167,9 +5167,16 @@ document.addEventListener('DOMContentLoaded', () => {
       timeline.style.removeProperty('max-width');
     }
     const sidebar=byId('replayStudioRoomMount')?.querySelector('.replay-room-sidebar');
-    sidebar?.style.removeProperty('--replay-room-chat-top');
-    sidebar?.style.removeProperty('--replay-room-board-height');
-    window.hbr2BoardReplay?.resizeHandler?.();
+    const syncRoomGeometry=()=>{
+      if(sidebar){
+        const boardRect=board.getBoundingClientRect();
+        const sidebarRect=sidebar.getBoundingClientRect();
+        sidebar.style.setProperty('--replay-room-chat-top',Math.max(0,Math.round(boardRect.top-sidebarRect.top))+'px');
+        sidebar.style.setProperty('--replay-room-board-height',Math.max(1,Math.round(boardRect.height))+'px');
+      }
+      window.hbr2BoardReplay?.resizeHandler?.();
+    };
+    requestAnimationFrame(syncRoomGeometry);
   };
   let replayFitFrame=0;
   const scheduleReplayStudioFit=()=>{
