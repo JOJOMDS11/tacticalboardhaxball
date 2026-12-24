@@ -28,14 +28,14 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] }
 const results = [];
 try {
   const invitePage=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
-  await invitePage.goto(baseUrl+'?room=E2E123',{waitUntil:'domcontentloaded',timeout:30000});
+  await invitePage.goto(baseUrl+'?room=E2E234',{waitUntil:'domcontentloaded',timeout:30000});
   await invitePage.waitForFunction(()=>document.getElementById('roomJoinModal')?.open===true,{timeout:15000});
   const inviteModal=await invitePage.evaluate(()=>{
     const nick=document.getElementById('roomJoinNick'),code=document.getElementById('roomJoinCode');
     return {open:document.getElementById('roomJoinModal')?.open,code:code?.value,maxLength:nick?.maxLength,focused:document.activeElement===nick};
   });
   assert.equal(inviteModal.open,true,'an invite URL must open the styled room-join modal automatically');
-  assert.equal(inviteModal.code,'E2E123','the invite code must be copied into the modal');
+  assert.equal(inviteModal.code,'E2E234','the invite code must be copied into the modal');
   assert.equal(inviteModal.maxLength,24,'the nickname field must be limited to 24 characters');
   assert.equal(inviteModal.focused,true,'the nickname field must receive focus when the modal opens');
   await invitePage.locator('#roomJoinNick').fill('   ');
