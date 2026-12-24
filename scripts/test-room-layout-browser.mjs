@@ -215,6 +215,22 @@ try {
     const seconds=(Number(replay.frames[0]?.tick)||0)/60;
     document.getElementById('replayLoopStartTime').value=replay.formatTime(seconds);
   });
+  const captureUiState = await host.evaluate(() => {
+    const replay=window.hbr2BoardReplay;
+    const go=document.getElementById('replayLoopSeekBtn');
+    return {
+      frameCount:replay?.frames?.length,
+      captureRecording:Boolean(replay?.captureSegmentRecording),
+      loop:replay?.replayLoop,
+      goDisabled:go?.disabled,
+      statusExists:Boolean(document.getElementById('replayLoopStatus')),
+      stopExists:Boolean(document.getElementById('replayLoopCaptureBtn')),
+      captureCardExists:Boolean(document.querySelector('.replay-capture-card'))
+    };
+  });
+  console.log('Replay capture UI after HBR2 load:', JSON.stringify(captureUiState));
+  assert.ok(captureUiState.frameCount>0,'the Replay must have frames before starting a captured segment');
+  assert.equal(captureUiState.captureRecording,false,'no stale capture recording may block the Go button');
   await host.locator('#replayLoopSeekBtn').click();
   await host.waitForFunction(() => {
     const replay=window.hbr2BoardReplay,recording=replay?.captureSegmentRecording;
