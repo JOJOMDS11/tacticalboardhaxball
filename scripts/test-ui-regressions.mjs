@@ -441,6 +441,8 @@ assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\
 assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'the main Challenge tab must load the original game page');
 assert.match(challengeApp,/beforeunload/,'leaving the Challenge page must warn before a full page exit');
 const originalChallenge=readFileSync(new URL('../desafio-v10.html',import.meta.url),'utf8');
+const deployedChallenge=readFileSync(new URL('../public/desafio-v10.html',import.meta.url),'utf8');
+assert.equal(deployedChallenge,originalChallenge,'the static Challenge page served by Vite must match the source version');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
 assert.match(originalChallenge,/function run\(q,t,acc\)/,'the original acceleration-based player movement must be reused');
 assert.match(originalChallenge,/∞ Infinito/,'the Challenge must retain the original infinite mode');
