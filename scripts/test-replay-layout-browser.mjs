@@ -9,6 +9,7 @@ await mkdir(outputDir, { recursive: true });
 
 const cases = [
   { screen: 1680, zoom: 100, width: 1680, height: 1050 },
+  { screen: 1366, zoom: 75, width: 1821, height: 1200 },
   { screen: 1366, zoom: 80, width: 1708, height: 1125 },
   { screen: 1366, zoom: 100, width: 1366, height: 900 },
   { screen: 1920, zoom: 80, width: 2400, height: 1350 },
@@ -132,6 +133,7 @@ try {
         left:rect('.replay-studio-left-column'),right:rect('.replay-studio-right-column'),
         container:rect('.container-replay'),area:rect('.area-replay'),sticky:rect('.bloco-replay'),stickySpacer:rect('.replay-sticky-spacer'),
         panel:rect('#replayStudioAnnotationPanel'),scoreboard:rect('#replayStudioScoreboardRow'),
+        plannedPanel:rect('#replayPlannedPlayPanel'),plannedPanelInGif:document.querySelector('#replayPlannedPlayPanel')?.parentElement===document.querySelector('#replayStudioScoreboardRow .replay-gif-controls'),
         scoreCore:rect('#replayStudioScoreboardRow .replay-studio-score-core'),
         barOne:rect('#replayStudioToolbarRow1'),barTwo:rect('#replayStudioToolbarRow2'),
         board:rect('#replayBoard'),fieldPanel:rect('.replay-field-panel'),
@@ -216,6 +218,8 @@ try {
     assert.equal(metrics.focusShapes,3,context+': all three Focus shapes remain.');
     assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
     assert.ok(metrics.capture&&metrics.gif,context+': Capture and GIF remain visible in the scoreboard block.');
+    assert.ok(metrics.plannedPanel&&metrics.plannedPanelInGif,context+': Jogada ensaiada must be inside the GIF card above the pitch.');
+    assert.ok(metrics.plannedPanel.bottom<=metrics.board.top+8,context+': planned-play panel must finish before the pitch starts.');
     assert.ok(metrics.capture.bottom<=metrics.board.top+1&&metrics.gif.bottom<=metrics.board.top+1,context+': Capture and GIF precede the field, not the timeline.');
     if(item.width>980&&item.width>=item.height){
       assert.ok(Math.abs(metrics.capture.top-metrics.scoreCore.top)<=2&&Math.abs(metrics.gif.top-metrics.scoreCore.top)<=2,
@@ -464,7 +468,7 @@ try {
             const ballButtons=document.getElementById('replayStudioBallActionsMount')?.getBoundingClientRect();
             const analysis=document.getElementById('replayStudioAnalysisBar');
             return{
-              top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
+              top:p.top,bottom:p.bottom,fieldTop:f.top,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
               panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
               controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn']
                 .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))})),
@@ -476,7 +480,7 @@ try {
               ballSectionHasButtons:Boolean(ballSection?.contains(document.getElementById('replayStudioBallActionsMount')))
             };
           });
-          assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
+          assert.ok(plannedPanel.bottom<=plannedPanel.fieldTop+8,'Jogada ensaiada must sit directly above the pitch inside the GIF card.');
           assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
           assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
           assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.stageRow.bottom+2&&plannedPanel.stageRow.playLeft>=plannedPanel.stageRow.right-1,'▶ Jogada must share one row after Stage, Time and Nova etapa: '+JSON.stringify(plannedPanel.stageRow));
