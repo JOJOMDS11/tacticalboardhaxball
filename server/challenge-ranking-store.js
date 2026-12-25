@@ -109,6 +109,7 @@ export function createChallengeRankingStore(dataDir) {
     return token;
   }
   function profileForToken(token) {
+    if (!ready) return null;
     const digest = hashToken(token || '');
     const id = tokenIndex.get(digest);
     const profile = id ? profiles.get(id) : null;
@@ -136,6 +137,7 @@ export function createChallengeRankingStore(dataDir) {
     return { profile: publicProfile(profile), token };
   }
   function renameProfile(profile, displayName) {
+    if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     const name = cleanDisplayName(displayName);
     if (name.length < 3) throw Object.assign(new Error('O apelido precisa ter pelo menos 3 caracteres.'), { status: 400 });
     profile.displayName = name;
@@ -201,8 +203,8 @@ export function createChallengeRankingStore(dataDir) {
     if (!Number.isSafeInteger(completedWins) || completedWins < 0 || completedWins > 1000) throw Object.assign(new Error('Quantidade de vitórias inválida.'), { status: 400 });
     const duration = Date.now() - run.startedAt;
     if (points > 0 && duration < 1500) throw Object.assign(new Error('Partida curta demais para registrar essa pontuação.'), { status: 400 });
-    if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 5000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
-    if (run.board === 'infinite-global' && points > completedWins * 5000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
+    if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
+    if (run.board === 'infinite-global' && points > completedWins * 3000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
     if (run.board === 'infinite-global' && points > 0 && completedWins < 1) throw Object.assign(new Error('A sequência informada não é válida.'), { status: 400 });
 
     run.finishedAt = Date.now();
