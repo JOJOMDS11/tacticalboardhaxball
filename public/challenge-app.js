@@ -200,7 +200,7 @@ async function initChallengeApp(){
   
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
-      let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1,predictionCache=null,reachStatus=null,undoStack=[];
+      let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1,predictionCache=null,reachStatus=null,undoStack=[],lastAimDebug=null;
       const FIELD_PADDING=12;
       const fieldScale=Math.min((c.width-FIELD_PADDING*2)/(W*2),(c.height-FIELD_PADDING*2)/(H*2));
       const fieldOriginX=c.width/2,fieldOriginY=c.height/2;
@@ -563,6 +563,7 @@ async function initChallengeApp(){
         const aim=kk[sel],origin=drag.ballStart;
         const dx=pointer[0]-origin.x,dy=pointer[1]-origin.y,distance=Math.hypot(dx,dy);
         const dragged=Math.hypot(pointer[0]-drag.pointerStart[0],pointer[1]-drag.pointerStart[1]);
+        lastAimDebug={pointerStart:[...drag.pointerStart],pointer:[...pointer],origin:{...origin},dragged};
         const desired=distance>1?Math.atan2(dy,dx):drag.baseAngle;
         const angle=clampAimAngle(drag.baseAngle,desired);
         const power=Math.max(0,Math.min(1,dragged/180));
@@ -667,7 +668,7 @@ async function initChallengeApp(){
           snapshot:()=>({
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
             ball:{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy},players:s.a.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy})),
-            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,
+            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,aimDragDebug:lastAimDebug?{...lastAimDebug}:null,
             aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
             possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
