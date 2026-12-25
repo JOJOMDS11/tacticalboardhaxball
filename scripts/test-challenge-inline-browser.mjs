@@ -102,8 +102,30 @@ try{
     return !window.dispatchEvent(event);
   });
   assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit');
+  // Mobile devices must be routed to a separate HTML document while reusing the same game engine.
+  const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const mobileErrors=[];
+  mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
+  await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await mobilePage.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
+  await mobilePage.locator('#challengeTabButton').click();
+  await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
+  const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
+  assert.match(await mobileFrameElement.getAttribute('src'),/\\/desafio-mobile\\.html/, 'mobile devices must load the dedicated mobile HTML page');
+  const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-mobile.html'));
+  assert.ok(mobileGame,'the dedicated mobile Challenge document must be loaded');
+  await mobileGame.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
+  assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
+  assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
+  assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
+  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
+  assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>node.compareDocumentPosition(document.getElementById('c'))&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
+  assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v10.html?embed=1','mobile page must offer a direct desktop-version link');
+  assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
+  await mobilePage.close();
+
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
-  console.log('PASS Challenge original engine: ball carrying, Blue turnover, editable Blue positions, PASS/SHOT buttons, difficulty, infinite mode, exit warning');
+  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, Google account, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
 }finally{
   await browser.close();
 }
