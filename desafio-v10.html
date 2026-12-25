@@ -289,6 +289,10 @@ async function saveChallengeNickname(event){
     challengeIdentity={...result.profile,token:challengeIdentity.token};
     saveChallengeIdentity();showChallengeIdentity();
     $('challengeAccountStatus').textContent='Nome público salvo. Seu histórico ficará vinculado a esta conta.';
+    if(!challengeRunId||challengeRunFinished){
+      const board=n===5?'infinite-global':'fixed-'+(n+1);
+      await startChallengeRankedRun(board);
+    }
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
   }catch(error){$('challengeAccountStatus').textContent=error.message}
 }
@@ -339,7 +343,7 @@ function startChallengeRankedRun(board){
   challengeRunId=null;challengeRunFinished=false;
   challengeRunPromise=(async()=>{
     await ensureChallengeIdentity();
-    if(challengeIdentity.provider==='google'&&challengeIdentity.nicknameSet===false){
+    if(challengeIdentity.nicknameSet===false){
       $('challengeAccountStatus').textContent='Escolha seu nome público antes de jogar partidas valendo ranking.';
       $('challengeNickname')?.focus();
       return null;
