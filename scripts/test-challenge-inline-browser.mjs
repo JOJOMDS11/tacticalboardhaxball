@@ -221,7 +221,8 @@ try{
 
       // A short drag must remain a genuinely weak pass, not the fixed old 4.2 kick.
       await page.locator('#challenge-app #clr').click();
-      const weakStart=await selectCarrier();
+      await selectCarrier();
+      const weakStart=(await snapshot()).ball;
       await page.locator('#challenge-app #bp').click();
       await dragWorld(weakStart,{x:weakStart.x+4,y:weakStart.y+1});
       const weakPower=(await snapshot()).powerPercent;
