@@ -68,7 +68,6 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 .mobile-page-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 9px;border:1px solid #493553;border-radius:9px;background:#211a29;color:#f0d8ff;font-weight:800}
 .mobile-page-header a{color:#e9b3ff;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #75428f;border-radius:6px;padding:6px 8px;white-space:nowrap}
 /* Keep the entry prompt at the top of the embedded page, not the full auto-expanded iframe height. */
-.mobile-entry-notice{position:absolute;top:0;left:0;right:0;height:min(100vh,700px);z-index:1000;display:grid;place-items:center;padding:18px;background:#08060bdc}.mobile-entry-card{width:min(100%,430px);box-sizing:border-box;padding:19px;border:2px solid #9b4fc4;border-radius:14px;background:#211a29;box-shadow:0 12px 50px #000b;color:#f5eaff}.mobile-entry-card>b{font-size:19px;color:#f0d8ff}.mobile-entry-card p{font-size:14px;line-height:1.55;color:#e0d6e8}.mobile-entry-card button{width:100%;min-height:44px;background:#8d12c9;font-size:14px}
 @media(max-width:700px){
  body{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:7px 6px 18px;font-size:13px;overflow-x:hidden}
  #top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -101,9 +100,8 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
  #win{z-index:30;padding:14px;box-sizing:border-box}
 }
 </style>
-<div class="mobile-page-header"><span>🧠 Desafio (funciona no celular)</span><a id="desktopVersionLink" href="/desafio-v10.html?embed=1">Versão para PC</a></div>
+<div class="mobile-page-header"><span>🧠 Desafio (aperfeiçoado para celular)</span><a id="desktopVersionLink" href="/desafio-v10.html?embed=1">Versão para PC</a></div>
 <script>const desktopUrl=new URL("/desafio-v10.html",location.href);desktopUrl.searchParams.set("embed","1");const inheritedApi=new URLSearchParams(location.search).get("api");if(inheritedApi)desktopUrl.searchParams.set("api",inheritedApi);document.getElementById("desktopVersionLink").href=desktopUrl.pathname+desktopUrl.search;</script>
-<div class="mobile-entry-notice" id="mobileEntryNotice" role="dialog" aria-modal="true" aria-labelledby="mobileEntryTitle"><div class="mobile-entry-card"><b id="mobileEntryTitle">Melhor experiência no PC 💻</b><p>O Desafio funciona e pode ser jogado no celular! No computador, a experiência fica melhor. No celular, você pode ampliar o campo e ativar <b>Mover câmera</b> para arrastá-lo com o dedo.</p><button type="button" id="closeMobileEntryNotice">Entendi, jogar!</button></div></div>
 <div class="r" id="top"></div>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
