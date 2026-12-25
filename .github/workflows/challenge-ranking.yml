@@ -1,0 +1,46 @@
+name: Validate Challenge ranking
+on:
+  pull_request:
+    paths:
+      - 'server/challenge-ranking-store.js'
+      - 'server/rooms-server.js'
+      - 'public/desafio-v10.html'
+      - 'desafio-v10.html'
+      - 'public/challenge-app.js'
+      - 'scripts/test-challenge-ranking.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'README.md'
+      - 'deploy/update-rooms-runtime.sh'
+      - 'deploy/configure-challenge-google-login.sh'
+      - 'scripts/test-ui-regressions.mjs'
+      - '.github/workflows/challenge-ranking.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'server/challenge-ranking-store.js'
+      - 'server/rooms-server.js'
+      - 'public/desafio-v10.html'
+      - 'desafio-v10.html'
+      - 'public/challenge-app.js'
+      - 'scripts/test-challenge-ranking.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/challenge-ranking.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-challenge-google-login.sh
+      - run: npm run test:challenge-ranking
+      - run: npm run test:ui

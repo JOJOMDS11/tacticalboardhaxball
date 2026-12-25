@@ -118,7 +118,37 @@ The website and room server are deployed separately. A website commit does not a
 
 Each room accepts up to **10 participants total**, including the owner. The owner and up to **two guests** may draw. Other participants can view, control shared playback and chat. Disconnected guests hold their seat for up to **2 minutes** for recovery. Rooms expire after **30 minutes without activity**. Cursor events, member actions and chat are rate-limited. The default backend caps are **20 rooms**, **100 participants** and **60 SSE connections** for the 1 GiB VPS; events are serialized once for all room members, slow connections with excessive buffered data are closed for automatic reconnection, and drawing bursts are rate-limited; PNG drawings have image-dimension, per-room and global storage bounds, and persistence snapshots are size-limited. HTTP request bodies, headers and TCP connections are also bounded. SSE reconnects with bounded exponential backoff and restores the room from a fresh server snapshot. Personal replay galleries remain local to the browser.
 
-### Armazenamento privado dos HBR2 / Private HBR2 storage
+### Ranking do Desafio / Challenge leaderboard
+
+O Desafio usa a API da VPS já existente, mas mantém os dados do ranking em um arquivo separado: `/var/lib/jojo-haxball-rooms/challenge-ranking.json`. Isso não altera nem mistura o conteúdo de `rooms.json`. Perfis de visitante recebem um identificador e uma credencial aleatória; somente o hash dessa credencial é persistido. O navegador guarda a credencial para reconhecer o visitante nas próximas visitas.
+
+O ranking registra recordes por cada um dos cinco desafios fixos, além do Infinito global e semanal. A pontuação do Infinito acumula os pontos das jogadas concluídas e é enviada quando as três vidas acabam. O ranking é compartilhado entre visitantes e contas Google.
+
+Para instalar a atualização do backend na VPS, use uma cópia limpa e atualizada deste repositório como origem e execute:
+
+```bash
+cd /opt/jojo-haxball-rooms
+sudo git fetch origin main
+sudo git checkout main
+sudo git pull --ff-only origin main
+sudo bash deploy/update-rooms-runtime.sh
+```
+
+A atualização do repositório deve ser fast-forward; se houver alterações locais que impeçam o pull, pare e revise-as antes de substituir arquivos. O script instala também `server/challenge-ranking-store.js`, preserva os arquivos de dados existentes, cria backup dos arquivos do runtime e restaura ambos caso o serviço não passe no health check. O arquivo do ranking é criado automaticamente na primeira utilização.
+
+### Login Google opcional
+
+O modo visitante funciona sem configuração externa. Para liberar o vínculo com Google:
+
+1. Crie um OAuth Client ID do tipo **Web application** no Google Cloud.
+2. Adicione `https://haxballboard.netlify.app` em **Authorized JavaScript origins**.
+3. Na VPS, execute `sudo bash deploy/configure-challenge-google-login.sh SEU_CLIENT_ID`.
+
+O servidor valida o ID token do Google e guarda somente o identificador estável da conta (subject), sem precisar armazenar o e-mail. O visitante pode continuar jogando sem vincular uma conta.
+
+**Integridade da pontuação:** a API exige que a partida tenha sido iniciada no servidor, limita pontuações e vitórias a faixas plausíveis, impede que outro jogador finalize a partida e não aceita registrar a mesma partida duas vezes. Essa é uma primeira camada de proteção; ainda não equivale à simulação autoritativa completa do motor no servidor, então pontuações competitivas ainda podem exigir uma etapa posterior de validação de replay de ações.
+
+## Armazenamento privado dos HBR2 / Private HBR2 storage
 
 Os arquivos HBR2 compartilhados são enviados diretamente do navegador para um bucket S3 privado por URLs pré-assinadas de curta duração. O Node valida a sessão, a permissão de desenho, o tamanho real do objeto e guarda somente os metadados e a chave do objeto. O conteúdo do arquivo não é mantido em Base64 na memória do processo nem em `rooms.json`.
 

@@ -11,10 +11,33 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 APP_DIR="${JOJO_ROOMS_APP_DIR:-/opt/jojo-haxball-rooms}"
 SERVICE="jojo-haxball-rooms.service"
 SOURCE="${REPO_ROOT}/server/rooms-server.js"
+SOURCE_RANKING="${REPO_ROOT}/server/challenge-ranking-store.js"
 TARGET="${APP_DIR}/server/rooms-server.js"
+TARGET_RANKING="${APP_DIR}/server/challenge-ranking-store.js"
 
-if [[ ! -f "${SOURCE}" ]]; then
-  echo "Não encontrei o novo server/rooms-server.js na cópia limpa do repositório."
+# When this script runs from the installed app directory, its source and target are
+# the same files. Fetch a clean copy of the requested branch so we can back up
+# the installed runtime before replacing it.
+if [[ "${SOURCE}" == "${TARGET}" || "${SOURCE_RANKING}" == "${TARGET_RANKING}" ]]; then
+  command -v git >/dev/null 2>&1 || {
+    echo "Git não foi encontrado; instale Git para atualizar o runtime."
+    exit 1
+  }
+  TEMP_SOURCE_DIR="$(mktemp -d /tmp/jojo-haxball-runtime-update.XXXXXX)"
+  trap 'rm -rf "${TEMP_SOURCE_DIR}"' EXIT
+  BRANCH="${ROOMS_BRANCH:-main}"
+  if ! git clone --quiet --depth 1 --single-branch --branch "${BRANCH}" https://github.com/JOJOMDS11/tacticalboardhaxball.git "${TEMP_SOURCE_DIR}/repo"; then
+    echo "Não foi possível baixar a branch ${BRANCH}; nenhum arquivo do runtime foi alterado."
+    exit 1
+  fi
+  REPO_ROOT="${TEMP_SOURCE_DIR}/repo"
+  SCRIPT_DIR="${REPO_ROOT}/deploy"
+  SOURCE="${REPO_ROOT}/server/rooms-server.js"
+  SOURCE_RANKING="${REPO_ROOT}/server/challenge-ranking-store.js"
+fi
+
+if [[ ! -f "${SOURCE}" || ! -f "${SOURCE_RANKING}" ]]; then
+  echo "Não encontrei os arquivos atualizados do runtime e do ranking na cópia limpa do repositório."
   exit 1
 fi
 if [[ ! -f "${TARGET}" ]]; then
@@ -29,10 +52,14 @@ fi
 BACKUP_DIR="${APP_DIR}/backups"
 install -d -m 0755 "${BACKUP_DIR}" "${APP_DIR}/deploy"
 BACKUP="${BACKUP_DIR}/rooms-server.js.backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP_RANKING="${BACKUP_DIR}/challenge-ranking-store.js.backup-$(date +%Y%m%d-%H%M%S)"
+if [[ -f "${TARGET_RANKING}" ]]; then cp -a "${TARGET_RANKING}" "${BACKUP_RANKING}"; fi
 cp -a "${TARGET}" "${BACKUP}"
 install -m 0644 "${SOURCE}" "${TARGET}"
+install -m 0644 "${SOURCE_RANKING}" "${TARGET_RANKING}"
 install -m 0755 "${SCRIPT_DIR}/configure-mercadopago-token.sh" "${APP_DIR}/deploy/configure-mercadopago-token.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-donation-email.sh" "${APP_DIR}/deploy/configure-donation-email.sh"
+install -m 0755 "${SCRIPT_DIR}/configure-challenge-google-login.sh" "${APP_DIR}/deploy/configure-challenge-google-login.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-rooms-s3-storage.sh" "${APP_DIR}/deploy/configure-rooms-s3-storage.sh"
 install -m 0755 "${SCRIPT_DIR}/apply-rooms-resource-limits.sh" "${APP_DIR}/deploy/apply-rooms-resource-limits.sh"
 install -m 0755 "${SCRIPT_DIR}/update-rooms-runtime.sh" "${APP_DIR}/deploy/update-rooms-runtime.sh"
@@ -42,6 +69,7 @@ sleep 2
 if ! systemctl restart "${SERVICE}"; then
   echo "O serviço não reiniciou; restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
+  if [[ -f "${BACKUP_RANKING}" ]]; then install -m 0644 "${BACKUP_RANKING}" "${TARGET_RANKING}"; else rm -f "${TARGET_RANKING}"; fi
   systemctl restart "${SERVICE}" || true
   exit 1
 fi
@@ -50,6 +78,7 @@ if ! curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3
   echo
   echo "O health check falhou. Restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
+  if [[ -f "${BACKUP_RANKING}" ]]; then install -m 0644 "${BACKUP_RANKING}" "${TARGET_RANKING}"; else rm -f "${TARGET_RANKING}"; fi
   systemctl restart "${SERVICE}" || true
   echo "Backup restaurado: ${BACKUP}"
   journalctl -u "${SERVICE}" -n 60 --no-pager || true
