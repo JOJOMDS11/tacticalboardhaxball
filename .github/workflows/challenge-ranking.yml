@@ -5,6 +5,8 @@ on:
       - 'server/challenge-ranking-store.js'
       - 'server/rooms-server.js'
       - 'public/desafio-v10.html'
+      - 'public/desafio-mobile.html'
+      - 'scripts/test-challenge-inline-browser.mjs'
       - 'desafio-v10.html'
       - 'public/challenge-app.js'
       - 'scripts/test-challenge-ranking.mjs'
