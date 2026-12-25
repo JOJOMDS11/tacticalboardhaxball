@@ -499,20 +499,42 @@ async function initChallengeApp(){
           [s.b,...s.a].forEach(q=>momentumArrow(q,q===s.b?'#ffb867':'#ff9d8a'));
           s.a.forEach((q,i)=>{if(mv[i])line([q.x,q.y],mv[i],'#f7f4fa',true,2.7)});
           (predictionCache?.lines||[]).forEach(drawTrajectory);
+          if(predictionCache?.ballPath?.length>1&&ordersForPreview().some(O=>(O.kk||[]).some(Boolean))){
+            drawBallPath(predictionCache.ballPath);
+          }
         }
         f.forEach((p,e)=>{
           if(!e)return;
-          circ(p[0],p[1],15,e<4?'#e53935':'#1e88e5');
-          x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
+          circ(p[0],p[1],e<4?PHYS.radius:PHYS.radius,e<4?'#e53935':'#1e88e5');
+          x.fillStyle='#FFFFFF';x.font='900 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
           x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
+          const redIndex=e-1;
+          if(e<4&&(redIndex===sel||redIndex===s.possessor)){
+            x.save();x.globalAlpha=.95;x.beginPath();x.arc(X(p[0]),Y(p[1]),(PHYS.radius+7)*fieldScale,0,Math.PI*2);
+            x.strokeStyle=redIndex===s.possessor?'#ffdf80':'#ffd29b';x.lineWidth=3;x.stroke();x.restore();
+          }
         });
-        circ(f[0][0],f[0][1],8,'#B917FF','#FFFFFF');
+        circ(f[0][0],f[0][1],BALL.radius,'#B917FF','#FFFFFF');
         if(live&&predictionCache){
           predictionCache.ordered.forEach((ordered,i)=>{if(ordered)drawPlayerGhost(predictionCache.redEnd[i],i)});
           drawBallGhost(predictionCache.ballEnd);
         }
-        if(live&&sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
-        if(live&&reachStatus){drawReachMark(reachStatus.i);if(!reachStatus.ok)drawBallPath(predictionCache?.ballPath||[])}
+        if(live&&sel!=null){const q=ball();circ(q[0],q[1],PHYS.radius+3,0,'#FFB867')}
+        const coneIndex=drag?.aim?sel:(drag&&!drag.k?drag.i:sel);
+        if(live&&coneIndex!=null&&coneIndex>=0&&coneIndex<3){
+          const contact=predictionCache?.contacts?.[coneIndex];
+          const ghost=drag&&!drag.aim&&drag.i===coneIndex&&mv[coneIndex]
+            ?{x:mv[coneIndex][0],y:mv[coneIndex][1]}
+            :{x:contact?.playerX??s.a[coneIndex].x,y:contact?.playerY??s.a[coneIndex].y};
+          const target=contact||{x:s.b.x,y:s.b.y};
+          const baseAngle=contact?.baseAngle??Math.atan2(target.y-ghost.y,target.x-ghost.x);
+          drawAimCone(ghost,baseAngle);
+        }
+        if(live&&sel!==null&&kk[sel]){
+          const aim=kk[sel],cursor=drag?.aim?drag.cursor:[aim[0],aim[1]];
+          drawAimPower(cursor,aim[2]);
+        }
+        if(live&&reachStatus)drawReachMark(reachStatus.i);
         else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
         updateGuide();
         pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)));
@@ -524,36 +546,78 @@ async function initChallengeApp(){
         }
       }
   
-      const pt=e=>{
+            const pt=e=>{
         const r=c.getBoundingClientRect();
         const px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height;
         return[(px-fieldOriginX)/fieldScale,(py-fieldOriginY)/fieldScale];
       };
+      function updateAimFromPointer(pointer){
+        if(sel==null||!drag?.aim||!kk[sel])return;
+        const aim=kk[sel],origin=drag.ballStart;
+        const dx=pointer[0]-origin.x,dy=pointer[1]-origin.y,distance=Math.hypot(dx,dy);
+        const desired=distance>1?Math.atan2(dy,dx):drag.baseAngle;
+        const angle=clampAimAngle(drag.baseAngle,desired);
+        const power=Math.max(0,Math.min(1,distance/180));
+        const drawLength=Math.max(110,Math.min(300,distance));
+        aim[0]=origin.x+Math.cos(angle)*drawLength;
+        aim[1]=origin.y+Math.sin(angle)*drawLength;
+        aim[2]=power;aim[3]=drag.kind;aim[4]=drag.baseAngle;aim[5]=angle;
+        drag.cursor=pointer;
+      }
       c.onpointerdown=e=>{
         if(busy)return;const p=pt(e);reachStatus=null;
         if(tool==='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
         if(['mover','passe','chute'].includes(tool)){
           if(s.end||frame<hist.length-1)return;
-          if(tool!=='mover'){if(sel==null||!reach(sel))return say('Selecione um jogador que alcança a bola antes de mirar.');pushUndo();drag={aim:1};kk=[];kk[sel]=[...p,tool==='chute'?6.5:4.2];}
-          else{const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');pushUndo();drag={i,from:p};}
+          if(tool!=='mover'){
+            if(sel==null||!reach(sel))return say('Selecione um jogador que alcança a bola antes de mirar.');
+            pushUndo();
+            const contact=predictionCache?.contacts?.[sel],start=ball();
+            const baseAngle=contact?.baseAngle??Math.atan2(s.b.y-s.a[sel].y,s.b.x-s.a[sel].x);
+            drag={aim:true,kind:tool,baseAngle,ballStart:{x:start[0],y:start[1]},cursor:p};
+            kk=[];kk[sel]=[start[0],start[1],0,tool,baseAngle,baseAngle];
+            updateAimFromPointer(p);
+          }else{
+            const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);
+            if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');
+            pushUndo();drag={i,from:p};
+          }
         }else{drag={k:{t:tool,p:[p,p]}};shapes.push(drag.k)}
         c.setPointerCapture(e.pointerId);
+        render();
       };
-      c.onpointermove=e=>{if(!drag)return;const p=pt(e);if(drag.k){tool==='livre'?drag.k.p.push(p):drag.k.p[1]=p}else if(drag.aim)kk[sel]=[...p,kk[sel][2]];else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;render();};
+      c.onpointermove=e=>{
+        if(!drag)return;const p=pt(e);
+        if(drag.k){tool==='livre'?drag.k.p.push(p):drag.k.p[1]=p}
+        else if(drag.aim)updateAimFromPointer(p);
+        else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;
+        render();
+      };
       c.onpointerup=c.onpointercancel=()=>{
         const d=drag;drag=null;if(!d)return;
-        if(d.aim){tool='mover';press();say('Mira definida. Clique em Jogar lance.')}
-        else if(!d.k){
-          if(reach(d.i)){sel=d.i;kk=[];reachStatus={i:d.i,ok:true};say('ALCANÇA. Passe e Chute estão ao lado do anel.')}
-          else{const destination=mv[d.i]||d.from,intercept=findIntercept(d.i,destination);
+        if(d.aim){
+          tool='mover';press();
+          say('Mira definida: '+Math.round((kk[sel]?.[2]||0)*100)+'% de força. Clique em Jogar lance.');
+        }else if(!d.k){
+          if(reach(d.i)){
+            sel=d.i;kk=[];reachStatus={i:d.i,ok:true};
+            say('ALCANÇA. Jogador '+(d.i+1)+' domina a bola. Escolha Passe ou Chute acima do campo.');
+          }else{
+            const destination=mv[d.i]||d.from,intercept=findIntercept(d.i,destination);
             if(intercept){sel=d.i;kk=[];reachStatus={i:d.i,ok:true,intercept:true};say('ALCANÇA: corrida ajustada para encontrar a bola em movimento.')}
             else{if(sel===d.i){sel=null;kk=[]}reachStatus={i:d.i,ok:false};say('NÃO CHEGA: a bola passa antes. A trajetória da bola está marcada no campo.')}
           }
         }
         render();
       };
+      c.addEventListener('wheel',event=>{
+        if(sel==null||!kk[sel]||!Number.isFinite(kk[sel][2]))return;
+        event.preventDefault();
+        kk[sel][2]=Math.max(0,Math.min(1,kk[sel][2]+(event.deltaY<0?.02:-.02)));
+        render();say('Força ajustada: '+Math.round(kk[sel][2]*100)+'%.');
+      },{passive:false});
 
-      const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
+            const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
       const closeHowTo=()=>{howModal.hidden=true;howModal.setAttribute('aria-hidden','true');howButton.focus()};
       howButton.onclick=()=>{howModal.hidden=false;howModal.setAttribute('aria-hidden','false');howClose.focus()};
       howClose.onclick=closeHowTo;
