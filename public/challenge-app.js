@@ -707,15 +707,18 @@ async function initChallengeApp(){
               return{x:test.b.x,y:test.b.y,vx:test.b.vx,vy:test.b.vy,end:test.end,winner:test.winner};
             };
             const wall=runBall({x:0,y:H-BALL.radius-2,vx:0,vy:8},1);
+            const bottomWall=runBall({x:0,y:-H+BALL.radius+2,vx:0,vy:-8},1);
+            const leftWall=runBall({x:-W+BALL.radius+2,y:120,vx:-8,vy:0},1);
+            const rightWall=runBall({x:W-BALL.radius-2,y:120,vx:8,vy:0},1);
             const post=runBall({x:W-10,y:G,vx:5,vy:0},1);
-            const postLower=runBall({x:W-10,y:-G+10,vx:5,vy:0},1);
+            const postLower=runBall({x:W-10,y:-G,vx:5,vy:0},1);
             const goalTop=runBall({x:GOAL_LINE-10,y:60,vx:6,vy:0},3);
             const goalBottom=runBall({x:GOAL_LINE-10,y:-60,vx:6,vy:0},3);
             const leftGoalTop=runBall({x:-GOAL_LINE+10,y:60,vx:-6,vy:0},3);
             const leftGoalBottom=runBall({x:-GOAL_LINE+10,y:-60,vx:-6,vy:0},3);
             const nearPostTop=runBall({x:W-10,y:G-10,vx:6,vy:0},3);
             const nearPostBottom=runBall({x:W-10,y:-G+10,vx:6,vy:0},3);
-            return{wall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom};
+            return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom};
           }
         };
       }
