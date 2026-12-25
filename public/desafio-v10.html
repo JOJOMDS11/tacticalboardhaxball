@@ -339,6 +339,7 @@ function loadGoogleChallengeButton(){
     challengeGoogleLoading=true;
     window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
     window.google.accounts.id.renderButton(container,{theme:'filled_black',size:'medium',shape:'pill',text:'continue_with',locale:'pt-BR'});
+    if(typeof window.google.accounts.id.prompt==='function')window.google.accounts.id.prompt();
   };
   if(window.google?.accounts?.id){setup();return}
   const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.onload=setup;script.onerror=()=>{$('challengeAccountStatus').textContent='O botão Google não carregou. O modo visitante continua disponível.'};document.head.append(script);
