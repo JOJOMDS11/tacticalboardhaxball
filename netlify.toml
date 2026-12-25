@@ -6,6 +6,12 @@
   NODE_VERSION = "24"
 
 [[redirects]]
+  from = "/desafio-v10.html"
+  to = "/desafio-v11.html"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
@@ -37,6 +43,12 @@
 # The Challenge runs in a same-origin iframe inside the main application.
 [[headers]]
   for = "/desafio-v10.html"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/desafio-v11.html"
   [headers.values]
     X-Frame-Options = "SAMEORIGIN"
     Content-Security-Policy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; upgrade-insecure-requests"

@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v10</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v11 · JOJO Haxball</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -164,10 +164,10 @@ const HAXBALL_FIELD=Object.freeze({
  ballWallSegments:[
   {a:[-550,240],b:[550,240],bCoef:1},
   {a:[-550,-240],b:[550,-240],bCoef:1},
-  {a:[-550,80],b:[-550,240],bCoef:1},
-  {a:[-550,-80],b:[-550,-240],bCoef:1},
-  {a:[550,80],b:[550,240],bCoef:1},
-  {a:[550,-240],b:[550,-80],bCoef:1},
+  {a:[-550,80],b:[-550,240],bCoef:1.15},
+  {a:[-550,-80],b:[-550,-240],bCoef:1.15},
+  {a:[550,80],b:[550,240],bCoef:1.15},
+  {a:[550,-240],b:[550,-80],bCoef:1.15},
   {a:[-557.5,80],b:[-557.5,240],bCoef:1},
   {a:[-557.5,-240],b:[-557.5,-80],bCoef:1},
   {a:[557.5,-240],b:[557.5,-80],bCoef:1},
@@ -182,10 +182,10 @@ const HAXBALL_FIELD=Object.freeze({
   {a:[590,80],b:[550,80],bCoef:0.1}
  ],
  goalPosts:[
-  {x:-550,y:80,radius:8,bCoef:0.5},
-  {x:-550,y:-80,radius:8,bCoef:0.5},
-  {x:550,y:80,radius:8,bCoef:0.5},
-  {x:550,y:-80,radius:8,bCoef:0.5}
+  {x:-550,y:80,radius:5,bCoef:0.5},
+  {x:-550,y:-80,radius:5,bCoef:0.5},
+  {x:550,y:80,radius:5,bCoef:0.5},
+  {x:550,y:-80,radius:5,bCoef:0.5}
  ]
 });
 const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS.ball.radius;
@@ -233,7 +233,7 @@ function passFutureTarget(S0,o,receiver){
   projected=projectPlayer(player,movement,frames,HAXBALL_PHYSICS.player.acceleration);
   const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
   const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
-  const turnFrames=Math.ceil(Math.abs(turnAngle)/0.4)+(o.k.h||0);
+  const turnFrames=Math.ceil(Math.abs(turnAngle)/0.16)+(o.k.h||0);
   frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer);
  }
  return{x:projected.x,y:projected.y,frames};
@@ -359,7 +359,7 @@ function sim(S0,o,def){
      target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
     }
    }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
-   if(lib>24)run(p,target,HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));
+   if(lib>24)run(p,target,HAXBALL_PHYSICS.player.acceleration);
   });
   const players=[...s.a,...s.d];
   players.forEach((p,index)=>{
@@ -377,7 +377,7 @@ function sim(S0,o,def){
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
-    const angleStep=cl(difference,0.4);
+    const angleStep=cl(difference,0.16);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
     b.y=cl(p.y+Math.sin(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_Y);
@@ -395,7 +395,7 @@ function sim(S0,o,def){
     }else{hold=0;turn=1;}
    }else{
     const movement=leva?alvo:o.mv[s.own],desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
-    const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.4);
+    const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.16);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
     b.y=cl(p.y+Math.sin(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_Y);
@@ -408,8 +408,8 @@ function sim(S0,o,def){
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
   }
   if(!ev.end){
-   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+8&&!(cd&&q.i===last));
-   const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE-4&&!(cd&&s.own==null));
+   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE&&!(cd&&q.i===last));
+   const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE&&!(cd&&s.own==null));
    if(s.own!=null){
     if(blueHits.length){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
    }else{
@@ -438,12 +438,32 @@ function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=
 const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois contra um',[150,-70],[180,110],[-120,0],[310,0],[20,30]],['Tabela na área',[180,60],[300,20],[0,-100],[235,75],[385,-40]],['Virada de jogo',[150,-185],[260,180],[120,0],[205,-145],[270,-20]],['Muralha na frente',[100,0],[220,-140],[220,140],[255,-40],[265,55]],['Saída sob pressão',[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]]];
 let GEN=null,streak=0,best=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
-let REAIS=null,DIA=false;
-const REAIS_URL='https://raw.githubusercontent.com/JOJOMDS11/tacticalboardhaxball/dados/desafios.json';
-const reaisProntos=fetch(REAIS_URL,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{REAIS=j}).catch(()=>{});
+let DIA=false;
+const HBR2_SCENARIOS_URL='https://raw.githubusercontent.com/JOJOMDS11/tacticalboardhaxball/hbr2-learning/learning/hbr2-bazinga-x3/challenge-scenarios.json';
+let HBR2_SCENARIOS=[];
+const HBR2_SCENARIOS_READY=fetch(HBR2_SCENARIOS_URL,{cache:'no-store'})
+ .then(r=>r.ok?r.json():null)
+ .then(data=>{
+  if(data&&data.field==='BAZINGA.hbs'&&Array.isArray(data.scenarios)){
+   HBR2_SCENARIOS=data.scenarios.filter(v=>{
+    const p=v?.s,point=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y);
+    return v?.field==='BAZINGA.hbs'&&v.maxPlannedMoves===3&&p&&
+      Array.isArray(p.a)&&p.a.length===3&&p.a.every(point)&&
+      Array.isArray(p.d)&&p.d.length===3&&p.d.every(point)&&point(p.b);
+   });
+  }
+  return HBR2_SCENARIOS.length;
+ }).catch(()=>0);
 const copia=c=>JSON.parse(JSON.stringify(c));
-function scene(){if(REAIS&&REAIS.lista&&REAIS.lista.length)return{name:'Lance real',s:copia(REAIS.lista[Math.random()*REAIS.lista.length|0].s)};const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
-return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
+function scene(){
+ if(HBR2_SCENARIOS.length){
+  const item=HBR2_SCENARIOS[Math.random()*HBR2_SCENARIOS.length|0];
+  return {name:(item.name||'Lance neural')+' · IA HBR2',category:item.category||null,sourceMode:item.sourceMode||'neural',s:copia(item.s)};
+ }
+ const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,
+ P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
+ return {name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}};
+}
 function solve(s0){const t0=Date.now(),goal=()=>({x:550,y:rnd(-70,70)}),spot=p=>({x:cl(p.x+rnd(-80,260),530),y:cl(p.y+rnd(-170,170),220)});
 if([-65,-35,0,35,65].some(y=>sim(s0,{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
 while(Date.now()-t0<350){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
@@ -692,7 +712,7 @@ async function finishChallengeRankedRun(score,wins,hardMode){
 }
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
-function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
+function novo(){busy=1;close0();say('Criando uma jogada com a IA...');Promise.race([HBR2_SCENARIOS_READY,new Promise(resolve=>setTimeout(resolve,2500))]).finally(()=>setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30))}
 const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
@@ -784,10 +804,20 @@ $('wt').replaceChildren(el('div','wg','⚽ GOL!'),el('div','wp',T.toLocaleString
 $('win').style.display='grid';
 }
 S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;DIA=false;n=i;lives=3;load();void startChallengeRankedRun('fixed-'+(i+1))};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy||(n==5&&!DIA&&lives>0))return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
-{const e=document.createElement('button');e.textContent='📅 Desafio do dia';e.onclick=async()=>{if(busy)return;busy=1;say('Carregando o desafio do dia...');await reaisProntos;busy=0;
-const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),c=REAIS&&REAIS.dias&&REAIS.dias[data];
-if(!c)return say('O desafio de hoje ainda não saiu.');
-DIA=true;n=5;lives=3;challengeRunId=null;challengeRunPromise=Promise.resolve(null);close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);load();say('Desafio do dia '+data.split('-').reverse().join('/'))};$('top').append(e)}
+{const e=document.createElement('button');e.textContent='📅 Desafio do dia';e.onclick=async()=>{
+ if(busy)return;
+ busy=1;say('Carregando o desafio neural do dia...');
+ await HBR2_SCENARIOS_READY;
+ busy=0;
+ if(!HBR2_SCENARIOS.length)return say('Os cenários da IA ainda não estão disponíveis.');
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
+ const seed=Number(date.replace(/-/g,''))||0;
+ const item=HBR2_SCENARIOS[seed%HBR2_SCENARIOS.length];
+ DIA=true;n=5;lives=3;challengeRunId=null;challengeRunPromise=Promise.resolve(null);
+ close0();GEN={name:'Desafio do dia · '+(item.name||'IA HBR2'),s:copia(item.s)};
+ GEN.sol=solve(GEN.s);load();
+ say('Desafio do dia '+date.split('-').reverse().join('/')+' · IA HBR2')
+};$('top').append(e)}
 let toque=null;
 $('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p};if(!busy&&!mode&&p.x>500&&Math.abs(p.y)<95&&s.own!=null)mode='chute'},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p;toque=null;if(Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;

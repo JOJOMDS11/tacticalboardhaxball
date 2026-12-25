@@ -19,7 +19,7 @@ try{
   await page.locator('#challengeTabButton').click();
   await page.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   assert.equal(await page.locator('#challenge-app iframe').count(),1,'the Challenge tab must load the original game engine');
-  const game=page.frames().find(frame=>frame.url().includes('/desafio-v10.html'));
+  const game=page.frames().find(frame=>frame.url().includes('/desafio-v11.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
   await game.waitForSelector('#c');
   assert.equal(await game.locator('#howToPlayButton').count(),1,'a large How to Play button must be visible');
@@ -171,7 +171,7 @@ try{
   assert.equal(await mobileGame.locator('#c').evaluate(node=>getComputedStyle(node).touchAction),'none','mobile field must accept touch gestures');
   assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
   assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>document.getElementById('c').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
-  assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v10.html?embed=1','mobile page must offer a direct desktop-version link');
+  assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v11.html?embed=1','mobile page must offer a direct desktop-version link');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
