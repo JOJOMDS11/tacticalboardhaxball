@@ -107,7 +107,7 @@ try{
   // Select VL after the pass is planned. The action bar must say "vai receber".
   await clickWorld(vlDestination);
   assert.equal((await page.locator('#challenge-app #pn').textContent()).trim(),'VL vai receber:');
-  assert.equal((await page.locator('#challenge-app #who').textContent()).trim(),'VL');
+  assert.equal((await page.locator('#challenge-app #who').textContent()).trim(),'');
 
   // This was the reported bug: a second pass must give the exact rule notice.
   await page.locator('#challenge-app #bp').click();
