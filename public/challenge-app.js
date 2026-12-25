@@ -544,7 +544,7 @@ async function initChallengeApp(){
         if(live&&reachStatus)drawReachMark(reachStatus.i);
         else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
         updateGuide();
-        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)));
+        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)||Boolean(kk[sel])||s.possessor===sel));
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
           if(k.t=='circulo')circ(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,'#B917FF');
