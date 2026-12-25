@@ -12,7 +12,7 @@ if(root){
     frame.referrerPolicy='same-origin';
     frame.style.cssText='display:block;width:100%;height:700px;min-height:0;border:0;border-radius:10px;background:#17151c';
     const testMode=new URLSearchParams(location.search).has('challengeE2E');
-    const rankingApi=String(import.meta.env.VITE_ROOMS_API_URL||'').replace(/\\/$/,'');
+    const rankingApi=String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
     frame.src='/desafio-v10.html?embed=1'+(testMode?'&challengeE2E=1':'')+(rankingApi?'&api='+encodeURIComponent(rankingApi):'');
     frame.addEventListener('load',()=>{root.dataset.challengeReady='true';const fit=()=>{try{const height=frame.contentDocument?.body?.scrollHeight||0;if(height)frame.style.height=(height+16)+'px'}catch(_){}};fit();if(frame.contentDocument?.body&&'ResizeObserver'in window){const observer=new ResizeObserver(fit);observer.observe(frame.contentDocument.body)}window.addEventListener('resize',fit);},{once:true});
     root.dataset.challengeReady='loading';
