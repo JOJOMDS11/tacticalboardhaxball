@@ -135,7 +135,7 @@ try{
       const forecast=await preview();
       if(forecast?.contacts?.[candidate.index]){
         const popup=await page.locator('#challenge-app #pop').evaluate(node=>{
-          const r=node.getBoundingClientRect(),f=node.parentElement.getBoundingClientRect();
+          const r=node.getBoundingClientRect(),f=document.querySelector('#challenge-app .challenge-field-stage').getBoundingClientRect();
           return{visible:getComputedStyle(node).display!=='none'&&!node.hidden,position:getComputedStyle(node).position,
             top:r.top,bottom:r.bottom,fieldTop:f.top,fieldBottom:f.bottom};
         });
