@@ -68,6 +68,12 @@ try{
     'the carrier must move across the field');
   assert.ok(Math.hypot(carry.after.bx-carry.before.bx,carry.after.by-carry.before.by)>20,
     'the ball must travel with the carrier instead of staying behind');
+  const dribbleAngle=Math.atan2(Math.sin(carry.ballAngle-carry.targetAngle),Math.cos(carry.ballAngle-carry.targetAngle));
+  assert.ok(Math.abs(dribbleAngle)<0.45,'the ball must stay in front of the carrier in the chosen movement direction');
+
+  const directedPass=await game.evaluate(()=>window.__challengeE2E.simulateDirectedPass());
+  assert.equal(directedPass.pass,1,'a pass aimed at a selected teammate must be received by that teammate');
+  assert.equal(directedPass.possessor,1,'the selected receiver must take possession after the pass');
 
   // A Blue touch must steal the ball and end the play.
   const turnover=await game.evaluate(()=>window.__challengeE2E.simulateBlueTouch());
