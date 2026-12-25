@@ -523,9 +523,11 @@ async function initChallengeApp(){
         const coneIndex=drag?.aim?sel:(drag&&!drag.k?drag.i:sel);
         if(live&&coneIndex!=null&&coneIndex>=0&&coneIndex<3){
           const contact=predictionCache?.contacts?.[coneIndex];
-          const ghost=drag&&!drag.aim&&drag.i===coneIndex&&mv[coneIndex]
-            ?{x:mv[coneIndex][0],y:mv[coneIndex][1]}
-            :{x:contact?.playerX??s.a[coneIndex].x,y:contact?.playerY??s.a[coneIndex].y};
+          const ghost=contact
+            ?{x:contact.playerX,y:contact.playerY}
+            :drag&&!drag.aim&&drag.i===coneIndex&&mv[coneIndex]
+              ?{x:mv[coneIndex][0],y:mv[coneIndex][1]}
+              :{x:s.a[coneIndex].x,y:s.a[coneIndex].y};
           const target=contact||{x:s.b.x,y:s.b.y};
           const baseAngle=contact?.baseAngle??Math.atan2(target.y-ghost.y,target.x-ghost.x);
           drawAimCone(ghost,baseAngle);
@@ -686,13 +688,11 @@ async function initChallengeApp(){
             field:{...FIELD.ball},playerLimits:{...FIELD.players},
             wallBCoef:{...WALL_BCOEF},goalPosts:GOAL_POSTS.map(post=>({...post}))
           }),
-          approachCone:angle=>{
+          prepareApproach:angle=>{
             const q=s.a[0],b=s.b,distance=PHYS.radius+BALL.radius+.15;
             q.x=b.x-Math.cos(angle)*distance;q.y=b.y-Math.sin(angle)*distance;q.vx=0;q.vy=0;
-            mv=[];kk=[];plans=[];mv[0]=[b.x+Math.cos(angle)*60,b.y+Math.sin(angle)*60];
-            sel=0;tool='mover';reachStatus=null;predictionCache=predict();render();
-            const contact=predictionCache?.contacts[0]||null;
-            return{angle,baseAngle:contact?.baseAngle??null,contact,coneVisible:Boolean(contact)};
+            mv=[];kk=[];plans=[];sel=null;tool='mover';reachStatus=null;predictionCache=null;render();
+            return{angle,start:{x:q.x,y:q.y},ball:{x:b.x,y:b.y},target:{x:b.x+Math.cos(angle)*60,y:b.y+Math.sin(angle)*60}};
           },
           physicsChecks:()=>{
             const clone=()=>({
