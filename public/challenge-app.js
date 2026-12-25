@@ -442,6 +442,7 @@ async function initChallengeApp(){
         });
         result.redEnd=state.a.map(q=>({x:q.x,y:q.y}));
         result.ballEnd={x:state.b.x,y:state.b.y};
+        result.ballEndSpeed=Math.hypot(state.b.vx,state.b.vy);
         result.playerEnd=[...state.a,...state.d].map(q=>({x:q.x,y:q.y}));
         result.end=state.end;
         return result;
@@ -660,8 +661,6 @@ async function initChallengeApp(){
         root.__challengeE2E={
           snapshot:()=>({
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
-            ball:{x:s.b.x,y:s.b.y},
-            players:s.a.map(q=>({x:q.x,y:q.y})),
             ball:{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy},players:s.a.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy})),
             intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,
             aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
@@ -676,7 +675,7 @@ async function initChallengeApp(){
             return p?{
               ballEnd:p.ballEnd,redEnd:p.redEnd,playerEnd:p.playerEnd,contacts:p.contacts,ordered:p.ordered,end:p.end,
               lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,power:entry.power,angle:entry.angle,points:entry.points.map(point=>({...point}))})),
-              ballSamples:p.ballPath.length,ballPath:p.ballPath.map(point=>({...point})).slice(0,1200)
+              ballSamples:p.ballPath.length,ballEndSpeed:p.ballEndSpeed,ballPath:p.ballPath.map(point=>({...point})).slice(0,1200)
             }:null
           },
           clientPoint:point=>{
@@ -691,7 +690,8 @@ async function initChallengeApp(){
           prepareApproach:angle=>{
             const q=s.a[0],b=s.b,distance=PHYS.radius+BALL.radius+.15;
             q.x=b.x-Math.cos(angle)*distance;q.y=b.y-Math.sin(angle)*distance;q.vx=0;q.vy=0;
-            mv=[];kk=[];plans=[];sel=null;tool='mover';reachStatus=null;predictionCache=null;render();
+            mv=[];kk=[];plans=[];sel=null;tool='mover';reachStatus=null;predictionCache=null;
+            hist[hist.length-1]=snap();frame=hist.length-1;render();
             return{angle,start:{x:q.x,y:q.y},ball:{x:b.x,y:b.y},target:{x:b.x+Math.cos(angle)*60,y:b.y+Math.sin(angle)*60}};
           },
           physicsChecks:()=>{
