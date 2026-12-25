@@ -1262,7 +1262,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       return sendJson(res, 201, challengeRanking.startRun(profile, String(body.board || '')));
     }
-    const challengeFinish = url.pathname.match(/^\\/api\\/challenge\\/runs\\/([0-9a-f-]{36})\\/finish$/i);
+    const challengeFinish = url.pathname.match(/^\/api\/challenge\/runs\/([0-9a-f-]{36})\/finish$/i);
     if (req.method === 'POST' && challengeFinish) {
       const profile = challengeRanking.profileForToken(getBearer(req));
       if (!profile) return sendJson(res, 401, { error: 'Identidade do jogador inválida.' });
