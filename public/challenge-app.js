@@ -12,6 +12,7 @@ async function initChallengeApp(){
   }
   const FIELD=stadiumAsset.challengeField,PHYS=stadiumAsset.playerPhysics,BALL=stadiumAsset.ballPhysics;
   const GEOM=stadiumAsset.fieldGeometry;
+  const RED_NAMES=['GK','VL','PV'];
   root.dataset.challengeReady='true';
   
       // SIMULAÇÃO FÍSICA HAXBALL — GOL EM 3 LANCES
@@ -45,15 +46,19 @@ async function initChallengeApp(){
           a:[1,2,3].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           d:[4,5,6].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           b:d(0,BALL.radius,BALL.invMass,BALL),
-          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},used:[],blueKicked:[false,false,false]
+          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},turning:null,used:[],blueKicked:[false,false,false]
         };
         const keeper=s.d.reduce((best,q)=>q.x>best.x?q:best);keeper.gk=1;
         return s;
       }
-      function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
+      function plan(s){
+        const pressIndex=s.d.findIndex(q=>!q.gk);
+        const markerIndex=s.d.findIndex((q,i)=>!q.gk&&i!==pressIndex);
+        return s.d.map((q,i)=>({role:q.gk?'keeper':i===pressIndex?'press':i===markerIndex?'mark':'press',i}));
+      }
       function run(q,tx,ty){
-        const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy);
-        if(l>3){q.vx+=dx/l*PHYS.acceleration;q.vy+=dy/l*PHYS.acceleration}
+        const dx=tx-q.x-q.vx*18,dy=ty-q.y-q.vy*18,l=Math.hypot(dx,dy);
+        if(l>2){q.vx+=dx/l*PHYS.acceleration;q.vy+=dy/l*PHYS.acceleration}
       }
       function hit(a,b,restitution){
         const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),overlap=a.r+b.r-l;
@@ -71,16 +76,11 @@ async function initChallengeApp(){
         return true;
       }
       function normalizeAngle(angle){while(angle>Math.PI)angle-=Math.PI*2;while(angle<-Math.PI)angle+=Math.PI*2;return angle}
-      function clampAimAngle(base,desired){
-        const delta=Math.max(-Math.PI/6,Math.min(Math.PI/6,normalizeAngle(desired-base)));
-        return base+delta;
-      }
-      function kick(q,b,angle,power=1){
-        const strength=PHYS.kickStrength*Math.max(0,Math.min(1,power));
-        b.vx+=Math.cos(angle)*strength+q.vx*PHYS.kickingAcceleration;
-        b.vy+=Math.sin(angle)*strength+q.vy*PHYS.kickingAcceleration;
+      function kick(q,b,angle){
+        b.vx+=Math.cos(angle)*PHYS.kickStrength+q.vx*PHYS.kickingAcceleration;
+        b.vy+=Math.sin(angle)*PHYS.kickStrength+q.vy*PHYS.kickingAcceleration;
         q.cd=22;
-        return{angle,power:Math.max(0,Math.min(1,power)),vx:b.vx,vy:b.vy};
+        return{angle,power:1,vx:b.vx,vy:b.vy};
       }
       function carryBall(s,owner){
         const b=s.b,offset=s.ballOffset||{x:BALL.radius+PHYS.radius,y:0};
@@ -124,19 +124,43 @@ async function initChallengeApp(){
       function tick(s,mv,aim,pl,t,hist,observer){
         const b=s.b;
         hist.push([b.x,b.y]);
-        let near=0;
-        s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
+        let nearestRed=0;
+        s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[nearestRed].x-b.x,s.a[nearestRed].y-b.y))nearestRed=i});
+        const freeRed=s.a.filter((_,i)=>i!==nearestRed).sort((a,b)=>Math.hypot(GOAL_LINE-a.x,a.y)-Math.hypot(GOAL_LINE-b.x,b.y))[0]||s.a[nearestRed];
         s.a.forEach((q,i)=>{
-          const hasAim=Boolean(aim[i]&&!s.used[i]);
-          const target=s.possessor===i?(mv[i]||[q.x,q.y]):(hasAim?[b.x,b.y]:(mv[i]||null));
-          if(target)run(q,target[0],target[1]);
+          const action=aim[i]&&!s.used[i]?aim[i]:null;
+          const target=mv[i];
+          if(s.possessor===i){
+            if(s.turning?.index!==i&&target)run(q,target[0],target[1]);
+          }else if(action){
+            const destination=target&&Math.hypot(q.x-target[0],q.y-target[1])>=12?target:[b.x,b.y];
+            run(q,destination[0],destination[1]);
+          }else if(target)run(q,target[0],target[1]);
         });
         s.d.forEach((q,i)=>{
-          const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
-          if(q.gk){tx=PLAYER_LIMIT_X-PHYS.radius;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
-          else if(c.mode==0){tx=h[0];ty=h[1]}
-          else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
-          else{const o=s.a.filter((_,k)=>k!==near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
+          const role=pl[i]?.role||'press';
+          if(role==='keeper'){
+            const keeperLine=GOAL_LINE-45;
+            const shot=s.possessor==null&&b.vx>.8&&b.x<keeperLine+10;
+            if(!shot)q.shotReaction=0;
+            else q.shotReaction=(q.shotReaction||0)+1;
+            if(shot&&(q.shotReaction||0)<=12)return;
+            const timeToLine=b.vx>.12?(keeperLine-b.x)/b.vx:Infinity;
+            const targetY=timeToLine>0&&timeToLine<240?b.y+b.vy*timeToLine:b.y*.55;
+            const wantedY=Math.max(-G+PHYS.radius,Math.min(G-PHYS.radius,targetY));
+            const dy=wantedY-q.y;
+            if(Math.abs(dy)>3)q.vy+=Math.sign(dy)*PHYS.acceleration;
+            else q.vy*=.7;
+            q.vx+=Math.max(-.05,Math.min(.05,(keeperLine-q.x)*.01));
+            return;
+          }
+          const free=s.possessor==null,lead=Math.min(30,Math.hypot(q.x-b.x,q.y-b.y)/3);
+          let tx=b.x+b.vx*lead,ty=b.y+b.vy*lead;
+          if(role==='press'&&!free){tx=b.x+18;ty=b.y*.92}
+          if(role==='mark'&&(!free||b.vx*b.vx+b.vy*b.vy<2)){
+            tx=b.x+(freeRed.x-b.x)*.65+10;
+            ty=b.y+(freeRed.y-b.y)*.65;
+          }
           run(q,tx,ty);
         });
         const allPlayers=[...s.a,...s.d];
@@ -149,43 +173,58 @@ async function initChallengeApp(){
           b.x+=b.vx;b.y+=b.vy;b.vx*=BALL.damping;b.vy*=BALL.damping;
         }else{
           const owner=s.a[s.possessor];
-          if(owner)carryBall(s,owner);else s.possessor=null;
+          if(owner)carryBall(s,owner);else{s.possessor=null;s.turning=null;}
         }
         if(s.possessor==null){
           let nearest=-1,nearestDistance=Infinity;
           s.a.forEach((q,i)=>{
             const distance=Math.hypot(q.x-b.x,q.y-b.y);
-            if(distance<=q.r+b.r+.75&&distance<nearestDistance){nearest=i;nearestDistance=distance}
+            if(!q.cd&&distance<=q.r+b.r+.75&&distance<nearestDistance){nearest=i;nearestDistance=distance}
           });
           if(nearest>=0){
             const owner=s.a[nearest],dx=b.x-owner.x,dy=b.y-owner.y,length=Math.hypot(dx,dy)||1;
-            s.possessor=nearest;s.ballOffset={x:dx/length*(owner.r+b.r),y:dy/length*(owner.r+b.r)};
-            s.last='r';s.red=1;
-            carryBall(s,owner);
+            s.possessor=nearest;s.turning=null;
+            s.ballOffset={x:dx/length*(owner.r+b.r+1),y:dy/length*(owner.r+b.r+1)};
+            s.last='r';s.red=1;carryBall(s,owner);
           }
         }
         if(s.possessor!=null){
           const index=s.possessor,owner=s.a[index],action=aim[index];
           if(action&&!s.used[index]&&owner){
-            const baseAngle=Math.atan2(b.y-owner.y,b.x-owner.x);
-            const desired=Number.isFinite(action[5])?action[5]:baseAngle;
-            const finalAngle=clampAimAngle(baseAngle,desired);
-            const result=kick(owner,b,finalAngle,action[2]);
-            s.used[index]=1;s.possessor=null;s.ballOffset={x:0,y:0};s.last='r';s.red=1;
-            observer?.onKick?.(index,{x:b.x,y:b.y,...result});
-          }
-        }
+            const destination=mv[index],firstTouch=Boolean(action[7]);
+            const atDestination=!destination||Math.hypot(owner.x-destination[0],owner.y-destination[1])<12;
+            if(firstTouch||atDestination){
+              const desired=Math.atan2(action[1]-b.y,action[0]-b.x);
+              const baseAngle=Math.atan2(b.y-owner.y,b.x-owner.x);
+              if(!s.turning||s.turning.index!==index)s.turning={index,angle:baseAngle,wait:Math.max(0,Number(action[6])||0)};
+              const turn=s.turning,delta=normalizeAngle(desired-turn.angle);
+              const nextAngle=turn.angle+Math.max(-.09,Math.min(.09,delta));
+              const offset=owner.r+b.r+1,oldX=owner.x,oldY=owner.y;
+              owner.x=b.x-Math.cos(nextAngle)*offset;owner.y=b.y-Math.sin(nextAngle)*offset;
+              owner.vx=owner.x-oldX;owner.vy=owner.y-oldY;turn.angle=nextAngle;
+              s.ballOffset={x:Math.cos(nextAngle)*offset,y:Math.sin(nextAngle)*offset};
+              if(Math.abs(normalizeAngle(desired-nextAngle))<=.09){
+                if(turn.wait>0)turn.wait--;
+                else{
+                  const result=kick(owner,b,desired);
+                  s.used[index]=1;s.possessor=null;s.turning=null;s.ballOffset={x:0,y:0};s.last='r';s.red=1;
+                  observer?.onKick?.(index,{x:b.x,y:b.y,...result});
+                }
+              }
+            }else s.turning=null;
+          }else if(s.turning)s.turning=null;
+        }else s.turning=null;
         if(s.possessor==null){
           s.d.forEach((q,i)=>{
             const distance=Math.hypot(q.x-b.x,q.y-b.y);
             if(distance<=q.r+b.r+.75&&!q.cd&&!s.end&&!s.blueKicked?.[i]){
-              const dx=-W-b.x,dy=-b.y,angle=Math.atan2(dy,dx);
-              kick(q,b,angle,.9);s.blueKicked[i]=true;s.last='b';s.red=0;
+              const angle=Math.atan2(-b.y,-W-b.x);
+              kick(q,b,angle);s.blueKicked[i]=true;s.last='b';s.red=0;s.turning=null;
             }
             hit(q,b);
           });
         }
-        s.a.forEach((q)=>{if(s.possessor!==s.a.indexOf(q))hit(q,b)});
+        s.a.forEach((q,i)=>{if(s.possessor!==i)hit(q,b)});
         for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(allPlayers[i],allPlayers[k]);
         if(s.possessor!=null)carryBall(s,s.a[s.possessor]);
         solveBallField(s);
@@ -197,7 +236,6 @@ async function initChallengeApp(){
           }
         }
       }
-  
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
       let sel=null,cur=0,extra=0,hard=0,tool='mover',s,mv,kk,plans,hist,frame=0,busy,drag,shapes,anim,speed=1,predictionCache=null,reachStatus=null,undoStack=[],lastAimDebug=null;
@@ -270,6 +308,7 @@ async function initChallengeApp(){
       }
   
       function isSettled(state){
+        if(state.turning)return false;
         if(state.possessor!=null){
           const owner=state.a[state.possessor];
           return Boolean(owner&&Math.hypot(owner.vx,owner.vy)<STOP_SPEED);
@@ -277,7 +316,7 @@ async function initChallengeApp(){
         return Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
       }
       function sim1(O){
-        s.used=[];s.blueKicked=[false,false,false];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
+        s.used=[];s.blueKicked=[false,false,false];s.turning=null;const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
         // Prediction and the real move both advance the same tick() integrator.
         for(let t=0;t<T&&!s.end;t++){
           tick(s,O.mv,O.kk,defenders,t,localHistory);
