@@ -3482,6 +3482,50 @@
 #challenge-app .challenge-drawing-toolbar,#challenge-app .challenge-guide-row{display:none!important}
 
 @media(max-width:760px){#challenge-app .challenge-instruction-guide-band{gap:6px}#challenge-app .challenge-instruction-guide-band .challenge-instruction{flex-basis:100%}}
+
+/* Replay: os controles ficam nos cards originais, sem clonar nós ou IDs. */
+#replays-tab .replay-planned-controls{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:7px;width:100%;min-width:0;overflow-x:auto
+}
+#replays-tab #replayStudioStageControlsMount{
+  display:flex!important;flex:0 0 auto;align-items:center;justify-content:flex-start!important;
+  min-width:0;margin:0!important
+}
+#replays-tab #replayStudioStageControlsMount .replay-stage-controls{
+  display:flex!important;align-items:center;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:6px;width:max-content;max-width:none;margin:0!important;
+  white-space:nowrap
+}
+#replays-tab #replayStudioPlannedActionMount{
+  display:flex!important;flex:0 0 auto;align-items:center;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:6px;min-width:0;margin:0!important
+}
+#replays-tab #replayStudioPlannedActionMount button{
+  display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
+  height:30px;min-height:30px;padding:5px 10px;white-space:nowrap
+}
+#replays-tab .replay-gif-control-actions{display:flex!important;align-items:center;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:6px}
+#replays-tab #replayCaptureGifBtn{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  border:1px solid #d18af4!important;border-radius:7px!important;
+  background:#8d12c9!important;color:#fff!important;font-weight:900!important;
+  box-shadow:0 0 13px rgba(185,23,255,.24)
+}
+#replays-tab #replayCaptureGifBtn:hover{background:#a21ce0!important}
+#replays-tab .replay-gif-controls #replayStudioBallActions{
+  display:flex!important;flex-direction:column;align-items:stretch;gap:6px;
+  width:100%;min-width:0;margin:6px 0 0;padding:8px 0 0;
+  border-top:1px solid #44394e
+}
+#replays-tab #replayStudioBallActions>strong{
+  display:block;color:#e8c6ff;font-size:12px;font-weight:900;letter-spacing:.02em
+}
+#replays-tab #replayStudioBallActionsMount{
+  display:flex!important;align-items:center;justify-content:flex-start;flex-wrap:nowrap;
+  gap:6px;width:100%;min-width:0
+}
+#replays-tab #replayStudioBallActionsMount button{flex:0 0 auto}
 </style>
 </head>
 
@@ -4079,7 +4123,7 @@
                   <input type="file" id="replayGifFileInput" accept=".gif,image/gif" hidden>
                 </div>
                 <div id="replayStudioBallActions" class="replay-ball-actions" aria-label="Jogadas com a bola">
-                  <strong>JOGADAS COM A BOLA</strong>
+                  <strong>Jogadas com a bola</strong>
                   <div id="replayStudioBallActionsMount" class="replay-ball-actions-buttons"></div>
                 </div>
               </div>
