@@ -269,12 +269,22 @@ async function initChallengeApp(){
         $('statLance').textContent=Math.min(3,n)+' / 3';
       }
   
+      function isSettled(state){
+        if(state.possessor!=null)return false;
+        const bodies=[...state.a,...state.d,state.b];
+        return bodies.every(q=>Math.hypot(q.vx,q.vy)<STOP_SPEED);
+      }
       function sim1(O){
-        s.used=[];const pl=plan(s),h=[];s.last=null;s.red=0;
-        for(let t=0;t<T&&!s.end;t++){tick(s,O.mv,O.kk,pl,t,h);hist.push(snap())}
+        s.used=[];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
+        // Prediction and the real move both advance the same tick() integrator.
+        for(let t=0;t<T&&!s.end;t++){
+          tick(s,O.mv,O.kk,defenders,t,localHistory);
+          hist.push(snap());
+          if(t>24&&isSettled(s))break;
+        }
         s.n++;
-        const d=a=>Math.min(...a.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
-        if(!s.end&&(s.last=='b'||!s.red&&d(s.d)<d(s.a)))s.end='posse';
+        const d=team=>Math.min(...team.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
+        if(!s.end&&(s.last==='b'||!s.red&&d(s.d)<d(s.a)))s.end='posse';
       }
   
       $('go').onclick=()=>{
@@ -290,7 +300,7 @@ async function initChallengeApp(){
         if(!s.end&&s.n>=3)s.end='fim';
         if(s.end&&s.end!='gol')die();
         press();
-        play(from,s.end=='gol'?'GOL em '+s.n+' lance(s)!':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
+        play(from,s.end=='gol'?'Você venceu':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
       };
   
       function line(a,b,col,head,width=4){
@@ -374,7 +384,7 @@ async function initChallengeApp(){
       function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
       function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
       function predict(){
-        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},used:[]};
+        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},used:[]};
         const result={contacts:[null,null,null],ballPath:[],redTrace:[],lines:[],ordered:[false,false,false]};
         ordersForPreview().forEach((O,orderIndex)=>{
           if(state.end)return;
@@ -383,13 +393,15 @@ async function initChallengeApp(){
           state.used=[];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
           const aimIndex=aim.findIndex(Boolean);
-          const entry=aimIndex>=0?{type:aim[aimIndex][2]>5?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex}:null;
+          const entry=aimIndex>=0?{type:aim[aimIndex][3]==='chute'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
           for(let t=0;t<T&&!state.end;t++){
             tick(state,moves,aim,defenders,t,localHistory,{
-              onContact:(i,point)=>{if(!result.contacts[i])result.contacts[i]={x:point.x,y:point.y,step:result.ballPath.length}},
+              onContact:(i,point)=>{
+                if(!result.contacts[i])result.contacts[i]={...point,step:result.ballPath.length};
+              },
               onKick:(i,point)=>{
                 if(entry&&i===aimIndex){
-                  entry.kicked=true;
+                  entry.kicked=true;entry.angle=point.angle;entry.power=point.power;
                   entry.points.push({x:point.x,y:point.y,speed:Math.hypot(point.vx,point.vy)});
                 }
               }
@@ -398,6 +410,7 @@ async function initChallengeApp(){
             result.ballPath.push(sample);
             if(entry?.kicked)entry.points.push(sample);
             result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
+            if(t>24&&isSettled(state))break;
           }
           if(entry?.kicked&&entry.points.length>1)result.lines.push(entry);
           state.n++;
@@ -408,6 +421,8 @@ async function initChallengeApp(){
         });
         result.redEnd=state.a.map(q=>({x:q.x,y:q.y}));
         result.ballEnd={x:state.b.x,y:state.b.y};
+        result.playerEnd=[...state.a,...state.d].map(q=>({x:q.x,y:q.y}));
+        result.end=state.end;
         return result;
       }
       function reach(i){if(!predictionCache&&hasOrders())predictionCache=predict();return Boolean(predictionCache?.contacts[i])}
