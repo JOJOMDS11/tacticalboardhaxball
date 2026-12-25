@@ -480,6 +480,9 @@ async function ensureChallengeIdentity(){
     try{cached=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')}catch(_){}
     if(cached?.token){
       try{
+        // Restaurar o token antes da consulta: challengeApi usa esta identidade
+        // para enviar Authorization: Bearer ao validar a sessão persistida.
+        challengeIdentity={token:cached.token};
         const me=await challengeApi('/api/challenge/me');
         challengeIdentity={...me.profile,token:cached.token};
         showChallengeIdentity();
