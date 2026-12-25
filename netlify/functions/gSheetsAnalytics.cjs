@@ -124,7 +124,7 @@ exports.handler = async function(event) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
       redirect: 'follow',
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(5000)
     });
     const responseText = await response.text();
 
