@@ -20,6 +20,7 @@ try{
   const game=page.frames().find(frame=>frame.url().includes('/desafio-v10.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
   await game.waitForSelector('#c');
+  await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
   await game.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
