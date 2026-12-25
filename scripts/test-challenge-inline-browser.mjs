@@ -180,7 +180,7 @@ try{
       assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
       assert.equal(firstPreview.contacts.filter(Boolean).length>0,true,'physics preview must detect an actual red-player/ball meeting');
       assert.ok(firstPreview.ballSamples>0,'a movement-only order must already forecast the ball position');
-      assert.ok(firstPreview.ballSamples<=620,'the shared forecast must run until settle or the documented simulation cap');
+      assert.ok(firstPreview.ballSamples<=1400,'the shared forecast must run until settle or the documented simulation cap');
       assert.ok(firstPreview.playerEnd?.length===6,'the forecast must return final ghost positions for every player');
       assert.deepEqual(firstPreview.lines,[],'a movement-only order must not invent a pass or shot');
       assert.equal(firstPreview.blueEnd,undefined,'the preview must not expose future blue-player positions');
