@@ -3,11 +3,13 @@ import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual } from
 import { isIP } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createChallengeRankingStore } from './challenge-ranking-store.js';
 
 const PORT = Number(process.env.ROOMS_PORT || 3400);
 const HOST = process.env.ROOMS_HOST || '127.0.0.1';
 const DATA_DIR = process.env.ROOMS_DATA_DIR || path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
+const challengeRanking = createChallengeRankingStore(DATA_DIR);
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://haxballboard.netlify.app',
   'https://tacticalboardhaxball.netlify.app'
@@ -65,6 +67,10 @@ const memberActionRateLimits = new Map();
 const memberDrawingRateLimits = new Map();
 const memberChatRateLimits = new Map();
 const replayUploadRateLimits = new Map();
+const challengeGuestRateLimits = new Map();
+const challengeGoogleRateLimits = new Map();
+const challengeRunRateLimits = new Map();
+const challengeResultRateLimits = new Map();
 const pendingReplayUploads = new Map();
 const activeEventStreams = new Set();
 let persistTimer = null;
@@ -1197,10 +1203,78 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/healthz')) {
     return sendJson(res, 200, { ok: true });
   }
+  if (req.method === 'GET' && url.pathname === '/api/challenge/config') {
+    const googleClientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+    return sendJson(res, 200, { googleEnabled: Boolean(googleClientId), googleClientId: googleClientId || null, guestEnabled: challengeRanking.ready });
+  }
   if (req.method === 'GET' && url.pathname === '/api/donations/pix/config') {
     return sendJson(res, 200, { enabled:Boolean(String(process.env.MERCADOPAGO_ACCESS_TOKEN||'').trim()),payerEmailFallbackConfigured:Boolean(String(process.env.MERCADOPAGO_PAYER_EMAIL||process.env.DONATION_NOTIFICATION_EMAIL||'').trim()),notificationEmailConfigured:Boolean(String(process.env.RESEND_API_KEY||'').trim()&&String(process.env.DONATION_NOTIFICATION_EMAIL||'').trim()&&String(process.env.DONATION_EMAIL_FROM||'').trim()) });
   }
   try {
+    if (req.method === 'POST' && url.pathname === '/api/challenge/guest') {
+      if (!consumeRateLimit(challengeGuestRateLimits, clientIp(req), 12, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas criações de visitante. Tente novamente mais tarde.' });
+      }
+      const body = await readJson(req);
+      const current = challengeRanking.profileForToken(getBearer(req));
+      if (current) {
+        const profile = challengeRanking.renameProfile(current, body.nickname || current.displayName);
+        return sendJson(res, 200, { profile, reused: true });
+      }
+      const created = challengeRanking.createProfile({ displayName: body.nickname, provider: 'guest' });
+      return sendJson(res, 201, { ...created, reused: false });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/challenge/me') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Identidade de visitante inválida. Crie um novo perfil.' });
+      return sendJson(res, 200, { profile: challengeRanking.publicProfile(profile) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/challenge/google') {
+      if (!consumeRateLimit(challengeGoogleRateLimits, clientIp(req), 8, 10 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas tentativas de login Google. Aguarde alguns minutos.' });
+      }
+      const googleClientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (!googleClientId) return sendJson(res, 503, { error: 'O login Google ainda não foi configurado no servidor.' });
+      const body = await readJson(req);
+      const idToken = String(body.idToken || '').trim();
+      if (idToken.length < 100 || idToken.length > 10_000) return sendJson(res, 400, { error: 'Credencial Google inválida.' });
+      let claims;
+      try {
+        const response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { signal: AbortSignal.timeout(8_000) });
+        if (!response.ok) return sendJson(res, 401, { error: 'O Google não validou este login.' });
+        claims = await response.json();
+      } catch (_) {
+        return sendJson(res, 502, { error: 'Não foi possível validar o login Google agora.' });
+      }
+      const expiresAt = Number(claims.exp) * 1000;
+      const validIssuer = claims.iss === 'accounts.google.com' || claims.iss === 'https://accounts.google.com';
+      if (claims.aud !== googleClientId || !validIssuer || !claims.sub || claims.email_verified !== 'true' || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+        return sendJson(res, 401, { error: 'A credencial Google expirou ou não pertence a este aplicativo.' });
+      }
+      const current = challengeRanking.profileForToken(getBearer(req));
+      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub), displayName: String(claims.name || claims.given_name || 'Jogador') });
+      return sendJson(res, 200, linked);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/challenge/runs') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Entre como visitante para registrar sua pontuação.' });
+      if (!consumeRateLimit(challengeRunRateLimits, profile.id, 30, 60_000)) return sendJson(res, 429, { error: 'Muitas partidas iniciadas em sequência.' });
+      const body = await readJson(req);
+      return sendJson(res, 201, challengeRanking.startRun(profile, String(body.board || '')));
+    }
+    const challengeFinish = url.pathname.match(/^\\/api\\/challenge\\/runs\\/([0-9a-f-]{36})\\/finish$/i);
+    if (req.method === 'POST' && challengeFinish) {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Identidade do jogador inválida.' });
+      if (!consumeRateLimit(challengeResultRateLimits, profile.id, 40, 60 * 60_000)) return sendJson(res, 429, { error: 'Muitos resultados enviados. Aguarde.' });
+      const body = await readJson(req);
+      return sendJson(res, 200, challengeRanking.finishRun(profile, { runId: challengeFinish[1], score: body.score, wins: body.wins, hard: body.hard }));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/challenge/leaderboard') {
+      const board = String(url.searchParams.get('board') || 'infinite-global');
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      return sendJson(res, 200, challengeRanking.leaderboard(board, profile?.id || ''));
+    }
     if(req.method==='POST'&&url.pathname==='/api/donations/pix/webhook'){
       if (!consumeRateLimit(webhookRateLimits, clientIp(req), 120, 60_000)) return sendJson(res,429,{error:'Muitas notificações recebidas. Tente novamente mais tarde.'});
       const notice=await readJson(req).catch(()=>({}));
