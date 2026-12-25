@@ -180,6 +180,8 @@ try{
       assert.equal(firstPreview.redEnd.length,3,'prediction must expose only the three red players');
       assert.equal(firstPreview.contacts.filter(Boolean).length>0,true,'physics preview must detect an actual red-player/ball meeting');
       assert.ok(firstPreview.ballSamples>0,'a movement-only order must already forecast the ball position');
+      assert.ok(firstPreview.ballSamples<=620,'the shared forecast must run until settle or the documented simulation cap');
+      assert.ok(firstPreview.playerEnd?.length===6,'the forecast must return final ghost positions for every player');
       assert.deepEqual(firstPreview.lines,[],'a movement-only order must not invent a pass or shot');
       assert.equal(firstPreview.blueEnd,undefined,'the preview must not expose future blue-player positions');
       await page.locator('#challenge-app #bp').click();
@@ -213,6 +215,11 @@ try{
       await dragWorld(weakStart,{x:weakStart.x+12,y:weakStart.y+2});
       const weakPower=(await snapshot()).powerPercent;
       assert.ok(weakPower>0&&weakPower<15,'a short drag must produce a weak pass: '+weakPower);
+      const weakPoint=await clientPoint(weakStart);
+      await page.mouse.move(weakPoint.x,weakPoint.y);
+      await page.mouse.wheel(0,-1);
+      const wheelPower=(await snapshot()).powerPercent;
+      assert.equal(wheelPower,Math.min(100,weakPower+2),'one mouse-wheel increment must fine-adjust kick strength by 2%');
       await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/passe-forca-fraca.png',animations:'disabled'});
 
       // Approach the same ball from three distinct sides; the contact direction must rotate with the run-up.
@@ -220,11 +227,15 @@ try{
       const coneAngles=[{name:'esquerda',angle:0},{name:'por-tras',angle:Math.PI/2},{name:'direita',angle:Math.PI}];
       const measured=[];
       for(const item of coneAngles){
-        const cone=await page.locator('#challenge-app').evaluate((node,angle)=>node.__challengeE2E.approachCone(angle),item.angle);
-        assert.equal(cone.coneVisible,true,'the cone should be visible after a confirmed touch from '+item.name+': '+JSON.stringify(cone));
-        const delta=Math.atan2(Math.sin(cone.baseAngle-item.angle),Math.cos(cone.baseAngle-item.angle));
-        assert.ok(Math.abs(delta)<0.35,'the contact direction should follow the '+item.name+' run-up: '+JSON.stringify({requested:item.angle,actual:cone.baseAngle}));
-        measured.push(cone.baseAngle);
+        const setup=await page.locator('#challenge-app').evaluate((node,angle)=>node.__challengeE2E.prepareApproach(angle),item.angle);
+        await dragWorld(setup.start,setup.target);
+        const coneState=await snapshot(),conePreview=await preview(),contact=conePreview?.contacts?.[0];
+        assert.ok(contact,'the browser drag must register a real player/ball contact from '+item.name+': '+JSON.stringify({setup,coneState,conePreview}));
+        const delta=Math.atan2(Math.sin(contact.baseAngle-item.angle),Math.cos(contact.baseAngle-item.angle));
+        assert.ok(Math.abs(delta)<0.35,'the contact direction should follow the '+item.name+' run-up: '+JSON.stringify({requested:item.angle,actual:contact.baseAngle}));
+        assert.equal(coneState.selectedPlayer,0,'the dragged player must become the selected carrier');
+        assert.equal(await page.locator('#challenge-app #pop').isVisible(),true,'the possession action bar must appear after contact');
+        measured.push(contact.baseAngle);
         await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/cone-'+item.name+'.png',animations:'disabled'});
       }
       const angularDifferences=[Math.abs(Math.atan2(Math.sin(measured[0]-measured[1]),Math.cos(measured[0]-measured[1]))),
@@ -288,6 +299,8 @@ try{
     assert.ok(key==='nearPostTop'?physics[key].vx<0:physics[key].vx<0,key+' must rebound from the post');
   }
   assert.ok(physics.goalTop.x>557.5&&physics.goalBottom.x>557.5,'both upper and lower goal samples must cross the goal line');
+  assert.ok(physics.wallBCoef.top===1&&physics.wallBCoef.bottom===1,'the top and bottom walls must use the stadium bounce coefficient');
+  assert.ok(physics.wallBCoef.left===1.15&&physics.wallBCoef.right===1.15,'the vertical walls must use the stadium bounce coefficient');
   await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/desafio-fisica-testada.png',animations:'disabled'});
 
   await page.locator('#challenge-app #new').click();
