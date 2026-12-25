@@ -69,7 +69,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
   <small id="challengeAccountStatus" class="rank-account-status">Conectando ao ranking...</small>
 </section>
 <section id="challenge-player-record" aria-label="Estatísticas e histórico do jogador">
-  <header><b>📊 Meu histórico</b><small>Salvo na sua conta</small></header>
+  <header><b>📊 Meu histórico</b><small id="challengeHistorySyncHint">Salvo no perfil deste navegador</small></header>
   <div id="challengeStatsGrid">
     <div class="stat"><b>0</b><small>Partidas</small></div>
     <div class="stat"><b>0</b><small>Vitórias</small></div>
@@ -242,6 +242,10 @@ async function refreshChallengeHistory(){
   try{
     await ensureChallengeIdentity();
     const result=await challengeApi('/api/challenge/history');
+    const syncHint=$('challengeHistorySyncHint');
+    if(syncHint)syncHint.textContent=challengeIdentity.provider==='google'
+      ?'Sincronizado com sua conta Google'
+      :'Visitante: salvo neste navegador até vincular Google';
     const stats=result.stats||{};
     const values=[
       [stats.matchesPlayed,'Partidas'],
