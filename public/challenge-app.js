@@ -566,15 +566,8 @@ async function initChallengeApp(){
       function pop(show){
         const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
         const receiving=hasIncomingPass(sel),hasBall=s.possessor===sel;
-        const w=$('who');w.textContent='';
-        RED_NAMES.forEach((name,i)=>{
-          const button=document.createElement('button');button.type='button';button.textContent=name;
-          button.setAttribute('aria-label','Selecionar '+name);
-          button.className='challenge-carrier-choice '+(i===sel?'is-active':'');
-          button.onclick=()=>{sel=i;tool='mover';reachStatus=null;press();render()};
-          w.append(button);
-        });
-        $('pn').textContent=RED_NAMES[sel]+(hasBall?' com a bola:':receiving?' vai receber:':' sem a bola:');
+        $('who').textContent=RED_NAMES[sel];
+        $('pn').textContent=receiving?RED_NAMES[sel]+' vai receber:':hasBall?RED_NAMES[sel]+' com a bola:':RED_NAMES[sel]+' sem a bola:';
         const enabled=canQueueAction(sel);
         $('bp').disabled=!enabled;$('bc').disabled=!enabled;
         $('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
@@ -775,8 +768,10 @@ async function initChallengeApp(){
           snapshot:()=>({
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
             ball:{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy},players:s.a.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy})),
-            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,aimDragDebug:lastAimDebug?{...lastAimDebug}:null,
+            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round((kk[sel][2]||0)*100):null,aimDragDebug:lastAimDebug?{...lastAimDebug}:null,
             aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
+            selectedName:sel==null?null:RED_NAMES[sel],passUsed:hasPassOrder(),shotUsed:hasShotOrder(),
+            orders:mv.map((point,i)=>point?{type:'move',player:RED_NAMES[i],target:[...point]}:null).concat(kk.map((action,i)=>action?{type:action[3],player:RED_NAMES[i],target:[action[0],action[1]],wait:action[6]||0,firstTouch:Boolean(action[7]),receiver:action[8]==null?null:RED_NAMES[action[8]]}:null)).filter(Boolean),
             possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
             actionBarRect:(()=>{const r=$('pop').getBoundingClientRect(),f=c.getBoundingClientRect();return{top:r.top,bottom:r.bottom,fieldTop:f.top,hidden:$('pop').hidden}})(),
@@ -798,8 +793,25 @@ async function initChallengeApp(){
           physicsConfig:()=>({
             stadium:stadiumAsset.stadiumName,ball:{...BALL},player:{...PHYS},
             field:{...FIELD.ball},playerLimits:{...FIELD.players},
-            wallBCoef:{...WALL_BCOEF},goalPosts:GOAL_POSTS.map(post=>({...post}))
+            wallBCoef:{...WALL_BCOEF},goalPosts:GOAL_POSTS.map(post=>({...post})),
+            defenders:plan(s).map(item=>item.role)
           }),
+          prepareSequence:()=>{
+            cancelAnimationFrame(anim);
+            s=make(0,base*10,false);
+            s.b={...s.b,x:0,y:0,vx:0,vy:0};
+            s.a[0]={...s.a[0],x:-22,y:0,vx:0,vy:0,cd:0};
+            s.a[1]={...s.a[1],x:115,y:35,vx:0,vy:0,cd:0};
+            s.a[2]={...s.a[2],x:180,y:-90,vx:0,vy:0,cd:0};
+            s.d[0]={...s.d[0],x:505,y:0,vx:0,vy:0,cd:0,gk:1};
+            s.d[1]={...s.d[1],x:350,y:150,vx:0,vy:0,cd:0};
+            s.d[2]={...s.d[2],x:320,y:-150,vx:0,vy:0,cd:0};
+            s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};s.turning=null;s.used=[];s.blueKicked=[false,false,false];s.end=null;
+            mv=[];kk=[];plans=[];sel=0;tool='mover';reachStatus=null;predictionCache=null;undoStack=[];busy=0;
+            hist[hist.length-1]=snap();frame=hist.length-1;render();
+            return{ball:{x:s.b.x,y:s.b.y},players:s.a.map(q=>({x:q.x,y:q.y})),selectedPlayer:sel};
+          },
+          setSelectedPlayer:index=>{if(index<0||index>2)return false;sel=index;tool='mover';press();render();return true},
           prepareApproach:angle=>{
             const q=s.a[0],b=s.b,distance=PHYS.radius+BALL.radius+.15;
             q.x=b.x-Math.cos(angle)*distance;q.y=b.y-Math.sin(angle)*distance;q.vx=0;q.vy=0;
@@ -833,9 +845,10 @@ async function initChallengeApp(){
             const nearPostBottom=runBall({x:W-10,y:-G+10,vx:6,vy:0},3);
             const momentumBall={x:0,y:0,vx:2,vy:1,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping};
             const momentumKicker={x:0,y:0,vx:3,vy:-1,cd:0};
-            const momentumKick=kick(momentumKicker,momentumBall,0,.5);
+            const momentumKick=kick(momentumKicker,momentumBall,0);
             return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom,
-              momentumKick:{vx:momentumBall.vx,vy:momentumBall.vy,...momentumKick}};
+              momentumKick:{vx:momentumBall.vx,vy:momentumBall.vy,...momentumKick},
+              defenders:plan(s).map(item=>item.role)};
           }
         };
       }
