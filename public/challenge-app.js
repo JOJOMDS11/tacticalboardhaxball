@@ -500,28 +500,28 @@ async function initChallengeApp(){
         kk.forEach((action,i)=>{
           if(action&&action[3]==='pass'){
             const timing=passWaitFrames(i,mv,action);
-            action[6]=timing.wait;action[8]=timing.receiver;
+            action[6]=timing.wait;action[8]=timing.receiver;action[9]=timing.wait<=T;
           }
         });
       }
       function hasPassOrder(){return kk.some(action=>action&&action[3]==='pass')}
       function hasShotOrder(){return kk.some(action=>action&&action[3]==='shot')}
-      function hasIncomingPass(index){return kk.some(action=>action&&action[3]==='pass'&&action[8]===index)}
+      function hasIncomingPass(index){return kk.some(action=>action&&action[3]==='pass'&&action[9]===true&&action[8]===index)}
       function canQueueAction(index){
         return index!=null&&(s.possessor===index||reach(index)||hasIncomingPass(index)||Boolean(kk[index]));
       }
       function explainSecondPass(){
-        const namedReceiver=kk.findIndex(action=>action&&action[3]==='pass'&&action[8]===sel);
-        const name=RED_NAMES[namedReceiver>=0?namedReceiver:sel]||'esse jogador';
+        const currentPass=kk.find(action=>action&&action[3]==='pass');
+        const name=RED_NAMES[currentPass?.[8]??sel]||'esse jogador';
         say('Só 1 passe por lance. '+name+' pode chutar de primeira agora ou passar no próximo.');
       }
       function chooseAction(kind){
-        if(sel==null||!canQueueAction(sel)){
-          say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
-          return false;
-        }
         if(kind==='pass'&&hasPassOrder()){
           explainSecondPass();
+          return false;
+        }
+        if(sel==null||!canQueueAction(sel)){
+          say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
           return false;
         }
         pushUndo();
@@ -687,7 +687,7 @@ async function initChallengeApp(){
           const actor=d.actor,action=kk[actor];
           if(d.kind==='passe'&&action){
             const timing=passWaitFrames(actor,mv,action);
-            action[6]=timing.wait;action[8]=timing.receiver;
+            action[6]=timing.wait;action[8]=timing.receiver;action[9]=timing.wait<=T;
           }
           tool='mover';press();
           if(d.kind==='passe'&&action?.[6]>T){
@@ -771,7 +771,7 @@ async function initChallengeApp(){
             intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round((kk[sel][2]||0)*100):null,aimDragDebug:lastAimDebug?{...lastAimDebug}:null,
             aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
             selectedName:sel==null?null:RED_NAMES[sel],passUsed:hasPassOrder(),shotUsed:hasShotOrder(),
-            orders:mv.map((point,i)=>point?{type:'move',player:RED_NAMES[i],target:[...point]}:null).concat(kk.map((action,i)=>action?{type:action[3],player:RED_NAMES[i],target:[action[0],action[1]],wait:action[6]||0,firstTouch:Boolean(action[7]),receiver:action[8]==null?null:RED_NAMES[action[8]]}:null)).filter(Boolean),
+            orders:mv.map((point,i)=>point?{type:'move',player:RED_NAMES[i],target:[...point]}:null).concat(kk.map((action,i)=>action?{type:action[3],player:RED_NAMES[i],target:[action[0],action[1]],wait:action[6]||0,firstTouch:Boolean(action[7]),receiver:action[8]==null?null:RED_NAMES[action[8]],receiverReady:action[9]===true}:null)).filter(Boolean),
             possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
             actionBarRect:(()=>{const r=$('pop').getBoundingClientRect(),f=c.getBoundingClientRect();return{top:r.top,bottom:r.bottom,fieldTop:f.top,hidden:$('pop').hidden}})(),
@@ -806,7 +806,7 @@ async function initChallengeApp(){
             s.d[0]={...s.d[0],x:505,y:0,vx:0,vy:0,cd:0,gk:1};
             s.d[1]={...s.d[1],x:350,y:150,vx:0,vy:0,cd:0};
             s.d[2]={...s.d[2],x:320,y:-150,vx:0,vy:0,cd:0};
-            s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};s.turning=null;s.used=[];s.blueKicked=[false,false,false];s.end=null;
+            s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};carryBall(s,s.a[0]);s.turning=null;s.used=[];s.blueKicked=[false,false,false];s.end=null;
             mv=[];kk=[];plans=[];sel=0;tool='mover';reachStatus=null;predictionCache=null;undoStack=[];busy=0;
             hist[hist.length-1]=snap();frame=hist.length-1;render();
             return{ball:{x:s.b.x,y:s.b.y},players:s.a.map(q=>({x:q.x,y:q.y})),selectedPlayer:sel};
