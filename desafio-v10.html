@@ -97,12 +97,11 @@ const S=[[[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72],[13,119]],
 [[35,157],[414,122],[291,153],[520,76],[412,92],[152,95],[316,145]]];
 const cl=(v,a)=>Math.max(-a,Math.min(a,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function make(n){if(n==5)return JSON.parse(JSON.stringify(GEN.s));const q=S[n].map(p=>({x:p[0],y:p[1],vx:0,vy:0}));return{a:q.slice(0,3),d:[{x:505,y:0,vx:0,vy:0},q[3],q[4]],b:q[6],own:null,ang:0}}
-const cl2=v=>Math.max(2.4,Math.min(5,v));
 function run(q,t,acc){const dx=t.x-q.x-q.vx*18,dy=t.y-q.y-q.vy*18,l=Math.hypot(dx,dy);if(l>2){q.vx+=dx/l*acc;q.vy+=dy/l*acc}}
 function sim(S0,o,def){const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[],ev={dom:0,pass:0,end:null,kick:null,got:[]};let cd=0,kicked=0,last=null,turn=0,hold=0;
 if(!def)s.d=[];
 for(let t=0;t<460&&!ev.end;t++){
-s.a.forEach((p,i)=>{let tg=o.mv[i];const k=o.k&&o.k.i==i&&!kicked;if(k&&s.own!=i&&(!tg||Math.hypot(p.x-tg.x,p.y-tg.y)<12))tg=b;if(kicked==1&&s.own==null&&o.k&&o.k.t=='passe'&&i!=o.k.i&&o.mv[i]&&dist(o.mv[i],o.k)<90&&(dist(p,b)<150||dist(p,o.mv[i])<20||Math.hypot(b.vx,b.vy)<2.5))tg=b;if(tg&&!(turn&&s.own==i))run(p,tg,.11)});
+s.a.forEach((p,i)=>{let tg=o.mv[i];const k=o.k&&o.k.i==i&&!kicked;const movementAcceleration=k?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;if(k&&s.own!=i&&(!tg||Math.hypot(p.x-tg.x,p.y-tg.y)<12))tg=b;if(kicked==1&&s.own==null&&o.k&&o.k.t=='passe'&&i!=o.k.i&&o.mv[i]&&dist(o.mv[i],o.k)<90&&(dist(p,b)<150||dist(p,o.mv[i])<20||Math.hypot(b.vx,b.vy)<2.5))tg=b;if(tg&&!(turn&&s.own==i))run(p,tg,movementAcceleration)});
 s.d.forEach((p,i)=>{const free=s.own==null,lead=Math.min(30,dist(p,b)/3);let tg={x:b.x+b.vx*lead,y:b.y+b.vy*lead};
 if(i==0){const shot=free&&b.vx>.8&&b.x<515;const y=cl(shot?b.y+b.vy*Math.max(0,505-b.x)/b.vx:b.y*55/Math.max(55,550-b.x),68);tg={x:505,y};
 if(!shot)s.rt=0;else{s.rt=(s.rt||0)+1;if(s.rt<=12)return}
