@@ -1951,7 +1951,7 @@ class HBR2BoardReplay {
     this.worker=null; this.analysis=null; this.frames=[]; this.frameCursor=0; this.playCursor=0;
     this.isPlaying=false; this.animationId=null; this.lastAnimationTime=0; this.speed=1;
     this.snapshot=null; this.replayPlayers=[]; this.playerByReplayId=new Map(); this.events=[]; this.activeEventFilter='all';this.activeEventSearch='';this.activeEventMatchFilter='all';this.kickFlashByMatchPlayer=new Map();this.currentScoreline={red:0,blue:0};
-    this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=true; this.stadium=null; this.stadiumCanvas=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
+    this.scale={halfX:420,halfY:200}; this.zoom=1;this.cameraOffsetX=0;this.cameraOffsetY=0;this.cameraPanMode=true; this.stadium=null; this.stadiumCanvas=null; this.replayFallbackFieldImage=null; this.viewTransform=null; this.resizeHandler=null; this.positionsEvery=2; this.stadiumTextureImages=new Map();
     this.connectedMatches=null;this.connectionCandidates=[];this.heatmapMode='movement';this.followTargetId='ball';this.showReplayCursors=false;this.eventPage=0;this.eventPageSize=15;this.deferredRoomPlaybackState=null;this.goalkeepersByMatch=new Map();this.savesByPlayer=new Map();this.estimatedSaveEvents=[];this.manualMvpPlayerId=null;this.useDefaultUniform=false;
     this.roomSyncTimer=null;this._applyingRemoteReplay=false;this._loadingSharedReplay=false;
     this._remotePlaybackOwner=null;this.sharedReplayKey=null;this.pendingRoomReplayState=null;this.currentFile=null;this.replayLoop={startFrame:null,endFrame:null,matchIndex:0,enabled:false,capturing:false};
@@ -4098,6 +4098,23 @@ class HBR2BoardReplay {
   setTacticalStepStatus(message) {
     const label=document.getElementById('tacticalStepsStatus');if(label)label.textContent=message;
   }
+  async ensureReplayFallbackFieldImage() {
+    if(!this.replayFallbackFieldImage){
+      const image=new Image();
+      image.decoding='async';
+      this.replayFallbackFieldImage=image;
+      image.src='/assets/stadium-futsal.png';
+    }
+    const image=this.replayFallbackFieldImage;
+    if(image.complete&&image.naturalWidth>0)return image;
+    try{
+      await Promise.race([
+        image.decode(),
+        new Promise(resolve=>window.setTimeout(resolve,2500))
+      ]);
+    }catch(_){}
+    return image.complete&&image.naturalWidth>0?image:null;
+  }
   renderReplayCanvas(canvas,includeAnnotations=true) {
     const rect=this.replayBoard.getBoundingClientRect(),context=canvas.getContext('2d'),frame=this.frames[this.frameCursor]||{};
     if(!context||!rect.width||!rect.height)throw new Error('O campo do replay não está visível.');
@@ -4107,7 +4124,20 @@ class HBR2BoardReplay {
     context.fillRect(0,0,canvas.width,canvas.height);
     context.setTransform(sx,0,0,sy,0,0);
     context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
-    if(this.stadiumCanvas)context.drawImage(this.stadiumCanvas,0,0,rect.width,rect.height);
+    if(this.stadiumCanvas){
+      // Preserve the exact stadium recorded in HBR2 whenever it is available.
+      context.drawImage(this.stadiumCanvas,0,0,rect.width,rect.height);
+    }else{
+      const field=this.replayFallbackFieldImage;
+      if(field?.complete&&field.naturalWidth>0)context.drawImage(field,0,0,rect.width,rect.height);
+      else{
+        context.fillStyle='#35603d';context.fillRect(0,0,rect.width,rect.height);
+        context.strokeStyle='rgba(245,250,245,.92)';context.lineWidth=2;
+        context.strokeRect(12,12,rect.width-24,rect.height-24);
+        context.beginPath();context.moveTo(rect.width/2,12);context.lineTo(rect.width/2,rect.height-12);
+        context.arc(rect.width/2,rect.height/2,rect.height*.15,0,Math.PI*2);context.stroke();
+      }
+    }
     if(includeAnnotations&&this.annotationCanvas)context.drawImage(this.annotationCanvas,0,0,rect.width,rect.height);
     [...this.replayPlayers,...(this.ballPlayer?[this.ballPlayer]:[])].forEach(player=>{
       if(!player||player.el.hidden||!player.avatarCanvas)return;
@@ -4432,6 +4462,7 @@ class HBR2BoardReplay {
     try{
       const boardRect=this.replayBoard.getBoundingClientRect();
       if(!boardRect.width||!boardRect.height)throw new Error('O campo do Replay não está visível para gerar o GIF.');
+      if(!this.stadiumCanvas)await this.ensureReplayFallbackFieldImage();
       const scale=Math.min(1280/boardRect.width,960/boardRect.height),outputWidth=1280;
       const outputHeight=Math.max(1,Math.min(960,Math.round(boardRect.height*scale)));
       const schedule=[],fps=15,append=(elapsed,count)=>{for(let i=0;i<count;i++)schedule.push({elapsed});};
