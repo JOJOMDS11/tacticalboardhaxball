@@ -334,10 +334,31 @@ async function initChallengeApp(){
         x.fillText(entry.type,X(end.x),Y(end.y)-12);x.restore();
       }
       function drawPlayerGhost(point,index){
-        x.save();x.globalAlpha=.42;
-        circ(point.x,point.y,15,'rgba(229,57,53,.3)','#ffaaa5');
-        x.fillStyle='#fff';x.font='bold 14px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
-        x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
+        x.save();x.globalAlpha=.48;
+        circ(point.x,point.y,PHYS.radius,'rgba(229,57,53,.34)','#ffc0bc');
+        x.fillStyle='#fff';x.font='900 16px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
+        x.shadowColor='#100d14';x.shadowBlur=4;x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
+      }
+      function drawAimCone(point,angle){
+        if(!point||!Number.isFinite(angle))return;
+        const cx=X(point.x),cy=Y(point.y),radius=92*fieldScale,start=angle-Math.PI/6,end=angle+Math.PI/6;
+        x.save();x.globalAlpha=.2;x.fillStyle='#eac6ff';x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,radius,start,end);x.closePath();x.fill();
+        x.globalAlpha=.95;x.strokeStyle='#e4b6ff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,radius,start,end);x.stroke();
+        for(const a of [start,end]){x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);x.stroke()}
+        x.globalAlpha=.9;x.strokeStyle='#fff';x.setLineDash([5,4]);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius);x.stroke();x.restore();
+      }
+      function drawAimPower(cursor,power){
+        if(!cursor||!Number.isFinite(power))return;
+        const width=142,height=35,px=X(cursor[0]),py=Y(cursor[1]);
+        const left=Math.max(6,Math.min(c.width-width-6,px+18));
+        const top=Math.max(6,Math.min(c.height-height-6,py-44));
+        x.save();x.fillStyle='rgba(17,13,23,.94)';x.strokeStyle='#d9adf2';x.lineWidth=1.5;
+        x.beginPath();x.roundRect(left,top,width,height,7);x.fill();x.stroke();
+        x.font='800 10px "Chivo Mono",monospace';x.textAlign='left';x.textBaseline='middle';x.fillStyle='#f3e2ff';
+        x.fillText('FORÇA',left+8,top+10);x.textAlign='right';x.font='900 12px "Chivo Mono",monospace';
+        x.fillText(Math.round(power*100)+'%',left+width-8,top+10);
+        x.fillStyle='#55415f';x.fillRect(left+8,top+22,width-16,6);
+        x.fillStyle='#b917ff';x.fillRect(left+8,top+22,(width-16)*Math.max(0,Math.min(1,power)),6);x.restore();
       }
       function drawBallGhost(point){
         x.save();x.globalAlpha=.52;
@@ -444,18 +465,18 @@ async function initChallengeApp(){
   
       function pop(show){
         const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
-        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);if(!point){panel.hidden=true;panel.style.display='none';return;}
+        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);
+        if(!point){panel.hidden=true;panel.style.display='none';return;}
         const w=$('who');w.textContent='';
         [0,1,2].filter(i=>i!==sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
-          const b=document.createElement('button');b.type='button';b.textContent=i+1;
-          b.className='px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer '+(i===sel?'bg-primary text-on-primary':'bg-surface-container text-on-surface border border-outline-variant');
-          b.onclick=()=>{sel=i;kk=[];tool='mover';reachStatus=null;press();render()};w.append(b,' ');
+          const button=document.createElement('button');button.type='button';button.textContent=i+1;
+          button.setAttribute('aria-label','Selecionar jogador '+(i+1));
+          button.className='challenge-carrier-choice '+(i===sel?'is-active':'');
+          button.onclick=()=>{sel=i;kk=[];tool='mover';reachStatus=null;press();render()};
+          w.append(button,' ');
         });
-        $('pn').textContent='Jogador '+(sel+1)+':';$('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
-        const stage=panel.parentElement,rect=stage.getBoundingClientRect(),cx=(X(point.x)/c.width)*rect.width,cy=(Y(point.y)/c.height)*rect.height;
-        const hw=panel.offsetWidth/2,hh=panel.offsetHeight/2;let left=cx+hw+18;if(left+hw>rect.width-6)left=cx-hw-18;
-        panel.style.left=Math.max(hw+6,Math.min(rect.width-hw-6,left))+'px';
-        panel.style.top=Math.max(hh+6,Math.min(rect.height-hh-6,cy-26))+'px';
+        $('pn').textContent='Jogador '+(sel+1)+' com a bola:';
+        $('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
       }
       function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
       function updateGuide(){
