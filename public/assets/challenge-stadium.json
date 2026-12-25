@@ -1,0 +1,59 @@
+{
+  "source": "analyzeReplay > matches[0].stadium",
+  "stadiumName": "x3 do jojos",
+  "sourceReplaySha256": "a9d1a4d1e77963f5bb76ffc6d637b69d62f3217003bc1f4f05ff99f9a7ab1775",
+  "challengeField": {
+    "ball": { "halfWidth": 550, "halfHeight": 240, "goalHalfHeight": 80 },
+    "players": { "halfWidth": 620, "halfHeight": 270 }
+  },
+  "ballPhysics": {
+    "radius": 6.25,
+    "bCoef": 0.4,
+    "invMass": 1.5,
+    "damping": 0.99
+  },
+  "playerPhysics": {
+    "radius": 15,
+    "invMass": 0.5,
+    "damping": 0.96,
+    "acceleration": 0.11,
+    "kickingAcceleration": 0.083,
+    "kickStrength": 5
+  },
+  "fieldGeometry": {
+    "ballWallSegments": [
+      { "a": [-550, 240], "b": [550, 240], "bCoef": 1 },
+      { "a": [-550, -240], "b": [550, -240], "bCoef": 1 },
+      { "a": [-550, 80], "b": [-550, 240], "bCoef": 1.15 },
+      { "a": [-550, -80], "b": [-550, -240], "bCoef": 1.15 },
+      { "a": [550, 80], "b": [550, 240], "bCoef": 1.15 },
+      { "a": [550, -240], "b": [550, -80], "bCoef": 1.15 },
+      { "a": [-557.5, 80], "b": [-557.5, 240], "bCoef": 1 },
+      { "a": [-557.5, -240], "b": [-557.5, -80], "bCoef": 1 },
+      { "a": [557.5, -240], "b": [557.5, -80], "bCoef": 1 },
+      { "a": [557.5, 80], "b": [557.5, 240], "bCoef": 1 }
+    ],
+    "goalPocketSegments": [
+      { "a": [-550, -80], "b": [-590, -80], "bCoef": 0.1 },
+      { "a": [-590, -80], "b": [-590, 80], "bCoef": 0.1 },
+      { "a": [-590, 80], "b": [-550, 80], "bCoef": 0.1 },
+      { "a": [550, -80], "b": [590, -80], "bCoef": 0.1 },
+      { "a": [590, -80], "b": [590, 80], "bCoef": 0.1 },
+      { "a": [590, 80], "b": [550, 80], "bCoef": 0.1 }
+    ],
+    "goalPosts": [
+      { "x": -550, "y": 80, "radius": 5, "bCoef": 0.5 },
+      { "x": -550, "y": -80, "radius": 5, "bCoef": 0.5 },
+      { "x": 550, "y": 80, "radius": 5, "bCoef": 0.5 },
+      { "x": 550, "y": -80, "radius": 5, "bCoef": 0.5 }
+    ],
+    "playerPlanes": [
+      { "axis": "y", "limit": 270, "bCoef": 0.1 },
+      { "axis": "x", "limit": 620, "bCoef": 0.1 }
+    ],
+    "goals": [
+      { "x": -557.5, "yMin": -80, "yMax": 80, "team": "red" },
+      { "x": 557.5, "yMin": -80, "yMax": 80, "team": "blue" }
+    ]
+  }
+}
