@@ -53,6 +53,14 @@ chgrp -R jojo-hbr2 "$QUEUE_DIR"
 find "$QUEUE_DIR" -type d -exec chmod 2775 {} +
 find "$QUEUE_DIR" -type f -exec chmod g+rw {} +
 
+# O HBR2 usa ProtectSystem=strict. Libera somente a pasta compartilhada da fila.
+HBR2_DROPIN="/etc/systemd/system/$HBR2_SERVICE.d/override.conf"
+install -d -o root -g root -m 0755 "$(dirname "$HBR2_DROPIN")"
+touch "$HBR2_DROPIN"
+if ! grep -qxF 'ReadWritePaths=/opt/robo-replays/fila' "$HBR2_DROPIN"; then
+  printf '\nReadWritePaths=/opt/robo-replays/fila\n' >> "$HBR2_DROPIN"
+fi
+
 # O coletor roda como ubuntu e recebe jojo-hbr2 como grupo suplementar.
 # Limites reduzem o risco de o Chromium competir com o worker num VPS de pouca RAM.
 cat > "$COLLECTOR_UNIT" <<'UNIT'
