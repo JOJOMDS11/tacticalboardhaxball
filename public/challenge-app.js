@@ -270,7 +270,11 @@ async function initChallengeApp(){
       }
   
       function isSettled(state){
-        return state.possessor==null&&Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
+        if(state.possessor!=null){
+          const owner=state.a[state.possessor];
+          return Boolean(owner&&Math.hypot(owner.vx,owner.vy)<STOP_SPEED);
+        }
+        return Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
       }
       function sim1(O){
         s.used=[];s.blueKicked=[false,false,false];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
@@ -699,7 +703,7 @@ async function initChallengeApp(){
               ...s,a:s.a.map(q=>({...q,x:-1000,y:-900,vx:0,vy:0,cd:100})),
               d:s.d.map((q,i)=>({...q,x:1000+i*100,y:900,vx:0,vy:0,cd:100})),
               b:{x:0,y:0,vx:0,vy:0,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping,cd:0},
-              ballOffset:{x:0,y:0},possessor:null,used:[],end:null
+              ballOffset:{x:0,y:0},possessor:null,used:[],blueKicked:[false,false,false],end:null
             });
             const runBall=(spec,frames=2)=>{
               const test=clone();test.b={...test.b,...spec};const defenders=[{mode:0,off:0,lag:0},{mode:0,off:0,lag:0},{mode:0,off:0,lag:0}],path=[];
