@@ -3623,9 +3623,24 @@
       height:36px!important;min-height:36px!important;align-self:center!important
     }
 </style>
+  <style id="mobile-experience-notice-style">
+@media(max-width:740px) and (pointer:coarse){#mobileExperienceNotice:not([hidden]){position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(5,4,9,.88);backdrop-filter:blur(5px)}#mobileExperienceNotice .mobile-experience-card{position:relative;width:min(100%,440px);box-sizing:border-box;padding:22px 19px 18px;border:2px solid #9b4fc4;border-radius:16px;background:linear-gradient(145deg,#2a1b35,#17151d 72%);box-shadow:0 18px 65px #000c;color:#f5eaff}#mobileExperienceNotice h2{margin:0 30px 12px 0;color:#f0d8ff;font-size:21px}#mobileExperienceNotice p{margin:9px 0;color:#e0d6e8;font-size:14px;line-height:1.55}#mobileExperienceNotice .mobile-experience-highlight{color:#f0c7ff;font-weight:800}#mobileExperienceNotice .mobile-experience-close{position:absolute;top:9px;right:10px;width:32px;height:32px;border:1px solid #6d527d;border-radius:8px;background:#30243a;color:#fff;font-size:21px;cursor:pointer}#mobileExperienceNotice .mobile-experience-continue{width:100%;min-height:46px;margin-top:10px;border:1px solid #c77af0;border-radius:9px;background:#8d12c9;color:#fff;font-size:15px;font-weight:800;cursor:pointer}}
+@media(max-width:740px) and (pointer:coarse){#challengeTabButton{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}#challengeTabButton .mobile-tab-note{display:block;color:#f2d8ff;font-size:9px;line-height:1.15;font-weight:800}}
+@media(min-width:741px),(pointer:fine){#mobileExperienceNotice{display:none!important}#challengeTabButton .mobile-tab-note{display:none!important}}
+  </style>
 </head>
 
 <body>
+  <div id="mobileExperienceNotice" hidden role="dialog" aria-modal="true" aria-labelledby="mobileExperienceTitle">
+    <section class="mobile-experience-card">
+      <button type="button" class="mobile-experience-close" id="closeMobileExperienceNotice" aria-label="Fechar aviso">×</button>
+      <h2 id="mobileExperienceTitle">📱 Experiência no celular</h2>
+      <p>O <span class="mobile-experience-highlight">Desafio foi aperfeiçoado para celular</span> e é a melhor opção para jogar nesta tela.</p>
+      <p>O <b>Quadro Tático</b> e o <b>Replay</b> também podem ser acessados, mas algumas funções e a visualização podem não funcionar tão bem no celular. Para aproveitar tudo, recomendamos usar um computador.</p>
+      <p>No Desafio, você pode ampliar o campo e mover a câmera com os dedos.</p>
+      <button type="button" class="mobile-experience-continue" id="continueMobileExperience">Entendi, continuar no celular</button>
+    </section>
+  </div>
   <div class="app">
     <h1><span data-i18n-pt="Quadro Tático Haxball" data-i18n-en="Haxball Tactical Board">Quadro Tático Haxball</span> <span id="currentModeLabel">— 3x3 Futsal</span></h1>
 
@@ -3641,7 +3656,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
         <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
-        <button class="tab" data-tab="challenge" id="challengeTabButton">🧠 Desafio</button>
+        <button class="tab" data-tab="challenge" id="challengeTabButton">🧠 Desafio<small class="mobile-tab-note">Aperfeiçoado para celular</small></button>
         <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab" data-tab="videos" data-replay-i18n="videosTab">YouTube</button>
       </div>
@@ -4863,6 +4878,18 @@
 
 <script>window.__CHALLENGE_API_BASE__="%VITE_ROOMS_API_URL%"</script>
 <script type="module" src="/challenge-app.js"></script>
+<script>
+(()=>{
+  const notice=document.getElementById("mobileExperienceNotice");
+  if(!notice||!window.matchMedia("(max-width:740px) and (pointer:coarse)").matches)return;
+  let dismissed=false;
+  try{dismissed=sessionStorage.getItem("jojoMobileExperienceNoticeDismissed")==="1"}catch{}
+  if(!dismissed)notice.hidden=false;
+  const close=()=>{notice.hidden=true;try{sessionStorage.setItem("jojoMobileExperienceNoticeDismissed","1")}catch{}};
+  document.getElementById("closeMobileExperienceNotice")?.addEventListener("click",close);
+  document.getElementById("continueMobileExperience")?.addEventListener("click",close);
+})();
+</script>
 </body>
 
 </html>
