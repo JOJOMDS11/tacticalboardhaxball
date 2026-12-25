@@ -487,8 +487,8 @@ async function initChallengeApp(){
         if(busy){guide.textContent='Acompanhe o lance';return}
         if(reachStatus&&!reachStatus.ok){guide.textContent='NÃO CHEGA: a bola passa antes';return}
         const aimed=ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.kk?.[i])));
-        if(tool==='passe'||tool==='chute')guide.textContent='Clique e arraste para mirar o '+(tool==='passe'?'passe':'chute');
-        else if(aimed)guide.textContent='Clique em Jogar lance';
+        if(aimed)guide.textContent='Clique em Jogar lance';
+        else if(tool==='passe'||tool==='chute')guide.textContent='Clique e arraste para mirar o '+(tool==='passe'?'passe':'chute');
         else if(sel!==null&&reach(sel))guide.textContent='Escolha Passe ou Chute';
         else if(hasOrders())guide.textContent='Clique em Jogar lance';
         else guide.textContent='Arraste um vermelho';
