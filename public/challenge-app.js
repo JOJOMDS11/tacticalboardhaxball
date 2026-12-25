@@ -192,7 +192,7 @@ async function initChallengeApp(){
           const index=s.possessor,owner=s.a[index],action=aim[index];
           if(action&&!s.used[index]&&owner){
             const destination=mv[index],firstTouch=Boolean(action[7]&&aim.some((candidate,otherIndex)=>otherIndex!==index&&candidate&&candidate[3]==='pass'));
-            const atDestination=!destination||Math.hypot(owner.x-destination[0],owner.y-destination[1])<12;
+            const atDestination=Boolean(s.turning?.index===index)||!destination||Math.hypot(owner.x-destination[0],owner.y-destination[1])<12;
             if(firstTouch||atDestination){
               const desired=Math.atan2(action[1]-b.y,action[0]-b.x);
               const baseAngle=Math.atan2(b.y-owner.y,b.x-owner.x);
