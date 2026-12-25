@@ -1248,7 +1248,7 @@ const server = http.createServer(async (req, res) => {
       }
       const expiresAt = Number(claims.exp) * 1000;
       const validIssuer = claims.iss === 'accounts.google.com' || claims.iss === 'https://accounts.google.com';
-      if (claims.aud !== googleClientId || !validIssuer || !claims.sub || claims.email_verified !== 'true' || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      if (claims.aud !== googleClientId || !validIssuer || !claims.sub || !(claims.email_verified === true || claims.email_verified === 'true') || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
         return sendJson(res, 401, { error: 'A credencial Google expirou ou não pertence a este aplicativo.' });
       }
       const current = challengeRanking.profileForToken(getBearer(req));
