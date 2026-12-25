@@ -22,6 +22,12 @@ try{
   const game=page.frames().find(frame=>frame.url().includes('/desafio-v10.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
   await game.waitForSelector('#c');
+  assert.equal(await game.locator('#howToPlayButton').count(),1,'a large How to Play button must be visible');
+  assert.equal(await game.locator('#howToPlayDialog').isVisible(),true,'the tutorial must open automatically on first visit');
+  assert.match(await game.locator('#howToPlayCard').innerText(),/PASSE[\s\S]*CHUTE[\s\S]*3 vidas/,'the tutorial must explain passing, shooting and lives');
+  await game.locator('#howToPlayClose').click();
+  assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
+
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
   try{
     await game.waitForFunction(()=>!!window.__challengeE2E,null,{timeout:10000});

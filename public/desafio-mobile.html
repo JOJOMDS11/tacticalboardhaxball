@@ -102,10 +102,53 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 
 #bar .jogar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){#bar .jogar{width:100%;gap:6px;flex-wrap:nowrap}#bar .jogar .big{flex:1 1 0;min-width:0;padding:10px 7px;font-size:15px;white-space:nowrap}#bar .jogar #go{flex:1.15 1 0;min-width:0;padding:10px 7px;font-size:15px;white-space:nowrap}}
+
+/* Tutorial de primeira entrada do Desafio */
+#howToPlayButton{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:76px;margin:10px 0;padding:16px 20px;border:2px solid #e9b7ff;border-radius:13px;background:linear-gradient(110deg,#8d12c9,#5420a8);color:#fff;font-size:clamp(20px,3vw,27px);font-weight:900;letter-spacing:.2px;box-shadow:0 8px 26px #8d12c955}
+#howToPlayButton .how-icon{font-size:32px}#howToPlayButton small{display:block;margin-top:3px;font-size:12px;font-weight:600;opacity:.9}
+#howToPlayDialog{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;background:#09060ddd;overflow:auto}
+#howToPlayDialog[hidden]{display:none}
+#howToPlayCard{width:min(100%,650px);max-height:min(90dvh,850px);overflow:auto;padding:20px;border:2px solid #a855f7;border-radius:16px;background:#1b1523;color:#f8f4fc;box-shadow:0 18px 70px #000b}
+#howToPlayCard h2{margin:0 0 7px;font-size:26px;color:#e9b7ff}
+#howToPlayCard .how-intro{margin:0 0 16px;color:#d8cce2;font-size:14px;line-height:1.5}
+#howToPlayCard ol{display:grid;gap:11px;margin:0;padding-left:24px}
+#howToPlayCard li{padding-left:4px;line-height:1.45}
+#howToPlayCard li b{color:#f0caff}
+#howToPlayCard .how-tip{margin:16px 0;padding:11px 13px;border:1px solid #6d3d82;border-radius:9px;background:#2b1d35;color:#eadcf2;line-height:1.45}
+#howToPlayActions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#howToPlayClose{min-width:150px;padding:12px 18px;background:#8d12c9;border:1px solid #e9b7ff;font-size:16px}
+@media(max-width:600px){#howToPlayButton{min-height:70px;padding:12px;font-size:21px}#howToPlayCard{padding:16px}#howToPlayCard h2{font-size:23px}}
 </style>
 <div class="mobile-page-header"><span>🧠 Desafio (aperfeiçoado para celular)</span><a id="desktopVersionLink" href="/desafio-v10.html?embed=1">Versão para PC</a></div>
 <script>const desktopUrl=new URL("/desafio-v10.html",location.href);desktopUrl.searchParams.set("embed","1");const inheritedApi=new URLSearchParams(location.search).get("api");if(inheritedApi)desktopUrl.searchParams.set("api",inheritedApi);document.getElementById("desktopVersionLink").href=desktopUrl.pathname+desktopUrl.search;</script>
 <div class="r" id="top"></div>
+<button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayDialog"><span class="how-icon" aria-hidden="true">🎮</span><span>COMO JOGAR<small>Aprenda a montar a jogada e fazer o gol</small></span></button>
+<div id="howToPlayDialog" role="presentation" hidden>
+  <section id="howToPlayCard" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle" aria-describedby="howToPlayIntro">
+    <h2 id="howToPlayTitle">⚽ Como jogar o Desafio</h2>
+    <p class="how-intro" id="howToPlayIntro">Seu objetivo é construir uma jogada e marcar gol antes que a defesa azul ou o goleiro impeçam a finalização.</p>
+    <ol>
+      <li><b>Escolha um jogador.</b> Toque ou clique em um jogador do seu time (vermelho) para selecioná-lo.</li>
+      <li><b>Mova os jogadores.</b> Arraste o jogador até o espaço onde quer que ele se posicione. Você pode preparar mais de um movimento no mesmo lance, respeitando o limite mostrado na tela.</li>
+      <li><b>Faça um passe.</b> Toque em <b>↗ PASSE</b> e depois escolha um companheiro ou marque no campo o ponto para onde a bola deve ir. O colega tenta chegar à trajetória do passe.</li>
+      <li><b>Finalize.</b> Toque em <b>⚽ CHUTE</b> e clique ou arraste no campo para indicar a direção e o ponto futuro da finalização.</li>
+      <li><b>Execute a jogada.</b> Pressione <b>Jogar lance</b> (ou Espaço no teclado) para assistir à simulação. Use <b>Desfazer</b> ou <b>Limpar</b> para corrigir seu planejamento.</li>
+      <li><b>Fique de olho na defesa.</b> Os jogadores azuis podem interceptar passes e chutes; o goleiro protege o gol. Você tem <b>3 vidas</b>.</li>
+    </ol>
+    <div class="how-tip"><b>Fácil:</b> planeje e execute um lance por vez. <b>Difícil:</b> prepare a sequência de até 3 lances antes de executar. O limite de movimentos aparece na tela. Faça gols, economize lances e preserve vidas para pontuar mais.</div>
+    <div id="howToPlayActions"><button type="button" id="howToPlayClose">Entendi, vamos jogar!</button></div>
+  </section>
+</div>
+<script>
+(()=>{const dialog=document.getElementById('howToPlayDialog'),open=document.getElementById('howToPlayButton'),close=document.getElementById('howToPlayClose');if(!dialog||!open||!close)return;
+const show=()=>{dialog.hidden=false;close.focus();try{localStorage.setItem('jojoChallengeTutorialSeenV1','1')}catch(_){}};
+const hide=()=>{dialog.hidden=true;open.focus()};
+open.addEventListener('click',show);close.addEventListener('click',hide);dialog.addEventListener('click',e=>{if(e.target===dialog)hide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.hidden)hide()});
+let seen=false;try{seen=localStorage.getItem('jojoChallengeTutorialSeenV1')==='1'}catch(_){}
+if(!seen)show();
+})();
+</script>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Pinça: zoom · Modo câmera: arraste com um dedo.</span><button type="button" id="toggleFieldCamera" aria-pressed="false">Mover câmera: OFF</button><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
