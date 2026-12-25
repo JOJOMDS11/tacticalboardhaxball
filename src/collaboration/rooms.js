@@ -75,9 +75,9 @@ class RoomSession {
           signal: controller.signal
         });
         // O fluxo SSE é persistente por projeto, mas o handshake HTTP nunca pode ficar pendente.
-        clearTimeout(connectDeadline);connectDeadline=null;
         if (!response.ok || !response.body) {
           const error = await response.json().catch(() => ({}));
+          if(connectDeadline)clearTimeout(connectDeadline);connectDeadline=null;
           const failure = new Error(error.error || 'Não foi possível conectar ao fluxo em tempo real.');
           failure.status = response.status;
           if (response.status === 401) {
@@ -92,6 +92,7 @@ class RoomSession {
           }
           throw failure;
         }
+        clearTimeout(connectDeadline);connectDeadline=null;
         const wasConnected = this.hasConnectedOnce;
         this.hasConnectedOnce = true;
         retryDelay = 1000;
