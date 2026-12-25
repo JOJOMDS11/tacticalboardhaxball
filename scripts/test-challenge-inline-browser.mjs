@@ -76,7 +76,7 @@ try{
 
   // Infinite mode generates a fresh playable scenario.
   await game.locator('#top button').last().click();
-  await game.waitForTimeout(600);
+  await game.waitForFunction(()=>document.getElementById('msg')?.textContent!=='Criando uma jogada...',{timeout:8000});
   assert.equal((await api()).infinite,true,'Infinite mode must switch to the endless scenario generator');
 
   // Leaving the Challenge still asks for confirmation; dismissing keeps it open.
@@ -88,6 +88,8 @@ try{
   page.once('dialog',async dialog=>{warningMessage=dialog.message();await dialog.accept()});
   await page.locator('.tab[data-tab="replays"]').click();
   await page.waitForFunction(()=>document.querySelector('#replays-tab')?.classList.contains('active'),{timeout:5000});
+  await page.locator('#challengeTabButton').click();
+  await page.waitForFunction(()=>document.getElementById('challenge-tab')?.classList.contains('active'));
   const syntheticUnload=await page.evaluate(()=>{
     const event=new Event('beforeunload',{cancelable:true});
     return !window.dispatchEvent(event);
