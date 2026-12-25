@@ -468,7 +468,8 @@ try {
               panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
               controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn']
                 .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))})),
-              stageRow:{left:stageRow.left,right:stageRow.right,top:stageRow.top,playTop:play.top},
+              stageRow:{left:stageRow.left,right:stageRow.right,top:stageRow.top,bottom:stageRow.bottom,
+                playLeft:play.left,playTop:play.top,playBottom:play.bottom},
               gifInCard:Boolean(gifActions?.contains(gifButton)),gifButtons,gifButtonColor:getComputedStyle(gifButton).backgroundColor,
               ballSectionBeforeAnalysis:Boolean(ballSection&&analysis&&(ballSection.compareDocumentPosition(analysis)&Node.DOCUMENT_POSITION_FOLLOWING)),
               ballTitleBottom:ballTitle?.bottom,ballButtonsTop:ballButtons?.top,
@@ -478,7 +479,7 @@ try {
           assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
           assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
           assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
-          assert.ok(Math.abs(plannedPanel.stageRow.top-plannedPanel.stageRow.playTop)<=2,'▶ Jogada must share one row with Stage, Time and Nova etapa');
+          assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.stageRow.bottom+2&&plannedPanel.stageRow.playLeft>=plannedPanel.stageRow.right-1,'▶ Jogada must share one row after Stage, Time and Nova etapa: '+JSON.stringify(plannedPanel.stageRow));
           assert.ok(plannedPanel.stageRow.playTop<plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field and separate from the GIF card');
           assert.equal(plannedPanel.gifInCard,true,'Gerar GIF must remain inside the upper GIF card');
           assert.equal(plannedPanel.gifButtonColor,'rgb(141, 18, 201)','Gerar GIF must be the purple primary action');
