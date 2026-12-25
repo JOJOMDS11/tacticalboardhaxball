@@ -416,6 +416,15 @@ assert.doesNotMatch(globalHeaderBlock,/Content-Security-Policy|X-Frame-Options/,
 assert.match(challengeHeaderBlock,/X-Frame-Options = "SAMEORIGIN"/,'the original Challenge page must allow same-origin embedding');
 assert.match(challengeHeaderBlock,/frame-ancestors 'self'/,'the original Challenge page CSP must allow the main app as its same-origin parent');
 assert.ok(rootHeaderBlocks.some(block=>/X-Frame-Options = "DENY"/.test(block)&&/frame-ancestors 'none'/.test(block)),'the main application root must remain protected against framing by other sites');
+const challengePage=readFileSync(new URL('../public/desafio-v10.html',import.meta.url),'utf8');
+assert.match(html,/window\.__CHALLENGE_API_BASE__="%VITE_ROOMS_API_URL%"/,'the main page must inject the VPS API endpoint into the Challenge loader at build time');
+assert.match(challengePage,/id="challengeNicknameForm"/,'Challenge must let visitors edit their nickname without creating an account');
+assert.match(challengePage,/id="challengeRankingBoard"/,'Challenge must expose the fixed and Infinite leaderboard selector');
+assert.match(challengePage,/id="googleSignIn"/,'Challenge must reserve an optional Google sign-in slot');
+assert.match(challengePage,/startChallengeRankedRun\('infinite-global'\)/,'the Infinite mode must create a server-tracked ranking run');
+assert.match(challengePage,/finishChallengeRankedRun\(infiniteScore,infiniteWins,hard\)/,'the Infinite final score must be submitted when all lives are lost');
+assert.match(challengePage,/infiniteScore\+=T/,'Infinite points must accumulate between completed plays');
+assert.match(challengePage,/finishChallengeRankedRun\(T,1,hard\)/,'winning a fixed challenge must submit its result');
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'Challenge must load the original game page in its dedicated frame');
