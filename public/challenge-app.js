@@ -128,8 +128,8 @@ async function initChallengeApp(){
         s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
         s.a.forEach((q,i)=>{
           const hasAim=Boolean(aim[i]&&!s.used[i]);
-          const target=s.possessor===i?(mv[i]||[q.x,q.y]):(hasAim?[b.x,b.y]:(mv[i]||[b.x,b.y]));
-          run(q,target[0],target[1]);
+          const target=s.possessor===i?(mv[i]||[q.x,q.y]):(hasAim?[b.x,b.y]:(mv[i]||null));
+          if(target)run(q,target[0],target[1]);
         });
         s.d.forEach((q,i)=>{
           const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
