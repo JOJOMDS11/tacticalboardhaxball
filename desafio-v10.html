@@ -658,7 +658,7 @@ if(!busy&&o.k){
  point(target,color);
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
-if(!busy&&o.f&&o.k)point(o.f,'#ff9a2e')}
+if(!busy&&o.f&&o.k)point(o.f,'#ff9a2e')
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
