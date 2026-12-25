@@ -114,6 +114,12 @@ try{
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
   await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
   await mobilePage.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
+  assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),true,'mobile visitors must see the experience notice on the initial screen');
+  assert.match(await mobilePage.locator('#mobileExperienceNotice').textContent(),/Quadro Tático.*Replay.*não funcionar tão bem/i,'the initial notice must explain that Board and Replay are less suitable on phones');
+  assert.match(await mobilePage.locator('#mobileExperienceNotice').textContent(),/Desafio foi aperfeiçoado para celular/i,'the initial notice must promote the mobile-optimized Challenge');
+  assert.equal(await mobilePage.locator('#challengeTabButton .mobile-tab-note').textContent(),'Aperfeiçoado para celular','the Challenge tab must show its mobile optimization label');
+  await mobilePage.locator('#continueMobileExperience').click();
+  assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),false,'the initial mobile notice must be dismissible');
   await mobilePage.locator('#challengeTabButton').click();
   await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
@@ -125,10 +131,7 @@ try{
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
-  assert.match(await mobileGame.locator('.mobile-page-header').textContent(),/Desafio \(funciona no celular\)/,'mobile title must clearly identify that Challenge works on phones');
-  assert.equal(await mobileGame.locator('#mobileEntryNotice').isVisible(),true,'mobile entry must recommend PC without hiding the playable page permanently');
-  await mobileGame.locator('#closeMobileEntryNotice').click();
-  assert.equal(await mobileGame.locator('#mobileEntryNotice').isVisible(),false,'the mobile entry notice must dismiss and allow play');
+  assert.match(await mobileGame.locator('.mobile-page-header').textContent(),/Desafio \(aperfeiçoado para celular\)/,'mobile title must identify the optimized Challenge');
   const mobileCameraPan=await mobileGame.evaluate(()=>{
     const canvas=document.getElementById('c');canvas.setPointerCapture=()=>{};
     const fire=(type,pointerId,clientX,clientY)=>canvas['on'+type]({pointerType:'touch',pointerId,clientX,clientY,preventDefault(){}});
