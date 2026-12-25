@@ -141,11 +141,11 @@ async function initChallengeApp(){
           const role=pl[i]?.role||'press';
           if(role==='keeper'){
             const keeperLine=GOAL_LINE-45;
-            const shot=s.possessor==null&&b.vx>.8&&b.x<keeperLine+10;
+            const shot=s.possessor==null&&b.vx>.8&&b.x<GOAL_LINE;
             if(!shot)q.shotReaction=0;
             else q.shotReaction=(q.shotReaction||0)+1;
             if(shot&&(q.shotReaction||0)<=12)return;
-            const timeToLine=b.vx>.12?(keeperLine-b.x)/b.vx:Infinity;
+            const timeToLine=b.vx>.12?(GOAL_LINE-b.x)/b.vx:Infinity;
             const targetY=timeToLine>0&&timeToLine<240?b.y+b.vy*timeToLine:b.y*.55;
             const wantedY=Math.max(-G+PHYS.radius,Math.min(G-PHYS.radius,targetY));
             const dy=wantedY-q.y;
@@ -191,7 +191,7 @@ async function initChallengeApp(){
         if(s.possessor!=null){
           const index=s.possessor,owner=s.a[index],action=aim[index];
           if(action&&!s.used[index]&&owner){
-            const destination=mv[index],firstTouch=Boolean(action[7]);
+            const destination=mv[index],firstTouch=Boolean(action[7]&&aim.some((candidate,otherIndex)=>otherIndex!==index&&candidate&&candidate[3]==='pass'));
             const atDestination=!destination||Math.hypot(owner.x-destination[0],owner.y-destination[1])<12;
             if(firstTouch||atDestination){
               const desired=Math.atan2(action[1]-b.y,action[0]-b.x);
@@ -566,7 +566,7 @@ async function initChallengeApp(){
       function pop(show){
         const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
         const receiving=hasIncomingPass(sel),hasBall=s.possessor===sel;
-        $('who').textContent=RED_NAMES[sel];
+        $('who').textContent='';
         $('pn').textContent=receiving?RED_NAMES[sel]+' vai receber:':hasBall?RED_NAMES[sel]+' com a bola:':RED_NAMES[sel]+' sem a bola:';
         const enabled=canQueueAction(sel);
         $('bp').disabled=!enabled;$('bc').disabled=!enabled;
@@ -677,7 +677,7 @@ async function initChallengeApp(){
         else if(drag.aim)updateAimFromPointer(p);
         else if(drag.i!=null&&Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12){
           if(!drag.moved){pushUndo();drag.moved=true}
-          mv[drag.i]=p;sel=drag.i;predictionCache=null;
+          mv[drag.i]=[Math.max(-W+PHYS.radius,Math.min(W-PHYS.radius,p[0])),Math.max(-H+PHYS.radius,Math.min(H-PHYS.radius,p[1]))];sel=drag.i;predictionCache=null;
         }
         render();
       };
