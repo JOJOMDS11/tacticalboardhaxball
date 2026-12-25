@@ -35,3 +35,8 @@ data/
 /secrets/
 *.backup-*
 *.bak-*
+
+# Runtime assets are self-hosted from bounded build-time downloads
+/public/assets/*
+!/public/assets/stadium-futsal-fallback.svg
+!/public/assets/stadium-tile.svg

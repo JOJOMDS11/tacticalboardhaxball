@@ -32,7 +32,8 @@ async function jsonRequest(url, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    cache: 'no-store'
+    cache: 'no-store',
+    signal: options.signal || AbortSignal.timeout(8000)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'O servidor de salas recusou a solicitação (' + response.status + ').');
@@ -65,14 +66,18 @@ class RoomSession {
     while (!this.closed) {
       const controller = new AbortController();
       this.abortController = controller;
+      let connectDeadline;
       try {
+        connectDeadline = setTimeout(() => controller.abort(new Error('Tempo limite ao abrir a conexão da sala.')), 8000);
         const response = await fetch(apiUrl('/api/rooms/' + this.code + '/events'), {
           headers: { Authorization: 'Bearer ' + this.token, Accept: 'text/event-stream' },
           cache: 'no-store',
           signal: controller.signal
         });
+        // O fluxo SSE é persistente por projeto, mas o handshake HTTP nunca pode ficar pendente.
         if (!response.ok || !response.body) {
           const error = await response.json().catch(() => ({}));
+          if(connectDeadline)clearTimeout(connectDeadline);connectDeadline=null;
           const failure = new Error(error.error || 'Não foi possível conectar ao fluxo em tempo real.');
           failure.status = response.status;
           if (response.status === 401) {
@@ -87,6 +92,7 @@ class RoomSession {
           }
           throw failure;
         }
+        clearTimeout(connectDeadline);connectDeadline=null;
         const wasConnected = this.hasConnectedOnce;
         this.hasConnectedOnce = true;
         retryDelay = 1000;
@@ -94,6 +100,7 @@ class RoomSession {
         await this.consumeEvents(response);
         if (!this.closed) throw new Error('A conexão em tempo real foi encerrada.');
       } catch (error) {
+        if(connectDeadline)clearTimeout(connectDeadline);
         if (this.closed || error.name === 'AbortError') return;
         this.callbacks.onConnectionState?.('reconnecting', this, error);
         await new Promise(resolve => setTimeout(resolve, retryDelay));

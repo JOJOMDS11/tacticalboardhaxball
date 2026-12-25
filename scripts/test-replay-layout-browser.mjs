@@ -441,26 +441,67 @@ try {
           assert.equal(shadowResult.deleted,true,'Shadow right-click must delete the markup');
 
           assert.equal(await page.locator('[data-replay-tool="ghost"]').count(),0,'the Fog tool must no longer be displayed');
-          assert.equal(await page.locator('#replayStudioBallActionsMount [data-replay-tool="ball"]').isVisible(),true,'Bola must be visible below Analysis in the right card');
-          assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must sit with Bola, not in Foco & Análise');
-          assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must sit with Bola, not in Foco & Análise');
+          assert.equal(await page.locator('#replayStudioBallActionsMount [data-replay-tool="ball"]').isVisible(),true,'Bola must be visible beneath its own section heading');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must be beside Bola');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must be beside Bola');
           assert.equal(await page.locator('#replayStageAddBtn').isVisible(),true,'the stage controls must survive the dock reparenting');
           const plannedPanel=await page.evaluate(()=>{
             const panel=document.getElementById('replayPlannedPlayPanel'),field=document.getElementById('replayBoard');
             const p=panel.getBoundingClientRect(),f=field.getBoundingClientRect();
+            const stageRow=document.getElementById('replayStudioStageControlsMount').getBoundingClientRect();
+            const play=document.getElementById('replayPlayPlanBtn').getBoundingClientRect();
             const overflowing=[...panel.querySelectorAll('*')].map(el=>{
               const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
               return{tag:el.tagName,id:el.id||'',className:typeof el.className==='string'?el.className:'',left:Math.round(r.left),right:Math.round(r.right),
                 width:Math.round(r.width),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,whiteSpace:cs.whiteSpace,flex:cs.flex};
-            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1||item.scrollWidth>item.clientWidth+1).slice(0,18);
-            return{top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
+            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1).slice(0,18);
+            const getRect=id=>{const r=document.getElementById(id).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+            const gifButton=document.getElementById('replayCaptureGifBtn');
+            const gifActions=document.querySelector('.replay-gif-controls .replay-gif-control-actions');
+            const gifButtons=['replayCaptureGifBtn','replayGifUploadBtn','replayGifGalleryBtn'].map(getRect);
+            const ballSection=document.getElementById('replayStudioBallActions');
+            const ballTitle=ballSection?.querySelector('strong')?.getBoundingClientRect();
+            const ballButtons=document.getElementById('replayStudioBallActionsMount')?.getBoundingClientRect();
+            const analysis=document.getElementById('replayStudioAnalysisBar');
+            return{
+              top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
               panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
-              controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn','replayCaptureGifBtn']
-                .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))}))};
+              controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn']
+                .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))})),
+              stageRow:{left:stageRow.left,right:stageRow.right,top:stageRow.top,bottom:stageRow.bottom,
+                playLeft:play.left,playTop:play.top,playBottom:play.bottom},
+              gifInCard:Boolean(gifActions?.contains(gifButton)),gifButtons,gifButtonColor:getComputedStyle(gifButton).backgroundColor,
+              ballSectionBeforeAnalysis:Boolean(ballSection&&analysis&&(ballSection.compareDocumentPosition(analysis)&Node.DOCUMENT_POSITION_FOLLOWING)),
+              ballTitleBottom:ballTitle?.bottom,ballButtonsTop:ballButtons?.top,
+              ballSectionHasButtons:Boolean(ballSection?.contains(document.getElementById('replayStudioBallActionsMount')))
+            };
           });
           assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
-          assert.equal(plannedPanel.overflow,false,'stage actions must wrap vertically, never scroll sideways: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
-          assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Duração, Nova etapa, Reproduzir, Parar and Gerar GIF must live below the field');
+          assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
+          assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
+          assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.stageRow.bottom+2&&plannedPanel.stageRow.playLeft>=plannedPanel.stageRow.right-1,'▶ Jogada must share one row after Stage, Time and Nova etapa: '+JSON.stringify(plannedPanel.stageRow));
+          assert.ok(plannedPanel.stageRow.playTop>plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field, after the upper GIF card');
+          assert.equal(plannedPanel.gifInCard,true,'Gerar GIF must remain inside the upper GIF card');
+          assert.equal(plannedPanel.gifButtonColor,'rgb(141, 18, 201)','Gerar GIF must be the purple primary action');
+          assert.ok(plannedPanel.gifButtons.every(item=>Math.abs(item.top-plannedPanel.gifButtons[0].top)<=2),'Gerar GIF, Enviar and Galeria must share one row');
+          assert.equal(plannedPanel.ballSectionHasButtons,true,'Bola/Passe/Chute must remain under the Jogadas com a bola title');
+          assert.ok(plannedPanel.ballTitleBottom<=plannedPanel.ballButtonsTop+1,'the ball actions must render below their own heading');
+          assert.equal(plannedPanel.ballSectionBeforeAnalysis,true,'the Jogadas com a bola section must precede Análise');
+
+          const localFieldGifProof=await page.evaluate(async()=>{
+            const replay=window.hbr2BoardReplay,image=await replay.ensureReplayFallbackFieldImage();
+            if(!image)return{loaded:false,used:false};
+            const previous=replay.stadiumCanvas;replay.stadiumCanvas=null;
+            const rect=replay.replayBoard.getBoundingClientRect(),canvas=document.createElement('canvas');
+            canvas.width=320;canvas.height=Math.max(1,Math.round(320*rect.height/rect.width));
+            const context=canvas.getContext('2d'),drawImage=context.drawImage;let used=false;
+            context.drawImage=function(source,...args){if(source===image)used=true;return drawImage.call(this,source,...args);};
+            try{replay.renderReplayCanvas(canvas,false);}finally{context.drawImage=drawImage;replay.stadiumCanvas=previous;}
+            return{loaded:image.naturalWidth>0,width:image.naturalWidth,used,rendered:canvas.toDataURL('image/png').length>500};
+          });
+          assert.equal(localFieldGifProof.loaded,true,'the local field image must decode for GIF rendering');
+          assert.equal(localFieldGifProof.used,true,'Replay GIF rendering must draw the self-hosted field image when no HBR2 stadium geometry is present');
+          assert.equal(localFieldGifProof.rendered,true,'the local field image must be present in the generated Replay canvas');
 
           const stageSetup=await page.evaluate(attachedId=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,players=replay.replayPlayers;
@@ -585,6 +626,58 @@ try {
           await page.screenshot({path:outputDir+'/jogada-ensaiada-painel.png',fullPage:false});
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
           console.log('PASS Jogada ensaiada: 3 stages, two players move together, ball follows carrier, pass and shot move ball, shared 15fps GIF at 1280px with '+gifMetrics.frames+' frames / '+(gifMetrics.durationMs/1000).toFixed(2)+'s.');
+
+          // Separate acceptance case: build exactly two stages and generate its GIF from the
+          // relocated primary button in the upper GIF card (not from the controls under the field).
+          const twoStageSetup=await page.evaluate(({redId,receiverId})=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+            replay.stopReplayCapture();controller.stopPlannedPlay({restore:true,silent:true});
+            const red=replay.replayPlayers.find(player=>String(player.replayId)===redId&&!player.el?.hidden);
+            const receiver=replay.replayPlayers.find(player=>String(player.replayId)===receiverId&&!player.el?.hidden);
+            if(!red||!receiver)throw new Error('Two-stage GIF fixture could not find both players');
+            replay.annotationObjects=[];replay.annotationUndoStack=[];replay.annotationRedoStack=[];
+            replay.remoteAnnotationsByUid={};replay.playbackAnnotationKeys=[];
+            replay.replayStageDurationMs=2000;replay.replayActiveStage=1;
+            const halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
+            const clamp=(value,half)=>Math.max(-half+45,Math.min(half-45,value));
+            const world=player=>controller.targetWorld(player);
+            const redStart=world(red),receiverStart=world(receiver);
+            const redEnd={x:clamp(redStart.x+62,halfX),y:clamp(redStart.y+34,halfY)};
+            const receiverEnd={x:clamp(receiverStart.x-54,halfX),y:clamp(receiverStart.y-38,halfY)};
+            const first=controller.make('move',{playerId:String(red.replayId),playerName:red.name,
+              origin:redStart,dest:redEnd,stepIndex:1,stageDurationMs:2000});
+            replay.annotationObjects.push(first);
+            replay.replayActiveStage=2;
+            const second=controller.make('move',{playerId:String(receiver.replayId),playerName:receiver.name,
+              origin:receiverStart,dest:receiverEnd,stepIndex:2,stageDurationMs:2000});
+            replay.annotationObjects.push(second);
+            controller.renderList();controller.renderTimeline();controller.render();
+            return{actions:replay.annotationObjects.length,redId:String(red.replayId),receiverId:String(receiver.replayId),
+              redMoved:Math.hypot(redEnd.x-redStart.x,redEnd.y-redStart.y),
+              receiverMoved:Math.hypot(receiverEnd.x-receiverStart.x,receiverEnd.y-receiverStart.y)};
+          },{redId:stageSetup.carrierId,receiverId:stageSetup.receiverId});
+          assert.equal(twoStageSetup.actions,2,'the two-stage GIF acceptance fixture must contain two actions');
+          assert.ok(twoStageSetup.redMoved>20&&twoStageSetup.receiverMoved>20,'both players must move in the two-stage GIF');
+          await page.locator('#replayPlayPlanBtn').click();
+          await page.waitForFunction(()=>{
+            const plan=window.hbr2BoardReplay?.annotationController?.plannedPlay;
+            return plan?.completed===true&&plan.stages.length===2;
+          },null,{timeout:15000});
+          const [twoStageDownload]=await Promise.all([
+            page.waitForEvent('download',{timeout:120000}),
+            page.locator('.replay-gif-controls #replayCaptureGifBtn').click()
+          ]);
+          const twoStageGifPath=outputDir+'/jogada-ensaiada-2-etapas.gif';
+          await twoStageDownload.saveAs(twoStageGifPath);
+          const twoStageGif=inspectGif(await readFile(twoStageGifPath));
+          assert.equal(twoStageGif.width,1280,'the two-stage GIF generated from the top card must be 1280px wide');
+          assert.equal(twoStageGif.frames,98,'1s still + two 2s stages at 15fps + 1.5s end still must create 98 frames');
+          assert.ok(Math.abs(twoStageGif.durationMs-6540)<=20,'the two-stage GIF must retain the expected 6.54s duration');
+          assert.equal(twoStageGif.looping,true,'the two-stage GIF must loop');
+          await page.locator('#replayGifStageReturnBtn').click();
+          await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode&&
+            window.hbr2BoardReplay?.annotationController?.plannedPlay===null,{timeout:10000});
+          console.log('PASS top GIF-card button generated the two-stage GIF: '+twoStageGif.frames+' frames / '+(twoStageGif.durationMs/1000).toFixed(2)+'s.');
 
           const ballToolResult=await page.evaluate(()=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,ball=replay.ballPlayer;

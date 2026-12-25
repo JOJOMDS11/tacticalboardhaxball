@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 585">
+<defs><pattern id="grass" width="120" height="585" patternUnits="userSpaceOnUse"><rect width="120" height="585" fill="#3b6842"/><rect width="60" height="585" fill="#35603d"/></pattern></defs>
+<rect width="1200" height="585" fill="url(#grass)"/><g fill="none" stroke="#e8eee8" stroke-width="4" opacity=".9">
+<rect x="28" y="28" width="1144" height="529"/><path d="M600 28V557"/><circle cx="600" cy="292.5" r="88"/>
+<path d="M28 98C140 98 182 169 182 292.5S140 487 28 487M1172 98C1060 98 1018 169 1018 292.5S1060 487 1172 487"/>
+<path d="M28 215H0V370H28M1172 215H1200V370H1172"/><path d="M28 240H78V345H28M1172 240H1122V345H1172"/>
+</g></svg>
