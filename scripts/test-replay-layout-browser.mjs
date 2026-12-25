@@ -480,7 +480,7 @@ try {
           assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
           assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
           assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.stageRow.bottom+2&&plannedPanel.stageRow.playLeft>=plannedPanel.stageRow.right-1,'▶ Jogada must share one row after Stage, Time and Nova etapa: '+JSON.stringify(plannedPanel.stageRow));
-          assert.ok(plannedPanel.stageRow.playTop<plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field and separate from the GIF card');
+          assert.ok(plannedPanel.stageRow.playTop>plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field, after the upper GIF card');
           assert.equal(plannedPanel.gifInCard,true,'Gerar GIF must remain inside the upper GIF card');
           assert.equal(plannedPanel.gifButtonColor,'rgb(141, 18, 201)','Gerar GIF must be the purple primary action');
           assert.ok(plannedPanel.gifButtons.every(item=>Math.abs(item.top-plannedPanel.gifButtons[0].top)<=2),'Gerar GIF, Enviar and Galeria must share one row');
