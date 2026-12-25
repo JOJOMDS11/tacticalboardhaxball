@@ -722,7 +722,11 @@ async function initChallengeApp(){
             const leftGoalBottom=runBall({x:-GOAL_LINE+10,y:-60,vx:-6,vy:0},3);
             const nearPostTop=runBall({x:W-10,y:G-10,vx:6,vy:0},3);
             const nearPostBottom=runBall({x:W-10,y:-G+10,vx:6,vy:0},3);
-            return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom};
+            const momentumBall={x:0,y:0,vx:2,vy:1,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping};
+            const momentumKicker={x:0,y:0,vx:3,vy:-1,cd:0};
+            const momentumKick=kick(momentumKicker,momentumBall,0,.5);
+            return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom,
+              momentumKick:{vx:momentumBall.vx,vy:momentumBall.vy,...momentumKick}};
           }
         };
       }
