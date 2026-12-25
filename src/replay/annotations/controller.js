@@ -13,6 +13,7 @@ export class ReplayAnnotationController {
     this.lastPointerWorld = null;
     this.passLaneSnapshot = null;
     this.plannedPlay = null;
+    this.selectionFilters = new Set();
     if (!Number.isInteger(this.r.replayActiveStage)) this.r.replayActiveStage = 1;
     if (!Number.isFinite(Number(this.r.replayStageDurationMs))) this.r.replayStageDurationMs = 2000;
   }
@@ -25,6 +26,14 @@ export class ReplayAnnotationController {
       else if(['ball','pass','kick'].includes(mode)&&r.annotationMode===mode)this.setTool('select');
       else this.setTool(mode);
     }));
+    document.querySelectorAll('[data-replay-filter]').forEach(button=>button.addEventListener('click',()=>{
+      const filter=String(button.dataset.replayFilter||'').toLowerCase();
+      if(!['ball','red','blue'].includes(filter))return;
+      if(this.selectionFilters.has(filter))this.selectionFilters.delete(filter);
+      else this.selectionFilters.add(filter);
+      this.syncSelectionFilters();
+    }));
+    this.syncSelectionFilters();
     document.getElementById('replayEraseBtn')?.addEventListener('click',()=>this.setTool('eraser'));
     document.getElementById('replayEraserSize')?.addEventListener('input',event=>{r.annotationEraserSize=Math.max(8,Number(event.target.value)||22);const out=document.getElementById('replayEraserSizeValue');if(out)out.textContent=r.annotationEraserSize+' px';});
     document.getElementById('replayUndoDrawBtn')?.addEventListener('click',()=>this.undo());
@@ -103,6 +112,13 @@ export class ReplayAnnotationController {
     r.replayBoard?.classList.toggle('replay-ghost-mode',r.annotationEnabled&&r.annotationMode==='ghost');
     r.replayBoard?.classList.toggle('replay-ball-mode',r.annotationEnabled&&r.annotationMode==='ball');
     if(!r.annotationEnabled&&r.annotationDrawing)this.end(null);
+  }
+  syncSelectionFilters() {
+    document.querySelectorAll('[data-replay-filter]').forEach(button=>{
+      const active=this.selectionFilters.has(String(button.dataset.replayFilter||'').toLowerCase());
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
   }
   setTool(mode) {
     const r=this.r;r.annotationMode=mode||'free';
@@ -267,6 +283,10 @@ export class ReplayAnnotationController {
       if(!player?.el||player.el.hidden)return;
       if(kind==='ball'&&!player.isBall)return;
       if(kind==='players'&&player.isBall)return;
+      if(this.selectionFilters.size){
+        const filter=player.isBall?'ball':String(player.team||'').toLowerCase();
+        if(!this.selectionFilters.has(filter))return;
+      }
       const d=Math.hypot(Number(player.x)*width-point.x,Number(player.y)*height-point.y);
       if(d<distance){distance=d;nearest=player;}
     });
@@ -720,7 +740,7 @@ export class ReplayAnnotationController {
   start(event) {
     const r=this.r;if(!r.annotationEnabled||!r.analysis)return;
     if(event.button===2&&r.annotationMode==='shadow'){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;this.lastPointerWorld=this.world(event);this.deleteAtPointer();return;}
-    if(event.button===2&&(r.annotationMode==='grab'||r.annotationMode==='ball')){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event),r.annotationMode==='ball'?'ball':'players');if(target)this.resetTargetPosition(target);return;}
+    if(event.button===2&&(r.annotationMode==='grab'||r.annotationMode==='ball')){event.preventDefault();if(typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;const target=this.targetAt(this.point(event),r.annotationMode==='ball'?'ball':'any');if(target)this.resetTargetPosition(target);return;}
     const usesColor2=event.button===2&&['free','line','arrow','square','triangle','circle','shot'].includes(r.annotationMode);
     const usesFocusRightClick=event.button===2&&r.annotationMode==='focus';
     if(event.button!==0&&!usesColor2&&!usesFocusRightClick)return;
@@ -796,7 +816,7 @@ export class ReplayAnnotationController {
     }
     if(r.annotationMode==='shadow'||r.annotationMode==='grab'||r.annotationMode==='ball'||r.annotationMode==='ghost'){
       const mode=r.annotationMode;
-      const target=this.targetAt(screen,mode==='ball'?'ball':mode==='grab'?'players':'any');
+      const target=this.targetAt(screen,mode==='ball'?'ball':'any');
       if(mode==='shadow'){
         const selected=this.findAnnotation(world,18,this.currentObjects().filter(item=>item.type==='shadow'));
         if(selected&&!selected.locked){
