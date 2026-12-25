@@ -223,7 +223,7 @@ try{
       await page.locator('#challenge-app #clr').click();
       const weakStart=await selectCarrier();
       await page.locator('#challenge-app #bp').click();
-      await dragWorld(weakStart,{x:weakStart.x+12,y:weakStart.y+2});
+      await dragWorld(weakStart,{x:weakStart.x+4,y:weakStart.y+1});
       const weakPower=(await snapshot()).powerPercent;
       assert.ok(weakPower>0&&weakPower<15,'a short drag must produce a weak pass: '+weakPower);
       const weakPoint=await clientPoint(weakStart);
