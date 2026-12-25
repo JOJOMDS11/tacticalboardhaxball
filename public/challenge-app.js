@@ -643,95 +643,118 @@ async function initChallengeApp(){
         return[(px-fieldOriginX)/fieldScale,(py-fieldOriginY)/fieldScale];
       };
       function updateAimFromPointer(pointer){
-        if(sel==null||!drag?.aim||!kk[sel])return;
-        const aim=kk[sel],origin=drag.ballStart;
-        const dx=pointer[0]-origin.x,dy=pointer[1]-origin.y,distance=Math.hypot(dx,dy);
-        const dragged=Math.hypot(pointer[0]-drag.pointerStart[0],pointer[1]-drag.pointerStart[1]);
-        lastAimDebug={pointerStart:[...drag.pointerStart],pointer:[...pointer],origin:{...origin},dragged};
-        const desired=distance>1?Math.atan2(dy,dx):drag.baseAngle;
-        const angle=clampAimAngle(drag.baseAngle,desired);
-        const power=Math.max(0,Math.min(1,dragged/180));
-        const drawLength=Math.max(110,Math.min(300,distance));
-        aim[0]=origin.x+Math.cos(angle)*drawLength;
-        aim[1]=origin.y+Math.sin(angle)*drawLength;
-        aim[2]=power;aim[3]=drag.kind==='chute'?'shot':'pass';aim[4]=drag.baseAngle;aim[5]=angle;
+        if(drag?.actor==null||!drag?.aim||!kk[drag.actor])return;
+        const aim=kk[drag.actor],origin=drag.ballStart;
+        const angle=Math.atan2(pointer[1]-origin.y,pointer[0]-origin.x);
+        lastAimDebug={pointer:[...pointer],origin:{...origin},angle};
+        aim[0]=pointer[0];aim[1]=pointer[1];aim[2]=1;
+        aim[3]=drag.kind==='chute'?'shot':'pass';aim[4]=drag.baseAngle;aim[5]=angle;
+        aim[7]=Boolean(drag.firstTouch);
         drag.cursor=pointer;
-      }
+      };
       c.onpointerdown=e=>{
         if(busy)return;const p=pt(e);reachStatus=null;
         if(tool==='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
-        if(['mover','passe','chute'].includes(tool)){
-          if(s.end||frame<hist.length-1)return;
-          if(tool!=='mover'){
-            if(sel==null||!reach(sel))return say('Selecione um jogador que alcança a bola antes de mirar.');
-            pushUndo();
-            const contact=predictionCache?.contacts?.[sel],start=ball();
-            const baseAngle=contact?.baseAngle??Math.atan2(s.b.y-s.a[sel].y,s.b.x-s.a[sel].x);
-            drag={aim:true,kind:tool,baseAngle,ballStart:{x:start[0],y:start[1]},pointerStart:[...p],cursor:p};
-            kk=[];kk[sel]=[start[0],start[1],0,tool,baseAngle,baseAngle];
-            updateAimFromPointer(p);
-          }else{
-            const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);
-            if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');
-            pushUndo();drag={i,from:p};
-          }
-        }else{drag={k:{t:tool,p:[p,p]}};shapes.push(drag.k)}
-        c.setPointerCapture(e.pointerId);
-        render();
+        if(s.end||frame<hist.length-1)return;
+        if(tool==='mover'){
+          const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);
+          if(i<0)return say('Clique em GK, VL ou PV para selecionar.');
+          sel=i;drag={i,from:p,moved:false};
+        }else if(tool==='passe'||tool==='chute'){
+          if(tool==='passe'&&hasPassOrder()){explainSecondPass();tool='mover';press();render();return}
+          if(sel==null||!canQueueAction(sel))return say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
+          pushUndo();
+          const actor=sel,kind=tool==='chute'?'shot':'pass';
+          if(kind==='shot')kk.forEach((action,i)=>{if(i!==actor&&action&&action[3]==='shot')kk[i]=null});
+          const contact=predictionCache?.contacts?.[actor];
+          const origin=contact?{x:contact.x,y:contact.y}:{x:s.b.x,y:s.b.y};
+          const baseAngle=Math.atan2(origin.y-s.a[actor].y,origin.x-s.a[actor].x);
+          const firstTouch=kind==='shot'&&hasIncomingPass(actor);
+          drag={aim:true,actor,kind:tool,baseAngle,ballStart:origin,cursor:p,firstTouch};
+          kk[actor]=[p[0],p[1],1,kind,baseAngle,Math.atan2(p[1]-origin.y,p[0]-origin.x),0,firstTouch,null];
+          updateAimFromPointer(p);
+        }else{
+          drag={k:{t:tool,p:[p,p]}};shapes.push(drag.k);
+        }
+        c.setPointerCapture(e.pointerId);render();
       };
       c.onpointermove=e=>{
         if(!drag)return;const p=pt(e);
         if(drag.k){tool==='livre'?drag.k.p.push(p):drag.k.p[1]=p}
         else if(drag.aim)updateAimFromPointer(p);
-        else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;
+        else if(drag.i!=null&&Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12){
+          if(!drag.moved){pushUndo();drag.moved=true}
+          mv[drag.i]=p;sel=drag.i;predictionCache=null;
+        }
         render();
       };
       c.onpointerup=c.onpointercancel=()=>{
         const d=drag;drag=null;if(!d)return;
         if(d.aim){
-          tool='mover';press();
-          say('Mira definida: '+Math.round((kk[sel]?.[2]||0)*100)+'% de força. Clique em Jogar lance.');
-        }else if(!d.k){
-          if(reach(d.i)){
-            sel=d.i;kk=[];reachStatus={i:d.i,ok:true};
-            say('ALCANÇA. Jogador '+(d.i+1)+' domina a bola. Escolha Passe ou Chute acima do campo.');
-          }else{
-            const destination=mv[d.i]||d.from,intercept=findIntercept(d.i,destination);
-            if(intercept){sel=d.i;kk=[];reachStatus={i:d.i,ok:true,intercept:true};say('ALCANÇA: corrida ajustada para encontrar a bola em movimento.')}
-            else{if(sel===d.i){sel=null;kk=[]}reachStatus={i:d.i,ok:false};say('NÃO CHEGA: a bola passa antes. A trajetória da bola está marcada no campo.')}
+          const actor=d.actor,action=kk[actor];
+          if(d.kind==='passe'&&action){
+            const timing=passWaitFrames(actor,mv,action);
+            action[6]=timing.wait;action[8]=timing.receiver;
           }
+          tool='mover';press();
+          if(d.kind==='passe'&&action?.[6]>T){
+            say('Nenhum companheiro chega ao destino marcado. Ajuste a corrida do recebedor.');
+          }else if(d.firstTouch){
+            say('Chute de primeira: será executado assim que '+RED_NAMES[actor]+' receber a bola.');
+          }else{
+            say('Destino marcado. '+RED_NAMES[actor]+' só executa a ação depois de chegar ao ponto.');
+          }
+        }else if(d.i!=null&&!d.moved){
+          sel=d.i;tool='mover';reachStatus=null;say(RED_NAMES[d.i]+' selecionado.');
+        }else if(d.i!=null&&d.moved){
+          sel=d.i;tool='mover';predictionCache=null;refreshPassTimings();
+          const canReach=reach(d.i);reachStatus={i:d.i,ok:canReach};
+          say(canReach?RED_NAMES[d.i]+' alcança a bola. Escolha Passe ou Chute.':'NÃO CHEGA: a bola passa antes.');
         }
         render();
       };
-      c.addEventListener('wheel',event=>{
-        if(sel==null||!kk[sel]||!Number.isFinite(kk[sel][2]))return;
-        event.preventDefault();
-        kk[sel][2]=Math.max(0,Math.min(1,kk[sel][2]+(event.deltaY<0?.02:-.02)));
-        render();say('Força ajustada: '+Math.round(kk[sel][2]*100)+'%.');
-      },{passive:false});
 
-            const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
+      const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
       const closeHowTo=()=>{howModal.hidden=true;howModal.setAttribute('aria-hidden','true');howButton.focus()};
       howButton.onclick=()=>{howModal.hidden=false;howModal.setAttribute('aria-hidden','false');howClose.focus()};
       howClose.onclick=closeHowTo;
       howModal.addEventListener('click',event=>{if(event.target===howModal||event.target.classList.contains('challenge-modal-backdrop'))closeHowTo()});
       const challengeTab=root.closest('#challenge-tab'),challengeIsOpen=()=>Boolean(challengeTab&&!challengeTab.hidden&&challengeTab.classList.contains('active'));
+      const hasChallengeProgress=()=>Boolean(s&&(s.n>0||plans.length>0||hasOrders()));
+      const leaveWarning='Seu progresso no Desafio será perdido. Deseja sair mesmo assim?';
+      window.addEventListener('beforeunload',event=>{
+        if(challengeIsOpen()&&hasChallengeProgress()){event.preventDefault();event.returnValue='';}
+      });
+      document.addEventListener('click',event=>{
+        const tab=event.target?.closest?.('.tab[data-tab]');
+        if(!tab||tab.dataset.tab==='challenge'||!challengeIsOpen()||!hasChallengeProgress())return;
+        if(!window.confirm(leaveWarning)){event.preventDefault();event.stopImmediatePropagation();return}
+        window.setTimeout(()=>{if(!challengeIsOpen())load(true)},0);
+      },true);
       document.addEventListener('keydown',event=>{
         if(!challengeIsOpen())return;
         const target=event.target;if(target&&(/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.isContentEditable))return;
-        if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(!howModal.hidden){closeHowTo();return;}if(drag){drag=null;undoLastOrder();return;}if(tool!=='mover'||sel!==null){tool='mover';kk=[];reachStatus=null;press();render();say('Ordem cancelada.');}return;}
-        if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();undoLastOrder();return;}
+        if(event.key==='Escape'){
+          event.preventDefault();event.stopPropagation();
+          if(!howModal.hidden){closeHowTo();return}
+          if(drag){drag=null;undoLastOrder();return}
+          if(tool!=='mover'){tool='mover';press();render();say('Ação cancelada.')}
+          return;
+        }
+        if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();undoLastOrder();return}
         if(event.ctrlKey||event.metaKey||event.altKey)return;
-        if(/^[123]$/.test(event.key)){const index=Number(event.key)-1;if(index<s.a.length){sel=index;tool='mover';kk=[];reachStatus=null;press();render();say('Jogador '+event.key+' selecionado.');event.preventDefault();}return;}
+        if(/^[123]$/.test(event.key)){
+          const index=Number(event.key)-1;
+          if(index<s.a.length){sel=index;tool='mover';reachStatus=null;press();render();say(RED_NAMES[index]+' selecionado.');event.preventDefault()}
+          return;
+        }
         const key=event.key.toLowerCase();
-        if(key==='p'||key==='c'){if(sel==null||!reach(sel)){say('Escolha primeiro um jogador que alcance a bola.');return;}tool=key==='p'?'passe':'chute';press();render();say('Clique e arraste no campo para mirar o '+(key==='p'?'passe':'chute')+'.');event.preventDefault();return;}
-        if(event.key==='Enter'){event.preventDefault();$('go').click();return;}
-        if(key==='r'){event.preventDefault();$('rs').click();}
+        if(key==='p'||key==='c'){event.preventDefault();chooseAction(key==='p'?'pass':'shot');return}
+        if(event.key==='Enter'){event.preventDefault();$('go').click();return}
+        if(key==='r'){event.preventDefault();$('rs').click()}
       });
-      for(const[id,t]of[['bp','passe'],['bc','chute']])$(id).onclick=()=>{
-        if(sel==null||!reach(sel)){say('Selecione um jogador que alcança a bola antes de escolher '+(t==='passe'?'Passe':'Chute')+'.');return;}
-        tool=t;press();render();say('Clique e arraste no campo para mirar o '+t+'.');
-      };
+      $('bp').onclick=()=>chooseAction('pass');
+      $('bc').onclick=()=>chooseAction('shot');
       function btn(box,label,fn,k,v){
         const parent=$(box);if(!parent)return;const b=document.createElement('button');b.type='button';b.textContent=label;
         b.className='px-2.5 py-1 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary font-label text-label-sm cursor-pointer transition';
