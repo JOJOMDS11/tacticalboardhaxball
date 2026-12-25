@@ -92,6 +92,10 @@ try{
   assert.ok(Math.abs(movingPass.aimY-movingPass.staticAimY)>5,'the future pass point must follow the receiver movement');
   const interceptedPass=await game.evaluate(()=>window.__challengeE2E.simulateBlueInterceptionOfPass());
   assert.equal(interceptedPass.end,'perdeu','Blue must still intercept a pass crossing its position');
+  const moveThenShoot=await game.evaluate(()=>window.__challengeE2E.simulateMoveThenShoot());
+  assert.ok(moveThenShoot.kick,'a carrier with a movement order must still be able to shoot');
+  assert.ok(moveThenShoot.kick.playerX>moveThenShoot.target.x-25,'the shot must be released from the future movement point, not the original position');
+  assert.ok(moveThenShoot.kick.playerY>moveThenShoot.target.y-25,'the carrier must reach the future point before shooting');
   const movingKick=await game.evaluate(()=>window.__challengeE2E.simulateCarryAndPassWhileMoving());
   assert.ok(movingKick.kick,'the moving carrier must complete the pass while still moving');
   assert.ok(movingKick.kickX>movingKick.startX+1,'the carrier must keep moving while turning and kicking');
