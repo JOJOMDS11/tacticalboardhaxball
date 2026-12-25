@@ -85,7 +85,7 @@ for (const url of fontStylesheets) {
   try {
     const { bytes } = await fetchBytes(url, 5000);
     let css = bytes.toString('utf8');
-    const urls = [...new Set([...css.matchAll(/url\\((https?:\\/\\/[^)]+)\\)/g)].map(match => match[1].replace(/["']/g, '')))];
+    const urls = [...new Set([...css.matchAll(/url\((https?:\/\/[^)]+)\)/g)].map(match => match[1].replace(/["']/g, '')))];
     if (!urls.length) throw new Error('stylesheet contained no downloadable font files');
     const downloaded = await Promise.all(urls.map(async fontUrl => {
       const { bytes: fontBytes } = await fetchBytes(fontUrl, 5000);
