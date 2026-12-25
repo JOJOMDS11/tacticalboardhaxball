@@ -307,10 +307,11 @@ async function initChallengeApp(){
         $('statLance').textContent=Math.min(3,n)+' / 3';
       }
   
-      function isSettled(state){
+      function isSettled(state,moves=[],aim=[]){
         if(state.turning)return false;
         if(state.possessor!=null){
-          const owner=state.a[state.possessor];
+          const index=state.possessor,owner=state.a[index],action=aim?.[index],destination=moves?.[index];
+          if(action&&!action[7]&&destination&&Math.hypot(owner.x-destination[0],owner.y-destination[1])>=12)return false;
           return Boolean(owner&&Math.hypot(owner.vx,owner.vy)<STOP_SPEED);
         }
         return Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
@@ -321,7 +322,7 @@ async function initChallengeApp(){
         for(let t=0;t<T&&!s.end;t++){
           tick(s,O.mv,O.kk,defenders,t,localHistory);
           hist.push(snap());
-          if(t>24&&isSettled(s))break;
+          if(t>24&&isSettled(s,O.mv,O.kk))break;
         }
         s.n++;
         const d=team=>Math.min(...team.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
@@ -451,7 +452,7 @@ async function initChallengeApp(){
             result.ballPath.push(sample);
             entries.forEach(entry=>{if(entry?.kicked)entry.points.push(sample)});
             result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
-            if(t>24&&isSettled(state))break;
+            if(t>24&&isSettled(state,moves,aim))break;
           }
           entries.forEach(entry=>{if(entry?.kicked&&entry.points.length>1)result.lines.push(entry)});
           state.n++;
