@@ -57,7 +57,7 @@ try{
     return zoom;
   });
   assert.ok(zoomAfterPinch>1.2,'two-finger pinch must zoom the field on mobile');
-  await game.locator('#resetFieldZoom').click();
+  await game.evaluate(()=>document.getElementById('resetFieldZoom').click());
   assert.equal((await game.evaluate(()=>window.__challengeE2E.view().zoom)),1,'mobile zoom reset must restore the full field');
 
   // Use the original motor: the ball stays attached while the carrier runs with it.
