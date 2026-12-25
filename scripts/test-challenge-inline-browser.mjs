@@ -192,6 +192,15 @@ try{
       assert.ok(strongPassPower>=90,'a long drag must produce near-maximum pass strength: '+strongPassPower);
       await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/passe-forca-forte.png',animations:'disabled'});
       assert.equal((await snapshot()).guide,'Clique em Jogar lance','after aiming, the guide must prompt to play the move');
+       const aimedBar=await page.locator('#challenge-app #pop').evaluate(node=>({
+         visible:!node.hidden&&getComputedStyle(node).display!=='none',
+         position:getComputedStyle(node).position,
+         bottom:node.getBoundingClientRect().bottom,
+         fieldTop:document.querySelector('#challenge-app .challenge-field-stage').getBoundingClientRect().top
+       }));
+       assert.equal(aimedBar.visible,true,'the fixed Passe/Chute bar must remain visible after aiming');
+       assert.equal(aimedBar.position,'relative','the fixed action bar must stay outside the field');
+       assert.ok(aimedBar.bottom<=aimedBar.fieldTop+1,'the action bar must remain above the field after aiming');
       const passPreview=await preview();
       assert.ok(passPreview.lines.some(line=>line.type==='PASSE'&&line.kicked&&line.points.length>1),'a pass preview must follow the real kicked-ball physics');
       assert.ok(passPreview.lines[0].points[0].speed>0,'trajectory must carry measured physics speed');
