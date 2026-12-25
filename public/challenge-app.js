@@ -307,10 +307,11 @@ async function initChallengeApp(){
         $('statLance').textContent=Math.min(3,n)+' / 3';
       }
   
-      function isSettled(state){
+      function isSettled(state,moves=[],aim=[]){
         if(state.turning)return false;
         if(state.possessor!=null){
-          const owner=state.a[state.possessor];
+          const index=state.possessor,owner=state.a[index],action=aim?.[index],destination=moves?.[index];
+          if(action&&!action[7]&&destination&&Math.hypot(owner.x-destination[0],owner.y-destination[1])>=12)return false;
           return Boolean(owner&&Math.hypot(owner.vx,owner.vy)<STOP_SPEED);
         }
         return Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
@@ -321,7 +322,7 @@ async function initChallengeApp(){
         for(let t=0;t<T&&!s.end;t++){
           tick(s,O.mv,O.kk,defenders,t,localHistory);
           hist.push(snap());
-          if(t>24&&isSettled(s))break;
+          if(t>24&&isSettled(s,O.mv,O.kk))break;
         }
         s.n++;
         const d=team=>Math.min(...team.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
@@ -451,7 +452,7 @@ async function initChallengeApp(){
             result.ballPath.push(sample);
             entries.forEach(entry=>{if(entry?.kicked)entry.points.push(sample)});
             result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
-            if(t>24&&isSettled(state))break;
+            if(t>24&&isSettled(state,moves,aim))break;
           }
           entries.forEach(entry=>{if(entry?.kicked&&entry.points.length>1)result.lines.push(entry)});
           state.n++;
@@ -798,11 +799,11 @@ async function initChallengeApp(){
             s=make(0,base*10,false);
             s.b={...s.b,x:0,y:0,vx:0,vy:0};
             s.a[0]={...s.a[0],x:-22,y:0,vx:0,vy:0,cd:0};
-            s.a[1]={...s.a[1],x:115,y:35,vx:0,vy:0,cd:0};
+            s.a[1]={...s.a[1],x:90,y:0,vx:0,vy:0,cd:0};
             s.a[2]={...s.a[2],x:180,y:-90,vx:0,vy:0,cd:0};
             s.d[0]={...s.d[0],x:505,y:0,vx:0,vy:0,cd:0,gk:1};
-            s.d[1]={...s.d[1],x:350,y:150,vx:0,vy:0,cd:0};
-            s.d[2]={...s.d[2],x:320,y:-150,vx:0,vy:0,cd:0};
+            s.d[1]={...s.d[1],x:-500,y:200,vx:0,vy:0,cd:0};
+            s.d[2]={...s.d[2],x:-500,y:-200,vx:0,vy:0,cd:0};
             s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};carryBall(s,s.a[0]);s.turning=null;s.ballShot=false;s.used=[];s.blueKicked=[false,false,false];s.end=null;
             mv=[];kk=[];plans=[];sel=0;tool='mover';reachStatus=null;predictionCache=null;undoStack=[];busy=0;
             hist[hist.length-1]=snap();frame=hist.length-1;render();
