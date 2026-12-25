@@ -26,6 +26,21 @@ canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="tr
 @media(max-width:600px){#challenge-account{align-items:flex-start}#challenge-account form{width:100%}#challenge-account input{flex:1;max-width:none}#challenge-ranking select{max-width:100%;width:100%}#challengeRankingList li{grid-template-columns:25px minmax(0,1fr) auto}}
 #lose{white-space:pre-line}
 details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:#d9b8ee}#who{min-width:0!important}
+.panel{background:#1f1f24;border:1px solid #3a3a42;border-radius:10px;padding:10px;margin-bottom:8px}.panel .r{margin:8px 0 0}.panel .extra{border-top:1px solid #3a3a42;padding-top:8px}
+#st{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#111114;border:1px solid #3a3a42;border-radius:6px;padding:5px 10px;color:#a1a1aa;font-size:13px}.chip b{color:#fff}
+.chip.forte{font-size:17px;border-color:#b917ff;background:#2b1237;color:#e9b3ff;padding:7px 14px}.chip.cheio{border-color:#ffb867}.chip.vidas b{color:#ff5a67;font-size:17px;letter-spacing:3px}
+#go{font-size:15px;padding:9px 18px;box-shadow:0 0 14px #b917ff88}#dica{color:#ffb867;border-color:#ffb86799}#rankBtn{color:#e9b3ff;border-color:#9d14db}.dicatxt{color:#ffd28d;margin-left:auto}
+#bar{background:#1f1f24;border:2px solid #7d2aa8;box-shadow:0 0 18px #9d14db33;padding:10px 14px}#bar .jogar{margin-left:auto;display:flex;gap:8px}#ord{flex-basis:100%}
+.badge{width:30px;height:30px;border-radius:50%;background:#d32f2f;border:2px solid #ffb867;display:grid;place-content:center;font-size:11px}
+.campo{position:relative}#c{display:block}
+.campo #lose{position:absolute;top:50%;bottom:auto;transform:translate(-50%,-50%);background:#18181bf5;border:2px solid #b917ff;box-shadow:0 0 36px #b917ff66;padding:20px;font-weight:700}
+#lose button{padding:9px 18px}#retry{background:#b917ff}
+.modal{position:absolute;inset:0;min-height:100%;background:#141417d9;display:flex;justify-content:center;align-items:flex-start;padding:40px 12px;z-index:20}.modal[hidden]{display:none}
+.box{width:min(100%,500px);background:#18181b;border:2px solid #b917ff;border-radius:12px;box-shadow:0 0 40px #b917ff59;padding:14px}
+.topo{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:8px}
+.box #challenge-ranking header b{display:none}.box #challengeRankingList li:nth-child(n+11){display:none}
+.box #challengeRankingList li{grid-template-columns:40px minmax(0,1fr) auto;padding:8px 10px}
+.box #challengeRankingList li:nth-child(1){border-color:#ffb867;background:#3a2a18}.box #challengeRankingList li:nth-child(2){border-color:#9d14db;background:#2b1237}.box #challengeRankingList li:nth-child(3){border-color:#5865f2;background:#1c1f42}
 </style>
 <div class="r" id="top"></div>
 <section id="challenge-account" aria-label="Perfil do jogador">
@@ -268,7 +283,7 @@ if(pv.ev.kick){const k=pv.ev.kick;line([k.x,k.y],[k.x+Math.cos(k.a)*80,k.y+Math.
 const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
 if(!busy&&o.f&&o.k){line([o.k.x,o.k.y],[o.f.x,o.f.y],'#ff9a2e',1);circ(o.f.x,o.f.y,8,0,'#ff9a2e')}
 a.forEach((p,i)=>{circ(...p,15,'#e53935');if(pv&&(pv.ev.got[i]||s.own==i))circ(...p,23,0,'#3dff8f');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
-d.forEach((p,i)=>{circ(p[0],p[1],15,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);if(editBlue)circ(p[0],p[1],23,0,'#73c8ff')});circ(...b,7,'#fff');ui()}
+d.forEach((p,i)=>{circ(p[0],p[1],15,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);if(editBlue)circ(p[0],p[1],23,0,'#73c8ff')});circ(...b,8,'#9b10e0','#fff');ui()}
 function ui(){if(!busy){const i=actor(),tem=s.own==i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`;
 $('pa').classList.toggle('on',mode=='passe');$('ch').classList.toggle('on',mode=='chute');
@@ -335,12 +350,28 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
   };
 }
 </script><script>
-const drawBase=draw,pick=document.createElement('span');
-pick.id='pick';$('who').before(pick);
-const social=document.createElement('details'),title=document.createElement('summary');
-title.textContent='🏆 Ranking e perfil';social.append(title,$('challenge-account'),$('challenge-ranking'));$('msg').after(social);
+const drawBase=draw,uiBase=ui,make_=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
+const panel=make_('div','panel'),linha=make_('div','r acoes'),extra=make_('div','r extra'),bar=$('bar'),stats=$('st');
+bar.before(panel);panel.append(stats,linha,extra);
+['go','un','cl','md','vel','editBlue'].forEach(id=>linha.append($(id)));
+const rankBtn=make_('button','','📊 Ranking Top 10'),dicaTxt=make_('span','dicatxt');rankBtn.id='rankBtn';
+extra.append($('dica'),$('rs'),rankBtn,dicaTxt);
+const badge=make_('b','badge'),pick=make_('span'),acoes=make_('span','jogar',$('pa'),$('ch'));pick.id='pick';
+bar.prepend(badge,$('who'),pick);bar.insertBefore(acoes,$('ord'));
+const wrap=make_('div','campo');$('c').before(wrap);wrap.append($('c'),$('lose'));
+const modal=make_('div','modal'),box=make_('div','box'),fechar=make_('button','','✕ Fechar');modal.hidden=true;
+box.append(make_('div','topo',make_('b','','📊 Ranking Top 10'),fechar),$('challenge-ranking'),$('challenge-account'));modal.append(box);document.body.append(modal);
+rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value=n<5?'fixed-'+(n+1):'infinite-global';refreshChallengeRanking()};
+fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.hidden=true};
+$('dica').onclick=()=>{dicaTxt.textContent=dicaTxt.textContent?'':'Atalhos: 1 2 3 jogador · P passe · C chute · Enter jogar · Ctrl+Z desfazer · L limpar · Esc fechar'};
+addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();
+if(k=='escape'){modal.hidden=true;return}if(!modal.hidden||busy)return;
+if('123'.includes(k)){sel=k-1;draw()}else if(k=='p')$('pa').click();else if(k=='c')$('ch').click();else if(k=='l')$('cl').click();else if(k=='enter'){e.preventDefault();$('go').click()}});
+function chips(){const mv=o.mv.filter(Boolean).length,chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
+stats.replaceChildren(chip('forte','Lance',lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(mv>=max()?' cheio':''),'Movimentos',mv+'/'+max()),chip('','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'))}
+ui=function(){uiBase();chips()};
 draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.f&&o.f.i==i?'chute':o.k&&o.k.i==i?o.k.t:mode;
-pick.textContent='Quem joga: ';NM.forEach((nome,j)=>{const b=document.createElement('button');b.textContent=nome;b.className=j==i?'on':'';b.onclick=()=>{if(busy)return;sel=j;draw()};pick.append(b,' ')});
+badge.textContent=NM[i];pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;draw()};return b}));
 $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
 const p=s.a[i],t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
 x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4)};
