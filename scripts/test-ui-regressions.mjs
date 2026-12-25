@@ -426,7 +426,7 @@ assert.match(challengePage,/nicknameSet:false/,'new temporary profiles must not 
 assert.match(challengePage,/\/api\/challenge\/profile/,'public nickname changes must use the authenticated profile endpoint');
 assert.match(challengePage,/\/api\/challenge\/history/,'the account panel must retrieve the saved player history');
 assert.match(challengePage,/function refreshChallengeHistory\(/,'the Challenge must render player statistics and recent match history');
-assert.match(challengePage,/Seu e-mail não aparece no ranking/,'the Google login message must state that the email is private');
+assert.match(challengePage,/seu e-mail não aparece no ranking/,'the Google login message must state that the email is private');
 assert.match(challengePage,/id="challengeHistoryList"/,'the Challenge must show a dedicated list of recent player matches');
 assert.match(challengePage,/startChallengeRankedRun\('infinite-global'\)/,'the Infinite mode must create a server-tracked ranking run');
 assert.match(challengePage,/finishChallengeRankedRun\(infiniteScore,infiniteWins,hard\)/,'the Infinite final score must be submitted when all lives are lost');
