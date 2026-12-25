@@ -132,7 +132,7 @@ async function initChallengeApp(){
           const target=mv[i];
           if(s.possessor===i){
             if(s.turning?.index!==i&&target)run(q,target[0],target[1]);
-          }else if(action){
+          }else if(action&&!action[7]){
             const destination=target&&Math.hypot(q.x-target[0],q.y-target[1])>=12?target:[b.x,b.y];
             run(q,destination[0],destination[1]);
           }else if(target)run(q,target[0],target[1]);
@@ -524,6 +524,7 @@ async function initChallengeApp(){
           say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
           return false;
         }
+        pushUndo();
         tool=kind==='pass'?'passe':'chute';
         press();render();
         say(kind==='pass'?'Clique no campo para definir o destino do passe.':'Clique no campo para definir o destino do chute.');
@@ -654,7 +655,6 @@ async function initChallengeApp(){
         }else if(tool==='passe'||tool==='chute'){
           if(tool==='passe'&&hasPassOrder()){explainSecondPass();tool='mover';press();render();return}
           if(sel==null||!canQueueAction(sel))return say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
-          pushUndo();
           const actor=sel,kind=tool==='chute'?'shot':'pass';
           if(kind==='shot')kk.forEach((action,i)=>{if(i!==actor&&action&&action[3]==='shot')kk[i]=null});
           const contact=predictionCache?.contacts?.[actor];
@@ -711,14 +711,13 @@ async function initChallengeApp(){
       howClose.onclick=closeHowTo;
       howModal.addEventListener('click',event=>{if(event.target===howModal||event.target.classList.contains('challenge-modal-backdrop'))closeHowTo()});
       const challengeTab=root.closest('#challenge-tab'),challengeIsOpen=()=>Boolean(challengeTab&&!challengeTab.hidden&&challengeTab.classList.contains('active'));
-      const hasChallengeProgress=()=>Boolean(s&&(s.n>0||plans.length>0||hasOrders()));
       const leaveWarning='Seu progresso no Desafio será perdido. Deseja sair mesmo assim?';
       window.addEventListener('beforeunload',event=>{
-        if(challengeIsOpen()&&hasChallengeProgress()){event.preventDefault();event.returnValue='';}
+        if(challengeIsOpen()){event.preventDefault();event.returnValue='';}
       });
       document.addEventListener('click',event=>{
         const tab=event.target?.closest?.('.tab[data-tab]');
-        if(!tab||tab.dataset.tab==='challenge'||!challengeIsOpen()||!hasChallengeProgress())return;
+        if(!tab||tab.dataset.tab==='challenge'||!challengeIsOpen())return;
         if(!window.confirm(leaveWarning)){event.preventDefault();event.stopImmediatePropagation();return}
         window.setTimeout(()=>{if(!challengeIsOpen())load(true)},0);
       },true);
@@ -759,7 +758,7 @@ async function initChallengeApp(){
       $('hard').onclick=()=>{hard=1;load()};
       $('rs').onclick=()=>{if(s.n&&!s.end)die();load()};
       $('new').onclick=()=>{extra++;load()};
-      $('clr').onclick=()=>{mv=[];kk=[];plans=[];sel=null;reachStatus=null;undoStack=[];tool='mover';press();render()};
+      $('clr').onclick=()=>{pushUndo();mv=[];kk=[];plans=[];sel=null;reachStatus=null;tool='mover';press();render()};
       load(true);
       if(new URLSearchParams(location.search).get('challengeE2E')==='1'){
         root.__challengeE2E={
