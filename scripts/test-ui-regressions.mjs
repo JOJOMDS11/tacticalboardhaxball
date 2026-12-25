@@ -447,7 +447,7 @@ const pageLoadHook=html.indexOf("window.addEventListener('load'");
 const analyticsLoad=html.indexOf("loadExternalScript('https://www.googletagmanager.com");
 assert.ok(pageLoadHook>=0&&analyticsLoad>pageLoadHook,'Google Analytics must be scheduled only after the window load event');
 assert.ok(html.indexOf('pagead2.googlesyndication.com')>pageLoadHook,'AdSense must also be inserted after window load');
-assert.match(main,/AbortSignal\.timeout\(2500\)/,'visitor-counter fetch must have a short timeout');
+assert.match(main,/AbortSignal\.timeout\(6500\)/,'visitor-counter fetch must allow the Google Sheets request to complete within the Netlify function deadline');
 assert.match(main,/startVisitorCounterAfterLoad[\s\S]*?addEventListener\('load'/,'visitor counter must wait until window load');
 assert.match(main,/twitchEmbed\.loading = 'lazy'/,'Twitch must load lazily');
 assert.match(main,/setTimeout\(useLocalFallback,4500\)/,'external Replay stadium textures must fall back after a deadline');
