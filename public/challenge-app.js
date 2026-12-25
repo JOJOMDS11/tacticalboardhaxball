@@ -798,11 +798,11 @@ async function initChallengeApp(){
             s=make(0,base*10,false);
             s.b={...s.b,x:0,y:0,vx:0,vy:0};
             s.a[0]={...s.a[0],x:-22,y:0,vx:0,vy:0,cd:0};
-            s.a[1]={...s.a[1],x:115,y:35,vx:0,vy:0,cd:0};
+            s.a[1]={...s.a[1],x:90,y:0,vx:0,vy:0,cd:0};
             s.a[2]={...s.a[2],x:180,y:-90,vx:0,vy:0,cd:0};
             s.d[0]={...s.d[0],x:505,y:0,vx:0,vy:0,cd:0,gk:1};
-            s.d[1]={...s.d[1],x:350,y:150,vx:0,vy:0,cd:0};
-            s.d[2]={...s.d[2],x:320,y:-150,vx:0,vy:0,cd:0};
+            s.d[1]={...s.d[1],x:-500,y:200,vx:0,vy:0,cd:0};
+            s.d[2]={...s.d[2],x:-500,y:-200,vx:0,vy:0,cd:0};
             s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};carryBall(s,s.a[0]);s.turning=null;s.ballShot=false;s.used=[];s.blueKicked=[false,false,false];s.end=null;
             mv=[];kk=[];plans=[];sel=0;tool='mover';reachStatus=null;predictionCache=null;undoStack=[];busy=0;
             hist[hist.length-1]=snap();frame=hist.length-1;render();
