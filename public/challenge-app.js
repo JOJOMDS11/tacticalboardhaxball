@@ -491,6 +491,85 @@ async function initChallengeApp(){
       function reach(i){if(!predictionCache&&hasOrders())predictionCache=predict();return Boolean(predictionCache?.contacts[i])}
       const cloneOrderList=value=>(value||[]).map(item=>Array.isArray(item)?[...item]:item==null?null:item);
       function pushUndo(){undoStack.push({mv:cloneOrderList(mv),kk:cloneOrderList(kk),plans:(plans||[]).map(order=>({mv:cloneOrderList(order.mv),kk:cloneOrderList(order.kk)})),sel,tool});if(undoStack.length>40)undoStack.shift();}
+      function copyState(source){
+        return{...source,a:source.a.map(q=>({...q})),d:source.d.map(q=>({...q})),b:{...source.b},
+          ballOffset:{...(source.ballOffset||{x:0,y:0})},turning:source.turning?{...source.turning}:null,
+          used:[],blueKicked:[...(source.blueKicked||[false,false,false])],last:null,red:0,end:null};
+      }
+      function passReceiverIndex(kicker,target){
+        return[0,1,2].filter(i=>i!==kicker).sort((a,b)=>{
+          const pa=mv[a]||[s.a[a].x,s.a[a].y],pb=mv[b]||[s.a[b].x,s.a[b].y];
+          return Math.hypot(pa[0]-target[0],pa[1]-target[1])-Math.hypot(pb[0]-target[0],pb[1]-target[1]);
+        })[0]??null;
+      }
+      function passWaitFrames(kicker,moves,action){
+        const receiver=passReceiverIndex(kicker,[action[0],action[1]]);
+        if(receiver==null)return{wait:T+1,receiver:null};
+        for(let wait=0;wait<=132;wait+=6){
+          const state=copyState(s),trialAim=[];
+          trialAim[kicker]=[...action.slice(0,6),wait,false,receiver];
+          const trace=[],defenders=plan(state),plannedMoves=cloneOrderList(moves);
+          for(let t=0;t<T&&!state.end;t++){
+            tick(state,plannedMoves,trialAim,defenders,t,trace);
+            if(state.used[kicker]&&state.possessor===receiver)return{wait,receiver};
+            if(state.last==='b'||state.end)break;
+          }
+        }
+        return{wait:T+1,receiver};
+      }
+      function refreshPassTimings(){
+        kk.forEach((action,i)=>{
+          if(action&&action[3]==='pass'){
+            const timing=passWaitFrames(i,mv,action);
+            action[6]=timing.wait;action[8]=timing.receiver;
+          }
+        });
+      }
+      function hasPassOrder(){return kk.some(action=>action&&action[3]==='pass')}
+      function hasShotOrder(){return kk.some(action=>action&&action[3]==='shot')}
+      function hasIncomingPass(index){return kk.some(action=>action&&action[3]==='pass'&&action[8]===index)}
+      function canQueueAction(index){
+        return index!=null&&(s.possessor===index||reach(index)||hasIncomingPass(index)||Boolean(kk[index]));
+      }
+      function explainSecondPass(){
+        const namedReceiver=kk.findIndex(action=>action&&action[3]==='pass'&&action[8]===sel);
+        const name=RED_NAMES[namedReceiver>=0?namedReceiver:sel]||'esse jogador';
+        say('Só 1 passe por lance. '+name+' pode chutar de primeira agora ou passar no próximo.');
+      }
+      function chooseAction(kind){
+        if(sel==null||!canQueueAction(sel)){
+          say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
+          return false;
+        }
+        if(kind==='pass'&&hasPassOrder()){
+          explainSecondPass();
+          return false;
+        }
+        pushUndo();
+        if(kind==='shot')kk.forEach((action,i)=>{if(i!==sel&&action&&action[3]==='shot')kk[i]=null});
+        tool=kind==='pass'?'passe':'chute';
+        press();render();
+        say(kind==='pass'?'Clique no campo para definir o destino do passe.':'Clique no campo para definir o destino do chute.');
+        return true;
+      }
+      function renderOrders(){
+        const mount=$('challengeOrders');if(!mount)return;
+        mount.replaceChildren();
+        let moveNo=0,passNo=0,shotNo=0;
+        const add=(label,remove)=>{
+          const item=document.createElement('button');item.type='button';item.className='challenge-order-chip';
+          item.textContent=label+' ✖';item.setAttribute('aria-label','Apagar somente '+label);item.title='Apagar somente esta ordem';
+          item.onclick=()=>{pushUndo();remove();predictionCache=null;refreshPassTimings();render();say('Ordem removida. Ctrl+Z para desfazer.')};
+          mount.appendChild(item);
+        };
+        mv.forEach((point,i)=>{if(point)add('#'+(++moveNo)+' MOVIMENTO - MOVER '+RED_NAMES[i],()=>{mv[i]=null})});
+        kk.forEach((action,i)=>{
+          if(!action)return;
+          if(action[3]==='pass')add('#'+(++passNo)+' PASSE - '+RED_NAMES[i],()=>{kk[i]=null});
+          else add('#'+(++shotNo)+' CHUTE - '+RED_NAMES[i],()=>{kk[i]=null});
+        });
+        mount.hidden=mount.childElementCount===0;
+      }
       function undoLastOrder(){const previous=undoStack.pop();if(!previous){say('Não há ordem anterior para desfazer.');return false;}mv=previous.mv;kk=previous.kk;plans=previous.plans;sel=previous.sel;tool='mover';drag=null;reachStatus=null;predictionCache=null;press();render();say('Última ordem desfeita.');return true;}
       function findIntercept(index,dropPoint){
         const initial=predictionCache||predict(),path=initial?.ballPath||[];if(!path.length)return null;
@@ -507,17 +586,18 @@ async function initChallengeApp(){
   
       function pop(show){
         const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
-        const point=predictionCache?.contacts[sel]||(kk[sel]?{x:kk[sel][0],y:kk[sel][1]}:null)||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);
-        if(!point){panel.hidden=true;panel.style.display='none';return;}
+        const receiving=hasIncomingPass(sel),hasBall=s.possessor===sel;
         const w=$('who');w.textContent='';
-        [0,1,2].filter(i=>i!==sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
-          const button=document.createElement('button');button.type='button';button.textContent=i+1;
-          button.setAttribute('aria-label','Selecionar jogador '+(i+1));
+        RED_NAMES.forEach((name,i)=>{
+          const button=document.createElement('button');button.type='button';button.textContent=name;
+          button.setAttribute('aria-label','Selecionar '+name);
           button.className='challenge-carrier-choice '+(i===sel?'is-active':'');
-          button.onclick=()=>{sel=i;kk=[];tool='mover';reachStatus=null;press();render()};
-          w.append(button,' ');
+          button.onclick=()=>{sel=i;tool='mover';reachStatus=null;press();render()};
+          w.append(button);
         });
-        $('pn').textContent='Jogador '+(sel+1)+' com a bola:';
+        $('pn').textContent=RED_NAMES[sel]+(hasBall?' com a bola:':receiving?' vai receber:':' sem a bola:');
+        const enabled=canQueueAction(sel);
+        $('bp').disabled=!enabled;$('bc').disabled=!enabled;
         $('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
       }
       function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
@@ -527,7 +607,7 @@ async function initChallengeApp(){
         if(reachStatus&&!reachStatus.ok){guide.textContent='NÃO CHEGA: a bola passa antes';return}
         const aimed=ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.kk?.[i])));
         if(aimed)guide.textContent='Clique em Jogar lance';
-        else if(tool==='passe'||tool==='chute')guide.textContent='Clique e arraste para mirar o '+(tool==='passe'?'passe':'chute');
+        else if(tool==='passe'||tool==='chute')guide.textContent='Clique no campo para mirar o '+(tool==='passe'?'passe':'chute')+' em 360°';
         else if(sel!==null&&reach(sel))guide.textContent='Escolha Passe ou Chute';
         else if(hasOrders())guide.textContent='Clique em Jogar lance';
         else guide.textContent='Arraste um vermelho';
