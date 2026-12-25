@@ -3481,6 +3481,34 @@
 #challenge-app #bc[aria-pressed="true"]{border-color:#ffba78;background:#88451d;color:#fff}
 #challenge-app .challenge-drawing-toolbar,#challenge-app .challenge-guide-row{display:none!important}
 
+/* Challenge A: fixed possession bar above the pitch; no controls cover the canvas. */
+#challenge-app #pop.challenge-action-pop{
+  position:relative!important;inset:auto!important;transform:none!important;left:auto!important;top:auto!important;
+  z-index:2;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;
+  width:100%;max-width:none;min-height:44px;padding:7px 10px;
+  border:1px solid #8e5aa9;border-radius:9px;background:linear-gradient(90deg,#281a34,#1d1924);
+  box-shadow:0 5px 16px rgba(0,0,0,.22)
+}
+#challenge-app #pop.challenge-action-pop[hidden]{display:none!important}
+#challenge-app #pop #pn{color:#f2d9ff;font-size:12px;font-weight:900;white-space:nowrap}
+#challenge-app #pop .challenge-carrier-choices{display:inline-flex;align-items:center;gap:4px;margin-right:auto}
+#challenge-app #pop .challenge-carrier-choice{width:27px;min-width:27px;height:27px;min-height:27px;padding:2px;border-radius:50%;font:900 11px "Chivo Mono",monospace}
+#challenge-app #pop .challenge-carrier-choice.is-active{border:2px solid #ffd29b;background:#8d12c9;color:#fff;box-shadow:0 0 0 3px rgba(255,210,155,.16)}
+#challenge-app #bp,#challenge-app #bc{min-width:82px;min-height:32px;font-size:11px;font-weight:900}
+#challenge-app #bp{border-color:#7078ed;background:#30366e;color:#f0f1ff}
+#challenge-app #bc{border-color:#c77b35;background:#603a1e;color:#ffe0bd}
+#challenge-app #bp[aria-pressed="true"]{background:#5865f2;color:#fff}
+#challenge-app #bc[aria-pressed="true"]{background:#a65b1e;color:#fff}
+#challenge-app .challenge-info-card>div.grid>div>span:first-child:not(#statModo):not(#statLance){
+  display:block!important;width:auto!important;height:auto!important;min-width:0!important;flex:0 0 auto!important;
+  border-radius:0!important;background:transparent!important;color:#aaa!important;font-size:10px!important;line-height:1.3
+}
+#challenge-app .challenge-info-card>div.grid>div>span:first-child:not(#statModo):not(#statLance)::before,
+#challenge-app .challenge-info-card>div.grid>div>span:first-child:not(#statModo):not(#statLance)::after{content:none!important}
+#challenge-app .challenge-info-card>div.grid>div{align-items:flex-start!important;justify-content:center!important;gap:5px!important}
+#challenge-app #statModo,#challenge-app #statLance{display:block!important;width:auto!important;height:auto!important;min-width:0!important;flex:0 0 auto!important;border:0!important;border-radius:0!important;background:transparent!important}
+
+
 @media(max-width:760px){#challenge-app .challenge-instruction-guide-band{gap:6px}#challenge-app .challenge-instruction-guide-band .challenge-instruction{flex-basis:100%}}
 
 /* Replay: os controles ficam nos cards originais, sem clonar nós ou IDs. */
@@ -4244,14 +4272,14 @@
               <button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayModal">❓ Como jogar</button>
             </div>
             <!-- Campo Interativo do Desafio -->
+            <div id="pop" class="challenge-action-pop" hidden>
+              <strong id="pn">Jogador 3 com a bola:</strong>
+              <span id="who" class="challenge-carrier-choices"></span>
+              <button type="button" id="bp">↗ Passe</button>
+              <button type="button" id="bc">⚽ Chute</button>
+            </div>
             <div class="challenge-field-stage">
               <canvas id="c" width="1200" height="585" aria-label="Campo do desafio Haxball"></canvas>
-              <div id="pop" class="challenge-action-pop" hidden>
-                <span id="who" class="flex items-center gap-1"></span>
-                <strong id="pn" class="font-label text-label-sm text-on-surface"></strong>
-                <button type="button" id="bp">↗ Passe</button>
-                <button type="button" id="bc">⚽ Chute</button>
-              </div>
             </div>
 
             <!-- Barra de Replay & Timeline -->

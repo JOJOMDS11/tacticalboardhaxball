@@ -1,8 +1,17 @@
 const root=document.getElementById('challenge-app');
 if(!root)throw new Error('Challenge app root was not found');
 
-function initChallengeApp(){
-  if(root.dataset.challengeReady==='true')return;
+async function initChallengeApp(){
+  if(root.dataset.challengeReady==='true'||root.dataset.challengeReady==='loading')return;
+  root.dataset.challengeReady='loading';
+  const stadiumResponse=await fetch('/assets/challenge-stadium.json',{signal:AbortSignal.timeout(5000),cache:'force-cache'});
+  if(!stadiumResponse.ok)throw new Error('Não foi possível carregar a física do estádio x3 do jojos.');
+  const stadiumAsset=await stadiumResponse.json();
+  if(stadiumAsset.stadiumName!=='x3 do jojos'||stadiumAsset.source!=='analyzeReplay > matches[0].stadium'){
+    throw new Error('O asset do Desafio não corresponde ao estádio x3 do jojos.');
+  }
+  const FIELD=stadiumAsset.challengeField,PHYS=stadiumAsset.playerPhysics,BALL=stadiumAsset.ballPhysics;
+  const GEOM=stadiumAsset.fieldGeometry;
   root.dataset.challengeReady='true';
   
       // SIMULAÇÃO FÍSICA HAXBALL — GOL EM 3 LANCES
@@ -14,46 +23,180 @@ function initChallengeApp(){
         [[[-19,-34],[223,-123],[35,32]],[[54,-29],[102,56],[372,1]],[229,-83]],
         [[[35,157],[414,122],[291,153]],[[520,76],[412,92],[152,95]],[316,145]]
       ];
-      const W=550,H=240,G=80,T=100;
+      const W=FIELD.ball.halfWidth,H=FIELD.ball.halfHeight,G=FIELD.ball.goalHalfHeight,T=1400;
+      const GOAL_LINE=Math.max(...GEOM.goals.map(goal=>Math.abs(goal.x)));
+      const PLAYER_LIMIT_X=FIELD.players.halfWidth,PLAYER_LIMIT_Y=FIELD.players.halfHeight;
+      const ballSegment=(predicate)=>GEOM.ballWallSegments.find(predicate)?.bCoef??1;
+      const WALL_BCOEF={
+        top:ballSegment(w=>w.a[1]===H&&w.b[1]===H),
+        bottom:ballSegment(w=>w.a[1]===-H&&w.b[1]===-H),
+        left:ballSegment(w=>w.a[0]===-W&&w.b[0]===-W&&Math.max(w.a[1],w.b[1])>0),
+        right:ballSegment(w=>w.a[0]===W&&w.b[0]===W&&Math.max(w.a[1],w.b[1])>0)
+      };
+      const MAX_SETTLE_FRAMES=620,STOP_SPEED=.09,GOAL_POSTS=GEOM.goalPosts;
       function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
-      function make(i,seed,jit){const r=rng(seed),f=r()<.5?-1:1,{F,dt}=RP[i],A=F[F.length-1],B=F[F.length-2];
-      const d=(n,R,m)=>{const j=jit?(r()-.5)*40:0,k=jit?(r()-.5)*40:0;return{x:A[n][0]+j,y:A[n][1]*f+k,vx:(A[n][0]-B[n][0])/dt,vy:(A[n][1]-B[n][1])/dt*f,r:R,m,cd:0,jx:j,jy:k}};
-      const s={a:[1,2,3].map(n=>d(n,15,.5)),d:[4,5,6].map(n=>d(n,15,.5)),b:d(0,6.25,1),seed,n:0,end:null,f,F};
-      const k=s.d.reduce((m,q)=>q.x>m.x?q:m);k.gk=1;return s}
-      function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
-      function run(q,tx,ty){const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy),v=Math.hypot(q.vx,q.vy);
-      if(l<6&&v<1)return;const ax=dx-q.vx*20,ay=dy-q.vy*20,n=Math.hypot(ax,ay)||1;q.vx+=ax/n*.1;q.vy+=ay/n*.1}
-      function hit(a,b,e){const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),o=a.r+b.r-l;if(o<=0||!l)return;
-      const nx=dx/l,ny=dy/l,k=a.m/(a.m+b.m);a.x-=nx*o*k;a.y-=ny*o*k;b.x+=nx*o*(1-k);b.y+=ny*o*(1-k);
-      const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const J=v*(1+e)/(a.m+b.m);a.vx-=nx*J*a.m;a.vy-=ny*J*a.m;b.vx+=nx*J*b.m;b.vy+=ny*J*b.m}}
-      function kick(q,b,tx,ty,pow){const dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1;b.vx=dx/l*pow;b.vy=dy/l*pow;q.cd=30}
-      function tick(s,mv,aim,pl,t,hist,observer){const b=s.b;hist.push([b.x,b.y]);
-      let near=0;s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
-      s.a.forEach((q,i)=>{const m=aim[i]&&!s.used[i]?[b.x,b.y]:mv[i];if(m)run(q,...m)});
-      s.d.forEach((q,i)=>{const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
-      if(q.gk){tx=505;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
-      else if(c.mode==0){tx=h[0];ty=h[1]}
-      else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
-      else{const o=s.a.filter((_,k)=>k!=near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
-      run(q,tx,ty)});
-      const all=[...s.a,...s.d];
-      for(const q of [...all,b]){q.x+=q.vx;q.y+=q.vy;const k=q==b?.99:.96;q.vx*=k;q.vy*=k;if(q.cd)q.cd--}
-      for(const q of all){const near2=Math.hypot(q.x-b.x,q.y-b.y)<q.r+b.r+4;
-      if(near2){
-        s.last=s.d.includes(q)?'b':'r';if(s.last=='r')s.red=1;
-        const ownerIndex=s.a.indexOf(q);
-        if(ownerIndex>=0&&observer?.onContact)observer.onContact(ownerIndex,{x:(q.x+b.x)/2,y:(q.y+b.y)/2});
+      function make(i,seed,jit){
+        const r=rng(seed),f=r()<.5?-1:1,{F,dt}=RP[i],A=F[F.length-1],B=F[F.length-2];
+        const d=(n,radius,invMass,physics)=>{const j=jit?(r()-.5)*40:0,k=jit?(r()-.5)*40:0;return{
+          x:A[n][0]+j,y:A[n][1]*f+k,vx:(A[n][0]-B[n][0])/dt,vy:(A[n][1]-B[n][1])/dt*f,
+          r:radius,invMass,bCoef:physics.bCoef??0,damping:physics.damping??.96,cd:0,jx:j,jy:k
+        }};
+        const s={
+          a:[1,2,3].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
+          d:[4,5,6].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
+          b:d(0,BALL.radius,BALL.invMass,BALL),
+          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},used:[],blueKicked:[false,false,false]
+        };
+        const keeper=s.d.reduce((best,q)=>q.x>best.x?q:best);keeper.gk=1;
+        return s;
       }
-      if(near2&&!q.cd){if(s.d.includes(q))kick(q,b,-W,q.y*2,4.5);else{const i=s.a.indexOf(q),k=aim[i];if(k&&!s.used[i]){
-        kick(q,b,k[0],k[1],k[2]);s.used[i]=1;
-        if(observer?.onKick)observer.onKick(i,{x:b.x,y:b.y,vx:b.vx,vy:b.vy});
-      }}}
-      hit(q,b,.25)}
-      for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(all[i],all[k],.25);
-      if(Math.abs(b.y)>H-b.r){b.y=Math.sign(b.y)*(H-b.r);b.vy*=-.5}
-      if(Math.abs(b.x)>W-b.r&&Math.abs(b.y)>G){b.x=Math.sign(b.x)*(W-b.r);b.vx*=-.5}
-      for(const y of[-G,G])for(const x of[-W,W]){const post={x,y,vx:0,vy:0,r:8,m:0};hit(post,b,.5)}
-      if(b.x>W+b.r)s.end='gol';if(b.x<-W-b.r)s.end='contra'}
+      function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
+      function run(q,tx,ty){
+        const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy);
+        if(l>3){q.vx+=dx/l*PHYS.acceleration;q.vy+=dy/l*PHYS.acceleration}
+      }
+      function hit(a,b,restitution){
+        const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),overlap=a.r+b.r-l;
+        const invA=Math.max(0,Number(a.invMass)||0),invB=Math.max(0,Number(b.invMass)||0),sum=invA+invB;
+        if(overlap<=0||!l||sum<=0)return false;
+        const nx=dx/l,ny=dy/l,moveA=overlap*invA/sum,moveB=overlap*invB/sum;
+        a.x-=nx*moveA;a.y-=ny*moveA;b.x+=nx*moveB;b.y+=ny*moveB;
+        const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        const e=Number.isFinite(restitution)?Math.max(0,restitution):(a.bCoef??0)*(b.bCoef??0);
+        if(relative<0){
+          const impulse=-(1+e)*relative/sum;
+          a.vx-=nx*impulse*invA;a.vy-=ny*impulse*invA;
+          b.vx+=nx*impulse*invB;b.vy+=ny*impulse*invB;
+        }
+        return true;
+      }
+      function normalizeAngle(angle){while(angle>Math.PI)angle-=Math.PI*2;while(angle<-Math.PI)angle+=Math.PI*2;return angle}
+      function clampAimAngle(base,desired){
+        const delta=Math.max(-Math.PI/6,Math.min(Math.PI/6,normalizeAngle(desired-base)));
+        return base+delta;
+      }
+      function kick(q,b,angle,power=1){
+        const strength=PHYS.kickStrength*Math.max(0,Math.min(1,power));
+        b.vx+=Math.cos(angle)*strength+q.vx*PHYS.kickingAcceleration;
+        b.vy+=Math.sin(angle)*strength+q.vy*PHYS.kickingAcceleration;
+        q.cd=22;
+        return{angle,power:Math.max(0,Math.min(1,power)),vx:b.vx,vy:b.vy};
+      }
+      function carryBall(s,owner){
+        const b=s.b,offset=s.ballOffset||{x:BALL.radius+PHYS.radius,y:0};
+        b.x=owner.x+offset.x;b.y=owner.y+offset.y;
+        b.vx=owner.vx;b.vy=owner.vy;
+      }
+      function limitPlayer(q){
+        const maxX=PLAYER_LIMIT_X,maxY=PLAYER_LIMIT_Y;
+        if(q.x>maxX){q.x=maxX;q.vx=-Math.abs(q.vx)*.1}else if(q.x<-maxX){q.x=-maxX;q.vx=Math.abs(q.vx)*.1}
+        if(q.y>maxY){q.y=maxY;q.vy=-Math.abs(q.vy)*.1}else if(q.y<-maxY){q.y=-maxY;q.vy=Math.abs(q.vy)*.1}
+      }
+      function bounceBallWall(b,axis,sign,limit,bCoef){
+        const velocity=axis==='x'?b.vx:b.vy,normalVelocity=velocity*sign;
+        if(normalVelocity<=0)return;
+        if(axis==='x')b.x=sign*limit;else b.y=sign*limit;
+        const reflected=-normalVelocity*BALL.bCoef*bCoef;
+        if(axis==='x')b.vx=sign*reflected;else b.vy=sign*reflected;
+      }
+      function solveBallField(s){
+        const b=s.b;
+        if(b.y>H-b.r)bounceBallWall(b,'y',1,H-b.r,WALL_BCOEF.top);
+        else if(b.y<-H+b.r)bounceBallWall(b,'y',-1,H-b.r,WALL_BCOEF.bottom);
+        for(const postData of GOAL_POSTS){
+          const post={x:postData.x,y:postData.y,vx:0,vy:0,r:postData.radius,invMass:postData.invMass,bCoef:postData.bCoef};
+          hit(post,b,BALL.bCoef*postData.bCoef);
+        }
+        const side=b.x>=0?1:-1;
+        if(Math.abs(b.x)>=W-b.r&&Math.abs(b.y)>=G){
+          const coef=side>0?WALL_BCOEF.right:WALL_BCOEF.left;
+          bounceBallWall(b,'x',side,W-b.r,coef);
+        }
+        if(Math.abs(b.x)>=GOAL_LINE&&Math.abs(b.y)<G){
+          s.end='gol';s.winner='Você venceu';s.red=1;
+        }
+        // The goal pocket is bounded by the real x=±590 back wall if the ball grazes the post.
+        if(!s.end&&Math.abs(b.x)>590-BALL.radius&&Math.abs(b.y)<G){
+          b.x=Math.sign(b.x)*(590-BALL.radius);
+          b.vx=-Math.sign(b.x)*Math.abs(b.vx)*BALL.bCoef*.1;
+        }
+      }
+      function tick(s,mv,aim,pl,t,hist,observer){
+        const b=s.b;
+        hist.push([b.x,b.y]);
+        let near=0;
+        s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
+        s.a.forEach((q,i)=>{
+          const hasAim=Boolean(aim[i]&&!s.used[i]);
+          const target=s.possessor===i?(mv[i]||[q.x,q.y]):(hasAim?[b.x,b.y]:(mv[i]||null));
+          if(target)run(q,target[0],target[1]);
+        });
+        s.d.forEach((q,i)=>{
+          const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
+          if(q.gk){tx=PLAYER_LIMIT_X-PHYS.radius;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
+          else if(c.mode==0){tx=h[0];ty=h[1]}
+          else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
+          else{const o=s.a.filter((_,k)=>k!==near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
+          run(q,tx,ty);
+        });
+        const allPlayers=[...s.a,...s.d];
+        for(const q of allPlayers){
+          q.x+=q.vx;q.y+=q.vy;q.vx*=PHYS.damping;q.vy*=PHYS.damping;
+          if(q.cd)q.cd--;
+          limitPlayer(q);
+        }
+        if(s.possessor==null){
+          b.x+=b.vx;b.y+=b.vy;b.vx*=BALL.damping;b.vy*=BALL.damping;
+        }else{
+          const owner=s.a[s.possessor];
+          if(owner)carryBall(s,owner);else s.possessor=null;
+        }
+        if(s.possessor==null){
+          let nearest=-1,nearestDistance=Infinity;
+          s.a.forEach((q,i)=>{
+            const distance=Math.hypot(q.x-b.x,q.y-b.y);
+            if(distance<=q.r+b.r+.75&&distance<nearestDistance){nearest=i;nearestDistance=distance}
+          });
+          if(nearest>=0){
+            const owner=s.a[nearest],dx=b.x-owner.x,dy=b.y-owner.y,length=Math.hypot(dx,dy)||1;
+            s.possessor=nearest;s.ballOffset={x:dx/length*(owner.r+b.r),y:dy/length*(owner.r+b.r)};
+            s.last='r';s.red=1;
+            carryBall(s,owner);
+          }
+        }
+        if(s.possessor!=null){
+          const index=s.possessor,owner=s.a[index],action=aim[index];
+          if(action&&!s.used[index]&&owner){
+            const baseAngle=Math.atan2(b.y-owner.y,b.x-owner.x);
+            const desired=Number.isFinite(action[5])?action[5]:baseAngle;
+            const finalAngle=clampAimAngle(baseAngle,desired);
+            const result=kick(owner,b,finalAngle,action[2]);
+            s.used[index]=1;s.possessor=null;s.ballOffset={x:0,y:0};s.last='r';s.red=1;
+            observer?.onKick?.(index,{x:b.x,y:b.y,...result});
+          }
+        }
+        if(s.possessor==null){
+          s.d.forEach((q,i)=>{
+            const distance=Math.hypot(q.x-b.x,q.y-b.y);
+            if(distance<=q.r+b.r+.75&&!q.cd&&!s.end&&!s.blueKicked?.[i]){
+              const dx=-W-b.x,dy=-b.y,angle=Math.atan2(dy,dx);
+              kick(q,b,angle,.9);s.blueKicked[i]=true;s.last='b';s.red=0;
+            }
+            hit(q,b);
+          });
+        }
+        s.a.forEach((q)=>{if(s.possessor!==s.a.indexOf(q))hit(q,b)});
+        for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(allPlayers[i],allPlayers[k]);
+        if(s.possessor!=null)carryBall(s,s.a[s.possessor]);
+        solveBallField(s);
+        for(let i=0;i<3;i++){
+          const q=s.a[i],distance=Math.hypot(q.x-b.x,q.y-b.y);
+          if(distance<=q.r+b.r+1&&observer?.onContact){
+            const baseAngle=Math.atan2(b.y-q.y,b.x-q.x);
+            observer.onContact(i,{x:b.x,y:b.y,playerX:q.x,playerY:q.y,baseAngle,step:hist.length-1});
+          }
+        }
+      }
   
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
@@ -126,12 +269,24 @@ function initChallengeApp(){
         $('statLance').textContent=Math.min(3,n)+' / 3';
       }
   
+      function isSettled(state){
+        if(state.possessor!=null){
+          const owner=state.a[state.possessor];
+          return Boolean(owner&&Math.hypot(owner.vx,owner.vy)<STOP_SPEED);
+        }
+        return Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
+      }
       function sim1(O){
-        s.used=[];const pl=plan(s),h=[];s.last=null;s.red=0;
-        for(let t=0;t<T&&!s.end;t++){tick(s,O.mv,O.kk,pl,t,h);hist.push(snap())}
+        s.used=[];s.blueKicked=[false,false,false];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
+        // Prediction and the real move both advance the same tick() integrator.
+        for(let t=0;t<T&&!s.end;t++){
+          tick(s,O.mv,O.kk,defenders,t,localHistory);
+          hist.push(snap());
+          if(t>24&&isSettled(s))break;
+        }
         s.n++;
-        const d=a=>Math.min(...a.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
-        if(!s.end&&(s.last=='b'||!s.red&&d(s.d)<d(s.a)))s.end='posse';
+        const d=team=>Math.min(...team.map(q=>Math.hypot(q.x-s.b.x,q.y-s.b.y)));
+        if(!s.end&&(s.last==='b'||!s.red&&d(s.d)<d(s.a)))s.end='posse';
       }
   
       $('go').onclick=()=>{
@@ -147,7 +302,7 @@ function initChallengeApp(){
         if(!s.end&&s.n>=3)s.end='fim';
         if(s.end&&s.end!='gol')die();
         press();
-        play(from,s.end=='gol'?'GOL em '+s.n+' lance(s)!':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
+        play(from,s.end=='gol'?'Você venceu':s.end=='posse'?'Perdeu a posse! -1 vida.':s.end=='contra'?'Gol contra! -1 vida.':s.end?'Não saiu o gol. -1 vida.':'Veja onde o azul parou e monte o próximo lance.');
       };
   
       function line(a,b,col,head,width=4){
@@ -181,10 +336,31 @@ function initChallengeApp(){
         x.fillText(entry.type,X(end.x),Y(end.y)-12);x.restore();
       }
       function drawPlayerGhost(point,index){
-        x.save();x.globalAlpha=.42;
-        circ(point.x,point.y,15,'rgba(229,57,53,.3)','#ffaaa5');
-        x.fillStyle='#fff';x.font='bold 14px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
-        x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
+        x.save();x.globalAlpha=.48;
+        circ(point.x,point.y,PHYS.radius,'rgba(229,57,53,.34)','#ffc0bc');
+        x.fillStyle='#fff';x.font='900 16px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
+        x.shadowColor='#100d14';x.shadowBlur=4;x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
+      }
+      function drawAimCone(point,angle){
+        if(!point||!Number.isFinite(angle))return;
+        const cx=X(point.x),cy=Y(point.y),radius=92*fieldScale,start=angle-Math.PI/6,end=angle+Math.PI/6;
+        x.save();x.globalAlpha=.2;x.fillStyle='#eac6ff';x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,radius,start,end);x.closePath();x.fill();
+        x.globalAlpha=.95;x.strokeStyle='#e4b6ff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,radius,start,end);x.stroke();
+        for(const a of [start,end]){x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);x.stroke()}
+        x.globalAlpha=.9;x.strokeStyle='#fff';x.setLineDash([5,4]);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius);x.stroke();x.restore();
+      }
+      function drawAimPower(cursor,power){
+        if(!cursor||!Number.isFinite(power))return;
+        const width=142,height=35,px=X(cursor[0]),py=Y(cursor[1]);
+        const left=Math.max(6,Math.min(c.width-width-6,px+18));
+        const top=Math.max(6,Math.min(c.height-height-6,py-44));
+        x.save();x.fillStyle='rgba(17,13,23,.94)';x.strokeStyle='#d9adf2';x.lineWidth=1.5;
+        x.beginPath();x.roundRect(left,top,width,height,7);x.fill();x.stroke();
+        x.font='800 10px "Chivo Mono",monospace';x.textAlign='left';x.textBaseline='middle';x.fillStyle='#f3e2ff';
+        x.fillText('FORÇA',left+8,top+10);x.textAlign='right';x.font='900 12px "Chivo Mono",monospace';
+        x.fillText(Math.round(power*100)+'%',left+width-8,top+10);
+        x.fillStyle='#55415f';x.fillRect(left+8,top+22,width-16,6);
+        x.fillStyle='#b917ff';x.fillRect(left+8,top+22,(width-16)*Math.max(0,Math.min(1,power)),6);x.restore();
       }
       function drawBallGhost(point){
         x.save();x.globalAlpha=.52;
@@ -214,7 +390,7 @@ function initChallengeApp(){
       }
   
       function circ(a,b,r,f,l='#111114'){
-        x.beginPath();x.arc(X(a),Y(b),r,0,7);
+        x.beginPath();x.arc(X(a),Y(b),Math.max(0,r)*fieldScale,0,7);
         if(f){x.fillStyle=f;x.fill()}
         x.lineWidth=2;x.strokeStyle=l;x.stroke();
       }
@@ -231,22 +407,24 @@ function initChallengeApp(){
       function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
       function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
       function predict(){
-        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},used:[]};
+        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},used:[],blueKicked:[false,false,false]};
         const result={contacts:[null,null,null],ballPath:[],redTrace:[],lines:[],ordered:[false,false,false]};
         ordersForPreview().forEach((O,orderIndex)=>{
           if(state.end)return;
           const moves=O.mv||[],aim=O.kk||[];
           [0,1,2].forEach(i=>{if(moves[i]||aim[i])result.ordered[i]=true});
-          state.used=[];state.last=null;state.red=0;
+          state.used=[];state.blueKicked=[false,false,false];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
           const aimIndex=aim.findIndex(Boolean);
-          const entry=aimIndex>=0?{type:aim[aimIndex][2]>5?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex}:null;
+          const entry=aimIndex>=0?{type:aim[aimIndex][3]==='shot'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
           for(let t=0;t<T&&!state.end;t++){
             tick(state,moves,aim,defenders,t,localHistory,{
-              onContact:(i,point)=>{if(!result.contacts[i])result.contacts[i]={x:point.x,y:point.y,step:result.ballPath.length}},
+              onContact:(i,point)=>{
+                if(!result.contacts[i])result.contacts[i]={...point,step:result.ballPath.length};
+              },
               onKick:(i,point)=>{
                 if(entry&&i===aimIndex){
-                  entry.kicked=true;
+                  entry.kicked=true;entry.angle=point.angle;entry.power=point.power;
                   entry.points.push({x:point.x,y:point.y,speed:Math.hypot(point.vx,point.vy)});
                 }
               }
@@ -255,6 +433,7 @@ function initChallengeApp(){
             result.ballPath.push(sample);
             if(entry?.kicked)entry.points.push(sample);
             result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
+            if(t>24&&isSettled(state))break;
           }
           if(entry?.kicked&&entry.points.length>1)result.lines.push(entry);
           state.n++;
@@ -265,6 +444,9 @@ function initChallengeApp(){
         });
         result.redEnd=state.a.map(q=>({x:q.x,y:q.y}));
         result.ballEnd={x:state.b.x,y:state.b.y};
+        result.ballEndSpeed=Math.hypot(state.b.vx,state.b.vy);
+        result.playerEnd=[...state.a,...state.d].map(q=>({x:q.x,y:q.y}));
+        result.end=state.end;
         return result;
       }
       function reach(i){if(!predictionCache&&hasOrders())predictionCache=predict();return Boolean(predictionCache?.contacts[i])}
@@ -286,18 +468,18 @@ function initChallengeApp(){
   
       function pop(show){
         const panel=$('pop');panel.hidden=!show;panel.style.display=show?'flex':'none';if(!show)return;
-        const point=predictionCache?.contacts[sel]||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);if(!point){panel.hidden=true;panel.style.display='none';return;}
+        const point=predictionCache?.contacts[sel]||(kk[sel]?{x:kk[sel][0],y:kk[sel][1]}:null)||(reachStatus?.ok?{x:ball()[0],y:ball()[1]}:null);
+        if(!point){panel.hidden=true;panel.style.display='none';return;}
         const w=$('who');w.textContent='';
         [0,1,2].filter(i=>i!==sel&&mv[i]&&reach(i)).concat(sel).sort().forEach(i=>{
-          const b=document.createElement('button');b.type='button';b.textContent=i+1;
-          b.className='px-2 py-0.5 rounded font-mono text-mono-sm cursor-pointer '+(i===sel?'bg-primary text-on-primary':'bg-surface-container text-on-surface border border-outline-variant');
-          b.onclick=()=>{sel=i;kk=[];tool='mover';reachStatus=null;press();render()};w.append(b,' ');
+          const button=document.createElement('button');button.type='button';button.textContent=i+1;
+          button.setAttribute('aria-label','Selecionar jogador '+(i+1));
+          button.className='challenge-carrier-choice '+(i===sel?'is-active':'');
+          button.onclick=()=>{sel=i;kk=[];tool='mover';reachStatus=null;press();render()};
+          w.append(button,' ');
         });
-        $('pn').textContent='Jogador '+(sel+1)+':';$('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
-        const stage=panel.parentElement,rect=stage.getBoundingClientRect(),cx=(X(point.x)/c.width)*rect.width,cy=(Y(point.y)/c.height)*rect.height;
-        const hw=panel.offsetWidth/2,hh=panel.offsetHeight/2;let left=cx+hw+18;if(left+hw>rect.width-6)left=cx-hw-18;
-        panel.style.left=Math.max(hw+6,Math.min(rect.width-hw-6,left))+'px';
-        panel.style.top=Math.max(hh+6,Math.min(rect.height-hh-6,cy-26))+'px';
+        $('pn').textContent='Jogador '+(sel+1)+' com a bola:';
+        $('bp').setAttribute('aria-pressed',tool==='passe');$('bc').setAttribute('aria-pressed',tool==='chute');
       }
       function ghosts(){const g=s.a.map(q=>[q.x,q.y]);for(const O of plans)g.forEach((_,i)=>{if(O.mv[i])g[i]=O.mv[i]});return g}
       function updateGuide(){
@@ -305,8 +487,8 @@ function initChallengeApp(){
         if(busy){guide.textContent='Acompanhe o lance';return}
         if(reachStatus&&!reachStatus.ok){guide.textContent='NÃO CHEGA: a bola passa antes';return}
         const aimed=ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.kk?.[i])));
-        if(tool==='passe'||tool==='chute')guide.textContent='Clique e arraste para mirar o '+(tool==='passe'?'passe':'chute');
-        else if(aimed)guide.textContent='Clique em Jogar lance';
+        if(aimed)guide.textContent='Clique em Jogar lance';
+        else if(tool==='passe'||tool==='chute')guide.textContent='Clique e arraste para mirar o '+(tool==='passe'?'passe':'chute');
         else if(sel!==null&&reach(sel))guide.textContent='Escolha Passe ou Chute';
         else if(hasOrders())guide.textContent='Clique em Jogar lance';
         else guide.textContent='Arraste um vermelho';
@@ -320,23 +502,49 @@ function initChallengeApp(){
           [s.b,...s.a].forEach(q=>momentumArrow(q,q===s.b?'#ffb867':'#ff9d8a'));
           s.a.forEach((q,i)=>{if(mv[i])line([q.x,q.y],mv[i],'#f7f4fa',true,2.7)});
           (predictionCache?.lines||[]).forEach(drawTrajectory);
+          if(predictionCache?.ballPath?.length>1&&ordersForPreview().some(O=>(O.kk||[]).some(Boolean))){
+            drawBallPath(predictionCache.ballPath);
+          }
         }
         f.forEach((p,e)=>{
           if(!e)return;
-          circ(p[0],p[1],15,e<4?'#e53935':'#1e88e5');
-          x.fillStyle='#FFFFFF';x.font='bold 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
+          circ(p[0],p[1],e<4?PHYS.radius:PHYS.radius,e<4?'#e53935':'#1e88e5');
+          x.fillStyle='#FFFFFF';x.font='900 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
           x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
+          const redIndex=e-1;
+          if(e<4&&(redIndex===sel||redIndex===s.possessor)){
+            x.save();x.globalAlpha=.95;x.beginPath();x.arc(X(p[0]),Y(p[1]),(PHYS.radius+7)*fieldScale,0,Math.PI*2);
+            x.strokeStyle=redIndex===s.possessor?'#ffdf80':'#ffd29b';x.lineWidth=3;x.stroke();x.restore();
+          }
         });
-        circ(f[0][0],f[0][1],8,'#B917FF','#FFFFFF');
+        circ(f[0][0],f[0][1],BALL.radius,'#B917FF','#FFFFFF');
         if(live&&predictionCache){
           predictionCache.ordered.forEach((ordered,i)=>{if(ordered)drawPlayerGhost(predictionCache.redEnd[i],i)});
           drawBallGhost(predictionCache.ballEnd);
         }
-        if(live&&sel!=null){const q=ball();circ(q[0],q[1],17,0,'#FFB867')}
-        if(live&&reachStatus){drawReachMark(reachStatus.i);if(!reachStatus.ok)drawBallPath(predictionCache?.ballPath||[])}
+        if(live&&sel!=null){const q=ball();circ(q[0],q[1],PHYS.radius+3,0,'#FFB867')}
+        const coneIndex=drag?.aim?sel:(drag&&!drag.k?drag.i:sel);
+        if(live&&coneIndex!=null&&coneIndex>=0&&coneIndex<3){
+          const contact=predictionCache?.contacts?.[coneIndex];
+          const ghost=contact
+            ?{x:contact.playerX,y:contact.playerY}
+            :drag&&!drag.aim&&drag.i===coneIndex&&mv[coneIndex]
+              ?{x:mv[coneIndex][0],y:mv[coneIndex][1]}
+              :{x:s.a[coneIndex].x,y:s.a[coneIndex].y};
+          const target=contact||{x:s.b.x,y:s.b.y};
+          const baseAngle=contact?.baseAngle??Math.atan2(target.y-ghost.y,target.x-ghost.x);
+          drawAimCone(ghost,baseAngle);
+        }
+        if(live&&sel!==null&&kk[sel]){
+          const aim=kk[sel],cursor=drag?.aim?drag.cursor:[aim[0],aim[1]];
+          const source=predictionCache?.contacts?.[sel]||{x:s.b.x,y:s.b.y};
+          line([source.x,source.y],[aim[0],aim[1]],tool==='passe'?'#9da4ff':'#ffd09f',true,3.2);
+          drawAimPower(cursor,aim[2]);
+        }
+        if(live&&reachStatus)drawReachMark(reachStatus.i);
         else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
         updateGuide();
-        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)));
+        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)||Boolean(kk[sel])||s.possessor===sel));
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
           if(k.t=='circulo')circ(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,'#B917FF');
@@ -345,36 +553,78 @@ function initChallengeApp(){
         }
       }
   
-      const pt=e=>{
+            const pt=e=>{
         const r=c.getBoundingClientRect();
         const px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height;
         return[(px-fieldOriginX)/fieldScale,(py-fieldOriginY)/fieldScale];
       };
+      function updateAimFromPointer(pointer){
+        if(sel==null||!drag?.aim||!kk[sel])return;
+        const aim=kk[sel],origin=drag.ballStart;
+        const dx=pointer[0]-origin.x,dy=pointer[1]-origin.y,distance=Math.hypot(dx,dy);
+        const desired=distance>1?Math.atan2(dy,dx):drag.baseAngle;
+        const angle=clampAimAngle(drag.baseAngle,desired);
+        const power=Math.max(0,Math.min(1,distance/180));
+        const drawLength=Math.max(110,Math.min(300,distance));
+        aim[0]=origin.x+Math.cos(angle)*drawLength;
+        aim[1]=origin.y+Math.sin(angle)*drawLength;
+        aim[2]=power;aim[3]=drag.kind==='chute'?'shot':'pass';aim[4]=drag.baseAngle;aim[5]=angle;
+        drag.cursor=pointer;
+      }
       c.onpointerdown=e=>{
         if(busy)return;const p=pt(e);reachStatus=null;
         if(tool==='borracha'){shapes=shapes.filter(k=>!k.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<30));return render()}
         if(['mover','passe','chute'].includes(tool)){
           if(s.end||frame<hist.length-1)return;
-          if(tool!=='mover'){if(sel==null||!reach(sel))return say('Selecione um jogador que alcança a bola antes de mirar.');pushUndo();drag={aim:1};kk=[];kk[sel]=[...p,tool==='chute'?6.5:4.2];}
-          else{const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');pushUndo();drag={i,from:p};}
+          if(tool!=='mover'){
+            if(sel==null||!reach(sel))return say('Selecione um jogador que alcança a bola antes de mirar.');
+            pushUndo();
+            const contact=predictionCache?.contacts?.[sel],start=ball();
+            const baseAngle=contact?.baseAngle??Math.atan2(s.b.y-s.a[sel].y,s.b.x-s.a[sel].x);
+            drag={aim:true,kind:tool,baseAngle,ballStart:{x:start[0],y:start[1]},cursor:p};
+            kk=[];kk[sel]=[start[0],start[1],0,tool,baseAngle,baseAngle];
+            updateAimFromPointer(p);
+          }else{
+            const i=ghosts().findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<38);
+            if(i<0)return say('Comece o arrasto em cima de um jogador vermelho.');
+            pushUndo();drag={i,from:p};
+          }
         }else{drag={k:{t:tool,p:[p,p]}};shapes.push(drag.k)}
         c.setPointerCapture(e.pointerId);
+        render();
       };
-      c.onpointermove=e=>{if(!drag)return;const p=pt(e);if(drag.k){tool==='livre'?drag.k.p.push(p):drag.k.p[1]=p}else if(drag.aim)kk[sel]=[...p,kk[sel][2]];else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;render();};
+      c.onpointermove=e=>{
+        if(!drag)return;const p=pt(e);
+        if(drag.k){tool==='livre'?drag.k.p.push(p):drag.k.p[1]=p}
+        else if(drag.aim)updateAimFromPointer(p);
+        else if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>12)mv[drag.i]=p;
+        render();
+      };
       c.onpointerup=c.onpointercancel=()=>{
         const d=drag;drag=null;if(!d)return;
-        if(d.aim){tool='mover';press();say('Mira definida. Clique em Jogar lance.')}
-        else if(!d.k){
-          if(reach(d.i)){sel=d.i;kk=[];reachStatus={i:d.i,ok:true};say('ALCANÇA. Passe e Chute estão ao lado do anel.')}
-          else{const destination=mv[d.i]||d.from,intercept=findIntercept(d.i,destination);
+        if(d.aim){
+          tool='mover';press();
+          say('Mira definida: '+Math.round((kk[sel]?.[2]||0)*100)+'% de força. Clique em Jogar lance.');
+        }else if(!d.k){
+          if(reach(d.i)){
+            sel=d.i;kk=[];reachStatus={i:d.i,ok:true};
+            say('ALCANÇA. Jogador '+(d.i+1)+' domina a bola. Escolha Passe ou Chute acima do campo.');
+          }else{
+            const destination=mv[d.i]||d.from,intercept=findIntercept(d.i,destination);
             if(intercept){sel=d.i;kk=[];reachStatus={i:d.i,ok:true,intercept:true};say('ALCANÇA: corrida ajustada para encontrar a bola em movimento.')}
             else{if(sel===d.i){sel=null;kk=[]}reachStatus={i:d.i,ok:false};say('NÃO CHEGA: a bola passa antes. A trajetória da bola está marcada no campo.')}
           }
         }
         render();
       };
+      c.addEventListener('wheel',event=>{
+        if(sel==null||!kk[sel]||!Number.isFinite(kk[sel][2]))return;
+        event.preventDefault();
+        kk[sel][2]=Math.max(0,Math.min(1,kk[sel][2]+(event.deltaY<0?.02:-.02)));
+        render();say('Força ajustada: '+Math.round(kk[sel][2]*100)+'%.');
+      },{passive:false});
 
-      const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
+            const howButton=$('howToPlayButton'),howModal=$('howToPlayModal'),howClose=$('howToPlayClose');
       const closeHowTo=()=>{howModal.hidden=true;howModal.setAttribute('aria-hidden','true');howButton.focus()};
       howButton.onclick=()=>{howModal.hidden=false;howModal.setAttribute('aria-hidden','false');howClose.focus()};
       howClose.onclick=closeHowTo;
@@ -415,47 +665,68 @@ function initChallengeApp(){
         root.__challengeE2E={
           snapshot:()=>({
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
-            ball:{x:s.b.x,y:s.b.y},
-            players:s.a.map(q=>({x:q.x,y:q.y})),
-            intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null,
+            ball:{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy},players:s.a.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy})),
+            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,
+            aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
+            possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
+            actionBarRect:(()=>{const r=$('pop').getBoundingClientRect(),f=c.getBoundingClientRect();return{top:r.top,bottom:r.bottom,fieldTop:f.top,hidden:$('pop').hidden}})(),
+            statusLabel:(()=>{const style=getComputedStyle($('statModo').previousElementSibling);return{display:style.display,width:style.width,height:style.height,background:style.backgroundColor,flex:style.flex}})(),
             guide:$('challengeGuide')?.textContent||''
           }),
           preview:()=>{
             const p=predictionCache||(hasOrders()?predict():null);
             return p?{
-              ballEnd:p.ballEnd,redEnd:p.redEnd,contacts:p.contacts,ordered:p.ordered,
-              lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,points:entry.points.map(point=>({...point}))})),
-              ballSamples:p.ballPath.length
+              ballEnd:p.ballEnd,redEnd:p.redEnd,playerEnd:p.playerEnd,contacts:p.contacts,ordered:p.ordered,end:p.end,
+              lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,power:entry.power,angle:entry.angle,points:entry.points.map(point=>({...point}))})),
+              ballSamples:p.ballPath.length,ballEndSpeed:p.ballEndSpeed,ballPath:p.ballPath.map(point=>({...point})).slice(0,1200)
             }:null
           },
           clientPoint:point=>{
             const rect=c.getBoundingClientRect();
             return{x:rect.left+(X(point.x)/c.width)*rect.width,y:rect.top+(Y(point.y)/c.height)*rect.height};
           },
+          physicsConfig:()=>({
+            stadium:stadiumAsset.stadiumName,ball:{...BALL},player:{...PHYS},
+            field:{...FIELD.ball},playerLimits:{...FIELD.players},
+            wallBCoef:{...WALL_BCOEF},goalPosts:GOAL_POSTS.map(post=>({...post}))
+          }),
+          prepareApproach:angle=>{
+            const q=s.a[0],b=s.b,distance=PHYS.radius+BALL.radius+.15;
+            q.x=b.x-Math.cos(angle)*distance;q.y=b.y-Math.sin(angle)*distance;q.vx=0;q.vy=0;
+            mv=[];kk=[];plans=[];sel=null;tool='mover';reachStatus=null;predictionCache=null;
+            hist[hist.length-1]=snap();frame=hist.length-1;render();
+            return{angle,start:{x:q.x,y:q.y},ball:{x:b.x,y:b.y},target:{x:b.x+Math.cos(angle)*60,y:b.y+Math.sin(angle)*60}};
+          },
           physicsChecks:()=>{
-            const saved={a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},end:s.end,n:s.n};
-            const isolatePlayers=()=>{
-              s.a.forEach((q,i)=>Object.assign(q,{x:-1500-i*100,y:-900,vx:0,vy:0,cd:100}));
-              s.d.forEach((q,i)=>Object.assign(q,{x:1500+i*100,y:900,vx:0,vy:0,cd:100}));
-              s.end=null;
+            const clone=()=>({
+              ...s,a:s.a.map(q=>({...q,x:-1000,y:-900,vx:0,vy:0,cd:100})),
+              d:s.d.map((q,i)=>({...q,x:1000+i*100,y:900,vx:0,vy:0,cd:100})),
+              b:{x:0,y:0,vx:0,vy:0,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping,cd:0},
+              ballOffset:{x:0,y:0},possessor:null,used:[],blueKicked:[false,false,false],end:null
+            });
+            const runBall=(spec,frames=2)=>{
+              const test=clone();test.b={...test.b,...spec};const defenders=[{mode:0,off:0,lag:0},{mode:0,off:0,lag:0},{mode:0,off:0,lag:0}],path=[];
+              for(let i=0;i<frames&&!test.end;i++)tick(test,[],[],defenders,i,path);
+              return{x:test.b.x,y:test.b.y,vx:test.b.vx,vy:test.b.vy,end:test.end,winner:test.winner};
             };
-            const runBall=(ballState)=>{
-              s.b={x:ballState.x,y:ballState.y,vx:ballState.vx,vy:ballState.vy,r:6.25,m:1,cd:0};
-              tick(s,[],[],plan(s),0,[[0,0]]);
-              return{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy,end:s.end};
-            };
-            isolatePlayers();
-            const wall=runBall({x:0,y:H-2,vx:0,vy:8});
-            isolatePlayers();
-            const post=runBall({x:W-8,y:G,vx:5,vy:0});
-            isolatePlayers();
-            const goal=runBall({x:W+1,y:0,vx:6,vy:0});
-            s.a.forEach((q,i)=>Object.assign(q,saved.a[i]));
-            s.d.forEach((q,i)=>Object.assign(q,saved.d[i]));
-            s.b=saved.b;s.end=saved.end;s.n=saved.n;
-            render();
-            return{wall,post,goal};
+            const wall=runBall({x:0,y:H-BALL.radius-2,vx:0,vy:8},1);
+            const bottomWall=runBall({x:0,y:-H+BALL.radius+2,vx:0,vy:-8},1);
+            const leftWall=runBall({x:-W+BALL.radius+2,y:120,vx:-8,vy:0},1);
+            const rightWall=runBall({x:W-BALL.radius-2,y:120,vx:8,vy:0},1);
+            const post=runBall({x:W-10,y:G,vx:5,vy:0},1);
+            const postLower=runBall({x:W-10,y:-G,vx:5,vy:0},1);
+            const goalTop=runBall({x:GOAL_LINE-10,y:60,vx:6,vy:0},3);
+            const goalBottom=runBall({x:GOAL_LINE-10,y:-60,vx:6,vy:0},3);
+            const leftGoalTop=runBall({x:-GOAL_LINE+10,y:60,vx:-6,vy:0},3);
+            const leftGoalBottom=runBall({x:-GOAL_LINE+10,y:-60,vx:-6,vy:0},3);
+            const nearPostTop=runBall({x:W-10,y:G-10,vx:6,vy:0},3);
+            const nearPostBottom=runBall({x:W-10,y:-G+10,vx:6,vy:0},3);
+            const momentumBall={x:0,y:0,vx:2,vy:1,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping};
+            const momentumKicker={x:0,y:0,vx:3,vy:-1,cd:0};
+            const momentumKick=kick(momentumKicker,momentumBall,0,.5);
+            return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom,
+              momentumKick:{vx:momentumBall.vx,vy:momentumBall.vy,...momentumKick}};
           }
         };
       }
@@ -464,7 +735,12 @@ function initChallengeApp(){
 
 const challengeTabButton=document.getElementById('challengeTabButton');
 if(challengeTabButton)challengeTabButton.addEventListener('click',()=>{
-  if(root.dataset.challengeReady==='true')return;
+  if(root.dataset.challengeReady==='true'||root.dataset.challengeReady==='loading')return;
   // All Challenge styling is local CSS; no network stylesheet is required.
-  initChallengeApp();
+  initChallengeApp().catch(error=>{
+    console.error('[Challenge] failed to initialize:',error);
+    root.dataset.challengeReady='error';
+    const status=root.querySelector('#msg');
+    if(status)status.textContent='Erro ao carregar a física do estádio: '+(error?.message||'tente recarregar a aba.');
+  });
 });
