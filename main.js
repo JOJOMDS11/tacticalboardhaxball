@@ -94,7 +94,7 @@ const x11Formations = {
 const gameConfigs = {
   '3x3': {
     futsal: {
-      backgroundImage: 'https://i.imgur.com/UiOK7Gr.png',
+      backgroundImage: '/assets/stadium-futsal.png',
       players: [
         { uid: 1, id: 'GK', team: 'red', x: 0.1, y: 0.5, size: 29 },
         { uid: 2, id: 'VL', team: 'red', x: 0.25, y: 0.25, size: 29 },
@@ -106,7 +106,7 @@ const gameConfigs = {
       ]
     },
     bigeasy: {
-      backgroundImage: 'https://i.imgur.com/rMetuYd.png',
+      backgroundImage: '/assets/stadium-bigeasy.png',
       players: [
         { uid: 1, id: 'GK', team: 'red', x: 0.1, y: 0.5, size: 29 },
         { uid: 2, id: 'VL', team: 'red', x: 0.25, y: 0.25, size: 29 },
@@ -120,7 +120,7 @@ const gameConfigs = {
   },
   '4x4': {
     futsal: {
-      backgroundImage: 'https://i.imgur.com/dZgIa0e.png',
+      backgroundImage: '/assets/stadium-4x4.png',
       players: [
         { uid: 1, id: 'GK', team: 'red', x: 0.1, y: 0.5, size: 29 },
         { uid: 2, id: 'VL', team: 'red', x: 0.3, y: 0.3, size: 29 },
@@ -134,7 +134,7 @@ const gameConfigs = {
       ]
     },
     bigeasy: {
-      backgroundImage: 'https://i.imgur.com/rMetuYd.png',
+      backgroundImage: '/assets/stadium-bigeasy.png',
       players: [
         { uid: 1, id: 'GK', team: 'red', x: 0.1, y: 0.5, size: 29 },
         { uid: 2, id: 'VL', team: 'red', x: 0.3, y: 0.3, size: 29 },
@@ -150,7 +150,7 @@ const gameConfigs = {
   },
   '7x7': {
     futsal: {
-      backgroundImage: 'https://i.imgur.com/n56z593.png',
+      backgroundImage: '/assets/stadium-7x7.png',
       players: [
         { uid: 1, id: 'GK', team: 'red', x: 0.05, y: 0.5, size: 25 },
         { uid: 2, id: 'LD', team: 'red', x: 0.2, y: 0.2, size: 25 },
@@ -174,7 +174,7 @@ const gameConfigs = {
   },
   '11x11': {
     futsal: {
-      backgroundImage: 'https://i.imgur.com/TMJUugB.png',
+      backgroundImage: '/assets/stadium-11x11.png',
       players: [
         // Time Vermelho (Formação 4-4-2)
         { uid: 1, id: 'GK', team: 'red', x: 0.05, y: 0.5, size: 22 },
@@ -219,7 +219,7 @@ const gameConfigs = {
       ]
     },
     realsoccer: {
-      backgroundImage: 'https://i.imgur.com/VJ0hQX5.png',
+      backgroundImage: '/assets/stadium-soccer.png',
       players: [
         // Time Vermelho (Formação 4-3-3)
         { uid: 1, id: 'GK', team: 'red', x: 0.05, y: 0.5, size: 22 },
@@ -270,7 +270,6 @@ const gameConfigs = {
 class SimpleTracker {
 
   constructor() {
-    this.updateGlobalCounter();
   }
 
   async updateGlobalCounter() {
@@ -278,7 +277,12 @@ class SimpleTracker {
     if (!counterDisplay) return;
     try {
   // POST para incrementar via proxy Netlify (evita CORS)
-  const response = await fetch('/.netlify/functions/gSheetsAnalytics', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const response = await fetch('/.netlify/functions/gSheetsAnalytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        signal: AbortSignal.timeout(2500),
+        cache: 'no-store'
+      });
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.count !== undefined) {
@@ -292,7 +296,7 @@ class SimpleTracker {
     } catch (err) {
       // Fallback: contador local baseado em sessionStorage
       counterDisplay.textContent = '—';
-      console.warn('Contador de visitantes indisponível:', err);
+      // A contagem é best-effort e nunca participa do carregamento da interface.
     }
   }
 
@@ -308,6 +312,11 @@ class SimpleTracker {
 
 // Instância global do tracker
 const statsTracker = new SimpleTracker();
+const startVisitorCounterAfterLoad = () => {
+  window.setTimeout(() => { statsTracker.updateGlobalCounter(); }, 0);
+};
+if (document.readyState === 'complete') startVisitorCounterAfterLoad();
+else window.addEventListener('load', startVisitorCounterAfterLoad, { once: true });
 
 const twitchEmbed = document.querySelector('.stream-embed');
 if (twitchEmbed) {
@@ -316,7 +325,36 @@ if (twitchEmbed) {
   twitchUrl.searchParams.append('parent', window.location.hostname);
   twitchUrl.searchParams.append('parent', 'tacticalboardhaxball.netlify.app');
   twitchUrl.searchParams.set('muted', 'false');
-  twitchEmbed.src = twitchUrl.toString();
+  twitchEmbed.loading = 'lazy';
+  let twitchStarted = false;
+  const startTwitchWhenVisible = () => {
+    if (twitchStarted) return;
+    twitchStarted = true;
+    let loaded = false;
+    const timeout = window.setTimeout(() => {
+      if (!loaded) {
+        twitchEmbed.src = 'about:blank';
+        twitchEmbed.dataset.loadState = 'timeout';
+      }
+    }, 8000);
+    twitchEmbed.addEventListener('load', () => {
+      loaded = true;
+      clearTimeout(timeout);
+      twitchEmbed.dataset.loadState = 'loaded';
+    }, { once: true });
+    twitchEmbed.src = twitchUrl.toString();
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        startTwitchWhenVisible();
+      }
+    }, { rootMargin: '180px' });
+    observer.observe(twitchEmbed);
+  } else {
+    window.addEventListener('load', startTwitchWhenVisible, { once: true });
+  }
 }
 
 const board = document.getElementById("board");
@@ -1293,7 +1331,7 @@ function changeGameConfig(teamSize, mapType) {
     players = [...redPlayers, ...bluePlayers, ball];
   }
 
-  board.style.backgroundImage = `url('${config.backgroundImage}')`;
+  board.style.backgroundImage = `url('${config.backgroundImage}'), url('/assets/stadium-futsal-fallback.svg')`;
 
   players.forEach(p => {
     const el = document.createElement("div");
@@ -3120,13 +3158,23 @@ class HBR2BoardReplay {
     const image=new Image(128,128);
     image.crossOrigin='anonymous';
     this.stadiumTextureImages.set(type,image);
-    image.onload=()=>{
-      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    let settled=false;
+    const finish=()=>{
+      if(settled)return;
+      settled=true;
+      clearTimeout(deadline);
     };
-    image.onerror=()=>{
-      this.stadiumTextureImages.set(type,null);
-      if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();
+    const render=()=>{if(this.analysis&&this.stadium&&this.stadiumCanvas)this.renderStadium();};
+    const useLocalFallback=()=>{
+      if(settled)return;
+      finish();
+      image.onerror=null;
+      image.onload=render;
+      image.src='/assets/stadium-tile.svg';
     };
+    const deadline=window.setTimeout(useLocalFallback,4500);
+    image.onload=()=>{finish();render();};
+    image.onerror=useLocalFallback;
     image.src='https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/'+type+'tile.png';
     return image;
   }
@@ -4138,9 +4186,19 @@ class HBR2BoardReplay {
     context.restore();
   }
   async loadMp4Encoder() {
-    const sources=['https://esm.sh/mediabunny@1.66.8?bundle&target=es2022','https://esm.run/mediabunny@1.66.8','https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm'];
-    let lastError=null;for(const url of sources){try{return await import(/* @vite-ignore */ url);}catch(error){lastError=error;}}
-    throw new Error('Não consegui carregar o codificador MP4. Verifique a conexão e tente novamente. '+(lastError?.message||''));
+    const sources=['https://esm.sh/mediabunny@1.66.8?bundle&target=es2022','https://esm.run/mediabunny@1.66.8'];
+    let lastError=null;
+    for(const url of sources){
+      let timeout;
+      try{
+        return await Promise.race([
+          import(/* @vite-ignore */ url),
+          new Promise((_,reject)=>{timeout=window.setTimeout(()=>reject(new Error('tempo limite ao carregar o codificador')),4500);})
+        ]);
+      }catch(error){lastError=error;}
+      finally{if(timeout)clearTimeout(timeout);}
+    }
+    throw new Error('Não consegui carregar o codificador MP4 dentro do limite de 4,5 s por origem. '+(lastError?.message||''));
   }
   openReplayDownloadDialog() {
     const dialog=document.getElementById('replayDownloadHelpDialog');
@@ -5215,6 +5273,12 @@ document.getElementById("downloadBtn").onclick = () => {
 
   const bgImage = new Image();
   bgImage.crossOrigin = 'anonymous';
+  let usedFieldFallback = false;
+  bgImage.onerror = () => {
+    if (usedFieldFallback) return;
+    usedFieldFallback = true;
+    bgImage.src = '/assets/stadium-futsal-fallback.svg';
+  };
   bgImage.onload = () => {
     tempCtx.drawImage(bgImage, 0, 0, tempCanvas.width, tempCanvas.height);
     tempCtx.drawImage(draw, 0, 0);
