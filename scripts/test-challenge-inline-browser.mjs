@@ -47,22 +47,18 @@ try{
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   await page.locator('#challenge-tab').screenshot({path:'artifacts/challenge/desafio-motor-original.png',animations:'disabled'});
 
-  // Blue players can be repositioned directly on the map.
-  const beforeBlue=await api();
-  await game.locator('#editBlue').click();
-  assert.equal((await api()).blueEditing,true,'Blue positioning mode must activate');
-  const rect=await canvas.boundingBox();
-  const toScreen=p=>({x:rect.x+(p.x+600)/1200*rect.width,y:rect.y+(p.y+270)/540*rect.height});
-  const from=toScreen(beforeBlue.blue[0]),to=toScreen({x:350,y:80});
-  await page.mouse.move(from.x,from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x,to.y,{steps:10});
-  await page.mouse.up();
-  const afterBlue=await api();
-  assert.ok(Math.abs(afterBlue.blue[0].x-350)<8&&Math.abs(afterBlue.blue[0].y-80)<8,
-    'dragging a Blue marker must update its map position: '+JSON.stringify(afterBlue.blue[0]));
-  await game.locator('#editBlue').click();
-  assert.equal((await api()).blueEditing,false,'Blue positioning mode must deactivate');
+  assert.equal(await game.locator('#editBlue').count(),0,'Blue positioning control must be removed from desktop and mobile layouts');
+  const zoomAfterPinch=await game.evaluate(()=>{
+    const canvas=document.getElementById('c');canvas.setPointerCapture=()=>{};
+    const fire=(type,pointerId,clientX,clientY)=>canvas['on'+type]({pointerType:'touch',pointerId,clientX,clientY,preventDefault(){}});
+    fire('pointerdown',101,120,120);fire('pointerdown',102,220,120);fire('pointermove',102,280,120);
+    const zoom=window.__challengeE2E.view().zoom;
+    fire('pointerup',102,280,120);fire('pointerup',101,120,120);
+    return zoom;
+  });
+  assert.ok(zoomAfterPinch>1.2,'two-finger pinch must zoom the field on mobile');
+  await game.locator('#resetFieldZoom').click();
+  assert.equal((await game.evaluate(()=>window.__challengeE2E.view().zoom)),1,'mobile zoom reset must restore the full field');
 
   // Use the original motor: the ball stays attached while the carrier runs with it.
   await game.evaluate(()=>{const a=window.__challengeE2E;a.setBluePosition(0,-530,220);a.setBluePosition(1,-530,-220);a.setBluePosition(2,530,220);a.setPossession(0)});
