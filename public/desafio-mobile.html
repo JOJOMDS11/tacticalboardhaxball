@@ -373,7 +373,8 @@ function sim(S0,o,def){
      if(hold++>=(action.h||0)){
       const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
       ev.kicks.push(record);ev.kick??=record;
-      hold=0;b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
+      hold=0;b.vx=p.vx;b.vy=p.vy;
+      b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
       b.vy+=Math.sin(direction)*HAXBALL_KICK_IMPULSE;
       s.own=null;kicked++;turn=0;cd=2;last=action.i;
      }else turn=1;
