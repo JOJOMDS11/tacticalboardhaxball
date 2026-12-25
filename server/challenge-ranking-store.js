@@ -26,12 +26,70 @@ function cleanDisplayName(value) {
     .trim()
     .slice(0, 20);
 }
+function emptyStats() {
+  return {
+    matchesPlayed: 0,
+    totalWins: 0,
+    totalPoints: 0,
+    hardMatches: 0,
+    fixedChallengesWon: 0,
+    infiniteSessions: 0,
+    infiniteWins: 0,
+    bestScore: 0,
+    lastPlayedAt: 0
+  };
+}
+function safeAdd(left, right) {
+  return Math.min(Number.MAX_SAFE_INTEGER, (Number(left) || 0) + (Number(right) || 0));
+}
+function normalizeStats(value) {
+  const result = emptyStats();
+  for (const key of Object.keys(result)) {
+    const number = Number(value?.[key]);
+    result[key] = Number.isSafeInteger(number) && number >= 0 ? number : 0;
+  }
+  return result;
+}
+function addRunStats(profile, run) {
+  const stats = normalizeStats(profile.stats);
+  stats.matchesPlayed = safeAdd(stats.matchesPlayed, 1);
+  stats.totalWins = safeAdd(stats.totalWins, run.wins);
+  stats.totalPoints = safeAdd(stats.totalPoints, run.score);
+  stats.bestScore = Math.max(stats.bestScore, Number(run.score) || 0);
+  if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, 1);
+  if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
+    stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, 1);
+  }
+  if (run.board === 'infinite-global') {
+    stats.infiniteSessions = safeAdd(stats.infiniteSessions, 1);
+    stats.infiniteWins = safeAdd(stats.infiniteWins, run.wins);
+  }
+  stats.lastPlayedAt = Math.max(stats.lastPlayedAt, Number(run.finishedAt) || 0);
+  profile.stats = stats;
+}
+function mergeStats(target, source) {
+  const a = normalizeStats(target);
+  const b = normalizeStats(source);
+  return {
+    matchesPlayed: safeAdd(a.matchesPlayed, b.matchesPlayed),
+    totalWins: safeAdd(a.totalWins, b.totalWins),
+    totalPoints: safeAdd(a.totalPoints, b.totalPoints),
+    hardMatches: safeAdd(a.hardMatches, b.hardMatches),
+    fixedChallengesWon: safeAdd(a.fixedChallengesWon, b.fixedChallengesWon),
+    infiniteSessions: safeAdd(a.infiniteSessions, b.infiniteSessions),
+    infiniteWins: safeAdd(a.infiniteWins, b.infiniteWins),
+    bestScore: Math.max(a.bestScore, b.bestScore),
+    lastPlayedAt: Math.max(a.lastPlayedAt, b.lastPlayedAt)
+  };
+}
 function publicProfile(profile) {
   return {
     id: profile.id,
     displayName: profile.displayName,
+    nicknameSet: profile.nicknameSet !== false,
     provider: profile.provider,
     createdAt: profile.createdAt,
+    stats: normalizeStats(profile.stats),
     bests: { ...profile.bests }
   };
 }
@@ -58,7 +116,7 @@ export function createChallengeRankingStore(dataDir) {
   function persist() {
     fs.mkdirSync(dataDir, { recursive: true });
     const snapshot = {
-      version: 1,
+      version: 2,
       profiles: Array.from(profiles.values()),
       runs: Array.from(runs.values()).slice(-MAX_RUNS)
     };
@@ -70,9 +128,10 @@ export function createChallengeRankingStore(dataDir) {
   try {
     const raw = fs.readFileSync(file, 'utf8');
     const parsed = JSON.parse(raw);
-    if (parsed?.version !== 1 || !Array.isArray(parsed.profiles) || !Array.isArray(parsed.runs)) {
+    if (![1, 2].includes(parsed?.version) || !Array.isArray(parsed.profiles) || !Array.isArray(parsed.runs)) {
       throw new Error('Formato do arquivo de ranking incompatível.');
     }
+    const legacyVersion = parsed.version === 1;
     for (const item of parsed.profiles.slice(-MAX_PROFILES)) {
       if (!item || typeof item.id !== 'string' || typeof item.tokenHash !== 'string') continue;
       const profile = {
@@ -80,9 +139,13 @@ export function createChallengeRankingStore(dataDir) {
         displayName: cleanDisplayName(item.displayName) || 'Jogador',
         provider: item.provider === 'google' ? 'google' : 'guest',
         googleSub: typeof item.googleSub === 'string' ? item.googleSub : '',
+        nicknameSet: typeof item.nicknameSet === 'boolean'
+          ? item.nicknameSet
+          : item.provider === 'google' ? false : true,
         tokenHash: item.tokenHash,
         createdAt: Number(item.createdAt) || Date.now(),
         updatedAt: Number(item.updatedAt) || Date.now(),
+        stats: normalizeStats(item.stats),
         bests: item.bests && typeof item.bests === 'object' ? { ...item.bests } : {}
       };
       profiles.set(profile.id, profile);
@@ -92,6 +155,12 @@ export function createChallengeRankingStore(dataDir) {
     for (const item of parsed.runs.slice(-MAX_RUNS)) {
       if (!item || typeof item.id !== 'string' || typeof item.playerId !== 'string') continue;
       runs.set(item.id, item);
+    }
+    if (legacyVersion) {
+      for (const run of runs.values()) {
+        const profile = profiles.get(run.playerId);
+        if (profile && Number(run.finishedAt) > 0) addRunStats(profile, run);
+      }
     }
   } catch (error) {
     if (error.code !== 'ENOENT') {
@@ -115,7 +184,7 @@ export function createChallengeRankingStore(dataDir) {
     const profile = id ? profiles.get(id) : null;
     return profile && constantTimeMatch(token, profile.tokenHash) ? profile : null;
   }
-  function createProfile({ displayName, provider = 'guest', googleSub = '' } = {}) {
+  function createProfile({ displayName, provider = 'guest', googleSub = '', nicknameSet = true } = {}) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     if (profiles.size >= MAX_PROFILES) throw Object.assign(new Error('O limite de jogadores foi atingido.'), { status: 503 });
     const name = cleanDisplayName(displayName);
@@ -123,11 +192,13 @@ export function createChallengeRankingStore(dataDir) {
     const profile = {
       id: randomUUID(),
       displayName: name,
+      nicknameSet: Boolean(nicknameSet),
       provider: provider === 'google' ? 'google' : 'guest',
       googleSub,
       tokenHash: '',
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      stats: emptyStats(),
       bests: {}
     };
     profiles.set(profile.id, profile);
@@ -141,11 +212,12 @@ export function createChallengeRankingStore(dataDir) {
     const name = cleanDisplayName(displayName);
     if (name.length < 3) throw Object.assign(new Error('O apelido precisa ter pelo menos 3 caracteres.'), { status: 400 });
     profile.displayName = name;
+    profile.nicknameSet = true;
     profile.updatedAt = Date.now();
     persist();
     return publicProfile(profile);
   }
-  function linkGoogle(profile, { sub, displayName }) {
+  function linkGoogle(profile, { sub }) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     const existingId = googleIndex.get(sub);
     if (existingId && existingId !== profile?.id) {
@@ -157,6 +229,11 @@ export function createChallengeRankingStore(dataDir) {
             const old = existing.bests[key];
             if (!old || Number(best.score) > Number(old.score)) existing.bests[key] = best;
           }
+          existing.stats = mergeStats(existing.stats, profile.stats);
+          if (existing.nicknameSet === false && profile.nicknameSet === true) {
+            existing.displayName = profile.displayName;
+            existing.nicknameSet = true;
+          }
           for (const run of runs.values()) if (run.playerId === profile.id) run.playerId = existing.id;
           profiles.delete(profile.id);
           tokenIndex.delete(profile.tokenHash);
@@ -164,7 +241,6 @@ export function createChallengeRankingStore(dataDir) {
         }
         existing.provider = 'google';
         existing.googleSub = sub;
-        if (cleanDisplayName(displayName).length >= 3) existing.displayName = cleanDisplayName(displayName);
         const token = issueToken(existing);
         googleIndex.set(sub, existing.id);
         persist();
@@ -172,11 +248,10 @@ export function createChallengeRankingStore(dataDir) {
       }
     }
     const target = profile || null;
-    if (!target) return createProfile({ displayName, provider: 'google', googleSub: sub });
+    if (!target) return createProfile({ displayName: 'Jogador', provider: 'google', googleSub: sub, nicknameSet: false });
     if (target.googleSub && target.googleSub !== sub) googleIndex.delete(target.googleSub);
     target.provider = 'google';
     target.googleSub = sub;
-    if (cleanDisplayName(displayName).length >= 3) target.displayName = cleanDisplayName(displayName);
     googleIndex.set(sub, target.id);
     const token = issueToken(target);
     persist();
@@ -185,6 +260,9 @@ export function createChallengeRankingStore(dataDir) {
   function startRun(profile, board) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     if (!VALID_BOARDS.has(board)) throw Object.assign(new Error('Tipo de desafio inválido.'), { status: 400 });
+    if (profile.nicknameSet === false) {
+      throw Object.assign(new Error('Escolha seu nome público antes de registrar partidas no ranking.'), { status: 400 });
+    }
     const now = Date.now();
     const run = { id: randomUUID(), playerId: profile.id, board, startedAt: now, finishedAt: 0, score: 0, wins: 0, hard: false };
     runs.set(run.id, run);
@@ -223,6 +301,7 @@ export function createChallengeRankingStore(dataDir) {
         }
       }
     }
+    addRunStats(profile, run);
     profile.updatedAt = Date.now();
     persist();
     return { accepted: true, duplicate: false, score: points, board: run.board, best: profile.bests[boardStorageKey(run.board)] || null };
@@ -233,6 +312,7 @@ export function createChallengeRankingStore(dataDir) {
     const key = boardStorageKey(board);
     const entries = [];
     for (const profile of profiles.values()) {
+      if (profile.nicknameSet === false) continue;
       const best = profile.bests[key];
       if (!best || !(Number(best.score) > 0)) continue;
       entries.push({
@@ -255,6 +335,25 @@ export function createChallengeRankingStore(dataDir) {
     };
   }
 
+  function history(profile, limit = 30) {
+    if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
+    const safeLimit = Math.max(1, Math.min(50, Number(limit) || 30));
+    const entries = Array.from(runs.values())
+      .filter(run => run.playerId === profile.id && Number(run.finishedAt) > 0)
+      .sort((a, b) => Number(b.finishedAt) - Number(a.finishedAt))
+      .slice(0, safeLimit)
+      .map(run => ({
+        board: run.board,
+        mode: run.board === 'infinite-global' ? 'Infinito' : 'Desafio ' + run.board.slice(-1),
+        score: Number(run.score) || 0,
+        wins: Number(run.wins) || 0,
+        hard: Boolean(run.hard),
+        finishedAt: Number(run.finishedAt) || 0,
+        durationMs: Number(run.durationMs) || 0
+      }));
+    return { stats: normalizeStats(profile.stats), entries };
+  }
+
   return {
     get ready() { return ready; },
     createProfile,
@@ -264,6 +363,7 @@ export function createChallengeRankingStore(dataDir) {
     startRun,
     finishRun,
     leaderboard,
+    history,
     publicProfile
   };
 }

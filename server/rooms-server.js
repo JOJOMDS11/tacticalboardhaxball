@@ -68,6 +68,7 @@ const memberDrawingRateLimits = new Map();
 const memberChatRateLimits = new Map();
 const replayUploadRateLimits = new Map();
 const challengeGuestRateLimits = new Map();
+const challengeProfileRateLimits = new Map();
 const challengeGoogleRateLimits = new Map();
 const challengeRunRateLimits = new Map();
 const challengeResultRateLimits = new Map();
@@ -1221,13 +1222,27 @@ const server = http.createServer(async (req, res) => {
         const profile = challengeRanking.renameProfile(current, body.nickname || current.displayName);
         return sendJson(res, 200, { profile, reused: true });
       }
-      const created = challengeRanking.createProfile({ displayName: body.nickname, provider: 'guest' });
+      const created = challengeRanking.createProfile({ displayName: body.nickname, provider: 'guest', nicknameSet: body.nicknameSet !== false });
       return sendJson(res, 201, { ...created, reused: false });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/challenge/profile') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Entre na sua conta para editar o perfil.' });
+      if (!consumeRateLimit(challengeProfileRateLimits, profile.id, 10, 60 * 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas alterações de apelido. Tente novamente mais tarde.' });
+      }
+      const body = await readJson(req);
+      return sendJson(res, 200, { profile: challengeRanking.renameProfile(profile, body.nickname) });
     }
     if (req.method === 'GET' && url.pathname === '/api/challenge/me') {
       const profile = challengeRanking.profileForToken(getBearer(req));
-      if (!profile) return sendJson(res, 401, { error: 'Identidade de visitante inválida. Crie um novo perfil.' });
+      if (!profile) return sendJson(res, 401, { error: 'Identidade de jogador inválida. Entre novamente.' });
       return sendJson(res, 200, { profile: challengeRanking.publicProfile(profile) });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/challenge/history') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Entre na sua conta para consultar o histórico.' });
+      return sendJson(res, 200, challengeRanking.history(profile, 30));
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/google') {
       if (!consumeRateLimit(challengeGoogleRateLimits, clientIp(req), 8, 10 * 60_000)) {
@@ -1252,7 +1267,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 401, { error: 'A credencial Google expirou ou não pertence a este aplicativo.' });
       }
       const current = challengeRanking.profileForToken(getBearer(req));
-      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub), displayName: String(claims.name || claims.given_name || 'Jogador') });
+      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub) });
       return sendJson(res, 200, linked);
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/runs') {

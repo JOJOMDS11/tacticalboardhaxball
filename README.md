@@ -136,15 +136,19 @@ sudo bash deploy/update-rooms-runtime.sh
 
 A atualização do repositório deve ser fast-forward; se houver alterações locais que impeçam o pull, pare e revise-as antes de substituir arquivos. O script instala também `server/challenge-ranking-store.js`, preserva os arquivos de dados existentes, cria backup dos arquivos do runtime e restaura ambos caso o serviço não passe no health check. O arquivo do ranking é criado automaticamente na primeira utilização.
 
-### Login Google opcional
+### Conta do jogador, apelido e login Google
 
-O modo visitante funciona sem configuração externa. Para liberar o vínculo com Google:
+O modo visitante funciona sem configuração externa. Cada jogador escolhe o próprio apelido público; o nome e o e-mail da conta Google nunca são usados como nome do ranking. O Google funciona somente como chave privada para recuperar e sincronizar a conta.
+
+O perfil guarda estatísticas acumuladas (partidas, vitórias, pontos, desafios fixos vencidos, sessões e vitórias no Infinito, partidas no Difícil e melhor pontuação) e o histórico das últimas partidas concluídas. O histórico acompanha a conta quando um perfil visitante é vinculado ao Google. O arquivo 'challenge-ranking.json' usa versão 2 e migra automaticamente os dados de versão 1 ao iniciar, preservando recordes e partidas anteriores.
+
+O login Google só aparece depois de configurado. Para ativá-lo:
 
 1. Crie um OAuth Client ID do tipo **Web application** no Google Cloud.
 2. Adicione `https://haxballboard.netlify.app` em **Authorized JavaScript origins**.
 3. Na VPS, execute `sudo bash deploy/configure-challenge-google-login.sh SEU_CLIENT_ID`.
 
-O servidor valida o ID token do Google e guarda somente o identificador estável da conta (subject), sem precisar armazenar o e-mail. O visitante pode continuar jogando sem vincular uma conta.
+O servidor valida a credencial do Google e persiste apenas o identificador estável da conta (`sub`), nunca o e-mail. Depois do login, o jogador escolhe ou confirma o apelido público. Sem Client ID configurado, o ranking continua funcionando no modo visitante; a recuperação entre dispositivos exige o vínculo Google.
 
 **Integridade da pontuação:** a API exige que a partida tenha sido iniciada no servidor, limita pontuações e vitórias a faixas plausíveis, impede que outro jogador finalize a partida e não aceita registrar a mesma partida duas vezes. Essa é uma primeira camada de proteção; ainda não equivale à simulação autoritativa completa do motor no servidor, então pontuações competitivas ainda podem exigir uma etapa posterior de validação de replay de ações.
 

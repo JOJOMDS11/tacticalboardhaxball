@@ -421,6 +421,13 @@ assert.match(html,/window\.__CHALLENGE_API_BASE__="%VITE_ROOMS_API_URL%"/,'the m
 assert.match(challengePage,/id="challengeNicknameForm"/,'Challenge must let visitors edit their nickname without creating an account');
 assert.match(challengePage,/id="challengeRankingBoard"/,'Challenge must expose the fixed and Infinite leaderboard selector');
 assert.match(challengePage,/id="googleSignIn"/,'Challenge must reserve an optional Google sign-in slot');
+assert.match(challengePage,/Nome público no ranking/,'players must choose a public nickname instead of publishing a Google identity');
+assert.match(challengePage,/nicknameSet:false/,'new temporary profiles must not treat an auto-generated placeholder as a chosen public nickname');
+assert.match(challengePage,/\/api\/challenge\/profile/,'public nickname changes must use the authenticated profile endpoint');
+assert.match(challengePage,/\/api\/challenge\/history/,'the account panel must retrieve the saved player history');
+assert.match(challengePage,/function refreshChallengeHistory\(/,'the Challenge must render player statistics and recent match history');
+assert.match(challengePage,/seu e-mail não aparece no ranking/,'the Google login message must state that the email is private');
+assert.match(challengePage,/id="challengeHistoryList"/,'the Challenge must show a dedicated list of recent player matches');
 assert.match(challengePage,/startChallengeRankedRun\('infinite-global'\)/,'the Infinite mode must create a server-tracked ranking run');
 assert.match(challengePage,/finishChallengeRankedRun\(infiniteScore,infiniteWins,hard\)/,'the Infinite final score must be submitted when all lives are lost');
 assert.match(challengePage,/infiniteScore\+=T/,'Infinite points must accumulate between completed plays');
@@ -432,6 +439,9 @@ assert.match(challengeApp,/button\?\.addEventListener\('click',mount\)/,'Challen
 assert.match(challengeApp,/const rankingApi=testMode\?'':/,'browser E2E mode must not create accounts or touch the live ranking API');
 const challengeServer=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
 assert.match(challengeServer,/claims\.email_verified === true \|\| claims\.email_verified === 'true'/,'Google verification must accept either boolean or string verified-email claims');
+assert.match(challengeServer,/url\.pathname === '\/api\/challenge\/history'/,'player history must require authenticated server-side profile access');
+assert.match(challengeServer,/challengeRanking\.linkGoogle\(current, \{ sub: String\(claims\.sub\) \}\)/,'Google should link by its private stable subject and must not supply the public nickname');
+assert.doesNotMatch(challengeServer,/linkGoogle\(current, \{ sub: String\(claims\.sub\), displayName:/,'the Google provider name must never overwrite a player-chosen nickname');
 assert.doesNotMatch(challengeApp,/cdn\.tailwindcss\.com/,'Challenge must use local CSS and never depend on the Tailwind CDN');
 assert.match(html,/id="challenge-app-layout-styles"/,'Challenge visual styling must be provided by a local stylesheet');
 assert.match(html,/#challenge-app canvas#c\{position:static!important/,'Challenge canvas must override the global absolute canvas positioning');

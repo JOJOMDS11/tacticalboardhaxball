@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { createChallengeRankingStore } from '../server/challenge-ranking-store.js';
 
 async function unusedPort() {
   const server = createServer();
@@ -72,6 +73,44 @@ async function api(baseUrl, route, { token, method = 'GET', body } = {}) {
 }
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'));
+
+// Store-level coverage: Google is only a private account key; the player owns the public nickname.
+{
+  const store = createChallengeRankingStore(path.join(dataDir, 'google-link-store'));
+  const guest = store.createProfile({ displayName: 'Nome Público', provider: 'guest', nicknameSet: true });
+  const guestProfile = store.profileForToken(guest.token);
+  const started = store.startRun(guestProfile, 'fixed-2');
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  const finished = store.finishRun(guestProfile, { runId: started.runId, score: 1350, wins: 1, hard: true });
+  assert.equal(finished.accepted, true);
+
+  const googleAccount = store.linkGoogle(null, { sub: 'private-google-subject-test' });
+  const emptyGoogleProfile = store.profileForToken(googleAccount.token);
+  assert.equal(store.publicProfile(emptyGoogleProfile).nicknameSet, false);
+  assert.throws(
+    () => store.startRun(emptyGoogleProfile, 'fixed-1'),
+    /Escolha seu nome público/,
+    'a Google identity must choose a public nickname before ranked matches'
+  );
+
+  const linked = store.linkGoogle(guestProfile, { sub: 'private-google-subject-test' });
+  const linkedProfile = store.profileForToken(linked.token);
+  const publicProfile = store.publicProfile(linkedProfile);
+  assert.equal(publicProfile.provider, 'google');
+  assert.equal(publicProfile.displayName, 'Nome Público', 'the chosen nickname must survive account linking');
+  assert.equal(publicProfile.nicknameSet, true);
+  assert.equal(publicProfile.stats.matchesPlayed, 1, 'guest match history must be transferred');
+  assert.equal(publicProfile.stats.totalWins, 1);
+  assert.equal(publicProfile.stats.totalPoints, 1350);
+  assert.equal(Object.hasOwn(publicProfile, 'email'), false, 'Google email must never be exposed in the public profile');
+  assert.equal(Object.hasOwn(publicProfile, 'googleSub'), false, 'Google subject must remain private');
+  const history = store.history(linkedProfile);
+  assert.equal(history.entries.length, 1);
+  assert.equal(history.entries[0].score, 1350);
+  assert.equal(history.entries[0].hard, true);
+  assert.equal(store.leaderboard('fixed-2').entries[0].nickname, 'Nome Público');
+}
+
 const port = await unusedPort();
 let instance = await startServer({ port, dataDir });
 try {
@@ -90,9 +129,10 @@ try {
   assert.equal(me.status, 200);
   assert.equal(me.data.profile.id, created.data.profile.id);
 
-  const renamed = await api(instance.baseUrl, '/api/challenge/guest', { method: 'POST', token, body: { nickname: 'JOJO 10' } });
+  const renamed = await api(instance.baseUrl, '/api/challenge/profile', { method: 'POST', token, body: { nickname: 'JOJO 10' } });
   assert.equal(renamed.status, 200);
   assert.equal(renamed.data.profile.displayName, 'JOJO 10');
+  assert.equal(renamed.data.profile.nicknameSet, true);
 
   const noAuth = await api(instance.baseUrl, '/api/challenge/runs', { method: 'POST', body: { board: 'infinite-global' } });
   assert.equal(noAuth.status, 401);
@@ -145,14 +185,25 @@ try {
   const fixedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=fixed-1');
   assert.equal(fixedBoard.data.entries[0].score, 1200);
 
+  const historyResult = await api(instance.baseUrl, '/api/challenge/history', { token });
+  assert.equal(historyResult.status, 200);
+  assert.equal(historyResult.data.stats.matchesPlayed, 2);
+  assert.equal(historyResult.data.stats.totalWins, 2);
+  assert.equal(historyResult.data.stats.totalPoints, 2700);
+  assert.equal(historyResult.data.stats.hardMatches, 1);
+  assert.equal(historyResult.data.entries.length, 2);
+
   await stopServer(instance.child);
   instance = await startServer({ port, dataDir });
   const persistedMe = await api(instance.baseUrl, '/api/challenge/me', { token });
   assert.equal(persistedMe.status, 200, 'guest token must remain valid after VPS service restart');
   const persistedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=infinite-global');
   assert.equal(persistedBoard.data.entries[0].score, 1500);
+  const persistedHistory = await api(instance.baseUrl, '/api/challenge/history', { token });
+  assert.equal(persistedHistory.data.stats.matchesPlayed, 2);
+  assert.equal(persistedHistory.data.entries.length, 2);
 
-  console.log('Challenge ranking API tests passed: guest identity, rename, ownership, score bounds, duplicate protection, weekly/global/fixed boards, persistence.');
+  console.log('Challenge ranking API tests passed: guest identity, public nickname, private Google linking, merged history and stats, ownership, score bounds, duplicate protection, weekly/global/fixed boards, persistence.');
 } finally {
   await stopServer(instance.child);
   await rm(dataDir, { recursive: true, force: true });
