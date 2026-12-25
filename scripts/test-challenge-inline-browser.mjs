@@ -30,6 +30,9 @@ try{
   assert.ok(Math.abs(physics.playerKickingTerminalSpeed-1.992)<1e-9,'terminal kicking speed must follow Haxball kicking acceleration and damping');
   assert.equal(physics.ballRadius,6.25,'ball radius must match BAZINGA.hbs');
   assert.equal(physics.ballDamping,0.99,'ball damping must match BAZINGA.hbs');
+  assert.equal(physics.playerInverseMass,0.5,'player inverse mass must match the BAZINGA stadium defaults');
+  assert.equal(physics.playerBounce,0,'player bounce must match BAZINGA.hbs');
+  assert.equal(physics.ballBounce,0.4,'ball bounce must match BAZINGA.hbs');
   assert.equal(physics.kickImpulse,7.5,'kick impulse must include ball inverse mass');
   assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('.modal')===null),true,'the account and Google sign-in panel must remain outside the ranking modal');
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
@@ -45,6 +48,7 @@ try{
   assert.equal((await game.locator('#top button').last().textContent()).trim(),'∞ Infinito');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
+  assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
   await page.locator('#challenge-tab').screenshot({path:'artifacts/challenge/desafio-motor-original.png',animations:'disabled'});
 
   assert.equal(await game.locator('#editBlue').count(),0,'Blue positioning control must be removed from desktop and mobile layouts');
@@ -72,6 +76,16 @@ try{
   assert.ok(Math.abs(dribbleAngle)<0.45,'the ball must stay in front of the carrier in the chosen movement direction');
 
   const directedPass=await game.evaluate(()=>window.__challengeE2E.simulateDirectedPass());
+  const movingPass=await game.evaluate(()=>window.__challengeE2E.simulateMovingReceiverPass());
+  assert.equal(movingPass.pass,1,'a moving receiver must be able to meet a dynamically aimed pass');
+  assert.equal(movingPass.possessor,1,'the moving receiver must keep possession after the ball reaches him');
+  assert.ok(movingPass.receiverY>0,'the receiver movement order must continue during the pass flight');
+  assert.ok(Math.abs(movingPass.aimY-movingPass.staticAimY)>5,'the future pass point must follow the receiver movement');
+  const interceptedPass=await game.evaluate(()=>window.__challengeE2E.simulateBlueInterceptionOfPass());
+  assert.equal(interceptedPass.end,'perdeu','Blue must still intercept a pass crossing its position');
+  const movingKick=await game.evaluate(()=>window.__challengeE2E.simulateCarryAndPassWhileMoving());
+  assert.ok(movingKick.kick,'the moving carrier must complete the pass while still moving');
+  assert.ok(movingKick.kickX>movingKick.startX+1,'the carrier must keep moving while turning and kicking');
   assert.equal(directedPass.pass,1,'a pass aimed at a selected teammate must be received by that teammate');
   assert.equal(directedPass.possessor,1,'the selected receiver must take possession after the pass');
 
