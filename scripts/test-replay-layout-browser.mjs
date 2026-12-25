@@ -441,26 +441,51 @@ try {
           assert.equal(shadowResult.deleted,true,'Shadow right-click must delete the markup');
 
           assert.equal(await page.locator('[data-replay-tool="ghost"]').count(),0,'the Fog tool must no longer be displayed');
-          assert.equal(await page.locator('#replayStudioBallActionsMount [data-replay-tool="ball"]').isVisible(),true,'Bola must be visible below Analysis in the right card');
-          assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must sit with Bola, not in Foco & Análise');
-          assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must sit with Bola, not in Foco & Análise');
+          assert.equal(await page.locator('#replayStudioBallActionsMount [data-replay-tool="ball"]').isVisible(),true,'Bola must be visible beneath its own section heading');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must be beside Bola');
+          assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must be beside Bola');
           assert.equal(await page.locator('#replayStageAddBtn').isVisible(),true,'the stage controls must survive the dock reparenting');
           const plannedPanel=await page.evaluate(()=>{
             const panel=document.getElementById('replayPlannedPlayPanel'),field=document.getElementById('replayBoard');
             const p=panel.getBoundingClientRect(),f=field.getBoundingClientRect();
+            const stageRow=document.getElementById('replayStudioStageControlsMount').getBoundingClientRect();
+            const play=document.getElementById('replayPlayPlanBtn').getBoundingClientRect();
             const overflowing=[...panel.querySelectorAll('*')].map(el=>{
               const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
               return{tag:el.tagName,id:el.id||'',className:typeof el.className==='string'?el.className:'',left:Math.round(r.left),right:Math.round(r.right),
                 width:Math.round(r.width),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,whiteSpace:cs.whiteSpace,flex:cs.flex};
-            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1||item.scrollWidth>item.clientWidth+1).slice(0,18);
-            return{top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
+            }).filter(item=>item.right>Math.round(p.right)+1||item.left<Math.round(p.left)-1).slice(0,18);
+            const getRect=id=>{const r=document.getElementById(id).getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+            const gifButton=document.getElementById('replayCaptureGifBtn');
+            const gifActions=document.querySelector('.replay-gif-controls .replay-gif-control-actions');
+            const gifButtons=['replayCaptureGifBtn','replayGifUploadBtn','replayGifGalleryBtn'].map(getRect);
+            const ballSection=document.getElementById('replayStudioBallActions');
+            const ballTitle=ballSection?.querySelector('strong')?.getBoundingClientRect();
+            const ballButtons=document.getElementById('replayStudioBallActionsMount')?.getBoundingClientRect();
+            const analysis=document.getElementById('replayStudioAnalysisBar');
+            return{
+              top:p.top,bottom:p.bottom,fieldBottom:f.bottom,overflow:panel.scrollWidth>panel.clientWidth,
               panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,overflowing,
-              controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn','replayCaptureGifBtn']
-                .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))}))};
+              controls:['replayStageSelect','replayStageDuration','replayStageAddBtn','replayPlayPlanBtn','replayStopPlanBtn']
+                .map(id=>({id,exists:Boolean(document.getElementById(id)),inside:panel.contains(document.getElementById(id))})),
+              stageRow:{left:stageRow.left,right:stageRow.right,top:stageRow.top,playTop:play.top},
+              gifInCard:Boolean(gifActions?.contains(gifButton)),gifButtons,gifButtonColor:getComputedStyle(gifButton).backgroundColor,
+              ballSectionBeforeAnalysis:Boolean(ballSection&&analysis&&(ballSection.compareDocumentPosition(analysis)&Node.DOCUMENT_POSITION_FOLLOWING)),
+              ballTitleBottom:ballTitle?.bottom,ballButtonsTop:ballButtons?.top,
+              ballSectionHasButtons:Boolean(ballSection?.contains(document.getElementById('replayStudioBallActionsMount')))
+            };
           });
           assert.ok(plannedPanel.top>=plannedPanel.fieldBottom-1,'Jogada ensaiada must sit directly below the field');
-          assert.equal(plannedPanel.overflow,false,'stage actions must wrap vertically, never scroll sideways: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
-          assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Duração, Nova etapa, Reproduzir, Parar and Gerar GIF must live below the field');
+          assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
+          assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
+          assert.ok(Math.abs(plannedPanel.stageRow.top-plannedPanel.stageRow.playTop)<=2,'▶ Jogada must share one row with Stage, Time and Nova etapa');
+          assert.ok(plannedPanel.stageRow.playTop<plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field and separate from the GIF card');
+          assert.equal(plannedPanel.gifInCard,true,'Gerar GIF must remain inside the upper GIF card');
+          assert.equal(plannedPanel.gifButtonColor,'rgb(141, 18, 201)','Gerar GIF must be the purple primary action');
+          assert.ok(plannedPanel.gifButtons.every(item=>Math.abs(item.top-plannedPanel.gifButtons[0].top)<=2),'Gerar GIF, Enviar and Galeria must share one row');
+          assert.equal(plannedPanel.ballSectionHasButtons,true,'Bola/Passe/Chute must remain under the Jogadas com a bola title');
+          assert.ok(plannedPanel.ballTitleBottom<=plannedPanel.ballButtonsTop+1,'the ball actions must render below their own heading');
+          assert.equal(plannedPanel.ballSectionBeforeAnalysis,true,'the Jogadas com a bola section must precede Análise');
 
           const stageSetup=await page.evaluate(attachedId=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,players=replay.replayPlayers;
