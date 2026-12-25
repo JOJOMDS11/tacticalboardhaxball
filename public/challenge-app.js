@@ -660,45 +660,62 @@ async function initChallengeApp(){
             scenario:cur,mode:hard?'hard':'easy',moves:s.n,lives:lives(),end:s.end,busy:Boolean(busy),
             ball:{x:s.b.x,y:s.b.y},
             players:s.a.map(q=>({x:q.x,y:q.y})),
-            intent:sel!=null&&kk[sel]?(kk[sel][2]>5?'shot':'pass'):null,
+            ball:{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy},players:s.a.map(q=>({x:q.x,y:q.y,vx:q.vx,vy:q.vy})),
+            intent:sel!=null&&kk[sel]?kk[sel][3]||null:null,powerPercent:sel!=null&&kk[sel]?Math.round(kk[sel][2]*100):null,
+            aimBaseAngle:sel!=null&&kk[sel]?kk[sel][4]??null:null,aimAngle:sel!=null&&kk[sel]?kk[sel][5]??null:null,
+            possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
+            actionBarRect:(()=>{const r=$('pop').getBoundingClientRect(),f=c.getBoundingClientRect();return{top:r.top,bottom:r.bottom,fieldTop:f.top,hidden:$('pop').hidden}})(),
+            statusLabel:getComputedStyle($('statModo').previousElementSibling).cssText,
             guide:$('challengeGuide')?.textContent||''
           }),
           preview:()=>{
             const p=predictionCache||(hasOrders()?predict():null);
             return p?{
-              ballEnd:p.ballEnd,redEnd:p.redEnd,contacts:p.contacts,ordered:p.ordered,
-              lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,points:entry.points.map(point=>({...point}))})),
-              ballSamples:p.ballPath.length
+              ballEnd:p.ballEnd,redEnd:p.redEnd,playerEnd:p.playerEnd,contacts:p.contacts,ordered:p.ordered,end:p.end,
+              lines:p.lines.map(entry=>({type:entry.type,kicked:entry.kicked,power:entry.power,angle:entry.angle,points:entry.points.map(point=>({...point}))})),
+              ballSamples:p.ballPath.length,ballPath:p.ballPath.map(point=>({...point})).slice(0,1200)
             }:null
           },
           clientPoint:point=>{
             const rect=c.getBoundingClientRect();
             return{x:rect.left+(X(point.x)/c.width)*rect.width,y:rect.top+(Y(point.y)/c.height)*rect.height};
           },
+          physicsConfig:()=>({
+            stadium:stadiumAsset.stadiumName,ball:{...BALL},player:{...PHYS},
+            field:{...FIELD.ball},playerLimits:{...FIELD.players},
+            wallBCoef:{...WALL_BCOEF},goalPosts:GOAL_POSTS.map(post=>({...post}))
+          }),
+          approachCone:angle=>{
+            const q=s.a[0],b=s.b,distance=PHYS.radius+BALL.radius+.15;
+            q.x=b.x-Math.cos(angle)*distance;q.y=b.y-Math.sin(angle)*distance;q.vx=0;q.vy=0;
+            mv=[];kk=[];plans=[];mv[0]=[b.x+Math.cos(angle)*60,b.y+Math.sin(angle)*60];
+            sel=0;tool='mover';reachStatus=null;predictionCache=predict();render();
+            const contact=predictionCache?.contacts[0]||null;
+            return{angle,baseAngle:contact?.baseAngle??null,contact,coneVisible:Boolean(contact),snapshot:this.snapshot?.()};
+          },
           physicsChecks:()=>{
-            const saved={a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},end:s.end,n:s.n};
-            const isolatePlayers=()=>{
-              s.a.forEach((q,i)=>Object.assign(q,{x:-1500-i*100,y:-900,vx:0,vy:0,cd:100}));
-              s.d.forEach((q,i)=>Object.assign(q,{x:1500+i*100,y:900,vx:0,vy:0,cd:100}));
-              s.end=null;
+            const clone=()=>({
+              ...s,a:s.a.map(q=>({...q,x:-1000,y:-900,vx:0,vy:0,cd:100})),
+              d:s.d.map((q,i)=>({...q,x:1000+i*100,y:900,vx:0,vy:0,cd:100})),
+              b:{x:0,y:0,vx:0,vy:0,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping,cd:0},
+              ballOffset:{x:0,y:0},possessor:null,used:[],end:null
+            });
+            const runBall=(spec,frames=2)=>{
+              const test=clone();test.b={...test.b,...spec};const defenders=[{mode:0,off:0,lag:0},{mode:0,off:0,lag:0},{mode:0,off:0,lag:0}],path=[];
+              for(let i=0;i<frames&&!test.end;i++)tick(test,[],[],defenders,i,path);
+              return{x:test.b.x,y:test.b.y,vx:test.b.vx,vy:test.b.vy,end:test.end,winner:test.winner};
             };
-            const runBall=(ballState)=>{
-              s.b={x:ballState.x,y:ballState.y,vx:ballState.vx,vy:ballState.vy,r:6.25,m:1,cd:0};
-              tick(s,[],[],plan(s),0,[[0,0]]);
-              return{x:s.b.x,y:s.b.y,vx:s.b.vx,vy:s.b.vy,end:s.end};
-            };
-            isolatePlayers();
-            const wall=runBall({x:0,y:H-2,vx:0,vy:8});
-            isolatePlayers();
-            const post=runBall({x:W-8,y:G,vx:5,vy:0});
-            isolatePlayers();
-            const goal=runBall({x:W+1,y:0,vx:6,vy:0});
-            s.a.forEach((q,i)=>Object.assign(q,saved.a[i]));
-            s.d.forEach((q,i)=>Object.assign(q,saved.d[i]));
-            s.b=saved.b;s.end=saved.end;s.n=saved.n;
-            render();
-            return{wall,post,goal};
+            const wall=runBall({x:0,y:H-BALL.radius-2,vx:0,vy:8},1);
+            const post=runBall({x:W-10,y:G,vx:5,vy:0},1);
+            const postLower=runBall({x:W-10,y:-G+10,vx:5,vy:0},1);
+            const goalTop=runBall({x:GOAL_LINE-10,y:60,vx:6,vy:0},3);
+            const goalBottom=runBall({x:GOAL_LINE-10,y:-60,vx:6,vy:0},3);
+            const leftGoalTop=runBall({x:-GOAL_LINE+10,y:60,vx:-6,vy:0},3);
+            const leftGoalBottom=runBall({x:-GOAL_LINE+10,y:-60,vx:-6,vy:0},3);
+            const nearPostTop=runBall({x:W-10,y:G-10,vx:6,vy:0},3);
+            const nearPostBottom=runBall({x:W-10,y:-G+10,vx:6,vy:0},3);
+            return{wall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom};
           }
         };
       }
@@ -707,7 +724,12 @@ async function initChallengeApp(){
 
 const challengeTabButton=document.getElementById('challengeTabButton');
 if(challengeTabButton)challengeTabButton.addEventListener('click',()=>{
-  if(root.dataset.challengeReady==='true')return;
+  if(root.dataset.challengeReady==='true'||root.dataset.challengeReady==='loading')return;
   // All Challenge styling is local CSS; no network stylesheet is required.
-  initChallengeApp();
+  initChallengeApp().catch(error=>{
+    console.error('[Challenge] failed to initialize:',error);
+    root.dataset.challengeReady='error';
+    const status=root.querySelector('#msg');
+    if(status)status.textContent='Erro ao carregar a física do estádio: '+(error?.message||'tente recarregar a aba.');
+  });
 });
