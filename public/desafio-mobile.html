@@ -67,6 +67,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 /* Mobile-only layout: this is a dedicated document; the desktop page remains unchanged. */
 .mobile-page-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 9px;border:1px solid #493553;border-radius:9px;background:#211a29;color:#f0d8ff;font-weight:800}
 .mobile-page-header a{color:#e9b3ff;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #75428f;border-radius:6px;padding:6px 8px;white-space:nowrap}
+/* Keep the entry prompt at the top of the embedded page, not the full auto-expanded iframe height. */
 .mobile-entry-notice{position:absolute;top:0;left:0;right:0;height:min(100vh,700px);z-index:1000;display:grid;place-items:center;padding:18px;background:#08060bdc}.mobile-entry-card{width:min(100%,430px);box-sizing:border-box;padding:19px;border:2px solid #9b4fc4;border-radius:14px;background:#211a29;box-shadow:0 12px 50px #000b;color:#f5eaff}.mobile-entry-card>b{font-size:19px;color:#f0d8ff}.mobile-entry-card p{font-size:14px;line-height:1.55;color:#e0d6e8}.mobile-entry-card button{width:100%;min-height:44px;background:#8d12c9;font-size:14px}
 @media(max-width:700px){
  body{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:7px 6px 18px;font-size:13px;overflow-x:hidden}
