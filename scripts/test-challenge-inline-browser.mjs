@@ -103,7 +103,7 @@ try{
   });
   assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit');
   // Mobile devices must be routed to a separate HTML document while reusing the same game engine.
-  const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
   const mobileErrors=[];
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
   await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
