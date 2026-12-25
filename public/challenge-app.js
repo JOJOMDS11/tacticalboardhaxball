@@ -23,7 +23,7 @@ async function initChallengeApp(){
         [[[-19,-34],[223,-123],[35,32]],[[54,-29],[102,56],[372,1]],[229,-83]],
         [[[35,157],[414,122],[291,153]],[[520,76],[412,92],[152,95]],[316,145]]
       ];
-      const W=FIELD.ball.halfWidth,H=FIELD.ball.halfHeight,G=FIELD.ball.goalHalfHeight,T=620;
+      const W=FIELD.ball.halfWidth,H=FIELD.ball.halfHeight,G=FIELD.ball.goalHalfHeight,T=1400;
       const GOAL_LINE=Math.max(...GEOM.goals.map(goal=>Math.abs(goal.x)));
       const PLAYER_LIMIT_X=FIELD.players.halfWidth,PLAYER_LIMIT_Y=FIELD.players.halfHeight;
       const ballSegment=(predicate)=>GEOM.ballWallSegments.find(predicate)?.bCoef??1;
@@ -45,7 +45,7 @@ async function initChallengeApp(){
           a:[1,2,3].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           d:[4,5,6].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           b:d(0,BALL.radius,BALL.invMass,BALL),
-          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},used:[]
+          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},used:[],blueKicked:[false,false,false]
         };
         const keeper=s.d.reduce((best,q)=>q.x>best.x?q:best);keeper.gk=1;
         return s;
@@ -178,9 +178,9 @@ async function initChallengeApp(){
         if(s.possessor==null){
           s.d.forEach((q)=>{
             const distance=Math.hypot(q.x-b.x,q.y-b.y);
-            if(distance<=q.r+b.r+.75&&!q.cd&&!s.end){
+            if(distance<=q.r+b.r+.75&&!q.cd&&!s.end&&!s.blueKicked?.[i]){
               const dx=-W-b.x,dy=-b.y,angle=Math.atan2(dy,dx);
-              kick(q,b,angle,.9);s.last='b';s.red=0;
+              kick(q,b,angle,.9);s.blueKicked[i]=true;s.last='b';s.red=0;
             }
             hit(q,b);
           });
@@ -273,7 +273,7 @@ async function initChallengeApp(){
         return state.possessor==null&&Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
       }
       function sim1(O){
-        s.used=[];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
+        s.used=[];s.blueKicked=[false,false,false];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
         // Prediction and the real move both advance the same tick() integrator.
         for(let t=0;t<T&&!s.end;t++){
           tick(s,O.mv,O.kk,defenders,t,localHistory);
@@ -403,13 +403,13 @@ async function initChallengeApp(){
       function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
       function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
       function predict(){
-        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},used:[]};
+        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},used:[],blueKicked:[false,false,false]};
         const result={contacts:[null,null,null],ballPath:[],redTrace:[],lines:[],ordered:[false,false,false]};
         ordersForPreview().forEach((O,orderIndex)=>{
           if(state.end)return;
           const moves=O.mv||[],aim=O.kk||[];
           [0,1,2].forEach(i=>{if(moves[i]||aim[i])result.ordered[i]=true});
-          state.used=[];state.last=null;state.red=0;
+          state.used=[];state.blueKicked=[false,false,false];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
           const aimIndex=aim.findIndex(Boolean);
           const entry=aimIndex>=0?{type:aim[aimIndex][3]==='shot'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
