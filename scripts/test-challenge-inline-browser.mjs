@@ -47,22 +47,18 @@ try{
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   await page.locator('#challenge-tab').screenshot({path:'artifacts/challenge/desafio-motor-original.png',animations:'disabled'});
 
-  // Blue players can be repositioned directly on the map.
-  const beforeBlue=await api();
-  await game.locator('#editBlue').click();
-  assert.equal((await api()).blueEditing,true,'Blue positioning mode must activate');
-  const rect=await canvas.boundingBox();
-  const toScreen=p=>({x:rect.x+(p.x+600)/1200*rect.width,y:rect.y+(p.y+270)/540*rect.height});
-  const from=toScreen(beforeBlue.blue[0]),to=toScreen({x:350,y:80});
-  await page.mouse.move(from.x,from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x,to.y,{steps:10});
-  await page.mouse.up();
-  const afterBlue=await api();
-  assert.ok(Math.abs(afterBlue.blue[0].x-350)<8&&Math.abs(afterBlue.blue[0].y-80)<8,
-    'dragging a Blue marker must update its map position: '+JSON.stringify(afterBlue.blue[0]));
-  await game.locator('#editBlue').click();
-  assert.equal((await api()).blueEditing,false,'Blue positioning mode must deactivate');
+  assert.equal(await game.locator('#editBlue').count(),0,'Blue positioning control must be removed from desktop and mobile layouts');
+  const zoomAfterPinch=await game.evaluate(()=>{
+    const canvas=document.getElementById('c');canvas.setPointerCapture=()=>{};
+    const fire=(type,pointerId,clientX,clientY)=>canvas['on'+type]({pointerType:'touch',pointerId,clientX,clientY,preventDefault(){}});
+    fire('pointerdown',101,120,120);fire('pointerdown',102,220,120);fire('pointermove',102,280,120);
+    const zoom=window.__challengeE2E.view().zoom;
+    fire('pointerup',102,280,120);fire('pointerup',101,120,120);
+    return zoom;
+  });
+  assert.ok(zoomAfterPinch>1.2,'two-finger pinch must zoom the field on mobile');
+  await game.evaluate(()=>document.getElementById('resetFieldZoom').click());
+  assert.equal((await game.evaluate(()=>window.__challengeE2E.view().zoom)),1,'mobile zoom reset must restore the full field');
 
   // Use the original motor: the ball stays attached while the carrier runs with it.
   await game.evaluate(()=>{const a=window.__challengeE2E;a.setBluePosition(0,-530,220);a.setBluePosition(1,-530,-220);a.setBluePosition(2,530,220);a.setPossession(0)});
@@ -106,8 +102,30 @@ try{
     return !window.dispatchEvent(event);
   });
   assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit');
+  // Mobile devices must be routed to a separate HTML document while reusing the same game engine.
+  const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
+  const mobileErrors=[];
+  mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
+  await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await mobilePage.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
+  await mobilePage.locator('#challengeTabButton').click();
+  await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
+  const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
+  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-mobile.html'), 'mobile devices must load the dedicated mobile HTML page');
+  const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-mobile.html'));
+  assert.ok(mobileGame,'the dedicated mobile Challenge document must be loaded');
+  await mobileGame.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
+  assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
+  assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
+  assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
+  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
+  assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>document.getElementById('c').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
+  assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v10.html?embed=1','mobile page must offer a direct desktop-version link');
+  assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
+  await mobilePage.close();
+
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
-  console.log('PASS Challenge original engine: ball carrying, Blue turnover, editable Blue positions, PASS/SHOT buttons, difficulty, infinite mode, exit warning');
+  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, Google account, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
 }finally{
   await browser.close();
 }
