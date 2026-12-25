@@ -270,9 +270,7 @@ async function initChallengeApp(){
       }
   
       function isSettled(state){
-        if(state.possessor!=null)return false;
-        const bodies=[...state.a,...state.d,state.b];
-        return bodies.every(q=>Math.hypot(q.vx,q.vy)<STOP_SPEED);
+        return state.possessor==null&&Math.hypot(state.b.vx,state.b.vy)<STOP_SPEED;
       }
       function sim1(O){
         s.used=[];const defenders=plan(s),localHistory=[];s.last=null;s.red=0;
@@ -388,7 +386,7 @@ async function initChallengeApp(){
       }
   
       function circ(a,b,r,f,l='#111114'){
-        x.beginPath();x.arc(X(a),Y(b),r,0,7);
+        x.beginPath();x.arc(X(a),Y(b),Math.max(0,r)*fieldScale,0,7);
         if(f){x.fillStyle=f;x.fill()}
         x.lineWidth=2;x.strokeStyle=l;x.stroke();
       }
@@ -535,6 +533,8 @@ async function initChallengeApp(){
         }
         if(live&&sel!==null&&kk[sel]){
           const aim=kk[sel],cursor=drag?.aim?drag.cursor:[aim[0],aim[1]];
+          const source=predictionCache?.contacts?.[sel]||{x:s.b.x,y:s.b.y};
+          line([source.x,source.y],[aim[0],aim[1]],tool==='passe'?'#9da4ff':'#ffd09f',true,3.2);
           drawAimPower(cursor,aim[2]);
         }
         if(live&&reachStatus)drawReachMark(reachStatus.i);
