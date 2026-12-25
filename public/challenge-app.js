@@ -524,8 +524,6 @@ async function initChallengeApp(){
           say('Selecione GK, VL ou PV com a bola ou que vá recebê-la.');
           return false;
         }
-        pushUndo();
-        if(kind==='shot')kk.forEach((action,i)=>{if(i!==sel&&action&&action[3]==='shot')kk[i]=null});
         tool=kind==='pass'?'passe':'chute';
         press();render();
         say(kind==='pass'?'Clique no campo para definir o destino do passe.':'Clique no campo para definir o destino do chute.');
