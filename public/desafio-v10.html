@@ -94,6 +94,157 @@ if(l<2&&Math.random()<.65){o.k={i,t:'passe',x:o.mv[j].x,y:o.mv[j].y};timing(s,o)
 path.push(o);const r=sim(s,o,true);if(r.ev.end=='gol')return path;if(r.ev.end||r.s.own==null)break;s=r.s}}return null}
 //UI
 const $=i=>document.getElementById(i),x=$('c').getContext('2d');
+const challengeApiBase=(new URLSearchParams(location.search).get('api')||'').replace(/\\/$/,'');
+const challengeIdentityKey='jojo.challenge.identity.v1';
+let challengeIdentity=null,challengeConfig=null,challengeIdentityPromise=null,challengeRunPromise=Promise.resolve(null),challengeRunId=null,challengeRunFinished=false,challengeGoogleLoading=false;
+let infiniteScore=0,infiniteWins=0;
+
+function saveChallengeIdentity(){
+  if(!challengeIdentity)return;
+  try{localStorage.setItem(challengeIdentityKey,JSON.stringify({token:challengeIdentity.token,nickname:challengeIdentity.displayName}));}catch(_){}
+}
+async function challengeApi(path,options={}){
+  if(!challengeApiBase)throw new Error('O endereço do ranking não foi configurado nesta publicação.');
+  const headers={'Accept':'application/json'};
+  if(options.body!==undefined)headers['Content-Type']='application/json';
+  if(challengeIdentity?.token)headers.Authorization='Bearer '+challengeIdentity.token;
+  const response=await fetch(challengeApiBase+path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'omit',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Falha HTTP '+response.status));
+  return data;
+}
+function showChallengeIdentity(){
+  const name=$('challengeIdentityName'),hint=$('challengeIdentityHint'),input=$('challengeNickname');
+  if(!name||!hint)return;
+  if(!challengeIdentity){name.textContent='Modo local';hint.textContent='O jogo continua disponível, mas o ranking está desconectado.';return;}
+  name.textContent='🏅 '+challengeIdentity.displayName;
+  hint.textContent=challengeIdentity.provider==='google'?'Conta Google vinculada · recordes sincronizados':'Visitante · vincule o Google para levar seus recordes a outro dispositivo.';
+  if(input&&document.activeElement!==input)input.value=challengeIdentity.displayName;
+}
+async function ensureChallengeIdentity(){
+  if(challengeIdentityPromise)return challengeIdentityPromise;
+  challengeIdentityPromise=(async()=>{
+    let cached=null;
+    try{cached=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')}catch(_){}
+    if(cached?.token){
+      try{
+        const me=await challengeApi('/api/challenge/me');
+        challengeIdentity={...me.profile,token:cached.token};
+        showChallengeIdentity();
+        return challengeIdentity;
+      }catch(_){challengeIdentity=null}
+    }
+    const suffix=Math.random().toString(36).slice(2,6).toUpperCase();
+    const nickname=(cached?.nickname||('Jogador-'+suffix)).slice(0,20);
+    const created=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname}});
+    challengeIdentity={...created.profile,token:created.token};
+    saveChallengeIdentity();showChallengeIdentity();
+    return challengeIdentity;
+  })().catch(error=>{
+    $('challengeAccountStatus').textContent='Ranking indisponível: '+error.message;
+    showChallengeIdentity();
+    challengeIdentityPromise=null;
+    throw error;
+  });
+  return challengeIdentityPromise;
+}
+async function refreshChallengeRanking(){
+  const board=$('challengeRankingBoard')?.value||'infinite-global';
+  const list=$('challengeRankingList'),status=$('challengeRankingStatus');
+  if(!list||!status)return;
+  list.replaceChildren();
+  const loading=document.createElement('li');loading.innerHTML='<span class="rank-pos">…</span><span class="rank-name">Carregando classificação</span><span class="rank-score">—</span>';list.append(loading);
+  try{
+    await ensureChallengeIdentity();
+    const result=await challengeApi('/api/challenge/leaderboard?board='+encodeURIComponent(board));
+    list.replaceChildren();
+    if(!result.entries?.length){
+      const empty=document.createElement('li');empty.innerHTML='<span class="rank-pos">—</span><span class="rank-name">Ainda não há pontuações. Seja o primeiro!</span><span class="rank-score">—</span>';list.append(empty);
+    }else result.entries.forEach(entry=>{
+      const item=document.createElement('li');if(entry.isSelf)item.className='self';
+      const position=document.createElement('span');position.className='rank-pos';position.textContent='#'+entry.rank;
+      const nickname=document.createElement('span');nickname.className='rank-name';nickname.textContent=entry.nickname+(entry.isSelf?' · você':'');
+      const score=document.createElement('span');score.className='rank-score';score.textContent=Number(entry.score).toLocaleString('pt-BR');
+      item.append(position,nickname,score);list.append(item);
+    });
+    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
+  }catch(error){
+    list.replaceChildren();const row=document.createElement('li');row.innerHTML='<span class="rank-pos">!</span><span class="rank-name">Não foi possível carregar o ranking.</span><span class="rank-score">—</span>';list.append(row);
+    status.textContent=error.message;
+  }
+}
+function startChallengeRankedRun(board){
+  challengeRunId=null;challengeRunFinished=false;
+  challengeRunPromise=(async()=>{
+    await ensureChallengeIdentity();
+    const run=await challengeApi('/api/challenge/runs',{method:'POST',body:{board}});
+    challengeRunId=run.runId;
+    return challengeRunId;
+  })().catch(error=>{ $('challengeAccountStatus').textContent='Partida não vinculada ao ranking: '+error.message;return null;});
+  return challengeRunPromise;
+}
+async function finishChallengeRankedRun(score,wins,hardMode){
+  const runId=await challengeRunPromise;
+  if(!runId||challengeRunFinished)return null;
+  challengeRunFinished=true;
+  try{
+    const result=await challengeApi('/api/challenge/runs/'+encodeURIComponent(runId)+'/finish',{method:'POST',body:{score,wins,hard:Boolean(hardMode)}});
+    $('challengeAccountStatus').textContent='Pontuação enviada ao ranking com sucesso.';
+    await refreshChallengeRanking();
+    return result;
+  }catch(error){
+    challengeRunFinished=false;
+    $('challengeAccountStatus').textContent='Não foi possível salvar a pontuação: '+error.message;
+    return null;
+  }
+}
+async function saveChallengeNickname(event){
+  event?.preventDefault();
+  try{
+    await ensureChallengeIdentity();
+    const nickname=$('challengeNickname').value.trim();
+    const result=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname}});
+    challengeIdentity={...result.profile,token:challengeIdentity.token};
+    saveChallengeIdentity();showChallengeIdentity();
+    $('challengeAccountStatus').textContent='Apelido atualizado.';
+    await refreshChallengeRanking();
+  }catch(error){$('challengeAccountStatus').textContent=error.message}
+}
+async function onChallengeGoogleCredential(response){
+  try{
+    const linked=await challengeApi('/api/challenge/google',{method:'POST',body:{idToken:response.credential}});
+    challengeIdentity={...linked.profile,token:linked.token};saveChallengeIdentity();showChallengeIdentity();
+    $('challengeAccountStatus').textContent='Conta Google vinculada. Seus recordes foram sincronizados.';
+    await refreshChallengeRanking();
+  }catch(error){$('challengeAccountStatus').textContent='Falha no login Google: '+error.message}
+}
+function loadGoogleChallengeButton(){
+  if(!challengeConfig?.googleEnabled||!challengeConfig.googleClientId)return;
+  const container=$('googleSignIn');container.style.display='block';
+  const setup=()=>{
+    if(!window.google?.accounts?.id||challengeGoogleLoading)return;
+    challengeGoogleLoading=true;
+    window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
+    window.google.accounts.id.renderButton(container,{theme:'filled_black',size:'medium',shape:'pill',text:'continue_with',locale:'pt-BR'});
+  };
+  if(window.google?.accounts?.id){setup();return}
+  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.onload=setup;script.onerror=()=>{$('challengeAccountStatus').textContent='O botão Google não carregou. O modo visitante continua disponível.'};document.head.append(script);
+}
+async function initChallengeRanking(){
+  if(!challengeApiBase){$('challengeAccountStatus').textContent='Ranking será ativado quando a conexão com o VPS estiver configurada.';showChallengeIdentity();return}
+  try{
+    challengeConfig=await challengeApi('/api/challenge/config');
+    await ensureChallengeIdentity();
+    if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
+    else $('challengeAccountStatus').textContent='Visitante ativo. O login Google opcional será liberado após configurar o Client ID.';
+    await refreshChallengeRanking();
+    startChallengeRankedRun('fixed-1');
+  }catch(_){}
+}
+$('challengeNicknameForm')?.addEventListener('submit',saveChallengeNickname);
+$('challengeRankingRefresh')?.addEventListener('click',refreshChallengeRanking);
+$('challengeRankingBoard')?.addEventListener('change',refreshChallengeRanking);
+
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
 function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
