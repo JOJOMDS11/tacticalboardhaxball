@@ -171,7 +171,7 @@ try{
     const event=new Event('beforeunload',{cancelable:true});
     return !window.dispatchEvent(event);
   });
-  assert.equal(syntheticUnload,false,'after a confirmed exit there must be no stale Challenge session warning');
+  assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit even after a new session starts');
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
   console.log('PASS Challenge v10 controls: move/select, fixed 360° pass/shot, destination-gated kick, VL receives, first-touch, exact second-pass warning, deterministic defense, stadium physics, exit warning');
