@@ -3505,6 +3505,9 @@
   display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;
   height:30px;min-height:30px;padding:5px 10px;white-space:nowrap
 }
+/* The GIF viewer hides Play/Stop; author rules above must respect the native hidden state. */
+#replays-tab #replayStudioPlannedActionMount button[hidden],
+#replays-tab #replayStudioStageControlsMount [hidden]{display:none!important}
 #replays-tab .replay-gif-control-actions{display:flex!important;align-items:center;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:6px}
 #replays-tab #replayCaptureGifBtn{
   display:inline-flex!important;align-items:center;justify-content:center;
