@@ -429,7 +429,7 @@ assert.equal((challengePage.match(/async function saveChallengeNickname\(/g)||[]
 assert.match(challengePage,/player:Object\.freeze\(\{radius:15,invMass:0\.5,bCoef:0,damping:0\.96,acceleration:0\.11,kickingAcceleration:0\.083,kickingDamping:0\.96,kickStrength:5\}\)/,'player physics must match BAZINGA.hbs including its inverse mass and bounce');
 assert.match(challengePage,/ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/,'ball physics must match BAZINGA.hbs');
 assert.match(challengePage,/HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS\.player\.kickStrength\*HAXBALL_PHYSICS\.ball\.invMass/,'kick impulse must include ball inverse mass');
-assert.match(challengePage,/run\(p,tg,HAXBALL_PHYSICS\.player\.acceleration\)/,'Blue defenders and goalkeeper must use stadium acceleration');
+assert.match(challengePage,/run\(p,target,HAXBALL_PHYSICS\.player\.acceleration\)/,'Blue defenders and goalkeeper must use stadium acceleration while tracking an interception target');
 assert.match(challengePage,/Nome público no ranking/,'players must choose a public nickname instead of publishing a Google identity');
 assert.match(challengePage,/nicknameSet:false/,'new temporary profiles must not treat an auto-generated placeholder as a chosen public nickname');
 assert.match(challengePage,/\/api\/challenge\/profile/,'public nickname changes must use the authenticated profile endpoint');
