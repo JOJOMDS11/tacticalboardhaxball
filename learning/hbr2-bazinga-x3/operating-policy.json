@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "missionFile": "MISSAO-OPERACIONAL-HBR2.md",
+  "timezone": "America/Sao_Paulo",
+  "initialLearning": {
+    "durationHours": 48,
+    "persistAcrossRestarts": true,
+    "publishDailyAfterInitialLearning": true
+  },
+  "learning": {
+    "objective": "goal_focused_offensive_patterns",
+    "acceptedStadium": "Futsal x3 by Bazinga/HaxMaps",
+    "fieldReference": "BAZINGA.hbs",
+    "fieldWidth": 620,
+    "fieldHeight": 270,
+    "roster": {
+      "red": 3,
+      "blue": 3
+    },
+    "initialDistinctMatchTarget": 50,
+    "trainTestSplit": "whole_match_holdout",
+    "keepPlayerIdentifiersOutOfPublishedData": true,
+    "memoryMaxMiB": 420,
+    "cpuQuotaPercent": 80,
+    "smallBatches": true
+  },
+  "physics": {
+    "immutableReference": "BAZINGA.hbs",
+    "requireRealGoalSimulation": true,
+    "rejectUnconfirmedGoalPath": true,
+    "automaticPhysicsParameterChanges": false,
+    "htmlAuditReadOnlyByDefault": true
+  },
+  "challengePlan": {
+    "movements": "ai_decides_variable_count",
+    "passes": "ai_decides_variable_count",
+    "fixedShotCount": 1,
+    "orderedActionArrayRequired": true,
+    "gameplayMovementOrPassLimit": null,
+    "technicalSearchBudgetMayRejectCandidate": true
+  },
+  "originality": {
+    "minimumOriginalSynthetic": 0.85,
+    "maximumReplayAdapted": 0.15
+  },
+  "daily": {
+    "enabledAfterInitialLearning": true,
+    "publishAt": "00:00:00",
+    "dateTimezone": "America/Sao_Paulo",
+    "challengeCount": 5,
+    "sameFiveForEasyAndHard": true,
+    "oneAttemptPerAccount": true,
+    "cooldownHoursAfterCompletion": 24,
+    "easy": {
+      "timeLimitSeconds": null,
+      "pointsPerCorrect": 100,
+      "pointsPerIncorrect": 0,
+      "maximumScore": 500
+    },
+    "hard": {
+      "timeLimitSecondsPerChallenge": 90,
+      "basePointsPerCorrect": 100,
+      "maximumSpeedBonus": 50,
+      "speedBonusFormula": "round(50 * remainingSeconds / 90)",
+      "pointsPerIncorrectOrTimeout": 0,
+      "maximumScore": 750
+    },
+    "leaderboards": {
+      "separateByDifficulty": true,
+      "primeTopPercent": 3,
+      "primeMinimumPlayers": 1,
+      "goatsMinimumNormalizedScore": 0.8,
+      "medianoMinimumNormalizedScore": 0.4,
+      "bagerBelowNormalizedScore": 0.4
+    }
+  },
+  "infinite": {
+    "targetMaturationDays": 30,
+    "unlimitedRunLength": true,
+    "wrongAnswerEndsRun": true,
+    "perAccountScenarioHistory": true,
+    "preventExactAndNearDuplicates": true,
+    "progressiveDifficulty": true,
+    "requiresReadinessGate": true
+  },
+  "publication": {
+    "dailyArtifactPattern": "daily/YYYY-MM-DD.json",
+    "dailyScenarioCount": 5,
+    "publishAtomically": true,
+    "noFakeCheckpoints": true,
+    "neverPublishInvalidScenario": true
+  }
+}
