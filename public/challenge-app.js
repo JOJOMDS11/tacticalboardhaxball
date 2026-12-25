@@ -176,7 +176,7 @@ async function initChallengeApp(){
           }
         }
         if(s.possessor==null){
-          s.d.forEach((q)=>{
+          s.d.forEach((q,i)=>{
             const distance=Math.hypot(q.x-b.x,q.y-b.y);
             if(distance<=q.r+b.r+.75&&!q.cd&&!s.end&&!s.blueKicked?.[i]){
               const dx=-W-b.x,dy=-b.y,angle=Math.atan2(dy,dx);
