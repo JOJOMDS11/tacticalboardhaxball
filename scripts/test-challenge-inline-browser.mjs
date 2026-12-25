@@ -111,7 +111,7 @@ try{
   await mobilePage.locator('#challengeTabButton').click();
   await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
-  assert.match(await mobileFrameElement.getAttribute('src'),/\\/desafio-mobile\\.html/, 'mobile devices must load the dedicated mobile HTML page');
+  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-mobile.html'), 'mobile devices must load the dedicated mobile HTML page');
   const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-mobile.html'));
   assert.ok(mobileGame,'the dedicated mobile Challenge document must be loaded');
   await mobileGame.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
@@ -119,7 +119,7 @@ try{
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
   assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
-  assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>node.compareDocumentPosition(document.getElementById('c'))&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
+  assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>document.getElementById('c').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
   assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v10.html?embed=1','mobile page must offer a direct desktop-version link');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
