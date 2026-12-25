@@ -22,8 +22,8 @@
     "test:replay-hostile": "node scripts/test-replay-hostile.mjs",
     "test:security-regressions": "node scripts/test-security-regressions.mjs",
     "test:analytics-security": "node scripts/test-analytics-security.cjs",
-    "prebuild": "node scripts/download-ui-assets.mjs && node scripts/generate-challenge-stadium.mjs",
-    "predev": "node scripts/download-ui-assets.mjs && node scripts/generate-challenge-stadium.mjs"
+    "prebuild": "node scripts/download-ui-assets.mjs",
+    "predev": "node scripts/download-ui-assets.mjs"
   },
   "repository": {
     "type": "git",
