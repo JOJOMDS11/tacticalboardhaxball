@@ -302,7 +302,7 @@ const finalInfinite=n==5&&lives<=0;
 $('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
 $('lose').style.display='block';
-if(finalInfinite){$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
+if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
@@ -313,7 +313,7 @@ function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
 const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
 if(n==5&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
-if(n!=5)void finishChallengeRankedRun(T,1,hard);
+if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
 let rec=T;try{rec=Math.max(n==5?infiniteScore:T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
 const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infiniteScore:'\nTotal: '+T;
 $('wt').textContent='VOCÊ VENCEU!\n\n'+P.map(p=>p[0]+': '+p[1]).join('\n')+(hard?'\nDifícil: x1,5':'')+totalText+'\nRecorde: '+rec+(n==5?'\nSequência: '+streak+' (melhor: '+best+')':'');
