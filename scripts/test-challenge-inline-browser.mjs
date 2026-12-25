@@ -101,7 +101,7 @@ try{
   assert.ok(pass,'the pass click must create a pass order');
   assert.equal(pass.player,'GK','the action must belong to the player shown in the bar');
   assert.equal(pass.receiver,'VL','the marked VL must be identified as the receiver');
-  assert.equal(pass.receiverReady,true,'the same-physics timing solver must find the reception');
+  assert.equal(pass.receiverReady,true,'the same-physics timing solver must find the reception: '+JSON.stringify({pass,state,preview:await preview()}));
   assert.ok(pass.wait>=0,'pass timing must be calculated by the shared game integrator');
 
   // Select VL after the pass is planned. The action bar must say "vai receber".
