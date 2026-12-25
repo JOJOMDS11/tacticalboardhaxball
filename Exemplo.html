@@ -1,0 +1,572 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Desafio Tático Mobile — 100% Funcional</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="4a8b0267e56d3e61===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D14DB',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#B917FF',
+        'on-primary-container': '#FFFFFF',
+        'primary-soft': '#E9B3FF',
+        'on-primary-soft': '#310048',
+        'secondary': '#5865F2',
+        'on-secondary': '#FFFFFF',
+        'tertiary': '#FFB867',
+        'on-tertiary': '#482900',
+        'team-red': '#D32F2F',
+        'on-team-red': '#FFFFFF',
+        'team-blue': '#1565C0',
+        'on-team-blue': '#FFFFFF',
+        'pitch': '#3A3D42',
+        'pitch-alt': '#2F3236',
+        'pitch-line': '#9CA3AF',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'background': '#141417',
+        'on-background': '#F4F4F5',
+        'surface': '#18181B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#111114',
+        'surface-container-low': '#1F1F24',
+        'surface-container': '#26262C',
+        'surface-container-high': '#303038',
+        'surface-container-highest': '#3B3B45',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#52525B',
+        'outline-variant': '#3A3A42',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Hubot Sans"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Chivo Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;500;600;700&amp;family=Commissioner:wght@400;500;600;700&amp;family=Hubot+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; box-sizing:content-box; overflow:hidden; white-space:nowrap; direction:ltr; vertical-align:middle; }
+    [hidden] { display: none !important; }
+    canvas#c { width: 100%; height: auto; display: block; touch-action: none; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col relative max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Cabeçalho Mobile Cyberpunk Roxo/Rosa Neon -->
+    <header class="bg-surface-container-lowest border-b-2 border-primary-container px-3.5 py-3 shadow-[0_4px_24px_rgba(185,23,255,0.28)]" style="background-image: radial-gradient(circle at 50% 0%, rgba(233,179,255,0.16), transparent 72%);">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-md bg-primary-container border border-primary-soft/60 flex items-center justify-center text-on-primary-container font-display font-bold text-title-md shadow-[0_0_12px_rgba(185,23,255,0.6)]">J</div>
+          <div>
+            <span class="font-display font-bold text-title-md text-on-surface leading-none block">JOJO HaxBall</span>
+            <span class="font-label text-label-sm text-primary-soft">Desafio Tático Mobile</span>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-primary/60 font-mono text-mono-sm text-on-surface">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          3 Lances
+        </span>
+      </div>
+
+      <a href="#" class="w-full py-1.5 px-2.5 rounded bg-secondary text-on-secondary font-label text-label-sm text-center flex items-center justify-center gap-1.5 mb-2.5 shadow-[0_0_14px_rgba(88,101,242,0.35)]">
+        <span class="material-symbols-outlined text-[15px]">sports_esports</span>
+        <span class="truncate">DISCORD DE TORNEIOS BR</span>
+      </a>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <a href="#" class="px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm shrink-0">Quadro</a>
+        <a href="#" class="px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm shrink-0">Replays</a>
+        <a href="#" class="px-3 py-1.5 rounded bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-sm font-bold shrink-0 shadow-[0_0_14px_rgba(185,23,255,0.55)]">Desafio</a>
+        <a href="#" class="px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm shrink-0">Twitch</a>
+        <a href="#" class="px-2.5 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm shrink-0">YouTube</a>
+      </nav>
+    </header>
+
+    <main class="px-3 py-3 flex flex-col gap-2.5 flex-1">
+
+      <!-- 1. Abas de Desafios (2 linhas compactas no celular) -->
+      <div id="top" class="grid grid-cols-3 gap-1.5"></div>
+
+      <!-- 2. Telemetria Compacta acima do Campo -->
+      <div id="st" class="flex flex-wrap items-center gap-1.5 bg-surface-container-low border border-outline-variant rounded-md p-2"></div>
+
+      <!-- 3. Campo Touch-First (arraste jogadores e mire passes/chutes com o dedo) -->
+      <div class="relative rounded-lg overflow-hidden border-2 border-outline-variant bg-surface-container-lowest shadow-lg">
+        <canvas id="c" width="1200" height="540"></canvas>
+
+        <!-- Popout Derrota -->
+        <div id="lose" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 bg-background/85 backdrop-blur-sm">
+          <div class="w-full max-w-xs bg-surface border-2 border-primary-container rounded-lg p-4 text-center shadow-[0_0_30px_rgba(185,23,255,0.45)] flex flex-col gap-3">
+            <b id="lt" class="font-body text-body-md text-on-surface whitespace-pre-line"></b>
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" id="see" class="px-3.5 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Ver de novo</button>
+              <button type="button" id="retry" class="px-4 py-2 rounded-md bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-sm font-bold cursor-pointer">Tentar de novo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Popout Vitória -->
+        <div id="win" class="hidden absolute inset-0 z-20 flex items-center justify-center p-4 bg-background/85 backdrop-blur-sm">
+          <div class="w-full max-w-xs bg-surface border-2 border-success rounded-lg p-4 text-center shadow-[0_0_30px_rgba(34,197,94,0.35)] flex flex-col gap-3">
+            <div id="wt" class="font-body text-body-sm text-on-surface whitespace-pre-line"></div>
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" id="again" class="px-3.5 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">Jogar de novo</button>
+              <button type="button" id="nx" class="px-4 py-2 rounded-md bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-sm font-bold cursor-pointer">Próximo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback tático rápido -->
+      <p id="msg" class="font-body text-body-sm text-primary-soft min-h-4 px-1">Arraste um jogador Red para correr ou toque em PASSE / CHUTE.</p>
+
+      <!-- Chips de ordens ativas -->
+      <div id="ord" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+
+      <!-- 4. Dock de Ação para o Polegar (Thumb-Friendly) -->
+      <section id="bar" class="bg-surface-container-low border-2 border-primary/60 rounded-lg p-3 flex flex-col gap-2.5 shadow-[0_0_20px_rgba(157,20,219,0.2)]">
+        <!-- Linha jogador + status -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="badge" class="w-7 h-7 rounded-full bg-team-red border-2 border-tertiary flex items-center justify-center font-mono text-[10px] font-bold text-on-team-red shrink-0">GK</span>
+            <b id="who" class="font-title text-title-md text-on-surface truncate">GK: passe ou chute?</b>
+          </div>
+          <div id="pick" class="flex items-center gap-1 shrink-0"></div>
+        </div>
+
+        <!-- Botões Grandes: PASSE + CHUTE -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="pa" class="min-h-12 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-secondary hover:bg-secondary/90 border border-primary-soft/40 text-on-secondary font-label text-label-lg font-bold shadow-[0_0_14px_rgba(88,101,242,0.4)] cursor-pointer transition">
+            <span class="material-symbols-outlined text-[18px]">north_east</span>
+            <span>PASSE</span>
+          </button>
+          <button type="button" id="ch" class="min-h-12 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-tertiary hover:bg-tertiary/90 border border-tertiary text-on-tertiary font-label text-label-lg font-bold shadow-[0_0_14px_rgba(255,184,103,0.35)] cursor-pointer transition">
+            <span class="material-symbols-outlined text-[18px]">sports_soccer</span>
+            <span>CHUTE</span>
+          </button>
+        </div>
+
+        <!-- CTA Principal Full-Width: Jogar lance -->
+        <button type="button" id="go" class="w-full min-h-12 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-success hover:bg-success/90 border-2 border-on-surface/40 text-on-success font-display font-bold text-title-md shadow-[0_0_20px_rgba(34,197,94,0.45)] cursor-pointer transition">
+          <span class="material-symbols-outlined text-[20px]">play_arrow</span>
+          <span>Jogar lance</span>
+        </button>
+      </section>
+
+      <!-- 5. Controles Secundários em Grade Compacta -->
+      <section class="bg-surface border border-outline-variant rounded-lg p-2.5 grid grid-cols-2 gap-1.5">
+        <button type="button" id="un" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">undo</span>
+          <span>Desfazer</span>
+        </button>
+        <button type="button" id="cl" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
+          <span>Limpar</span>
+        </button>
+        <button type="button" id="md" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-primary/20 border border-primary/60 text-primary-soft font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">bolt</span>
+          <span>Modo: Fácil</span>
+        </button>
+        <button type="button" id="vel" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">speed</span>
+          <span>Vel: Normal</span>
+        </button>
+        <button type="button" id="editBlue" aria-pressed="false" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px] text-secondary">push_pin</span>
+          <span>Pos. Blue</span>
+        </button>
+        <button type="button" id="rs" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">restart_alt</span>
+          <span>Recomeçar</span>
+        </button>
+        <button type="button" id="dica" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-tertiary/20 border border-tertiary/60 text-tertiary font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">lightbulb</span>
+          <span>Dica</span>
+        </button>
+        <button type="button" id="rankBtn" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-primary/20 border border-primary/60 text-primary-soft font-label text-label-sm cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">leaderboard</span>
+          <span>Ranking Top 10</span>
+        </button>
+      </section>
+
+      <!-- 6. Meu Histórico (Sanfona para não ocupar espaço na tela) -->
+      <details class="bg-surface border border-outline-variant rounded-lg p-3">
+        <summary class="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-on-surface">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[18px] text-primary-soft">bar_chart</span>
+            Meu histórico
+          </span>
+          <span class="font-label text-label-sm text-on-surface-variant">Ver stats</span>
+        </summary>
+        <div class="pt-3 flex flex-col gap-2.5">
+          <div id="challengeStatsGrid" class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
+              <b class="block font-mono text-title-md text-tertiary">0</b>
+              <small class="font-body text-body-sm text-on-surface-variant">Partidas</small>
+            </div>
+            <div class="p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
+              <b class="block font-mono text-title-md text-tertiary">0</b>
+              <small class="font-body text-body-sm text-on-surface-variant">Vitórias</small>
+            </div>
+            <div class="p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
+              <b class="block font-mono text-title-md text-tertiary">0</b>
+              <small class="font-body text-body-sm text-on-surface-variant">Pontos somados</small>
+            </div>
+            <div class="p-2.5 rounded-md bg-surface-container-low border border-outline-variant">
+              <b class="block font-mono text-title-md text-tertiary">0</b>
+              <small class="font-body text-body-sm text-on-surface-variant">Melhor pontuação</small>
+            </div>
+          </div>
+          <p id="challengeHistoryStatus" class="font-body text-body-sm text-on-surface-variant">Seu histórico aparece aqui quando você conclui partidas.</p>
+        </div>
+      </details>
+
+    </main>
+
+    <!-- Rodapé Mobile -->
+    <footer class="mt-auto border-t border-outline-variant py-4 px-4 text-center">
+      <p class="font-body text-body-sm text-on-surface-variant">© 2026 JOJO Haxball · Versão Mobile</p>
+    </footer>
+
+    <!-- POPOUT: RANKING TOP 10 -->
+    <div id="rankingModal" hidden role="dialog" aria-modal="true" aria-labelledby="rankingTitle" class="absolute inset-0 z-50 flex items-start justify-center pt-14 p-3 bg-background/85 backdrop-blur-sm">
+      <div class="w-full max-w-sm bg-surface border-2 border-primary-container rounded-lg shadow-[0_0_32px_rgba(185,23,255,0.4)] overflow-hidden">
+        <div class="bg-surface-container-lowest border-b border-outline-variant px-4 py-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded bg-primary-container border border-primary-soft/60 flex items-center justify-center text-on-primary-container">
+              <span class="material-symbols-outlined text-[16px]">leaderboard</span>
+            </div>
+            <div>
+              <h3 id="rankingTitle" class="font-display font-bold text-title-md text-on-surface">Ranking Top 10</h3>
+              <p class="font-body text-body-sm text-primary-soft">Desafio Tático Haxball</p>
+            </div>
+          </div>
+          <button type="button" id="closeRankingBtn" aria-label="Fechar ranking" class="w-8 h-8 rounded bg-surface-container border border-outline-variant text-on-surface-variant flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <div id="rankingListBody" class="p-3 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-tertiary/15 border border-tertiary/60">
+            <span class="font-mono text-mono-sm font-bold text-tertiary">#01 jojo</span>
+            <span class="font-mono text-mono-sm font-bold text-tertiary tabular-nums">1.480 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-primary/15 border border-primary/50">
+            <span class="font-mono text-mono-sm font-bold text-primary-soft">#02 Felipe*-13</span>
+            <span class="font-mono text-mono-sm font-bold text-primary-soft tabular-nums">1.410 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-secondary/15 border border-secondary/60">
+            <span class="font-mono text-mono-sm font-bold text-on-surface">#03 Ywoo 6|</span>
+            <span class="font-mono text-mono-sm font-bold text-on-surface tabular-nums">1.355 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#04 fallen</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">1.290 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#05 Rackso</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">1.230 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#06 sekita</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">1.185 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#07 trezza</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">1.120 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#08 kaizen</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">1.060 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#09 marquinhos</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">995 pts</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1 rounded bg-surface-container-low border border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface">#10 neymar_hx</span>
+            <span class="font-mono text-mono-sm text-on-surface tabular-nums">940 pts</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border-t border-outline-variant px-4 py-2.5 flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-variant">Modo diário</span>
+          <button type="button" id="closeRankingFooterBtn" class="px-3.5 py-1.5 rounded bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-sm cursor-pointer">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MOTOR 100% FUNCIONAL DO DESAFIO V10 ADAPTADO PARA TOUCH MOBILE -->
+  <script>
+    const S=[[[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72],[13,119]],
+    [[5,-19],[221,53],[308,209],[164,80],[350,140],[250,61],[311,186]],
+    [[-19,-34],[223,-123],[35,32],[54,-29],[102,56],[372,1],[229,-83]],
+    [[190,-129],[-251,84],[-116,-176],[-19,25],[-135,118],[237,-139],[216,-216]],
+    [[35,157],[414,122],[291,153],[520,76],[412,92],[152,95],[316,145]]];
+
+    const cl=(v,a)=>Math.max(-a,Math.min(a,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    function make(n){if(n==5)return JSON.parse(JSON.stringify(GEN.s));const q=S[n].map(p=>({x:p[0],y:p[1],vx:0,vy:0}));return{a:q.slice(0,3),d:[{x:505,y:0,vx:0,vy:0},q[3],q[4]],b:q[6],own:null,ang:0}}
+    const cl2=v=>Math.max(2.4,Math.min(5,v));
+    function run(q,t,acc){const dx=t.x-q.x-q.vx*18,dy=t.y-q.y-q.vy*18,l=Math.hypot(dx,dy);if(l>2){q.vx+=dx/l*acc;q.vy+=dy/l*acc}}
+
+    function sim(S0,o,def){const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[],ev={dom:0,pass:0,end:null,kick:null,got:[]};let cd=0,kicked=0,last=null,turn=0,hold=0;
+      if(!def)s.d=[];
+      for(let t=0;t<460&&!ev.end;t++){
+        s.a.forEach((p,i)=>{let tg=o.mv[i];const k=o.k&&o.k.i==i&&!kicked;if(k&&s.own!=i&&(!tg||Math.hypot(p.x-tg.x,p.y-tg.y)<12))tg=b;if(kicked==1&&s.own==null&&o.k&&o.k.t=='passe'&&i!=o.k.i&&o.mv[i]&&dist(o.mv[i],o.k)<90&&(dist(p,b)<150||dist(p,o.mv[i])<20||Math.hypot(b.vx,b.vy)<2.5))tg=b;if(tg&&!(turn&&s.own==i))run(p,tg,.11)});
+        s.d.forEach((p,i)=>{const free=s.own==null,lead=Math.min(30,dist(p,b)/3);let tg={x:b.x+b.vx*lead,y:b.y+b.vy*lead};
+          if(i==0){const shot=free&&b.vx>.8&&b.x<515;const y=cl(shot?b.y+b.vy*Math.max(0,505-b.x)/b.vx:b.y*55/Math.max(55,550-b.x),68);tg={x:505,y};
+            if(!shot)s.rt=0;else{s.rt=(s.rt||0)+1;if(s.rt<=12)return}
+            if(shot){const d=y-p.y;if(Math.abs(d)>3)p.vy+=Math.sign(d)*.11;else p.vy*=.7;p.vx+=cl((505-p.x)*.01,.05);return}}
+          if(i==1&&!free)tg={x:b.x+18,y:b.y*.92};
+          if(i==2){const r=s.a.filter((_,j)=>j!=s.own).sort((m,n)=>Math.hypot(550-m.x,m.y)-Math.hypot(550-n.x,n.y))[0];if(!free||b.vx*b.vx+b.vy*b.vy<2)tg={x:b.x+(r.x-b.x)*.65+10,y:b.y+(r.y-b.y)*.65}}
+          if(t>10)run(p,tg,(i?.075:.09)*(n==5?Math.min(1.25,.85+streak*.04):1))});
+        for(const p of[...s.a,...s.d]){p.x=cl(p.x+p.vx,535);p.y=cl(p.y+p.vy,225);p.vx*=.96;p.vy*=.96}
+        if(cd)cd--;
+        if(s.own!=null){const p=s.a[s.own],k=!kicked?o.k:kicked==1?o.f:null,m=o.mv[s.own];
+          if(k&&k.i==s.own&&(turn||kicked||!m||Math.hypot(p.x-m.x,p.y-m.y)<12)){
+            if(!turn){turn=1;b.vx=b.vy=0}
+            const w=Math.atan2(k.y-b.y,k.x-b.x),df=Math.atan2(Math.sin(w-s.ang),Math.cos(w-s.ang));s.ang+=cl(df,.09);
+            p.x=b.x-Math.cos(s.ang)*21;p.y=b.y-Math.sin(s.ang)*21;p.vx=p.vy=0;
+            if(Math.abs(df)<=.09&&hold++>=(k.h||0)){const g=Math.atan2(k.y-b.y,k.x-b.x);ev.kick??={x:b.x,y:b.y,a:g};hold=0;const forca=k.t=='passe'?cl2(Math.hypot(k.x-b.x,k.y-b.y)/80):5;b.vx=Math.cos(g)*forca;b.vy=Math.sin(g)*forca;s.own=null;kicked++;turn=0;cd=20;last=k.i}}
+          else{b.x=cl(p.x+Math.cos(s.ang)*21,544);b.y=cl(p.y+Math.sin(s.ang)*21,234);b.vx=p.vx;b.vy=p.vy}}
+        else{b.x+=b.vx;b.y+=b.vy;b.vx*=.99;b.vy*=.99}
+        if(b.x>550&&Math.abs(b.y)<80){ev.end='gol'}else{
+          if(Math.abs(b.x)>543.75&&Math.abs(b.y)>=80){b.x=cl(b.x,543.75);b.vx*=-.4}
+          if(b.x<-543.75){b.x=-543.75;b.vx*=-.4}
+          if(Math.abs(b.y)>233.75){b.y=cl(b.y,233.75);b.vy*=-.4}}
+        s.a.forEach((p,i)=>{if(s.own==null&&!ev.end&&dist(p,b)<23&&!(cd&&i==last)){if(kicked==1&&i!=last&&o.k.t=='passe')ev.pass=1;if(!kicked)ev.dom=1;s.own=i;ev.got[i]=1;s.ang=Math.atan2(b.y-p.y,b.x-p.x)}});
+        s.d.forEach(p=>{if(dist(p,b)<22&&!ev.end){ev.end='perdeu';ev.who=s.d.indexOf(p)}});
+        F.push({kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
+        if(t>100&&!turn&&!(o.f&&kicked==1&&s.own==o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<.4))break}
+      s.d=def?s.d:S0.d;for(const p of[...s.a,...s.d]){p.vx=p.vy=0}return{s,F,ev}
+    }
+
+    function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=0;d<=36;d+=6){o.k.h=d;if(sim(S0,o,false).ev.pass)return}o.k.h=0}
+    const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois contra um',[150,-70],[180,110],[-120,0],[310,0],[20,30]],['Tabela na área',[180,60],[300,20],[0,-100],[235,75],[385,-40]],['Virada de jogo',[150,-185],[260,180],[120,0],[205,-145],[270,-20]],['Muralha na frente',[100,0],[220,-140],[220,140],[255,-40],[265,55]],['Saída sob pressão',[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]]];
+    let GEN=null,streak=0,best=0,infiniteScore=0,infiniteWins=0;
+    const rnd=(a,b)=>a+Math.random()*(b-a);
+    function scene(){const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
+      return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
+    function solve(s0){const t0=Date.now(),goal=()=>({x:550,y:rnd(-70,70)}),spot=p=>({x:cl(p.x+rnd(-80,260),530),y:cl(p.y+rnd(-170,170),220)});
+      if([-65,-35,0,35,65].some(y=>sim(s0,{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
+      while(Date.now()-t0<350){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
+        if(l<2&&Math.random()<.65){o.k={i,t:'passe',x:o.mv[j].x,y:o.mv[j].y};timing(s,o);if(Math.random()<.5)o.f={i:j,...goal()}}else if(Math.random()<.5)o.mv[i]=spot(s.a[i]);
+        path.push(o);const r=sim(s,o,true);if(r.ev.end=='gol')return path;if(r.ev.end||r.s.own==null)break;s=r.s}}return null}
+
+    const $=i=>document.getElementById(i),x=$('c').getContext('2d');
+    let n=0,s,o,lance,lives=3,passes,doms,mode=null,drag=null,busy,pv,raf;
+    let hard=0,plans=[],real=null,hs=[],sel=null,moved=0,editBlue=0;const bluePositions={};
+    const NM=['GK','VL','PV'];
+    const empty=()=>({mv:[null,null,null],k:null,f:null});
+    const save=()=>hs.push(JSON.stringify(o));
+    function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
+    const close0=()=>{$('lose').classList.add('hidden');$('win').classList.add('hidden')};
+
+    function novo(){busy=1;close0();say('Gerando jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · solução em '+sol.length+' lance(s).':' · tente surpreender!'))},30)}
+    function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
+    function load(){close0();cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;draw()}
+
+    function circ(px,py,r,f,st='#141417'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
+    function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
+
+    function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
+    function posse(){if(s.own!=null)return NM[s.own]+' com a bola';const g=pega();return g>=0?NM[g]+' vai pegar':'bola livre'}
+
+    function draw(f){
+      x.fillStyle='#2F3236';x.fillRect(0,0,1200,540);
+      x.fillStyle='#3A3D42';x.fillRect(50,30,1100,480);
+      x.strokeStyle='#9CA3AF';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+      line([0,-240],[0,240],'#9CA3AF');circ(0,0,80,0,'#9CA3AF');
+      for(const g of[-1,1]){x.strokeStyle='#9CA3AF';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#D32F2F':'#1565C0')}
+      if(!busy)timing(s,o);pv=busy?null:sim(s,o,false);
+      if(pv){
+        pv.F.forEach((q,i)=>{const p=pv.F[i-1];if(p&&pv.ev.kick&&q.v){x.globalAlpha=Math.min(1,q.v/5+.1);line(p.b,q.b,q.kn==2||o.k.t=='chute'?'#FFB867':'#5865F2')}});x.globalAlpha=1;
+        if(pv.ev.kick)circ(...pv.F.at(-1).b,11,0,'#FFB867');
+        o.mv.forEach((m,i)=>{if(m){line([s.a[i].x,s.a[i].y],[m.x,m.y],'#F4F4F5',1);x.globalAlpha=.45;circ(m.x,m.y,15,'#D32F2F');x.globalAlpha=1}});
+        if(pv.ev.kick){const k=pv.ev.kick;line([k.x,k.y],[k.x+Math.cos(k.a)*80,k.y+Math.sin(k.a)*80],'#F4F4F5',1)}
+      }
+      const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
+      if(!busy&&o.f&&o.k){line([o.k.x,o.k.y],[o.f.x,o.f.y],'#FFB867',1);circ(o.f.x,o.f.y,8,0,'#FFB867')}
+      a.forEach((p,i)=>{circ(...p,16,'#D32F2F');if(!busy&&actor()==i)circ(...p,28,0,'#FFB867');x.fillStyle='#FFFFFF';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
+      d.forEach((p,i)=>{circ(p[0],p[1],16,'#1565C0');x.fillStyle='#F4F4F5';x.font='bold 11px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+31);if(editBlue)circ(p[0],p[1],24,0,'#E9B3FF')});
+      circ(...b,8,'#B917FF','#FFFFFF');
+      ui();
+    }
+
+    function ui(){
+      const i=actor(),acao=o.f&&o.f.i==i?'chute':o.k&&o.k.i==i?o.k.t:mode;
+      $('badge').textContent=NM[i];
+      $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
+      $('pick').replaceChildren(...NM.map((nome,j)=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.textContent=nome;
+        b.className=j==i
+          ?'px-2 py-1 rounded bg-primary-container border border-primary-soft text-on-primary-container font-mono text-mono-sm font-bold cursor-pointer'
+          :'px-2 py-1 rounded bg-surface-container border border-outline-variant text-on-surface-variant font-mono text-mono-sm cursor-pointer';
+        b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};
+        return b;
+      }));
+
+      const mv=o.mv.filter(Boolean).length;
+      const chip=(cls,txt,val)=>{const s=document.createElement('span');s.className=cls;s.innerHTML=`${txt} <b>${val}</b>`;return s};
+      $('st').replaceChildren(
+        chip('px-2 py-1 rounded bg-primary/20 border border-primary/60 text-primary-soft font-mono text-mono-sm','Lance',lance+'/3'),
+        chip('px-2 py-1 rounded bg-surface-container-lowest border border-outline-variant text-error font-mono text-mono-sm','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),
+        chip('px-2 py-1 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-mono text-mono-sm','Mov',mv+'/'+max()),
+        chip('px-2 py-1 rounded bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-mono text-mono-sm','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),
+        chip('px-2 py-1 rounded bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-mono text-mono-sm','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'),
+        chip('ml-auto px-2 py-1 rounded bg-surface-container-lowest border border-primary/40 text-primary-soft font-label text-label-sm','',posse())
+      );
+
+      $('pa').classList.toggle('ring-2',mode=='passe');
+      $('pa').classList.toggle('ring-on-surface',mode=='passe');
+      $('ch').classList.toggle('ring-2',mode=='chute');
+      $('ch').classList.toggle('ring-on-surface',mode=='chute');
+
+      [...$('top').children].forEach((e,idx)=>{
+        e.className=idx==n
+          ?'px-2.5 py-2 rounded-md bg-primary-container border border-primary-soft text-on-primary-container font-label text-label-sm font-bold shadow-[0_0_12px_rgba(185,23,255,0.5)] cursor-pointer'
+          :'px-2.5 py-2 rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm cursor-pointer';
+      });
+
+      $('ord').textContent='';
+      const tag=(t,del)=>{const e=document.createElement('button');e.type='button';e.className='px-2.5 py-1 rounded bg-surface-container border border-primary/50 text-primary-soft font-mono text-mono-sm cursor-pointer';e.textContent=t+' ×';e.onclick=()=>{save();del();draw()};$('ord').append(e)};
+      let c=0;o.mv.forEach((m,idx)=>m&&tag('#'+(++c)+' MOVER '+NM[idx],()=>o.mv[idx]=null));
+      if(o.k)tag((o.k.t=='passe'?'PASSE ':'CHUTE ')+NM[o.k.i],()=>o.k=o.f=null);
+      if(o.f)tag('CHUTE '+NM[o.f.i],()=>o.f=null);
+    }
+
+    const max=()=>n==4?3:2;
+    const say=t=>$('msg').textContent=t;
+    const pt=e=>{const r=$('c').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1200-600,y:(e.clientY-r.top)/r.height*540-270}};
+    function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
+
+    $('c').onpointerdown=e=>{if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);
+      if(editBlue){const i=s.d.findIndex(q=>dist(q,p)<42);if(i<0)return say('Arraste um dos 3 jogadores Blue.');drag={blue:i};return draw()}
+      if(mode){const j=s.a.findIndex(q=>dist(q,p)<36);if(j>=0&&(mode=='chute'||j==actor())){sel=j;mode=null;drag=null;draw();return say(NM[j]+' selecionado.')}const i=actor();
+        if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,x:p.x,y:p.y};drag='f'}
+        else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe para ele primeiro.')}
+        else{save();o.f=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
+      const i=s.a.findIndex((q,j)=>dist(q,p)<42||o.mv[j]&&dist(o.mv[j],p)<32);if(i<0)return;sel=i;draw();
+      if(!o.mv[i]&&o.mv.filter(Boolean).length>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
+
+    $('c').onpointermove=e=>{if(drag==null)return;const p=pt(e);
+      if(typeof drag==='object'&&Number.isInteger(drag.blue)){const q=s.d[drag.blue];q.x=cl(p.x,535);q.y=cl(p.y,225);bluePositions[n]=s.d.map(v=>({x:v.x,y:v.y}));draw();return}
+      if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}
+      if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,535),y:cl(p.y,225)};draw()};
+
+    $('c').onpointerup=$('c').onpointercancel=()=>{const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Segurando a bola no timing certo.':'')}};
+
+    $('pa').onclick=()=>{mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null}draw();say('Toque ou arraste no campo para mirar o passe.')};
+    $('ch').onclick=()=>{mode='chute';draw();say('Toque ou arraste no campo para mirar o chute.')};
+
+    function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){win();return true}
+      if(r.ev.end=='perdeu'||lance==3){lives--;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou.':'ROUBARAM! O Blue cortou.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
+
+    let last=null,spd=1;
+    function tail(r){const F=r.F.slice(),l=F.at(-1);let[bx,by]=l.b,vx=0,vy=0;
+      if(r.ev.end=='perdeu'){const q=l.d[r.ev.who],m=Math.hypot(bx-q[0],by-q[1])||1;vx=(bx-q[0])/m*3;vy=(by-q[1])/m*3}else if(r.ev.end=='gol'){const p=F.at(-2).b;vx=bx-p[0];vy=by-p[1]}
+      for(let i=0;i<45;i++){bx=cl(bx+vx,r.ev.end=='gol'?578:544);by=cl(by+vy,234);vx*=.93;vy*=.93;F.push({...l,b:[bx,by]})}return F}
+    function anima(r,then){busy=1;last=r;cancelAnimationFrame(raf);const F=tail(r);let i=0,pos=0,t0;(function step(now){if(now){pos+=(now-(t0??now))*.06*spd;t0=now}i=Math.min(F.length-1,pos|0);draw(F[i]);
+      if(r.ev.end=='perdeu'&&i>=r.F.length-1){const q=F[i].d[r.ev.who];circ(...q,26,0,'#FFB867')}
+      if(i<F.length-1)return raf=requestAnimationFrame(step);busy=0;then()})()}
+
+    function popup(t){busy=1;$('lt').textContent=t;$('retry').textContent=n==5&&lives<=0?'Jogar novamente':'Tentar de novo';$('lose').classList.remove('hidden')}
+    function win(){const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
+      const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
+      if(n==5&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T}
+      $('wt').textContent='GOL! VOCÊ VENCEU!\n\n'+P.map(p=>p[0]+': '+p[1]).join('\n')+'\nTotal: '+T+' pts';
+      $('win').classList.remove('hidden')}
+
+    $('go').onclick=()=>{if(busy||!lives)return;timing(s,o);
+      if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
+        s=real;lance=1;const q=()=>{const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
+      const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance.')}})};
+
+    S.forEach((_,i)=>{const e=document.createElement('button');e.type='button';e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;n=i;lives=3;load()};$('top').append(e)});
+    {const e=document.createElement('button');e.type='button';e.textContent='∞ Infinito';e.onclick=()=>{if(busy)return;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;novo()};$('top').append(e)}
+
+    $('editBlue').onclick=()=>{if(busy)return;editBlue^=1;$('editBlue').setAttribute('aria-pressed',String(Boolean(editBlue)));$('editBlue').querySelector('span:last-child').textContent=editBlue?'✓ Arraste Blue':'Pos. Blue';mode=null;draw();say(editBlue?'Arraste os jogadores Blue no campo.':'Posições Blue salvas.')};
+    $('un').onclick=undo;
+    $('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw();say('Campo limpo.')}};
+    $('rs').onclick=()=>{if(lives&&!busy)load()};
+    $('md').onclick=()=>{if(busy)return;hard^=1;$('md').querySelector('span:last-child').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load()};
+    $('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;$('vel').querySelector('span:last-child').textContent='Vel: '+(spd==.5?'Lenta':spd==1?'Normal':'2x')};
+    $('dica').onclick=()=>{if(n!=5||!GEN?.sol)return say('Dica disponível no modo ∞ Infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, '+NM[k.i]+' faz '+k.t+'.')};
+    $('see').onclick=()=>{const t=$('lt').textContent;$('lose').classList.add('hidden');anima(last,()=>popup(t))};
+    $('retry').onclick=()=>{close0();if(n==5&&!lives){lives=3;streak=0;return novo()}if(!lives)lives=3;load()};
+    $('again').onclick=()=>{if(n!=5){lives=3;load();return}load()};
+    $('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load()};
+
+    $('rankBtn').onclick=()=>$('rankingModal').removeAttribute('hidden');
+    $('closeRankingBtn').onclick=()=>$('rankingModal').setAttribute('hidden','');
+    $('closeRankingFooterBtn').onclick=()=>$('rankingModal').setAttribute('hidden','');
+
+    load();
+  </script>
+
+
+</body></html>
