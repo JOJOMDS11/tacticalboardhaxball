@@ -195,6 +195,8 @@ try{
       const passPreview=await preview();
       assert.ok(passPreview.lines.some(line=>line.type==='PASSE'&&line.kicked&&line.points.length>1),'a pass preview must follow the real kicked-ball physics');
       assert.ok(passPreview.lines[0].points[0].speed>0,'trajectory must carry measured physics speed');
+      assert.ok(passPreview.ballSamples>=150,'the shot/pass prediction must keep tracing the ball until it slows down');
+      assert.ok(passPreview.ballEndSpeed<0.1,'the predicted ball path must end at rest: '+passPreview.ballEndSpeed);
       if(scenario===0)passProof=await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/passe.png',animations:'disabled'});
 
       // Replace the pass order with a shot order and verify its orange-tip trajectory.
@@ -288,6 +290,9 @@ try{
 
   const physics=await page.locator('#challenge-app').evaluate(node=>node.__challengeE2E.physicsChecks());
   assert.ok(physics.wall.y<240 && physics.wall.vy<0,'ball must bounce from the upper field wall');
+  assert.ok(physics.bottomWall.y>-240 && physics.bottomWall.vy>0,'ball must bounce from the lower field wall');
+  assert.ok(physics.leftWall.x>-550 && physics.leftWall.vx>0,'ball must bounce from the left side wall');
+  assert.ok(physics.rightWall.x<550 && physics.rightWall.vx<0,'ball must bounce from the right side wall');
   assert.ok(physics.post.vx<0,'ball must bounce away from the upper goal post');
   assert.ok(physics.postLower.vx<0,'ball must bounce away from the lower goal post');
   for(const key of ['goalTop','goalBottom','leftGoalTop','leftGoalBottom']){
@@ -296,7 +301,7 @@ try{
   }
   for(const key of ['nearPostTop','nearPostBottom']){
     assert.notEqual(physics[key].end,'gol',key+' must not pass through the goal post');
-    assert.ok(key==='nearPostTop'?physics[key].vx<0:physics[key].vx<0,key+' must rebound from the post');
+    assert.ok(key==='nearPostTop'?physics[key].vy<0:physics[key].vy>0,key+' must deflect away from the near post');
   }
   assert.ok(physics.goalTop.x>557.5&&physics.goalBottom.x>557.5,'both upper and lower goal samples must cross the goal line');
   assert.ok(physics.wallBCoef.top===1&&physics.wallBCoef.bottom===1,'the top and bottom walls must use the stadium bounce coefficient');
