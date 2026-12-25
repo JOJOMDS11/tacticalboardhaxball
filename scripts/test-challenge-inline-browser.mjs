@@ -118,7 +118,7 @@ try{
   await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
   assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-mobile.html'), 'mobile devices must load the dedicated mobile HTML page');
-  await mobileFrameElement.evaluate(node=>{const url=new URL(node.src);url.searchParams.set('challengeE2E','1');node.src=url.toString()});
+  await mobileFrameElement.evaluate(node=>new Promise(resolve=>{const url=new URL(node.src);url.searchParams.set('challengeE2E','1');node.addEventListener('load',()=>resolve(),{once:true});node.src=url.toString()}));
   const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-mobile.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
   assert.ok(mobileGame,'the dedicated mobile Challenge document must be loaded');
   await mobileGame.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
