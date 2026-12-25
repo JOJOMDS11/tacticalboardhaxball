@@ -10,6 +10,7 @@ if(root){
     frame.title='Desafio Haxball';
     frame.loading='eager';
     frame.referrerPolicy='same-origin';
+    frame.allow='identity-credentials-get';
     frame.style.cssText='display:block;width:100%;height:700px;min-height:0;border:0;border-radius:10px;background:#17151c';
     const testMode=new URLSearchParams(location.search).has('challengeE2E');
     const rankingApi=testMode?'':String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
