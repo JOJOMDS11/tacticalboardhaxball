@@ -2,8 +2,42 @@
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}
-canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="true"]{background:#145a91;border-color:#66bfff;box-shadow:0 0 0 2px #66bfff inset}#lose{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92%,460px);background:#2a1030;border:2px solid #d46bff;border-radius:12px;padding:16px;text-align:center;font-size:18px;z-index:5}#win{position:fixed;inset:0;background:#000c;display:none;place-content:center;text-align:center;font-size:18px;white-space:pre-line}</style>
-<div class="r" id="top"></div><div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="editBlue" aria-pressed="false">📍 Posicionar Blue</button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
+canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="true"]{background:#145a91;border-color:#66bfff;box-shadow:0 0 0 2px #66bfff inset}#lose{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92%,460px);background:#2a1030;border:2px solid #d46bff;border-radius:12px;padding:16px;text-align:center;font-size:18px;z-index:5}#win{position:fixed;inset:0;background:#000c;display:none;place-content:center;text-align:center;font-size:18px;white-space:pre-line}#challenge-account{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:9px 11px;border:1px solid #493553;border-radius:9px;background:#211a29}
+#challenge-account .identity-copy{display:flex;flex-direction:column;gap:3px;min-width:180px}
+#challenge-account .identity-copy b{color:#f0d8ff;font-size:13px}
+#challenge-account .identity-copy small,#challenge-ranking small{color:#aaa;font-size:11px}
+#challenge-account form{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+#challenge-account input{width:150px;max-width:42vw;padding:7px 8px;border:1px solid #564663;border-radius:6px;background:#15121b;color:#fff;font:12px Arial}
+#challenge-account button,#challenge-ranking button,#challenge-ranking select{padding:7px 9px;font-size:11px}
+#challenge-account .rank-account-status{flex-basis:100%;color:#c5b6ce;font-size:10px}
+#googleSignIn{display:none}
+#challenge-ranking{margin:8px 0 10px;padding:9px 11px;border:1px solid #3e3549;border-radius:9px;background:#1c1921}
+#challenge-ranking header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+#challenge-ranking header b{color:#f2dcff;font-size:13px}
+#challenge-ranking-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#challenge-ranking select{max-width:220px;border:1px solid #51455c;border-radius:6px;background:#292331;color:#eee}
+#challengeRankingList{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+#challengeRankingList li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 7px;border:1px solid #302a37;border-radius:6px;background:#24202a;font-size:11px}
+#challengeRankingList li.self{border-color:#9a5fbd;background:#32233b}
+#challengeRankingList .rank-pos{color:#c895e6;font-weight:900;text-align:center}
+#challengeRankingList .rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee}
+#challengeRankingList .rank-score{color:#ffd28d;font-weight:900;font-variant-numeric:tabular-nums}
+#challengeRankingStatus{margin-top:6px;color:#aaa;font-size:10px}
+@media(max-width:600px){#challenge-account{align-items:flex-start}#challenge-account form{width:100%}#challenge-account input{flex:1;max-width:none}#challenge-ranking select{max-width:100%;width:100%}#challengeRankingList li{grid-template-columns:25px minmax(0,1fr) auto}}
+</style>
+<div class="r" id="top"></div>
+<section id="challenge-account" aria-label="Perfil do jogador">
+  <div class="identity-copy"><b id="challengeIdentityName">Preparando visitante...</b><small id="challengeIdentityHint">Você pode jogar sem criar conta.</small></div>
+  <form id="challengeNicknameForm"><input id="challengeNickname" maxlength="20" minlength="3" autocomplete="nickname" aria-label="Seu apelido" placeholder="Seu apelido"><button type="submit">Salvar apelido</button></form>
+  <div id="googleSignIn" aria-label="Entrar com Google"></div>
+  <small id="challengeAccountStatus" class="rank-account-status">Conectando ao ranking...</small>
+</section>
+<section id="challenge-ranking" aria-label="Classificação dos desafios">
+  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
+  <ol id="challengeRankingList"><li><span class="rank-pos">—</span><span class="rank-name">Carregando ranking...</span><span class="rank-score">—</span></li></ol>
+  <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
+</section>
+<div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="editBlue" aria-pressed="false">📍 Posicionar Blue</button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
 <canvas id="c" width="1200" height="540"></canvas><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p></div>
