@@ -211,10 +211,14 @@ export function createChallengeRankingStore(dataDir) {
     run.hard = Boolean(hard);
     run.durationMs = duration;
     if (points > 0) {
-      const key = boardStorageKey(run.board);
-      const previous = profile.bests[key];
-      if (!previous || points > Number(previous.score)) {
-        profile.bests[key] = { score: points, wins: completedWins, hard: run.hard, achievedAt: run.finishedAt };
+      const keys = run.board === 'infinite-global'
+        ? ['infinite-global', boardStorageKey('infinite-weekly', new Date(run.finishedAt))]
+        : [boardStorageKey(run.board)];
+      for (const key of keys) {
+        const previous = profile.bests[key];
+        if (!previous || points > Number(previous.score)) {
+          profile.bests[key] = { score: points, wins: completedWins, hard: run.hard, achievedAt: run.finishedAt };
+        }
       }
     }
     profile.updatedAt = Date.now();
