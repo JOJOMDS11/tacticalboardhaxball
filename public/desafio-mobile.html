@@ -99,7 +99,8 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
  #win{z-index:30;padding:14px;box-sizing:border-box}
 }
 </style>
-<div class="mobile-page-header"><span>🧠 Desafio Mobile</span><a href="/desafio-v10.html?embed=1">Versão para PC</a></div>
+<div class="mobile-page-header"><span>🧠 Desafio Mobile</span><a id="desktopVersionLink" href="/desafio-v10.html?embed=1">Versão para PC</a></div>
+<script>const desktopUrl=new URL("/desafio-v10.html",location.href);desktopUrl.searchParams.set("embed","1");const inheritedApi=new URLSearchParams(location.search).get("api");if(inheritedApi)desktopUrl.searchParams.set("api",inheritedApi);document.getElementById("desktopVersionLink").href=desktopUrl.pathname+desktopUrl.search;</script>
 <div class="r" id="top"></div>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
