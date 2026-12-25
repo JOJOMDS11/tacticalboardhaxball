@@ -9,6 +9,10 @@ on:
       - 'scripts/test-challenge-ranking.mjs'
       - 'package.json'
       - 'package-lock.json'
+      - 'README.md'
+      - 'deploy/update-rooms-runtime.sh'
+      - 'deploy/configure-challenge-google-login.sh'
+      - 'scripts/test-ui-regressions.mjs'
       - '.github/workflows/challenge-ranking.yml'
   push:
     branches:
@@ -35,4 +39,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-challenge-google-login.sh
       - run: npm run test:challenge-ranking
+      - run: npm run test:ui
