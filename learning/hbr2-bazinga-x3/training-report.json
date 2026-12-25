@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "modelVersion": "jojo-hbr2-mlp-v1",
+  "createdAt": "2026-12-25T22:06:10.786Z",
+  "inputFile": "/var/lib/jojo-hbr2-agent/replay-features.jsonl",
+  "sourceReplayIds": [
+    "6b5e012a-d301-4952-a582-2ca7a0afcd1e",
+    "b36738aa-489c-4d76-a2be-8048f00bdff3",
+    "94a78a01-8e48-43bf-bb1c-5bb265de44bc",
+    "0dc88ea2-563a-4308-aae5-5249a3b27146"
+  ],
+  "acceptedMatchesForChallengeSeeding": 4,
+  "validTrainingExamples": 1354,
+  "rejectedMatches": [
+    {
+      "sourceReplayId": "b36738aa-489c-4d76-a2be-8048f00bdff3",
+      "matchIndex": 1,
+      "reason": "not_exact_bazinga_x3_3v3"
+    }
+  ],
+  "model": {
+    "algorithm": "multilayer-perceptron/Adam/cross-entropy",
+    "inputSize": 21,
+    "hiddenLayers": [
+      32,
+      16
+    ],
+    "outputClasses": [
+      "retain_possession",
+      "progression",
+      "switch_play",
+      "escape_pressure",
+      "turnover",
+      "threat_zone"
+    ],
+    "parameterCount": 1334,
+    "examples": 1354,
+    "trainExamples": 1082,
+    "validationExamples": 272,
+    "epochsRun": 16,
+    "bestValidationLoss": 1.115606,
+    "metrics": {
+      "loss": 1.1156060445040477,
+      "accuracy": 0.47794117647058826
+    },
+    "labelSource": "weak labels derived from observed future possession and ball trajectories; not human annotations",
+    "history": [
+      {
+        "epoch": 1,
+        "trainLoss": 1.58818,
+        "trainAccuracy": 0.57856,
+        "validationLoss": 1.61641,
+        "validationAccuracy": 0.42279
+      },
+      {
+        "epoch": 2,
+        "trainLoss": 1.40087,
+        "trainAccuracy": 0.59704,
+        "validationLoss": 1.42771,
+        "validationAccuracy": 0.52206
+      },
+      {
+        "epoch": 3,
+        "trainLoss": 1.23062,
+        "trainAccuracy": 0.58872,
+        "validationLoss": 1.25448,
+        "validationAccuracy": 0.58088
+      },
+      {
+        "epoch": 4,
+        "trainLoss": 1.12835,
+        "trainAccuracy": 0.58133,
+        "validationLoss": 1.14898,
+        "validationAccuracy": 0.59559
+      },
+      {
+        "epoch": 5,
+        "trainLoss": 1.08157,
+        "trainAccuracy": 0.58965,
+        "validationLoss": 1.12586,
+        "validationAccuracy": 0.52941
+      },
+      {
+        "epoch": 6,
+        "trainLoss": 1.05498,
+        "trainAccuracy": 0.6146,
+        "validationLoss": 1.14532,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 7,
+        "trainLoss": 1.03718,
+        "trainAccuracy": 0.61553,
+        "validationLoss": 1.13372,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 8,
+        "trainLoss": 1.02404,
+        "trainAccuracy": 0.61091,
+        "validationLoss": 1.11561,
+        "validationAccuracy": 0.47794
+      },
+      {
+        "epoch": 9,
+        "trainLoss": 1.01139,
+        "trainAccuracy": 0.6146,
+        "validationLoss": 1.13259,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 10,
+        "trainLoss": 0.99996,
+        "trainAccuracy": 0.61553,
+        "validationLoss": 1.135,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 11,
+        "trainLoss": 0.98984,
+        "trainAccuracy": 0.62107,
+        "validationLoss": 1.13584,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 12,
+        "trainLoss": 0.98072,
+        "trainAccuracy": 0.61645,
+        "validationLoss": 1.14703,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 13,
+        "trainLoss": 0.97266,
+        "trainAccuracy": 0.61738,
+        "validationLoss": 1.14964,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 14,
+        "trainLoss": 0.96522,
+        "trainAccuracy": 0.60998,
+        "validationLoss": 1.17164,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 15,
+        "trainLoss": 0.95854,
+        "trainAccuracy": 0.61091,
+        "validationLoss": 1.17532,
+        "validationAccuracy": 0.47426
+      },
+      {
+        "epoch": 16,
+        "trainLoss": 0.95248,
+        "trainAccuracy": 0.62477,
+        "validationLoss": 1.16095,
+        "validationAccuracy": 0.47426
+      }
+    ]
+  },
+  "challengeCount": 100,
+  "challengeDistribution": {
+    "two_v_one": 15,
+    "switch_play": 18,
+    "press_escape": 26,
+    "counterattack": 10,
+    "box_combination": 14,
+    "defensive_wall": 17
+  },
+  "originality": {
+    "originalSynthetic": 85,
+    "replayInspiredAdapted": 15
+  },
+  "notes": [
+    "Treinamento neural MLP real sobre transições observadas; rótulos são fracos e derivados da evolução da posse/bola, não anotações humanas.",
+    "Só partidas com Futsal x3 Bazinga/HaxMaps, dimensões 620x270 e roster 3v3 são usadas no treino.",
+    "As sementes são gravadas no schema runtime do Desafio v10 (s.a, s.d, s.b, s.own, s.ang); o simulador original ainda valida/resolve a jogada usando sua física BAZINGA."
+  ]
+}
