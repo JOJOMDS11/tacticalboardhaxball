@@ -3584,7 +3584,13 @@
     #replays-tab .replay-selection-filters button{min-height:30px;height:30px;padding:5px 9px;border:1px solid #494352;border-radius:6px;background:#292630;color:#cfc8d8;font-size:12px;font-weight:800;cursor:pointer}
     #replays-tab .replay-selection-filters button.active,#replays-tab .replay-selection-filters button[aria-pressed="true"]{border-color:#d28aff;background:#64218b;color:#fff;box-shadow:0 0 0 1px rgba(210,138,255,.25) inset}
     @media(max-width:740px){#replays-tab .replay-gif-controls > #replayPlannedPlayPanel{padding:6px;gap:5px}#replays-tab #replayPlannedPlayPanel>header span{display:none}#replays-tab #replayPlannedPlayPanel .replay-planned-controls{align-items:flex-start}#replays-tab #replayPlannedPlayPanel #replayStudioStageControlsMount,#replays-tab #replayPlannedPlayPanel #replayStudioPlannedActionMount{flex:1 1 100%}}
-  </style>
+  
+    /* Equalize the first-row mounts so Save frame and both 36px swatches align. */
+    #replays-tab #replayStudioSaveFrameMount,
+    #replays-tab #replayStudioScoreColorsMount{
+      height:36px!important;min-height:36px!important;align-self:center!important
+    }
+</style>
 </head>
 
 <body>
