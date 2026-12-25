@@ -46,7 +46,8 @@ try{
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
-  assert.match(gameHtml,/s\.d\.forEach\(p=>\{if\(dist\(p,b\)<PLAYER_BALL_CONTACT_DISTANCE&&!ev\.end\)\{ev\.end='perdeu'/,'Blue contact must use the stadium player and ball radii');
+  assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
+  assert.match(gameHtml,/if\(first\?\.team==='blue'\)\{ev\.end='perdeu'/,'the first Blue player to reach the ball must intercept it');
 
   const canvas=game.locator('#c');
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
