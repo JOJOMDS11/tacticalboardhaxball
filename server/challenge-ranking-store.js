@@ -260,7 +260,7 @@ export function createChallengeRankingStore(dataDir) {
   function startRun(profile, board) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     if (!VALID_BOARDS.has(board)) throw Object.assign(new Error('Tipo de desafio inválido.'), { status: 400 });
-    if (profile.provider === 'google' && profile.nicknameSet === false) {
+    if (profile.nicknameSet === false) {
       throw Object.assign(new Error('Escolha seu nome público antes de registrar partidas no ranking.'), { status: 400 });
     }
     const now = Date.now();
