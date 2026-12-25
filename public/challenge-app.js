@@ -562,9 +562,10 @@ async function initChallengeApp(){
         if(sel==null||!drag?.aim||!kk[sel])return;
         const aim=kk[sel],origin=drag.ballStart;
         const dx=pointer[0]-origin.x,dy=pointer[1]-origin.y,distance=Math.hypot(dx,dy);
+        const dragged=Math.hypot(pointer[0]-drag.pointerStart[0],pointer[1]-drag.pointerStart[1]);
         const desired=distance>1?Math.atan2(dy,dx):drag.baseAngle;
         const angle=clampAimAngle(drag.baseAngle,desired);
-        const power=Math.max(0,Math.min(1,distance/180));
+        const power=Math.max(0,Math.min(1,dragged/180));
         const drawLength=Math.max(110,Math.min(300,distance));
         aim[0]=origin.x+Math.cos(angle)*drawLength;
         aim[1]=origin.y+Math.sin(angle)*drawLength;
@@ -581,7 +582,7 @@ async function initChallengeApp(){
             pushUndo();
             const contact=predictionCache?.contacts?.[sel],start=ball();
             const baseAngle=contact?.baseAngle??Math.atan2(s.b.y-s.a[sel].y,s.b.x-s.a[sel].x);
-            drag={aim:true,kind:tool,baseAngle,ballStart:{x:start[0],y:start[1]},cursor:p};
+            drag={aim:true,kind:tool,baseAngle,ballStart:{x:start[0],y:start[1]},pointerStart:[...p],cursor:p};
             kk=[];kk[sel]=[start[0],start[1],0,tool,baseAngle,baseAngle];
             updateAimFromPointer(p);
           }else{
