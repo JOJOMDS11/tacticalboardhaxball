@@ -237,14 +237,19 @@ function resolvePlayerPost(p,post){
  const vn=p.vx*nx+p.vy*ny;
  if(vn<0){p.vx-=vn*nx;p.vy-=vn*ny}
 }
-function ballAtFuture(b,frames){
- const q={...b};
- for(let i=0;i<frames;i++){
+function predictBallPath(b,maxFrames=90){
+ const path=[{x:b.x,y:b.y}],q={...b},damping=HAXBALL_PHYSICS.ball.damping;
+ for(let i=1;i<=maxFrames;i++){
   q.x+=q.vx;q.y+=q.vy;
-  if(resolveBallField(q))break;
-  q.vx*=HAXBALL_PHYSICS.ball.damping;q.vy*=HAXBALL_PHYSICS.ball.damping;
+  const goal=resolveBallField(q);
+  path.push({x:q.x,y:q.y});
+  if(goal){while(path.length<=maxFrames)path.push({x:q.x,y:q.y});break}
+  q.vx*=damping;q.vy*=damping;
  }
- return{x:q.x,y:q.y};
+ return path;
+}
+function ballAtFuture(path,frames){
+ return path[Math.max(0,Math.min(path.length-1,Math.round(frames)))]||path[path.length-1];
 }
 function playerReachFrames(player,target){
  const d=dist(player,target),acc=HAXBALL_PHYSICS.player.acceleration;
@@ -253,20 +258,20 @@ function playerReachFrames(player,target){
  if(d<=accelDistance)return Math.sqrt(2*d/acc);
  return accelerateFrames+(d-accelDistance)/terminal;
 }
-function blueInterceptTarget(player,b,offset=0){
- let best={x:b.x,y:b.y},bestGap=Infinity;
- for(let t=0;t<=90;t+=3){
-  const point=ballAtFuture(b,t+offset),eta=playerReachFrames(player,point),gap=eta-(t+offset);
+function blueInterceptTarget(player,path,offset=0){
+ let best=path[0]||{x:0,y:0},bestGap=Infinity;
+ for(let t=0;t<path.length;t+=3){
+  const point=ballAtFuture(path,t+offset),eta=playerReachFrames(player,point),gap=eta-(t+offset);
   if(gap<bestGap){bestGap=gap;best=point}
   if(gap<=0)return point;
  }
  return best;
 }
-function goalkeeperTarget(b){
+function goalkeeperTarget(b,path){
  let y=b.y;
  if(b.vx>0&&b.x<520){
   const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(b,Math.min(90,frames)).y;
+  y=ballAtFuture(path,Math.min(90,frames)).y;
  }
  return{x:505,y:cl(y,67)};
 }
@@ -290,16 +295,17 @@ function sim(S0,o,def){
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
    if(target)run(p,target,acc);
   });
+  const ballPath=predictBallPath(b,90);
   s.d.forEach((p,i)=>{
    let target;
-   if(i===0)target=goalkeeperTarget(b);
+   if(i===0)target=goalkeeperTarget(b,ballPath);
    else if(s.own!=null){
     if(i===1)target={x:cl(b.x+18,590),y:cl(b.y,245)};
     else{
      const cover=s.a.filter((_,j)=>j!==s.own).sort((a,b)=>dist(a,s.d[1])-dist(b,s.d[1]))[0];
      target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
     }
-   }else target=blueInterceptTarget(p,b,i===1?0:6);
+   }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
    if(t>0)run(p,target,HAXBALL_PHYSICS.player.acceleration);
   });
   const players=[...s.a,...s.d];
@@ -633,7 +639,7 @@ function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
 for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#e55':'#66f')}
-if(!busy)timing(s,o);pv=busy?null:sim(s,o,true);
+pv=busy?null:sim(s,o,true);
 if(pv){
  const routes={};
  pv.F.forEach(q=>{if(!q.kn||q.v<0.08)return;(routes[q.kn]??=[]).push({x:q.b[0],y:q.b[1]})});
