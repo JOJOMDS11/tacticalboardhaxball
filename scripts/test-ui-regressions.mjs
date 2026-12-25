@@ -422,6 +422,7 @@ assert.match(challengePage,/id="challengeNicknameForm"/,'Challenge must let visi
 assert.match(challengePage,/id="challengeRankingBoard"/,'Challenge must expose the fixed and Infinite leaderboard selector');
 assert.match(challengePage,/id="googleSignIn"/,'Challenge must reserve a Google sign-in slot');
 assert.match(challengePage,/id="challengeGoogleConnect"/,'Google sign-in must be offered from the main Challenge screen');
+assert.match(challengePage,/window\.google\.accounts\.id\.prompt\(\)/,'Challenge must ask Google One Tap on first unlinked use');
 assert.doesNotMatch(challengePage,/box\.append\([^;]*challenge-account/,'account panel must not be hidden inside the Ranking modal');
 assert.equal((challengePage.match(/async function initChallengeRanking\(/g)||[]).length,1,'Challenge must not include duplicate ranking initialization');
 assert.equal((challengePage.match(/async function saveChallengeNickname\(/g)||[]).length,1,'Challenge must use one authenticated nickname handler');
@@ -429,14 +430,6 @@ assert.match(challengePage,/player:Object\.freeze\(\{radius:15,acceleration:0\.1
 assert.match(challengePage,/ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/,'ball physics must match BAZINGA.hbs');
 assert.match(challengePage,/HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS\.player\.kickStrength\*HAXBALL_PHYSICS\.ball\.invMass/,'kick impulse must include ball inverse mass');
 assert.match(challengePage,/run\(p,tg,HAXBALL_PHYSICS\.player\.acceleration\)/,'Blue defenders and goalkeeper must use stadium acceleration');
-assert.match(challengePage,/id="challengeGoogleConnect"/,'Google sign-in must have an account panel on the main Challenge screen');
-assert.doesNotMatch(challengePage,/box\.append\([^;]*challenge-account/,'the account panel must not be hidden inside the Ranking Top 10 modal');
-assert.equal((challengePage.match(/async function initChallengeRanking\(/g)||[]).length,1,'Challenge must not override ranking initialization with duplicate legacy functions');
-assert.equal((challengePage.match(/async function saveChallengeNickname\(/g)||[]).length,1,'Challenge must have one authenticated nickname-save handler');
-assert.match(challengePage,/player:Object\.freeze\(\{radius:15,acceleration:0\.11,kickingAcceleration:0\.083,damping:0\.96,kickingDamping:0\.96,kickStrength:5\}\)/,'Challenge player physics must match the BAZINGA HBS profile');
-assert.match(challengePage,/ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/,'Challenge ball physics must match the BAZINGA HBS profile');
-assert.match(challengePage,/HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS\.player\.kickStrength\*HAXBALL_PHYSICS\.ball\.invMass/,'Haxball kick impulse must include ball inverse mass');
-assert.match(challengePage,/run\(p,tg,HAXBALL_PHYSICS\.player\.acceleration\)/,'Blue defenders and goalkeeper must use the stadium player acceleration');
 assert.match(challengePage,/Nome público no ranking/,'players must choose a public nickname instead of publishing a Google identity');
 assert.match(challengePage,/nicknameSet:false/,'new temporary profiles must not treat an auto-generated placeholder as a chosen public nickname');
 assert.match(challengePage,/\/api\/challenge\/profile/,'public nickname changes must use the authenticated profile endpoint');
@@ -451,6 +444,7 @@ assert.match(challengePage,/finishChallengeRankedRun\(T,1,hard\)/,'winning a fix
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'Challenge must load the original game page in its dedicated frame');
+assert.match(challengeApp,/frame\.allow='identity-credentials-get'/,'Challenge iframe must permit the Google identity credential flow');
 assert.match(challengeApp,/button\?\.addEventListener\('click',mount\)/,'Challenge must mount only when its tab is opened');
 assert.match(challengeApp,/const rankingApi=testMode\?'':/,'browser E2E mode must not create accounts or touch the live ranking API');
 const challengeServer=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
