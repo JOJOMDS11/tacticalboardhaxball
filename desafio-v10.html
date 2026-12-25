@@ -425,8 +425,27 @@ function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=
 const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois contra um',[150,-70],[180,110],[-120,0],[310,0],[20,30]],['Tabela na área',[180,60],[300,20],[0,-100],[235,75],[385,-40]],['Virada de jogo',[150,-185],[260,180],[120,0],[205,-145],[270,-20]],['Muralha na frente',[100,0],[220,-140],[220,140],[255,-40],[265,55]],['Saída sob pressão',[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]]];
 let GEN=null,streak=0,best=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function scene(){const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
-return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
+const HBR2_SCENARIOS_URL='https://raw.githubusercontent.com/JOJOMDS11/tacticalboardhaxball/hbr2-learning/learning/hbr2-bazinga-x3/challenge-scenarios.json';
+let HBR2_SCENARIOS=[];
+const HBR2_SCENARIOS_READY=fetch(HBR2_SCENARIOS_URL,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+ if(data&&data.field==='BAZINGA.hbs'&&Array.isArray(data.scenarios)){
+  HBR2_SCENARIOS=data.scenarios.filter(v=>v&&v.s&&Array.isArray(v.s.a)&&v.s.a.length===3&&Array.isArray(v.s.d)&&v.s.d.length===3&&v.s.b&&Number.isFinite(v.s.b.x)&&Number.isFinite(v.s.b.y));
+ }
+ return HBR2_SCENARIOS.length;
+}).catch(()=>0);
+function weightedTemplate(){
+ const weights=[10,15,14,18,17,26],r=Math.random()*100;let n=0;
+ for(let i=0;i<TP.length;i++){n+=weights[i];if(r<n)return TP[i]}
+ return TP[TP.length-1];
+}
+function scene(){
+ if(HBR2_SCENARIOS.length){
+  const item=HBR2_SCENARIOS[Math.random()*HBR2_SCENARIOS.length|0];
+  return{name:(item.name||'Desafio')+' · IA HBR2',category:item.category||null,sourceMode:item.sourceMode||'neural',s:JSON.parse(JSON.stringify(item.s))};
+ }
+ const T=weightedTemplate(),f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
+ return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}};
+}
 function solve(s0){const t0=Date.now(),goal=()=>({x:550,y:rnd(-70,70)}),spot=p=>({x:cl(p.x+rnd(-80,260),530),y:cl(p.y+rnd(-170,170),220)});
 if([-65,-35,0,35,65].some(y=>sim(s0,{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
 while(Date.now()-t0<350){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
@@ -675,7 +694,7 @@ async function finishChallengeRankedRun(score,wins,hardMode){
 }
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
-function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
+function novo(){busy=1;close0();say('Criando uma jogada...');Promise.race([HBR2_SCENARIOS_READY,new Promise(resolve=>setTimeout(resolve,2500))]).finally(()=>setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30))}
 const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
