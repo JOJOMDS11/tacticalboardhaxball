@@ -51,6 +51,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
       - name: Start local production preview
+        id: preview
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
           echo $! > /tmp/replay-preview.pid
@@ -64,6 +65,7 @@ jobs:
           path: artifacts/challenge/
           if-no-files-found: ignore
       - name: Verify Replay layout at 80% and 100% zoom equivalents
+        if: ${{ always() && steps.preview.outcome == 'success' }}
         run: node scripts/test-replay-layout-browser.mjs
       - name: Upload Replay layout screenshots
         if: always()
