@@ -409,8 +409,13 @@ assert.match(html,/id="challenge-app"/,'the Challenge must be mounted directly i
 assert.match(html,/id="headerLives"/,'the direct Challenge component must keep its live-lives status node inside its own root');
 assert.doesNotMatch(html,/<iframe[^>]+desafio-haxball\.html/i,'the Challenge must not depend on an embedded standalone page');
 assert.match(html,/src="\/challenge-app\.js"/,'the direct Challenge module must be loaded by the main page');
-assert.match(netlifyConfig,/frame-ancestors 'none'/,'the main site must keep its anti-framing protection after Challenge is integrated');
-assert.doesNotMatch(netlifyConfig,/for = "\/desafio-haxball\.html"/,'the standalone Challenge route must not need a special iframe CSP exception');
+const globalHeaderBlock=netlifyConfig.match(/\[\[headers\]\]\s*for = "\/\*"([\s\S]*?)(?=\n\[\[headers\]\]|$)/)?.[1]||'';
+const challengeHeaderBlock=netlifyConfig.match(/\[\[headers\]\]\s*for = "\/desafio-v10\.html"([\s\S]*?)(?=\n\[\[headers\]\]|$)/)?.[1]||'';
+const rootHeaderBlocks=[...netlifyConfig.matchAll(/\[\[headers\]\]\s*for = "\/(?:index\.html)?"([\s\S]*?)(?=\n\[\[headers\]\]|$)/g)].map(match=>match[1]);
+assert.doesNotMatch(globalHeaderBlock,/Content-Security-Policy|X-Frame-Options/,'the global Netlify headers must not override route-specific framing policies');
+assert.match(challengeHeaderBlock,/X-Frame-Options = "SAMEORIGIN"/,'the original Challenge page must allow same-origin embedding');
+assert.match(challengeHeaderBlock,/frame-ancestors 'self'/,'the original Challenge page CSP must allow the main app as its same-origin parent');
+assert.ok(rootHeaderBlocks.some(block=>/X-Frame-Options = "DENY"/.test(block)&&/frame-ancestors 'none'/.test(block)),'the main application root must remain protected against framing by other sites');
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'Challenge must load the original game page in its dedicated frame');
