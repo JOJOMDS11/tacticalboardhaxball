@@ -243,6 +243,21 @@ try{
       const angularDifferences=[Math.abs(Math.atan2(Math.sin(measured[0]-measured[1]),Math.cos(measured[0]-measured[1]))),
         Math.abs(Math.atan2(Math.sin(measured[1]-measured[2]),Math.cos(measured[1]-measured[2])))];
       assert.ok(angularDifferences.every(value=>value>1.0),'left/back/right approaches must visibly change the cone direction: '+JSON.stringify({measured,angularDifferences}));
+
+      // A pointer drag outside the 30° cone must clamp the arrow to its edge.
+      await page.locator('#challenge-app #clr').click();
+      const clampBall=await selectCarrier();
+      const clampState=await snapshot(),clampIndex=clampState.selectedPlayer;
+      const clampContact=(await preview()).contacts[clampIndex];
+      assert.ok(clampContact,'the clamp test must begin from a confirmed ball contact');
+      await page.locator('#challenge-app #bc').click();
+      const outsideAngle=clampContact.baseAngle+Math.PI/2;
+      await dragWorld(clampBall,{x:clampBall.x+Math.cos(outsideAngle)*180,y:clampBall.y+Math.sin(outsideAngle)*180});
+      const clamped=await snapshot();
+      const clampedDelta=Math.atan2(Math.sin(clamped.aimAngle-clamped.aimBaseAngle),Math.cos(clamped.aimAngle-clamped.aimBaseAngle));
+      assert.ok(Math.abs(clampedDelta-Math.PI/6)<0.04,'the aim arrow must stop at the 30° cone edge: '+JSON.stringify(clamped));
+      await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/cone-limite-30-graus.png',animations:'disabled'});
+
       await page.locator('#challenge-app #tabs [data-c="0"]').click();
       await waitIdle();
       const contactAfterReset=await selectCarrier();
@@ -306,6 +321,8 @@ try{
   assert.ok(physics.goalTop.x>557.5&&physics.goalBottom.x>557.5,'both upper and lower goal samples must cross the goal line');
   assert.ok(physics.wallBCoef.top===1&&physics.wallBCoef.bottom===1,'the top and bottom walls must use the stadium bounce coefficient');
   assert.ok(physics.wallBCoef.left===1.15&&physics.wallBCoef.right===1.15,'the vertical walls must use the stadium bounce coefficient');
+  assert.ok(Math.abs(physics.momentumKick.vx-4.999)<.002,'kick impulse must add to the velocity the ball already has, plus kicking acceleration');
+  assert.ok(Math.abs(physics.momentumKick.vy-.917)<.002,'kick impulse must preserve the ball previous vertical momentum');
   await page.locator('#challenge-app .challenge-primary-card').screenshot({path:'artifacts/challenge/desafio-fisica-testada.png',animations:'disabled'});
 
   await page.locator('#challenge-app #new').click();
