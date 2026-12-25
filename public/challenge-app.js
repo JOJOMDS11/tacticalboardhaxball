@@ -16,7 +16,7 @@ if(root){
     const testMode=params.has('challengeE2E');
     const mobileDevice=!params.has('desktop')&&(window.matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia('(max-width: 767px)').matches&&window.matchMedia('(hover: none)').matches));
     const rankingApi=testMode?'':String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
-    const challengePage=mobileDevice?'/desafio-mobile.html':'/desafio-v11.html';
+    const challengePage='/desafio-v13.html';
     frame.dataset.variant=mobileDevice?'mobile':'desktop';
     frame.src=challengePage+'?embed=1'+(testMode?'&challengeE2E=1':'')+(rankingApi?'&api='+encodeURIComponent(rankingApi):'');
     frame.addEventListener('load',()=>{root.dataset.challengeReady='true';const fit=()=>{try{const height=frame.contentDocument?.body?.scrollHeight||0;if(height)frame.style.height=(height+16)+'px'}catch(_){}};fit();if(frame.contentDocument?.body&&'ResizeObserver'in window){const observer=new ResizeObserver(fit);observer.observe(frame.contentDocument.body)}window.addEventListener('resize',fit);},{once:true});

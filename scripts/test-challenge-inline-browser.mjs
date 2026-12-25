@@ -19,7 +19,7 @@ try{
   await page.locator('#challengeTabButton').click();
   await page.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   assert.equal(await page.locator('#challenge-app iframe').count(),1,'the Challenge tab must load the original game engine');
-  const game=page.frames().find(frame=>frame.url().includes('/desafio-v11.html'));
+  const game=page.frames().find(frame=>frame.url().includes('/desafio-v13.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
   await game.waitForSelector('#c');
   assert.equal(await game.locator('#howToPlayButton').count(),1,'a large How to Play button must be visible');
@@ -141,7 +141,7 @@ try{
     return !window.dispatchEvent(event);
   });
   assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit');
-  // Mobile devices must be routed to a separate HTML document while reusing the same game engine.
+  // Mobile devices also use V13; its responsive CSS and pointer controls handle touch.
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
   const mobileErrors=[];
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
@@ -153,25 +153,24 @@ try{
   assert.equal(await mobilePage.locator('#challengeTabButton .mobile-tab-note').textContent(),'Aperfeiçoado para celular','the Challenge tab must show its mobile optimization label');
   await mobilePage.locator('#continueMobileExperience').click();
   assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),false,'the initial mobile notice must be dismissible');
-  // Add the E2E flag before the dedicated document's first navigation so its inline test API is initialized during page startup.
-  await mobilePage.route('**/desafio-mobile.html**',route=>{const url=new URL(route.request().url());url.searchParams.set('challengeE2E','1');return route.continue({url:url.toString()})});
+  // Add the E2E flag before V13's first navigation so its inline test API is initialized.
+  await mobilePage.route('**/desafio-v13.html**',route=>{const url=new URL(route.request().url());url.searchParams.set('challengeE2E','1');return route.continue({url:url.toString()})});
   await mobilePage.locator('#challengeTabButton').click();
   await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
-  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-mobile.html'), 'mobile devices must load the dedicated mobile HTML page');
-  const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-mobile.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
-  assert.ok(mobileGame,'the dedicated mobile Challenge document must be loaded');
+  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-v13.html'), 'mobile devices must load V13');
+  const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-v13.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
+  assert.ok(mobileGame,'the V13 Challenge document must be loaded on mobile');
   await mobileGame.waitForSelector('#c',{timeout:15000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
-  assert.match(await mobileGame.locator('.mobile-page-header').textContent(),/Desafio \(aperfeiçoado para celular\)/,'mobile title must identify the optimized Challenge');
+  assert.match(await mobileGame.title(),/Desafio v13/,'mobile devices must receive V13');
+  assert.equal(await mobileGame.locator('#fieldZoomTools').isVisible(),true,'V13 must expose touch zoom controls on phones');
   assert.equal(await mobileGame.locator('#resetFieldZoom').count(),1,'mobile zoom reset control must be present');
-  assert.equal(await mobileGame.locator('#toggleFieldCamera').count(),1,'mobile camera pan control must be present');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>getComputedStyle(node).touchAction),'none','mobile field must accept touch gestures');
   assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
-  assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>document.getElementById('c').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
-  assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v11.html?embed=1','mobile page must offer a direct desktop-version link');
+  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the public account panel must remain visible on mobile');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
