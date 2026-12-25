@@ -3422,7 +3422,36 @@
       #challenge-app #sp{font-size:10px}
       #challenge-app .challenge-action-row{justify-content:flex-start}
     }
-  </style>
+  
+    /* Desafio v10 — barra de ação acima da quadra, sem sobreposição. */
+    #challenge-app .challenge-primary-card{display:flex!important;flex-direction:column!important}
+    #challenge-app .challenge-legend{order:0}
+    #challenge-app .challenge-instruction-guide-band{order:1}
+    #challenge-app .challenge-action-row{order:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:7px 9px;border:1px solid #403849;border-radius:8px;background:#211f27}
+    #challenge-app .challenge-action-row>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+    #challenge-app #msg{flex:1 1 160px;min-width:0}
+    #challenge-app #pop{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;transform:none!important;order:3;display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;max-width:100%;min-width:0;margin:0;padding:7px 9px;border:1px solid #74518a;border-radius:8px;background:#211b29;box-shadow:none}
+    #challenge-app #pop[hidden]{display:none!important}
+    #challenge-app #pn{flex:0 1 auto;color:#f1dfff;font-size:13px;font-weight:900}
+    #challenge-app #who{display:inline-flex;align-items:center;min-width:0;color:#fff;font-size:13px;font-weight:900}
+    #challenge-app #bp,#challenge-app #bc{min-height:34px;padding:7px 14px;font-size:12px;font-weight:900}
+    #challenge-app #bp{border-color:#5267e8;background:#253a89;color:#fff}
+    #challenge-app #bc{border-color:#b76a2f;background:#663511;color:#fff}
+    #challenge-app #bp[aria-pressed="true"]{border-color:#aeb8ff!important;background:#394da5!important}
+    #challenge-app #bc[aria-pressed="true"]{border-color:#ffd09f!important;background:#9a4e15!important}
+    #challenge-app .challenge-orders{order:4;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;min-width:0;padding:6px 8px;border:1px solid #3d3547;border-radius:8px;background:#19171f}
+    #challenge-app .challenge-orders[hidden]{display:none!important}
+    #challenge-app .challenge-order-chip{min-height:28px;height:auto;padding:5px 8px;border-color:#5d466e;background:#2b2034;color:#ead8f6;font-size:10px;font-weight:850;white-space:normal;text-align:left}
+    #challenge-app .challenge-field-stage{order:5}
+    #challenge-app .challenge-timeline{order:6}
+    #challenge-app .challenge-carrier-choices{display:inline-flex;align-items:center;gap:4px}
+    @media(max-width:600px){
+      #challenge-app #pop{gap:5px}
+      #challenge-app #pn{flex:1 1 100%}
+      #challenge-app #bp,#challenge-app #bc{flex:1 1 calc(50% - 5px)}
+      #challenge-app .challenge-order-chip{flex:1 1 100%}
+    }
+</style>
   <style>
 /* Jogada ensaiada: controls are grouped below the field, while ball actions live under Analysis. */
 #replays-tab .replay-field-panel>#replayPlannedPlayPanel{order:2}
@@ -4309,17 +4338,18 @@
               <span><i class="shot-line"></i>Chute</span>
             </div>
             <div class="challenge-instruction-guide-band">
-              <p class="challenge-instruction">Arraste um <strong>jogador vermelho</strong> para definir a corrida. Quando ele alcançar a bola, escolha Passe ou Chute e mire no campo.</p>
+              <p class="challenge-instruction">Clique em <strong>GK, VL ou PV</strong> para selecionar. Arraste o vermelho para definir o destino; escolha Passe ou Chute e clique no campo para mirar em 360°.</p>
               <strong id="challengeGuide" role="status" aria-live="polite">Arraste um vermelho</strong>
               <button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayModal">❓ Como jogar</button>
             </div>
             <!-- Campo Interativo do Desafio -->
             <div id="pop" class="challenge-action-pop" hidden>
-              <strong id="pn">Jogador 3 com a bola:</strong>
+              <strong id="pn">PV com a bola:</strong>
               <span id="who" class="challenge-carrier-choices"></span>
               <button type="button" id="bp">↗ Passe</button>
               <button type="button" id="bc">⚽ Chute</button>
             </div>
+            <div id="challengeOrders" class="challenge-orders" aria-label="Ordens planejadas" hidden></div>
             <div class="challenge-field-stage">
               <canvas id="c" width="1200" height="585" aria-label="Campo do desafio Haxball"></canvas>
             </div>
@@ -4361,11 +4391,11 @@
             <ol class="flex flex-col gap-2 font-body text-body-sm text-on-surface-variant">
               <li class="flex items-start gap-2">
                 <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">1</span>
-                <span>Arraste um jogador vermelho para definir a corrida no lance.</span>
+                <span>Clique em GK, VL ou PV para selecionar; arraste para marcar o destino do movimento.</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">2</span>
-                <span>Quando ele alcançar a bola, escolha <strong class="text-on-surface">Passe</strong> ou <strong class="text-on-surface">Chute</strong> e mire no campo.</span>
+                <span>Na barra acima da quadra, escolha <strong class="text-on-surface">Passe</strong> ou <strong class="text-on-surface">Chute</strong> e clique no destino. O chute de primeira espera a recepção.</span>
               </li>
               <li class="flex items-start gap-2">
                 <span class="w-5 h-5 rounded-full bg-primary/25 border border-primary/50 text-primary-soft font-mono text-mono-sm flex items-center justify-center shrink-0">3</span>
@@ -4424,11 +4454,11 @@
               <ol>
                 <li><strong>Objetivo:</strong> fazer gol em até três lances.</li>
                 <li><strong>Corrida:</strong> arraste um jogador vermelho para indicar onde ele deve correr.</li>
-                <li><strong>Passe ou chute:</strong> se ele alcançar a bola, escolha a ação e arraste para mirar. A força é definida pela ação (passe ou chute); arrastar mais longe muda o alvo, não aumenta a potência.</li>
-                <li><strong>Legenda:</strong> seta branca contínua = corrida; seta tracejada = embalo atual; linha vermelha que clareia = trajetória da bola; ponta azul = passe; ponta laranja = chute; fantasmas translúcidos numerados = posições futuras do seu time e da bola.</li>
+                <li><strong>Passe ou chute:</strong> selecione GK, VL ou PV; clique em Passe ou Chute e depois clique no campo para mirar em 360°. A força é fixa, igual ao HaxBall. Quem está com a bola só executa depois de chegar ao destino marcado.</li>
+                <li><strong>Legenda:</strong> seta branca = movimento; linha azul = passe; linha laranja = chute; mira tracejada = chute de primeira; fantasmas GK, VL e PV = posições futuras do seu time. A previsão não mostra os destinos futuros do azul.</li>
                 <li><strong>Fácil x Difícil:</strong> no Fácil, jogue um lance por vez; no Difícil, planeje até três lances antes de simular. As vidas disponíveis aparecem ao lado do botão Jogar lance.</li>
                 <li><strong>Treino:</strong> use <strong>Gerar outro</strong> para praticar em um cenário novo sem gastar vidas do desafio diário.</li>
-                <li><strong>Atalhos:</strong> 1, 2, 3 selecionam jogadores; P = passe; C = chute; Ctrl+Z desfaz a última ordem; Enter joga o lance; Esc cancela; R recomeça. Os atalhos só funcionam com a aba Desafio aberta.</li>
+                <li><strong>Atalhos:</strong> 1, 2 e 3 selecionam GK, VL e PV; P = passe; C = chute; Ctrl+Z desfaz a última ordem; Enter joga o lance; Esc cancela; R recomeça. Só funcionam com a aba Desafio aberta.</li>
               </ol>
               <div class="challenge-how-tip"><strong>Dicas:</strong> mire onde o companheiro VAI estar, não onde ele está agora. Observe o embalo tracejado antes de dar uma ordem.</div>
             </section>
