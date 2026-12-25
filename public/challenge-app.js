@@ -88,9 +88,9 @@ async function initChallengeApp(){
         b.vx=owner.vx;b.vy=owner.vy;
       }
       function limitPlayer(q){
-        const maxX=PLAYER_LIMIT_X-q.r,maxY=PLAYER_LIMIT_Y-q.r;
-        if(q.x>maxX){q.x=maxX;q.vx=0}else if(q.x<-maxX){q.x=-maxX;q.vx=0}
-        if(q.y>maxY){q.y=maxY;q.vy=0}else if(q.y<-maxY){q.y=-maxY;q.vy=0}
+        const maxX=PLAYER_LIMIT_X,maxY=PLAYER_LIMIT_Y;
+        if(q.x>maxX){q.x=maxX;q.vx=-Math.abs(q.vx)*.1}else if(q.x<-maxX){q.x=-maxX;q.vx=Math.abs(q.vx)*.1}
+        if(q.y>maxY){q.y=maxY;q.vy=-Math.abs(q.vy)*.1}else if(q.y<-maxY){q.y=-maxY;q.vy=Math.abs(q.vy)*.1}
       }
       function bounceBallWall(b,axis,sign,limit,bCoef){
         const velocity=axis==='x'?b.vx:b.vy,normalVelocity=velocity*sign;
@@ -414,7 +414,7 @@ async function initChallengeApp(){
           state.used=[];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
           const aimIndex=aim.findIndex(Boolean);
-          const entry=aimIndex>=0?{type:aim[aimIndex][3]==='chute'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
+          const entry=aimIndex>=0?{type:aim[aimIndex][3]==='shot'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
           for(let t=0;t<T&&!state.end;t++){
             tick(state,moves,aim,defenders,t,localHistory,{
               onContact:(i,point)=>{
@@ -561,7 +561,7 @@ async function initChallengeApp(){
         const drawLength=Math.max(110,Math.min(300,distance));
         aim[0]=origin.x+Math.cos(angle)*drawLength;
         aim[1]=origin.y+Math.sin(angle)*drawLength;
-        aim[2]=power;aim[3]=drag.kind;aim[4]=drag.baseAngle;aim[5]=angle;
+        aim[2]=power;aim[3]=drag.kind==='chute'?'shot':'pass';aim[4]=drag.baseAngle;aim[5]=angle;
         drag.cursor=pointer;
       }
       c.onpointerdown=e=>{
@@ -666,7 +666,7 @@ async function initChallengeApp(){
             possessor:s.possessor,stadium:stadiumAsset.stadiumName,
             tool,selectedPlayer:sel,reachStatus:reachStatus?{...reachStatus}:null,undoDepth:undoStack.length,live:Boolean(!busy&&!s.end&&frame>=hist.length-1),frame,historyLength:hist.length,hasOrders:hasOrders(),cachedContacts:predictionCache?.contacts?.map(Boolean)||null,dragActive:Boolean(drag),popupHidden:$('pop')?.hidden,popupDisplay:getComputedStyle($('pop')).display,
             actionBarRect:(()=>{const r=$('pop').getBoundingClientRect(),f=c.getBoundingClientRect();return{top:r.top,bottom:r.bottom,fieldTop:f.top,hidden:$('pop').hidden}})(),
-            statusLabel:getComputedStyle($('statModo').previousElementSibling).cssText,
+            statusLabel:(()=>{const style=getComputedStyle($('statModo').previousElementSibling);return{display:style.display,width:style.width,height:style.height,background:style.backgroundColor,flex:style.flex}})(),
             guide:$('challengeGuide')?.textContent||''
           }),
           preview:()=>{
@@ -692,7 +692,7 @@ async function initChallengeApp(){
             mv=[];kk=[];plans=[];mv[0]=[b.x+Math.cos(angle)*60,b.y+Math.sin(angle)*60];
             sel=0;tool='mover';reachStatus=null;predictionCache=predict();render();
             const contact=predictionCache?.contacts[0]||null;
-            return{angle,baseAngle:contact?.baseAngle??null,contact,coneVisible:Boolean(contact),snapshot:this.snapshot?.()};
+            return{angle,baseAngle:contact?.baseAngle??null,contact,coneVisible:Boolean(contact)};
           },
           physicsChecks:()=>{
             const clone=()=>({
