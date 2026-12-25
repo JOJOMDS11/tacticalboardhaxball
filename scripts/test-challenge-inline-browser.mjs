@@ -122,7 +122,11 @@ try{
 
   // Infinite mode generates a fresh playable scenario.
   await game.locator('#top button').last().click();
-  await game.waitForFunction(()=>document.getElementById('msg')?.textContent!=='Criando uma jogada...',{timeout:8000});
+  await game.waitForFunction(()=>{const status=window.__challengeE2E?.challenge?.().status;return status==='ready'||status==='unavailable'},{timeout:15000});
+  const generatedChallenge=await game.evaluate(()=>window.__challengeE2E.challenge());
+  assert.equal(generatedChallenge.status,'ready','Infinite mode must not display a scenario without a physics-validated path to goal');
+  assert.ok(generatedChallenge.plannedSteps>0,'a generated challenge must include at least one validated step');
+  assert.match(await game.locator('#msg').textContent(),/caminho para o gol confirmado/i,'the UI must report that the goal path was confirmed');
   assert.equal((await api()).infinite,true,'Infinite mode must switch to the endless scenario generator');
 
   // Leaving the Challenge still asks for confirmation; dismissing keeps it open.
