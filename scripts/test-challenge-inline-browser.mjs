@@ -21,6 +21,25 @@ try{
   await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove());
   await page.evaluate(()=>localStorage.clear());
   await page.waitForSelector('#challengeTabButton');
+  const selfHostedAssets=await page.evaluate(async()=>{
+    const urls=['/assets/stadium-futsal.png','/assets/flags/br.svg','/assets/flags/us.svg',
+      '/assets/flags/tr.svg','/assets/flags/es.svg','/assets/paypal-logo.png','/assets/fonts.css'];
+    return await Promise.all(urls.map(async url=>{
+      try{
+        const response=await fetch(url,{signal:AbortSignal.timeout(4000),cache:'no-store'});
+        const contentType=response.headers.get('content-type')||'';
+        let naturalWidth=null;
+        if(url.endsWith('.png')||url.endsWith('.svg')){
+          const image=new Image();image.src=url;
+          try{await image.decode();naturalWidth=image.naturalWidth;}catch(_){}
+        }
+        return{url,ok:response.ok,contentType,naturalWidth};
+      }catch(error){return{url,ok:false,error:error.message};}
+    }));
+  });
+  assert.ok(selfHostedAssets.every(asset=>asset.ok),'all requested UI assets must be served from the local site: '+JSON.stringify(selfHostedAssets));
+  assert.ok(selfHostedAssets.find(asset=>asset.url==='/assets/stadium-futsal.png')?.naturalWidth>0,'the downloaded field image must decode locally');
+  assert.ok(selfHostedAssets.find(asset=>asset.url==='/assets/paypal-logo.png')?.naturalWidth>0,'the downloaded PayPal logo must decode locally');
   assert.equal(await page.locator('#challenge-app').count(),1,'Challenge root must exist in the main page');
   assert.equal(await page.locator('iframe[src*="desafio-haxball"]').count(),0,'Challenge must not be embedded in an iframe');
   assert.equal(await page.locator('script[src*="cdn.tailwindcss.com"]').count(),0,'Challenge must not depend on a third-party Tailwind runtime');
@@ -52,7 +71,7 @@ try{
   const stageInfo=await stage.evaluate(node=>({width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,background:getComputedStyle(node).backgroundImage}));
   assert.ok(stageInfo.width>900,'Challenge field should be large on desktop');
   assert.ok(Math.abs(stageInfo.width/stageInfo.height-2.05)<0.03,'Challenge field must match the Replay 2.05:1 ratio');
-  assert.match(stageInfo.background,/UiOK7Gr\.png/,'Challenge must use the same stadium background image as Replay');
+  assert.match(stageInfo.background,/\/assets\/stadium-futsal\.png/,'Challenge must use the downloaded local stadium image');
   assert.match(stageInfo.background,/data:image\/svg\+xml/,'Challenge must retain a local visual fallback if the shared stadium asset is unavailable');
   const statusGrid=await page.locator('#challenge-app #statModo').evaluate(node=>({display:getComputedStyle(node.parentElement.parentElement).display,cellDisplay:getComputedStyle(node.parentElement).display,cellDirection:getComputedStyle(node.parentElement).flexDirection}));
   assert.deepEqual(statusGrid,{display:'grid',cellDisplay:'flex',cellDirection:'column'},'Challenge status values must remain readable without Tailwind');
