@@ -438,6 +438,16 @@ assert.match(analyticsFunction,/AbortSignal\.timeout\(5000\)/,'Google Sheets pro
 assert.match(assetDownloader,/AbortSignal\.timeout\(timeoutMs\)/,'asset download requests must be time-limited');
 assert.match(assetDownloader,/['"]public['"],\s*['"]assets['"]\s*\)/,'the downloader must save assets in the project public directory');
 assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
+assert.match(challengeApp,/RED_NAMES=\['GK','VL','PV'\]/,'Challenge players must use the GK, VL and PV labels only');
+assert.match(challengeApp,/Só 1 passe por lance\./,'the Challenge must explain that a second pass is forbidden in the same move');
+assert.match(challengeApp,/firstTouch/,'a shot assigned to the incoming receiver must be deferred until reception');
+assert.match(challengeApp,/if\(firstTouch\|\|atDestination\)/,'a holder must reach the marked movement destination before passing or shooting');
+assert.match(challengeApp,/shotReaction[\s\S]*?<=12/,'the goalkeeper must react for twelve frames before accelerating to the crossing point');
+assert.match(challengeApp,/beforeunload/,'leaving the Challenge page must warn that pending progress will be lost');
+assert.match(challengeApp,/Só 1 passe por lance\. /,'the exact second-pass warning must be present');
+assert.doesNotMatch(challengeApp,/clampAimAngle|drawAimCone|drawAimPower/,'the v10 aiming must not retain the old 30-degree cone or variable-power UI');
+assert.match(html,/id="challengeOrders"/,'each movement, pass and shot order must have an independent removable tag');
+assert.match(html,/#challenge-app #pop\{position:relative!important/,'Challenge actions must sit above the field rather than cover it');
 assert.match(main,/await this\.ensureReplayFallbackFieldImage\(\)/,'GIF export must ensure its local field background when the HBR2 has no stadium geometry');
 assert.match(main,/context\.drawImage\(field,0,0,rect\.width,rect\.height\)/,'GIF canvas must draw the self-hosted field background as its fallback');
 assert.match(main,/replayFallbackFieldImage/,'Replay must cache the local field image for its GIF renderer');
