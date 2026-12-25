@@ -85,6 +85,7 @@ try{
 
   const directedPass=await game.evaluate(()=>window.__challengeE2E.simulateDirectedPass());
   const movingPass=await game.evaluate(()=>window.__challengeE2E.simulateMovingReceiverPass());
+  console.log('MOVING_RECEIVER_PASS_DIAGNOSTIC',JSON.stringify(movingPass));
   assert.equal(movingPass.pass,1,'a moving receiver must be able to meet a dynamically aimed pass');
   assert.equal(movingPass.possessor,1,'the moving receiver must keep possession after the ball reaches him');
   assert.ok(movingPass.receiverY>0,'the receiver movement order must continue during the pass flight');
