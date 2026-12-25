@@ -33,3 +33,26 @@
 #replays-tab#replays-tab .v2-tools #replaySelectionFilters,#replays-tab#replays-tab .v2-tools #replayStudioCoreToolsMount{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:center;gap:6px;width:auto!important;overflow:visible}
 #replays-tab#replays-tab .v2-tools button{flex:0 0 auto!important;white-space:nowrap}
 @media(max-width:900px){#replays-tab#replays-tab .v2-cards.replay-studio-scoreboard-row,#replays-tab#replays-tab .v2-score{grid-template-columns:1fr!important}}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock button,#replays-tab#replays-tab#replays-tab #replayStudioControlDock select,#replays-tab#replays-tab#replays-tab #replayStudioControlDock label.replay-dock-toggle,#replays-tab#replays-tab#replays-tab #replayStudioControlDock input[type=text]{height:24px!important;min-height:24px!important;padding:0 8px!important;font-size:11.5px!important;line-height:1!important;border-radius:6px!important}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock{gap:6px!important;padding:8px!important;row-gap:6px!important}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock .replay-control-dock-header{min-height:0!important;padding:0 0 5px!important;margin:0!important}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip{flex-wrap:wrap;gap:4px 10px;padding-bottom:5px}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip button{padding:0 6px!important}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip .replay-control-dock-panel,#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip #replayStudioAnnotationMount,#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip .replay-tools-group{gap:3px!important;margin:0!important;padding:0!important;min-height:0!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start;align-items:center;gap:5px!important;padding:7px!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls>*{margin:0!important;padding:0!important;border:0!important;width:auto!important;min-height:0!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls .replay-gif-control-actions{display:flex!important;gap:4px!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls .replay-gif-control-actions button{width:auto!important;flex:0 0 auto!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayStudioBallActions{display:flex!important;margin-left:auto!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayStudioBallActions>strong,#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayPlannedPlayPanel>header span{display:none!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayStudioBallActionsMount{display:flex!important;gap:4px!important;margin:0!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayPlannedPlayPanel{width:100%!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:5px!important;border:1px solid #3a3a42!important;border-radius:8px}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls .replay-stage-controls{gap:4px!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls .v2-step{width:24px!important;padding:0!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-gif-controls #replayAnnotationObjectList{max-height:54px!important;min-height:0!important;padding:0!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-capture-card{gap:5px!important;padding:7px!important}
+#replays-tab#replays-tab#replays-tab .v2-cards>.replay-capture-card>*{margin-top:0!important;margin-bottom:0!important;min-height:0!important}
+#replays-tab#replays-tab#replays-tab #replayStudioScoreboardRow>.replay-studio-score-core{padding:6px 10px!important;gap:6px!important}
+#replays-tab#replays-tab#replays-tab .v2-tools button{height:24px!important;min-height:24px!important;width:auto!important;padding:0 8px!important;font-size:11.5px!important}
+#replays-tab#replays-tab#replays-tab .v2-tools #replayStudioAnalysisButtonsMount{display:flex!important;gap:6px;width:auto!important}
+#replays-tab#replays-tab#replays-tab #replayStudioControlDock .replay-control-dock-header label,#replays-tab#replays-tab#replays-tab #replayStudioControlDock .v2-strip label{height:24px!important;min-height:24px!important;padding:0 8px!important;margin:0!important;border-radius:6px!important;font-size:11.5px!important;display:inline-flex!important;align-items:center;gap:4px}

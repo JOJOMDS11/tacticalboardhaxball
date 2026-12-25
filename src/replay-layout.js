@@ -11,7 +11,8 @@ function mount() {
   dock.append(el('v2-cards replay-studio-scoreboard-row', $('#replays-tab .replay-capture-card'), $('#replays-tab .replay-gif-controls')));
   const left = el('v2-left', $('#replayStudioSaveFrameMount'), el('v2-sizes', ...brush.querySelectorAll('.replay-size-control')));
   core.prepend(el('v2-score', left, $('#replayStudioScorebarMount'), $('#replayStudioScoreColorsMount')));
-  core.append(el('v2-tools', $('#replaySelectionFilters'), $('#replayStudioCoreToolsMount')));
+  core.append(el('v2-tools', $('#replaySelectionFilters'), $('#replayStudioCoreToolsMount'), $('#replayStudioAnalysisButtonsMount')));
+  $('#replayStudioAnalysisBar')?.setAttribute('hidden', '');
   brush.hidden = true;
   const select = $('#replayStageSelect');
   if (!select) return;
