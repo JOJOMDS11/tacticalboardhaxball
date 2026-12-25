@@ -611,6 +611,58 @@ try {
           await page.evaluate(()=>window.hbr2BoardReplay.stopReplayCapture());
           console.log('PASS Jogada ensaiada: 3 stages, two players move together, ball follows carrier, pass and shot move ball, shared 15fps GIF at 1280px with '+gifMetrics.frames+' frames / '+(gifMetrics.durationMs/1000).toFixed(2)+'s.');
 
+          // Separate acceptance case: build exactly two stages and generate its GIF from the
+          // relocated primary button in the upper GIF card (not from the controls under the field).
+          const twoStageSetup=await page.evaluate(({redId,receiverId})=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+            replay.stopReplayCapture();controller.stopPlannedPlay({restore:true,silent:true});
+            const red=replay.replayPlayers.find(player=>String(player.replayId)===redId&&!player.el?.hidden);
+            const receiver=replay.replayPlayers.find(player=>String(player.replayId)===receiverId&&!player.el?.hidden);
+            if(!red||!receiver)throw new Error('Two-stage GIF fixture could not find both players');
+            replay.annotationObjects=[];replay.annotationUndoStack=[];replay.annotationRedoStack=[];
+            replay.remoteAnnotationsByUid={};replay.playbackAnnotationKeys=[];
+            replay.replayStageDurationMs=2000;replay.replayActiveStage=1;
+            const halfX=Number(replay.scale.halfX)||420,halfY=Number(replay.scale.halfY)||200;
+            const clamp=(value,half)=>Math.max(-half+45,Math.min(half-45,value));
+            const world=player=>controller.targetWorld(player);
+            const redStart=world(red),receiverStart=world(receiver);
+            const redEnd={x:clamp(redStart.x+62,halfX),y:clamp(redStart.y+34,halfY)};
+            const receiverEnd={x:clamp(receiverStart.x-54,halfX),y:clamp(receiverStart.y-38,halfY)};
+            const first=controller.make('move',{playerId:String(red.replayId),playerName:red.name,
+              origin:redStart,dest:redEnd,stepIndex:1,stageDurationMs:2000});
+            replay.annotationObjects.push(first);
+            replay.replayActiveStage=2;
+            const second=controller.make('move',{playerId:String(receiver.replayId),playerName:receiver.name,
+              origin:receiverStart,dest:receiverEnd,stepIndex:2,stageDurationMs:2000});
+            replay.annotationObjects.push(second);
+            controller.renderList();controller.renderTimeline();controller.render();
+            return{actions:replay.annotationObjects.length,redId:String(red.replayId),receiverId:String(receiver.replayId),
+              redMoved:Math.hypot(redEnd.x-redStart.x,redEnd.y-redStart.y),
+              receiverMoved:Math.hypot(receiverEnd.x-receiverStart.x,receiverEnd.y-receiverStart.y)};
+          },{redId:stageSetup.carrierId,receiverId:stageSetup.receiverId});
+          assert.equal(twoStageSetup.actions,2,'the two-stage GIF acceptance fixture must contain two actions');
+          assert.ok(twoStageSetup.redMoved>20&&twoStageSetup.receiverMoved>20,'both players must move in the two-stage GIF');
+          await page.locator('#replayPlayPlanBtn').click();
+          await page.waitForFunction(()=>{
+            const plan=window.hbr2BoardReplay?.annotationController?.plannedPlay;
+            return plan?.completed===true&&plan.stages.length===2;
+          },null,{timeout:15000});
+          const [twoStageDownload]=await Promise.all([
+            page.waitForEvent('download',{timeout:120000}),
+            page.locator('.replay-gif-controls #replayCaptureGifBtn').click()
+          ]);
+          const twoStageGifPath=outputDir+'/jogada-ensaiada-2-etapas.gif';
+          await twoStageDownload.saveAs(twoStageGifPath);
+          const twoStageGif=inspectGif(await readFile(twoStageGifPath));
+          assert.equal(twoStageGif.width,1280,'the two-stage GIF generated from the top card must be 1280px wide');
+          assert.equal(twoStageGif.frames,98,'1s still + two 2s stages at 15fps + 1.5s end still must create 98 frames');
+          assert.ok(Math.abs(twoStageGif.durationMs-6540)<=20,'the two-stage GIF must retain the expected 6.54s duration');
+          assert.equal(twoStageGif.looping,true,'the two-stage GIF must loop');
+          await page.locator('#replayGifStageReturnBtn').click();
+          await page.waitForFunction(()=>!window.hbr2BoardReplay?.replayGifMode&&
+            window.hbr2BoardReplay?.annotationController?.plannedPlay===null,{timeout:10000});
+          console.log('PASS top GIF-card button generated the two-stage GIF: '+twoStageGif.frames+' frames / '+(twoStageGif.durationMs/1000).toFixed(2)+'s.');
+
           const ballToolResult=await page.evaluate(()=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,ball=replay.ballPlayer;
             if(!ball||ball.el?.hidden)return{hasBall:false};
