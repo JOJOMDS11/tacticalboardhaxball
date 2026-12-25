@@ -124,6 +124,22 @@ try{
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
+  assert.match(await mobileGame.locator('.mobile-page-header').textContent(),/Desafio \(funciona no celular\)/,'mobile title must clearly identify that Challenge works on phones');
+  assert.equal(await mobileGame.locator('#mobileEntryNotice').isVisible(),true,'mobile entry must recommend PC without hiding the playable page permanently');
+  await mobileGame.locator('#closeMobileEntryNotice').click();
+  assert.equal(await mobileGame.locator('#mobileEntryNotice').isVisible(),false,'the mobile entry notice must dismiss and allow play');
+  const mobileCameraPan=await mobileGame.evaluate(()=>{
+    const canvas=document.getElementById('c');canvas.setPointerCapture=()=>{};
+    const fire=(type,pointerId,clientX,clientY)=>canvas['on'+type]({pointerType:'touch',pointerId,clientX,clientY,preventDefault(){}});
+    fire('pointerdown',201,120,120);fire('pointerdown',202,220,120);fire('pointermove',202,280,120);
+    fire('pointerup',202,280,120);fire('pointerup',201,120,120);
+    const before=window.__challengeE2E.view().panX;
+    document.getElementById('toggleFieldCamera').click();
+    fire('pointerdown',203,150,150);fire('pointermove',203,185,150);fire('pointerup',203,185,150);
+    return {zoom:window.__challengeE2E.view().zoom,before,after:window.__challengeE2E.view().panX};
+  });
+  assert.ok(mobileCameraPan.zoom>1.2,'mobile pinch zoom must remain functional');
+  assert.notEqual(mobileCameraPan.after,mobileCameraPan.before,'mobile camera mode must pan the field with one finger');
   assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
   assert.ok(await mobileGame.locator('#challenge-account').evaluate(node=>document.getElementById('c').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),'mobile account panels must appear after the playable field');
   assert.equal(await mobileGame.locator('.mobile-page-header a').getAttribute('href'),'/desafio-v10.html?embed=1','mobile page must offer a direct desktop-version link');
