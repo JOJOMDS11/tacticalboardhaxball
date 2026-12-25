@@ -426,7 +426,7 @@ assert.match(challengePage,/window\.google\.accounts\.id\.prompt\(\)/,'Challenge
 assert.doesNotMatch(challengePage,/box\.append\([^;]*challenge-account/,'account panel must not be hidden inside the Ranking modal');
 assert.equal((challengePage.match(/async function initChallengeRanking\(/g)||[]).length,1,'Challenge must not include duplicate ranking initialization');
 assert.equal((challengePage.match(/async function saveChallengeNickname\(/g)||[]).length,1,'Challenge must use one authenticated nickname handler');
-assert.match(challengePage,/player:Object\.freeze\(\{radius:15,acceleration:0\.11,kickingAcceleration:0\.083,damping:0\.96,kickingDamping:0\.96,kickStrength:5\}\)/,'player physics must match BAZINGA.hbs');
+assert.match(challengePage,/player:Object\.freeze\(\{radius:15,invMass:0\.5,bCoef:0,damping:0\.96,acceleration:0\.11,kickingAcceleration:0\.083,kickingDamping:0\.96,kickStrength:5\}\)/,'player physics must match BAZINGA.hbs including its inverse mass and bounce');
 assert.match(challengePage,/ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/,'ball physics must match BAZINGA.hbs');
 assert.match(challengePage,/HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS\.player\.kickStrength\*HAXBALL_PHYSICS\.ball\.invMass/,'kick impulse must include ball inverse mass');
 assert.match(challengePage,/run\(p,tg,HAXBALL_PHYSICS\.player\.acceleration\)/,'Blue defenders and goalkeeper must use stadium acceleration');
