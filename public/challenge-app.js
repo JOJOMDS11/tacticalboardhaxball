@@ -46,7 +46,7 @@ async function initChallengeApp(){
           a:[1,2,3].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           d:[4,5,6].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
           b:d(0,BALL.radius,BALL.invMass,BALL),
-          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},turning:null,used:[],blueKicked:[false,false,false]
+          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},turning:null,ballShot:false,used:[],blueKicked:[false,false,false]
         };
         const keeper=s.d.reduce((best,q)=>q.x>best.x?q:best);keeper.gk=1;
         return s;
@@ -141,7 +141,7 @@ async function initChallengeApp(){
           const role=pl[i]?.role||'press';
           if(role==='keeper'){
             const keeperLine=GOAL_LINE-45;
-            const shot=s.possessor==null&&b.vx>.8&&b.x<GOAL_LINE;
+            const shot=s.possessor==null&&s.ballShot&&b.vx>.8&&b.x<GOAL_LINE;
             if(!shot)q.shotReaction=0;
             else q.shotReaction=(q.shotReaction||0)+1;
             if(shot&&(q.shotReaction||0)<=12)return;
@@ -183,7 +183,7 @@ async function initChallengeApp(){
           });
           if(nearest>=0){
             const owner=s.a[nearest],dx=b.x-owner.x,dy=b.y-owner.y,length=Math.hypot(dx,dy)||1;
-            s.possessor=nearest;s.turning=null;
+            s.possessor=nearest;s.turning=null;s.ballShot=false;
             s.ballOffset={x:dx/length*(owner.r+b.r+1),y:dy/length*(owner.r+b.r+1)};
             s.last='r';s.red=1;carryBall(s,owner);
           }
@@ -207,7 +207,7 @@ async function initChallengeApp(){
                 if(turn.wait>0)turn.wait--;
                 else{
                   const result=kick(owner,b,desired);
-                  s.used[index]=1;s.possessor=null;s.turning=null;s.ballOffset={x:0,y:0};s.last='r';s.red=1;
+                  s.used[index]=1;s.possessor=null;s.turning=null;s.ballShot=action[3]==='shot';s.ballOffset={x:0,y:0};s.last='r';s.red=1;
                   observer?.onKick?.(index,{x:b.x,y:b.y,...result});
                 }
               }
@@ -219,7 +219,7 @@ async function initChallengeApp(){
             const distance=Math.hypot(q.x-b.x,q.y-b.y);
             if(distance<=q.r+b.r+.75&&!q.cd&&!s.end&&!s.blueKicked?.[i]){
               const angle=Math.atan2(-b.y,-W-b.x);
-              kick(q,b,angle);s.blueKicked[i]=true;s.last='b';s.red=0;s.turning=null;
+              kick(q,b,angle);s.blueKicked[i]=true;s.last='b';s.red=0;s.turning=null;s.ballShot=false;
             }
             hit(q,b);
           });
@@ -803,7 +803,7 @@ async function initChallengeApp(){
             s.d[0]={...s.d[0],x:505,y:0,vx:0,vy:0,cd:0,gk:1};
             s.d[1]={...s.d[1],x:350,y:150,vx:0,vy:0,cd:0};
             s.d[2]={...s.d[2],x:320,y:-150,vx:0,vy:0,cd:0};
-            s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};carryBall(s,s.a[0]);s.turning=null;s.used=[];s.blueKicked=[false,false,false];s.end=null;
+            s.possessor=0;s.ballOffset={x:PHYS.radius+BALL.radius+1,y:0};carryBall(s,s.a[0]);s.turning=null;s.ballShot=false;s.used=[];s.blueKicked=[false,false,false];s.end=null;
             mv=[];kk=[];plans=[];sel=0;tool='mover';reachStatus=null;predictionCache=null;undoStack=[];busy=0;
             hist[hist.length-1]=snap();frame=hist.length-1;render();
             return{ball:{x:s.b.x,y:s.b.y},players:s.a.map(q=>({x:q.x,y:q.y})),selectedPlayer:sel};
@@ -847,7 +847,7 @@ async function initChallengeApp(){
             keeperSim.a=keeperSim.a.map((q,i)=>({...q,x:-500+i*20,y:-190,vx:0,vy:0,cd:100}));
             keeperSim.d=keeperSim.d.map((q,i)=>({...q,x:i===0?GOAL_LINE-45:1000+i*60,y:i===0?0:900,vx:0,vy:0,cd:100,gk:i===0?1:0}));
             keeperSim.b={...keeperSim.b,x:300,y:50,vx:5,vy:0};
-            keeperSim.possessor=null;keeperSim.turning=null;keeperSim.end=null;
+            keeperSim.possessor=null;keeperSim.turning=null;keeperSim.ballShot=true;keeperSim.end=null;
             const keeperHistory=[],keeperDefenders=plan(keeperSim);
             for(let frame=0;frame<12;frame++)tick(keeperSim,[],[],keeperDefenders,frame,keeperHistory);
             const keeperAfter12={x:keeperSim.d[0].x,y:keeperSim.d[0].y,reactionFrames:keeperSim.d[0].shotReaction||0};
