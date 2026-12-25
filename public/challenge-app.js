@@ -10,10 +10,10 @@ if(root){
     frame.title='Desafio Haxball';
     frame.loading='eager';
     frame.referrerPolicy='same-origin';
-    frame.style.cssText='display:block;width:100%;height:1120px;min-height:900px;border:0;border-radius:10px;background:#17151c';
+    frame.style.cssText='display:block;width:100%;height:700px;min-height:0;border:0;border-radius:10px;background:#17151c';
     const testMode=new URLSearchParams(location.search).has('challengeE2E');
     frame.src='/desafio-v10.html?embed=1'+(testMode?'&challengeE2E=1':'');
-    frame.addEventListener('load',()=>{root.dataset.challengeReady='true';},{once:true});
+    frame.addEventListener('load',()=>{root.dataset.challengeReady='true';const fit=()=>{try{const height=frame.contentDocument?.body?.scrollHeight||0;if(height)frame.style.height=(height+16)+'px'}catch(_){}};fit();if(frame.contentDocument?.body&&'ResizeObserver'in window){const observer=new ResizeObserver(fit);observer.observe(frame.contentDocument.body)}window.addEventListener('resize',fit);},{once:true});
     root.dataset.challengeReady='loading';
     root.append(frame);
   };
