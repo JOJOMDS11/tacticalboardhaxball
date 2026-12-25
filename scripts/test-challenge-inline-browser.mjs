@@ -8,7 +8,9 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
   const page=await browser.newPage({viewport:{width:1600,height:1100},deviceScaleFactor:1});
   const errors=[];
+  const consoleErrors=[];
   page.on('pageerror',error=>errors.push(error.stack||error.message));
+  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text())});
   await page.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
   await page.evaluate(()=>localStorage.clear());
@@ -21,7 +23,12 @@ try{
   assert.ok(game,'the original Challenge page must be loaded in the tab');
   await game.waitForSelector('#c');
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
-  await game.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
+  try{
+    await game.waitForFunction(()=>!!window.__challengeE2E,null,{timeout:10000});
+  }catch(error){
+    const frameState=await game.evaluate(()=>({url:location.href,readyState:document.readyState,hasCanvas:!!document.getElementById('c'),hasApi:!!window.__challengeE2E})).catch(()=>({url:game.url()}));
+    throw new Error('Challenge iframe did not initialize its test API. Frame='+JSON.stringify(frameState)+'; page errors='+errors.join(' | ')+'; console errors='+consoleErrors.join(' | ')+'; wait='+error.message);
+  }
   const physics=await game.evaluate(()=>window.__challengeE2E.physics());
   assert.equal(physics.playerAcceleration,0.11,'player acceleration must match BAZINGA.hbs');
   assert.equal(physics.playerKickingAcceleration,0.083,'kicking acceleration must match BAZINGA.hbs');
