@@ -428,7 +428,7 @@ assert.match(main,/startVisitorCounterAfterLoad[\s\S]*?addEventListener\('load'/
 assert.match(main,/twitchEmbed\.loading = 'lazy'/,'Twitch must load lazily');
 assert.match(main,/setTimeout\(useLocalFallback,4500\)/,'external Replay stadium textures must fall back after a deadline');
 assert.match(analyticsFunction,/AbortSignal\.timeout\(5000\)/,'Google Sheets proxy call must have a server-side timeout');
-assert.match(assetDownloader,/AbortSignal\.timeout\(REQUEST_TIMEOUT_MS\)/,'asset download requests must be time-limited');
+assert.match(assetDownloader,/AbortSignal\.timeout\(timeoutMs\)/,'asset download requests must be time-limited');
 assert.match(assetDownloader,/['"]public['"],\s*['"]assets['"]\s*\)/,'the downloader must save assets in the project public directory');
 assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
 assert.match(main,/await this\.ensureReplayFallbackFieldImage\(\)/,'GIF export must ensure its local field background when the HBR2 has no stadium geometry');
