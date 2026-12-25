@@ -26,7 +26,8 @@ try{
   assert.equal(physics.playerAcceleration,0.11,'player acceleration must match BAZINGA.hbs');
   assert.equal(physics.playerKickingAcceleration,0.083,'kicking acceleration must match BAZINGA.hbs');
   assert.equal(physics.playerDamping,0.96,'player damping must match BAZINGA.hbs');
-  assert.ok(Math.abs(physics.playerTerminalSpeed-2.75)<1e-9,'terminal movement speed must be derived from stadium acceleration and damping');
+  assert.ok(Math.abs(physics.playerTerminalSpeed-2.64)<1e-9,'terminal movement speed must follow Haxball acceleration-then-damping integration');
+  assert.ok(Math.abs(physics.playerKickingTerminalSpeed-1.992)<1e-9,'terminal kicking speed must follow Haxball kicking acceleration and damping');
   assert.equal(physics.ballRadius,6.25,'ball radius must match BAZINGA.hbs');
   assert.equal(physics.ballDamping,0.99,'ball damping must match BAZINGA.hbs');
   assert.equal(physics.kickImpulse,7.5,'kick impulse must include ball inverse mass');
