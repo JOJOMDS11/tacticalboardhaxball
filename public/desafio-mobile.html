@@ -1,0 +1,547 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v10</title>
+<style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
+.r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
+#bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}
+canvas{width:100%;touch-action:none;border-radius:8px}.field-zoom-tools{display:none;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 9px;padding:6px 9px;border:1px solid #493553;border-radius:8px;background:#211a29;color:#cfc4d6;font-size:11px}.field-zoom-tools button{padding:5px 9px;font-size:11px}@media(max-width:600px){.field-zoom-tools{display:flex}}#lose{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92%,460px);background:#2a1030;border:2px solid #d46bff;border-radius:12px;padding:16px;text-align:center;font-size:18px;z-index:5}#win{position:fixed;inset:0;background:#000c;display:none;place-content:center;text-align:center;font-size:18px;white-space:pre-line}#challenge-account{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:9px 11px;border:1px solid #493553;border-radius:9px;background:#211a29}
+#challenge-account .identity-copy{display:flex;flex-direction:column;gap:3px;min-width:180px}
+#challenge-account .identity-copy b{color:#f0d8ff;font-size:13px}
+#challenge-account .identity-copy small,#challenge-ranking small{color:#aaa;font-size:11px}
+#challenge-account form{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+#challenge-account input{width:150px;max-width:42vw;padding:7px 8px;border:1px solid #564663;border-radius:6px;background:#15121b;color:#fff;font:12px Arial}
+#challenge-account button,#challenge-ranking button,#challenge-ranking select{padding:7px 9px;font-size:11px}
+#challenge-account .rank-account-status{flex-basis:100%;color:#c5b6ce;font-size:10px}
+#challengeGoogleConnect{display:none;flex-direction:column;gap:4px;min-width:205px;max-width:270px}
+#challengeGoogleConnect b{color:#f0d8ff;font-size:12px}
+#challengeGoogleConnect small{color:#aaa;font-size:10px;line-height:1.35}
+#googleSignIn{display:none;min-height:38px}
+#challenge-player-record{margin:8px 0;padding:9px 11px;border:1px solid #3e3549;border-radius:9px;background:#1c1921}
+#challenge-player-record header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#challenge-player-record header b{color:#f2dcff;font-size:13px}
+#challenge-player-record header small,#challengeHistoryStatus{color:#aaa;font-size:10px}
+#challengeStatsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#challengeStatsGrid .stat{padding:7px 8px;border:1px solid #342c3c;border-radius:7px;background:#24202a;min-width:0}
+#challengeStatsGrid .stat b{display:block;color:#ffd28d;font-size:16px;font-variant-numeric:tabular-nums}
+#challengeStatsGrid .stat small{display:block;margin-top:2px;color:#aaa;font-size:10px}
+#challengeHistoryList{display:grid;gap:5px;margin:9px 0 0;padding:0;list-style:none}
+#challengeHistoryList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #302a37;border-radius:6px;background:#24202a;font-size:10px}
+#challengeHistoryList .history-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee}
+#challengeHistoryList .history-detail{flex:none;color:#ffd28d;font-weight:700;text-align:right}
+#challengeHistoryStatus{margin-top:7px}
+@media(max-width:600px){#challengeStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#challenge-ranking{margin:8px 0 10px;padding:9px 11px;border:1px solid #3e3549;border-radius:9px;background:#1c1921}
+#challenge-ranking header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+#challenge-ranking header b{color:#f2dcff;font-size:13px}
+#challenge-ranking-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#challenge-ranking select{max-width:220px;border:1px solid #51455c;border-radius:6px;background:#292331;color:#eee}
+#challengeRankingList{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+#challengeRankingList li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 7px;border:1px solid #302a37;border-radius:6px;background:#24202a;font-size:11px}
+#challengeRankingList li.self{border-color:#9a5fbd;background:#32233b}
+#challengeRankingList .rank-pos{color:#c895e6;font-weight:900;text-align:center}
+#challengeRankingList .rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee}
+#challengeRankingList .rank-score{color:#ffd28d;font-weight:900;font-variant-numeric:tabular-nums}
+#challengeRankingStatus{margin-top:6px;color:#aaa;font-size:10px}
+@media(max-width:600px){#challenge-account{align-items:flex-start}#challenge-account form{width:100%}#challenge-account input{flex:1;max-width:none}#challenge-ranking select{max-width:100%;width:100%}#challengeRankingList li{grid-template-columns:25px minmax(0,1fr) auto}}
+#lose{white-space:pre-line}
+details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:#d9b8ee}#who{min-width:0!important}
+.panel{background:#1f1f24;border:1px solid #3a3a42;border-radius:10px;padding:10px;margin-bottom:8px}.panel .r{margin:8px 0 0}.panel .extra{border-top:1px solid #3a3a42;padding-top:8px}
+#st{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#111114;border:1px solid #3a3a42;border-radius:6px;padding:5px 10px;color:#a1a1aa;font-size:13px}.chip b{color:#fff}
+.chip.forte{font-size:17px;border-color:#b917ff;background:#2b1237;color:#e9b3ff;padding:7px 14px}.chip.cheio{border-color:#ffb867}.chip.vidas b{color:#ff5a67;font-size:17px;letter-spacing:3px}
+#go{font-size:15px;padding:9px 18px;box-shadow:0 0 14px #b917ff88}#dica{color:#ffb867;border-color:#ffb86799}#rankBtn{color:#e9b3ff;border-color:#9d14db}.dicatxt{color:#ffd28d;margin-left:auto}
+#bar{background:#1f1f24;border:2px solid #7d2aa8;box-shadow:0 0 18px #9d14db33;padding:10px 14px}#bar .jogar{margin-left:auto;display:flex;gap:8px}#ord{flex-basis:100%}
+.badge{width:30px;height:30px;border-radius:50%;background:#d32f2f;border:2px solid #ffb867;display:grid;place-content:center;font-size:11px}
+.campo{position:relative}#c{display:block}
+.campo #lose{position:absolute;top:50%;bottom:auto;transform:translate(-50%,-50%);background:#18181bf5;border:2px solid #b917ff;box-shadow:0 0 36px #b917ff66;padding:20px;font-weight:700}
+#lose button{padding:9px 18px}#retry{background:#b917ff}
+.modal{position:absolute;inset:0;min-height:100%;background:#141417d9;display:flex;justify-content:center;align-items:flex-start;padding:40px 12px;z-index:20}.modal[hidden]{display:none}
+.box{width:min(100%,500px);background:#18181b;border:2px solid #b917ff;border-radius:12px;box-shadow:0 0 40px #b917ff59;padding:14px}
+.topo{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:8px}
+.box #challenge-ranking header b{display:none}.box #challengeRankingList li:nth-child(n+11){display:none}
+.box #challengeRankingList li{grid-template-columns:40px minmax(0,1fr) auto;padding:8px 10px}
+.box #challengeRankingList li:nth-child(1){border-color:#ffb867;background:#3a2a18}.box #challengeRankingList li:nth-child(2){border-color:#9d14db;background:#2b1237}.box #challengeRankingList li:nth-child(3){border-color:#5865f2;background:#1c1f42}
+kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1px solid #ffffff88;border-bottom-width:3px;border-radius:5px;background:#0006;color:#fff;font:700 11px Arial;text-align:center}
+.dicatxt{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#eee}.dicatxt kbd{margin:0;border-color:#ffb867;color:#ffd28d}
+#bar #go{flex:1;min-width:200px;font-size:22px;padding:14px;background:#22c55e;border:2px solid #bbf7d0;color:#052e16;box-shadow:0 0 22px #22c55eaa}#go kbd{background:#052e16}
+#bar .jogar{margin-left:0}.chip.posse{border-color:#9b10e0;margin-left:auto}
+#ord{min-height:40px;margin:6px 0 0!important}#who{min-width:230px!important}#bar{min-height:76px}.chip.posse{min-width:210px}
+
+/* Mobile-only layout: this is a dedicated document; the desktop page remains unchanged. */
+.mobile-page-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:7px 9px;border:1px solid #493553;border-radius:9px;background:#211a29;color:#f0d8ff;font-weight:800}
+.mobile-page-header a{color:#e9b3ff;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #75428f;border-radius:6px;padding:6px 8px;white-space:nowrap}
+@media(max-width:700px){
+ body{box-sizing:border-box;width:100%;max-width:none;margin:0;padding:7px 6px 18px;font-size:13px;overflow-x:hidden}
+ #top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #top button{min-width:0;min-height:40px;padding:8px 4px;font-size:12px}
+ .panel{padding:8px;margin-bottom:7px}
+ .panel .r{gap:6px}
+ .panel .acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .panel .acoes button{min-height:39px;padding:7px 5px;font-size:11px}
+ .panel .extra{display:flex;flex-wrap:wrap}
+ #bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;padding:8px}
+ #bar #who{grid-column:1/-1;min-width:0!important;font-size:14px}
+ #bar .jogar{display:contents}
+ #bar .big{min-height:54px;padding:9px 5px;font-size:17px}
+ #ord{grid-column:1/-1}
+ #c{display:block;width:100%;height:auto;max-width:100%;touch-action:none}
+ .field-zoom-tools{display:flex;min-height:32px}
+ #msg{min-height:18px;margin:5px 2px 8px;font-size:12px}
+ #challenge-account,#challenge-player-record,#challenge-ranking{box-sizing:border-box;width:100%;margin:8px 0;padding:9px}
+ #challenge-account{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #challenge-account form{display:flex;width:100%;gap:6px}
+ #challenge-account input{box-sizing:border-box;flex:1;min-width:0;max-width:none;min-height:38px}
+ #challenge-account button{min-height:38px}
+ #challengeGoogleConnect{max-width:none;width:100%}
+ #challenge-ranking header{align-items:stretch}
+ #challenge-ranking-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%}
+ #challenge-ranking select{min-width:0;width:100%;max-width:none;min-height:36px}
+ #challenge-ranking button{min-height:36px}
+ #challengeStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lose{position:fixed;left:4%;bottom:12px;transform:none;width:92%;box-sizing:border-box;font-size:16px}
+ #win{z-index:30;padding:14px;box-sizing:border-box}
+}
+</style>
+<div class="mobile-page-header"><span>🧠 Desafio Mobile</span><a href="/desafio-v10.html?embed=1">Versão para PC</a></div>
+<div class="r" id="top"></div>
+<div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
+<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
+<canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
+<div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p></div>
+<div id="win"><div id="wt"></div><p><button id="again">Jogar de novo</button> <button id="nx">Próximo desafio</button></p></div>
+
+<section id="challenge-account" aria-label="Conta e nome público do jogador">
+  <div class="identity-copy"><b id="challengeIdentityName">Preparando jogador...</b><small id="challengeIdentityHint">Escolha seu apelido e vincule o Google para guardar seu histórico.</small></div>
+  <form id="challengeNicknameForm"><input id="challengeNickname" maxlength="20" minlength="3" autocomplete="nickname" aria-label="Nome público no ranking" placeholder="Escolha seu nome público"><button type="submit">Salvar nome</button></form>
+  <div id="challengeGoogleConnect" class="google-connect"><b>Salvar histórico com Google</b><small>Vincule sua conta para recuperar recordes e partidas em outros dispositivos. Seu e-mail não aparece no ranking.</small><div id="googleSignIn" aria-label="Conectar conta Google"></div></div>
+  <small id="challengeAccountStatus" class="rank-account-status">Conectando ao ranking...</small>
+</section>
+<section id="challenge-player-record" aria-label="Estatísticas e histórico do jogador">
+  <header><b>📊 Meu histórico</b><small id="challengeHistorySyncHint">Salvo no perfil deste navegador</small></header>
+  <div id="challengeStatsGrid">
+    <div class="stat"><b>0</b><small>Partidas</small></div>
+    <div class="stat"><b>0</b><small>Vitórias</small></div>
+    <div class="stat"><b>0</b><small>Pontos somados</small></div>
+    <div class="stat"><b>0</b><small>Melhor pontuação</small></div>
+  </div>
+  <ul id="challengeHistoryList"><li><span class="history-name">Carregando histórico...</span><span class="history-detail">—</span></li></ul>
+  <div id="challengeHistoryStatus">Seu histórico aparece aqui quando você conclui partidas.</div>
+</section>
+<section id="challenge-ranking" aria-label="Classificação dos desafios">
+  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
+  <ol id="challengeRankingList"><li><span class="rank-pos">—</span><span class="rank-name">Carregando ranking...</span><span class="rank-score">—</span></li></ol>
+  <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
+</section>
+<script>
+const S=[[[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72],[13,119]],
+[[5,-19],[221,53],[308,209],[164,80],[350,140],[250,61],[311,186]],
+[[-19,-34],[223,-123],[35,32],[54,-29],[102,56],[372,1],[229,-83]],
+[[190,-129],[-251,84],[-116,-176],[-19,25],[-135,118],[237,-139],[216,-216]],
+[[35,157],[414,122],[291,153],[520,76],[412,92],[152,95],[316,145]]];
+// Values from BAZINGA.hbs. Haxball's default player radius is 15 when omitted by the stadium.
+const HAXBALL_PHYSICS=Object.freeze({
+ player:Object.freeze({radius:15,acceleration:0.11,kickingAcceleration:0.083,damping:0.96,kickingDamping:0.96,kickStrength:5}),
+ ball:Object.freeze({radius:6.25,bCoef:0.4,invMass:1.5,damping:0.99})
+});
+const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS.ball.radius;
+const HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS.player.kickStrength*HAXBALL_PHYSICS.ball.invMass;
+const BALL_LIMIT_X=550-HAXBALL_PHYSICS.ball.radius;
+const BALL_LIMIT_Y=240-HAXBALL_PHYSICS.ball.radius;
+const cl=(v,a)=>Math.max(-a,Math.min(a,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function make(n){if(n==5)return JSON.parse(JSON.stringify(GEN.s));const q=S[n].map(p=>({x:p[0],y:p[1],vx:0,vy:0}));return{a:q.slice(0,3),d:[{x:505,y:0,vx:0,vy:0},q[3],q[4]],b:q[6],own:null,ang:0}}
+function run(q,t,acc){const dx=t.x-q.x-q.vx*18,dy=t.y-q.y-q.vy*18,l=Math.hypot(dx,dy);if(l>2){q.vx+=dx/l*acc;q.vy+=dy/l*acc}}
+function sim(S0,o,def){const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[],ev={dom:0,pass:0,end:null,kick:null,got:[]};let cd=0,kicked=0,last=null,turn=0,hold=0;
+if(!def)s.d=[];
+for(let t=0;t<460&&!ev.end;t++){
+s.a.forEach((p,i)=>{let tg=o.mv[i];const k=o.k&&o.k.i==i&&!kicked;const movementAcceleration=k?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;if(k&&s.own!=i&&(!tg||Math.hypot(p.x-tg.x,p.y-tg.y)<12))tg=b;if(kicked==1&&s.own==null&&o.k&&o.k.t=='passe'&&i!=o.k.i&&o.mv[i]&&dist(o.mv[i],o.k)<90&&(dist(p,b)<150||dist(p,o.mv[i])<20||Math.hypot(b.vx,b.vy)<2.5))tg=b;if(tg&&!(turn&&s.own==i))run(p,tg,movementAcceleration)});
+s.d.forEach((p,i)=>{const free=s.own==null,lead=Math.min(30,dist(p,b)/3);let tg={x:b.x+b.vx*lead,y:b.y+b.vy*lead};
+if(i==0){const shot=free&&b.vx>.8&&b.x<515;const y=cl(shot?b.y+b.vy*Math.max(0,505-b.x)/b.vx:b.y*55/Math.max(55,550-b.x),68);tg={x:505,y};
+if(!shot)s.rt=0;else{s.rt=(s.rt||0)+1;if(s.rt<=12)return}
+if(shot){run(p,tg,HAXBALL_PHYSICS.player.acceleration);return}}
+if(i==1&&!free)tg={x:b.x+18,y:b.y*.92};
+if(i==2){const r=s.a.filter((_,j)=>j!=s.own).sort((m,n)=>Math.hypot(550-m.x,m.y)-Math.hypot(550-n.x,n.y))[0];if(!free||b.vx*b.vx+b.vy*b.vy<2)tg={x:b.x+(r.x-b.x)*.65+10,y:b.y+(r.y-b.y)*.65}}
+if(t>10)run(p,tg,HAXBALL_PHYSICS.player.acceleration)});
+for(const p of[...s.a,...s.d]){p.x=cl(p.x+p.vx,535);p.y=cl(p.y+p.vy,225);p.vx*=HAXBALL_PHYSICS.player.damping;p.vy*=HAXBALL_PHYSICS.player.damping}
+if(cd)cd--;
+if(s.own!=null){const p=s.a[s.own],k=!kicked?o.k:kicked==1?o.f:null,m=o.mv[s.own];
+if(k&&k.i==s.own&&(turn||kicked||!m||Math.hypot(p.x-m.x,p.y-m.y)<12)){
+if(!turn)turn=1
+const w=Math.atan2(k.y-b.y,k.x-b.x),df=Math.atan2(Math.sin(w-s.ang),Math.cos(w-s.ang));s.ang+=cl(df,.09);
+p.x=b.x-Math.cos(s.ang)*21;p.y=b.y-Math.sin(s.ang)*21;p.vx=p.vy=0;
+if(Math.abs(df)<=.09&&hold++>=(k.h||0)){const g=Math.atan2(k.y-b.y,k.x-b.x);ev.kick??={x:b.x,y:b.y,a:g};hold=0;b.vx+=Math.cos(g)*HAXBALL_KICK_IMPULSE;b.vy+=Math.sin(g)*HAXBALL_KICK_IMPULSE;s.own=null;kicked++;turn=0;cd=20;last=k.i}}
+else{b.x=cl(p.x+Math.cos(s.ang)*21,544);b.y=cl(p.y+Math.sin(s.ang)*21,234);b.vx=p.vx;b.vy=p.vy}}
+else{b.x+=b.vx;b.y+=b.vy;b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping}
+if(b.x>550&&Math.abs(b.y)<80){ev.end='gol'}else{
+if(Math.abs(b.x)>BALL_LIMIT_X&&Math.abs(b.y)>=80){b.x=cl(b.x,543.75);b.vx*=-HAXBALL_PHYSICS.ball.bCoef}
+if(b.x<-BALL_LIMIT_X){b.x=-543.75;b.vx*=-HAXBALL_PHYSICS.ball.bCoef}
+if(Math.abs(b.y)>BALL_LIMIT_Y){b.y=cl(b.y,233.75);b.vy*=-HAXBALL_PHYSICS.ball.bCoef}}
+s.a.forEach((p,i)=>{if(s.own==null&&!ev.end&&dist(p,b)<PLAYER_BALL_CONTACT_DISTANCE&&!(cd&&i==last)){if(kicked==1&&i!=last&&o.k.t=='passe')ev.pass=1;if(!kicked)ev.dom=1;s.own=i;ev.got[i]=1;s.ang=Math.atan2(b.y-p.y,b.x-p.x)}});
+s.d.forEach(p=>{if(dist(p,b)<PLAYER_BALL_CONTACT_DISTANCE&&!ev.end){ev.end='perdeu';ev.who=s.d.indexOf(p)}});
+F.push({kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
+if(t>100&&!turn&&!(o.f&&kicked==1&&s.own==o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<.4))break}
+s.d=def?s.d:S0.d;for(const p of[...s.a,...s.d]){p.vx=p.vy=0}return{s,F,ev}}
+function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=0;d<=36;d+=6){o.k.h=d;if(sim(S0,o,false).ev.pass)return}o.k.h=0}
+const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois contra um',[150,-70],[180,110],[-120,0],[310,0],[20,30]],['Tabela na área',[180,60],[300,20],[0,-100],[235,75],[385,-40]],['Virada de jogo',[150,-185],[260,180],[120,0],[205,-145],[270,-20]],['Muralha na frente',[100,0],[220,-140],[220,140],[255,-40],[265,55]],['Saída sob pressão',[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]]];
+let GEN=null,streak=0,best=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function scene(){const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
+return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
+function solve(s0){const t0=Date.now(),goal=()=>({x:550,y:rnd(-70,70)}),spot=p=>({x:cl(p.x+rnd(-80,260),530),y:cl(p.y+rnd(-170,170),220)});
+if([-65,-35,0,35,65].some(y=>sim(s0,{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
+while(Date.now()-t0<350){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
+if(l<2&&Math.random()<.65){o.k={i,t:'passe',x:o.mv[j].x,y:o.mv[j].y};timing(s,o);if(Math.random()<.5)o.f={i:j,...goal()}}else if(Math.random()<.5)o.mv[i]=spot(s.a[i]);
+path.push(o);const r=sim(s,o,true);if(r.ev.end=='gol')return path;if(r.ev.end||r.s.own==null)break;s=r.s}}return null}
+//UI
+const $=i=>document.getElementById(i),x=$('c').getContext('2d');
+const challengeApiBase=(new URLSearchParams(location.search).get('api')||'').replace(/\/$/,'');
+const challengeIdentityKey='jojo.challenge.identity.v1';
+let challengeIdentity=null,challengeConfig=null,challengeIdentityPromise=null,challengeRunPromise=Promise.resolve(null),challengeRunId=null,challengeRunFinished=false,challengeGoogleLoading=false;
+let infiniteScore=0,infiniteWins=0;
+
+function saveChallengeIdentity(){
+  if(!challengeIdentity)return;
+  try{localStorage.setItem(challengeIdentityKey,JSON.stringify({token:challengeIdentity.token,nickname:challengeIdentity.displayName}));}catch(_){}
+}
+async function challengeApi(path,options={}){
+  if(!challengeApiBase)throw new Error('O endereço do ranking não foi configurado nesta publicação.');
+  const headers={'Accept':'application/json'};
+  if(options.body!==undefined)headers['Content-Type']='application/json';
+  if(challengeIdentity?.token)headers.Authorization='Bearer '+challengeIdentity.token;
+  const response=await fetch(challengeApiBase+path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'omit',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Falha HTTP '+response.status));
+  return data;
+}
+function showChallengeIdentity(){
+  const name=$('challengeIdentityName'),hint=$('challengeIdentityHint'),input=$('challengeNickname'),googleBox=$('challengeGoogleConnect');
+  if(!name||!hint)return;
+  if(googleBox)googleBox.style.display=challengeConfig?.googleEnabled&&challengeIdentity?.provider!=='google'?'flex':'none';
+  if(!challengeIdentity){
+    name.textContent='Modo local';
+    hint.textContent='O jogo continua disponível, mas o ranking está desconectado.';
+    return;
+  }
+  const hasPublicName=challengeIdentity.nicknameSet!==false;
+  if(challengeIdentity.provider==='google'){
+    name.textContent=hasPublicName?'Conta Google · '+challengeIdentity.displayName:'Conta Google conectada';
+    hint.textContent=hasPublicName
+      ?'Conta protegida pelo Google · apelido público escolhido por você.'
+      :'Sua conta está salva. Escolha um nome público para aparecer no ranking.';
+  }else{
+    name.textContent='Visitante · '+challengeIdentity.displayName;
+    hint.textContent='Escolha um apelido público. Vincule o Google para recuperar seus dados em outros dispositivos.';
+  }
+  if(input&&document.activeElement!==input){
+    input.value=hasPublicName?challengeIdentity.displayName:'';
+    input.placeholder=hasPublicName?'Seu nome público':'Escolha seu nome público';
+  }
+}
+async function ensureChallengeIdentity(){
+  if(challengeIdentityPromise)return challengeIdentityPromise;
+  challengeIdentityPromise=(async()=>{
+    let cached=null;
+    try{cached=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')}catch(_){}
+    if(cached?.token){
+      try{
+        const me=await challengeApi('/api/challenge/me');
+        challengeIdentity={...me.profile,token:cached.token};
+        showChallengeIdentity();
+        return challengeIdentity;
+      }catch(_){challengeIdentity=null}
+    }
+    const suffix=Math.random().toString(36).slice(2,6).toUpperCase();
+    const nickname=('Jogador-'+suffix).slice(0,20);
+    const created=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname,nicknameSet:false}});
+    challengeIdentity={...created.profile,token:created.token};
+    saveChallengeIdentity();showChallengeIdentity();
+    return challengeIdentity;
+  })().catch(error=>{
+    $('challengeAccountStatus').textContent='Ranking indisponível: '+error.message;
+    showChallengeIdentity();
+    challengeIdentityPromise=null;
+    throw error;
+  });
+  return challengeIdentityPromise;
+}
+async function refreshChallengeRanking(){
+  const board=$('challengeRankingBoard')?.value||'infinite-global';
+  const list=$('challengeRankingList'),status=$('challengeRankingStatus');
+  if(!list||!status)return;
+  list.replaceChildren();
+  const loading=document.createElement('li');loading.innerHTML='<span class="rank-pos">…</span><span class="rank-name">Carregando classificação</span><span class="rank-score">—</span>';list.append(loading);
+  try{
+    await ensureChallengeIdentity();
+    const result=await challengeApi('/api/challenge/leaderboard?board='+encodeURIComponent(board));
+    list.replaceChildren();
+    if(!result.entries?.length){
+      const empty=document.createElement('li');empty.innerHTML='<span class="rank-pos">—</span><span class="rank-name">Ainda não há pontuações. Seja o primeiro!</span><span class="rank-score">—</span>';list.append(empty);
+    }else result.entries.forEach(entry=>{
+      const item=document.createElement('li');if(entry.isSelf)item.className='self';
+      const position=document.createElement('span');position.className='rank-pos';position.textContent='#'+entry.rank;
+      const nickname=document.createElement('span');nickname.className='rank-name';nickname.textContent=entry.nickname+(entry.isSelf?' · você':'');
+      const score=document.createElement('span');score.className='rank-score';score.textContent=Number(entry.score).toLocaleString('pt-BR');
+      item.append(position,nickname,score);list.append(item);
+    });
+    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
+  }catch(error){
+    list.replaceChildren();const row=document.createElement('li');row.innerHTML='<span class="rank-pos">!</span><span class="rank-name">Não foi possível carregar o ranking.</span><span class="rank-score">—</span>';list.append(row);
+    status.textContent=error.message;
+  }
+}
+async function refreshChallengeHistory(){
+  const section=$('challenge-player-record'),grid=$('challengeStatsGrid'),list=$('challengeHistoryList'),status=$('challengeHistoryStatus');
+  if(!section||!grid||!list||!status)return;
+  try{
+    await ensureChallengeIdentity();
+    const result=await challengeApi('/api/challenge/history');
+    const syncHint=$('challengeHistorySyncHint');
+    if(syncHint)syncHint.textContent=challengeIdentity.provider==='google'
+      ?'Sincronizado com sua conta Google'
+      :'Visitante: salvo neste navegador até vincular Google';
+    const stats=result.stats||{};
+    const values=[
+      [stats.matchesPlayed,'Partidas'],
+      [stats.totalWins,'Vitórias'],
+      [stats.totalPoints,'Pontos somados'],
+      [stats.bestScore,'Melhor pontuação'],
+      [stats.fixedChallengesWon,'Desafios fixos vencidos'],
+      [stats.infiniteWins,'Vitórias no Infinito'],
+      [stats.infiniteSessions,'Sessões no Infinito'],
+      [stats.hardMatches,'Partidas no Difícil']
+    ];
+    grid.replaceChildren();
+    for(const [value,label] of values){
+      const card=document.createElement('div');card.className='stat';
+      const number=document.createElement('b');number.textContent=Number(value||0).toLocaleString('pt-BR');
+      const caption=document.createElement('small');caption.textContent=label;
+      card.append(number,caption);grid.append(card);
+    }
+    list.replaceChildren();
+    const entries=Array.isArray(result.entries)?result.entries:[];
+    if(!entries.length){
+      const empty=document.createElement('li');const title=document.createElement('span');title.className='history-name';title.textContent='Nenhuma partida concluída ainda.';const detail=document.createElement('span');detail.className='history-detail';detail.textContent='—';empty.append(title,detail);list.append(empty);
+    }else{
+      for(const entry of entries.slice(0,10)){
+        const row=document.createElement('li');
+        const title=document.createElement('span');title.className='history-name';
+        const date=entry.finishedAt?new Date(entry.finishedAt).toLocaleDateString('pt-BR'):'';
+        title.textContent=(entry.mode||'Partida')+' · '+(entry.hard?'Difícil':'Fácil')+(date?' · '+date:'');
+        const detail=document.createElement('span');detail.className='history-detail';
+        detail.textContent=Number(entry.score||0).toLocaleString('pt-BR')+' pts · '+Number(entry.wins||0)+' vit.';
+        row.append(title,detail);list.append(row);
+      }
+    }
+    status.textContent='Histórico sincronizado · '+entries.length+' partidas recentes.';
+  }catch(error){
+    list.replaceChildren();const row=document.createElement('li');const title=document.createElement('span');title.className='history-name';title.textContent='Histórico indisponível.';const detail=document.createElement('span');detail.className='history-detail';detail.textContent='—';row.append(title,detail);list.append(row);
+    status.textContent=error.message;
+  }
+}
+async function saveChallengeNickname(event){
+  event?.preventDefault();
+  try{
+    await ensureChallengeIdentity();
+    const nickname=$('challengeNickname').value.trim();
+    const result=await challengeApi('/api/challenge/profile',{method:'POST',body:{nickname}});
+    challengeIdentity={...result.profile,token:challengeIdentity.token};
+    saveChallengeIdentity();showChallengeIdentity();
+    $('challengeAccountStatus').textContent='Nome público salvo. Seu histórico ficará vinculado a esta conta.';
+    if(!challengeRunId||challengeRunFinished){
+      const board=n===5?'infinite-global':'fixed-'+(n+1);
+      await startChallengeRankedRun(board);
+    }
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+  }catch(error){$('challengeAccountStatus').textContent=error.message}
+}
+async function onChallengeGoogleCredential(response){
+  try{
+    await ensureChallengeIdentity();
+    const linked=await challengeApi('/api/challenge/google',{method:'POST',body:{idToken:response.credential}});
+    challengeIdentity={...linked.profile,token:linked.token};
+    challengeIdentityPromise=Promise.resolve(challengeIdentity);
+    saveChallengeIdentity();showChallengeIdentity();
+    if(challengeIdentity.nicknameSet===false){
+      $('challengeAccountStatus').textContent='Conta Google salva. Agora escolha seu nome público; seu e-mail não aparece no ranking.';
+      $('challengeNickname')?.focus();
+    }else{
+      $('challengeAccountStatus').textContent='Conta Google vinculada. Seu apelido, recordes e histórico foram sincronizados.';
+    }
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+  }catch(error){$('challengeAccountStatus').textContent='Falha no login Google: '+error.message}
+}
+function loadGoogleChallengeButton(){
+  if(!challengeConfig?.googleEnabled||!challengeConfig.googleClientId||challengeIdentity?.provider==='google')return;
+  const googleBox=$('challengeGoogleConnect'),container=$('googleSignIn');
+  if(googleBox)googleBox.style.display='flex';
+  container.style.display='block';
+  const setup=()=>{
+    if(!window.google?.accounts?.id||challengeGoogleLoading)return;
+    challengeGoogleLoading=true;
+    window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
+    window.google.accounts.id.renderButton(container,{theme:'filled_black',size:'medium',shape:'pill',text:'continue_with',locale:'pt-BR'});
+    if(typeof window.google.accounts.id.prompt==='function')window.google.accounts.id.prompt();
+  };
+  if(window.google?.accounts?.id){setup();return}
+  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.onload=setup;script.onerror=()=>{$('challengeAccountStatus').textContent='O botão Google não carregou. O modo visitante continua disponível.'};document.head.append(script);
+}
+async function initChallengeRanking(){
+  if(!challengeApiBase){$('challengeAccountStatus').textContent='Ranking será ativado quando a conexão com o VPS estiver configurada.';showChallengeIdentity();return}
+  try{
+    challengeConfig=await challengeApi('/api/challenge/config');
+    await ensureChallengeIdentity();
+    if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
+    else $('challengeAccountStatus').textContent='Modo visitante disponível. O login Google será ativado depois da configuração OAuth.';
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+    startChallengeRankedRun('fixed-1');
+  }catch(_){}
+}
+$('challengeNicknameForm')?.addEventListener('submit',saveChallengeNickname);
+$('challengeRankingRefresh')?.addEventListener('click',refreshChallengeRanking);
+$('challengeRankingBoard')?.addEventListener('change',refreshChallengeRanking);
+
+function startChallengeRankedRun(board){
+  challengeRunId=null;challengeRunFinished=false;
+  challengeRunPromise=(async()=>{
+    await ensureChallengeIdentity();
+    if(challengeIdentity.nicknameSet===false){
+      $('challengeAccountStatus').textContent='Escolha seu nome público antes de jogar partidas valendo ranking.';
+      $('challengeNickname')?.focus();
+      return null;
+    }
+    const run=await challengeApi('/api/challenge/runs',{method:'POST',body:{board}});
+    challengeRunId=run.runId;
+    return challengeRunId;
+  })().catch(error=>{ $('challengeAccountStatus').textContent='Partida não vinculada ao ranking: '+error.message;return null;});
+  return challengeRunPromise;
+}
+async function finishChallengeRankedRun(score,wins,hardMode){
+  const runId=await challengeRunPromise;
+  if(!runId||challengeRunFinished)return null;
+  challengeRunFinished=true;
+  try{
+    const result=await challengeApi('/api/challenge/runs/'+encodeURIComponent(runId)+'/finish',{method:'POST',body:{score,wins,hard:Boolean(hardMode)}});
+    $('challengeAccountStatus').textContent='Pontuação enviada e salva no seu histórico.';
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+    return result;
+  }catch(error){
+    challengeRunFinished=false;
+    $('challengeAccountStatus').textContent='Não foi possível salvar a pontuação: '+error.message;
+    return null;
+  }
+}
+let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
+let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
+function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
+const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
+let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
+function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
+const NM=['GK','VL','PV'];
+const empty=()=>({mv:[null,null,null],k:null,f:null});
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
+function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
+function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
+for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#e55':'#66f')}
+if(!busy)timing(s,o);pv=busy?null:sim(s,o,false);
+if(pv){pv.F.forEach((q,i)=>{const p=pv.F[i-1];if(p&&pv.ev.kick&&q.v){x.globalAlpha=Math.min(1,q.v/5+.1);line(p.b,q.b,q.kn==2||o.k.t=='chute'?'#ff9a2e':'#6c9bff')}});x.globalAlpha=1;
+if(pv.ev.kick)circ(...pv.F.at(-1).b,11,0,'#ffe14a');
+o.mv.forEach((m,i)=>{if(m){line([s.a[i].x,s.a[i].y],[m.x,m.y],'#fff',1);x.globalAlpha=.4;circ(m.x,m.y,15,'#e53935');x.globalAlpha=1}});
+if(pv.ev.kick){const k=pv.ev.kick;line([k.x,k.y],[k.x+Math.cos(k.a)*80,k.y+Math.sin(k.a)*80],'#fff',1)}}
+const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
+if(!busy&&o.f&&o.k){line([o.k.x,o.k.y],[o.f.x,o.f.y],'#ff9a2e',1);circ(o.f.x,o.f.y,8,0,'#ff9a2e')}
+a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
+d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
+function ui(){if(!busy){const i=actor(),tem=s.own==i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
+const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`;
+$('pa').classList.toggle('on',mode=='passe');$('ch').classList.toggle('on',mode=='chute');
+[...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==n));
+$('ord').textContent='';const tag=(t,del)=>{const e=document.createElement('button');e.textContent=t+' ✖';e.onclick=()=>{save();del();draw()};$('ord').append(e)};
+let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],()=>o.mv[i]=null));if(o.k)tag('#1 '+(o.k.t=='passe'?'PASSE':'CHUTE')+' - '+NM[o.k.i],()=>o.k=o.f=null);if(o.f)tag('#1 CHUTE - '+NM[o.f.i]+' (depois do passe)',()=>o.f=null)}
+const max=()=>n==4?3:2;
+const say=t=>$('msg').textContent=t;
+const pt=e=>{const r=$('c').getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*1200,sy=(e.clientY-r.top)/r.height*540;return{x:(sx-600-fieldPanX)/fieldZoom,y:(sy-270-fieldPanY)/fieldZoom}};
+function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
+$('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(j>=0&&(mode=='chute'||j==actor())){sel=j;mode=null;drag=null;draw();return say(NM[j]+' selecionado.')}const i=actor();
+if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
+else{save();o.f=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
+const i=s.a.findIndex((q,j)=>dist(q,p)<30||o.mv[j]&&dist(o.mv[j],p)<22);if(i<0)return;sel=i;draw();
+if(!o.mv[i]&&o.mv.filter(Boolean).length>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
+$('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=cl(fieldPinch.zoom*distance/fieldPinch.distance,1,2.6);fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,535),y:cl(p.y,225)};draw()};
+$('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
+$('pa').onclick=()=>{mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null}draw();say('Clique ou arraste no campo pra mirar.')};
+$('ch').onclick=()=>{mode='chute';draw();say('Clique ou arraste no campo pra mirar.')};
+function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){win();return true}
+if(r.ev.end=='perdeu'||lance==3){lives--;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou a bola.':'ROUBARAM! O azul cortou a jogada.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
+let last=null,spd=1;try{spd=+localStorage.getItem('vel')||1}catch(e){}
+function tail(r){const F=r.F.slice(),l=F.at(-1);let[bx,by]=l.b,vx=0,vy=0;
+if(r.ev.end=='perdeu'){const q=l.d[r.ev.who],m=Math.hypot(bx-q[0],by-q[1])||1;vx=(bx-q[0])/m*3;vy=(by-q[1])/m*3}else if(r.ev.end=='gol'){const p=F.at(-2).b;vx=bx-p[0];vy=by-p[1]}
+for(let i=0;i<45;i++){bx=cl(bx+vx,r.ev.end=='gol'?578:544);by=cl(by+vy,234);vx*=.93;vy*=.93;F.push({...l,b:[bx,by]})}return F}
+function anima(r,then){busy=1;last=r;cancelAnimationFrame(raf);const F=tail(r);let i=0,pos=0,t0;(function step(now){if(now){pos+=(now-(t0??now))*.06*spd;t0=now}i=Math.min(F.length-1,pos|0);draw(F[i]);
+if(r.ev.end=='perdeu'&&i>=r.F.length-1){const q=F[i].d[r.ev.who];circ(...q,26,0,'#ffe14a')}
+if(i<F.length-1)return raf=requestAnimationFrame(step);busy=0;then()})()}
+function popup(t){
+busy=1;
+const finalInfinite=n==5&&lives<=0;
+$('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
+$('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
+$('lose').style.display='block';
+if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
+}
+function close(){$('lose').style.display='none';busy=0}
+$('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
+if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
+s=real;lance=1;const q=()=>{const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
+const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance.')}})};
+function win(){
+const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
+const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
+if(n==5&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
+if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
+let rec=T;try{rec=Math.max(n==5?infiniteScore:T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
+const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infiniteScore:'\nTotal: '+T;
+$('wt').textContent='VOCÊ VENCEU!\n\n'+P.map(p=>p[0]+': '+p[1]).join('\n')+(hard?'\nDifícil: x1,5':'')+totalText+'\nRecorde: '+rec+(n==5?'\nSequência: '+streak+' (melhor: '+best+')':'');
+$('win').style.display='grid';
+}
+S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;n=i;lives=3;load();void startChallengeRankedRun('fixed-'+(i+1))};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy)return;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
+$('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('retry').onclick=()=>{close();if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
+$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}load()};$('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
+if(new URLSearchParams(location.search).has('challengeE2E')){
+  window.__challengeE2E={
+    snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
+    view:()=>({zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY}),
+     physics:()=>({playerAcceleration:HAXBALL_PHYSICS.player.acceleration,playerKickingAcceleration:HAXBALL_PHYSICS.player.kickingAcceleration,playerDamping:HAXBALL_PHYSICS.player.damping,playerTerminalSpeed:HAXBALL_PHYSICS.player.acceleration*HAXBALL_PHYSICS.player.damping/(1-HAXBALL_PHYSICS.player.damping),playerKickingTerminalSpeed:HAXBALL_PHYSICS.player.kickingAcceleration*HAXBALL_PHYSICS.player.kickingDamping/(1-HAXBALL_PHYSICS.player.kickingDamping),ballRadius:HAXBALL_PHYSICS.ball.radius,ballDamping:HAXBALL_PHYSICS.ball.damping,kickImpulse:HAXBALL_KICK_IMPULSE}),
+    setBluePosition:(i,x,y)=>{if(!s.d[i])return false;s.d[i].x=cl(x,535);s.d[i].y=cl(y,225);bluePositions[n]=s.d.map(p=>({x:p.x,y:p.y}));draw();return true},
+    setPossession:i=>{if(!s.a[i])return false;s.own=i;s.ang=0;s.a[i].vx=s.a[i].vy=0;s.b.x=s.a[i].x+21;s.b.y=s.a[i].y;s.b.vx=s.b.vy=0;draw();return true},
+    simulateCarry:(i,x,y)=>{const source=JSON.parse(JSON.stringify(s));const order=empty();order.mv[i]={x,y};const result=sim(source,order,false);return{before:{x:s.a[i].x,y:s.a[i].y,bx:s.b.x,by:s.b.y},after:{x:result.s.a[i].x,y:result.s.a[i].y,bx:result.s.b.x,by:result.s.b.y},possessor:result.s.own,ended:result.ev.end}},
+    simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
+    startInfinite:()=>{n=5;lives=3;streak=0;novo();return true}
+  };
+}
+</script><script>
+const drawBase=draw,uiBase=ui,make_=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k);return e};
+const panel=make_('div','panel'),linha=make_('div','r acoes'),extra=make_('div','r extra'),bar=$('bar'),stats=$('st');
+bar.before(panel);panel.append(stats,linha,extra);
+['go','un','cl','md','vel'].forEach(id=>linha.append($(id)));
+const rankBtn=make_('button','','📊 Ranking Top 10'),dicaTxt=make_('span','dicatxt');rankBtn.id='rankBtn';
+extra.append($('dica'),$('rs'),rankBtn,dicaTxt);
+const badge=make_('b','badge'),pick=make_('span'),acoes=make_('span','jogar',$('pa'),$('ch'));pick.id='pick';
+bar.prepend(badge,$('who'),pick);bar.insertBefore($('go'),$('ord'));bar.insertBefore(acoes,$('ord'));
+$('pa').append(make_('kbd','','P'));$('ch').append(make_('kbd','','C'));$('go').append(make_('kbd','','Enter'));
+const tecla=(k,t)=>make_('span','',make_('kbd','',k),' '+t);$('dica').hidden=true;dicaTxt.replaceChildren(tecla('1 2 3','jogador'),tecla('P','passe'),tecla('C','chute'),tecla('Enter','jogar'),tecla('Ctrl+Z','desfazer'),tecla('L','limpar'),tecla('Esc','fechar'));
+const wrap=make_('div','campo');$('c').before(wrap);wrap.append($('c'),$('lose'));wrap.after($('ord'));
+const modal=make_('div','modal'),box=make_('div','box'),fechar=make_('button','','✕ Fechar');modal.hidden=true;
+box.append(make_('div','topo',make_('b','','📊 Ranking Top 10'),fechar),$('challenge-ranking'));modal.append(box);document.body.append(modal);
+rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value=n<5?'fixed-'+(n+1):'infinite-global';refreshChallengeRanking()};
+fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.hidden=true};
+addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();
+if(k=='escape'){modal.hidden=true;return}if(!modal.hidden||busy)return;
+if('123'.includes(k)){sel=k-1;draw()}else if(k=='p')$('pa').click();else if(k=='c')$('ch').click();else if(k=='l')$('cl').click();else if(k=='enter'){e.preventDefault();$('go').click()}});
+function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
+function posse(){if(s.own!=null)return NM[s.own]+' está com a bola';const g=pega();return g>=0?NM[g]+' vai pegar a bola':'bola livre'}
+function chips(){const mv=o.mv.filter(Boolean).length,chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
+stats.replaceChildren(chip('forte','Lance',lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(mv>=max()?' cheio':''),'Movimentos',mv+'/'+max()),chip('','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'),make_('span','chip posse','⚽ ',make_('b','',posse())))}
+ui=function(){uiBase();chips()};
+draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.f&&o.f.i==i?'chute':o.k&&o.k.i==i?o.k.t:mode;
+badge.textContent=NM[i];pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));return b}));
+$('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
+const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
+x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4);const j=s.own??g;if(j>=0&&j!=i){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,uy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,uy+4)}};
+draw();
+</script></html>
