@@ -413,8 +413,8 @@ assert.match(netlifyConfig,/frame-ancestors 'none'/,'the main site must keep its
 assert.doesNotMatch(netlifyConfig,/for = "\/desafio-haxball\.html"/,'the standalone Challenge route must not need a special iframe CSP exception');
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
-assert.match(challengeApp,/root\.querySelectorAll\('\[data-t\]'\)/,'Challenge controls must query only inside the Challenge component');
-assert.match(challengeApp,/challengeTabButton\.addEventListener\('click'/,'Challenge must initialize only when its tab is opened');
+assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'Challenge must load the original game page in its dedicated frame');
+assert.match(challengeApp,/button\?\.addEventListener\('click',mount\)/,'Challenge must mount only when its tab is opened');
 assert.doesNotMatch(challengeApp,/cdn\.tailwindcss\.com/,'Challenge must use local CSS and never depend on the Tailwind CDN');
 assert.match(html,/id="challenge-app-layout-styles"/,'Challenge visual styling must be provided by a local stylesheet');
 assert.match(html,/#challenge-app canvas#c\{position:static!important/,'Challenge canvas must override the global absolute canvas positioning');
