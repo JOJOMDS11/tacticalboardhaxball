@@ -76,15 +76,7 @@ jobs:
           git fetch --no-tags origin "$BASE_SHA" --depth=1
           changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
           printf '%s\n' "$changed_files"
-          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)(replay[^/]*|[^/]*replay[^/]*)(/|\.|$)|(^|/)(index\.html|[^/]+\.css)
-      - name: Upload Replay layout screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: replay-layout-screenshots
-          path: artifacts/replay-layout/
-          if-no-files-found: ignore
-; then
+          if [[ "$changed_files" == *replay* || "$changed_files" == *Replay* || "$changed_files" == *index.html* || "$changed_files" == *.css* ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
