@@ -5441,7 +5441,6 @@ document.addEventListener('DOMContentLoaded', () => {
   move(byId('replayDeleteAnnotationBtn'),focusPanel);
   move(byId('replayPlayPlanBtn'),plannedActionMount);
   move(byId('replayStopPlanBtn'),plannedActionMount);
-  move(byId('replayCaptureGifBtn'),plannedActionMount);
   // Stage controls move beside Save frame / photo below.
   move(annotationActions,focusPanel);
   focusShapes?.remove();
@@ -5476,8 +5475,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Capture and GIF now flank the existing score/clock/control card.
   move(byId('replayLoopPanel'),scoreboardRow);
   const rightScoreCard=byId('replayLoopPanel')?.querySelector('.replay-gif-controls');
+  // The Bola/Passe/Chute controls stay inside their own titled section.
+  // Analysis is appended after that section, preserving the existing buttons and IDs.
   move(byId('replayStudioAnalysisBar'),rightScoreCard);
-  if(ballActionsMount&&rightScoreCard)rightScoreCard.appendChild(ballActionsMount);
   // Action buttons retain their original listeners; only their visual group changes.
 
   // Keep the existing panel, three-column capture block and field in one centered Replay column.
