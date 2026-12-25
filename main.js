@@ -280,7 +280,7 @@ class SimpleTracker {
   const response = await fetch('/.netlify/functions/gSheetsAnalytics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(6500),
         cache: 'no-store'
       });
       if (response.ok) {
