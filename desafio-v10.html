@@ -2,8 +2,8 @@
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}
-canvas{width:100%;touch-action:none;border-radius:8px}#lose{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92%,460px);background:#2a1030;border:2px solid #d46bff;border-radius:12px;padding:16px;text-align:center;font-size:18px;z-index:5}#win{position:fixed;inset:0;background:#000c;display:none;place-content:center;text-align:center;font-size:18px;white-space:pre-line}</style>
-<div class="r" id="top"></div><div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
+canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="true"]{background:#145a91;border-color:#66bfff;box-shadow:0 0 0 2px #66bfff inset}#lose{display:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92%,460px);background:#2a1030;border:2px solid #d46bff;border-radius:12px;padding:16px;text-align:center;font-size:18px;z-index:5}#win{position:fixed;inset:0;background:#000c;display:none;place-content:center;text-align:center;font-size:18px;white-space:pre-line}</style>
+<div class="r" id="top"></div><div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="editBlue" aria-pressed="false">📍 Posicionar Blue</button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
 <canvas id="c" width="1200" height="540"></canvas><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p></div>
@@ -64,11 +64,11 @@ let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
 function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
 const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
-let sel=null,moved=0;
+let sel=null,moved=0,editBlue=0;const bluePositions={};
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
 const empty=()=>({mv:[null,null,null],k:null,f:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
@@ -81,7 +81,7 @@ if(pv.ev.kick){const k=pv.ev.kick;line([k.x,k.y],[k.x+Math.cos(k.a)*80,k.y+Math.
 const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
 if(!busy&&o.f&&o.k){line([o.k.x,o.k.y],[o.f.x,o.f.y],'#ff9a2e',1);circ(o.f.x,o.f.y,8,0,'#ff9a2e')}
 a.forEach((p,i)=>{circ(...p,15,'#e53935');if(pv&&(pv.ev.got[i]||s.own==i))circ(...p,23,0,'#3dff8f');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
-d.forEach(p=>circ(...p,15,'#1e88e5'));circ(...b,7,'#fff');ui()}
+d.forEach((p,i)=>{circ(p[0],p[1],15,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);if(editBlue)circ(p[0],p[1],23,0,'#73c8ff')});circ(...b,7,'#fff');ui()}
 function ui(){if(!busy){const i=actor(),tem=s.own==i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`;
 $('pa').classList.toggle('on',mode=='passe');$('ch').classList.toggle('on',mode=='chute');
@@ -93,12 +93,12 @@ const say=t=>$('msg').textContent=t;
 const pt=e=>{const r=$('c').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1200-600,y:(e.clientY-r.top)/r.height*540-270}};
 function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
 $('c').onpointerdown=e=>{if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);
-if(mode){const i=actor();
+if(editBlue){const i=s.d.findIndex(q=>dist(q,p)<32);if(i<0)return say('Arraste um dos três jogadores Blue para mudar a posição.');drag={blue:i};return draw()}if(mode){const i=actor();
 if(s.own!=null&&i!=s.own){if(mode!='chute'||!o.k||o.k.t!='passe')return say(NM[i]+' está sem a bola: passe pra ele primeiro.');save();o.f={i,x:p.x,y:p.y};drag='f'}
 else{save();o.f=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
 const i=s.a.findIndex((q,j)=>dist(q,p)<30||o.mv[j]&&dist(o.mv[j],p)<22);if(i<0)return;sel=i;draw();
 if(!o.mv[i]&&o.mv.filter(Boolean).length>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
-$('c').onpointermove=e=>{if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,535),y:cl(p.y,225)};draw()};
+$('c').onpointermove=e=>{if(drag==null)return;const p=pt(e);if(typeof drag==='object'&&Number.isInteger(drag.blue)){const q=s.d[drag.blue];q.x=cl(p.x,535);q.y=cl(p.y,225);bluePositions[n]=s.d.map(v=>({x:v.x,y:v.y}));draw();return}if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,535),y:cl(p.y,225)};draw()};
 $('c').onpointerup=$('c').onpointercancel=()=>{const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
 $('pa').onclick=()=>{mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null}draw();say('Clique ou arraste no campo pra mirar.')};
 $('ch').onclick=()=>{mode='chute';draw();say('Clique ou arraste no campo pra mirar.')};
@@ -120,6 +120,16 @@ const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;
 function win(){const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];if(n==5&&!GEN.won){GEN.won=1;streak++;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(best,streak)}}const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));let rec=T;try{rec=Math.max(T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
 $('wt').textContent='VOCÊ VENCEU!\n\n'+P.map(p=>p[0]+': '+p[1]).join('\n')+(hard?'\nDifícil: x1,5':'')+'\n\nTotal: '+T+'\nRecorde: '+rec+(n==5?'\nSequência: '+streak+' (melhor: '+best+')':'');$('win').style.display='grid'}
 S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;n=i;lives=3;load()};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy)return;n=5;lives=3;streak=0;novo()};$('top').append(e)}
-$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load()};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('retry').onclick=()=>{close();if(n==5&&!lives){lives=3;streak=0;return novo()}if(!lives)lives=3;load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
+$('editBlue').onclick=()=>{if(busy)return;editBlue^=1;$('editBlue').setAttribute('aria-pressed',String(Boolean(editBlue)));$('editBlue').textContent=editBlue?'✓ Arraste os Blue no campo':'📍 Posicionar Blue';mode=null;draw();say(editBlue?'Arraste o goleiro e os dois defensores Blue para ajustar as posições.':'Posições Blue ajustadas.')};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load()};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('retry').onclick=()=>{close();if(n==5&&!lives){lives=3;streak=0;return novo()}if(!lives)lives=3;load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
 $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5)lives=3;load()};$('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load()};lives=3;load();
+if(new URLSearchParams(location.search).has('challengeE2E')){
+  window.__challengeE2E={
+    snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,blueEditing:Boolean(editBlue)}),
+    setBluePosition:(i,x,y)=>{if(!s.d[i])return false;s.d[i].x=cl(x,535);s.d[i].y=cl(y,225);bluePositions[n]=s.d.map(p=>({x:p.x,y:p.y}));draw();return true},
+    setPossession:i=>{if(!s.a[i])return false;s.own=i;s.ang=0;s.a[i].vx=s.a[i].vy=0;s.b.x=s.a[i].x+21;s.b.y=s.a[i].y;s.b.vx=s.b.vy=0;draw();return true},
+    simulateCarry:(i,x,y)=>{const source=JSON.parse(JSON.stringify(s));const order=empty();order.mv[i]={x,y};const result=sim(source,order,false);return{before:{x:s.a[i].x,y:s.a[i].y,bx:s.b.x,by:s.b.y},after:{x:result.s.a[i].x,y:result.s.a[i].y,bx:result.s.b.x,by:result.s.b.y},possessor:result.s.own,ended:result.ev.end}},
+    simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
+    startInfinite:()=>{n=5;lives=3;streak=0;novo();return true}
+  };
+}
 </script></html>
