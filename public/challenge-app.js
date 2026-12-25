@@ -1,8 +1,17 @@
 const root=document.getElementById('challenge-app');
 if(!root)throw new Error('Challenge app root was not found');
 
-function initChallengeApp(){
-  if(root.dataset.challengeReady==='true')return;
+async function initChallengeApp(){
+  if(root.dataset.challengeReady==='true'||root.dataset.challengeReady==='loading')return;
+  root.dataset.challengeReady='loading';
+  const stadiumResponse=await fetch('/assets/challenge-stadium.json',{signal:AbortSignal.timeout(5000),cache:'force-cache'});
+  if(!stadiumResponse.ok)throw new Error('Não foi possível carregar a física do estádio x3 do jojos.');
+  const stadiumAsset=await stadiumResponse.json();
+  if(stadiumAsset.stadiumName!=='x3 do jojos'||stadiumAsset.source!=='analyzeReplay > matches[0].stadium'){
+    throw new Error('O asset do Desafio não corresponde ao estádio x3 do jojos.');
+  }
+  const FIELD=stadiumAsset.challengeField,PHYS=stadiumAsset.playerPhysics,BALL=stadiumAsset.ballPhysics;
+  const GEOM=stadiumAsset.fieldGeometry;
   root.dataset.challengeReady='true';
   
       // SIMULAÇÃO FÍSICA HAXBALL — GOL EM 3 LANCES
@@ -14,46 +23,180 @@ function initChallengeApp(){
         [[[-19,-34],[223,-123],[35,32]],[[54,-29],[102,56],[372,1]],[229,-83]],
         [[[35,157],[414,122],[291,153]],[[520,76],[412,92],[152,95]],[316,145]]
       ];
-      const W=550,H=240,G=80,T=100;
+      const W=FIELD.ball.halfWidth,H=FIELD.ball.halfHeight,G=FIELD.ball.goalHalfHeight,T=620;
+      const GOAL_LINE=Math.max(...GEOM.goals.map(goal=>Math.abs(goal.x)));
+      const PLAYER_LIMIT_X=FIELD.players.halfWidth,PLAYER_LIMIT_Y=FIELD.players.halfHeight;
+      const ballSegment=(predicate)=>GEOM.ballWallSegments.find(predicate)?.bCoef??1;
+      const WALL_BCOEF={
+        top:ballSegment(w=>w.a[1]===H&&w.b[1]===H),
+        bottom:ballSegment(w=>w.a[1]===-H&&w.b[1]===-H),
+        left:ballSegment(w=>w.a[0]===-W&&w.b[0]===-W&&Math.max(w.a[1],w.b[1])>0),
+        right:ballSegment(w=>w.a[0]===W&&w.b[0]===W&&Math.max(w.a[1],w.b[1])>0)
+      };
+      const MAX_SETTLE_FRAMES=620,STOP_SPEED=.09,GOAL_POSTS=GEOM.goalPosts;
       function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
-      function make(i,seed,jit){const r=rng(seed),f=r()<.5?-1:1,{F,dt}=RP[i],A=F[F.length-1],B=F[F.length-2];
-      const d=(n,R,m)=>{const j=jit?(r()-.5)*40:0,k=jit?(r()-.5)*40:0;return{x:A[n][0]+j,y:A[n][1]*f+k,vx:(A[n][0]-B[n][0])/dt,vy:(A[n][1]-B[n][1])/dt*f,r:R,m,cd:0,jx:j,jy:k}};
-      const s={a:[1,2,3].map(n=>d(n,15,.5)),d:[4,5,6].map(n=>d(n,15,.5)),b:d(0,6.25,1),seed,n:0,end:null,f,F};
-      const k=s.d.reduce((m,q)=>q.x>m.x?q:m);k.gk=1;return s}
-      function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
-      function run(q,tx,ty){const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy),v=Math.hypot(q.vx,q.vy);
-      if(l<6&&v<1)return;const ax=dx-q.vx*20,ay=dy-q.vy*20,n=Math.hypot(ax,ay)||1;q.vx+=ax/n*.1;q.vy+=ay/n*.1}
-      function hit(a,b,e){const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),o=a.r+b.r-l;if(o<=0||!l)return;
-      const nx=dx/l,ny=dy/l,k=a.m/(a.m+b.m);a.x-=nx*o*k;a.y-=ny*o*k;b.x+=nx*o*(1-k);b.y+=ny*o*(1-k);
-      const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(v>0){const J=v*(1+e)/(a.m+b.m);a.vx-=nx*J*a.m;a.vy-=ny*J*a.m;b.vx+=nx*J*b.m;b.vy+=ny*J*b.m}}
-      function kick(q,b,tx,ty,pow){const dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1;b.vx=dx/l*pow;b.vy=dy/l*pow;q.cd=30}
-      function tick(s,mv,aim,pl,t,hist,observer){const b=s.b;hist.push([b.x,b.y]);
-      let near=0;s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
-      s.a.forEach((q,i)=>{const m=aim[i]&&!s.used[i]?[b.x,b.y]:mv[i];if(m)run(q,...m)});
-      s.d.forEach((q,i)=>{const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
-      if(q.gk){tx=505;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
-      else if(c.mode==0){tx=h[0];ty=h[1]}
-      else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
-      else{const o=s.a.filter((_,k)=>k!=near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
-      run(q,tx,ty)});
-      const all=[...s.a,...s.d];
-      for(const q of [...all,b]){q.x+=q.vx;q.y+=q.vy;const k=q==b?.99:.96;q.vx*=k;q.vy*=k;if(q.cd)q.cd--}
-      for(const q of all){const near2=Math.hypot(q.x-b.x,q.y-b.y)<q.r+b.r+4;
-      if(near2){
-        s.last=s.d.includes(q)?'b':'r';if(s.last=='r')s.red=1;
-        const ownerIndex=s.a.indexOf(q);
-        if(ownerIndex>=0&&observer?.onContact)observer.onContact(ownerIndex,{x:(q.x+b.x)/2,y:(q.y+b.y)/2});
+      function make(i,seed,jit){
+        const r=rng(seed),f=r()<.5?-1:1,{F,dt}=RP[i],A=F[F.length-1],B=F[F.length-2];
+        const d=(n,radius,invMass,physics)=>{const j=jit?(r()-.5)*40:0,k=jit?(r()-.5)*40:0;return{
+          x:A[n][0]+j,y:A[n][1]*f+k,vx:(A[n][0]-B[n][0])/dt,vy:(A[n][1]-B[n][1])/dt*f,
+          r:radius,invMass,bCoef:physics.bCoef??0,damping:physics.damping??.96,cd:0,jx:j,jy:k
+        }};
+        const s={
+          a:[1,2,3].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
+          d:[4,5,6].map(n=>d(n,PHYS.radius,PHYS.invMass,PHYS)),
+          b:d(0,BALL.radius,BALL.invMass,BALL),
+          seed,n:0,end:null,f,F,possessor:null,ballOffset:{x:0,y:0},used:[]
+        };
+        const keeper=s.d.reduce((best,q)=>q.x>best.x?q:best);keeper.gk=1;
+        return s;
       }
-      if(near2&&!q.cd){if(s.d.includes(q))kick(q,b,-W,q.y*2,4.5);else{const i=s.a.indexOf(q),k=aim[i];if(k&&!s.used[i]){
-        kick(q,b,k[0],k[1],k[2]);s.used[i]=1;
-        if(observer?.onKick)observer.onKick(i,{x:b.x,y:b.y,vx:b.vx,vy:b.vy});
-      }}}
-      hit(q,b,.25)}
-      for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(all[i],all[k],.25);
-      if(Math.abs(b.y)>H-b.r){b.y=Math.sign(b.y)*(H-b.r);b.vy*=-.5}
-      if(Math.abs(b.x)>W-b.r&&Math.abs(b.y)>G){b.x=Math.sign(b.x)*(W-b.r);b.vx*=-.5}
-      for(const y of[-G,G])for(const x of[-W,W]){const post={x,y,vx:0,vy:0,r:8,m:0};hit(post,b,.5)}
-      if(b.x>W+b.r)s.end='gol';if(b.x<-W-b.r)s.end='contra'}
+      function plan(s){const r=rng(s.seed+s.n*997);return s.d.map((_,i)=>({mode:Math.floor(r()*3),off:(r()-.5)*70,lag:8+Math.floor(r()*14),i}))}
+      function run(q,tx,ty){
+        const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy);
+        if(l>3){q.vx+=dx/l*PHYS.acceleration;q.vy+=dy/l*PHYS.acceleration}
+      }
+      function hit(a,b,restitution){
+        const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),overlap=a.r+b.r-l;
+        const invA=Math.max(0,Number(a.invMass)||0),invB=Math.max(0,Number(b.invMass)||0),sum=invA+invB;
+        if(overlap<=0||!l||sum<=0)return false;
+        const nx=dx/l,ny=dy/l,moveA=overlap*invA/sum,moveB=overlap*invB/sum;
+        a.x-=nx*moveA;a.y-=ny*moveA;b.x+=nx*moveB;b.y+=ny*moveB;
+        const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        const e=Number.isFinite(restitution)?Math.max(0,restitution):(a.bCoef??0)*(b.bCoef??0);
+        if(relative<0){
+          const impulse=-(1+e)*relative/sum;
+          a.vx-=nx*impulse*invA;a.vy-=ny*impulse*invA;
+          b.vx+=nx*impulse*invB;b.vy+=ny*impulse*invB;
+        }
+        return true;
+      }
+      function normalizeAngle(angle){while(angle>Math.PI)angle-=Math.PI*2;while(angle<-Math.PI)angle+=Math.PI*2;return angle}
+      function clampAimAngle(base,desired){
+        const delta=Math.max(-Math.PI/6,Math.min(Math.PI/6,normalizeAngle(desired-base)));
+        return base+delta;
+      }
+      function kick(q,b,angle,power=1){
+        const strength=PHYS.kickStrength*Math.max(0,Math.min(1,power));
+        b.vx+=Math.cos(angle)*strength+q.vx*PHYS.kickingAcceleration;
+        b.vy+=Math.sin(angle)*strength+q.vy*PHYS.kickingAcceleration;
+        q.cd=22;
+        return{angle,power:Math.max(0,Math.min(1,power)),vx:b.vx,vy:b.vy};
+      }
+      function carryBall(s,owner){
+        const b=s.b,offset=s.ballOffset||{x:BALL.radius+PHYS.radius,y:0};
+        b.x=owner.x+offset.x;b.y=owner.y+offset.y;
+        b.vx=owner.vx;b.vy=owner.vy;
+      }
+      function limitPlayer(q){
+        const maxX=PLAYER_LIMIT_X-q.r,maxY=PLAYER_LIMIT_Y-q.r;
+        if(q.x>maxX){q.x=maxX;q.vx=0}else if(q.x<-maxX){q.x=-maxX;q.vx=0}
+        if(q.y>maxY){q.y=maxY;q.vy=0}else if(q.y<-maxY){q.y=-maxY;q.vy=0}
+      }
+      function bounceBallWall(b,axis,sign,limit,bCoef){
+        const velocity=axis==='x'?b.vx:b.vy,normalVelocity=velocity*sign;
+        if(normalVelocity<=0)return;
+        if(axis==='x')b.x=sign*limit;else b.y=sign*limit;
+        const reflected=-normalVelocity*BALL.bCoef*bCoef;
+        if(axis==='x')b.vx=sign*reflected;else b.vy=sign*reflected;
+      }
+      function solveBallField(s){
+        const b=s.b;
+        if(b.y>H-b.r)bounceBallWall(b,'y',1,H-b.r,WALL_BCOEF.top);
+        else if(b.y<-H+b.r)bounceBallWall(b,'y',-1,H-b.r,WALL_BCOEF.bottom);
+        for(const postData of GOAL_POSTS){
+          const post={x:postData.x,y:postData.y,vx:0,vy:0,r:postData.radius,invMass:postData.invMass,bCoef:postData.bCoef};
+          hit(post,b,BALL.bCoef*postData.bCoef);
+        }
+        const side=b.x>=0?1:-1;
+        if(Math.abs(b.x)>=W-b.r&&Math.abs(b.y)>=G){
+          const coef=side>0?WALL_BCOEF.right:WALL_BCOEF.left;
+          bounceBallWall(b,'x',side,W-b.r,coef);
+        }
+        if(Math.abs(b.x)>=GOAL_LINE&&Math.abs(b.y)<G){
+          s.end='gol';s.winner='Você venceu';s.red=1;
+        }
+        // The goal pocket is bounded by the real x=±590 back wall if the ball grazes the post.
+        if(!s.end&&Math.abs(b.x)>590-BALL.radius&&Math.abs(b.y)<G){
+          b.x=Math.sign(b.x)*(590-BALL.radius);
+          b.vx=-Math.sign(b.x)*Math.abs(b.vx)*BALL.bCoef*.1;
+        }
+      }
+      function tick(s,mv,aim,pl,t,hist,observer){
+        const b=s.b;
+        hist.push([b.x,b.y]);
+        let near=0;
+        s.a.forEach((q,i)=>{if(Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(s.a[near].x-b.x,s.a[near].y-b.y))near=i});
+        s.a.forEach((q,i)=>{
+          const hasAim=Boolean(aim[i]&&!s.used[i]);
+          const target=s.possessor===i?(mv[i]||[q.x,q.y]):(hasAim?[b.x,b.y]:(mv[i]||[b.x,b.y]));
+          run(q,target[0],target[1]);
+        });
+        s.d.forEach((q,i)=>{
+          const c=pl[i],h=hist[Math.max(0,t-c.lag)];let tx,ty;
+          if(q.gk){tx=PLAYER_LIMIT_X-PHYS.radius;ty=Math.max(-G,Math.min(G,h[1]*.7+c.off*.5))}
+          else if(c.mode==0){tx=h[0];ty=h[1]}
+          else if(c.mode==1){tx=(h[0]+W)/2;ty=h[1]/2+c.off}
+          else{const o=s.a.filter((_,k)=>k!==near)[i%2];tx=o.x+35;ty=o.y+c.off*.4}
+          run(q,tx,ty);
+        });
+        const allPlayers=[...s.a,...s.d];
+        for(const q of allPlayers){
+          q.x+=q.vx;q.y+=q.vy;q.vx*=PHYS.damping;q.vy*=PHYS.damping;
+          if(q.cd)q.cd--;
+          limitPlayer(q);
+        }
+        if(s.possessor==null){
+          b.x+=b.vx;b.y+=b.vy;b.vx*=BALL.damping;b.vy*=BALL.damping;
+        }else{
+          const owner=s.a[s.possessor];
+          if(owner)carryBall(s,owner);else s.possessor=null;
+        }
+        if(s.possessor==null){
+          let nearest=-1,nearestDistance=Infinity;
+          s.a.forEach((q,i)=>{
+            const distance=Math.hypot(q.x-b.x,q.y-b.y);
+            if(distance<=q.r+b.r+.75&&distance<nearestDistance){nearest=i;nearestDistance=distance}
+          });
+          if(nearest>=0){
+            const owner=s.a[nearest],dx=b.x-owner.x,dy=b.y-owner.y,length=Math.hypot(dx,dy)||1;
+            s.possessor=nearest;s.ballOffset={x:dx/length*(owner.r+b.r),y:dy/length*(owner.r+b.r)};
+            s.last='r';s.red=1;
+            carryBall(s,owner);
+          }
+        }
+        if(s.possessor!=null){
+          const index=s.possessor,owner=s.a[index],action=aim[index];
+          if(action&&!s.used[index]&&owner){
+            const baseAngle=Math.atan2(b.y-owner.y,b.x-owner.x);
+            const desired=Number.isFinite(action[5])?action[5]:baseAngle;
+            const finalAngle=clampAimAngle(baseAngle,desired);
+            const result=kick(owner,b,finalAngle,action[2]);
+            s.used[index]=1;s.possessor=null;s.ballOffset={x:0,y:0};s.last='r';s.red=1;
+            observer?.onKick?.(index,{x:b.x,y:b.y,...result});
+          }
+        }
+        if(s.possessor==null){
+          s.d.forEach((q)=>{
+            const distance=Math.hypot(q.x-b.x,q.y-b.y);
+            if(distance<=q.r+b.r+.75&&!q.cd&&!s.end){
+              const dx=-W-b.x,dy=-b.y,angle=Math.atan2(dy,dx);
+              kick(q,b,angle,.9);s.last='b';s.red=0;
+            }
+            hit(q,b);
+          });
+        }
+        s.a.forEach((q)=>{if(s.possessor!==s.a.indexOf(q))hit(q,b)});
+        for(let i=0;i<6;i++)for(let k=i+1;k<6;k++)hit(allPlayers[i],allPlayers[k]);
+        if(s.possessor!=null)carryBall(s,s.a[s.possessor]);
+        solveBallField(s);
+        for(let i=0;i<3;i++){
+          const q=s.a[i],distance=Math.hypot(q.x-b.x,q.y-b.y);
+          if(distance<=q.r+b.r+1&&observer?.onContact){
+            const baseAngle=Math.atan2(b.y-q.y,b.x-q.x);
+            observer.onContact(i,{x:b.x,y:b.y,playerX:q.x,playerY:q.y,baseAngle,step:hist.length-1});
+          }
+        }
+      }
   
       const $=id=>root.querySelector('#'+id),c=$('c'),x=c.getContext('2d');
       const base=+new Date().toLocaleDateString('sv').replace(/-/g,'');
