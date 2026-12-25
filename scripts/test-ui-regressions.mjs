@@ -483,7 +483,7 @@ assert.equal(deployedChallenge,originalChallenge,'the static Challenge page serv
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
 assert.match(originalChallenge,/function run\(q,t,acc\)/,'the original acceleration-based player movement must be reused');
 assert.match(originalChallenge,/∞ Infinito/,'the Challenge must retain the original infinite mode');
-assert.match(originalChallenge,/s\.d\.forEach\(p=>\{if\(dist\(p,b\)<22&&!ev\.end\)\{ev\.end='perdeu'/,'Blue contact with the ball must end the play');
+assert.match(originalChallenge,/s\.d\.forEach\(p=>\{if\(dist\(p,b\)<PLAYER_BALL_CONTACT_DISTANCE&&!ev\.end\)\{ev\.end='perdeu'/,'Blue contact must use the Haxball player and ball radii and still end the play');
 assert.match(originalChallenge,/id="editBlue"/,'the Challenge must provide a Blue-position editing control');
 assert.match(originalChallenge,/bluePositions\[n\]/,'edited Blue positions must persist while switching scenarios');
 assert.match(html,/id="challengeOrders"/,'each movement, pass and shot order must have an independent removable tag');
