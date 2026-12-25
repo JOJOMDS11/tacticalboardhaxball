@@ -482,7 +482,7 @@ const deployedChallenge=readFileSync(new URL('../public/desafio-v10.html',import
 assert.equal(deployedChallenge,originalChallenge,'the static Challenge page served by Vite must match the source version');
 const mobileChallengePage=readFileSync(new URL('../public/desafio-mobile.html',import.meta.url),'utf8');
 assert.match(mobileChallengePage,/Mobile-only layout/,'the mobile Challenge must be a dedicated HTML document with its own layout');
-assert.match(mobileChallengePage,/function sim\\\(S0,o,def\\\)/,'the mobile document must reuse the same playable game engine');
+assert.ok(mobileChallengePage.includes('function sim(S0,o,def)'), 'the mobile document must reuse the same playable game engine');
 assert.doesNotMatch(mobileChallengePage,/id="editBlue"/,'the mobile Challenge must not expose Blue positioning');
 assert.match(mobileChallengePage,/id="challengeGoogleConnect"/,'the mobile page must retain Google sign-in');
 assert.match(mobileChallengePage,/id="desktopVersionLink"/,'the mobile page must offer a direct desktop-version link');
