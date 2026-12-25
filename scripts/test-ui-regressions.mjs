@@ -431,6 +431,9 @@ assert.match(analyticsFunction,/AbortSignal\.timeout\(5000\)/,'Google Sheets pro
 assert.match(assetDownloader,/AbortSignal\.timeout\(REQUEST_TIMEOUT_MS\)/,'asset download requests must be time-limited');
 assert.match(assetDownloader,/['"]public['"],\s*['"]assets['"]\s*\)/,'the downloader must save assets in the project public directory');
 assert.doesNotMatch(challengeApp,/document\.querySelectorAll\('\[data-[tc]\]'\)/,'Challenge must not select controls from the rest of the website');
+assert.match(main,/await this\.ensureReplayFallbackFieldImage\(\)/,'GIF export must ensure its local field background when the HBR2 has no stadium geometry');
+assert.match(main,/context\.drawImage\(field,0,0,rect\.width,rect\.height\)/,'GIF canvas must draw the self-hosted field background as its fallback');
+assert.match(main,/replayFallbackFieldImage/,'Replay must cache the local field image for its GIF renderer');
 assert.match(main,/followTargetId='ball'/,'a newly loaded HBR2 must default to following the ball');
 assert.match(main,/this\.replayExportZoom=exportZoom/,'MP4 export must pass the selected preview zoom into the shared renderer');
 assert.match(main,/renderReplayExportFrame\(canvas,frameCanvas,orientation,showSiteLink,sitePosition\)/,'MP4 must use the shared layout renderer');
