@@ -64,8 +64,34 @@ jobs:
           name: challenge-browser-screenshot
           path: artifacts/challenge/
           if-no-files-found: ignore
+      - name: Determine whether Replay layout browser check applies
+        id: replay_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "$BASE_SHA" --depth=1
+          changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
+          printf '%s\\n' "$changed_files"
+          if printf '%s\\n' "$changed_files" | grep -Eiq '(^|/)(replay[^/]*|[^/]*replay[^/]*)(/|\\.|$)|(^|/)(index\\.html|[^/]+\\.css)
+      - name: Upload Replay layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replay-layout-screenshots
+          path: artifacts/replay-layout/
+          if-no-files-found: ignore
+; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Replay layout browser check: this PR does not touch Replay, shared HTML entry points, or CSS."
+          fi
       - name: Verify Replay layout at 80% and 100% zoom equivalents
-        if: ${{ always() && steps.preview.outcome == 'success' }}
+        if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
         run: node scripts/test-replay-layout-browser.mjs
       - name: Upload Replay layout screenshots
         if: always()
