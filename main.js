@@ -5403,6 +5403,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const stageControlsMount=byId('replayStudioStageControlsMount');
   const plannedActionMount=byId('replayStudioPlannedActionMount');
   const plannedListMount=byId('replayStudioPlannedListMount');
+  const plannedPanel=byId('replayPlannedPlayPanel');
+  const plannedControlsMount=byId('replayStudioPlannedControls');
   const ballActionsMount=byId('replayStudioBallActionsMount');
   const scoreColorsMount=byId('replayStudioScoreColorsMount');
   const scoreboardRow=byId('replayStudioScoreboardRow');
@@ -5490,7 +5492,6 @@ document.addEventListener('DOMContentLoaded', () => {
   move(uniformToggle,dockActions);
   move(byId('replayHotkeysInlineOpenBtn'),dockActions);
   move(byId('replaySaveFrameBtn'),saveFrameMount);
-  move(stageControls,stageControlsMount);
   move(objectList,plannedListMount);
 
   
@@ -5506,6 +5507,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Capture and GIF now flank the existing score/clock/control card.
   move(byId('replayLoopPanel'),scoreboardRow);
   const rightScoreCard=byId('replayLoopPanel')?.querySelector('.replay-gif-controls');
+  // Reuse the original Jogada Ensaiada panel inside the GIF card.
+  move(plannedPanel,rightScoreCard);
+  move(stageControlsMount,plannedControlsMount);
+  move(stageControls,stageControlsMount);
   // The Bola/Passe/Chute controls stay inside their own titled section.
   // Analysis is appended after that section, preserving the existing buttons and IDs.
   move(byId('replayStudioAnalysisBar'),rightScoreCard);
