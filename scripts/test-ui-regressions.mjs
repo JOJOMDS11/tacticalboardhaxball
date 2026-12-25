@@ -373,6 +373,7 @@ assert.match(html,/\.replay-loop-controls\{[\s\S]*?display:flex;[\s\S]*?flex-wra
 assert.match(html,/\.replay-gif-control-actions\{[\s\S]*?display:flex;[\s\S]*?flex-wrap:nowrap;[\s\S]*?gap:6px/,'GIF controls must be a single flex row with a 6px gap');
 assert.match(html,/id="replayCaptureGifBtn"[^>]*>🎞 Gerar GIF<\/button>/,'GIF generation button must clearly identify its action');
 assert.match(main,/move\(byId\('replayPlayPlanBtn'\),plannedActionMount\)/,'Replay playback control remains below the field');
+assert.match(html,/#replayStudioPlannedActionMount button\[hidden\],[\s\S]*?display:none!important/,'the GIF viewer must be able to hide Play and Stop despite the action-row display rule');
 assert.doesNotMatch(main,/move\(byId\('replayCaptureGifBtn'\),plannedActionMount\)/,'Generate GIF must remain in the top GIF card');
 assert.doesNotMatch(main,/appendChild\(ballActionsMount\)/,'Bola/Passe/Chute title and button mount must stay together');
 assert.match(html,/id="replayStudioBallActions" class="replay-ball-actions"[^>]*>[\s\S]*?id="replayStudioBallActionsMount"/,'Bola/Passe/Chute must stay in the titled section');
