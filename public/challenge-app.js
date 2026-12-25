@@ -844,8 +844,19 @@ async function initChallengeApp(){
             const momentumBall={x:0,y:0,vx:2,vy:1,r:BALL.radius,invMass:BALL.invMass,bCoef:BALL.bCoef,damping:BALL.damping};
             const momentumKicker={x:0,y:0,vx:3,vy:-1,cd:0};
             const momentumKick=kick(momentumKicker,momentumBall,0);
+            const keeperSim=copyState(s);
+            keeperSim.a=keeperSim.a.map((q,i)=>({...q,x:-500+i*20,y:-190,vx:0,vy:0,cd:100}));
+            keeperSim.d=keeperSim.d.map((q,i)=>({...q,x:i===0?GOAL_LINE-45:1000+i*60,y:i===0?0:900,vx:0,vy:0,cd:100,gk:i===0?1:0}));
+            keeperSim.b={...keeperSim.b,x:300,y:50,vx:5,vy:0};
+            keeperSim.possessor=null;keeperSim.turning=null;keeperSim.end=null;
+            const keeperHistory=[],keeperDefenders=plan(keeperSim);
+            for(let frame=0;frame<12;frame++)tick(keeperSim,[],[],keeperDefenders,frame,keeperHistory);
+            const keeperAfter12={x:keeperSim.d[0].x,y:keeperSim.d[0].y,reactionFrames:keeperSim.d[0].shotReaction||0};
+            tick(keeperSim,[],[],keeperDefenders,12,keeperHistory);
+            const keeperAfter13={x:keeperSim.d[0].x,y:keeperSim.d[0].y,reactionFrames:keeperSim.d[0].shotReaction||0};
             return{wall,bottomWall,leftWall,rightWall,post,postLower,goalTop,goalBottom,leftGoalTop,leftGoalBottom,nearPostTop,nearPostBottom,
               momentumKick:{vx:momentumBall.vx,vy:momentumBall.vy,...momentumKick},
+              keeperReaction:{after12:keeperAfter12,after13:keeperAfter13,seconds:12/60},
               defenders:plan(s).map(item=>item.role)};
           }
         };
