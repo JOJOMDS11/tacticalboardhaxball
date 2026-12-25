@@ -147,6 +147,11 @@ try{
   }
   assert.ok(Math.abs(physics.momentumKick.vx-7.249)<.002,'fixed kick must add 5 plus kicking acceleration to existing x momentum');
   assert.ok(Math.abs(physics.momentumKick.vy-.917)<.002,'kick must preserve the existing y momentum plus kicking acceleration');
+  assert.equal(physics.keeperReaction.seconds,0.2,'keeper reaction delay must be 0.2 seconds');
+  assert.equal(physics.keeperReaction.after12.reactionFrames,12,'keeper must still be reacting after 12 frames');
+  assert.equal(physics.keeperReaction.after12.y,0,'keeper must not move before its reaction delay expires');
+  assert.equal(physics.keeperReaction.after13.reactionFrames,13,'keeper reaction must finish on frame 13');
+  assert.ok(physics.keeperReaction.after13.y>0,'keeper must accelerate toward the ball crossing point after reacting');
 
   // The Challenge warns before switching to another in-app tab; dismissing keeps the session.
   let warningMessage='';
