@@ -74,7 +74,7 @@ jobs:
             exit 0
           fi
           git fetch --no-tags origin "$BASE_SHA" --depth=1
-          changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
+          changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA" | grep -v '^.github/workflows/' || true)"
           printf '%s\n' "$changed_files"
           if [[ "$changed_files" == *replay* || "$changed_files" == *Replay* || "$changed_files" == *index.html* || "$changed_files" == *.css* ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
