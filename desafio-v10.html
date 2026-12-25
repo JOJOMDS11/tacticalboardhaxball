@@ -45,6 +45,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 .dicatxt{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#eee}.dicatxt kbd{margin:0;border-color:#ffb867;color:#ffd28d}
 #bar #go{flex:1;min-width:200px;font-size:22px;padding:14px;background:#22c55e;border:2px solid #bbf7d0;color:#052e16;box-shadow:0 0 22px #22c55eaa}#go kbd{background:#052e16}
 #bar .jogar{margin-left:0}.chip.posse{border-color:#9b10e0;margin-left:auto}
+#ord{min-height:40px;margin:6px 0 0!important}#who{min-width:230px!important}#bar{min-height:76px}.chip.posse{min-width:210px}
 </style>
 <div class="r" id="top"></div>
 <section id="challenge-account" aria-label="Perfil do jogador">
@@ -365,7 +366,7 @@ const badge=make_('b','badge'),pick=make_('span'),acoes=make_('span','jogar',$('
 bar.prepend(badge,$('who'),pick);bar.insertBefore($('go'),$('ord'));bar.insertBefore(acoes,$('ord'));
 $('pa').append(make_('kbd','','P'));$('ch').append(make_('kbd','','C'));$('go').append(make_('kbd','','Enter'));
 const tecla=(k,t)=>make_('span','',make_('kbd','',k),' '+t);$('dica').hidden=true;dicaTxt.replaceChildren(tecla('1 2 3','jogador'),tecla('P','passe'),tecla('C','chute'),tecla('Enter','jogar'),tecla('Ctrl+Z','desfazer'),tecla('L','limpar'),tecla('Esc','fechar'));
-const wrap=make_('div','campo');$('c').before(wrap);wrap.append($('c'),$('lose'));
+const wrap=make_('div','campo');$('c').before(wrap);wrap.append($('c'),$('lose'));wrap.after($('ord'));
 const modal=make_('div','modal'),box=make_('div','box'),fechar=make_('button','','✕ Fechar');modal.hidden=true;
 box.append(make_('div','topo',make_('b','','📊 Ranking Top 10'),fechar),$('challenge-ranking'),$('challenge-account'));modal.append(box);document.body.append(modal);
 rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value=n<5?'fixed-'+(n+1):'infinite-global';refreshChallengeRanking()};
@@ -373,13 +374,15 @@ fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.
 addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();
 if(k=='escape'){modal.hidden=true;return}if(!modal.hidden||busy)return;
 if('123'.includes(k)){sel=k-1;draw()}else if(k=='p')$('pa').click();else if(k=='c')$('ch').click();else if(k=='l')$('cl').click();else if(k=='enter'){e.preventDefault();$('go').click()}});
+function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
+function posse(){if(s.own!=null)return NM[s.own]+' está com a bola';const g=pega();return g>=0?NM[g]+' vai pegar a bola':'bola livre'}
 function chips(){const mv=o.mv.filter(Boolean).length,chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
-stats.replaceChildren(chip('forte','Lance',lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(mv>=max()?' cheio':''),'Movimentos',mv+'/'+max()),chip('','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'),make_('span','chip posse','⚽ ',make_('b','',s.own!=null?NM[s.own]+' está com a bola':'bola livre')))}
+stats.replaceChildren(chip('forte','Lance',lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(mv>=max()?' cheio':''),'Movimentos',mv+'/'+max()),chip('','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'),make_('span','chip posse','⚽ ',make_('b','',posse())))}
 ui=function(){uiBase();chips()};
 draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.f&&o.f.i==i?'chute':o.k&&o.k.i==i?o.k.t:mode;
 badge.textContent=NM[i];pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));return b}));
 $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
-const p=s.a[i],t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
-x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4)};
+const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
+x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4);const j=s.own??g;if(j>=0&&j!=i){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,uy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,uy+4)}};
 draw();
 </script></html>
