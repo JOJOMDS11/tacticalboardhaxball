@@ -127,10 +127,14 @@ O ranking registra recordes por cada um dos cinco desafios fixos, além do Infin
 Para instalar a atualização do backend na VPS, use uma cópia limpa e atualizada deste repositório como origem e execute:
 
 ```bash
+cd /opt/jojo-haxball-rooms
+sudo git fetch origin main
+sudo git checkout main
+sudo git pull --ff-only origin main
 sudo bash deploy/update-rooms-runtime.sh
 ```
 
-O script instala também `server/challenge-ranking-store.js`, preserva os arquivos de dados existentes, cria backup dos arquivos do runtime e restaura ambos caso o serviço não passe no health check. O arquivo do ranking é criado automaticamente na primeira utilização.
+A atualização do repositório deve ser fast-forward; se houver alterações locais que impeçam o pull, pare e revise-as antes de substituir arquivos. O script instala também `server/challenge-ranking-store.js`, preserva os arquivos de dados existentes, cria backup dos arquivos do runtime e restaura ambos caso o serviço não passe no health check. O arquivo do ranking é criado automaticamente na primeira utilização.
 
 ### Login Google opcional
 
