@@ -487,6 +487,21 @@ try {
           assert.ok(plannedPanel.ballTitleBottom<=plannedPanel.ballButtonsTop+1,'the ball actions must render below their own heading');
           assert.equal(plannedPanel.ballSectionBeforeAnalysis,true,'the Jogadas com a bola section must precede Análise');
 
+          const localFieldGifProof=await page.evaluate(async()=>{
+            const replay=window.hbr2BoardReplay,image=await replay.ensureReplayFallbackFieldImage();
+            if(!image)return{loaded:false,used:false};
+            const previous=replay.stadiumCanvas;replay.stadiumCanvas=null;
+            const rect=replay.replayBoard.getBoundingClientRect(),canvas=document.createElement('canvas');
+            canvas.width=320;canvas.height=Math.max(1,Math.round(320*rect.height/rect.width));
+            const context=canvas.getContext('2d'),drawImage=context.drawImage;let used=false;
+            context.drawImage=function(source,...args){if(source===image)used=true;return drawImage.call(this,source,...args);};
+            try{replay.renderReplayCanvas(canvas,false);}finally{context.drawImage=drawImage;replay.stadiumCanvas=previous;}
+            return{loaded:image.naturalWidth>0,width:image.naturalWidth,used,rendered:canvas.toDataURL('image/png').length>500};
+          });
+          assert.equal(localFieldGifProof.loaded,true,'the local field image must decode for GIF rendering');
+          assert.equal(localFieldGifProof.used,true,'Replay GIF rendering must draw the self-hosted field image when no HBR2 stadium geometry is present');
+          assert.equal(localFieldGifProof.rendered,true,'the local field image must be present in the generated Replay canvas');
+
           const stageSetup=await page.evaluate(attachedId=>{
             const replay=window.hbr2BoardReplay,controller=replay.annotationController,players=replay.replayPlayers;
             replay.stopReplayCapture();controller.stopPlannedPlay({restore:true,silent:true});
