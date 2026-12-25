@@ -243,8 +243,8 @@ assert.match(annotations,/draft\?\.type==='move'\?draft\.playerId/,'Mover annota
 assert.match(annotations,/\['move','line','arrow','stroke','pass','kick'\]\.includes\(item\.type\)/,'player and ball routes, passes and shots must be playable alongside drawn trajectories');
 assert.match(annotations,/targetAt\(point,kind='any'\)/,'the pointer resolver must support filtering the selected entity type');
 assert.match(annotations,/kind==='ball'&&!player\.isBall/,'the Bola tool must ignore every player when selecting its target');
-assert.match(annotations,/kind==='players'&&player\.isBall/,'Mover must ignore the ball when selecting its target');
-assert.match(annotations,/this\.targetAt\(screen,mode==='ball'\?'ball':mode==='grab'\?'players':'any'\)/,'Mover and Bola must resolve different target types even when they overlap');
+assert.match(annotations,/kind==='players'&&player\.isBall/,'explicit player-only queries must exclude the ball');
+assert.match(annotations,/this\.targetAt\(screen,mode==='ball'\?'ball':'any'\)/,'Mover and Shadow must use all objects by default, then respect the active filters');
 assert.match(annotations,/stepIndex/,'saved actions must retain their assigned stage');
 assert.match(annotations,/stage\.paths\.forEach\(path=>positions\.set[\s\S]*?positions\.forEach\(\(point,id\)=>\{const target=targetsById\.get\(id\);if\(target\)setPosition\(target,point\);\}\)/,'all actor paths in a stage must advance together');
 assert.match(annotations,/plannedEnds\.get\(targetId\)/,'a participant must continue from the endpoint of their previous stage');
