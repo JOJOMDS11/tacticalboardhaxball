@@ -22,11 +22,21 @@ try{
   await game.waitForSelector('#c');
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
   await game.waitForFunction(()=>window.__challengeE2E,{timeout:10000});
+  const physics=await game.evaluate(()=>window.__challengeE2E.physics());
+  assert.equal(physics.playerAcceleration,0.11,'player acceleration must match BAZINGA.hbs');
+  assert.equal(physics.playerKickingAcceleration,0.083,'kicking acceleration must match BAZINGA.hbs');
+  assert.equal(physics.playerDamping,0.96,'player damping must match BAZINGA.hbs');
+  assert.ok(Math.abs(physics.playerTerminalSpeed-2.64)<1e-9,'terminal movement speed must follow Haxball acceleration-then-damping integration');
+  assert.ok(Math.abs(physics.playerKickingTerminalSpeed-1.992)<1e-9,'terminal kicking speed must follow Haxball kicking acceleration and damping');
+  assert.equal(physics.ballRadius,6.25,'ball radius must match BAZINGA.hbs');
+  assert.equal(physics.ballDamping,0.99,'ball damping must match BAZINGA.hbs');
+  assert.equal(physics.kickImpulse,7.5,'kick impulse must include ball inverse mass');
+  assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('.modal')===null),true,'the account and Google sign-in panel must remain outside the ranking modal');
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
-  assert.match(gameHtml,/s\.d\.forEach\(p=>\{if\(dist\(p,b\)<22&&!ev\.end\)\{ev\.end='perdeu'/,'touching the ball with a Blue player must end the play as a turnover');
+  assert.match(gameHtml,/s\.d\.forEach\(p=>\{if\(dist\(p,b\)<PLAYER_BALL_CONTACT_DISTANCE&&!ev\.end\)\{ev\.end='perdeu'/,'Blue contact must use the stadium player and ball radii');
 
   const canvas=game.locator('#c');
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
