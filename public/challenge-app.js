@@ -377,29 +377,8 @@ async function initChallengeApp(){
       function drawPlayerGhost(point,index){
         x.save();x.globalAlpha=.48;
         circ(point.x,point.y,PHYS.radius,'rgba(229,57,53,.34)','#ffc0bc');
-        x.fillStyle='#fff';x.font='900 16px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
-        x.shadowColor='#100d14';x.shadowBlur=4;x.fillText(String(index+1),X(point.x),Y(point.y));x.restore();
-      }
-      function drawAimCone(point,angle){
-        if(!point||!Number.isFinite(angle))return;
-        const cx=X(point.x),cy=Y(point.y),radius=92*fieldScale,start=angle-Math.PI/6,end=angle+Math.PI/6;
-        x.save();x.globalAlpha=.2;x.fillStyle='#eac6ff';x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,radius,start,end);x.closePath();x.fill();
-        x.globalAlpha=.95;x.strokeStyle='#e4b6ff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,radius,start,end);x.stroke();
-        for(const a of [start,end]){x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);x.stroke()}
-        x.globalAlpha=.9;x.strokeStyle='#fff';x.setLineDash([5,4]);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(angle)*radius,cy+Math.sin(angle)*radius);x.stroke();x.restore();
-      }
-      function drawAimPower(cursor,power){
-        if(!cursor||!Number.isFinite(power))return;
-        const width=142,height=35,px=X(cursor[0]),py=Y(cursor[1]);
-        const left=Math.max(6,Math.min(c.width-width-6,px+18));
-        const top=Math.max(6,Math.min(c.height-height-6,py-44));
-        x.save();x.fillStyle='rgba(17,13,23,.94)';x.strokeStyle='#d9adf2';x.lineWidth=1.5;
-        x.beginPath();x.roundRect(left,top,width,height,7);x.fill();x.stroke();
-        x.font='800 10px "Chivo Mono",monospace';x.textAlign='left';x.textBaseline='middle';x.fillStyle='#f3e2ff';
-        x.fillText('FORÇA',left+8,top+10);x.textAlign='right';x.font='900 12px "Chivo Mono",monospace';
-        x.fillText(Math.round(power*100)+'%',left+width-8,top+10);
-        x.fillStyle='#55415f';x.fillRect(left+8,top+22,width-16,6);
-        x.fillStyle='#b917ff';x.fillRect(left+8,top+22,(width-16)*Math.max(0,Math.min(1,power)),6);x.restore();
+        x.fillStyle='#fff';x.font='900 10px "Chivo Mono",monospace';x.textAlign='center';x.textBaseline='middle';
+        x.shadowColor='#100d14';x.shadowBlur=4;x.fillText(RED_NAMES[index],X(point.x),Y(point.y));x.restore();
       }
       function drawBallGhost(point){
         x.save();x.globalAlpha=.52;
@@ -446,7 +425,7 @@ async function initChallengeApp(){
       function ordersForPreview(){return hard?[...plans,{mv,kk}]:[{mv,kk}]}
       function hasOrders(){return ordersForPreview().some(O=>[0,1,2].some(i=>Boolean(O.mv?.[i]||O.kk?.[i])))}
       function predict(){
-        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},used:[],blueKicked:[false,false,false]};
+        const state={...s,a:s.a.map(q=>({...q})),d:s.d.map(q=>({...q})),b:{...s.b},ballOffset:{...s.ballOffset},turning:s.turning?{...s.turning}:null,used:[],blueKicked:[false,false,false]};
         const result={contacts:[null,null,null],ballPath:[],redTrace:[],lines:[],ordered:[false,false,false]};
         ordersForPreview().forEach((O,orderIndex)=>{
           if(state.end)return;
@@ -454,27 +433,27 @@ async function initChallengeApp(){
           [0,1,2].forEach(i=>{if(moves[i]||aim[i])result.ordered[i]=true});
           state.used=[];state.blueKicked=[false,false,false];state.last=null;state.red=0;
           const defenders=plan(state),localHistory=[];
-          const aimIndex=aim.findIndex(Boolean);
-          const entry=aimIndex>=0?{type:aim[aimIndex][3]==='shot'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:aim[aimIndex][2]}:null;
+          const entries=aim.map((action,index)=>action?{index,type:action[3]==='shot'?'CHUTE':'PASSE',points:[],kicked:false,order:orderIndex,power:1}:null);
           for(let t=0;t<T&&!state.end;t++){
             tick(state,moves,aim,defenders,t,localHistory,{
               onContact:(i,point)=>{
                 if(!result.contacts[i])result.contacts[i]={...point,step:result.ballPath.length};
               },
               onKick:(i,point)=>{
-                if(entry&&i===aimIndex){
-                  entry.kicked=true;entry.angle=point.angle;entry.power=point.power;
+                const entry=entries[i];
+                if(entry){
+                  entry.kicked=true;entry.angle=point.angle;entry.power=1;
                   entry.points.push({x:point.x,y:point.y,speed:Math.hypot(point.vx,point.vy)});
                 }
               }
             });
             const sample={x:state.b.x,y:state.b.y,speed:Math.hypot(state.b.vx,state.b.vy)};
             result.ballPath.push(sample);
-            if(entry?.kicked)entry.points.push(sample);
+            entries.forEach(entry=>{if(entry?.kicked)entry.points.push(sample)});
             result.redTrace.push(state.a.map(q=>({x:q.x,y:q.y})));
             if(t>24&&isSettled(state))break;
           }
-          if(entry?.kicked&&entry.points.length>1)result.lines.push(entry);
+          entries.forEach(entry=>{if(entry?.kicked&&entry.points.length>1)result.lines.push(entry)});
           state.n++;
           if(!state.end){
             const distance=team=>Math.min(...team.map(q=>Math.hypot(q.x-state.b.x,q.y-state.b.y)));
@@ -621,19 +600,26 @@ async function initChallengeApp(){
           [s.b,...s.a].forEach(q=>momentumArrow(q,q===s.b?'#ffb867':'#ff9d8a'));
           s.a.forEach((q,i)=>{if(mv[i])line([q.x,q.y],mv[i],'#f7f4fa',true,2.7)});
           (predictionCache?.lines||[]).forEach(drawTrajectory);
-          if(predictionCache?.ballPath?.length>1&&ordersForPreview().some(O=>(O.kk||[]).some(Boolean))){
-            drawBallPath(predictionCache.ballPath);
-          }
+          if(predictionCache?.ballPath?.length>1&&ordersForPreview().some(O=>(O.kk||[]).some(Boolean)))drawBallPath(predictionCache.ballPath);
+          kk.forEach((action,i)=>{
+            if(!action)return;
+            const contact=predictionCache?.contacts?.[i],origin=contact?{x:contact.x,y:contact.y}:{x:s.b.x,y:s.b.y};
+            x.save();if(action[7])x.setLineDash([7,6]);
+            line([origin.x,origin.y],[action[0],action[1]],action[3]==='pass'?'#9da4ff':'#ffd09f',true,3.1);
+            x.restore();
+          });
         }
         f.forEach((p,e)=>{
           if(!e)return;
-          circ(p[0],p[1],e<4?PHYS.radius:PHYS.radius,e<4?'#e53935':'#1e88e5');
-          x.fillStyle='#FFFFFF';x.font='900 15px "Chivo Mono", Arial, sans-serif';x.textAlign='center';x.textBaseline='alphabetic';
-          x.fillText(e<4?e:'',X(p[0]),Y(p[1])+5);
+          circ(p[0],p[1],PHYS.radius,e<4?'#e53935':'#1e88e5');
+          if(e<4){
+            x.fillStyle='#fff';x.font='900 11px "Chivo Mono",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';
+            x.fillText(RED_NAMES[e-1],X(p[0]),Y(p[1])+1);
+          }
           const redIndex=e-1;
           if(e<4&&(redIndex===sel||redIndex===s.possessor)){
             x.save();x.globalAlpha=.95;x.beginPath();x.arc(X(p[0]),Y(p[1]),(PHYS.radius+7)*fieldScale,0,Math.PI*2);
-            x.strokeStyle=redIndex===s.possessor?'#ffdf80':'#ffd29b';x.lineWidth=3;x.stroke();x.restore();
+            x.strokeStyle=redIndex===s.possessor?'#ffdf80':'#d9a2ff';x.lineWidth=3;x.stroke();x.restore();
           }
         });
         circ(f[0][0],f[0][1],BALL.radius,'#B917FF','#FFFFFF');
@@ -641,29 +627,9 @@ async function initChallengeApp(){
           predictionCache.ordered.forEach((ordered,i)=>{if(ordered)drawPlayerGhost(predictionCache.redEnd[i],i)});
           drawBallGhost(predictionCache.ballEnd);
         }
-        if(live&&sel!=null){const q=ball();circ(q[0],q[1],PHYS.radius+3,0,'#FFB867')}
-        const coneIndex=drag?.aim?sel:(drag&&!drag.k?drag.i:sel);
-        if(live&&coneIndex!=null&&coneIndex>=0&&coneIndex<3){
-          const contact=predictionCache?.contacts?.[coneIndex];
-          const ghost=contact
-            ?{x:contact.playerX,y:contact.playerY}
-            :drag&&!drag.aim&&drag.i===coneIndex&&mv[coneIndex]
-              ?{x:mv[coneIndex][0],y:mv[coneIndex][1]}
-              :{x:s.a[coneIndex].x,y:s.a[coneIndex].y};
-          const target=contact||{x:s.b.x,y:s.b.y};
-          const baseAngle=contact?.baseAngle??Math.atan2(target.y-ghost.y,target.x-ghost.x);
-          drawAimCone(ghost,baseAngle);
-        }
-        if(live&&sel!==null&&kk[sel]){
-          const aim=kk[sel],cursor=drag?.aim?drag.cursor:[aim[0],aim[1]];
-          const source=predictionCache?.contacts?.[sel]||{x:s.b.x,y:s.b.y};
-          line([source.x,source.y],[aim[0],aim[1]],tool==='passe'?'#9da4ff':'#ffd09f',true,3.2);
-          drawAimPower(cursor,aim[2]);
-        }
-        if(live&&reachStatus)drawReachMark(reachStatus.i);
-        else if(live&&sel!==null&&predictionCache?.contacts[sel])drawReachMark(sel);
         updateGuide();
-        pop(live&&sel!=null&&!drag&&(Boolean(predictionCache?.contacts[sel])||Boolean(reachStatus?.ok)||Boolean(kk[sel])||s.possessor===sel));
+        pop(live&&sel!=null&&!drag);
+        renderOrders();
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
           if(k.t=='circulo')circ(a[0],a[1],Math.hypot(b[0]-a[0],b[1]-a[1]),0,'#B917FF');
@@ -671,7 +637,6 @@ async function initChallengeApp(){
           else line(a,b,'#B917FF',k.t=='seta');
         }
       }
-  
             const pt=e=>{
         const r=c.getBoundingClientRect();
         const px=(e.clientX-r.left)/r.width*c.width,py=(e.clientY-r.top)/r.height*c.height;
