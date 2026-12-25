@@ -11,6 +11,20 @@ canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="tr
 #challenge-account button,#challenge-ranking button,#challenge-ranking select{padding:7px 9px;font-size:11px}
 #challenge-account .rank-account-status{flex-basis:100%;color:#c5b6ce;font-size:10px}
 #googleSignIn{display:none}
+#challenge-player-record{margin:8px 0;padding:9px 11px;border:1px solid #3e3549;border-radius:9px;background:#1c1921}
+#challenge-player-record header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#challenge-player-record header b{color:#f2dcff;font-size:13px}
+#challenge-player-record header small,#challengeHistoryStatus{color:#aaa;font-size:10px}
+#challengeStatsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#challengeStatsGrid .stat{padding:7px 8px;border:1px solid #342c3c;border-radius:7px;background:#24202a;min-width:0}
+#challengeStatsGrid .stat b{display:block;color:#ffd28d;font-size:16px;font-variant-numeric:tabular-nums}
+#challengeStatsGrid .stat small{display:block;margin-top:2px;color:#aaa;font-size:10px}
+#challengeHistoryList{display:grid;gap:5px;margin:9px 0 0;padding:0;list-style:none}
+#challengeHistoryList li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #302a37;border-radius:6px;background:#24202a;font-size:10px}
+#challengeHistoryList .history-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee}
+#challengeHistoryList .history-detail{flex:none;color:#ffd28d;font-weight:700;text-align:right}
+#challengeHistoryStatus{margin-top:7px}
+@media(max-width:600px){#challengeStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #challenge-ranking{margin:8px 0 10px;padding:9px 11px;border:1px solid #3e3549;border-radius:9px;background:#1c1921}
 #challenge-ranking header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
 #challenge-ranking header b{color:#f2dcff;font-size:13px}
@@ -47,11 +61,22 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 #bar .jogar{margin-left:0}.chip.posse{border-color:#9b10e0;margin-left:auto}
 </style>
 <div class="r" id="top"></div>
-<section id="challenge-account" aria-label="Perfil do jogador">
-  <div class="identity-copy"><b id="challengeIdentityName">Preparando visitante...</b><small id="challengeIdentityHint">Você pode jogar sem criar conta.</small></div>
-  <form id="challengeNicknameForm"><input id="challengeNickname" maxlength="20" minlength="3" autocomplete="nickname" aria-label="Seu apelido" placeholder="Seu apelido"><button type="submit">Salvar apelido</button></form>
-  <div id="googleSignIn" aria-label="Entrar com Google"></div>
+<section id="challenge-account" aria-label="Conta e nome público do jogador">
+  <div class="identity-copy"><b id="challengeIdentityName">Preparando jogador...</b><small id="challengeIdentityHint">O Google guarda sua conta; o apelido é escolhido por você.</small></div>
+  <form id="challengeNicknameForm"><input id="challengeNickname" maxlength="20" minlength="3" autocomplete="nickname" aria-label="Nome público no ranking" placeholder="Escolha seu nome público"><button type="submit">Salvar nome</button></form>
+  <div id="googleSignIn" aria-label="Salvar conta com Google"></div>
   <small id="challengeAccountStatus" class="rank-account-status">Conectando ao ranking...</small>
+</section>
+<section id="challenge-player-record" aria-label="Estatísticas e histórico do jogador">
+  <header><b>📊 Meu histórico</b><small>Salvo na sua conta</small></header>
+  <div id="challengeStatsGrid">
+    <div class="stat"><b>0</b><small>Partidas</small></div>
+    <div class="stat"><b>0</b><small>Vitórias</small></div>
+    <div class="stat"><b>0</b><small>Pontos somados</small></div>
+    <div class="stat"><b>0</b><small>Melhor pontuação</small></div>
+  </div>
+  <ul id="challengeHistoryList"><li><span class="history-name">Carregando histórico...</span><span class="history-detail">—</span></li></ul>
+  <div id="challengeHistoryStatus">Seu histórico aparece aqui quando você conclui partidas.</div>
 </section>
 <section id="challenge-ranking" aria-label="Classificação dos desafios">
   <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
@@ -138,10 +163,25 @@ async function challengeApi(path,options={}){
 function showChallengeIdentity(){
   const name=$('challengeIdentityName'),hint=$('challengeIdentityHint'),input=$('challengeNickname');
   if(!name||!hint)return;
-  if(!challengeIdentity){name.textContent='Modo local';hint.textContent='O jogo continua disponível, mas o ranking está desconectado.';return;}
-  name.textContent='🏅 '+challengeIdentity.displayName;
-  hint.textContent=challengeIdentity.provider==='google'?'Conta Google vinculada · recordes sincronizados':'Visitante · vincule o Google para levar seus recordes a outro dispositivo.';
-  if(input&&document.activeElement!==input)input.value=challengeIdentity.displayName;
+  if(!challengeIdentity){
+    name.textContent='Modo local';
+    hint.textContent='O jogo continua disponível, mas o ranking está desconectado.';
+    return;
+  }
+  const hasPublicName=challengeIdentity.nicknameSet!==false;
+  if(challengeIdentity.provider==='google'){
+    name.textContent=hasPublicName?'Conta Google · '+challengeIdentity.displayName:'Conta Google conectada';
+    hint.textContent=hasPublicName
+      ?'Conta protegida pelo Google · apelido público escolhido por você.'
+      :'Sua conta está salva. Escolha um nome público para aparecer no ranking.';
+  }else{
+    name.textContent='Visitante · '+challengeIdentity.displayName;
+    hint.textContent='Escolha um apelido público. Vincule o Google para recuperar seus dados em outros dispositivos.';
+  }
+  if(input&&document.activeElement!==input){
+    input.value=hasPublicName?challengeIdentity.displayName:'';
+    input.placeholder=hasPublicName?'Seu nome público':'Escolha seu nome público';
+  }
 }
 async function ensureChallengeIdentity(){
   if(challengeIdentityPromise)return challengeIdentityPromise;
@@ -157,8 +197,8 @@ async function ensureChallengeIdentity(){
       }catch(_){challengeIdentity=null}
     }
     const suffix=Math.random().toString(36).slice(2,6).toUpperCase();
-    const nickname=(cached?.nickname||('Jogador-'+suffix)).slice(0,20);
-    const created=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname}});
+    const nickname=('Jogador-'+suffix).slice(0,20);
+    const created=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname,nicknameSet:false}});
     challengeIdentity={...created.profile,token:created.token};
     saveChallengeIdentity();showChallengeIdentity();
     return challengeIdentity;
@@ -195,10 +235,115 @@ async function refreshChallengeRanking(){
     status.textContent=error.message;
   }
 }
+async function refreshChallengeHistory(){
+  const section=$('challenge-player-record'),grid=$('challengeStatsGrid'),list=$('challengeHistoryList'),status=$('challengeHistoryStatus');
+  if(!section||!grid||!list||!status)return;
+  try{
+    await ensureChallengeIdentity();
+    const result=await challengeApi('/api/challenge/history');
+    const stats=result.stats||{};
+    const values=[
+      [stats.matchesPlayed,'Partidas'],
+      [stats.totalWins,'Vitórias'],
+      [stats.totalPoints,'Pontos somados'],
+      [stats.bestScore,'Melhor pontuação'],
+      [stats.fixedChallengesWon,'Desafios fixos vencidos'],
+      [stats.infiniteWins,'Vitórias no Infinito'],
+      [stats.infiniteSessions,'Sessões no Infinito'],
+      [stats.hardMatches,'Partidas no Difícil']
+    ];
+    grid.replaceChildren();
+    for(const [value,label] of values){
+      const card=document.createElement('div');card.className='stat';
+      const number=document.createElement('b');number.textContent=Number(value||0).toLocaleString('pt-BR');
+      const caption=document.createElement('small');caption.textContent=label;
+      card.append(number,caption);grid.append(card);
+    }
+    list.replaceChildren();
+    const entries=Array.isArray(result.entries)?result.entries:[];
+    if(!entries.length){
+      const empty=document.createElement('li');const title=document.createElement('span');title.className='history-name';title.textContent='Nenhuma partida concluída ainda.';const detail=document.createElement('span');detail.className='history-detail';detail.textContent='—';empty.append(title,detail);list.append(empty);
+    }else{
+      for(const entry of entries.slice(0,10)){
+        const row=document.createElement('li');
+        const title=document.createElement('span');title.className='history-name';
+        const date=entry.finishedAt?new Date(entry.finishedAt).toLocaleDateString('pt-BR'):'';
+        title.textContent=(entry.mode||'Partida')+' · '+(entry.hard?'Difícil':'Fácil')+(date?' · '+date:'');
+        const detail=document.createElement('span');detail.className='history-detail';
+        detail.textContent=Number(entry.score||0).toLocaleString('pt-BR')+' pts · '+Number(entry.wins||0)+' vit.';
+        row.append(title,detail);list.append(row);
+      }
+    }
+    status.textContent='Histórico sincronizado · '+entries.length+' partidas recentes.';
+  }catch(error){
+    list.replaceChildren();const row=document.createElement('li');const title=document.createElement('span');title.className='history-name';title.textContent='Histórico indisponível.';const detail=document.createElement('span');detail.className='history-detail';detail.textContent='—';row.append(title,detail);list.append(row);
+    status.textContent=error.message;
+  }
+}
+async function saveChallengeNickname(event){
+  event?.preventDefault();
+  try{
+    await ensureChallengeIdentity();
+    const nickname=$('challengeNickname').value.trim();
+    const result=await challengeApi('/api/challenge/profile',{method:'POST',body:{nickname}});
+    challengeIdentity={...result.profile,token:challengeIdentity.token};
+    saveChallengeIdentity();showChallengeIdentity();
+    $('challengeAccountStatus').textContent='Nome público salvo. Seu histórico ficará vinculado a esta conta.';
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+  }catch(error){$('challengeAccountStatus').textContent=error.message}
+}
+async function onChallengeGoogleCredential(response){
+  try{
+    await ensureChallengeIdentity();
+    const linked=await challengeApi('/api/challenge/google',{method:'POST',body:{idToken:response.credential}});
+    challengeIdentity={...linked.profile,token:linked.token};
+    challengeIdentityPromise=Promise.resolve(challengeIdentity);
+    saveChallengeIdentity();showChallengeIdentity();
+    if(challengeIdentity.nicknameSet===false){
+      $('challengeAccountStatus').textContent='Conta Google salva. Agora escolha seu nome público; seu e-mail não aparece no ranking.';
+      $('challengeNickname')?.focus();
+    }else{
+      $('challengeAccountStatus').textContent='Conta Google vinculada. Seu apelido, recordes e histórico foram sincronizados.';
+    }
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+  }catch(error){$('challengeAccountStatus').textContent='Falha no login Google: '+error.message}
+}
+function loadGoogleChallengeButton(){
+  if(!challengeConfig?.googleEnabled||!challengeConfig.googleClientId)return;
+  const container=$('googleSignIn');container.style.display='block';
+  const setup=()=>{
+    if(!window.google?.accounts?.id||challengeGoogleLoading)return;
+    challengeGoogleLoading=true;
+    window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
+    window.google.accounts.id.renderButton(container,{theme:'filled_black',size:'medium',shape:'pill',text:'continue_with',locale:'pt-BR'});
+  };
+  if(window.google?.accounts?.id){setup();return}
+  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true;script.onload=setup;script.onerror=()=>{$('challengeAccountStatus').textContent='O botão Google não carregou. O modo visitante continua disponível.'};document.head.append(script);
+}
+async function initChallengeRanking(){
+  if(!challengeApiBase){$('challengeAccountStatus').textContent='Ranking será ativado quando a conexão com o VPS estiver configurada.';showChallengeIdentity();return}
+  try{
+    challengeConfig=await challengeApi('/api/challenge/config');
+    await ensureChallengeIdentity();
+    if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
+    else $('challengeAccountStatus').textContent='Modo visitante disponível. O login Google será ativado depois da configuração OAuth.';
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
+    startChallengeRankedRun('fixed-1');
+  }catch(_){}
+}
+$('challengeNicknameForm')?.addEventListener('submit',saveChallengeNickname);
+$('challengeRankingRefresh')?.addEventListener('click',refreshChallengeRanking);
+$('challengeRankingBoard')?.addEventListener('change',refreshChallengeRanking);
+
 function startChallengeRankedRun(board){
   challengeRunId=null;challengeRunFinished=false;
   challengeRunPromise=(async()=>{
     await ensureChallengeIdentity();
+    if(challengeIdentity.provider==='google'&&challengeIdentity.nicknameSet===false){
+      $('challengeAccountStatus').textContent='Escolha seu nome público antes de jogar partidas valendo ranking.';
+      $('challengeNickname')?.focus();
+      return null;
+    }
     const run=await challengeApi('/api/challenge/runs',{method:'POST',body:{board}});
     challengeRunId=run.runId;
     return challengeRunId;
@@ -211,8 +356,8 @@ async function finishChallengeRankedRun(score,wins,hardMode){
   challengeRunFinished=true;
   try{
     const result=await challengeApi('/api/challenge/runs/'+encodeURIComponent(runId)+'/finish',{method:'POST',body:{score,wins,hard:Boolean(hardMode)}});
-    $('challengeAccountStatus').textContent='Pontuação enviada ao ranking com sucesso.';
-    await refreshChallengeRanking();
+    $('challengeAccountStatus').textContent='Pontuação enviada e salva no seu histórico.';
+    await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
     return result;
   }catch(error){
     challengeRunFinished=false;
