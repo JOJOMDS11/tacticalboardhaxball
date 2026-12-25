@@ -94,7 +94,7 @@ if(l<2&&Math.random()<.65){o.k={i,t:'passe',x:o.mv[j].x,y:o.mv[j].y};timing(s,o)
 path.push(o);const r=sim(s,o,true);if(r.ev.end=='gol')return path;if(r.ev.end||r.s.own==null)break;s=r.s}}return null}
 //UI
 const $=i=>document.getElementById(i),x=$('c').getContext('2d');
-const challengeApiBase=(new URLSearchParams(location.search).get('api')||'').replace(/\\/$/,'');
+const challengeApiBase=(new URLSearchParams(location.search).get('api')||'').replace(/\/$/,'');
 const challengeIdentityKey='jojo.challenge.identity.v1';
 let challengeIdentity=null,challengeConfig=null,challengeIdentityPromise=null,challengeRunPromise=Promise.resolve(null),challengeRunId=null,challengeRunFinished=false,challengeGoogleLoading=false;
 let infiniteScore=0,infiniteWins=0;
