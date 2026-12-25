@@ -1,0 +1,35 @@
+#replays-tab#replays-tab .v2-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding-bottom:6px;border-bottom:1px solid #3a3a42}
+#replays-tab#replays-tab .v2-strip>section{display:flex!important;flex-direction:row;align-items:center;flex-wrap:wrap;gap:5px;width:auto;margin:0;padding:0;border:0}
+#replays-tab#replays-tab .v2-strip .replay-control-dock-section-title{flex:0 0 auto;width:auto;margin:0 3px 0 0;color:#e9b3ff;font-size:12px}
+#replays-tab#replays-tab .v2-strip .replay-control-dock-panel,#replays-tab#replays-tab .v2-strip #replayStudioAnnotationMount{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;width:auto}
+#replays-tab#replays-tab .v2-strip #replayStudioDockDrawPanel{display:flex!important;flex:0 1 auto!important}
+#replays-tab#replays-tab .v2-strip #replaySelectionFilters{display:none}
+#replays-tab#replays-tab .replay-control-dock-brush-section{display:none!important}
+#replays-tab#replays-tab .v2-cards.replay-studio-scoreboard-row{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr)!important;grid-template-areas:none!important;gap:8px;align-items:stretch;width:100%;margin:0!important;padding:0!important;border:0;background:none}
+#replays-tab#replays-tab .v2-cards>.replay-capture-card,#replays-tab#replays-tab .v2-cards>.replay-gif-controls{grid-area:auto!important;width:auto!important;max-width:none;height:auto;min-height:0;margin:0;justify-self:stretch!important;align-self:stretch!important;justify-content:flex-start;gap:6px;padding:8px}
+#replays-tab#replays-tab .v2-cards .replay-card-jump-list{margin-top:auto}
+#replays-tab#replays-tab .v2-cards #replayPlannedPlayPanel{margin:0;padding:6px;gap:5px}
+#replays-tab#replays-tab .v2-cards #replayPlannedPlayPanel>header span{display:none}
+#replays-tab#replays-tab .v2-cards #replayPlannedPlayPanel .replay-planned-controls,#replays-tab#replays-tab .v2-cards #replayStudioStageControlsMount,#replays-tab#replays-tab .v2-cards #replayStudioStageControlsMount .replay-stage-controls{flex-wrap:wrap!important;width:auto!important;overflow:visible!important;border:0;padding:0}
+#replays-tab#replays-tab .v2-cards #replayAnnotationObjectList{max-height:92px;overflow-y:auto;overflow-x:hidden}
+#replays-tab#replays-tab .v2-cards .replay-annotation-stage-items{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:1;min-width:0}
+#replays-tab#replays-tab .v2-cards .replay-annotation-object{min-width:0;justify-content:space-between}
+#replays-tab#replays-tab .v2-cards .replay-annotation-object button:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#replays-tab#replays-tab .v2-step{width:28px;height:30px;border:1px solid #51455d;border-radius:7px;background:#292630;color:#fff;font-size:16px;cursor:pointer}
+#replays-tab#replays-tab #replayStudioScoreboardRow{display:block!important;margin:6px 0 0!important;padding:0}
+#replays-tab#replays-tab #replayStudioScoreboardRow>.replay-studio-score-core{display:flex!important;grid-area:auto!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;height:auto!important;gap:8px;padding:8px 12px;border:1px solid #3a3a42;border-radius:10px;background:#1f1f24}
+#replays-tab#replays-tab .v2-score{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center;gap:10px;width:100%}
+#replays-tab#replays-tab .v2-score *,#replays-tab#replays-tab .v2-tools,#replays-tab#replays-tab .v2-tools>*{grid-area:auto!important}
+#replays-tab#replays-tab .v2-score>*{min-width:0}
+#replays-tab#replays-tab .v2-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#replays-tab#replays-tab .v2-left>*{width:auto!important;min-height:0}
+#replays-tab#replays-tab .v2-sizes{display:flex;gap:10px;padding:3px 8px;border:1px solid #3a3a42;border-radius:8px;background:#111114}
+#replays-tab#replays-tab .v2-sizes .replay-size-control{display:flex;align-items:center;gap:5px;flex:none}
+#replays-tab#replays-tab .v2-sizes input[type=range]{width:64px;min-width:0;flex:none}
+#replays-tab#replays-tab .v2-score #replayStudioScorebarMount,#replays-tab#replays-tab .v2-score #replayStudioScoreColorsMount{width:auto!important;justify-content:flex-end}
+#replays-tab#replays-tab .v2-score input[type=color]{width:36px;height:36px;flex-basis:36px}
+#replays-tab#replays-tab .v2-tools{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;width:100%!important}
+#replays-tab#replays-tab .v2-tools>*{margin:0;border:0;padding:0;background:none}
+#replays-tab#replays-tab .v2-tools #replaySelectionFilters,#replays-tab#replays-tab .v2-tools #replayStudioCoreToolsMount{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;justify-content:center;gap:6px;width:auto!important;overflow:visible}
+#replays-tab#replays-tab .v2-tools button{flex:0 0 auto!important;white-space:nowrap}
+@media(max-width:900px){#replays-tab#replays-tab .v2-cards.replay-studio-scoreboard-row,#replays-tab#replays-tab .v2-score{grid-template-columns:1fr!important}}

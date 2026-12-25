@@ -4144,7 +4144,7 @@ class HBR2BoardReplay {
       const size=Number(player.size)||28,x=player.x*rect.width-size/2,y=player.y*rect.height-size/2;
       context.save();
       if(player.el.classList.contains('replay-focus-dim'))context.globalAlpha=.15;
-      if(player.el.classList.contains('replay-proposed-active'))context.shadowColor='#fff',context.shadowBlur=12;
+      if(!this._exportingCaptureGif&&player.el.classList.contains('replay-proposed-active'))context.shadowColor='#fff',context.shadowBlur=12;
       context.drawImage(player.avatarCanvas,x,y,size,size);context.restore();
       if(!player.isBall&&player.name){
         const tag=player.nameTag,tagLeft=x+(Number.parseFloat(tag?.style.left)||0),tagTop=y+(Number.parseFloat(tag?.style.top)||0);
@@ -4418,14 +4418,14 @@ class HBR2BoardReplay {
     const gif=document.getElementById('replayCaptureGifBtn'),elapsed=document.getElementById('replayCaptureElapsed'),status=document.getElementById('replayCaptureStatus');
     const start=document.getElementById('replayCaptureStartBtn'),pause=document.getElementById('replayCapturePauseBtn');
     if(start)start.hidden=true;if(pause)pause.hidden=true;
-    if(gif){gif.textContent='🎞 Gerar GIF';gif.disabled=!Boolean(this.annotationController?.plannedPlay?.stages?.length)||!this.analysis;}
+    if(gif){gif.textContent='🎞 Gerar GIF';gif.disabled=!this.analysis;}
     if(elapsed)elapsed.textContent=this.annotationController?.plannedPlay?.stages?.length
       ?this.formatTime((this.annotationController.plannedPlay.totalDurationMs||0)/1000):'00:00';
     if(status)status.textContent=this.replayCaptureGifResult
       ?this.replayCaptureGifResult
       :this.annotationController?.plannedPlay?.stages?.length
         ?'GIF pronto: '+this.annotationController.plannedPlay.stages.length+' etapa(s), gerado sem gravação em tempo real.'
-        :'Monte as etapas e clique em Reproduzir antes de gerar o GIF.';
+        :'Crie pelo menos uma ação (Mover, Passe ou Chute) antes de gerar o GIF.';
   }
   startReplayCapture() {
     // Kept as a compatibility shim: planned-play GIFs are rendered from the stage model.
@@ -4444,7 +4444,9 @@ class HBR2BoardReplay {
     this.replayCaptureTimer=null;this.replayCapture=null;this.updateReplayCaptureUi();
   }
   async downloadReplayCaptureGif() {
-    const controller=this.annotationController,plan=controller?.plannedPlay;
+    const controller=this.annotationController;
+    if(controller&&!controller.plannedPlay&&this.analysis)controller.playPlannedPlay();
+    const plan=controller?.plannedPlay;
     if(!plan?.stages?.length){this.setStatus('Monte as etapas e clique em Reproduzir antes de gerar o GIF.',true);return;}
     if(!this.analysis||!this.currentFile){this.setStatus('Importe um replay HBR2 antes de gerar o GIF.',true);return;}
     const button=document.getElementById('replayCaptureGifBtn'),status=document.getElementById('replayCaptureStatus');
@@ -4466,19 +4468,20 @@ class HBR2BoardReplay {
       const scale=Math.min(1280/boardRect.width,960/boardRect.height),outputWidth=1280;
       const outputHeight=Math.max(1,Math.min(960,Math.round(boardRect.height*scale)));
       const schedule=[],fps=15,append=(elapsed,count)=>{for(let i=0;i<count;i++)schedule.push({elapsed});};
-      append(0,15); // 1 second still before the first stage.
+      append(0,6);
+      const speed=1.6;
       let stageOffset=0;
       for(const stage of plan.stages){
-        const frames=Math.max(1,Math.round(stage.duration/1000*fps));
-        for(let i=0;i<frames;i++)schedule.push({elapsed:stageOffset+(i/fps)*1000});
+        const frames=Math.max(1,Math.round(stage.duration/speed/1000*fps));
+        for(let i=0;i<frames;i++)schedule.push({elapsed:stageOffset+(i/frames)*stage.duration});
         stageOffset+=stage.duration;
       }
-      append(plan.totalDurationMs,23); // 1.5 seconds still at the completed position.
+      append(plan.totalDurationMs,12);
       const canvases=[],frameDelaysMs=[];
       for(let index=0;index<schedule.length;index++){
         const info=controller.renderPlannedPlayAt(schedule[index].elapsed);
         const stage=plan.stages[Math.max(0,Math.min(plan.stages.length-1,Number(info?.stageIndex)||0))];
-        this.annotationObjects=cloneReplayAnnotations(stage?.objects||[]);
+        this.annotationObjects=[];
         this.remoteAnnotationsByUid={};this.playbackAnnotationKeys=[];
         this.replayPassLines=false;this.replayShotLane=false;
         controller.render();

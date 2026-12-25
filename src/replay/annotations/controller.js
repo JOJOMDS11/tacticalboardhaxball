@@ -58,13 +58,15 @@ export class ReplayAnnotationController {
     document.getElementById('replayStageAddBtn')?.addEventListener('click',()=>{
       const maxStage=Math.max(1,...this.allObjects().map(item=>Number(item.stepIndex)||1),Number(r.replayActiveStage)||1);
       if(maxStage>=30){r.setStatus('Limite de 30 etapas atingido.',true);return;}
+      this.stopPlannedPlay({restore:true,silent:true});
       r.replayActiveStage=maxStage+1;
-      this.syncStageUi();this.renderList();
+      this.syncStageUi();this.renderList();r.applyFrame(r.frameCursor);
       r.setStatus('Etapa '+r.replayActiveStage+' criada. Desenhe ou mova os participantes desta etapa.');
     });
     document.getElementById('replayStageSelect')?.addEventListener('change',event=>{
+      this.stopPlannedPlay({restore:true,silent:true});
       r.replayActiveStage=Math.max(1,Math.min(30,Number(event.target.value)||1));
-      this.syncStageUi();this.renderList();
+      this.syncStageUi();this.renderList();r.applyFrame(r.frameCursor);
     });
     document.getElementById('replayStageDuration')?.addEventListener('change',event=>{
       r.replayStageDurationMs=Math.max(500,Math.min(10000,Number(event.target.value)||2000));
@@ -481,7 +483,7 @@ export class ReplayAnnotationController {
     if(!ball||ball.el?.hidden)return[];
     const frame=r.frames[r.frameCursor]||{},ballWorld=this.targetWorld(ball);
     const list=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden).map(player=>{
-      const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};
+      const p=this.targetWorld(player,true);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};
     });
     const ballRadius=Number(ball.radiusUnits)||10;
     const carrier=findReplayBallCarrier(list,ballWorld,{
@@ -564,7 +566,9 @@ export class ReplayAnnotationController {
     const rect=r.replayBoard.getBoundingClientRect(),dpr=r.annotationDpr||1;
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
     ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-    const objects=this.visibleObjects();
+    const stageNow=this.plannedPlay&&!this.plannedPlay.completed?this.plannedPlay.activeStage:Math.max(1,Number(r.replayActiveStage)||1);
+    const staged=['move','pass','kick','line','arrow','stroke','shadow'];
+    const objects=this.visibleObjects().filter(item=>!staged.includes(item.type)||Math.max(1,Number(item.stepIndex)||1)===stageNow);
     if(r.focusShadeEnabled&&objects.some(item=>item.type==='focus'&&!item.playerId)){
       ctx.save();ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.rect(0,0,rect.width,rect.height);
       objects.filter(item=>item.type==='focus'&&!item.playerId).forEach(item=>{
@@ -726,7 +730,7 @@ export class ReplayAnnotationController {
   }
   plannedBallPosition(beforeStage=1) {
     const r=this.r,ball=r.ballPlayer||(r.replayPlayers||[]).find(player=>player.isBall);if(!ball)return{x:0,y:0};
-    const meta=this.frameMeta(),ballId=String(ball.replayId);let point=this.targetWorld(ball);
+    const meta=this.frameMeta(),ballId=String(ball.replayId);let point=this.targetWorld(ball,true);
     const previous=this.allObjects().filter(item=>Number(item.matchIndex)===meta.matchIndex&&Number(item.frameIndex)===meta.frameIndex&&Number(item.stepIndex||1)<beforeStage&&String(item.playerId)===ballId&&['move','pass','kick'].includes(item.type))
       .sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
     let hasPreviousBallAction=false;
@@ -734,7 +738,7 @@ export class ReplayAnnotationController {
     const players=(r.replayPlayers||[]).filter(player=>player&&!player.el?.hidden);
     const roster=players.map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
     const frame=r.frames[r.frameCursor]||{},carrier=findReplayBallCarrier(roster,point,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball.radiusUnits)||10,contactPadding:8});
-    if(carrier&&!hasPreviousBallAction){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
+    if(carrier&&!hasPreviousBallAction){const player=players.find(value=>String(value.replayId)===String(carrier.player.id));if(player&&(Number(carrier.distance)||0)<=(Number(ball.radiusUnits)||10)+(Number(player.radiusUnits)||15)+8){const origin=this.targetWorld(player,true),end=this.plannedPositionFor(player,beforeStage);point={x:end.x+(point.x-origin.x),y:end.y+(point.y-origin.y)};}}
     return point;
   }
   start(event) {
@@ -978,7 +982,7 @@ export class ReplayAnnotationController {
       .slice().sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1)||Number(a.createdAt||0)-Number(b.createdAt||0));
     const ball=players.find(player=>player.isBall),frame=r.frames[r.frameCursor]||{};
     const roster=players.filter(player=>!player.isBall&&!player.el?.hidden).map(player=>{const p=this.targetWorld(player);return{id:String(player.replayId),name:player.name,team:player.team,x:p.x,y:p.y,radius:Number(player.radiusUnits)||15};});
-    const ballPoint=ball?this.targetWorld(ball):{x:0,y:0};
+    const ballPoint=ball?this.targetWorld(ball,true):{x:0,y:0};
     const carrier=findReplayBallCarrier(roster,ballPoint,{kicks:r.analysis?.kicks,matchIndex:Number(frame.matchIndex)||0,tick:Number(frame.tick)||0,maxKickAge:120,ballRadius:Number(ball?.radiusUnits)||10,contactPadding:8});
     let carrierId=carrier?.player?.id==null?null:String(carrier.player.id);
     if(ball){
@@ -989,7 +993,7 @@ export class ReplayAnnotationController {
       if(nearest&&nearest.distance<=contactDistance)carrierId=String(nearest.id);
     }
     const stageMap=new Map(),plannedEnds=new Map(),targetsById=new Map(players.map(player=>[String(player.replayId),player]));
-    const originals=players.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:this.targetWorld(player)}));
+    const originals=players.filter(player=>player&&!player.el?.hidden).map(player=>({id:String(player.replayId),x:player.x,y:player.y,worldPosition:this.targetWorld(player,true)}));
     for(const object of objects){
       const targetId=String(object.attachedPlayerId??object.playerId),target=targetsById.get(targetId);if(!target||target.el?.hidden)continue;
       const rawPoints=this.pathPoints(object);if(rawPoints.length<2)continue;
@@ -997,11 +1001,11 @@ export class ReplayAnnotationController {
       if(!stageMap.has(stageIndex))stageMap.set(stageIndex,{index:stageIndex,duration,paths:new Map(),objects:[]});
       const stage=stageMap.get(stageIndex);stage.duration=Math.max(stage.duration,duration);stage.objects.push(object);
       const points=rawPoints.map(value=>({x:Number(value.x),y:Number(value.y)}));let path=stage.paths.get(targetId);
-      if(!path){points[0]={...(plannedEnds.get(targetId)||points[0]||this.targetWorld(target))};path={target,points};stage.paths.set(targetId,path);}
+      if(!path){points[0]={...(plannedEnds.get(targetId)||this.targetWorld(target,true))};path={target,points};stage.paths.set(targetId,path);}
       else{points[0]={...path.points[path.points.length-1]};path.points.push(...points.slice(1));}
       plannedEnds.set(targetId,path.points[path.points.length-1]);
       if(object.type==='move'&&carrierId===targetId&&ball){
-        const ballId=String(ball.replayId),ballStart=plannedEnds.get(ballId)||this.targetWorld(ball);
+        const ballId=String(ball.replayId),ballStart=plannedEnds.get(ballId)||this.targetWorld(ball,true);
         const offset={x:ballStart.x-path.points[0].x,y:ballStart.y-path.points[0].y};
         const ballPoints=path.points.map(point=>({x:point.x+offset.x,y:point.y+offset.y}));
         let ballPath=stage.paths.get(ballId);
@@ -1041,7 +1045,7 @@ export class ReplayAnnotationController {
     const state=this.plannedPlay;if(!state)return;if(state.handle)cancelAnimationFrame(state.handle);this.plannedPlay=null;
     if(restore){const targets=[...(this.r.replayPlayers||[]),...(this.r.ballPlayer?[this.r.ballPlayer]:[])];
       state.originals.forEach(saved=>{const target=targets.find(player=>String(player.replayId)===saved.id);if(!target)return;target.x=saved.x;target.y=saved.y;target.worldPosition=saved.worldPosition?{...saved.worldPosition}:null;target.el?.classList.remove('replay-proposed-active');});
-      this.r.placeReplayPlayers();this.render();if(!silent)this.r.setStatus('Jogada parada. Posições originais restauradas.');}
+      this.r.applyFrame?.(this.r.frameCursor);if(!silent)this.r.setStatus('Jogada parada. Posições originais restauradas.');}
     this.setPlannedPlayUi(false);
   }
   deleteSelected() {
@@ -1057,6 +1061,8 @@ export class ReplayAnnotationController {
     });
   }
   restorePosition(player,frameIndex,matchIndex) {
-    return getLatestReplayMove(this.allObjects(),player.replayId,frameIndex,matchIndex);
+    const stage=Math.max(1,Number(this.r.replayActiveStage)||1);
+    const done=this.allObjects().filter(item=>Math.max(1,Number(item.stepIndex)||1)<=stage).sort((a,b)=>(Number(a.stepIndex)||1)-(Number(b.stepIndex)||1));
+    return getLatestReplayMove(done,player.replayId,frameIndex,matchIndex);
   }
 }

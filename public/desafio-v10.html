@@ -25,6 +25,7 @@ canvas{width:100%;touch-action:none;border-radius:8px}#editBlue[aria-pressed="tr
 #challengeRankingStatus{margin-top:6px;color:#aaa;font-size:10px}
 @media(max-width:600px){#challenge-account{align-items:flex-start}#challenge-account form{width:100%}#challenge-account input{flex:1;max-width:none}#challenge-ranking select{max-width:100%;width:100%}#challengeRankingList li{grid-template-columns:25px minmax(0,1fr) auto}}
 #lose{white-space:pre-line}
+details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:#d9b8ee}#who{min-width:0!important}
 </style>
 <div class="r" id="top"></div>
 <section id="challenge-account" aria-label="Perfil do jogador">
@@ -333,4 +334,15 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
     startInfinite:()=>{n=5;lives=3;streak=0;novo();return true}
   };
 }
+</script><script>
+const drawBase=draw,pick=document.createElement('span');
+pick.id='pick';$('who').before(pick);
+const social=document.createElement('details'),title=document.createElement('summary');
+title.textContent='🏆 Ranking e perfil';social.append(title,$('challenge-account'),$('challenge-ranking'));$('msg').after(social);
+draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.k&&o.k.i==i?o.k.t:mode;
+pick.textContent='Quem joga: ';NM.forEach((nome,j)=>{const b=document.createElement('button');b.textContent=nome;b.className=j==i?'on':'';b.onclick=()=>{if(busy)return;sel=j;draw()};pick.append(b,' ')});
+$('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
+const p=s.a[i],t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
+x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4)};
+draw();
 </script></html>
