@@ -15,6 +15,27 @@ SOURCE_RANKING="${REPO_ROOT}/server/challenge-ranking-store.js"
 TARGET="${APP_DIR}/server/rooms-server.js"
 TARGET_RANKING="${APP_DIR}/server/challenge-ranking-store.js"
 
+# When this script runs from the installed app directory, its source and target are
+# the same files. Fetch a clean copy of the requested branch so we can back up
+# the installed runtime before replacing it.
+if [[ "${SOURCE}" == "${TARGET}" || "${SOURCE_RANKING}" == "${TARGET_RANKING}" ]]; then
+  command -v git >/dev/null 2>&1 || {
+    echo "Git não foi encontrado; instale Git para atualizar o runtime."
+    exit 1
+  }
+  TEMP_SOURCE_DIR="$(mktemp -d /tmp/jojo-haxball-runtime-update.XXXXXX)"
+  trap 'rm -rf "${TEMP_SOURCE_DIR}"' EXIT
+  BRANCH="${ROOMS_BRANCH:-main}"
+  if ! git clone --quiet --depth 1 --single-branch --branch "${BRANCH}" https://github.com/JOJOMDS11/tacticalboardhaxball.git "${TEMP_SOURCE_DIR}/repo"; then
+    echo "Não foi possível baixar a branch ${BRANCH}; nenhum arquivo do runtime foi alterado."
+    exit 1
+  fi
+  REPO_ROOT="${TEMP_SOURCE_DIR}/repo"
+  SCRIPT_DIR="${REPO_ROOT}/deploy"
+  SOURCE="${REPO_ROOT}/server/rooms-server.js"
+  SOURCE_RANKING="${REPO_ROOT}/server/challenge-ranking-store.js"
+fi
+
 if [[ ! -f "${SOURCE}" || ! -f "${SOURCE_RANKING}" ]]; then
   echo "Não encontrei os arquivos atualizados do runtime e do ranking na cópia limpa do repositório."
   exit 1
