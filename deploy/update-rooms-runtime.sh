@@ -56,6 +56,7 @@ if ! curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3
   echo
   echo "O health check falhou. Restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
+  if [[ -f "${BACKUP_RANKING}" ]]; then install -m 0644 "${BACKUP_RANKING}" "${TARGET_RANKING}"; else rm -f "${TARGET_RANKING}"; fi
   systemctl restart "${SERVICE}" || true
   echo "Backup restaurado: ${BACKUP}"
   journalctl -u "${SERVICE}" -n 60 --no-pager || true
