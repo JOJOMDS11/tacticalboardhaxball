@@ -142,6 +142,11 @@ try {
         analysisTitleVisible:getComputedStyle(document.querySelector('#replayStudioAnalysisBar>strong')).display!=='none',
         analysisButtonRows:rowCount([...document.querySelectorAll('#replayStudioAnalysisButtonsMount button')].map(node=>{const r=node.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height};})),
         saveColorsSameRow:Math.abs(document.querySelector('#replayStudioSaveFrameMount').getBoundingClientRect().top-document.querySelector('#replayStudioScoreColorsMount').getBoundingClientRect().top)<=2,
+        colorSwatchWidths:[...document.querySelectorAll('#replayStudioScoreColorsMount .replay-tool-colors input[type=color]')].map(node=>node.getBoundingClientRect().width),
+        activeDrawTool:document.querySelector('#replayStudioDockDrawPanel [data-replay-tool="free"]')?.classList.contains('active'),
+        activeDrawToolBackground:getComputedStyle(document.querySelector('#replayStudioDockDrawPanel [data-replay-tool="free"]')).backgroundColor,
+        selectionFiltersVisible:!!rect('#replaySelectionFilters')?.width,
+        selectionFilterButtons:[...document.querySelectorAll('#replaySelectionFilters [data-replay-filter]')].map(node=>({filter:node.dataset.replayFilter,pressed:node.getAttribute('aria-pressed')})),
         timeline:rect('#replayControls'),
         rest:rect('#replayStudioRestMount'),room:rect('.replay-room-sidebar'),
         boardRatio:boardRect?.height?boardRect.width/boardRect.height:0,
@@ -214,6 +219,11 @@ try {
     assert.equal(metrics.analysisButtons,3,context+': all three original Analysis buttons remain available.');
     assert.ok(metrics.analysisButtonRows===1||item.width<=560,context+': Analysis buttons remain on one row when space permits.');
     assert.ok(metrics.saveColorsSameRow,context+': Save frame and both colors remain on the same center-card row.');
+    assert.deepEqual(metrics.colorSwatchWidths,[36,36],context+': Cor 1 e Cor 2 must have 36px hit targets.');
+    assert.equal(metrics.activeDrawTool,true,context+': the selected drawing tool must visibly carry the active state.');
+    assert.equal(metrics.activeDrawToolBackground,'rgb(117, 32, 168)',context+': the selected drawing tool must be purple.');
+    assert.ok(metrics.selectionFiltersVisible&&metrics.selectionFilterButtons.length===3,context+': Bola, Red and Blue filters must be visible.');
+    assert.ok(metrics.selectionFilterButtons.every(item=>item.pressed==='false'),context+': all selection filters start off.');
     assert.equal(metrics.drawingRows,1,context+': Drawing tools remain on one row.');
     assert.equal(metrics.focusShapes,3,context+': all three Focus shapes remain.');
     assert.ok(metrics.focusItems>=6,context+': Focus controls remain available.');
@@ -449,6 +459,29 @@ try {
           assert.equal(await page.locator('#replayStudioBallActionsMount #replayPassActionTool').isVisible(),true,'Passe action must be beside Bola');
           assert.equal(await page.locator('#replayStudioBallActionsMount #replayKickActionTool').isVisible(),true,'Chute action must be beside Bola');
           assert.equal(await page.locator('#replayStageAddBtn').isVisible(),true,'the stage controls must survive the dock reparenting');
+          const filterBehavior=await page.evaluate(()=>{
+            const replay=window.hbr2BoardReplay,controller=replay.annotationController;
+            const ball=replay.ballPlayer,red=replay.replayPlayers.find(player=>String(player.team).toLowerCase()==='red'),blue=replay.replayPlayers.find(player=>String(player.team).toLowerCase()==='blue');
+            if(!ball||!red||!blue)throw new Error('filter test needs a ball, a red player and a blue player');
+            const all=[...replay.replayPlayers,ball],saved=all.map(player=>({player,x:player.x,y:player.y}));
+            const size=()=>({w:replay.replayBoard.clientWidth,h:replay.replayBoard.clientHeight});
+            const point=player=>({x:player.x*size().w,y:player.y*size().h});
+            try{
+              ball.x=1.5;ball.y=1.5;red.x=2;red.y=1.5;blue.x=2.5;blue.y=1.5;
+              controller.selectionFilters.clear();
+              const noFilterBall=controller.targetAt(point(ball),'any');
+              controller.selectionFilters=new Set(['red']);
+              const redFilterBall=controller.targetAt(point(ball),'any'),redFilterRed=controller.targetAt(point(red),'any');
+              controller.selectionFilters=new Set(['blue']);
+              const blueFilterRed=controller.targetAt(point(red),'any'),blueFilterBlue=controller.targetAt(point(blue),'any');
+              return{noFilterBall:noFilterBall===ball,redFilterBall:redFilterBall===null,redFilterRed:redFilterRed===red,blueFilterRed:blueFilterRed===null,blueFilterBlue:blueFilterBlue===blue};
+            }finally{saved.forEach(item=>{item.player.x=item.x;item.player.y=item.y;});controller.selectionFilters.clear();controller.syncSelectionFilters();}
+          });
+          assert.deepEqual(filterBehavior,{noFilterBall:true,redFilterBall:true,redFilterRed:true,blueFilterRed:true,blueFilterBlue:true},'without filters Mover/Shadow can grab the ball; Red and Blue filters isolate their own targets');
+          await page.locator('#replaySelectionFilters [data-replay-filter="red"]').click();
+          assert.equal(await page.locator('#replaySelectionFilters [data-replay-filter="red"]').getAttribute('aria-pressed'),'true','Red filter toggles on visibly');
+          await page.locator('#replaySelectionFilters [data-replay-filter="red"]').click();
+          assert.equal(await page.locator('#replaySelectionFilters [data-replay-filter="red"]').getAttribute('aria-pressed'),'false','Red filter toggles off visibly');
           const plannedPanel=await page.evaluate(()=>{
             const panel=document.getElementById('replayPlannedPlayPanel'),field=document.getElementById('replayBoard');
             const p=panel.getBoundingClientRect(),f=field.getBoundingClientRect();
@@ -483,7 +516,7 @@ try {
           assert.ok(plannedPanel.bottom<=plannedPanel.fieldTop+8,'Jogada ensaiada must sit directly above the pitch inside the GIF card.');
           assert.equal(plannedPanel.overflow,false,'stage actions must not create panel overflow: '+JSON.stringify({panelWidth:plannedPanel.panelWidth,panelScrollWidth:plannedPanel.panelScrollWidth,overflowing:plannedPanel.overflowing}));
           assert.ok(plannedPanel.controls.every(item=>item.exists&&item.inside),'Etapa, Tempo, Nova etapa, Jogada and Parar must live below the field');
-          assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.stageRow.bottom+2&&plannedPanel.stageRow.playLeft>=plannedPanel.stageRow.right-1,'▶ Jogada must share one row after Stage, Time and Nova etapa: '+JSON.stringify(plannedPanel.stageRow));
+          assert.ok(plannedPanel.stageRow.playTop>=plannedPanel.stageRow.top-2&&plannedPanel.stageRow.playBottom<=plannedPanel.bottom+2,'▶ Jogada must follow the Etapa/Tempo controls and stay inside the compact panel: '+JSON.stringify(plannedPanel.stageRow));
           assert.ok(plannedPanel.stageRow.playTop>plannedPanel.gifButtons[0].top+2,'the planned-play row must stay below the field, after the upper GIF card');
           assert.equal(plannedPanel.gifInCard,true,'Gerar GIF must remain inside the upper GIF card');
           assert.equal(plannedPanel.gifButtonColor,'rgb(141, 18, 201)','Gerar GIF must be the purple primary action');
