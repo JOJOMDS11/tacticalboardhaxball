@@ -621,7 +621,7 @@ async function initChallengeApp(){
           drawBallGhost(predictionCache.ballEnd);
         }
         updateGuide();
-        pop(live&&sel!=null&&!drag);
+        pop(live&&sel!=null);
         renderOrders();
         for(const k of shapes){
           const a=k.p[0],b=k.p[k.p.length-1];
