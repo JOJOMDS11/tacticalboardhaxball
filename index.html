@@ -3558,6 +3558,33 @@
 }
 #replays-tab #replayStudioBallActionsMount button{flex:0 0 auto}
 </style>
+  <style id="replay-part1-layout-selection">
+    #replays-tab .replay-gif-controls > #replayPlannedPlayPanel{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;margin:7px 0 0;padding:8px;border:1px solid #51405f;border-radius:8px;background:linear-gradient(145deg,rgba(185,23,255,.09),transparent 70%),#191720;box-sizing:border-box}
+    #replays-tab #replayPlannedPlayPanel>header{display:flex;align-items:center;gap:7px;min-width:0;margin:0}
+    #replays-tab #replayPlannedPlayPanel>header strong{font-size:11px;letter-spacing:.07em;color:#efd8ff;white-space:nowrap}
+    #replays-tab #replayPlannedPlayPanel>header span{font-size:9px;color:#aaa;line-height:1.25}
+    #replays-tab #replayPlannedPlayPanel .replay-planned-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+    #replays-tab #replayPlannedPlayPanel #replayStudioStageControlsMount,#replays-tab #replayPlannedPlayPanel #replayStudioPlannedActionMount{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+    #replays-tab #replayPlannedPlayPanel .replay-stage-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
+    #replays-tab #replayPlannedPlayPanel .replay-stage-controls button,#replays-tab #replayPlannedPlayPanel .replay-stage-controls select,#replays-tab #replayPlannedPlayPanel #replayPlayPlanBtn,#replays-tab #replayPlannedPlayPanel #replayStopPlanBtn{min-height:28px;height:28px;padding:4px 7px;font-size:10px;white-space:nowrap}
+    #replays-tab #replayPlannedPlayPanel #replayStudioPlannedListMount{width:100%;min-width:0}
+    #replays-tab #replayPlannedPlayPanel #replayAnnotationObjectList{display:flex;flex-direction:column;gap:4px;max-height:118px;overflow:auto;padding-right:2px;scrollbar-width:thin}
+    #replays-tab #replayPlannedPlayPanel .replay-annotation-stage-row{gap:5px;padding:4px 6px}
+    #replays-tab #replayPlannedPlayPanel .replay-annotation-stage-row>strong{flex-basis:50px;font-size:10px;padding-top:2px}
+    #replays-tab #replayPlannedPlayPanel .replay-annotation-stage-items{gap:4px}
+    #replays-tab #replayPlannedPlayPanel .replay-annotation-stage-row .replay-annotation-object button:first-child{font-size:9px;padding:3px 5px}
+    #replays-tab #replayPlannedPlayPanel .replay-annotation-stage-row .replay-annotation-object button:last-child{height:23px;min-height:23px;width:22px;padding:2px}
+    #replays-tab #replayTimelineMount{margin-top:4px}
+    #replays-tab #replayControls{margin-top:0}
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors input[type=color]{flex:0 0 36px!important;width:36px!important;height:36px!important;padding:2px!important;border-radius:7px}
+    #replays-tab #replayStudioScoreColorsMount .replay-tool-colors label{min-height:36px;font-size:11px}
+    #replays-tab #replayStudioDockDrawPanel [data-replay-tool].active,#replays-tab #replayStudioDockDrawPanel #replayEraseBtn.active{background:#7520a8!important;border:1px solid #d28aff!important;color:#fff!important;box-shadow:0 0 0 1px rgba(210,138,255,.55),0 0 12px rgba(185,23,255,.3)!important}
+    #replays-tab .replay-selection-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;padding:5px 7px;border:1px solid #403849;border-radius:7px;background:#18171e}
+    #replays-tab .replay-selection-filters>span{margin-right:2px;color:#bdb4c8;font-size:10px;font-weight:800}
+    #replays-tab .replay-selection-filters button{min-height:25px;height:25px;padding:3px 8px;border:1px solid #494352;border-radius:6px;background:#292630;color:#cfc8d8;font-size:10px;font-weight:800;cursor:pointer}
+    #replays-tab .replay-selection-filters button.active,#replays-tab .replay-selection-filters button[aria-pressed="true"]{border-color:#d28aff;background:#64218b;color:#fff;box-shadow:0 0 0 1px rgba(210,138,255,.25) inset}
+    @media(max-width:740px){#replays-tab .replay-gif-controls > #replayPlannedPlayPanel{padding:6px;gap:5px}#replays-tab #replayPlannedPlayPanel>header span{display:none}#replays-tab #replayPlannedPlayPanel .replay-planned-controls{align-items:flex-start}#replays-tab #replayPlannedPlayPanel #replayStudioStageControlsMount,#replays-tab #replayPlannedPlayPanel #replayStudioPlannedActionMount{flex:1 1 100%}}
+  </style>
 </head>
 
 <body>
@@ -4050,6 +4077,12 @@
                   <h3 id="replayStudioDrawingTitle" class="replay-control-dock-section-title">Desenho</h3>
                   <div id="replayStudioDockDrawPanel" class="replay-control-dock-panel" role="region" aria-labelledby="replayStudioDrawingTitle">
                     <div id="replayStudioAnnotationMount"></div>
+                    <div id="replaySelectionFilters" class="replay-selection-filters" role="group" aria-label="Filtros de seleção">
+                      <span>Selecionar:</span>
+                      <button type="button" data-replay-filter="ball" aria-pressed="false">⚽ Bola</button>
+                      <button type="button" data-replay-filter="red" aria-pressed="false">🔴 Red</button>
+                      <button type="button" data-replay-filter="blue" aria-pressed="false">🔵 Blue</button>
+                    </div>
                     <div id="replayStudioDockQuickColorsMount" class="replay-control-dock-quick-colors" hidden></div>
                   </div>
                 </section>
@@ -4105,7 +4138,7 @@
             </div>
             <section id="replayPlannedPlayPanel" class="replay-planned-play-panel" aria-label="Jogada ensaiada">
               <header><strong>JOGADA ENSAIADA</strong><span>Organize o movimento em etapas que acontecem em sequência.</span></header>
-              <div class="replay-planned-controls">
+              <div id="replayStudioPlannedControls" class="replay-planned-controls">
                 <div id="replayStudioStageControlsMount" class="replay-studio-stage-controls-mount"></div>
                 <div id="replayStudioPlannedActionMount" class="replay-studio-planned-action-mount"></div>
               </div>
