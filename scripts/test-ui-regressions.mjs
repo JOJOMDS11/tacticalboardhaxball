@@ -429,6 +429,9 @@ const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/frame\.src='\/desafio-v10\.html\?embed=1'/,'Challenge must load the original game page in its dedicated frame');
 assert.match(challengeApp,/button\?\.addEventListener\('click',mount\)/,'Challenge must mount only when its tab is opened');
+assert.match(challengeApp,/const rankingApi=testMode\?'':/,'browser E2E mode must not create accounts or touch the live ranking API');
+const challengeServer=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
+assert.match(challengeServer,/claims\.email_verified === true \|\| claims\.email_verified === 'true'/,'Google verification must accept either boolean or string verified-email claims');
 assert.doesNotMatch(challengeApp,/cdn\.tailwindcss\.com/,'Challenge must use local CSS and never depend on the Tailwind CDN');
 assert.match(html,/id="challenge-app-layout-styles"/,'Challenge visual styling must be provided by a local stylesheet');
 assert.match(html,/#challenge-app canvas#c\{position:static!important/,'Challenge canvas must override the global absolute canvas positioning');
