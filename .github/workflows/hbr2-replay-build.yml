@@ -75,8 +75,8 @@ jobs:
           fi
           git fetch --no-tags origin "$BASE_SHA" --depth=1
           changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
-          printf '%s\\n' "$changed_files"
-          if printf '%s\\n' "$changed_files" | grep -Eiq '(^|/)(replay[^/]*|[^/]*replay[^/]*)(/|\\.|$)|(^|/)(index\\.html|[^/]+\\.css)
+          printf '%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)(replay[^/]*|[^/]*replay[^/]*)(/|\.|$)|(^|/)(index\.html|[^/]+\.css)
       - name: Upload Replay layout screenshots
         if: always()
         uses: actions/upload-artifact@v4
