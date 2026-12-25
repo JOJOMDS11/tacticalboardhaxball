@@ -447,13 +447,13 @@ if(pv){pv.F.forEach((q,i)=>{const p=pv.F[i-1];if(p&&pv.ev.kick&&q.v){x.globalAlp
 if(pv.ev.kick)circ(...pv.F.at(-1).b,11,0,'#ffe14a');
 o.mv.forEach((m,i)=>{if(m){line([s.a[i].x,s.a[i].y],[m.x,m.y],'#fff',1);x.globalAlpha=.4;circ(m.x,m.y,15,'#e53935');x.globalAlpha=1}});
 if(pv.ev.kick){const k=pv.ev.kick;line([k.x,k.y],[k.x+Math.cos(k.a)*80,k.y+Math.sin(k.a)*80],'#fff',1)}}
-const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:(pv?.s?.d||s.d).map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
+const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
 if(!busy&&o.f&&o.k){line([o.k.x,o.k.y],[o.f.x,o.f.y],'#ff9a2e',1);circ(o.f.x,o.f.y,8,0,'#ff9a2e')}if(!busy&&o.k&&o.k.t==='passe'&&Number.isInteger(o.to)){const r=s.a[o.to];circ(r.x,r.y,25,0,'#42d9ff');line([o.k.x,o.k.y],[r.x,r.y],'#42d9ff',1)}
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own==i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`+(pv?.ev.end==='perdeu'?' · BLUE INTERCEPTA':o.k?.t==='passe'&&!pv?.ev.pass?' · PASSE SEM RECEPÇÃO':'');
-const temBola=s.own===i||(s.own==null&&!!pv?.ev.got[i]);$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));$('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
+const temBola=s.own===i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));$('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==n));
 $('ord').textContent='';const tag=(t,del)=>{const e=document.createElement('button');e.textContent=t+' ✖';e.onclick=()=>{save();del();draw()};$('ord').append(e)};
 let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],()=>o.mv[i]=null));if(o.k)tag('#1 '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),()=>{o.k=o.f=null;o.to=null});if(o.f)tag('#1 CHUTE - '+NM[o.f.i]+' (depois do passe)',()=>o.f=null)}
