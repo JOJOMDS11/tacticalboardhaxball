@@ -614,7 +614,7 @@ function loadGoogleChallengeButton(){
   const setup=()=>{
     if(!window.google?.accounts?.id||challengeGoogleLoading)return;
     challengeGoogleLoading=true;
-    window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
+    window.google.accounts.id.initialize({client_id:challengeConfig.googleClientId,callback:onChallengeGoogleCredential,auto_select:true,cancel_on_tap_outside:true});
     window.google.accounts.id.renderButton(container,{theme:'filled_black',size:'medium',shape:'pill',text:'continue_with',locale:'pt-BR'});
     if(typeof window.google.accounts.id.prompt==='function')window.google.accounts.id.prompt();
   };
