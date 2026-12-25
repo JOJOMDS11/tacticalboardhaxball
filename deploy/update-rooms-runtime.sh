@@ -11,10 +11,12 @@ REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 APP_DIR="${JOJO_ROOMS_APP_DIR:-/opt/jojo-haxball-rooms}"
 SERVICE="jojo-haxball-rooms.service"
 SOURCE="${REPO_ROOT}/server/rooms-server.js"
+SOURCE_RANKING="${REPO_ROOT}/server/challenge-ranking-store.js"
 TARGET="${APP_DIR}/server/rooms-server.js"
+TARGET_RANKING="${APP_DIR}/server/challenge-ranking-store.js"
 
-if [[ ! -f "${SOURCE}" ]]; then
-  echo "Não encontrei o novo server/rooms-server.js na cópia limpa do repositório."
+if [[ ! -f "${SOURCE}" || ! -f "${SOURCE_RANKING}" ]]; then
+  echo "Não encontrei os arquivos atualizados do runtime e do ranking na cópia limpa do repositório."
   exit 1
 fi
 if [[ ! -f "${TARGET}" ]]; then
@@ -29,8 +31,11 @@ fi
 BACKUP_DIR="${APP_DIR}/backups"
 install -d -m 0755 "${BACKUP_DIR}" "${APP_DIR}/deploy"
 BACKUP="${BACKUP_DIR}/rooms-server.js.backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP_RANKING="${BACKUP_DIR}/challenge-ranking-store.js.backup-$(date +%Y%m%d-%H%M%S)"
+if [[ -f "${TARGET_RANKING}" ]]; then cp -a "${TARGET_RANKING}" "${BACKUP_RANKING}"; fi
 cp -a "${TARGET}" "${BACKUP}"
 install -m 0644 "${SOURCE}" "${TARGET}"
+install -m 0644 "${SOURCE_RANKING}" "${TARGET_RANKING}"
 install -m 0755 "${SCRIPT_DIR}/configure-mercadopago-token.sh" "${APP_DIR}/deploy/configure-mercadopago-token.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-donation-email.sh" "${APP_DIR}/deploy/configure-donation-email.sh"
 install -m 0755 "${SCRIPT_DIR}/configure-rooms-s3-storage.sh" "${APP_DIR}/deploy/configure-rooms-s3-storage.sh"
@@ -42,6 +47,7 @@ sleep 2
 if ! systemctl restart "${SERVICE}"; then
   echo "O serviço não reiniciou; restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
+  if [[ -f "${BACKUP_RANKING}" ]]; then install -m 0644 "${BACKUP_RANKING}" "${TARGET_RANKING}"; else rm -f "${TARGET_RANKING}"; fi
   systemctl restart "${SERVICE}" || true
   exit 1
 fi
