@@ -82,8 +82,8 @@ try{
 
   // Deterministic possession setup, followed by real Playwright drags and clicks.
   const setup=await page.locator('#challenge-app').evaluate(node=>node.__challengeE2E.prepareSequence());
-  const gkDestination={x:-30,y:30};
-  const vlDestination={x:150,y:40};
+  const gkDestination={x:-34.5,y:0};
+  const vlDestination={x:100,y:0};
   await dragWorld(setup.players[0],gkDestination);
   await dragWorld(setup.players[1],vlDestination);
   let state=await api();
