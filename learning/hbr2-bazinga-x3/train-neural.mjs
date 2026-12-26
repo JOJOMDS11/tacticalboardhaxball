@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { trainTechnicalLearning } from './technical-learning.mjs';
+import { publishNeuralArtifacts } from './publish-to-github.mjs';
 
 const LABELS = ['retain_possession','progression','switch_play','escape_pressure','turnover','threat_zone'];
 const CATS = [
@@ -71,13 +73,27 @@ async function main(){
  const input=args.get('input')||'/var/lib/jojo-hbr2-agent/replay-features.jsonl',out=args.get('output')||'/var/lib/jojo-hbr2-agent/neural',count=Math.max(1,Math.min(1000,+(args.get('count')||100)));
  const rows=(await fs.readFile(input,'utf8')).split(/\r?\n/).filter(Boolean).map(JSON.parse),examples=[],rejected=[];
  for(const r of rows){if(!isMap(r)){rejected.push({id:r.sourceReplayId,matchIndex:r.matchIndex});continue}const a=r.stateSamples||[];for(let i=0;i+5<a.length;i++){const x=features(a[i]),l=label(a[i],a[i+5]);if(x&&l)examples.push({x,y:LABELS.indexOf(l)})}}
- const model=train(examples),pool=rows.filter(isMap).flatMap(r=>r.stateSamples||[]);
+ const acceptedRows=rows.filter(isMap);
+ const technical=trainTechnicalLearning(acceptedRows);
+ const model=train(examples),pool=acceptedRows.flatMap(r=>r.stateSamples||[]);
+ const measuredFamilies=Object.entries(technical.techniqueLibrary).filter(([,v])=>v.attempts>=30&&v.goodRate!==null);
+ const weakestFamily=measuredFamilies.sort((a,b)=>a[1].goodRate-b[1].goodRate)[0]?.[0]||'shot:first_touch_vs_controlled';
+ const technicalHomework={version:technical.report.version,targetAccuracy:0.80,targetBalancedAccuracy:0.80,status:technical.report.status,readiness:technical.report.readiness,achieved80:technical.report.achieved80,validationAccuracy:technical.report.validation.accuracy,validationBalancedAccuracy:technical.report.validation.balancedAccuracy,distinctMatches:technical.report.distinctMatches,focusFamily:weakestFamily,selectionPolicy:measuredFamilies.length?'prioritize the lowest-confidence/lowest-good-rate measured family while retaining exploration':'explore first-touch versus controlled execution; no family has enough attempts for a reliable ranking'};
  const distribution=[];let left=count;for(let i=0;i<CATS.length;i++){const n=i===5?left:Math.floor(count*CATS[i][2]/100);for(let j=0;j<n;j++)distribution.push(CATS[i]);left-=n}
  while(distribution.length<count)distribution.push(CATS[distribution.length%6]);distribution.sort(()=>Math.random()-.5);
  const adapted=new Set(Array.from({length:count},(_,i)=>i).sort(()=>Math.random()-.5).slice(0,Math.floor(count*.15)));
- const scenarios=distribution.map((cat,i)=>{const source=adapted.has(i)?pool[Math.random()*pool.length|0]:null;let best=null;for(let k=0;k<30;k++){const candidate=scenario(cat,source,!!source),prediction=predict(model,candidate.x);if(!best||prediction.p[LABELS.indexOf(cat[3])]>best.score){best={...candidate,score:prediction.p[LABELS.indexOf(cat[3])],prediction}}}return{id:(Math.random().toString(16).slice(2)+i).slice(0,16),name:cat[1],category:cat[0],field:'BAZINGA.hbs',sourceMode:adapted.has(i)&&source?'replay_inspired_adapted':'original_synthetic',maxPlannedMoves:3,modelPrediction:{label:best.prediction.label,confidence:best.prediction.confidence,targetProbability:best.score},s:best.s}});
- await fs.mkdir(out,{recursive:true,mode:0o750});await fs.writeFile(path.join(out,'model.json'),JSON.stringify(model));await fs.writeFile(path.join(out,'training-report.json'),JSON.stringify({acceptedRecords:rows.length-rejected.length,rejectedMatches:rejected,training:model.training},null,2));
- await fs.writeFile(path.join(out,'challenge-scenarios.json'),JSON.stringify({schemaVersion:1,status:'trained',field:'BAZINGA.hbs',modelVersion:model.version,generatedAt:new Date().toISOString(),scenarioCount:scenarios.length,provenance:{originalSynthetic:scenarios.filter(s=>s.sourceMode==='original_synthetic').length,replayInspiredAdapted:scenarios.filter(s=>s.sourceMode==='replay_inspired_adapted').length},scenarios},null,2));
- console.log(JSON.stringify({ok:true,examples:examples.length,metrics:model.training,scenarios:scenarios.length,rejected:rejected.length,output:out},null,2));
+ const scenarios=distribution.map((cat,i)=>{const source=adapted.has(i)?pool[Math.random()*pool.length|0]:null;let best=null;for(let k=0;k<30;k++){const candidate=scenario(cat,source,!!source),prediction=predict(model,candidate.x);if(!best||prediction.p[LABELS.indexOf(cat[3])]>best.score){best={...candidate,score:prediction.p[LABELS.indexOf(cat[3])],prediction}}}return{id:(Math.random().toString(16).slice(2)+i).slice(0,16),name:cat[1],category:cat[0],field:'BAZINGA.hbs',sourceMode:adapted.has(i)&&source?'replay_inspired_adapted':'original_synthetic',maxPlannedMoves:3,modelPrediction:{label:best.prediction.label,confidence:best.prediction.confidence,targetProbability:best.score},technicalHomework:{...technicalHomework,rotation:i%4===0?'first_touch':i%4===1?'after_control':i%4===2?'body_rotation':'contact_zone'},s:best.s}});
+ await fs.mkdir(out,{recursive:true,mode:0o750});
+ await fs.writeFile(path.join(out,'model.json'),JSON.stringify(model));
+ await fs.writeFile(path.join(out,'technical-model.json'),JSON.stringify(technical.model));
+ await fs.writeFile(path.join(out,'technique-report.json'),JSON.stringify(technical.report,null,2));
+ await fs.writeFile(path.join(out,'technique-library.json'),JSON.stringify(technical.techniqueLibrary,null,2));
+ await fs.writeFile(path.join(out,'training-report.json'),JSON.stringify({schemaVersion:2,acceptedRecords:rows.length-rejected.length,rejectedMatches:rejected,training:model.training,technicalLearning:technical.report,technicalHomework},null,2));
+ const scenarioArtifact={schemaVersion:2,status:'trained',field:'BAZINGA.hbs',modelVersion:model.version,technicalModelVersion:technical.report.version,generatedAt:new Date().toISOString(),scenarioCount:scenarios.length,provenance:{originalSynthetic:scenarios.filter(s=>s.sourceMode==='original_synthetic').length,replayInspiredAdapted:scenarios.filter(s=>s.sourceMode==='replay_inspired_adapted').length},technicalHomework,scenarios};
+ await fs.writeFile(path.join(out,'challenge-scenarios.json'),JSON.stringify(scenarioArtifact,null,2));
+ await fs.writeFile(path.join(out,'challenge-seeds.jsonl'),scenarios.map(s=>JSON.stringify({id:s.id,category:s.category,sourceMode:s.sourceMode,field:s.field,technicalHomework:s.technicalHomework,modelPrediction:s.modelPrediction,s:s.s})).join('\\n')+'\\n');
+ let publication={status:'pending_credentials',message:'Treino e artefatos locais concluídos; GitHub não foi atualizado porque HBR2_GITHUB_TOKEN não está configurado.'};
+ if(process.env.HBR2_GITHUB_TOKEN||process.env.GH_TOKEN||process.env.GITHUB_TOKEN){publication=await publishNeuralArtifacts(out);}
+ console.log(JSON.stringify({ok:true,examples:examples.length,metrics:model.training,technicalLearning:technical.report,scenarios:scenarios.length,rejected:rejected.length,publication,output:out},null,2));
 }
 main().catch(e=>{console.error(e.stack||e);process.exitCode=1});
