@@ -37,3 +37,30 @@ The committed `challenge-scenarios.json` is currently a placeholder with zero sc
 ## GitHub checkpoint publisher
 
 The full bundle includes `publish-to-github.mjs`. It updates this branch with model weights, training report, challenge scenarios and seeds. It requires `HBR2_GITHUB_TOKEN` in the agent's server environment; never put the token in this repository or in chat.
+
+
+## Two learning tracks, one publishing pipeline
+
+The replay feature stream is consumed once by `train-neural.mjs`. It trains the existing tactical MLP and, in parallel, the technical MLP in `technical-learning.mjs`. The technical track extracts shot/pass events from ball and player trajectories, distinguishes first-touch from controlled actions, estimates body orientation from observed angle or player movement, and records a relative contact-zone proxy. Missing or ambiguous evidence is counted but is not forced into a training label.
+
+The independent execution judge assigns `poor`, `neutral`, or `good` using:
+- passes: teammate reception, interception, progression and pressure relief;
+- shots: actual trajectory toward goal, target lane, release speed, defender block and estimated goalkeeper reachability;
+- goalkeeper difficulty is contextual. A goal alone is not considered proof of a good shot, and a save alone is not considered proof of a bad shot.
+
+The technical MLP is evaluated on whole matches held out from training. The 80% target requires both accuracy and balanced accuracy of at least 0.80, with at least 50 distinct matches, 10 validation matches, 1,000 labeled technique events and 100 validation events. Until all gates are met, the report stays `in_progress`; it does not claim success. This is agreement with the independent rule judge, not a claim that 80% of shots score.
+
+## How the learned technique reaches the generator and GitHub
+
+The trainer writes to `/var/lib/jojo-hbr2-agent/neural/`:
+- `model.json` and `training-report.json`: normal tactical Neural;
+- `technical-model.json`, `technique-report.json`, `technique-library.json`: technical Neural, held-out evaluation and per-technique attempt/good/neutral/poor rates with Wilson intervals;
+- `challenge-scenarios.json` and `challenge-seeds.jsonl`: candidate scenarios tagged with the technical homework being explored.
+
+When `HBR2_GITHUB_TOKEN` is present, `publish-to-github.mjs` sends all seven artifacts to this branch in one Git commit. It does not publish raw replay rows, player identities or replay IDs. A branch race leaves the local artifacts intact and reports publication as pending; no success is fabricated.
+
+The daily and Infinite challenge workers load the technical model and technique library. The engine ranks physically valid pass/shot alternatives using measured technique families once a family has at least 30 attempts, and uses the technical MLP once it has enough independent-match evidence. It retains 20% exploration to avoid locking into one style. Every selected path is still replayed through the Bazinga simulator with active defenders and goalkeeper; technique preferences never override physical goal validation.
+
+## Return-to-step behavior
+
+The experimental runtime stores the real board state and drawing immediately before each simulated action. On failure it offers return with the drawing or return with the current step cleared. The admin test mode can restore steps 1–3 and the failure point. Restoring a step never awards score or changes the Bazinga field or physics.
