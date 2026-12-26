@@ -43,6 +43,8 @@ jobs:
       - run: npm run test:replay-gif
       - run: npm run test:clip-time
       - run: npm run test:ui
+      - run: node --check worker/hbr2-model-cycle.mjs worker/hbr2-technical-learning.mjs
+      - run: node scripts/test-hbr2-technical-learning.mjs
       - run: npm run test:hbr2-model-cycle
       - run: npm run test:hbr2-daily-html
       - run: npm run build
