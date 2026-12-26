@@ -1545,7 +1545,18 @@ const server = http.createServer(async (req, res) => {
             generatorKnowledge.motifs && typeof generatorKnowledge.motifs === 'object' &&
             !Array.isArray(generatorKnowledge.motifs);
           if (validModel) {
-            knowledge = generatorKnowledge;
+            // A memória do THOR é atualizada continuamente pela fila de replays.
+            // O snapshot de modelo pode ser mais antigo; use o conhecimento vivo
+            // para orientar a geração imediata e o snapshot apenas para a trilha
+            // técnica aprovada. Nunca descarte os conceitos recém-ingestados.
+            const liveKnowledge = knowledge;
+            knowledge = {
+              ...generatorKnowledge,
+              ...liveKnowledge,
+              sourceReplayCount: Number(liveKnowledge.sourceReplayCount) || Number(generatorKnowledge.sourceReplayCount) || 0,
+              acceptedMatchCount: Number(liveKnowledge.acceptedMatchCount) || Number(generatorKnowledge.acceptedMatchCount) || 0,
+              motifs: liveKnowledge.motifs || liveKnowledge.concepts || liveKnowledge.patterns || generatorKnowledge.motifs
+            };
             activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status, technicalModel: approved.technicalModel || null, techniqueLibrary: approved.techniqueLibrary || null };
           } else {
             console.warn('[hbr2-infinite] modelo ativo inválido; mantendo a memória tática legada.');
@@ -1570,41 +1581,66 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // A single random seed can fail to find a valid path even when the
-      // knowledge base is readable. Retry independent seeds, keeping the
-      // goal + active-defense + replay proof mandatory on every attempt.
-      let generated = null;
-      let lastFailure = 'no_candidate_found';
-      const generationAttempts = 3;
-      for (let attempt = 1; attempt <= generationAttempts && !generated; attempt++) {
-        const candidate = await generateInfiniteScenarioForAccount({
-          history: history.scenarios.slice(-300),
-          knowledge,
-          technicalModel: activeModel?.technicalModel || null,
-          techniqueLibrary: activeModel?.techniqueLibrary || null,
-          seed: randomUUID(),
-          budgetMs: 1200,
-          maxCandidates: 12,
-          minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES
+      // One bounded search spans all THOR-weighted tactical families. The
+      // engine records candidate and rejection counts; it never weakens proof.
+      const generationStartedAt = Date.now();
+      const generationDiagnostics = {};
+      const candidate = await generateInfiniteScenarioForAccount({
+        history: history.scenarios.slice(-300),
+        knowledge,
+        technicalModel: activeModel?.technicalModel || null,
+        techniqueLibrary: activeModel?.techniqueLibrary || null,
+        seed: randomUUID(),
+        budgetMs: 450,
+        totalBudgetMs: 7000,
+        maxCandidates: 36,
+        minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES,
+        diagnostics: generationDiagnostics
+      });
+      if (!candidate.ok) {
+        const elapsedMs = Date.now() - generationStartedAt;
+        const diagnostic = {
+          elapsedMs,
+          historyCount: Math.min(history.scenarios.length, 300),
+          modelId: activeModel?.id || null,
+          modelDate: activeModel?.date || null,
+          modelStatus: activeModel?.status || 'legacy_live_memory',
+          sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
+          acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0,
+          ...candidate.diagnostics
+        };
+        console.warn('[hbr2-infinite] busca encerrada sem solução validada:', JSON.stringify(diagnostic));
+        return sendJson(res, 503, {
+          error: 'A HBR2 consultou a memória tática e executou a busca, mas não encontrou uma sequência reproduzível dentro do limite de 7 segundos. Nenhuma jogada foi publicada.',
+          reason: candidate.reason || 'no_goal_solution_confirmed_with_active_defense',
+          diagnostics: {
+            elapsedMs,
+            candidatesEvaluated: Number(candidate.diagnostics?.candidatesEvaluated) || 0,
+            templatesConsidered: candidate.diagnostics?.templatesConsidered || [],
+            passSearchFailed: Number(candidate.diagnostics?.passSearchFailed) || 0,
+            possessionLostDuringBuildUp: Number(candidate.diagnostics?.possessionLostDuringBuildUp) || 0,
+            shotSearchFailed: Number(candidate.diagnostics?.shotSearchFailed) || 0,
+            replayRejected: Number(candidate.diagnostics?.replayRejected) || 0,
+            replayReasons: candidate.diagnostics?.replayReasons || {},
+            nearDuplicateRejected: Number(candidate.diagnostics?.nearDuplicateRejected) || 0,
+            sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
+            acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0
+          }
         });
-        if (!candidate.ok) {
-          lastFailure = candidate.reason || 'no_candidate_found';
-          console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' sem cenário válido:', lastFailure);
-          continue;
-        }
-        const replayCheck = replayScenarioSolution(candidate.scenario, { minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES });
-        if (!replayCheck.ok) {
-          lastFailure = replayCheck.reason || 'replay_validation_failed';
-          console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' reprovada na revalidação:', lastFailure);
-          continue;
-        }
-        generated = candidate;
       }
-      if (!generated) {
-        console.error('[hbr2-infinite] nenhuma das ' + generationAttempts + ' tentativas produziu cenário validado:', lastFailure);
-        return sendJson(res, 503, { error: 'A HBR2 tentou ' + generationAttempts + ' variações e não encontrou uma jogada validada. Tente novamente.' });
+      const replayStartedAt = Date.now();
+      const replayCheck = replayScenarioSolution(candidate.scenario, { minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES });
+      const replayValidationMs = Date.now() - replayStartedAt;
+      if (!replayCheck.ok) {
+        console.error('[hbr2-infinite] cenário rejeitado na revalidação obrigatória:', replayCheck.reason);
+        return sendJson(res, 503, {
+          error: 'A HBR2 encontrou um candidato, mas a revalidação independente rejeitou a reprodução. Nenhuma jogada foi publicada.',
+          reason: replayCheck.reason || 'replay_validation_failed',
+          diagnostics: { elapsedMs: Date.now() - generationStartedAt, replayValidationMs }
+        });
       }
-
+      const generated = candidate;
+      const generationElapsedMs = Date.now() - generationStartedAt;
       const scenario = generated.scenario;
       history.scenarios.push({
         ...generated.historyEntry,
@@ -1632,6 +1668,14 @@ const server = http.createServer(async (req, res) => {
           modelDate: activeModel?.date || null,
           modelStatus: activeModel?.status || 'legacy_unapproved_memory',
           technicalGuidanceUsed: scenario.learningContext?.technicalModelUsed === true
+        },
+        generation: {
+          elapsedMs: generationElapsedMs,
+          replayValidationMs,
+          candidatesEvaluated: Number(candidate.diagnostics?.candidatesEvaluated) || 0,
+          tactic: scenario.category,
+          sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
+          acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0
         }
       });
     }
