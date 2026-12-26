@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v13-required-build-up';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-required-build-up';
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
+export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
 export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES) {
-  const required = Math.max(0, Math.floor(Number(minimumPasses) || 0));
+  const required = Math.max(HBR2_MINIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || 0));
   const passCount = Array.isArray(orders) ? orders.filter(order => order?.k?.t === 'passe').length : 0;
   return { ok: passCount >= required, passCount, minimumPasses: required, reason: passCount >= required ? null : 'insufficient_build_up' };
 }
@@ -65,6 +66,11 @@ function makeInitialState(template, rng) {
     y: clampRange(y * mirrorY + randomBetween(rng,-27,27), -215, 215),
     vx: 0, vy: 0
   }));
+  // Nenhum atacante começa na metade ofensiva: deslocar a formação inteira
+  // preserva as distâncias relativas e mantém a bola a pelo menos 650 unidades do gol.
+  const rightmostAttackerX = Math.max(...points.slice(0,3).map(player => player.x));
+  const startOffset = -150 - rightmostAttackerX;
+  for (const player of points) player.x = clampRange(player.x + startOffset, -485, 485);
   const attackers = points.slice(0,3);
   const defenders = [{x:505,y:0,vx:0,vy:0},...points.slice(3,5)];
   const owner = randomInt(rng,0,2);
@@ -84,6 +90,19 @@ function validateState(state) {
   return discs.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
     p.x >= -610 && p.x <= 610 && p.y >= -255 && p.y <= 255 &&
     Number.isFinite(p.vx || 0) && Number.isFinite(p.vy || 0));
+}
+export function validateBuildUpStartState(state) {
+  if (!validateState(state)) return { ok:false, reason:'invalid_start_state', minimumGoalDistance:HBR2_MINIMUM_START_GOAL_DISTANCE };
+  const goalLineDistance = HAXBALL_FIELD.halfWidth - state.b.x;
+  const attackersRemainInOwnHalf = state.a.every(player => player.x <= 0);
+  const ok = goalLineDistance >= HBR2_MINIMUM_START_GOAL_DISTANCE && attackersRemainInOwnHalf;
+  return {
+    ok,
+    goalLineDistance,
+    minimumGoalDistance:HBR2_MINIMUM_START_GOAL_DISTANCE,
+    attackersRemainInOwnHalf,
+    reason:ok?null:goalLineDistance < HBR2_MINIMUM_START_GOAL_DISTANCE?'starting_ball_too_close_to_goal':'attacker_starts_in_attacking_half'
+  };
 }
 function stateVector(state) {
   return [...state.a,...state.d,state.b].flatMap(p=>[
@@ -219,8 +238,10 @@ function tryShot(state, rng, deadline=Infinity) {
   }
   return null;
 }
-function replayOrders(initialState,orders,minimumPasses=0) {
+function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
+  const startValidation = validateBuildUpStartState(initialState);
+  if (!startValidation.ok) return {ok:false,reason:startValidation.reason,minimumGoalDistance:startValidation.minimumGoalDistance,goalLineDistance:startValidation.goalLineDistance};
   let state=clone(initialState),shots=0,passes=0,totalFrames=0;
   for(let index=0;index<orders.length;index++) {
     const order=orders[index];
@@ -243,14 +264,14 @@ function replayOrders(initialState,orders,minimumPasses=0) {
 }
 export function replayScenarioSolution(scenario, options={}) {
   if(!scenario||!validateState(scenario.s)) return {ok:false,reason:'invalid_state'};
-  return replayOrders(scenario.s,scenario.solution?.orders,options.minimumPasses||0);
+  return replayOrders(scenario.s,scenario.solution?.orders,Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
 }
 export function findGoalPath(initialState, options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido: exige 3 atacantes, 3 defensores e posse válida no Bazinga x3.');
   const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
   const deadline=Date.now()+budgetMs;
   const rng=seededRandom(options.seed||fingerprint(initialState,'seed',[]));
-  const minimumPasses=Math.max(0,Math.min(8,Math.floor(Number(options.minimumPasses)||0)));
+  const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(8,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
   let attempts=0;
   while(Date.now()<deadline) {
     attempts++;
@@ -303,7 +324,7 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const state=makeInitialState(template,rng);
     if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:options.minimumPasses||0});
+    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))});
     if(!solution) continue;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
     return {
@@ -369,7 +390,7 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     budgetMs:options.budgetMs||650,
     maxCandidates:options.maxCandidates||30,
     knowledge:options.knowledge||{},
-    minimumPasses:options.minimumPasses||0
+    minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
   const {_registry,...scenario}=result;
