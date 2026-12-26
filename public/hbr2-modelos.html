@@ -32,6 +32,8 @@
     .bar{height:5px;background:#29263b;border-radius:99px;margin-top:7px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#7554e8,#b39cff);border-radius:99px}
     .comparison-list{display:grid;gap:8px}.change{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:10px;background:#171629;font-size:12px}.up{color:var(--green)}.down{color:var(--red)}.same{color:var(--muted)}
     .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bench{background:#171629;border:1px solid #292641;border-radius:13px;padding:13px}.bench small{color:var(--muted);display:block;font-size:11px}.bench strong{font-size:18px;display:block;margin-top:3px}.bench em{font-style:normal;color:var(--muted);font-size:11px}
+    .schedule-item{padding:11px 0;border-bottom:1px solid var(--line)}.schedule-item:last-of-type{border-bottom:0}.schedule-item strong{display:block;font-size:14px}.schedule-item p{margin:4px 0 0;color:var(--muted);font-size:12px}.daily-player-link{display:inline-flex;margin-top:12px;padding:9px 12px;border:1px solid #514078;border-radius:10px;background:#211d37;color:#e5dbff;font-size:13px;font-weight:750}.daily-player-meta{margin:7px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+    .tech-track{height:14px;position:relative;overflow:visible;margin:16px 0 10px;border:1px solid #39334f;border-radius:999px;background:#28243a}.tech-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7050df,#a88aff);transition:width .2s ease}.tech-target{position:absolute;top:-4px;bottom:-4px;left:80%;width:2px;background:#f2c66d;box-shadow:0 0 0 1px #090914}.tech-track-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.tech-main-metric{font-size:21px;font-weight:850;margin:3px 0}.tech-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.tech-metric{padding:9px;border:1px solid var(--line);border-radius:10px;background:#171629}.tech-metric small{display:block;color:var(--muted);font-size:10px}.tech-metric strong{display:block;margin-top:3px;font-size:14px;font-variant-numeric:tabular-nums}.tech-status{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#171629;color:#d8d0f0;font-size:12px}.tech-status.good{border-color:#285541;background:#10291f;color:#a9efd0}.tech-status.warn{border-color:#51432c;background:#2a2115;color:#f3dba9}
     .history{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#141322;border:1px solid var(--line);padding:11px 13px;border-radius:12px}.history-item.active{border-color:#8e70ee;background:#1b1730}.history-item button{padding:6px 10px;font-size:12px}
     .footer-note{color:var(--muted);font-size:12px;margin-top:18px}.links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:12px}
     #rollbackLab .debug-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
@@ -43,7 +45,7 @@
     .empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed #3b3654;border-radius:14px}.loading{color:var(--muted);padding:22px;text-align:center}
     details{margin-top:6px;color:var(--muted);font-size:11px}summary{cursor:pointer;color:#bdb4db}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
     @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.bench-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:580px){.wrap{width:min(100% - 24px,1180px)}.top{align-items:flex-start}.back{font-size:11px;padding:8px}.stats,.categories{grid-template-columns:1fr}.bench-grid{grid-template-columns:1fr 1fr}.card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.history-item{align-items:flex-start}.history-item button{flex-shrink:0}}
+    @media(max-width:580px){.wrap{width:min(100% - 24px,1180px)}.top{align-items:flex-start}.back{font-size:11px;padding:8px}.stats,.categories{grid-template-columns:1fr}.bench-grid{grid-template-columns:1fr 1fr}.tech-metrics{grid-template-columns:1fr 1fr}.card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.history-item{align-items:flex-start}.history-item button{flex-shrink:0}}
   </style>
 </head>
 <body>
@@ -68,6 +70,42 @@
       <article class="card"><div class="stat-label">Replays registrados</div><div class="stat-value" id="replays">—</div><div class="stat-sub">Arquivos de origem</div></article>
       <article class="card"><div class="stat-label">Confiança dos dados</div><div class="stat-value" id="confidence">—</div><div class="stat-sub" id="confidenceSub">Avaliada por partidas independentes</div></article>
       <article class="card"><div class="stat-label">Versão candidata</div><div class="stat-value" id="candidateDate">—</div><div class="stat-sub" id="candidateState">Aguardando leitura</div></article>
+    </section>
+
+    <section class="grid split section" aria-label="Rotinas e evolução técnica HBR2">
+      <article class="card">
+        <h2 class="panel-title">Rotinas HBR2</h2>
+        <div class="schedule-item">
+          <strong>18:00 · Novo desafio diário</strong>
+          <p>Gera o relatório de aprendizado e publica um novo HTML Beta HBR2 jogável para inspeção. É uma entrega diária, separada da preparação semanal.</p>
+        </div>
+        <div class="schedule-item">
+          <strong>22:00 · Preparação das jogadas da semana</strong>
+          <p>Rotina separada para preparar o conjunto de jogadas da semana. Não substitui o desafio diário das 18h nem aprova automaticamente um modelo.</p>
+        </div>
+        <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
+        <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">Abrir o último desafio jogável ↗</a>
+      </article>
+      <article class="card">
+        <h2 class="panel-title">Progresso da inteligência técnica · meta 80%</h2>
+        <p class="stat-sub">A barra mostra a menor acurácia de validação (entre acurácia normal e balanceada). O marcador indica 80%. A medição usa partidas inteiras separadas entre treino e teste.</p>
+        <div class="tech-track" id="technicalProgressBar" role="progressbar" aria-label="Menor acurácia técnica de validação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="tech-fill" id="technicalProgressFill"></span>
+          <i class="tech-target" id="technicalTargetMarker" aria-hidden="true"></i>
+        </div>
+        <div class="tech-track-legend"><span>0%</span><span>Meta 80%</span><span>100%</span></div>
+        <div class="tech-main-metric" id="technicalProgressValue">Aguardando dados técnicos</div>
+        <div class="tech-metrics">
+          <div class="tech-metric"><small>Acurácia</small><strong id="technicalAccuracyValue">—</strong></div>
+          <div class="tech-metric"><small>Acurácia balanceada</small><strong id="technicalBalancedValue">—</strong></div>
+          <div class="tech-metric"><small>Partidas técnicas distintas</small><strong id="technicalMatchesValue">—</strong></div>
+          <div class="tech-metric"><small>Partidas de validação</small><strong id="technicalValidationMatchesValue">—</strong></div>
+          <div class="tech-metric"><small>Eventos rotulados</small><strong id="technicalEventsValue">—</strong></div>
+          <div class="tech-metric"><small>Eventos de validação</small><strong id="technicalValidationEventsValue">—</strong></div>
+        </div>
+        <div class="tech-status warn" id="technicalProgressStatus" aria-live="polite">Aguardando relatório de validação.</div>
+        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS. A rede neural só influencia o gerador quando a amostra mínima e os dois indicadores atingem 80%.</p>
+      </article>
     </section>
 
     <section class="grid split section">
@@ -138,7 +176,7 @@
       </article>
     </section>
 
-    <p class="footer-note">Ciclo automático programado para 22:30 (horário de Brasília). A HBR2 registra evidências, compara versões e mantém o modelo aprovado quando uma melhoria não é comprovada. Campo e física Bazinga permanecem fora deste processo.</p>
+    <p class="footer-note">Rotinas separadas: às 18:00 (horário de Brasília), publicação do novo desafio diário jogável e do relatório; às 22:00, preparação das jogadas da semana. O modelo ativo só muda com evidência suficiente e aprovação. Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
 
   <script>
@@ -148,9 +186,9 @@
       const REPO = "tacticalboardhaxball";
       const BRANCH = "main";
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
-      const API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/modelos-desafio?ref=" + BRANCH;
+      const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], cache: new Map(), selected: null, active: null };
+      const state = { dates: [], cache: new Map(), selected: null, active: null, latestChallenge: null };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -174,11 +212,12 @@
       function rawUrl(date, file) { return BASE + date + "/" + file; }
       async function loadDate(date) {
         if (state.cache.has(date)) return state.cache.get(date);
-        const [model, evaluation] = await Promise.all([
+        const [model, evaluation, technicalReport] = await Promise.all([
           getJson(rawUrl(date, "modelo.json")),
-          getJson(rawUrl(date, "avaliacao.json")).catch(() => null)
+          getJson(rawUrl(date, "avaliacao.json")).catch(() => null),
+          getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null)
         ]);
-        const data = { model, evaluation };
+        const data = { model, evaluation, technicalReport };
         state.cache.set(date, data);
         return data;
       }
@@ -311,12 +350,85 @@
         setText("activeId", active && active.modelId || "Nenhum modelo ativo publicado");
         $("activeJson").href = BASE + "active.json";
       }
+      function renderDailyChallenge(index) {
+        const entries = Array.isArray(index && index.items) ? index.items : [];
+        const latest = index && index.latest || entries.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] || null;
+        state.latestChallenge = latest;
+        const link = $("dailyChallengeLink");
+        const path = String(latest && latest.path || "");
+        const publishedPath = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path)
+          ? "/" + path.slice("public/".length)
+          : "/hbr2-desafio/latest.html";
+        link.href = publishedPath;
+        link.textContent = latest ? "Abrir desafio HBR2 V" + fmt(latest.version) + " ↗" : "Abrir o último desafio jogável ↗";
+        setText("dailyChallengeMeta", latest
+          ? "Último HTML publicado: " + dateFmt(latest.date) + " · V" + fmt(latest.version) + " · " + (latest.modelId || "modelo candidato")
+          : "Índice de versões sem uma candidata publicada; abrindo o endereço latest.");
+      }
+      function renderTechnicalProgress(model, report) {
+        const summary = model && model.technicalReportSummary || {};
+        const training = model && model.technicalModel && model.technicalModel.training || {};
+        const validation = report && report.validation || {};
+        const requirements = report && report.evidenceRequirements || {};
+        const accuracyRaw = validation.accuracy ?? summary.validationAccuracy ?? training.validationAccuracy;
+        const balancedRaw = validation.balancedAccuracy ?? summary.validationBalancedAccuracy ?? training.validationBalancedAccuracy;
+        const accuracy = accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw);
+        const balanced = balancedRaw === null || balancedRaw === undefined || !Number.isFinite(Number(balancedRaw)) ? null : Number(balancedRaw);
+        const target = Number(report && report.targetAccuracy) > 0 ? Number(report.targetAccuracy) : 0.8;
+        const targetBalanced = Number(report && report.targetBalancedAccuracy) > 0 ? Number(report.targetBalancedAccuracy) : target;
+        const minMatches = Number(requirements.minimumDistinctMatches) || 50;
+        const minValidationMatches = Number(requirements.minimumValidationMatches) || 10;
+        const minEvents = Number(requirements.minimumLabeledEvents) || 1000;
+        const minValidationEvents = Number(requirements.minimumValidationEvents) || 100;
+        const distinctMatches = Number(summary.distinctMatches ?? training.distinctMatches ?? (report && report.distinctMatches)) || 0;
+        const validationMatches = Number(summary.validationMatches ?? training.validationMatches ?? (report && report.validationMatches)) || 0;
+        const eventCount = Number(summary.eventCount ?? (report && report.eventCount)) || 0;
+        const validationExamples = Number(validation.examples) || 0;
+        const enoughEvidence = distinctMatches >= minMatches &&
+          validationMatches >= minValidationMatches &&
+          eventCount >= minEvents &&
+          validationExamples >= minValidationEvents;
+        const achieved80 = enoughEvidence &&
+          accuracy !== null && balanced !== null &&
+          accuracy >= target && balanced >= targetBalanced &&
+          ((report && report.achieved80 === true) || summary.achieved80 === true || training.achieved80 === true);
+        const lowerMetric = accuracy === null || balanced === null ? null : Math.min(accuracy, balanced);
+        const progress = lowerMetric === null ? 0 : Math.max(0, Math.min(100, lowerMetric * 100));
+        const progressBar = $("technicalProgressBar");
+        $("technicalProgressFill").style.width = progress + "%";
+        $("technicalTargetMarker").style.left = (target * 100) + "%";
+        progressBar.setAttribute("aria-valuenow", progress.toFixed(1));
+        progressBar.setAttribute("aria-valuetext", lowerMetric === null ? "Sem validação publicada" : "Menor acurácia " + pct(lowerMetric) + "; meta " + pct(target));
+        setText("technicalProgressValue", lowerMetric === null
+          ? "Sem métricas de validação publicadas"
+          : "Métrica limitante: " + pct(lowerMetric) + " · meta " + pct(target));
+        setText("technicalAccuracyValue", accuracy === null ? "—" : pct(accuracy));
+        setText("technicalBalancedValue", balanced === null ? "—" : pct(balanced));
+        setText("technicalMatchesValue", fmt(distinctMatches) + " / " + fmt(minMatches));
+        setText("technicalValidationMatchesValue", fmt(validationMatches) + " / " + fmt(minValidationMatches));
+        setText("technicalEventsValue", fmt(eventCount) + " / " + fmt(minEvents));
+        setText("technicalValidationEventsValue", fmt(validationExamples) + " / " + fmt(minValidationEvents));
+        const missing = [];
+        if (distinctMatches < minMatches) missing.push((minMatches - distinctMatches) + " partidas distintas");
+        if (validationMatches < minValidationMatches) missing.push((minValidationMatches - validationMatches) + " partidas de validação");
+        if (eventCount < minEvents) missing.push((minEvents - eventCount) + " eventos rotulados");
+        if (validationExamples < minValidationEvents) missing.push((minValidationEvents - validationExamples) + " eventos de validação");
+        const status = $("technicalProgressStatus");
+        status.className = "tech-status " + (achieved80 ? "good" : "warn");
+        status.textContent = achieved80
+          ? "Meta de 80% comprovada com amostra mínima e validação por partidas inteiras. Orientação técnica liberada conforme a regra do gerador."
+          : !report && accuracy === null
+            ? "Relatório técnico ainda não publicado para esta versão."
+            : missing.length
+              ? "Meta ainda não pode ser confirmada: faltam " + missing.join(", ") + ". O modelo técnico continua sem autorização para orientar o gerador."
+              : "A amostra mínima foi atingida, mas os dois indicadores precisam alcançar " + pct(target) + ". O modelo técnico continua sem autorização para orientar o gerador.";
+      }
       async function selectDate(date) {
         if (!date) return;
         const data = await loadDate(date);
         state.selected = date;
-        const { model, evaluation } = data;
-        renderSummary(model); renderCategories(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active);
+        const { model, evaluation, technicalReport } = data;
+        renderSummary(model); renderCategories(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active); renderTechnicalProgress(model, technicalReport);
         $("dateSelect").value = date;
         const fileLinks = $("fileLinks"); fileLinks.replaceChildren();
         const links = [["Modelo JSON", "modelo.json"], ["Avaliação JSON", "avaliacao.json"], ["Relatório", "relatorio.md"]];
@@ -348,18 +460,26 @@
         $("loadStatus").className = "status warn";
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Atualizando…"));
         $("refreshBtn").disabled = true;
+        state.cache.clear();
         try {
-          const [listing, active] = await Promise.all([getJson(API), getJson(BASE + "active.json")]);
+          const [versionIndex, active] = await Promise.all([getJson(CHALLENGE_VERSIONS), getJson(BASE + "active.json")]);
           state.active = active;
-          state.dates = listing.filter(item => item.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(item.name)).map(item => item.name).sort().reverse();
-          if (!state.dates.length) throw new Error("Nenhuma versão diária publicada.");
+          const items = Array.isArray(versionIndex.items) ? versionIndex.items : [];
+          const manifestDates = items.map(item => String(item.date || "")).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
+          if (versionIndex.latest && /^\d{4}-\d{2}-\d{2}$/.test(String(versionIndex.latest.date || ""))) manifestDates.push(versionIndex.latest.date);
+          state.dates = [...new Set(manifestDates)].sort().reverse();
+          if (!state.dates.length) throw new Error("O índice publicado não contém versões diárias.");
+          renderDailyChallenge(versionIndex);
           renderActive(active);
           renderHistory();
-          const chosen = state.selected && state.dates.includes(state.selected) ? state.selected : state.dates[0];
+          const latestDate = versionIndex.latest && versionIndex.latest.date;
+          const chosen = state.selected && state.dates.includes(state.selected)
+            ? state.selected
+            : (latestDate && state.dates.includes(latestDate) ? latestDate : state.dates[0]);
           await selectDate(chosen);
           renderHistory();
           $("loadStatus").className = "status";
-          $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados atualizados"));
+          $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
         } catch (error) { showError(error); }
         finally { $("refreshBtn").disabled = false; }
       }
