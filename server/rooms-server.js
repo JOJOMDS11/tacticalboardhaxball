@@ -1337,7 +1337,8 @@ const server = http.createServer(async (req, res) => {
         multiPassShare: Number(value.multiPassShare) || 0,
         threePlayerShare: Number(value.threePlayerShare) || 0,
         categoryDiversity: Number(value.categoryDiversity) || 0,
-        exactlyOneShotShare: Number(value.exactlyOneShotShare) || 0
+        exactlyOneShotShare: Number(value.exactlyOneShotShare) || 0,
+        technicalGuidanceShare: Number(value.technicalGuidanceShare) || 0
       } : null;
       return sendJson(res, 200, {
         ok: true,
