@@ -113,6 +113,7 @@ function tryPass(state, rng) {
         }):null).filter(Boolean);
         return {
           state:result.s,
+          order:clone(order),
           actions:[
             ...movements,
             {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,simulatedFrames:result.F.length}
@@ -133,12 +134,37 @@ function tryShot(state, rng) {
     const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
     if(result.ev.end==='gol' && shotCount===1) {
       return {
+        order:{mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}},
         actions:[{type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}],
         proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
       };
     }
   }
   return null;
+}
+function replayOrders(initialState,orders) {
+  if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
+  let state=clone(initialState),shots=0,passes=0,totalFrames=0;
+  for(let index=0;index<orders.length;index++) {
+    const order=orders[index];
+    if(!order||!Array.isArray(order.mv)||order.mv.length!==3||!order.k) return {ok:false,reason:'invalid_order'};
+    const result=sim(state,order,true);
+    totalFrames+=result.F.length;
+    if(result.ev.end==='perdeu') return {ok:false,reason:'defensive_turnover',index};
+    if(order.k.t==='passe') {
+      passes++;
+      if(result.ev.pass!==1) return {ok:false,reason:'pass_not_completed',index};
+    } else if(order.k.t==='chute') {
+      shots++;
+      if(result.ev.end!=='gol'||index!==orders.length-1) return {ok:false,reason:'goal_not_confirmed',index};
+    } else return {ok:false,reason:'unknown_action',index};
+    state=result.s;
+  }
+  return {ok:shots===1,shots,passes,totalFrames,reason:shots===1?null:'shot_count_must_equal_one'};
+}
+export function replayScenarioSolution(scenario) {
+  if(!scenario||!validateState(scenario.s)) return {ok:false,reason:'invalid_state'};
+  return replayOrders(scenario.s,scenario.solution?.orders);
 }
 export function findGoalPath(initialState, options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido: exige 3 atacantes, 3 defensores e posse válida no Bazinga x3.');
@@ -148,13 +174,14 @@ export function findGoalPath(initialState, options={}) {
   let attempts=0;
   while(Date.now()<deadline) {
     attempts++;
-    let state=clone(initialState),actions=[],failed=false;
+    let state=clone(initialState),actions=[],orders=[],failed=false;
     // Cada tentativa escolhe a própria profundidade; o limite é temporal e
     // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
     while(Date.now()<deadline && rng()<0.64) {
       const step=tryPass(state,rng);
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
+      orders.push(step.order);
       state=step.state;
       if(!Number.isInteger(state.own)) { failed=true; break; }
     }
@@ -162,14 +189,18 @@ export function findGoalPath(initialState, options={}) {
     const finish=tryShot(state,rng);
     if(!finish) continue;
     actions.push(...finish.actions);
+    orders.push(finish.order);
     const shots=actions.filter(a=>a.type==='shoot').length;
     const passes=actions.filter(a=>a.type==='pass').length;
     if(shots!==1) continue;
+    const verification=replayOrders(initialState,orders);
+    if(!verification.ok) continue;
     return {
       actions,
+      orders,
       passCount:passes,
       movementCount:actions.filter(a=>a.type==='move').length,
-      proof:{...finish.proof,attempts,passCount:passes,movementCount:actions.filter(a=>a.type==='move').length}
+      proof:{...finish.proof,attempts,passCount:passes,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames}
     };
   }
   return null;
@@ -190,7 +221,7 @@ export function generateSolvedScenario(options={}) {
       id,name:template.label,category:template.id,field:'BAZINGA.hbs',
       sourceMode:'original_synthetic',provenance:'original_synthetic',
       generatedAt:new Date().toISOString(),s:state,
-      solution:{schemaVersion:1,actions:solution.actions,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
+      solution:{schemaVersion:2,actions:solution.actions,orders:solution.orders,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
       fingerprint:fingerprint(state,template.id,solution.actions),
       _registry:{category:template.id,vector:stateVector(state)}
     };
@@ -247,9 +278,9 @@ export function validateScenarioArtifact(bundle) {
   const ids=new Set(),fingerprints=new Set();
   for(const scenario of bundle.scenarios) {
     if(!scenario?.id||ids.has(scenario.id)||!validateState(scenario.s)||scenario.solution?.proof?.goalConfirmed!==true||
-       scenario.solution?.proof?.defendersActive!==true||scenario.solution?.shotCount!==1||
+       scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||
        scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!scenario.fingerprint||
-       fingerprints.has(scenario.fingerprint)) return false;
+       fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario).ok) return false;
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);
   }
   return true;
