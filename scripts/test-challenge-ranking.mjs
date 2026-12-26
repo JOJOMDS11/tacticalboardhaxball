@@ -86,6 +86,8 @@ assert.match(roomsServerSource, /const liveKnowledge = knowledge/, 'the Infinite
 assert.match(roomsServerSource, /liveKnowledge\.motifs \|\| liveKnowledge\.concepts \|\| liveKnowledge\.patterns/, 'the live THOR tactical motifs must guide generation immediately');
 assert.match(roomsServerSource, /totalBudgetMs: 7000/, 'Infinite generation must have a bounded response budget');
 assert.match(roomsServerSource, /candidatesEvaluated/, 'failed generation must expose structured diagnostics');
+assert.match(roomsServerSource, /technicalModel\?\.training\?\.achieved80 === true/, 'the low-confidence technical model must not block immediate candidate search');
+assert.match(roomsServerSource, /liveKnowledge\.motifs \|\| liveKnowledge\.concepts \|\| liveKnowledge\.patterns/, 'live THOR motifs must continue guiding generation even before the technical MLP reaches 80%');
 assert.match(challengeHtml, /Pontuação local deste navegador:/, 'local daily points must not be presented as server-ranked points');
 assert.match(challengeHtml, /Isso não confirma registro no ranking/, 'local-only daily score must explicitly disclaim server registration');
 assert.match(roomsServerSource, /\/api\/challenge\/infinite\/scenario/, 'the VPS API must expose the authenticated Infinite scenario route');
