@@ -60,6 +60,11 @@ async function ensureLearningClock(){
   }
   const until=Date.parse(clock.initialLearningUntil);
   if(!Number.isFinite(until))throw new Error('Relógio de aprendizagem corrompido.');
+  let maturity=await readJson(INFINITE_STATE,null);
+  if(!maturity) {
+    maturity={schemaVersion:1,startedAt:clock.learningStartedAt,targetMaturityDays:MATURITY_DAYS,servedScenarios:0,validatedScenarios:0,publicReady:false,readinessNote:'A maturação é contada a partir do início persistente da missão; a liberação pública exige auditoria separada.'};
+    await writeAtomic(INFINITE_STATE,maturity);
+  }
   return {...clock,eligibleAt:clock.initialLearningUntil,learningComplete:Date.now()>=until};
 }
 function registryVector(s){
@@ -83,13 +88,13 @@ async function prepare(dateOverride){
   const memoryMb=process.memoryUsage().rss/1048576;
   if(memoryMb>MAX_MEMORY_MB)throw new Error('RSS acima do limite seguro do gerador ('+memoryMb.toFixed(1)+' MiB).');
   const remainingMs=MAX_GENERATION_MINUTES*60*1000-(Date.now()-started);
-  const budgetMs=Math.max(100,Math.min(650,Math.floor(remainingMs/10)));
+  const budgetMs=Math.max(100,Math.min(450,Math.floor(remainingMs/10)));
   const generated=await generateDailyScenarios({
     date:targetDate,
     seed:'JOJO-HBR2-DAILY-'+targetDate+'-'+crypto.randomUUID(),
     used:registry.scenarios,
     budgetMs,
-    maxCandidates:12
+    maxCandidates:6
   });
   const motifs=knowledge.motifs||knowledge.concepts||{};
   const bundle={
