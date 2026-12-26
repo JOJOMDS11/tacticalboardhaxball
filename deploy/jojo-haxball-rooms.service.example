@@ -11,6 +11,7 @@ Environment=NODE_ENV=production
 Environment=ROOMS_HOST=127.0.0.1
 Environment=ROOMS_PORT=3400
 Environment=ROOMS_DATA_DIR=/var/lib/jojo-haxball-rooms
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
 Environment=ROOMS_ALLOWED_ORIGINS=https://haxballboard.netlify.app,https://tacticalboardhaxball.netlify.app
 ExecStart=/usr/bin/node /opt/jojo-haxball-rooms/server/rooms-server.js
 Restart=always
@@ -24,6 +25,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ReadWritePaths=/var/lib/jojo-haxball-rooms
+ReadOnlyPaths=/var/lib/jojo-hbr2-agent
 
 [Install]
 WantedBy=multi-user.target
