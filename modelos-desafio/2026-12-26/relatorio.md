@@ -41,8 +41,8 @@
 ## Aprendizado técnico aplicado ao gerador
 
 - Modelo técnico: carregado pelo gerador
-- Eventos técnicos rotulados: 0; partidas independentes: 0; partidas de validação: 0
-- Acurácia de validação: indisponível; balanceada: indisponível
+- Eventos técnicos rotulados: 2102; partidas independentes: 9; partidas de validação: 1
+- Acurácia de validação: 70.7%; balanceada: 66.6%
 - Meta de 80% comprovada: NÃO
 - O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.
 ## Comparação com o modelo aprovado anteriormente
