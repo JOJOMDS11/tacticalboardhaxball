@@ -24,7 +24,8 @@
     "test:analytics-security": "node scripts/test-analytics-security.cjs",
     "prebuild": "node scripts/download-ui-assets.mjs",
     "predev": "node scripts/download-ui-assets.mjs",
-    "test:challenge-ranking": "node scripts/test-challenge-ranking.mjs"
+    "test:challenge-ranking": "node scripts/test-challenge-ranking.mjs",
+    "test:hbr2-model-cycle": "node scripts/test-hbr2-model-cycle.mjs"
   },
   "repository": {
     "type": "git",
