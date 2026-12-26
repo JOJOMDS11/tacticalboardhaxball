@@ -171,7 +171,10 @@ try{
   assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-v13.html'), 'mobile devices must load V24');
   const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-v13.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
   assert.ok(mobileGame,'the V24 Challenge document must be loaded on mobile');
-  await mobileGame.waitForSelector('#c',{timeout:15000});
+  await mobileGame.locator('#c').waitFor({state:'attached'});
+  if(await mobileGame.locator('#howToPlayDialog').isVisible())await mobileGame.locator('#howToPlayClose').click();
+  await mobileGame.locator('#iniciar').click();
+  await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
@@ -179,13 +182,15 @@ try{
   assert.equal(await mobileGame.locator('#fieldZoomTools').isVisible(),true,'V24 must expose touch zoom controls on phones');
   assert.equal(await mobileGame.locator('#resetFieldZoom').count(),1,'mobile zoom reset control must be present');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>getComputedStyle(node).touchAction),'none','mobile field must accept touch gestures');
-  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
-  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the public account panel must remain visible on mobile');
+  await mobileGame.locator('#contaBtn').click();
+  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'the anonymous profile and nickname controls must remain available on mobile');
+  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the profile modal must expose the anonymous nickname panel on mobile');
+  assert.equal(await mobileGame.locator('#challengeNickname').isVisible(),true,'anonymous players must be able to choose a public nickname on mobile');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
-  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, Google account, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
+  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, anonymous profile, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
 }finally{
   await browser.close();
 }
