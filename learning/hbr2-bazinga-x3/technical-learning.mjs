@@ -271,6 +271,7 @@ export function trainTechnicalLearning(rows){
   const enoughEvidence=acceptedMatches>=50&&holdoutMatches>=10&&events.length>=1000&&
     validation.length>=100&&metrics.accuracy!==null&&metrics.balancedAccuracy!==null;
   const achieved80=enoughEvidence&&metrics.accuracy>=0.8&&metrics.balancedAccuracy>=0.8;
+  if(trained)trained.model.training={validationAccuracy:metrics.accuracy,validationBalancedAccuracy:metrics.balancedAccuracy,validationMatches:holdoutMatches,distinctMatches:acceptedMatches,examples:events.length,targetAccuracy:0.8,targetBalancedAccuracy:0.8,enoughEvidence,achieved80};
   const firstTouch=events.filter(e=>e.firstTime===true),controlled=events.filter(e=>e.firstTime===false);
   const aggregate=items=>({attempts:items.length,good:items.filter(e=>e.judgment==='good').length,neutral:items.filter(e=>e.judgment==='neutral').length,poor:items.filter(e=>e.judgment==='poor').length,meanOutgoingSpeed:items.length?Number((items.reduce((s,e)=>s+e.outgoingSpeed,0)/items.length).toFixed(3)):null});
   return{
