@@ -171,6 +171,109 @@
   "evaluation": {
     "status": "sem_novas_evidencias",
     "approvalEligible": false,
-    "reason": "A memória não contém novas evidências mensuráveis em relação ao modelo ativo."
+    "baseline": {
+      "label": "modelo_ativo",
+      "attempts": 6,
+      "generated": 0,
+      "successRate": 0,
+      "averagePasses": 0,
+      "multiPassShare": 0,
+      "averageMovements": 0,
+      "threePlayerShare": 0,
+      "categoryDiversity": 0,
+      "uniqueFingerprintShare": 0,
+      "uniqueFingerprints": 0,
+      "exactlyOneShotShare": 0,
+      "samples": [
+        {
+          "index": 0,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 1,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 2,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 3,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 4,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 5,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        }
+      ]
+    },
+    "proposed": {
+      "label": "novo_modelo",
+      "attempts": 6,
+      "generated": 1,
+      "successRate": 0.16666666666666666,
+      "averagePasses": 1,
+      "multiPassShare": 0,
+      "averageMovements": 1,
+      "threePlayerShare": 0,
+      "categoryDiversity": 1,
+      "uniqueFingerprintShare": 1,
+      "uniqueFingerprints": 1,
+      "exactlyOneShotShare": 1,
+      "samples": [
+        {
+          "index": 0,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 1,
+          "movementCount": 1,
+          "playerParticipation": 2,
+          "fingerprint": "3796d48a760879a31a9d6bc608be11e80bb4cd5d7a079d57ad2bd5ffdee05a85",
+          "shotCount": 1
+        },
+        {
+          "index": 2,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 3,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 4,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        },
+        {
+          "index": 5,
+          "valid": false,
+          "reason": "no_solved_scenario"
+        }
+      ]
+    },
+    "qualityScore": {
+      "baseline": 0,
+      "proposed": 0.175
+    },
+    "noRegression": true,
+    "improved": false,
+    "reason": "Sem novas evidências em relação ao modelo anterior. Benchmark executado apenas como referência de playtest."
   }
 }
