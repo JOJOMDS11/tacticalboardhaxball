@@ -5,7 +5,7 @@ import {
   renderDailyReport,
   HBR2_MODEL_SCHEMA
 } from '../worker/hbr2-model-cycle.mjs';
-import { HBR2_CHALLENGE_ENGINE_VERSION, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
+import { HBR2_CHALLENGE_ENGINE_VERSION, HBR2_MINIMUM_BUILD_UP_PASSES, validateBuildUpDepth, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const before = buildTacticalModel({
   sourceReplayCount: 5,
@@ -22,6 +22,10 @@ const after = buildTacticalModel({
 assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
 assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v12-/);
 assert.equal(replayScenarioSolution(null).ok, false);
+assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
+assert.equal(validateBuildUpDepth([{ k: { t: 'chute' } }]).ok, false, 'um chute isolado nunca pode encerrar uma jogada HBR2');
+assert.equal(validateBuildUpDepth([{ k: { t: 'passe' } }, { k: { t: 'chute' } }]).ok, false, 'um passe ainda não é construção suficiente');
+assert.equal(validateBuildUpDepth([{ k: { t: 'passe' } }, { k: { t: 'passe' } }, { k: { t: 'chute' } }]).ok, true);
 const motifCountsShape = buildTacticalModel({ acceptedMatchCount: 2, motifCounts: { wall_pass: 3 } }, { date: '2026-12-28' });
 assert.equal(motifCountsShape.generatorKnowledge.motifs.wall_pass, 3);
 assert.equal(after.categories.passes.features.find(x => x.label === 'tabelinha / devolução').count, 8);
