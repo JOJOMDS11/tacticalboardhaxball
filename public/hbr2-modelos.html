@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090914">
+  <meta name="description" content="Painel de evolução diária do modelo tático HBR2 do JOJO Haxball.">
+  <title>HBR2 · Evolução tática</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090914;--panel:#11111f;--panel2:#171629;--line:#292641;--text:#f5f2ff;--muted:#a7a2bd;--purple:#9b7cff;--purple2:#6f4fe4;--green:#52d6a0;--yellow:#f2c66d;--red:#ff858f;--radius:18px}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#211744 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:#c7b8ff;text-decoration:none}a:hover{text-decoration:underline}.wrap{width:min(1180px,calc(100% - 36px));margin:0 auto}
+    header{padding:24px 0 18px;border-bottom:1px solid #25223a;background:#090914d9;backdrop-filter:blur(14px)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#9c7aff,#5737c7);font-weight:900;font-size:18px;box-shadow:0 8px 28px #6e4de455}
+    .brand strong{display:block;font-size:17px;letter-spacing:.02em}.brand small{display:block;color:var(--muted);font-size:12px}.back{border:1px solid var(--line);padding:9px 13px;border-radius:11px;color:var(--text);font-size:13px}
+    main{padding:28px 0 70px}.eyebrow{text-transform:uppercase;letter-spacing:.16em;color:#bba9ff;font-size:11px;font-weight:800}
+    h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:8px 0 10px;letter-spacing:-.035em}.intro{max-width:760px;color:var(--muted);margin:0 0 22px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    button,select{font:inherit;color:var(--text);background:#211d37;border:1px solid #403663;border-radius:11px;padding:9px 12px;cursor:pointer}
+    button:hover{border-color:var(--purple);background:#2a2347}button:disabled{opacity:.55;cursor:not-allowed}
+    .status{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--muted);background:#11101d}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}.status.warn .dot{background:var(--yellow)}.status.bad .dot{background:var(--red)}
+    .grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}
+    .card{background:linear-gradient(180deg,#151426,#10101c);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+    .stat-label{font-size:12px;color:var(--muted)}.stat-value{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:4px 0}.stat-sub{font-size:12px;color:var(--muted)}
+    .section{margin-top:24px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}.section h2{font-size:19px;margin:0;letter-spacing:-.02em}.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+    .split{grid-template-columns:1.05fr .95fr}.panel-title{font-size:14px;font-weight:800;margin:0 0 12px}.model-id{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#c5b5ff;overflow-wrap:anywhere}
+    .notice{border:1px solid #51432c;background:#2a2115;border-radius:13px;padding:13px 15px;color:#f3dba9;font-size:13px;margin-top:12px}
+    .notice.good{border-color:#285541;background:#10291f;color:#a9efd0}.notice.neutral{border-color:#34314c;background:#171629;color:#c5c0d9}
+    .categories{grid-template-columns:repeat(2,minmax(0,1fr))}.category{padding:0;overflow:hidden}.category-head{padding:16px 18px;background:#18162a;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.category-head h3{margin:0;font-size:16px}.pill{font-size:11px;border:1px solid #494064;border-radius:999px;padding:3px 8px;color:#c9baff;white-space:nowrap}
+    .features{padding:5px 18px 12px}.feature{padding:11px 0;border-bottom:1px solid #242238}.feature:last-child{border-bottom:0}.feature-main{display:flex;justify-content:space-between;gap:14px;align-items:center}.feature-name{font-size:13px;font-weight:650}.feature-count{font-size:14px;font-variant-numeric:tabular-nums;font-weight:800}.feature-sub{font-size:11px;color:var(--muted);margin-top:3px}.feature-missing{color:#aaa4bc}
+    .bar{height:5px;background:#29263b;border-radius:99px;margin-top:7px;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#7554e8,#b39cff);border-radius:99px}
+    .comparison-list{display:grid;gap:8px}.change{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:10px;background:#171629;font-size:12px}.up{color:var(--green)}.down{color:var(--red)}.same{color:var(--muted)}
+    .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bench{background:#171629;border:1px solid #292641;border-radius:13px;padding:13px}.bench small{color:var(--muted);display:block;font-size:11px}.bench strong{font-size:18px;display:block;margin-top:3px}.bench em{font-style:normal;color:var(--muted);font-size:11px}
+    .history{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#141322;border:1px solid var(--line);padding:11px 13px;border-radius:12px}.history-item.active{border-color:#8e70ee;background:#1b1730}.history-item button{padding:6px 10px;font-size:12px}
+    .footer-note{color:var(--muted);font-size:12px;margin-top:18px}.links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:12px}
+    .empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed #3b3654;border-radius:14px}.loading{color:var(--muted);padding:22px;text-align:center}
+    details{margin-top:6px;color:var(--muted);font-size:11px}summary{cursor:pointer;color:#bdb4db}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+    @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.bench-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:580px){.wrap{width:min(100% - 24px,1180px)}.top{align-items:flex-start}.back{font-size:11px;padding:8px}.stats,.categories{grid-template-columns:1fr}.bench-grid{grid-template-columns:1fr 1fr}.card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.history-item{align-items:flex-start}.history-item button{flex-shrink:0}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
+      <a class="back" href="/">← Voltar ao Haxball Board</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="row">
+      <div>
+        <div class="eyebrow">Aprendizado contínuo</div>
+        <h1>O que a HBR2 está aprendendo</h1>
+        <p class="intro">Acompanhe as evidências extraídas dos replays, compare cada versão com o modelo ativo e confira se o gerador realmente melhorou. A página atualiza os dados publicados no repositório.</p>
+      </div>
+      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><button id="refreshBtn" type="button">↻ Atualizar</button></div>
+    </div>
+
+    <section class="grid stats" aria-label="Resumo do modelo">
+      <article class="card"><div class="stat-label">Partidas aceitas</div><div class="stat-value" id="matches">—</div><div class="stat-sub" id="matchesSub">Base de aprendizado</div></article>
+      <article class="card"><div class="stat-label">Replays registrados</div><div class="stat-value" id="replays">—</div><div class="stat-sub">Arquivos de origem</div></article>
+      <article class="card"><div class="stat-label">Confiança dos dados</div><div class="stat-value" id="confidence">—</div><div class="stat-sub" id="confidenceSub">Avaliada por partidas independentes</div></article>
+      <article class="card"><div class="stat-label">Versão candidata</div><div class="stat-value" id="candidateDate">—</div><div class="stat-sub" id="candidateState">Aguardando leitura</div></article>
+    </section>
+
+    <section class="grid split section">
+      <article class="card">
+        <h2 class="panel-title">Modelo atualmente ativo</h2>
+        <div class="row"><span class="status"><span class="dot"></span><span id="activeStatus">Carregando</span></span><span class="stat-sub" id="activeDate">—</span></div>
+        <p class="model-id" id="activeId">—</p>
+        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Um candidato novo não substitui esta versão sem aprovação.</p>
+        <div class="links"><a id="activeJson" href="#" target="_blank" rel="noopener">Abrir JSON ativo ↗</a></div>
+      </article>
+      <article class="card">
+        <h2 class="panel-title">Decisão da versão selecionada</h2>
+        <div class="row"><strong id="decisionTitle">Carregando</strong><span id="decisionPill" class="pill">—</span></div>
+        <p id="decisionText" class="stat-sub">—</p>
+        <div id="decisionNotice" class="notice neutral">Os dados serão carregados automaticamente.</div>
+        <p class="footer-note">A página é de consulta. A aprovação continua protegida no VPS; nenhum token ou segredo fica exposto no navegador.</p>
+      </article>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>Conhecimento por categoria</h2><p>Contagens encontradas na memória tática. Zero significa ausência de evidência explícita no conjunto atual, não prova de que a jogada nunca aconteceu.</p></div></div>
+      <div id="categories" class="grid categories"><div class="loading">Carregando categorias…</div></div>
+    </section>
+
+    <section class="grid split section">
+      <article class="card">
+        <h2 class="panel-title">Comparação com a versão anterior</h2>
+        <div class="grid stats" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px">
+          <div><div class="stat-label">Novas</div><strong id="newCount">—</strong></div>
+          <div><div class="stat-label">Aumentaram</div><strong id="upCount">—</strong></div>
+          <div><div class="stat-label">Diminuíram</div><strong id="downCount">—</strong></div>
+          <div><div class="stat-label">Iguais</div><strong id="sameCount">—</strong></div>
+        </div>
+        <div id="changes" class="comparison-list"><div class="loading">Carregando comparação…</div></div>
+      </article>
+      <article class="card">
+        <h2 class="panel-title">Teste do gerador</h2>
+        <p id="benchmarkStatus" class="stat-sub">Aguardando avaliação.</p>
+        <div id="benchmark" class="grid bench-grid"></div>
+        <div id="benchmarkNotice" class="notice neutral">O benchmark aparece quando há novas evidências que permitem comparar os modelos.</div>
+      </article>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>Histórico diário</h2><p>Selecione uma data para abrir os dados daquela versão.</p></div><select id="dateSelect" aria-label="Selecionar versão"><option value="">Carregando versões…</option></select></div>
+      <div id="history" class="history"><div class="loading">Buscando versões publicadas…</div></div>
+    </section>
+
+    <div class="links" id="fileLinks"></div>
+    <p class="footer-note">Ciclo automático programado para 22:30 (horário de Brasília). A HBR2 registra evidências, compara versões e mantém o modelo aprovado quando uma melhoria não é comprovada. Campo e física Bazinga permanecem fora deste processo.</p>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const OWNER = "JOJOMDS11";
+      const REPO = "tacticalboardhaxball";
+      const BRANCH = "main";
+      const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
+      const API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/modelos-desafio?ref=" + BRANCH;
+      const $ = id => document.getElementById(id);
+      const state = { dates: [], cache: new Map(), selected: null, active: null };
+      const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
+      const fmt = n => Number(n || 0).toLocaleString("pt-BR");
+      const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+      const dateFmt = value => {
+        if (!value) return "—";
+        const p = String(value).split("-");
+        return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : value;
+      };
+      const node = (tag, cls, text) => {
+        const item = document.createElement(tag);
+        if (cls) item.className = cls;
+        if (text !== undefined && text !== null) item.textContent = String(text);
+        return item;
+      };
+      const setText = (id, value) => { $(id).textContent = value == null ? "—" : String(value); };
+      async function getJson(url) {
+        const response = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status + " ao buscar " + url);
+        return response.json();
+      }
+      function rawUrl(date, file) { return BASE + date + "/" + file; }
+      async function loadDate(date) {
+        if (state.cache.has(date)) return state.cache.get(date);
+        const [model, evaluation] = await Promise.all([
+          getJson(rawUrl(date, "modelo.json")),
+          getJson(rawUrl(date, "avaliacao.json")).catch(() => null)
+        ]);
+        const data = { model, evaluation };
+        state.cache.set(date, data);
+        return data;
+      }
+      function confidence(value) {
+        if (value === "alta" || value === "adequada_para_validacao") return "Alta";
+        if (value === "média") return "Média";
+        if (value === "baixa" || value === "amostra_ainda_pequena") return "Baixa";
+        return value || "Não calculada";
+      }
+      function statusText(value) {
+        const map = {
+          sem_novas_evidencias: "Sem novas evidências",
+          melhora_detectada: "Melhora detectada",
+          sem_melhora_comprovada: "Sem melhora comprovada",
+          regressao_detectada: "Regressão detectada",
+          amostra_de_teste_insuficiente: "Amostra insuficiente",
+          benchmark_indisponivel: "Benchmark indisponível",
+          candidate: "Candidato",
+          baseline: "Referência inicial",
+          approved: "Aprovado",
+          rejected: "Rejeitado",
+          pending: "Pendente"
+        };
+        return map[value] || value || "Não informado";
+      }
+      function renderCategories(model) {
+        const root = $("categories");
+        root.replaceChildren();
+        const categories = model.categories || {};
+        const allCounts = Object.values(categories).flatMap(c => (c.features || []).map(f => Number(f.count) || 0));
+        const max = Math.max(1, ...allCounts);
+        for (const key of ["passes", "finishing", "goalkeeper", "movement"]) {
+          const category = categories[key] || { features: [], confidence: "não calculada" };
+          const card = node("article", "card category");
+          const head = node("div", "category-head");
+          head.append(node("h3", "", labels[key] || key), node("span", "pill", "Confiança " + confidence(category.confidence)));
+          card.append(head);
+          const list = node("div", "features");
+          for (const feature of category.features || []) {
+            const line = node("div", "feature");
+            const top = node("div", "feature-main");
+            top.append(node("span", "feature-name", feature.label || "Evidência"), node("strong", "feature-count", fmt(feature.count)));
+            line.append(top);
+            line.append(node("div", "feature-sub " + (feature.observed ? "" : "feature-missing"), feature.observed ? "Evidência identificada" : "Sem evidência explícita nos dados"));
+            const bar = node("div", "bar"); const fill = node("span");
+            fill.style.width = Math.min(100, ((Number(feature.count) || 0) / max) * 100) + "%";
+            bar.append(fill); line.append(bar);
+            if (Array.isArray(feature.evidence) && feature.evidence.length) {
+              const details = node("details");
+              details.append(node("summary", "", "Ver origem da contagem"));
+              const sources = node("div");
+              for (const item of feature.evidence) sources.append(node("div", "", (item.source || item.key || "origem") + " · " + fmt(item.count)));
+              details.append(sources); line.append(details);
+            }
+            list.append(line);
+          }
+          card.append(list); root.append(card);
+        }
+      }
+      function renderComparison(evaluation) {
+        const comparison = evaluation && evaluation.comparison;
+        const root = $("changes"); root.replaceChildren();
+        if (!comparison) {
+          root.append(node("div", "empty", "Ainda não há comparação disponível para esta versão."));
+          ["newCount","upCount","downCount","sameCount"].forEach(id => setText(id, "—"));
+          return;
+        }
+        setText("newCount", fmt((comparison.newEvidence || []).length));
+        setText("upCount", fmt((comparison.increased || []).length));
+        setText("downCount", fmt((comparison.decreased || []).length));
+        setText("sameCount", fmt(comparison.unchanged || 0));
+        const items = [...(comparison.newEvidence || []).map(x => ({...x, kind:"new"})), ...(comparison.increased || []).map(x => ({...x, kind:"up"})), ...(comparison.decreased || []).map(x => ({...x, kind:"down"}))].slice(0, 14);
+        if (!items.length) {
+          root.append(node("div", "empty", "Nenhuma mudança mensurável em relação ao modelo anterior."));
+          return;
+        }
+        for (const item of items) {
+          const row = node("div", "change");
+          row.append(node("span", "", item.feature || item.motif || "Evidência"));
+          const delta = item.kind === "new" ? "NOVA · " + fmt(item.current) : (item.kind === "up" ? "+" : "") + fmt(item.delta);
+          row.append(node("strong", item.kind === "down" ? "down" : "up", delta));
+          root.append(row);
+        }
+      }
+      function renderBenchmark(evaluation) {
+        const data = evaluation && evaluation.evaluation;
+        const root = $("benchmark"); root.replaceChildren();
+        setText("benchmarkStatus", data ? statusText(data.status) + " · " + (data.reason || "") : "Sem dados de benchmark.");
+        const base = data && data.baseline, next = data && data.proposed;
+        $("benchmarkNotice").className = "notice " + (data && data.approvalEligible ? "good" : "neutral");
+        $("benchmarkNotice").textContent = data ? (data.approvalEligible ? "O candidato passou nos critérios automáticos e pode ser submetido à sua aprovação." : statusText(data.status) + ". O modelo ativo permanece protegido.") : "O benchmark aparece quando há novas evidências que permitem comparar os modelos.";
+        if (!base || !next) return;
+        const pairs = [
+          ["Soluções válidas", fmt(base.generated) + "/" + fmt(base.attempts), fmt(next.generated) + "/" + fmt(next.attempts)],
+          ["Média de passes", base.averagePasses, next.averagePasses],
+          ["Jogadas com 2+ passes", pct(base.multiPassShare), pct(next.multiPassShare)],
+          ["Participação dos 3", pct(base.threePlayerShare), pct(next.threePlayerShare)],
+          ["Diversidade", base.categoryDiversity, next.categoryDiversity],
+          ["Jogadas únicas", pct(base.uniqueFingerprintShare), pct(next.uniqueFingerprintShare)],
+          ["Exatamente 1 chute", pct(base.exactlyOneShotShare), pct(next.exactlyOneShotShare)]
+        ];
+        for (const [label, oldValue, newValue] of pairs) {
+          const box = node("div", "bench");
+          box.append(node("small", "", label), node("strong", "", String(newValue)), node("em", "", "Antes: " + oldValue));
+          root.append(box);
+        }
+      }
+      function renderDecision(model, evaluation, active) {
+        const data = evaluation && evaluation.evaluation;
+        const canApprove = data && data.approvalEligible === true;
+        setText("decisionTitle", canApprove ? "Melhora elegível para aprovação" : "Modelo ativo preservado");
+        setText("decisionPill", canApprove ? "Pode revisar" : statusText(data && data.status || model.evaluationStatus));
+        setText("decisionText", data && data.reason || "Esta versão é a referência inicial. Ainda não existe uma melhoria demonstrada para aprovar.");
+        const box = $("decisionNotice");
+        box.className = "notice " + (canApprove ? "good" : "neutral");
+        box.textContent = canApprove ? "A avaliação automática considerou o candidato apto. Faça a revisão prática antes de aprovar no VPS." : "Nenhuma alteração será ativada automaticamente. O modelo ativo continua sendo " + ((active && active.modelId) || "a referência inicial") + ".";
+      }
+      function renderSummary(model) {
+        setText("matches", fmt(model.acceptedMatchCount));
+        setText("matchesSub", "Meta inicial: " + fmt(model.dataQuality && model.dataQuality.minimumSuggestedMatches || 50) + " partidas independentes");
+        setText("replays", fmt(model.sourceReplayCount));
+        setText("confidence", confidence(model.dataQuality && model.dataQuality.confidence));
+        setText("confidenceSub", model.acceptedMatchCount >= 50 ? "Amostra mínima inicial atingida" : "Faltam " + fmt(Math.max(0, 50 - (model.acceptedMatchCount || 0))) + " partidas para a referência inicial");
+        setText("candidateDate", dateFmt(model.date));
+        setText("candidateState", statusText(model.evaluationStatus || model.status));
+      }
+      function renderActive(active) {
+        setText("activeStatus", statusText(active && active.status));
+        setText("activeDate", active ? dateFmt(active.date) : "—");
+        setText("activeId", active && active.modelId || "Nenhum modelo ativo publicado");
+        $("activeJson").href = BASE + "active.json";
+      }
+      async function selectDate(date) {
+        if (!date) return;
+        const data = await loadDate(date);
+        state.selected = date;
+        const { model, evaluation } = data;
+        renderSummary(model); renderCategories(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active);
+        $("dateSelect").value = date;
+        const fileLinks = $("fileLinks"); fileLinks.replaceChildren();
+        const links = [["Modelo JSON", "modelo.json"], ["Avaliação JSON", "avaliacao.json"], ["Relatório", "relatorio.md"]];
+        for (const [label, file] of links) {
+          const a = node("a", "", label + " ↗"); a.href = rawUrl(date, file); a.target = "_blank"; a.rel = "noopener"; fileLinks.append(a);
+        }
+        document.querySelectorAll(".history-item").forEach(item => item.classList.toggle("active", item.dataset.date === date));
+      }
+      function renderHistory() {
+        const root = $("history"); root.replaceChildren();
+        const select = $("dateSelect"); select.replaceChildren();
+        for (const date of state.dates) {
+          const option = node("option", "", dateFmt(date)); option.value = date; select.append(option);
+          const item = node("div", "history-item" + (date === state.selected ? " active" : ""));
+          item.dataset.date = date;
+          const info = node("div");
+          info.append(node("strong", "", dateFmt(date)), node("div", "stat-sub", state.cache.has(date) ? statusText(state.cache.get(date).model.evaluationStatus) : "Versão publicada"));
+          const button = node("button", "", "Abrir versão"); button.type = "button"; button.addEventListener("click", () => selectDate(date).catch(showError));
+          item.append(info, button); root.append(item);
+        }
+      }
+      function showError(error) {
+        console.error("[HBR2 painel]", error);
+        $("loadStatus").className = "status bad";
+        $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Falha ao carregar"));
+        const root = $("categories"); root.replaceChildren(node("div", "empty", "Não foi possível carregar os dados publicados. Verifique a conexão e tente Atualizar."));
+      }
+      async function refresh() {
+        $("loadStatus").className = "status warn";
+        $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Atualizando…"));
+        $("refreshBtn").disabled = true;
+        try {
+          const [listing, active] = await Promise.all([getJson(API), getJson(BASE + "active.json")]);
+          state.active = active;
+          state.dates = listing.filter(item => item.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(item.name)).map(item => item.name).sort().reverse();
+          if (!state.dates.length) throw new Error("Nenhuma versão diária publicada.");
+          renderActive(active);
+          renderHistory();
+          const chosen = state.selected && state.dates.includes(state.selected) ? state.selected : state.dates[0];
+          await selectDate(chosen);
+          renderHistory();
+          $("loadStatus").className = "status";
+          $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados atualizados"));
+        } catch (error) { showError(error); }
+        finally { $("refreshBtn").disabled = false; }
+      }
+      $("refreshBtn").addEventListener("click", refresh);
+      $("dateSelect").addEventListener("change", event => selectDate(event.target.value).then(renderHistory).catch(showError));
+      refresh();
+    })();
+  </script>
+</body>
+</html>
