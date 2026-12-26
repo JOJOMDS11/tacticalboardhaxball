@@ -86,32 +86,54 @@ function inferFirstTouch(samples,index,team){
   }
   return held<=2;
 }
-function judgePass(samples,index,team,receiver,progress,pressure){
-  let sameTeamReception=false,opponentInterception=false,nearestReceiverGap=Infinity;
-  for(let j=index+1;j<=Math.min(samples.length-1,index+14);j++){
+function judgePass(samples,index,team,kickerIndex){
+  const startBall=ballOf(samples[index]);
+  if(!startBall)return{label:'unknown',reason:'missing_start_ball'};
+  let receptionIndex=-1,opponentInterception=false,nearestReceiverGap=Infinity;
+  for(let j=index+1;j<=Math.min(samples.length-1,index+18);j++){
     const state=possessionAt(samples,j);
-    if(state?.team===team){sameTeamReception=true;break}
     if(state?.team&&state.team!==team){opponentInterception=true;break}
+    if(state?.team===team){receptionIndex=state.index;break}
     const ball=ballOf(samples[j]);if(!ball)continue;
-    const same=playersOf(samples[j]).filter(p=>p.team===team);
-    const n=nearest(same,ball);if(n)nearestReceiverGap=Math.min(nearestReceiverGap,n.distance);
-    if(n&&n.distance<=24){sameTeamReception=true;break}
+    const teammates=playersOf(samples[j]).filter(p=>p.team===team&&p.index!==kickerIndex);
+    const n=nearest(teammates,ball);
+    if(n)nearestReceiverGap=Math.min(nearestReceiverGap,n.distance);
+    if(n&&n.distance<=24){receptionIndex=j;break}
   }
   if(opponentInterception)return{label:'poor',reason:'intercepted'};
-  if(!sameTeamReception&&nearestReceiverGap>40)return{label:'poor',reason:'no_teammate_reception'};
-  if(!sameTeamReception)return{label:'unknown',reason:'reception_ambiguous'};
-  if(progress>=14||pressure>=0.22)return{label:'good',reason:'received_and_created_progress_or_relief'};
-  return{label:'neutral',reason:'received_without_clear_advantage'};
-}
-function judgeShot(onFrame,goalObserved,goalieMargin,releaseSpeed,opponentBlock){
-  if(!onFrame&&!goalObserved)return{label:'poor',reason:opponentBlock?'blocked_or_off_target':'off_target'};
-  if(goalObserved){
-    if(goalieMargin>8||releaseSpeed>=5.5)return{label:'good',reason:'goal_with_credible_execution'};
-    return{label:'neutral',reason:'goal_but_keeper_position_made_it_reachable'};
+  if(receptionIndex<0&&nearestReceiverGap>40)return{label:'poor',reason:'no_teammate_reception'};
+  if(receptionIndex<0)return{label:'unknown',reason:'reception_ambiguous'};
+  const endBall=ballOf(samples[receptionIndex]);
+  if(!endBall)return{label:'unknown',reason:'missing_reception_ball'};
+  const progress=Math.abs(endBall.x-startBall.x);
+  const widthChange=Math.abs(endBall.y-startBall.y);
+  const startOpponents=playersOf(samples[index]).filter(p=>p.team!==team);
+  const endOpponents=playersOf(samples[receptionIndex]).filter(p=>p.team!==team);
+  const startGap=nearest(startOpponents,startBall)?.distance??null;
+  const endGap=nearest(endOpponents,endBall)?.distance??null;
+  const pressureRelief=startGap!==null&&endGap!==null?endGap-startGap:0;
+  if(progress>=35||widthChange>=55||pressureRelief>=18){
+    return{label:'good',reason:progress>=35?'received_with_spatial_progress':widthChange>=55?'received_and_changed_playing_lane':'received_and_reduced_pressure',progress,widthChange,pressureRelief};
   }
+  return{label:'neutral',reason:'received_without_clear_spatial_or_pressure_advantage',progress,widthChange,pressureRelief};
+}
+function judgeShot(onFrame,goalObserved,keeperGap,goalieMargin,releaseSpeed,opponentBlock,goalY){
   if(opponentBlock)return{label:'poor',reason:'blocked_before_goal'};
-  if(goalieMargin>12)return{label:'good',reason:'on_frame_and_outside_keeper_reach'};
-  if(goalieMargin<-12)return{label:'poor',reason:'on_frame_but_reachable'};
+  if(!onFrame&&!goalObserved)return{label:'poor',reason:'off_target'};
+  const nearPost=Math.abs(Number(goalY)||0)>=48;
+  const goalkeeperOutOfPosition=keeperGap!==null&&keeperGap>=75;
+  const hardToReach=goalieMargin!==null&&goalieMargin>12;
+  const powerful=releaseSpeed>=7;
+  if(goalObserved){
+    if(powerful||(nearPost&&hardToReach)||(hardToReach&&!goalkeeperOutOfPosition)){
+      return{label:'good',reason:'goal_with_difficult_trajectory',goalkeeperOutOfPosition,nearPost,hardToReach};
+    }
+    if(goalkeeperOutOfPosition)return{label:'neutral',reason:'goal_open_lane_keeper_out_of_position_execution_not_proven',goalkeeperOutOfPosition:true};
+    return{label:'neutral',reason:'goal_but_execution_difficulty_not_proven'};
+  }
+  if(nearPost&&hardToReach)return{label:'good',reason:'accurate_corner_shot_outside_keeper_reach'};
+  if(powerful&&nearPost)return{label:'good',reason:'powerful_accurate_shot_to_corner'};
+  if(goalieMargin!==null&&goalieMargin<-12&&!powerful)return{label:'poor',reason:'on_frame_but_reachable_with_low_release_speed'};
   return{label:'neutral',reason:'on_frame_but_keeper_difficulty_uncertain'};
 }
 function qualityFamily(event){
@@ -175,12 +197,9 @@ export function extractTechniqueEvents(rows){
       const keeperMargin=keeperGap==null?null:keeperGap-keeperReach;
       const goalBlock=kind==='shot'&&futurePossession?.team&&futurePossession.team!==kicker.team;
       const firstTime=inferFirstTouch(samples,i,kicker.team);
-      const nextCarrier=possessionAt(samples,i+3);
-      const progress=(ball.x-kicker.x)*dir;
-      const receiver=kind==='pass'?nearest(players.filter(p=>p.team===kicker.team&&p.index!==kicker.index),ball):null;
       const judgment=kind==='shot'
-        ? (goal&&keeperMargin!=null?judgeShot(goal.within,goalObserved,keeperMargin,outgoing.speed,!!goalBlock):{label:'unknown',reason:'insufficient_goalkeeper_or_trajectory_data'})
-        : judgePass(samples,i,kicker.team,receiver,progress,pressure?.distance!=null?Math.max(0,(34-pressure.distance)/34):0);
+        ? (goal&&keeperMargin!=null?judgeShot(goal.within,goalObserved,keeperGap,keeperMargin,outgoing.speed,!!goalBlock,goal.y):{label:'unknown',reason:'insufficient_goalkeeper_or_trajectory_data'})
+        : judgePass(samples,i,kicker.team,kicker.index);
       if(judgment.label==='unknown')continue;
       lastEvent=i;
       const targetSide=kind==='shot'?(goal?.y<-25?'upper':goal?.y>25?'lower':'center'):(outgoing.y<-0.25?'upper':outgoing.y>0.25?'lower':'center');
@@ -200,7 +219,7 @@ export function extractTechniqueEvents(rows){
         incomingAngle:Number(incoming.angle.toFixed(4)),outgoingAngle:Number(outgoing.angle.toFixed(4)),
         bodyAngle:Number(facing.angle.toFixed(4)),contactAhead:Number(contactAhead.toFixed(4)),
         contactSide:Number(contactSide.toFixed(4)),pressureDistance:pressure?.distance??null,
-        keeperGap,keeperReachMargin:keeperMargin,goalObserved,judgment:judgment.label,reason:judgment.reason,
+        keeperGap,keeperReachMargin:keeperMargin,goalkeeperOutOfPosition:keeperGap!==null&&keeperGap>=75,goalkeeperReachabilityKnown:keeperGap!==null,goalObserved,judgment:judgment.label,reason:judgment.reason,
         x:features
       };
       events.push(event);
@@ -274,6 +293,13 @@ export function trainTechnicalLearning(rows){
   if(trained)trained.model.training={validationAccuracy:metrics.accuracy,validationBalancedAccuracy:metrics.balancedAccuracy,validationMatches:holdoutMatches,distinctMatches:acceptedMatches,examples:events.length,targetAccuracy:0.8,targetBalancedAccuracy:0.8,enoughEvidence,achieved80};
   const firstTouch=events.filter(e=>e.firstTime===true),controlled=events.filter(e=>e.firstTime===false);
   const aggregate=items=>({attempts:items.length,good:items.filter(e=>e.judgment==='good').length,neutral:items.filter(e=>e.judgment==='neutral').length,poor:items.filter(e=>e.judgment==='poor').length,meanOutgoingSpeed:items.length?Number((items.reduce((s,e)=>s+e.outgoingSpeed,0)/items.length).toFixed(3)):null});
+  const firstTouchControlComparison=['slow','medium','fast','very_fast'].map((band,index)=>{
+    const limits=[[0,4],[4,8],[8,12],[12,Infinity]][index];
+    const inBand=events.filter(e=>e.incomingSpeed>=limits[0]&&e.incomingSpeed<limits[1]);
+    const first=inBand.filter(e=>e.firstTime===true),after=inBand.filter(e=>e.firstTime===false);
+    const mean=items=>items.length?Number((items.reduce((sum,event)=>sum+event.outgoingSpeed,0)/items.length).toFixed(3)):null;
+    return{incomingSpeedBand:band,firstTouchAttempts:first.length,afterControlAttempts:after.length,firstTouchMeanOutgoingSpeed:mean(first),afterControlMeanOutgoingSpeed:mean(after),difference:first.length&&after.length?Number((mean(first)-mean(after)).toFixed(3)):null};
+  });
   return{
     model:trained?.model||{version:TECHNIQUE_VERSION,status:'insufficient_data',inputSize:TECHNIQUE_FEATURES.length,classes:[...TECHNIQUE_CLASSES],featureNames:[...TECHNIQUE_FEATURES]},
     techniqueLibrary,
@@ -286,7 +312,7 @@ export function trainTechnicalLearning(rows){
       validation:metrics,targetAccuracy:0.8,targetBalancedAccuracy:0.8,
       evidenceRequirements:{minimumDistinctMatches:50,minimumValidationMatches:10,minimumLabeledEvents:1000,minimumValidationEvents:100},
       enoughEvidence,achieved80,readiness:achieved80?'achieved':'in_progress',
-      firstTouch:aggregate(firstTouch),afterControl:aggregate(controlled),
+      firstTouch:aggregate(firstTouch),afterControl:aggregate(controlled),firstTouchControlComparison,
       bodyAngleObservedEvents:events.filter(e=>e.bodyAngleObserved).length,
       bodyAngleEstimatedEvents:events.filter(e=>!e.bodyAngleObserved).length,
       note:'80% is measured on whole matches excluded from training. Rule labels are proxies, not human ground truth; insufficient or ambiguous evidence never counts as a success.'
