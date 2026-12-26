@@ -491,7 +491,7 @@ assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possessi
 assert.match(originalChallenge,/function run\(q,t,acc\)/,'the original acceleration-based player movement must be reused');
 assert.match(originalChallenge,/∞ Infinito/,'the Challenge must retain the original infinite mode');
 assert.match(originalChallenge,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the Haxball player and ball radii');
-assert.match(originalChallenge,/if\(first\?\.team==='blue'\)\{ev\.end='perdeu'/,'the first Blue player to reach the ball must still intercept the pass');
+assert.match(originalChallenge,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
 assert.doesNotMatch(originalChallenge,/id="editBlue"/,'the Challenge must not expose the removed Blue-position editing control');
 assert.match(originalChallenge,/bluePositions\[n\]/,'edited Blue positions must persist while switching scenarios');
 assert.match(html,/id="challengeOrders"/,'each movement, pass and shot order must have an independent removable tag');
