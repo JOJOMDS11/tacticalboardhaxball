@@ -1414,6 +1414,8 @@ const server = http.createServer(async (req, res) => {
         const result = await generateInfiniteScenarioForAccount({
           history: stats.scenarios.slice(-300),
           knowledge,
+          technicalModel: candidate.technicalModel,
+          techniqueLibrary: candidate.techniqueLibrary,
           seed: randomUUID(),
           budgetMs: 1200,
           maxCandidates: 24,
@@ -1463,7 +1465,8 @@ const server = http.createServer(async (req, res) => {
           lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50,
           modelId: candidate.modelId,
           modelDate: candidate.date,
-          modelStatus: 'candidate'
+          modelStatus: 'candidate',
+          technicalGuidanceUsed: scenario.learningContext?.technicalModelUsed === true
         },
         playtest: {
           generatedCount: stats.generatedCount,
@@ -1514,7 +1517,7 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 409, { error: 'O modelo solicitado não é uma versão candidata HBR2 válida.' });
         }
         knowledge = generatorKnowledge;
-        activeModel = { id: candidateModel.modelId, date: candidateModel.date, status: 'candidate' };
+        activeModel = { id: candidateModel.modelId, date: candidateModel.date, status: 'candidate', technicalModel: candidateModel.technicalModel || null, techniqueLibrary: candidateModel.techniqueLibrary || null };
         responseSource = 'HBR2_CANDIDATE';
       } else {
         try {
@@ -1533,7 +1536,7 @@ const server = http.createServer(async (req, res) => {
             !Array.isArray(generatorKnowledge.motifs);
           if (validModel) {
             knowledge = generatorKnowledge;
-            activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status };
+            activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status, technicalModel: approved.technicalModel || null, techniqueLibrary: approved.techniqueLibrary || null };
           } else {
             console.warn('[hbr2-infinite] modelo ativo inválido; mantendo a memória tática legada.');
           }
@@ -1567,6 +1570,8 @@ const server = http.createServer(async (req, res) => {
         const candidate = await generateInfiniteScenarioForAccount({
           history: history.scenarios.slice(-300),
           knowledge,
+          technicalModel: activeModel?.technicalModel || null,
+          techniqueLibrary: activeModel?.techniqueLibrary || null,
           seed: randomUUID(),
           budgetMs: 1200,
           maxCandidates: 12,
@@ -1615,7 +1620,8 @@ const server = http.createServer(async (req, res) => {
           lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50,
           modelId: activeModel?.id || null,
           modelDate: activeModel?.date || null,
-          modelStatus: activeModel?.status || 'legacy_unapproved_memory'
+          modelStatus: activeModel?.status || 'legacy_unapproved_memory',
+          technicalGuidanceUsed: scenario.learningContext?.technicalModelUsed === true
         }
       });
     }
