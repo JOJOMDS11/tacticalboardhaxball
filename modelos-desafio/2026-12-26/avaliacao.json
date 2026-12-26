@@ -1,0 +1,176 @@
+{
+  "date": "2026-12-26",
+  "comparedTo": "baseline-2026-12-26",
+  "comparison": {
+    "hasNewEvidence": false,
+    "changes": [
+      {
+        "feature": "finishing.finalização após domínio",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização colocada",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização cruzada",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização de primeira",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização forte",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.antecipação",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.defesa / bloqueio",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.deslocamento lateral",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.posicionamento",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.saída do gol",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "movement.apoio",
+        "previous": 2292,
+        "current": 2292,
+        "delta": 0
+      },
+      {
+        "feature": "movement.atração de pressão",
+        "previous": 62,
+        "current": 62,
+        "delta": 0
+      },
+      {
+        "feature": "movement.cobertura",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "movement.corrida sem bola",
+        "previous": 58,
+        "current": 58,
+        "delta": 0
+      },
+      {
+        "feature": "passes.passe em profundidade",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "passes.passe sob pressão",
+        "previous": 2,
+        "current": 2,
+        "delta": 0
+      },
+      {
+        "feature": "passes.tabelinha / devolução",
+        "previous": 4,
+        "current": 4,
+        "delta": 0
+      },
+      {
+        "feature": "passes.terceiro homem",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "passes.virada de jogo",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      }
+    ],
+    "newEvidence": [],
+    "increased": [],
+    "decreased": [],
+    "unchanged": 19,
+    "motifDeltas": [
+      {
+        "motif": "local_overload",
+        "previous": 2292,
+        "current": 2292,
+        "delta": 0
+      },
+      {
+        "motif": "off_ball_run",
+        "previous": 58,
+        "current": 58,
+        "delta": 0
+      },
+      {
+        "motif": "press_escape",
+        "previous": 2,
+        "current": 2,
+        "delta": 0
+      },
+      {
+        "motif": "pressure_attraction",
+        "previous": 62,
+        "current": 62,
+        "delta": 0
+      },
+      {
+        "motif": "switch_of_play",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "motif": "third_player_combination",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "motif": "wall_pass",
+        "previous": 4,
+        "current": 4,
+        "delta": 0
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "sem_novas_evidencias",
+    "approvalEligible": false,
+    "reason": "A memória não contém novas evidências mensuráveis em relação ao modelo ativo."
+  }
+}
