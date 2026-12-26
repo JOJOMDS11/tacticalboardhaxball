@@ -99,6 +99,11 @@ assert.match(challengeHtml, /const inf=botao\('∞ Modo Infinito',\(\)=>runChall
 assert.match(challengeHtml, /challengeConfig\?\.googleEnabled&&challengeConfig\?\.googleClientId/, 'the gate must expose the existing Google sign-in only when configured');
 assert.match(challengeHtml, /await saveChallengeNickname\(\{preventDefault\(\)\{\}\}\)/, 'the modal nickname must reuse the existing profile save flow');
 assert.match(challengeHtml, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the HBR2 Infinite death screen must offer a same-scenario replay');
+assert.match(challengeHtml, /lives=Math\.max\(0,lives-1\);\s*popup\(r\.ev\.who===0\?/, 'a defensive interception must consume exactly one life');
+assert.match(challengeHtml, /<option value="daily-challenge">Desafio Diário — Hoje<\/option>/, 'the daily leaderboard must be selectable');
+assert.match(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the official daily challenge must create a ranked run');
+assert.match(challengeHtml, /if\(DIA\)\{\$\('challengeRankingBoard'\)\.value='daily-challenge';void finishChallengeRankedRun\(T,1,hard\)\}/, 'a completed daily challenge must submit its score to the daily board');
+assert.match(challengeHtml, /\$\('again'\)\.hidden=Boolean\(window\.HBR2_DAILY_CANDIDATE\)/, 'official wins must expose the replay button while HBR2 candidate playtests do not');
 assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must appear only after a failed HBR2 Infinite run');
 assert.match(challengeHtml, /challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;load\(\)/, 'debug replays must not add duplicate points to the ranking');
 assert.match(challengeHtml, /<canvas id="c" width="1200" height="540">/, 'the Haxball field dimensions must remain unchanged');
@@ -209,6 +214,18 @@ try {
   assert.equal(weeklyBoard.status, 200);
   assert.equal(weeklyBoard.data.entries[0].score, 1500);
 
+  const dailyStart = await api(instance.baseUrl, '/api/challenge/runs', { method: 'POST', token, body: { board: 'daily-challenge' } });
+  assert.equal(dailyStart.status, 201);
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  const dailyFinish = await api(instance.baseUrl, '/api/challenge/runs/' + dailyStart.data.runId + '/finish', {
+    method: 'POST', token, body: { score: 1800, wins: 1, hard: true }
+  });
+  assert.equal(dailyFinish.status, 200, 'daily scoring must accept the real challenge score range');
+  const dailyBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=daily-challenge');
+  assert.equal(dailyBoard.status, 200);
+  assert.equal(dailyBoard.data.entries[0].score, 1800);
+  assert.ok(dailyBoard.data.date, 'daily board must be scoped to the Sao Paulo date');
+
   const fixedStart = await api(instance.baseUrl, '/api/challenge/runs', { method: 'POST', token, body: { board: 'fixed-1' } });
   await new Promise(resolve => setTimeout(resolve, 1600));
   const fixedFinish = await api(instance.baseUrl, '/api/challenge/runs/' + fixedStart.data.runId + '/finish', {
@@ -220,11 +237,11 @@ try {
 
   const historyResult = await api(instance.baseUrl, '/api/challenge/history', { token });
   assert.equal(historyResult.status, 200);
-  assert.equal(historyResult.data.stats.matchesPlayed, 2);
-  assert.equal(historyResult.data.stats.totalWins, 2);
-  assert.equal(historyResult.data.stats.totalPoints, 2700);
+  assert.equal(historyResult.data.stats.matchesPlayed, 3);
+  assert.equal(historyResult.data.stats.totalWins, 3);
+  assert.equal(historyResult.data.stats.totalPoints, 4500);
   assert.equal(historyResult.data.stats.hardMatches, 1);
-  assert.equal(historyResult.data.entries.length, 2);
+  assert.equal(historyResult.data.entries.length, 3);
 
   await stopServer(instance.child);
   instance = await startServer({ port, dataDir });
@@ -233,8 +250,8 @@ try {
   const persistedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=infinite-global');
   assert.equal(persistedBoard.data.entries[0].score, 1500);
   const persistedHistory = await api(instance.baseUrl, '/api/challenge/history', { token });
-  assert.equal(persistedHistory.data.stats.matchesPlayed, 2);
-  assert.equal(persistedHistory.data.entries.length, 2);
+  assert.equal(persistedHistory.data.stats.matchesPlayed, 3);
+  assert.equal(persistedHistory.data.entries.length, 3);
 
   console.log('Challenge ranking API tests passed: guest identity, public nickname, private Google linking, merged history and stats, ownership, score bounds, duplicate protection, weekly/global/fixed boards, persistence.');
 } finally {
