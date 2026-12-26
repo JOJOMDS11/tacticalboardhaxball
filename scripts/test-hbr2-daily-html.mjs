@@ -73,12 +73,12 @@ assert.ok(html.includes("if(['1','2','3'].includes(key))"), 'the generated candi
 assert.ok(html.includes("if(key==='r')"), 'the generated candidate must retain the failure hotkey');
 assert.ok(html.includes('prepareRollbackHistory:'), 'the daily template must carry the rollback browser-test fixture into future candidates');
 assert.match(template, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the challenge template must carry same-scenario replay into future candidates');
-assert.match(html, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the challenge template must reveal replay only after an HBR2 loss');
+assert.match(html, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the challenge template must reveal same-scenario replay only after a failed experimental HBR2 run');
 assert.match(html, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay control must be limited to the HBR2 Infinite scenario');
 assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma jogada HBR2:/, 'replay must restore the same scenario without ranking activity');
 const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
-assert.match(experimentalV1, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2\)/, 'the exact V1 page must show the replay button on candidate playtest deaths');
-assert.match(experimentalV1, /GEN\.won=false;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;close\(\);load\(\)/, 'V1 replay must restore the same candidate scenario without ranking activity');
+assert.match(experimentalV1, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the exact V1 page must show replay only after a failed candidate playtest');
+assert.match(experimentalV1, /hbr2ResetCheckpoints\(\);close\(\);lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;load\(\)/, 'V1 replay must reset only the playtest checkpoint/run state and never submit ranking points');
 assert.ok(experimentalV1.includes('hbr2CaptureCheckpoint(order)'), 'the published V1 must keep a checkpoint for every attempted step');
 assert.ok(experimentalV1.includes('function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false)'), 'the published V1 must expose the checkpoint restore behavior');
 assert.ok(experimentalV1.includes('prepareRollbackHistory:'), 'the published V1 must retain the browser-test fixture');

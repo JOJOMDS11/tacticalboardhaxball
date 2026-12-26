@@ -82,9 +82,18 @@ assert.equal(robotChallengeHtml, challengeHtml, 'the HBR2 robot reference page m
 assert.match(challengeHtml, /challengeApi\('\/api\/challenge\/infinite\/scenario'/, 'Infinite mode must request its next scenario from the HBR2 API');
 assert.match(challengeHtml, /response\?\.source!==\s*'HBR2'/, 'Infinite mode must reject non-HBR2 scenarios instead of silently falling back');
 assert.match(roomsServerSource, /generateInfiniteScenarioForAccount/, 'the VPS API must invoke the HBR2 scenario engine');
+assert.match(roomsServerSource, /const liveKnowledge = knowledge/, 'the Infinite API must use the latest THOR memory instead of overwriting it with an older model snapshot');
+assert.match(roomsServerSource, /liveKnowledge\.motifs \|\| liveKnowledge\.concepts \|\| liveKnowledge\.patterns/, 'the live THOR tactical motifs must guide generation immediately');
+assert.match(roomsServerSource, /totalBudgetMs: 7000/, 'Infinite generation must have a bounded response budget');
+assert.match(roomsServerSource, /candidatesEvaluated/, 'failed generation must expose structured diagnostics');
+assert.match(roomsServerSource, /technicalModel\?\.training\?\.achieved80 === true/, 'the low-confidence technical model must not block immediate candidate search');
+assert.match(roomsServerSource, /liveKnowledge\.motifs \|\| liveKnowledge\.concepts \|\| liveKnowledge\.patterns/, 'live THOR motifs must continue guiding generation even before the technical MLP reaches 80%');
+assert.match(challengeHtml, /Pontuação local deste navegador:/, 'local daily points must not be presented as server-ranked points');
+assert.match(challengeHtml, /Isso não confirma registro no ranking/, 'local-only daily score must explicitly disclaim server registration');
 assert.match(roomsServerSource, /\/api\/challenge\/infinite\/scenario/, 'the VPS API must expose the authenticated Infinite scenario route');
 assert.match(roomsServerSource, /tactical-knowledge\.json/, 'the Infinite API must read the VPS HBR2 tactical knowledge');
-assert.match(roomsServerSource, /generationAttempts = 3/, 'Infinite generation must retry independent HBR2 seeds before returning unavailable');
+assert.match(roomsServerSource, /totalBudgetMs: 7000/, 'Infinite generation must use a bounded immediate-search budget');
+assert.match(roomsServerSource, /maxCandidates: 36/, 'Infinite generation must spread its budget across multiple tactic families');
 assert.match(roomsServerSource, /replayCheck\.ok/, 'every retried Infinite scenario must still pass replay validation');
 assert.doesNotMatch(challengeHtml, /raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json/, 'the removed dados branch must not trigger a 404 on every game load');
 assert.match(challengeHtml, /const reaisProntos=Promise\.resolve\(\)/, 'legacy optional challenge data must not block game loading on the removed 404 URL');
@@ -243,7 +252,7 @@ try {
   assert.equal(historyResult.data.stats.matchesPlayed, 3);
   assert.equal(historyResult.data.stats.totalWins, 3);
   assert.equal(historyResult.data.stats.totalPoints, 4500);
-  assert.equal(historyResult.data.stats.hardMatches, 1);
+  assert.equal(historyResult.data.stats.hardMatches, 2);
   assert.equal(historyResult.data.entries.length, 3);
 
   await stopServer(instance.child);

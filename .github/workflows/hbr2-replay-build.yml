@@ -10,12 +10,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: tactical-board-checks-${{ github.workflow }}-${{ github.ref }}
+  group: tactical-board-checks-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -49,6 +50,7 @@ jobs:
       - run: node --check worker/hbr2-challenge-engine.mjs
       - run: node --check server/rooms-server.js
       - run: node scripts/test-hbr2-technical-learning.mjs
+      - run: npm run test:hbr2-engine
       - run: npm run test:hbr2-model-cycle
       - run: npm run test:hbr2-daily-html
       - run: npm run build

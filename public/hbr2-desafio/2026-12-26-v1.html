@@ -970,7 +970,7 @@ if(window.HBR2_DAILY_CANDIDATE&&lives<=0){hbr2FailedCheckpoint=hbr2Checkpoints.a
 const finalInfinite=n==5&&!DIA&&lives<=0;
 $('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
-$('repeatSame').hidden=!(finalInfinite&&GEN?.hbr2&&!GEN?.won);
+$('repeatSame').hidden=!(window.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN?.hbr2&&!GEN?.won);
 $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
 }

@@ -179,8 +179,11 @@ function tryPass(state, rng, context={}) {
     if(Number.isInteger(third)) receivers.unshift(...receivers.splice(receivers.indexOf(third),1));
   }
   let best=null,bestScore=-Infinity;
+  const deadline=Number.isFinite(context.deadline)?context.deadline:Infinity;
   for(const receiver of receivers) {
+    if(Date.now()>=deadline)break;
     for(let variant=0;variant<4;variant++) {
+      if(Date.now()>=deadline)return best;
       let advance=randomBetween(rng,45,115);
       if(tactic==='counterattack') advance=randomBetween(rng,125,220);
       else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
@@ -219,7 +222,8 @@ function tryPass(state, rng, context={}) {
         };
       }
       const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
-      timing(state,order);
+      timing(state,order,deadline);
+      if(Date.now()>=deadline)return best;
       const result=sim(state,order,true);
       if(result.ev.pass===1 && result.s.own===receiver) {
         const movements=mv.map((point,player)=>point?({
@@ -302,44 +306,54 @@ export function replayScenarioSolution(scenario, options={}) {
 export function findGoalPath(initialState, options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido: exige 3 atacantes, 3 defensores e posse válida no Bazinga x3.');
   const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
-  const deadline=Date.now()+budgetMs;
+  const startedAt=Date.now(),deadline=startedAt+budgetMs;
   const rng=seededRandom(options.seed||fingerprint(initialState,'seed',[]));
   const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(8,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
+  const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
+  const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   let attempts=0;
   while(Date.now()<deadline) {
     attempts++;
     let state=clone(initialState),actions=[],orders=[],technicalAssessments=[],failed=false;
-    // Cada tentativa escolhe a própria profundidade; o limite é temporal e
-    // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
     const motifs=motifCounts(options.knowledge);
     const continuationChance=clampRange(0.70+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/28,0.70,0.88);
-    let sequenceComplete=false;
-    let previousOwner=null;
+    let sequenceComplete=false,previousOwner=null;
     while(Date.now()<deadline) {
       if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
       const currentOwner=state.own;
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary});
-      if(!step) { failed=true; break; }
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,deadline});
+      if(!step) { failed=true;count('passSearchFailed');break; }
       actions.push(...step.actions);
       orders.push(step.order);
       if(step.technicalRecommendation)technicalAssessments.push(step.technicalRecommendation);
       state=step.state;
       previousOwner=currentOwner;
-      if(!Number.isInteger(state.own)) { failed=true; break; }
+      if(!Number.isInteger(state.own)) { failed=true;count('possessionLostDuringBuildUp');break; }
     }
-    // Se o orçamento acabar no meio da sequência, descartar o candidato.
-    // Nunca transformar uma sequência interrompida em solução publicável.
-    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own) || orders.length<minimumPasses) continue;
+    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own) || orders.length<minimumPasses) {
+      if(!failed)count('sequenceOrBudgetRejected');
+      continue;
+    }
     const finish=tryShot(state,rng,deadline,options.technicalModel,options.techniqueLibrary);
-    if(!finish) continue;
+    if(!finish) { count('shotSearchFailed');continue; }
     actions.push(...finish.actions);
     orders.push(finish.order);
     if(finish.technicalRecommendation)technicalAssessments.push(finish.technicalRecommendation);
     const shots=actions.filter(a=>a.type==='shoot').length;
     const passes=actions.filter(a=>a.type==='pass').length;
-    if(shots!==1) continue;
+    if(shots!==1) { count('shotCountRejected');continue; }
     const verification=replayOrders(initialState,orders,minimumPasses);
-    if(!verification.ok) continue;
+    if(!verification.ok) {
+      count('replayRejected');
+      if(diagnostics){
+        diagnostics.replayReasons=diagnostics.replayReasons||{};
+        diagnostics.replayReasons[verification.reason||'unknown']=(Number(diagnostics.replayReasons[verification.reason||'unknown'])||0)+1;
+      }
+      continue;
+    }
+    count('solutionsValidated');
+    count('solverAttempts',attempts);
+    if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
     return {
       actions,
       orders,
@@ -348,20 +362,63 @@ export function findGoalPath(initialState, options={}) {
       proof:{...finish.proof,attempts,passCount:passes,minimumPasses,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:technicalAssessments.length?{assessedActions:technicalAssessments.length,goodPreferred:technicalAssessments.filter(x=>x.quality==='good').length,neutralPreferred:technicalAssessments.filter(x=>x.quality==='neutral').length,poorPreferred:technicalAssessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((technicalAssessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/technicalAssessments.length).toFixed(4))}:null}
     };
   }
+  count('solverAttempts',attempts);
+  count('solverBudgetExpired');
+  if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
   return null;
 }
 export function generateSolvedScenario(options={}) {
   const seed=String(options.seed||crypto.randomUUID());
   const rng=seededRandom(seed);
-  const template=options.template||TEMPLATES[randomInt(rng,0,TEMPLATES.length-1)];
+  const knowledge=options.knowledge||{};
+  const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
   const used=options.used||[];
   const maxCandidates=Math.max(1,Math.min(100,Number(options.maxCandidates)||24));
+  const totalBudgetMs=Math.max(250,Math.min(30_000,Number(options.totalBudgetMs)||maxCandidates*budgetMs));
+  const deadline=Date.now()+totalBudgetMs;
+  const templateOrder=options.template?[options.template]:knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
+  const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
+  const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
+  if(diagnostics){
+    diagnostics.byTactic=diagnostics.byTactic||{};
+    diagnostics.totalBudgetMs=totalBudgetMs;
+    diagnostics.maxCandidates=maxCandidates;
+    diagnostics.templatesConsidered=templateOrder.map(item=>item.id);
+  }
   for(let candidate=0;candidate<maxCandidates;candidate++) {
+    const remaining=deadline-Date.now();
+    if(remaining<50){count('generationBudgetExpired');break}
+    // Sem template forçado, percorremos todas as seis famílias ponderadas pela
+    // memória do THOR antes de repetir uma categoria. Uma categoria sem solução
+    // não consome sozinha todo o orçamento da requisição.
+    const template=templateOrder[candidate%templateOrder.length];
+    const category=diagnostics?(diagnostics.byTactic[template.id]||(diagnostics.byTactic[template.id]={candidates:0,duplicates:0,unsolved:0,validated:0})):null;
+    if(category)category.candidates++;
+    count('candidatesEvaluated');
     const state=makeInitialState(template,rng);
-    if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)),technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary});
-    if(!solution) continue;
+    if(nearDuplicate(state,template.id,used)) { count('nearDuplicateRejected');if(category)category.duplicates++;continue; }
+    const solverDiagnostics={};
+    const solution=findGoalPath(state,{
+      seed:seed+':solver:'+candidate+':'+template.id,
+      budgetMs:Math.max(50,Math.min(budgetMs,remaining)),
+      tactic:template.id,knowledge,
+      minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)),
+      technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
+      diagnostics:solverDiagnostics
+    });
+    if(diagnostics){
+      for(const [key,value] of Object.entries(solverDiagnostics)){
+        if(key==='replayReasons'){
+          diagnostics.replayReasons=diagnostics.replayReasons||{};
+          for(const [reason,n] of Object.entries(value||{}))diagnostics.replayReasons[reason]=(Number(diagnostics.replayReasons[reason])||0)+Number(n||0);
+        }else if(key!=='elapsedMs')diagnostics[key]=(Number(diagnostics[key])||0)+Number(value||0);
+        else diagnostics.solverElapsedMs=(Number(diagnostics.solverElapsedMs)||0)+Number(value||0);
+      }
+    }
+    if(!solution){count('unsolvedCandidates');if(category)category.unsolved++;continue}
+    count('validatedCandidates');if(category)category.validated++;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
+    if(diagnostics)diagnostics.totalElapsedMs=totalBudgetMs-(deadline-Date.now());
     return {
       id,name:template.label,category:template.id,field:'BAZINGA.hbs',
       sourceMode:'original_synthetic',provenance:'original_synthetic',
@@ -372,14 +429,15 @@ export function generateSolvedScenario(options={}) {
         tactic:template.id,
         technicalModelUsed:options.technicalModel?.status!=='insufficient_data' && Array.isArray(options.technicalModel?.w),
         technicalDecisionSummary:solution.proof.technicalDecisionSummary||null,
-        sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
-        acceptedMatchCount:Number(options.knowledge?.acceptedMatchCount)||0,
-        motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(options.knowledge),key)])),
-        lowConfidence:(Number(options.knowledge?.acceptedMatchCount)||0)<50
+        sourceReplayCount:Number(knowledge.sourceReplayCount)||0,
+        acceptedMatchCount:Number(knowledge.acceptedMatchCount)||0,
+        motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(knowledge),key)])),
+        lowConfidence:(Number(knowledge.acceptedMatchCount)||0)<50
       },
       _registry:{category:template.id,vector:stateVector(state)}
     };
   }
+  if(diagnostics)diagnostics.totalElapsedMs=totalBudgetMs-(deadline-Date.now());
   return null;
 }
 export async function generateDailyScenarios(options={}) {
@@ -399,7 +457,9 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),
+        totalBudgetMs:Math.min(remaining,Math.max(250,Number(options.scenarioBudgetMs)||6500)),
+        maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
       });
     }
     if(!accepted) {
@@ -421,18 +481,21 @@ export async function generateDailyScenarios(options={}) {
 }
 export async function generateInfiniteScenarioForAccount(options={}) {
   const history=Array.isArray(options.history)?options.history:[];
+  const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:{};
   const result=generateSolvedScenario({
     seed:options.seed||crypto.randomUUID(),
     used:history,
-    budgetMs:options.budgetMs||650,
+    budgetMs:options.budgetMs||450,
+    totalBudgetMs:options.totalBudgetMs||7000,
     maxCandidates:options.maxCandidates||30,
     knowledge:options.knowledge||{},
     technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
+    diagnostics,
     minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
   });
-  if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
+  if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense',diagnostics};
   const {_registry,...scenario}=result;
-  return {ok:true,scenario,historyEntry:_registry};
+  return {ok:true,scenario,historyEntry:_registry,diagnostics};
 }
 export function validateScenarioArtifact(bundle) {
   if(!bundle||bundle.scenarioCount!==5||!Array.isArray(bundle.scenarios)||bundle.scenarios.length!==5) return false;
@@ -733,5 +796,5 @@ function sim(S0,o,def){
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
  return{s,F,ev}
 }
-function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=0;d<=36;d+=6){o.k.h=d;if(sim(S0,o,true).ev.pass)return}o.k.h=0}
+function timing(S0,o,deadline=Infinity){if(!o.k)return false;o.k.h=0;if(o.k.t!='passe')return false;for(let d=0;d<=36;d+=6){if(Date.now()>=deadline)break;o.k.h=d;if(sim(S0,o,true).ev.pass)return true}o.k.h=0;return false}
 
