@@ -76,7 +76,7 @@ function fingerprint(state, category, actions) {
 function nearDuplicate(state, category, used) {
   const vector=stateVector(state);
   for(const prior of used||[]) {
-    if(prior.category!==category || !Array.isArray(prior.vector) || prior.vector.length!==vector.length) continue;
+    if(!Array.isArray(prior.vector) || prior.vector.length!==vector.length) continue;
     let sum=0;
     for(let i=0;i<vector.length;i++) sum+=(vector[i]-prior.vector[i])**2;
     const rms=Math.sqrt(sum/vector.length)*620;
