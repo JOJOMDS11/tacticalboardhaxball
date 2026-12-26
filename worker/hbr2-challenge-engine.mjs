@@ -363,7 +363,7 @@ export function generateSolvedScenario(options={}) {
       fingerprint:fingerprint(state,template.id,solution.actions),
       learningContext:{
         tactic:template.id,
-        technicalModelUsed:options.technicalModel?.status==='trained' && Array.isArray(options.technicalModel?.w),
+        technicalModelUsed:options.technicalModel?.status!=='insufficient_data' && Array.isArray(options.technicalModel?.w),
         sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
         acceptedMatchCount:Number(options.knowledge?.acceptedMatchCount)||0,
         motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(options.knowledge),key)])),
