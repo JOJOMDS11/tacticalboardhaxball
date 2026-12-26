@@ -90,7 +90,8 @@ assert.match(challengeHtml, /Pontuação local deste navegador:/, 'local daily p
 assert.match(challengeHtml, /Isso não confirma registro no ranking/, 'local-only daily score must explicitly disclaim server registration');
 assert.match(roomsServerSource, /\/api\/challenge\/infinite\/scenario/, 'the VPS API must expose the authenticated Infinite scenario route');
 assert.match(roomsServerSource, /tactical-knowledge\.json/, 'the Infinite API must read the VPS HBR2 tactical knowledge');
-assert.match(roomsServerSource, /generationAttempts = 3/, 'Infinite generation must retry independent HBR2 seeds before returning unavailable');
+assert.match(roomsServerSource, /totalBudgetMs: 7000/, 'Infinite generation must use a bounded immediate-search budget');
+assert.match(roomsServerSource, /maxCandidates: 36/, 'Infinite generation must spread its budget across multiple tactic families');
 assert.match(roomsServerSource, /replayCheck\.ok/, 'every retried Infinite scenario must still pass replay validation');
 assert.doesNotMatch(challengeHtml, /raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json/, 'the removed dados branch must not trigger a 404 on every game load');
 assert.match(challengeHtml, /const reaisProntos=Promise\.resolve\(\)/, 'legacy optional challenge data must not block game loading on the removed 404 URL');
