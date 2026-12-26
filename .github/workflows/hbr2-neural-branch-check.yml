@@ -25,9 +25,18 @@ jobs:
           node --check learning/hbr2-bazinga-x3/publish-to-github.mjs
           node --check worker/hbr2-challenge-engine.mjs
           node --check worker/hbr2-daily-challenge.mjs
+          node --check public/desafio-v10.html
       - name: Test technical event extraction and independent 80 percent gate
         run: node scripts/test-hbr2-technical-learning.mjs
+      - name: Test atomic publishing of all Neural artifacts
+        run: node scripts/test-hbr2-neural-publisher.mjs
       - name: Test solved daily scenarios with active defense
         run: node scripts/test-hbr2-daily-generation.mjs
       - name: Test challenge engine behavior
         run: node scripts/test-hbr2-challenge-engine.mjs
+      - name: Install headless Chromium for Neural Beta runtime checks
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Verify Neural Beta controls, body orientation and exact-step return
+        run: node scripts/test-hbr2-neural-runtime-browser.mjs
