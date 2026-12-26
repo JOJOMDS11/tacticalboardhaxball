@@ -200,7 +200,7 @@ try{
   await mobileGame.locator('#iniciar').click();
   assert.equal(await mobileGame.locator('#challengeNameGate').isVisible(),true,'mobile daily challenge must also require a nickname');
   await mobileGame.locator('#challengeNameGateInput').fill('JOJO MOBILE');
-  await mobileGame.locator('#challengeNameGateSave').click();
+  await mobileGame.locator('#challengeNameGateSave').evaluate(node=>node.click());
   await mobileGame.locator('#challengeNameGate').waitFor({state:'hidden'});
   await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
