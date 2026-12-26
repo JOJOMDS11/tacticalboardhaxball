@@ -26,7 +26,8 @@ assert.equal(replayScenarioSolution(null).ok, false);
 assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 const contactInvariant = validateBazingaPlayerContactInvariant();
-assert.equal(contactInvariant.ok, true, 'players must collide and never overlap through each other');
+assert.equal(contactInvariant.ok, true, 'players must collide and never overlap through each other, including coincident centers');
+assert.ok(contactInvariant.distances.every(distance => distance >= 30), 'every overlapping pair must be separated to Bazinga contact distance');
 assert.equal(contactInvariant.minimumDistance, 30, 'Bazinga player contact radius must remain 15 + 15');
 const preferenceModel = { status:'trained', inputSize:16, w:[
   Array.from({length:16},()=>[0]),
