@@ -115,10 +115,39 @@ function techniqueModelPrediction(model,features){
   return{good,poor,score:good-poor,probabilities:Object.fromEntries(classes.map((name,index)=>[name,probabilities[index]]))};
  }catch(_){return null}
 }
-function techniqueCandidateScore(state,owner,target,kind,firstTouch,library,model,report){
+function techniqueWrapAngle(value){
+ return Math.atan2(Math.sin(value),Math.cos(value));
+}
+function techniqueContact(state,owner,bodyAngle){
+ const player=state.a[owner];
+ const ballBearing=Math.atan2(state.b.y-player.y,state.b.x-player.x);
+ const relative=techniqueWrapAngle(ballBearing-bodyAngle);
+ const ahead=Math.cos(relative),side=Math.sin(relative);
+ const zone=side<-0.28?'inside':side>0.28?'outside':'center';
+ const libraryZone=zone==='inside'?'left':zone==='outside'?'right':'center';
+ return{ahead,side,zone,libraryZone};
+}
+function techniqueBodyAngles(state,target,includeCurrent=true){
+ const aim=Math.atan2(target.y-state.b.y,target.x-state.b.x);
+ const angles=includeCurrent?[state.ang||aim,aim,aim+0.42,aim-0.42]:[aim,aim+0.42,aim-0.42];
+ const seen=new Set();
+ return angles.filter(value=>{
+  const key=Number(techniqueWrapAngle(value).toFixed(3));
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ }).map(techniqueWrapAngle);
+}
+function techniqueIsFirstTouch(state,target,bodyAngle,holdFrames=0){
+ const incomingSpeed=Math.hypot(state.b.vx||0,state.b.vy||0);
+ const targetAngle=Math.atan2(target.y-state.b.y,target.x-state.b.x);
+ const turning=Math.abs(techniqueWrapAngle(targetAngle-bodyAngle));
+ return incomingSpeed>=0.8&&turning<=0.16&&Number(holdFrames||0)===0;
+}
+function techniqueCandidateScore(state,owner,target,kind,firstTouch,bodyAngle,library,model,report){
  const player=state.a[owner],angleToTarget=Math.atan2(target.y-state.b.y,target.x-state.b.x);
  const incomingSpeed=Math.hypot(state.b.vx||0,state.b.vy||0),incomingAngle=incomingSpeed>0.05?Math.atan2(state.b.vy,state.b.vx):(state.ang||0);
- const playerSpeed=Math.hypot(player.vx||0,player.vy||0),bodyAngle=state.ang||0;
+ const playerSpeed=Math.hypot(player.vx||0,player.vy||0),orientation=Number.isFinite(bodyAngle)?bodyAngle:(state.ang||0);
+ const contact=techniqueContact(state,owner,orientation);
  const impulse=HAXBALL_KICK_IMPULSE||7.5;
  const outgoingSpeed=Math.hypot((player.vx||0)+Math.cos(angleToTarget)*impulse,(player.vy||0)+Math.sin(angleToTarget)*impulse);
  const nearestDefender=state.d.map(defender=>dist(defender,player)).sort((a,b)=>a-b)[0]??250;
@@ -128,11 +157,13 @@ function techniqueCandidateScore(state,owner,target,kind,firstTouch,library,mode
  const aimError=kind==='shoot'?clampRange(Math.abs(target.y)/80,0,1):clampRange(Math.abs(target.y-state.b.y)/500,0,1);
  const features=[
   clampRange(incomingSpeed/18,-1,1),Math.sin(incomingAngle),Math.cos(incomingAngle),
-  clampRange(playerSpeed/12,-1,1),Math.sin(bodyAngle),Math.cos(bodyAngle),
-  1,0,clampRange(outgoingSpeed/22,-1,1),Math.sin(angleToTarget),Math.cos(angleToTarget),
+  clampRange(playerSpeed/12,-1,1),Math.sin(orientation),Math.cos(orientation),
+  clampRange(contact.ahead,-1,1),clampRange(contact.side,-1,1),
+  clampRange(outgoingSpeed/22,-1,1),Math.sin(angleToTarget),Math.cos(angleToTarget),
   pressure,clampRange(keeperGap/240,-1,1),firstTouch?1:0,aimError,clampRange((keeper.vy||0)/12,-1,1)
  ];
- const key=kind+':'+(firstTouch?'first_touch':'controlled')+':center:'+(target.y<-25?'upper':target.y>25?'lower':'center');
+ const targetSide=target.y<-25?'upper':target.y>25?'lower':'center';
+ const key=kind+':'+(firstTouch?'first_touch':'controlled')+':'+contact.libraryZone+':'+targetSide;
  const stats=library?.[key],usableStats=stats?.attempts>=30&&Number.isFinite(stats?.wilson95?.lower);
  const neural=techniqueModelPrediction(model,features);
  const accuracy=Number(report?.validation?.accuracy??model?.training?.validationAccuracy);
@@ -141,107 +172,101 @@ function techniqueCandidateScore(state,owner,target,kind,firstTouch,library,mode
  let score=null;
  if(usableStats)score=stats.wilson95.lower*2-1;
  if(neuralUsable)score=score===null?neural.score:score*(report?.achieved80?0.25:0.55)+neural.score*(report?.achieved80?0.75:0.45);
- return{key,stats,neural,score,usable:Boolean(usableStats||neuralUsable),firstTouch,features};
+ return{key,stats,neural,score,usable:Boolean(usableStats||neuralUsable),firstTouch,bodyAngle:orientation,contactZone:contact.zone,libraryZone:contact.libraryZone,features};
 }
-function tryPass(state, rng, context={}) {
-  const owner=state.own;
-  const tactic=context.tactic||'';
-  const motifs=motifCounts(context.knowledge);
-  const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
-  if(!Number.isInteger(owner)) return null;
-  const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
-  const validCandidates=[];
-  for(const receiver of receivers) {
-    for(let variant=0;variant<3;variant++) {
-      let advance=randomBetween(rng,45,115);
-      if(tactic==='counterattack') advance=randomBetween(rng,125,220);
-      else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
-      else if(tactic==='press_escape') advance=randomBetween(rng,65,125);
-      else if(tactic==='switch_play') advance=randomBetween(rng,90,155);
-      let targetY=state.a[receiver].y+randomBetween(rng,-95,95);
-      if(tactic==='switch_play') targetY=-state.a[receiver].y+randomBetween(rng,-32,32);
-      else if(tactic==='box_combination') targetY=state.b.y*0.45+randomBetween(rng,-42,42);
-      else if(tactic==='press_escape') {
-        const nearest=state.d.slice(1).map(p=>({p,gap:dist(p,state.a[receiver])})).sort((a,b)=>a.gap-b.gap)[0];
-        const away=nearest&&nearest.p.y>=state.a[receiver].y?-1:1;
-        targetY=state.a[receiver].y+away*randomBetween(rng,55,110);
-      } else if(tactic==='two_v_one') {
-        const upper=state.d.slice(1).filter(p=>p.y<0).length;
-        targetY=upper<=1?-randomBetween(rng,55,120):randomBetween(rng,55,120);
-      } else if(tactic==='defensive_wall') targetY=-state.b.y*0.35+randomBetween(rng,-45,45);
-      const target={
-        x:clampRange(Math.max(state.a[receiver].x+randomBetween(rng,22,90),state.b.x+advance),-475,480),
-        y:clampRange(targetY,-215,215)
-      };
-      const mv=[null,null,null];
-      mv[receiver]=target;
-      const decoys=[0,1,2].filter(i=>i!==owner&&i!==receiver);
-      const decoy=decoys[0];
-      if(rng()<decoyProbability) {
-        mv[decoy]={
-          x:clampRange(state.a[decoy].x+randomBetween(rng,25,105),-475,480),
-          y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)
-        };
-      }
-      const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y,technical:{firstTouch:false,contactZone:'center',targetSide:'center'}},to:receiver};
-      timing(state,order);
-      const result=sim(state,order,true);
-      if(result.ev.pass===1 && result.s.own===receiver) {
-        const actualTarget=result.ev.aim||target;
-        const technique=techniqueCandidateScore(state,owner,actualTarget,'pass',Math.abs(Math.atan2(Math.sin(Math.atan2(actualTarget.y-state.b.y,actualTarget.x-state.b.x)-(state.ang||0)),Math.cos(Math.atan2(actualTarget.y-state.b.y,actualTarget.x-state.b.x)-(state.ang||0))))<=0.16&&(order.k.h||0)===0,context.technicalLibrary||{},context.technicalModel||null,context.technicalReport||null);
-        order.k.technical={firstTouch:technique.firstTouch,contactZone:'center',targetSide:actualTarget.y<-25?'upper':actualTarget.y>25?'lower':'center',libraryKey:technique.key,evidenceAttempts:technique.stats?.attempts||0,neuralPrediction:technique.neural?{good:technique.neural.good,poor:technique.neural.poor}:null};
-        const kickRecord=result.ev.kicks?.[0];if(kickRecord){kickRecord.firstTouch=technique.firstTouch;kickRecord.contactZone='center';kickRecord.targetSide=order.k.technical.targetSide}
-        const movements=mv.map((point,player)=>point?({
-          type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
-        }):null).filter(Boolean);
-        const candidate={state:result.s,order:clone(order),actions:[
-          ...movements,
-          {type:'pass',player:owner,receiver,target:{x:Number(actualTarget.x.toFixed(2)),y:Number(actualTarget.y.toFixed(2))},holdFrames:order.k.h||0,technical:clone(order.k.technical),simulatedFrames:result.F.length}
-        ]};
-        candidate.technicalScore=technique.usable?technique.score:null;
-        validCandidates.push(candidate);
-      }
-    }
-  }
-  if(!validCandidates.length)return null;
-  // Choose from measured good techniques when the family has enough attempts;
-  // preserve 20% exploration so the generator can discover better pass styles.
-  if(rng()>=0.2&&validCandidates.some(item=>item.technicalScore!==null)){
-    validCandidates.sort((a,b)=>(b.technicalScore??-1)-(a.technicalScore??-1));
-    const best=validCandidates[0];delete best.technicalScore;return best;
-  }
-  const selected=validCandidates[Math.floor(rng()*validCandidates.length)];
-  delete selected.technicalScore;return selected;
-}
-function tryShot(state, rng, deadline=Infinity, technicalLibrary={}, technicalModel=null, technicalReport=null) {
-  const owner=state.own;
-  if(!Number.isInteger(owner)) return null;
-  const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng).map(y=>{
-    const target={x:550,y},aimAngle=Math.atan2(target.y-state.b.y,target.x-state.b.x);
-    const turnGap=Math.abs(Math.atan2(Math.sin(aimAngle-(state.ang||0)),Math.cos(aimAngle-(state.ang||0))));
-    const firstTouch=turnGap<=0.16,targetSide=y<-25?'upper':y>25?'lower':'center';
-    const libraryKey='shot:'+(firstTouch?'first_touch':'controlled')+':center:'+targetSide;
-    const technique=techniqueCandidateScore(state,owner,target,'shoot',firstTouch,technicalLibrary,technicalModel,technicalReport);
-    return{y,firstTouch,targetSide,libraryKey:technique.key,evidence:technique.stats,usable:technique.usable,score:technique.score,neural:technique.neural};
-  });
-  // Use measured techniques only when their sample size is adequate. Keep at least
-  // one in five searches exploratory so the Neural does not freeze around old habits.
-  if(rng()>=0.2&&angles.some(item=>item.usable))angles.sort((a,b)=>(b.score??-1)-(a.score??-1));
-  for(const shot of angles) {
-    const {y,firstTouch,targetSide,libraryKey,evidence,neural}=shot;
-    if(Date.now()>=deadline) return null;
-    const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y,technical:{firstTouch,contactZone:'center',targetSide,libraryKey,evidenceAttempts:evidence?.attempts||0,goodRate:evidence?.goodRate??null,neuralPrediction:neural?{good:neural.good,poor:neural.poor}:null}}};
+function tryPass(state,rng,context={}){
+ const owner=state.own,tactic=context.tactic||'',motifs=motifCounts(context.knowledge);
+ const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
+ if(!Number.isInteger(owner))return null;
+ const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng),validCandidates=[];
+ for(const receiver of receivers){
+  for(let variant=0;variant<3;variant++){
+   let advance=randomBetween(rng,45,115);
+   if(tactic==='counterattack')advance=randomBetween(rng,125,220);
+   else if(tactic==='box_combination')advance=randomBetween(rng,45,85);
+   else if(tactic==='press_escape')advance=randomBetween(rng,65,125);
+   else if(tactic==='switch_play')advance=randomBetween(rng,90,155);
+   let targetY=state.a[receiver].y+randomBetween(rng,-95,95);
+   if(tactic==='switch_play')targetY=-state.a[receiver].y+randomBetween(rng,-32,32);
+   else if(tactic==='box_combination')targetY=state.b.y*0.45+randomBetween(rng,-42,42);
+   else if(tactic==='press_escape'){
+    const nearest=state.d.slice(1).map(p=>({p,gap:dist(p,state.a[receiver])})).sort((a,b)=>a.gap-b.gap)[0];
+    const away=nearest&&nearest.p.y>=state.a[receiver].y?-1:1;
+    targetY=state.a[receiver].y+away*randomBetween(rng,55,110);
+   }else if(tactic==='two_v_one'){
+    const upper=state.d.slice(1).filter(p=>p.y<0).length;
+    targetY=upper<=1?-randomBetween(rng,55,120):randomBetween(rng,55,120);
+   }else if(tactic==='defensive_wall')targetY=-state.b.y*0.35+randomBetween(rng,-45,45);
+   const target={x:clampRange(Math.max(state.a[receiver].x+randomBetween(rng,22,90),state.b.x+advance),-475,480),y:clampRange(targetY,-215,215)};
+   const mv=[null,null,null];mv[receiver]=target;
+   const decoys=[0,1,2].filter(i=>i!==owner&&i!==receiver),decoy=decoys[0];
+   if(rng()<decoyProbability)mv[decoy]={x:clampRange(state.a[decoy].x+randomBetween(rng,25,105),-475,480),y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)};
+   for(const bodyAngle of techniqueBodyAngles(state,target)){
+    const provisionalContact=techniqueContact(state,owner,bodyAngle);
+    const provisionalFirst=techniqueIsFirstTouch(state,target,bodyAngle,0);
+    const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y,bodyAngle,contactZone:provisionalContact.zone,technical:{firstTouch:provisionalFirst,contactZone:provisionalContact.zone,targetSide:target.y<-25?'upper':target.y>25?'lower':'center'}},to:receiver};
+    timing(state,order);
     const result=sim(state,order,true);
-    const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
-    if(result.ev.end==='gol' && shotCount===1) {
-      return {
-        order:clone(order),
-        actions:[{type:'shoot',player:owner,target:{x:550,y},technical:clone(order.k.technical),simulatedFrames:result.F.length}],
-        proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
-      };
-    }
+    if(result.ev.pass!==1||result.s.own!==receiver)continue;
+    const actualTarget=result.ev.aim||target;
+    const firstTouch=techniqueIsFirstTouch(state,actualTarget,bodyAngle,order.k.h||0);
+    const technique=techniqueCandidateScore(state,owner,actualTarget,'pass',firstTouch,bodyAngle,context.technicalLibrary||{},context.technicalModel||null,context.technicalReport||null);
+    order.k.technical={firstTouch,contactZone:technique.contactZone,targetSide:actualTarget.y<-25?'upper':actualTarget.y>25?'lower':'center',libraryKey:technique.key,evidenceAttempts:technique.stats?.attempts||0,neuralPrediction:technique.neural?{good:technique.neural.good,poor:technique.neural.poor}:null};
+    const kickRecord=result.ev.kicks?.[0];
+    if(kickRecord){kickRecord.firstTouch=firstTouch;kickRecord.bodyAngle=bodyAngle;kickRecord.contactZone=technique.contactZone;kickRecord.targetSide=order.k.technical.targetSide}
+    const movements=mv.map((point,player)=>point?{type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}}:null).filter(Boolean);
+    const candidate={state:result.s,order:clone(order),actions:[
+      ...movements,
+      {type:'pass',player:owner,receiver,target:{x:Number(actualTarget.x.toFixed(2)),y:Number(actualTarget.y.toFixed(2))},holdFrames:order.k.h||0,technical:clone(order.k.technical),simulatedFrames:result.F.length}
+    ]};
+    candidate.technicalScore=technique.usable?technique.score:null;
+    validCandidates.push(candidate);
+   }
   }
-  return null;
+ }
+ if(!validCandidates.length)return null;
+ // Prefer well-supported families only when measured evidence exists; preserve 20% exploration.
+ if(rng()>=0.2&&validCandidates.some(item=>item.technicalScore!==null)){
+  validCandidates.sort((a,b)=>(b.technicalScore??-1)-(a.technicalScore??-1));
+  const best=validCandidates[0];delete best.technicalScore;return best;
+ }
+ const selected=validCandidates[Math.floor(rng()*validCandidates.length)];
+ delete selected.technicalScore;return selected;
+}
+function tryShot(state,rng,deadline=Infinity,technicalLibrary={},technicalModel=null,technicalReport=null){
+ const owner=state.own;if(!Number.isInteger(owner))return null;
+ const validCandidates=[];
+ const targetYs=shuffle([-58,-29,0,29,58],rng);
+ for(const y of targetYs){
+  const target={x:550,y};
+  for(const bodyAngle of techniqueBodyAngles(state,target)){
+   if(Date.now()>=deadline)break;
+   const provisionalFirst=techniqueIsFirstTouch(state,target,bodyAngle,0);
+   const technique=techniqueCandidateScore(state,owner,target,'shoot',provisionalFirst,bodyAngle,technicalLibrary,technicalModel,technicalReport);
+   const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y,bodyAngle,contactZone:technique.contactZone,technical:{firstTouch:provisionalFirst,contactZone:technique.contactZone,targetSide:y<-25?'upper':y>25?'lower':'center',libraryKey:technique.key,evidenceAttempts:technique.stats?.attempts||0,goodRate:technique.stats?.goodRate??null,neuralPrediction:technique.neural?{good:technique.neural.good,poor:technique.neural.poor}:null}}};
+   const result=sim(state,order,true);
+   const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
+   if(result.ev.end!=='gol'||shotCount!==1)continue;
+   const record=result.ev.kicks[0];
+   if(record){record.firstTouch=provisionalFirst;record.bodyAngle=bodyAngle;record.contactZone=technique.contactZone;record.targetSide=order.k.technical.targetSide}
+   validCandidates.push({
+    order:clone(order),
+    actions:[{type:'shoot',player:owner,target:{x:550,y},technical:clone(order.k.technical),simulatedFrames:result.F.length}],
+    proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1},
+    technicalScore:technique.usable?technique.score:null
+   });
+  }
+  if(Date.now()>=deadline)break;
+ }
+ if(!validCandidates.length)return null;
+ // Preserve exploration and prefer measured styles only when they have credible evidence.
+ let selected;
+ if(rng()>=0.2&&validCandidates.some(item=>item.technicalScore!==null)){
+  validCandidates.sort((a,b)=>(b.technicalScore??-1)-(a.technicalScore??-1));
+  selected=validCandidates[0];
+ }else selected=validCandidates[Math.floor(rng()*validCandidates.length)];
+ delete selected.technicalScore;
+ return selected;
 }
 function replayOrders(initialState,orders) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
@@ -491,7 +516,8 @@ function passFutureTarget(S0,o,receiver){
  for(let i=0;i<4;i++){
   projected=projectPlayer(player,movement,frames,HAXBALL_PHYSICS.player.acceleration);
   const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
-  const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
+  const initialBodyAngle=o.k?.bodyAngle??S0.ang??0;
+  const turnAngle=Math.atan2(Math.sin(aimAngle-initialBodyAngle),Math.cos(aimAngle-initialBodyAngle));
   const turnFrames=Math.ceil(Math.abs(turnAngle)/0.16)+(o.k.h||0);
   frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer);
  }
@@ -590,6 +616,7 @@ function sim(S0,o,def){
  let cd=0,kicked=0,last=null,turn=0,hold=0;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const kickOrder=o.k?{...o.k}:null;
+ if(Number.isFinite(kickOrder?.bodyAngle))s.ang=kickOrder.bodyAngle;
  if(passReceiver>=0){
   const future=passFutureTarget(S0,o,passReceiver);
   kickOrder.x=future.x;kickOrder.y=future.y;
@@ -641,7 +668,7 @@ function sim(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
     if(Math.abs(difference)<=0.16){
      if(hold++>=(action.h||0)){
-      const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t,firstTouch:action.technical?.firstTouch??false,contactZone:action.technical?.contactZone||'center',targetSide:action.technical?.targetSide||null};
+      const direction=s.ang,record={x:b.x,y:b.y,a:direction,bodyAngle:action.bodyAngle??direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t,firstTouch:action.technical?.firstTouch??false,contactZone:action.technical?.contactZone||'center',targetSide:action.technical?.targetSide||null};
       ev.kicks.push(record);ev.kick??=record;
       hold=0;b.vx=p.vx;b.vy=p.vy;
       b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
