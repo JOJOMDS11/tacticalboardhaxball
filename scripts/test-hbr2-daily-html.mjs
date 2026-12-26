@@ -103,4 +103,10 @@ const playtestRoute = server.slice(playtestRouteStart, playtestRouteEnd);
 assert.equal(playtestRoute.includes('challengeRanking.profileForToken'), false);
 assert.equal(playtestRoute.includes('challengeRanking.finishRun'), false);
 
+assert.match(server, /path\.join\(DATA_DIR, 'hbr2-playtest'/);
+assert.equal(server.includes("path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest'"), false);
+const installer = await fs.readFile(new URL('../deploy/install-hbr2-model-cycle.sh', import.meta.url), 'utf8');
+assert.match(installer, /d:u:www-data:r-x/);
+assert.match(installer, /setfacl -R -m u:www-data:r-X/);
+
 console.log('HBR2 daily anonymous playtest HTML/API checks passed.');
