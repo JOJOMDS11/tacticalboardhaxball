@@ -28,6 +28,12 @@ try{
   await game.locator('#howToPlayClose').click();
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
   assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 home screen must provide a distinct Infinite mode button');
+  const hardOption=game.getByRole('button',{name:'Difícil · 90s'});
+  const easyOption=game.getByRole('button',{name:'Fácil · sem tempo'});
+  await hardOption.click();
+  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must select Hard mode');
+  await easyOption.click();
+  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must restore Easy mode');
   await game.locator('#iniciar').click();
   await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
@@ -119,17 +125,14 @@ try{
   assert.ok(await game.locator('#pa').evaluate(node=>node.classList.contains('on')),'PASS button must activate aiming mode');
   await game.locator('#ch').click();
   assert.ok(await game.locator('#ch').evaluate(node=>node.classList.contains('on')),'SHOT button must activate aiming mode');
-  await game.locator('#md').click();
-  assert.match((await game.locator('#md').textContent()).trim(),/Difícil/,'difficulty mode must toggle using the original control');
 
   // Return to the V24 home screen, then open Infinite mode from its own menu.
   await game.locator('#voltar').click();
   await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
-  await game.waitForFunction(()=>{const status=window.__challengeE2E?.challenge?.().status;return status==='ready'||status==='unavailable'},{timeout:15000});
-  const generatedChallenge=await game.evaluate(()=>window.__challengeE2E.challenge());
-  assert.equal(generatedChallenge.status,'ready','Infinite mode must not display a scenario without a physics-validated path to goal');
-  assert.ok(generatedChallenge.plannedSteps>0,'a generated challenge must include at least one validated step');
-  assert.match(await game.locator('#msg').textContent(),/caminho para o gol confirmado/i,'the UI must report that the goal path was confirmed');
+  await game.waitForFunction(()=>/tem solução em \\d+ lance\\(s\\)\\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
+  const generatedMessage=await game.locator('#msg').textContent();
+  const plannedSteps=Number(generatedMessage.match(/tem solução em (\\d+) lance\\(s\\)\\./)?.[1]||0);
+  assert.ok(plannedSteps>0,'Infinite mode must display a scenario with a physics-validated path to goal');
   assert.equal((await api()).infinite,true,'Infinite mode must switch to the endless scenario generator');
 
   // Leaving the Challenge still asks for confirmation; dismissing keeps it open.
