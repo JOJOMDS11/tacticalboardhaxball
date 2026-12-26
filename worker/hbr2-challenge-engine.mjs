@@ -143,7 +143,13 @@ function tryPass(state, rng, context={}) {
           y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)
         };
       }
-      const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
+      const passAngle=Math.atan2(target.y-state.b.y,target.x-state.b.x);
+      const turnGap=Math.abs(Math.atan2(Math.sin(passAngle-(state.ang||0)),Math.cos(passAngle-(state.ang||0))));
+      const firstTouch=turnGap<=0.16;
+      const targetSide=targetY<-25?'upper':targetY>25?'lower':'center';
+      const techniqueKey='pass:'+(firstTouch?'first_touch':'controlled')+':center:'+targetSide;
+      const techniqueEvidence=context.technicalLibrary?.[techniqueKey];
+      const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y,technical:{firstTouch,contactZone:'center',targetSide,libraryKey:techniqueKey,evidenceAttempts:techniqueEvidence?.attempts||0}},to:receiver};
       timing(state,order);
       const result=sim(state,order,true);
       if(result.ev.pass===1 && result.s.own===receiver) {
@@ -155,7 +161,7 @@ function tryPass(state, rng, context={}) {
           order:clone(order),
           actions:[
             ...movements,
-            {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,simulatedFrames:result.F.length}
+            {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,technical:clone(order.k.technical),simulatedFrames:result.F.length}
           ]
         };
       }
@@ -163,19 +169,31 @@ function tryPass(state, rng, context={}) {
   }
   return null;
 }
-function tryShot(state, rng, deadline=Infinity) {
+function tryShot(state, rng, deadline=Infinity, technicalLibrary={}) {
   const owner=state.own;
   if(!Number.isInteger(owner)) return null;
-  const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
-  for(const y of angles) {
+  const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng).map(y=>{
+    const target={x:550,y},aimAngle=Math.atan2(target.y-state.b.y,target.x-state.b.x);
+    const turnGap=Math.abs(Math.atan2(Math.sin(aimAngle-(state.ang||0)),Math.cos(aimAngle-(state.ang||0))));
+    const firstTouch=turnGap<=0.16,targetSide=y<-25?'upper':y>25?'lower':'center';
+    const libraryKey='shot:'+(firstTouch?'first_touch':'controlled')+':center:'+targetSide;
+    const evidence=technicalLibrary?.[libraryKey];
+    const usable=evidence?.attempts>=30&&Number.isFinite(evidence?.wilson95?.lower);
+    return{y,firstTouch,targetSide,libraryKey,evidence,usable,score:usable?evidence.wilson95.lower:null};
+  });
+  // Use measured techniques only when their sample size is adequate. Keep at least
+  // one in five searches exploratory so the Neural does not freeze around old habits.
+  if(rng()>=0.2&&angles.some(item=>item.usable))angles.sort((a,b)=>(b.score??-1)-(a.score??-1));
+  for(const shot of angles) {
+    const {y,firstTouch,targetSide,libraryKey,evidence}=shot;
     if(Date.now()>=deadline) return null;
-    const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}};
+    const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y,technical:{firstTouch,contactZone:'center',targetSide,libraryKey,evidenceAttempts:evidence?.attempts||0,goodRate:evidence?.goodRate??null}}};
     const result=sim(state,order,true);
     const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
     if(result.ev.end==='gol' && shotCount===1) {
       return {
         order:{mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}},
-        actions:[{type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}],
+        actions:[{type:'shoot',player:owner,target:{x:550,y},technical:clone(order.k.technical),simulatedFrames:result.F.length}],
         proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
       };
     }
@@ -222,7 +240,7 @@ export function findGoalPath(initialState, options={}) {
     let sequenceComplete=false;
     while(Date.now()<deadline) {
       if(rng()>=continuationChance) { sequenceComplete=true; break; }
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge});
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,technicalLibrary:options.technicalLibrary||{}});
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
       orders.push(step.order);
@@ -232,7 +250,7 @@ export function findGoalPath(initialState, options={}) {
     // Se o orçamento acabar no meio da sequência, descartar o candidato.
     // Nunca transformar uma sequência interrompida em solução publicável.
     if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own)) continue;
-    const finish=tryShot(state,rng,deadline);
+    const finish=tryShot(state,rng,deadline,options.technicalLibrary||{});
     if(!finish) continue;
     actions.push(...finish.actions);
     orders.push(finish.order);
@@ -260,7 +278,7 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const state=makeInitialState(template,rng);
     if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{}});
+    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},technicalLibrary:options.technicalLibrary||{}});
     if(!solution) continue;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
     return {
@@ -269,6 +287,7 @@ export function generateSolvedScenario(options={}) {
       generatedAt:new Date().toISOString(),s:state,
       solution:{schemaVersion:2,actions:solution.actions,orders:solution.orders,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
       fingerprint:fingerprint(state,template.id,solution.actions),
+      technicalContext:{modelVersion:options.technicalModel?.version||null,readiness:options.technicalReport?.readiness||'not_loaded',targetAccuracy:0.8,selectedTechnique:solution.actions.find(action=>action.type==='shoot')?.technical||null},
       learningContext:{
         tactic:template.id,
         sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
@@ -298,7 +317,7 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,technicalLibrary:options.technicalLibrary||{},technicalModel:options.technicalModel||null,technicalReport:options.technicalReport||null
       });
     }
     if(!accepted) {
@@ -325,7 +344,10 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     used:history,
     budgetMs:options.budgetMs||650,
     maxCandidates:options.maxCandidates||30,
-    knowledge:options.knowledge||{}
+    knowledge:options.knowledge||{},
+    technicalLibrary:options.technicalLibrary||{},
+    technicalModel:options.technicalModel||null,
+    technicalReport:options.technicalReport||null
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
   const {_registry,...scenario}=result;
