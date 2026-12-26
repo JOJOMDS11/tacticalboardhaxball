@@ -184,8 +184,12 @@ try{
   assert.equal(await mobileGame.locator('#c').evaluate(node=>getComputedStyle(node).touchAction),'none','mobile field must accept touch gestures');
   await mobileGame.locator('#contaBtn').click();
   assert.equal(await mobileGame.locator('#challenge-account').count(),1,'the anonymous profile and nickname controls must remain available on mobile');
-  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the profile modal must expose the anonymous nickname panel on mobile');
-  assert.equal(await mobileGame.locator('#challengeNickname').isVisible(),true,'anonymous players must be able to choose a public nickname on mobile');
+  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the profile modal must expose the account panel on mobile');
+  assert.equal(await mobileGame.locator('#challengeNicknameForm').count(),1,'the anonymous nickname form must remain mounted on mobile');
+  await mobileGame.locator('#perfilPop .topo button').click();
+  await mobileGame.locator('#voltar').click();
+  assert.equal(await mobileGame.locator('#nomeCasa').isVisible(),true,'the anonymous nickname panel must be visible on the V24 home screen');
+  assert.equal(await mobileGame.locator('#challengeNickname').isVisible(),true,'anonymous players must be able to choose their public nickname on mobile');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
