@@ -27,6 +27,7 @@ try{
   assert.match(await game.locator('#howToPlayCard').innerText(),/PASSE[\s\S]*CHUTE[\s\S]*3 vidas/,'the tutorial must explain passing, shooting and lives');
   await game.locator('#howToPlayClose').click();
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
+  assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 home screen must provide a distinct Infinite mode button');
   await game.locator('#iniciar').click();
   await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
@@ -61,7 +62,6 @@ try{
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
   assert.equal(await canvas.evaluate(node=>node.height),540,'the original field drawing buffer height must remain unchanged');
   assert.equal(await game.locator('#top #iniciar').count(),1,'V24 must expose the daily five-challenge start control');
-  assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 must provide a distinct Infinite mode button');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
