@@ -492,8 +492,8 @@ assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
 assert.match(originalChallenge,/const max=\(\)=>s\.a\.length/,'a tactical step can reposition all attackers; total movement count is not capped at two');
-assert.match(challengeEngine,/bazinga-inline-physics-v11-dynamic-sequences/,'HBR2 engine advertises the variable-sequence physics-compatible version');
-assert.equal(HBR2_CHALLENGE_ENGINE_VERSION,'bazinga-inline-physics-v11-dynamic-sequences','the dynamic HBR2 engine module must load in Node');
+assert.match(challengeEngine,/bazinga-inline-physics-v12-hbr2-combinations/,'HBR2 engine advertises the variable-sequence physics-compatible version');
+assert.equal(HBR2_CHALLENGE_ENGINE_VERSION,'bazinga-inline-physics-v12-hbr2-combinations','the dynamic HBR2 engine module must load in Node');
 assert.equal(replayScenarioSolution(null).ok,false,'the HBR2 replay validator must reject missing solutions');
 assert.match(challengeEngine,/for\(let index=0;index<orders\.length;index\+\+\)/,'the HBR2 replay validator must process a variable-length action sequence');
 assert.doesNotMatch(challengeEngine,/maxPasses|passLimit/,'the HBR2 sequence generator must not impose an arbitrary pass-count ceiling');
