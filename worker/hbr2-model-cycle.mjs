@@ -66,7 +66,7 @@ function walkEvidence(root, wanted, prefix = '$', depth = 0, out = []) {
   return out;
 }
 function readMotifs(knowledge) {
-  const source = knowledge?.motifs || knowledge?.concepts || knowledge?.patterns || {};
+  const source = knowledge?.motifs || knowledge?.motifCounts || knowledge?.concepts || knowledge?.patterns || {};
   const motifs = {};
   if (!source || typeof source !== 'object' || Array.isArray(source)) return motifs;
   for (const [key, value] of Object.entries(source)) {
