@@ -691,7 +691,7 @@ async function finishChallengeRankedRun(score,wins,hardMode){
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
 const hbr2AdminTest=new URLSearchParams(location.search).get('adminTest')==='1';
-let hbr2ContactZone='center',hbr2ResumeSequence=false,hbr2FailedCheckpoint=null;
+let hbr2ContactZone='center',hbr2StepwiseMode=false,hbr2FailedCheckpoint=null;
 const hbr2Checkpoints=[];
 const hbr2Copy=value=>value==null?value:JSON.parse(JSON.stringify(value));
 function hbr2CaptureCheckpoint(drawing,step=lance){
@@ -710,10 +710,10 @@ function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false){
  lives=Math.max(1,Number(checkpoint.lives)||3);
  passes=Number(checkpoint.passes)||0;doms=Number(checkpoint.doms)||0;
  plans=[];real=hbr2Copy(checkpoint.state);hs=clearDrawing?[]:hbr2Copy(checkpoint.undo||[]);
- hard=checkpoint.hard?1:hard;
+ hard=checkpoint.hard?1:0;
  hbr2ContactZone=clearDrawing?'center':checkpoint.contactZone||'center';
  const zone=$('hbr2ContactZone');if(zone)zone.value=hbr2ContactZone;
- mode=null;sel=null;busy=0;drag=null;hbr2ResumeSequence=true;hbr2FailedCheckpoint=null;
+ mode=null;sel=null;busy=0;drag=null;hbr2StepwiseMode=true;hbr2FailedCheckpoint=null;
  $('lose').style.display='none';if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;
  draw();say(clearDrawing?'Retornou ao início da etapa '+checkpoint.step+' com desenho e ordens desta etapa limpos.':'Retornou exatamente ao início da etapa '+checkpoint.step+' com o desenho preservado.');
  return true;
@@ -724,7 +724,7 @@ let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPan
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
 const empty=()=>({mv:[null,null,null],k:null,f:null,to:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;hbr2ResumeSequence=false;if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;hbr2StepwiseMode=false;if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
@@ -782,7 +782,7 @@ if(hbr2AdminTest){
 }
 $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null;o.to=null}draw();say('Passe ativo: clique em um companheiro para passar diretamente ou no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
-function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){hbr2ResumeSequence=false;win();return true}
+function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){hbr2StepwiseMode=false;win();return true}
 if(r.ev.end=='perdeu'||lance==3){lives--;hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou a bola.':'ROUBARAM! O azul cortou a jogada.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
 let last=null,spd=1;try{spd=+localStorage.getItem('vel')||1}catch(e){}
 function tail(r){const F=r.F.slice(),l=F.at(-1);let[bx,by]=l.b,vx=0,vy=0;
@@ -802,7 +802,7 @@ if(finalInfinite&&!hbr2AdminTest){$('challengeRankingBoard').value='infinite-glo
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
-if(hbr2ResumeSequence){const order=hbr2Copy(o);hbr2CaptureCheckpoint(order,lance);const r=sim(s,order,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance a partir da etapa restaurada.')}else hbr2ResumeSequence=false});return}
+if(hbr2StepwiseMode){if(!o.k)return say('Desenhe uma nova ordem para esta etapa antes de jogar.');const order=hbr2Copy(o);hbr2CaptureCheckpoint(order,lance);const r=sim(s,order,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;hbr2StepwiseMode=true;draw();say('Próxima etapa. A posição real foi mantida.')}else hbr2StepwiseMode=false});return}
 if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
 s=real;lance=1;const q=()=>{const order=plans[lance-1];hbr2CaptureCheckpoint(order,lance);const r=sim(s,order,true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
 hbr2CaptureCheckpoint(o,lance);const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance.')}})};
@@ -822,6 +822,36 @@ $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinit
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
+    prepareRollbackHistory:()=>{
+      if(!hbr2AdminTest||!GEN?.s)return null;
+      n=5;DIA=false;const base=hbr2Copy(GEN.s);hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;
+      const saved=[];
+      for(let step=1;step<=3;step++){
+        const state=hbr2Copy(base);
+        state.a.forEach((player,index)=>{player.x=cl(player.x+(step-1)*12*(index+1),PLAYER_LIMIT_X)});
+        state.b.x=cl(state.b.x+(step-1)*12,BALL_LIMIT_X);
+        s=state;lance=step;lives=3;passes=step-1;doms=step-1;busy=0;real=hbr2Copy(state);o=empty();
+        const actor=Number.isInteger(state.own)?state.own:0,order=empty();
+        order.mv[actor]={x:cl(state.a[actor].x+22,PLAYER_LIMIT_X),y:cl(state.a[actor].y+14,PLAYER_LIMIT_Y)};
+        order.k={i:actor,t:'chute',x:550,y:step*8,bodyAngle:state.ang||0,contactZone:step===1?'center':step===2?'inside':'outside'};
+        o=hbr2Copy(order);
+        const checkpoint=hbr2CaptureCheckpoint(order,step);
+        saved.push({step,state:hbr2Copy(checkpoint.state),drawing:hbr2Copy(checkpoint.drawing)});
+      }
+      hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;
+      const failed=hbr2FailedCheckpoint;s=hbr2Copy(failed.state);o=hbr2Copy(failed.drawing);lance=failed.step;lives=0;busy=0;hbr2StepwiseMode=false;popup('Falha simulada na etapa '+failed.step+' para testar o retorno.');
+      return saved;
+    },
+    restoreRollbackStep:(step,clearDrawing=false)=>hbr2RestoreCheckpoint(hbr2Checkpoints.find(item=>item.step===step),clearDrawing),
+    rollbackState:()=>({step:lance,lives,state:hbr2Copy(s),drawing:hbr2Copy(o),plans:hbr2Copy(plans),undoCount:hs.length,failedStep:hbr2FailedCheckpoint?.step??null,checkpoints:hbr2Checkpoints.map(item=>({step:item.step}))}),
+    setBodyOrientation:angle=>{if(!Number.isFinite(angle)||!Number.isInteger(s.own))return false;s.ang=angle;draw();return{s:s.ang,contactZone:hbr2ContactZone}},
+    simulateBodyOrientation:angle=>{
+      const source=hbr2Copy(s);if(!Number.isInteger(source.own))source.own=0;
+      source.ang=0;
+      const order=empty();order.k={i:source.own,t:'chute',x:550,y:0,bodyAngle:angle,contactZone:'inside'};
+      const result=sim(source,order,true);
+      return{selected:angle,record:result.ev.kicks[0]||null,frames:result.F.length};
+    },
     view:()=>({zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY}),
      physics:()=>({playerAcceleration:HAXBALL_PHYSICS.player.acceleration,playerKickingAcceleration:HAXBALL_PHYSICS.player.kickingAcceleration,playerDamping:HAXBALL_PHYSICS.player.damping,playerInverseMass:HAXBALL_PHYSICS.player.invMass,playerBounce:HAXBALL_PHYSICS.player.bCoef,playerTerminalSpeed:HAXBALL_PHYSICS.player.acceleration*HAXBALL_PHYSICS.player.damping/(1-HAXBALL_PHYSICS.player.damping),playerKickingTerminalSpeed:HAXBALL_PHYSICS.player.kickingAcceleration*HAXBALL_PHYSICS.player.kickingDamping/(1-HAXBALL_PHYSICS.player.kickingDamping),ballRadius:HAXBALL_PHYSICS.ball.radius,ballDamping:HAXBALL_PHYSICS.ball.damping,ballBounce:HAXBALL_PHYSICS.ball.bCoef,kickImpulse:HAXBALL_KICK_IMPULSE}),
     setBluePosition:(i,x,y)=>{if(!s.d[i])return false;s.d[i].x=cl(x,PLAYER_LIMIT_X);s.d[i].y=cl(y,PLAYER_LIMIT_Y);bluePositions[n]=s.d.map(p=>({x:p.x,y:p.y}));draw();return true},
