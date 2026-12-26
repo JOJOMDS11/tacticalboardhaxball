@@ -74,6 +74,8 @@ const challengeProfileRateLimits = new Map();
 const challengeGoogleRateLimits = new Map();
 const challengeRunRateLimits = new Map();
 const challengeInfiniteRateLimits = new Map();
+const hbr2PlaytestRateLimits = new Map();
+const hbr2PlaytestSummaryRateLimits = new Map();
 const challengeResultRateLimits = new Map();
 const pendingReplayUploads = new Map();
 const activeEventStreams = new Set();
@@ -1272,6 +1274,202 @@ const server = http.createServer(async (req, res) => {
       const current = challengeRanking.profileForToken(getBearer(req));
       const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub) });
       return sendJson(res, 200, linked);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/challenge/hbr2-playtest/summary') {
+      const ip = clientIp(req);
+      if (!consumeRateLimit(hbr2PlaytestSummaryRateLimits, ip, 60, 60_000)) {
+        return sendJson(res, 429, { error: 'Muitas consultas do resumo HBR2. Aguarde um minuto.' });
+      }
+      const date = String(url.searchParams.get('date') || '').trim();
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00.000Z') : null;
+      if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+        return sendJson(res, 400, { error: 'Data da versão experimental HBR2 inválida.' });
+      }
+      let candidate;
+      let evaluationArtifact;
+      try {
+        const folder = path.join(HBR2_AGENT_DATA_DIR, 'models', date);
+        candidate = JSON.parse(await fs.promises.readFile(path.join(folder, 'modelo.json'), 'utf8'));
+        evaluationArtifact = JSON.parse(await fs.promises.readFile(path.join(folder, 'avaliacao.json'), 'utf8').catch(error => {
+          if (error.code === 'ENOENT') return '{}';
+          throw error;
+        }));
+      } catch (error) {
+        console.warn('[hbr2-playtest] resumo da versão indisponível:', date, error.message);
+        return sendJson(res, 404, { error: 'O resumo desta versão HBR2 ainda não está disponível no VPS.' });
+      }
+      if (candidate?.schema !== 'hbr2-tactical-model-v1' || candidate?.status !== 'candidate' || candidate?.date !== date) {
+        return sendJson(res, 409, { error: 'A data não corresponde a um modelo candidato HBR2 válido.' });
+      }
+      let playtest = { generatedCount: 0, uniqueCount: 0, lastGeneratedAt: null };
+      try {
+        const stats = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest', date + '.json'), 'utf8'));
+        if (stats?.modelId === candidate.modelId) {
+          playtest = {
+            generatedCount: Number(stats.generatedCount) || 0,
+            uniqueCount: Number(stats.uniqueCount) || 0,
+            lastGeneratedAt: stats.lastGeneratedAt || null
+          };
+        }
+      } catch (error) {
+        if (error.code !== 'ENOENT') console.warn('[hbr2-playtest] estatísticas não puderam ser lidas:', error.message);
+      }
+      const categories = {};
+      for (const [key, item] of Object.entries(candidate.categories || {})) {
+        categories[key] = {
+          confidence: item?.confidence || 'baixa',
+          observations: Number(item?.observations) || 0,
+          features: (Array.isArray(item?.features) ? item.features : []).map(feature => ({
+            label: String(feature?.label || 'Sem nome').slice(0, 100),
+            count: Number(feature?.count) || 0,
+            observed: feature?.observed === true
+          }))
+        };
+      }
+      const comparison = evaluationArtifact?.comparison || {};
+      const evaluation = evaluationArtifact?.evaluation || {};
+      const compactBenchmark = value => value ? {
+        attempts: Number(value.attempts) || 0,
+        generated: Number(value.generated) || 0,
+        uniqueFingerprints: Number(value.uniqueFingerprints) || 0,
+        averagePasses: Number(value.averagePasses) || 0,
+        averageMovements: Number(value.averageMovements) || 0,
+        multiPassShare: Number(value.multiPassShare) || 0,
+        threePlayerShare: Number(value.threePlayerShare) || 0,
+        categoryDiversity: Number(value.categoryDiversity) || 0,
+        exactlyOneShotShare: Number(value.exactlyOneShotShare) || 0
+      } : null;
+      return sendJson(res, 200, {
+        ok: true,
+        candidate: { date, modelId: candidate.modelId, comparedTo: candidate.comparedTo || null, status: candidate.status },
+        learning: {
+          acceptedMatchCount: Number(candidate.acceptedMatchCount) || 0,
+          sourceReplayCount: Number(candidate.sourceReplayCount) || 0,
+          confidence: candidate.dataQuality?.confidence || 'amostra_ainda_pequena',
+          minimumSuggestedMatches: Number(candidate.dataQuality?.minimumSuggestedMatches) || 50,
+          categories
+        },
+        comparison: {
+          newEvidence: Array.isArray(comparison.newEvidence) ? comparison.newEvidence.length : 0,
+          increased: Array.isArray(comparison.increased) ? comparison.increased.length : 0,
+          decreased: Array.isArray(comparison.decreased) ? comparison.decreased.length : 0,
+          unchanged: Number(comparison.unchanged) || 0
+        },
+        benchmark: {
+          status: evaluation.status || 'nao_executado',
+          reason: String(evaluation.reason || '').slice(0, 400),
+          baseline: compactBenchmark(evaluation.baseline),
+          candidate: compactBenchmark(evaluation.proposed)
+        },
+        playtest
+      });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/challenge/hbr2-playtest/scenario') {
+      const ip = clientIp(req);
+      if (!consumeRateLimit(hbr2PlaytestRateLimits, ip, 12, 60_000)) {
+        return sendJson(res, 429, { error: 'Muitos pedidos de cenário para playtest. Aguarde um minuto.' });
+      }
+      const body = await readJson(req);
+      const date = String(body.candidateModelDate || '').trim();
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00.000Z') : null;
+      if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+        return sendJson(res, 400, { error: 'Data da versão experimental HBR2 inválida.' });
+      }
+      let candidate;
+      try {
+        candidate = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'models', date, 'modelo.json'), 'utf8'));
+      } catch (error) {
+        console.warn('[hbr2-playtest] modelo candidato não encontrado:', date, error.message);
+        return sendJson(res, 404, { error: 'A versão experimental solicitada não está instalada no VPS. Atualize o runtime e execute o ciclo HBR2.' });
+      }
+      const knowledge = candidate?.generatorKnowledge;
+      const validCandidate = candidate?.schema === 'hbr2-tactical-model-v1' &&
+        candidate?.status === 'candidate' &&
+        candidate?.date === date &&
+        knowledge?.schemaVersion === 1 &&
+        knowledge.motifs && typeof knowledge.motifs === 'object' &&
+        !Array.isArray(knowledge.motifs);
+      if (!validCandidate) return sendJson(res, 409, { error: 'O modelo solicitado não é uma versão candidata HBR2 válida.' });
+
+      const statsDir = path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest');
+      const statsFile = path.join(statsDir, date + '.json');
+      await fs.promises.mkdir(statsDir, { recursive: true, mode: 0o750 });
+      let stats = { schemaVersion: 1, date, modelId: candidate.modelId, generatedCount: 0, uniqueCount: 0, fingerprints: [], scenarios: [] };
+      try {
+        stats = JSON.parse(await fs.promises.readFile(statsFile, 'utf8'));
+        if (stats?.modelId !== candidate.modelId || !Array.isArray(stats.scenarios) || !Array.isArray(stats.fingerprints)) {
+          return sendJson(res, 409, { error: 'As estatísticas desta versão de playtest não correspondem ao modelo candidato.' });
+        }
+      } catch (error) {
+        if (error.code !== 'ENOENT') {
+          console.error('[hbr2-playtest] histórico de teste inválido:', error.message);
+          return sendJson(res, 503, { error: 'O histórico deste playtest precisa ser reparado.' });
+        }
+      }
+
+      let generated = null;
+      let lastFailure = 'no_candidate_found';
+      const attempts = 4;
+      for (let attempt = 1; attempt <= attempts && !generated; attempt++) {
+        const result = await generateInfiniteScenarioForAccount({
+          history: stats.scenarios.slice(-300),
+          knowledge,
+          seed: randomUUID(),
+          budgetMs: 900,
+          maxCandidates: 12
+        });
+        if (!result.ok) {
+          lastFailure = result.reason || 'no_candidate_found';
+          continue;
+        }
+        const replayCheck = replayScenarioSolution(result.scenario);
+        if (!replayCheck.ok) {
+          lastFailure = replayCheck.reason || 'replay_validation_failed';
+          continue;
+        }
+        generated = result;
+      }
+      if (!generated) {
+        console.warn('[hbr2-playtest] não encontrou cenário validado:', date, lastFailure);
+        return sendJson(res, 503, { error: 'A HBR2 tentou novas variações e não encontrou um cenário validado. Nenhuma jogada foi contabilizada; tente novamente.' });
+      }
+
+      const scenario = generated.scenario;
+      const fingerprint = String(scenario.fingerprint || '');
+      if (!fingerprint) return sendJson(res, 503, { error: 'O cenário não possui identificador de originalidade; foi descartado.' });
+      const knownFingerprints = new Set(stats.fingerprints);
+      const isNew = !knownFingerprints.has(fingerprint);
+      if (isNew) {
+        stats.uniqueCount = (Number(stats.uniqueCount) || 0) + 1;
+        stats.fingerprints.push(fingerprint);
+        stats.fingerprints = stats.fingerprints.slice(-10_000);
+      }
+      stats.generatedCount = (Number(stats.generatedCount) || 0) + 1;
+      stats.scenarios.push({ ...generated.historyEntry, fingerprint, scenarioId: scenario.id, servedAt: Date.now() });
+      stats.scenarios = stats.scenarios.slice(-300);
+      stats.lastGeneratedAt = new Date().toISOString();
+      stats.updatedAt = stats.lastGeneratedAt;
+      const temporary = statsFile + '.' + randomUUID() + '.tmp';
+      await fs.promises.writeFile(temporary, JSON.stringify(stats), { mode: 0o640, flag: 'wx' });
+      await fs.promises.rename(temporary, statsFile);
+
+      return sendJson(res, 200, {
+        source: 'HBR2_PLAYTEST',
+        scenario,
+        learning: {
+          sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
+          acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0,
+          lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50,
+          modelId: candidate.modelId,
+          modelDate: candidate.date,
+          modelStatus: 'candidate'
+        },
+        playtest: {
+          generatedCount: stats.generatedCount,
+          uniqueCount: stats.uniqueCount,
+          isNew
+        }
+      });
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/infinite/scenario') {
       const profile = challengeRanking.profileForToken(getBearer(req));
