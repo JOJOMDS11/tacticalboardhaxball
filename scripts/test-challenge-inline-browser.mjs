@@ -172,7 +172,7 @@ try{
   const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-v13.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
   assert.ok(mobileGame,'the V24 Challenge document must be loaded on mobile');
   await mobileGame.locator('#c').waitFor({state:'attached'});
-  if(await mobileGame.locator('#howToPlayDialog').isVisible())await mobileGame.locator('#howToPlayClose').click();
+  if(await mobileGame.locator('#howToPlayDialog').isVisible()){await mobileGame.locator('#howToPlayCard').evaluate(node=>node.scrollTop=node.scrollHeight);await mobileGame.locator('#howToPlayClose').click();}
   await mobileGame.locator('#iniciar').click();
   await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
