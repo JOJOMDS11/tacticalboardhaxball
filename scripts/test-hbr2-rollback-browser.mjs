@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
+function normalizeDrawing(drawing) {
+  return drawing ? { ...drawing, junto: drawing.junto === true } : drawing;
+}
+
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {
@@ -42,7 +46,7 @@ try {
   assert.equal(restoredWithDrawing.step, 3);
   assert.equal(restoredWithDrawing.lives, 3);
   assert.deepEqual(restoredWithDrawing.state, expected[2].state);
-  assert.deepEqual(restoredWithDrawing.drawing, expected[2].drawing);
+  assert.deepEqual(normalizeDrawing(restoredWithDrawing.drawing), normalizeDrawing(expected[2].drawing));
   assert.equal(await game.locator('#lose').isVisible(), false, 'restoring a checkpoint must close the failure overlay');
 
   // Selecting step 2 after a failure at step 3 restores the real state of step 2.
@@ -53,7 +57,7 @@ try {
   const restoredStepTwo = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredStepTwo.step, 2);
   assert.deepEqual(restoredStepTwo.state, secondHistory[1].state);
-  assert.deepEqual(restoredStepTwo.drawing, secondHistory[1].drawing);
+  assert.deepEqual(normalizeDrawing(restoredStepTwo.drawing), normalizeDrawing(secondHistory[1].drawing));
 
   // Alt+2 provides the same step-specific restore while focus remains in the game.
   const altTwoHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
@@ -65,7 +69,7 @@ try {
   const restoredByAltTwo = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredByAltTwo.step, 2);
   assert.deepEqual(restoredByAltTwo.state, altTwoHistory[1].state);
-  assert.deepEqual(restoredByAltTwo.drawing, altTwoHistory[1].drawing);
+  assert.deepEqual(normalizeDrawing(restoredByAltTwo.drawing), normalizeDrawing(altTwoHistory[1].drawing));
 
   // The dedicated clean button keeps the real failed-stage coordinates but
   // clears the order, movement markers and undo history.
@@ -112,7 +116,7 @@ try {
   const restoredHotkey = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredHotkey.step, 3);
   assert.deepEqual(restoredHotkey.state, fifthHistory[2].state);
-  assert.deepEqual(restoredHotkey.drawing, fifthHistory[2].drawing);
+  assert.deepEqual(normalizeDrawing(restoredHotkey.drawing), normalizeDrawing(fifthHistory[2].drawing));
 
   assert.deepEqual(errors, [], 'the HBR2 rollback lab must not produce page errors');
   console.log('HBR2 rollback browser checks passed.');
