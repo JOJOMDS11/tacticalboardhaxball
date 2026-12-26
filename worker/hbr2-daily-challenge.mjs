@@ -85,6 +85,9 @@ async function prepare(dateOverride){
   }
   const registry=await readJson(REGISTRY_FILE,{schemaVersion:1,scenarios:[]});
   const knowledge=await readJson(path.join(DATA_DIR,'tactical-knowledge.json'),{});
+  const technicalModel=await readJson(path.join(DATA_DIR,'neural','technical-model.json'),null);
+  const technicalLibrary=await readJson(path.join(DATA_DIR,'neural','technique-library.json'),{});
+  const technicalReport=await readJson(path.join(DATA_DIR,'neural','technique-report.json'),null);
   const memoryMb=process.memoryUsage().rss/1048576;
   if(memoryMb>MAX_MEMORY_MB)throw new Error('RSS acima do limite seguro do gerador ('+memoryMb.toFixed(1)+' MiB).');
   const remainingMs=MAX_GENERATION_MINUTES*60*1000-(Date.now()-started);
@@ -94,6 +97,9 @@ async function prepare(dateOverride){
     seed:'JOJO-HBR2-DAILY-'+targetDate+'-'+crypto.randomUUID(),
     used:registry.scenarios,
     knowledge,
+    technicalModel,
+    technicalLibrary,
+    technicalReport,
     budgetMs,
     maxCandidates:6,
     totalBudgetMs:MAX_GENERATION_MINUTES*60*1000
@@ -107,7 +113,8 @@ async function prepare(dateOverride){
     preparedAt:new Date().toISOString(),
     publishAt:targetDate+'T00:00:00-03:00',
     initialLearning:{startedAt:clock.learningStartedAt,eligibleAt:clock.initialLearningUntil,completeAtPreparation:clock.learningComplete},
-    generator:{name:'JOJO HBR2 dynamic challenge engine',version:HBR2_CHALLENGE_ENGINE_VERSION,goalSolver:'same inline Bazinga v10 physics; defenders and goalkeeper active'},
+    generator:{name:'JOJO HBR2 dynamic challenge engine',version:HBR2_CHALLENGE_ENGINE_VERSION,goalSolver:'same inline Bazinga v10 physics; defenders and goalkeeper active',technicalModelVersion:technicalModel?.version||null,technicalReadiness:technicalReport?.readiness||'not_loaded',technicalTargetAccuracy:0.8,technicalAccuracy:technicalReport?.validation?.accuracy??null,technicalAchieved80:technicalReport?.achieved80===true},
+    technicalLearningEvidence:{version:technicalModel?.version||null,status:technicalReport?.status||'not_loaded',readiness:technicalReport?.readiness||'not_loaded',targetAccuracy:0.8,validationAccuracy:technicalReport?.validation?.accuracy??null,validationBalancedAccuracy:technicalReport?.validation?.balancedAccuracy??null,achieved80:technicalReport?.achieved80===true,distinctMatches:technicalReport?.distinctMatches||0,focus:technicalReport?.note||'Sem relatório técnico; manter exploração sem favorecer uma técnica.'},
     learningEvidence:{
       sourceReplayCount:Number(knowledge.sourceReplayCount)||0,
       acceptedMatchCount:Number(knowledge.acceptedMatchCount)||0,
@@ -166,8 +173,11 @@ async function infinite(accountHash){
   const history=await readJson(historyPath,{schemaVersion:1,accountHash,scenarios:[]});
   const registry=await readJson(REGISTRY_FILE,{schemaVersion:1,scenarios:[]});
   const knowledge=await readJson(path.join(DATA_DIR,'tactical-knowledge.json'),{});
+  const technicalModel=await readJson(path.join(DATA_DIR,'neural','technical-model.json'),null);
+  const technicalLibrary=await readJson(path.join(DATA_DIR,'neural','technique-library.json'),{});
+  const technicalReport=await readJson(path.join(DATA_DIR,'neural','technique-report.json'),null);
   const combinedHistory=[...registry.scenarios,...history.scenarios];
-  const result=await generateInfiniteScenarioForAccount({history:combinedHistory,knowledge,seed:crypto.randomUUID(),budgetMs:900,maxCandidates:40});
+  const result=await generateInfiniteScenarioForAccount({history:combinedHistory,knowledge,technicalModel,technicalLibrary,technicalReport,seed:crypto.randomUUID(),budgetMs:900,maxCandidates:40});
   if(!result.ok){
     log('WARN','Cenário do Infinito rejeitado pelo simulador; não entregue',{reason:result.reason});
     return result;
