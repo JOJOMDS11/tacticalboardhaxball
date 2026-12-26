@@ -1304,15 +1304,36 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      const generated = await generateInfiniteScenarioForAccount({
-        history: history.scenarios.slice(-300),
-        knowledge,
-        seed: randomUUID(),
-        budgetMs: 450,
-        maxCandidates: 6
-      });
-      if (!generated.ok || !replayScenarioSolution(generated.scenario).ok) {
-        return sendJson(res, 503, { error: 'A HBR2 não encontrou um cenário com gol confirmado e defesa ativa. Tente novamente.' });
+      // A single random seed can fail to find a valid path even when the
+      // knowledge base is readable. Retry independent seeds, keeping the
+      // goal + active-defense + replay proof mandatory on every attempt.
+      let generated = null;
+      let lastFailure = 'no_candidate_found';
+      const generationAttempts = 3;
+      for (let attempt = 1; attempt <= generationAttempts && !generated; attempt++) {
+        const candidate = await generateInfiniteScenarioForAccount({
+          history: history.scenarios.slice(-300),
+          knowledge,
+          seed: randomUUID(),
+          budgetMs: 650,
+          maxCandidates: 6
+        });
+        if (!candidate.ok) {
+          lastFailure = candidate.reason || 'no_candidate_found';
+          console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' sem cenário válido:', lastFailure);
+          continue;
+        }
+        const replayCheck = replayScenarioSolution(candidate.scenario);
+        if (!replayCheck.ok) {
+          lastFailure = replayCheck.reason || 'replay_validation_failed';
+          console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' reprovada na revalidação:', lastFailure);
+          continue;
+        }
+        generated = candidate;
+      }
+      if (!generated) {
+        console.error('[hbr2-infinite] nenhuma das ' + generationAttempts + ' tentativas produziu cenário validado:', lastFailure);
+        return sendJson(res, 503, { error: 'A HBR2 tentou ' + generationAttempts + ' variações e não encontrou uma jogada validada. Tente novamente.' });
       }
 
       const scenario = generated.scenario;
