@@ -73,11 +73,17 @@ async function api(baseUrl, route, { token, method = 'GET', body } = {}) {
   return { status: response.status, data };
 }
 
+const roomsServerSource = readFileSync(new URL('../server/rooms-server.js', import.meta.url), 'utf8');
 const challengeHtml = readFileSync(new URL('../desafio-v24.html', import.meta.url), 'utf8');
 const publishedChallengeHtml = readFileSync(new URL('../public/desafio-v13.html', import.meta.url), 'utf8');
 const robotChallengeHtml = readFileSync(new URL('../robo-replays/desafio-v13.html', import.meta.url), 'utf8');
 assert.equal(publishedChallengeHtml, challengeHtml, 'the public V24 compatibility page must stay byte-for-byte synchronized');
 assert.equal(robotChallengeHtml, challengeHtml, 'the HBR2 robot reference page must stay byte-for-byte synchronized');
+assert.match(challengeHtml, /challengeApi\('\/api\/challenge\/infinite\/scenario'/, 'Infinite mode must request its next scenario from the HBR2 API');
+assert.match(challengeHtml, /response\?\.source!==\s*'HBR2'/, 'Infinite mode must reject non-HBR2 scenarios instead of silently falling back');
+assert.match(roomsServerSource, /generateInfiniteScenarioForAccount/, 'the VPS API must invoke the HBR2 scenario engine');
+assert.match(roomsServerSource, /\/api\/challenge\/infinite\/scenario/, 'the VPS API must expose the authenticated Infinite scenario route');
+assert.match(roomsServerSource, /tactical-knowledge\.json/, 'the Infinite API must read the VPS HBR2 tactical knowledge');
 assert.match(challengeHtml, /gate\.id='challengeNameGate'/, 'the name gate must be created as an accessible modal');
 assert.match(challengeHtml, /role="dialog" aria-modal="true"/, 'the name gate must be an accessible dialog');
 assert.match(challengeHtml, /function hasChallengePublicName\(\)/, 'the start gate must validate a real public nickname');
