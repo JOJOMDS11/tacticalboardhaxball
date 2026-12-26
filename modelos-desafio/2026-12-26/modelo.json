@@ -1,44 +1,44 @@
 {
   "schema": "hbr2-tactical-model-v1",
-  "modelId": "hbr2-2026-12-26-531d53a602",
+  "modelId": "hbr2-2026-12-26-a95b822f37",
   "date": "2026-12-26",
-  "createdAt": "2026-12-26T04:28:29.619Z",
+  "createdAt": "2026-12-26T23:03:05.803Z",
   "status": "candidate",
-  "source": "tactical-knowledge.json",
-  "sourceReplayCount": 5,
-  "acceptedMatchCount": 7,
+  "source": "learning/hbr2-bazinga-x3/knowledge.json",
+  "sourceReplayCount": 10,
+  "acceptedMatchCount": 20,
   "dataQuality": {
-    "independentMatches": 7,
-    "replayFiles": 5,
+    "independentMatches": 20,
+    "replayFiles": 10,
     "confidence": "amostra_ainda_pequena",
     "minimumSuggestedMatches": 50
   },
   "categories": {
     "passes": {
-      "observations": 6,
-      "confidence": "baixa",
+      "observations": 13,
+      "confidence": "média",
       "status": "evidencia_encontrada",
       "features": [
         {
           "label": "tabelinha / devolução",
-          "count": 4,
+          "count": 7,
           "observed": true,
           "evidence": [
             {
               "key": "wall_pass",
-              "count": 4,
+              "count": 7,
               "source": "$.motifs.wall_pass"
             }
           ]
         },
         {
           "label": "terceiro homem",
-          "count": 0,
-          "observed": false,
+          "count": 2,
+          "observed": true,
           "evidence": [
             {
               "key": "third_player_combination",
-              "count": 0,
+              "count": 2,
               "source": "$.motifs.third_player_combination"
             }
           ]
@@ -63,12 +63,12 @@
         },
         {
           "label": "passe sob pressão",
-          "count": 2,
+          "count": 4,
           "observed": true,
           "evidence": [
             {
               "key": "press_escape",
-              "count": 2,
+              "count": 4,
               "source": "$.motifs.press_escape"
             }
           ]
@@ -150,42 +150,42 @@
       ]
     },
     "movement": {
-      "observations": 2412,
-      "confidence": "baixa",
+      "observations": 5901,
+      "confidence": "média",
       "status": "evidencia_encontrada",
       "features": [
         {
           "label": "corrida sem bola",
-          "count": 58,
+          "count": 127,
           "observed": true,
           "evidence": [
             {
               "key": "off_ball_run",
-              "count": 58,
+              "count": 127,
               "source": "$.motifs.off_ball_run"
             }
           ]
         },
         {
           "label": "apoio",
-          "count": 2292,
+          "count": 5566,
           "observed": true,
           "evidence": [
             {
               "key": "local_overload",
-              "count": 2292,
+              "count": 5566,
               "source": "$.motifs.local_overload"
             }
           ]
         },
         {
           "label": "atração de pressão",
-          "count": 62,
+          "count": 208,
           "observed": true,
           "evidence": [
             {
               "key": "pressure_attraction",
-              "count": 62,
+              "count": 208,
               "source": "$.motifs.pressure_attraction"
             }
           ]
@@ -201,22 +201,20 @@
   },
   "generatorKnowledge": {
     "schemaVersion": 1,
-    "sourceReplayCount": 5,
-    "acceptedMatchCount": 7,
+    "sourceReplayCount": 10,
+    "acceptedMatchCount": 20,
     "motifs": {
-      "local_overload": 2292,
-      "pressure_attraction": 62,
-      "off_ball_run": 58,
-      "third_player_combination": 0,
-      "wall_pass": 4,
+      "local_overload": 5566,
+      "pressure_attraction": 208,
+      "off_ball_run": 127,
+      "third_player_combination": 2,
+      "wall_pass": 7,
       "switch_of_play": 0,
-      "press_escape": 2
+      "press_escape": 4
     }
   },
-  "knowledgeHash": "531d53a6022407aea9bf51eb5dfbb4495c8b328ea1205014fefdd1a16258b1cb",
+  "knowledgeHash": "a95b822f37777b816f32765ce104bfd1b9b62d50b7937088a21d838f6b2b72c8",
   "comparedTo": "baseline-2026-12-26",
-  "evaluationStatus": "sem_novas_evidencias",
-  "approvalEligible": false,
   "technicalReportSummary": {
     "status": "trained",
     "eventCount": 3431,
@@ -1386,5 +1384,7 @@
     "status": "ready",
     "version": "hbr2-technique-mlp-v1",
     "libraryFamilies": 51
-  }
+  },
+  "approvalEligible": false,
+  "evaluationStatus": "benchmark_pendente_apos_atualizacao_de_dados"
 }
