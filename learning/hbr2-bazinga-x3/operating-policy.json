@@ -111,5 +111,70 @@
     "rankingSideEffects": false,
     "physicsChanges": false,
     "requiredInEveryGeneratedCandidate": true
+  },
+  "technicalLearning": {
+    "enabled": true,
+    "parallelWithTacticalNeural": true,
+    "actions": [
+      "shot",
+      "pass"
+    ],
+    "concepts": [
+      "incoming_ball_speed_and_angle",
+      "first_touch_vs_after_control",
+      "player_velocity",
+      "body_orientation",
+      "relative_contact_zone",
+      "outgoing_speed_and_angle",
+      "shot_target_zone",
+      "defender_pressure",
+      "goalkeeper_reachability"
+    ],
+    "labels": [
+      "poor",
+      "neutral",
+      "good"
+    ],
+    "labelSource": "independent_rule_based_execution_judge",
+    "ambiguousSamples": "exclude_from_supervised_training_and_keep_count",
+    "opponentAdjustment": {
+      "useDefenderPressure": true,
+      "useGoalkeeperPositionAndReachTime": true,
+      "goalAloneDoesNotProveGoodExecution": true,
+      "smallOpponentSample": "unknown_not_assumed_good_or_bad"
+    },
+    "orientationProvenance": [
+      "observed_angle_when_available",
+      "estimated_from_player_motion_when_missing"
+    ],
+    "contactZone": "relative_contact_offset_proxy; never claim anatomical foot identity when replay does not contain it",
+    "firstTouchComparison": true,
+    "validation": {
+      "targetAccuracy": 0.8,
+      "targetBalancedAccuracy": 0.8,
+      "split": "whole_match_holdout",
+      "minimumDistinctMatches": 50,
+      "minimumValidationMatches": 10,
+      "minimumLabeledEvents": 1000,
+      "minimumValidationEvents": 100,
+      "requireBothMetrics": true
+    },
+    "targetMeaning": "agreement with the independent execution-quality judge on unseen matches; not 80 percent of shots becoming goals"
+  },
+  "neuralArtifacts": {
+    "localDirectory": "/var/lib/jojo-hbr2-agent/neural",
+    "files": [
+      "model.json",
+      "training-report.json",
+      "technical-model.json",
+      "technique-report.json",
+      "technique-library.json",
+      "challenge-scenarios.json",
+      "challenge-seeds.jsonl"
+    ],
+    "publishBranch": "hbr2-learning",
+    "publishMethod": "single_atomic_git_commit",
+    "includeRawReplayData": false,
+    "includePlayerIdentifiers": false
   }
 }
