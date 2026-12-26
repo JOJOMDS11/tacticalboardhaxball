@@ -155,6 +155,50 @@ export function compareTacticalModels(previous, candidate) {
   const hasNewEvidence = newEvidence.length > 0 || increased.length > 0 || motifDeltas.some(item => item.delta > 0);
   return { hasNewEvidence, changes, newEvidence, increased, decreased, unchanged: same.length, motifDeltas };
 }
+export function renderThorSelfAssessment(candidate, comparison, evaluation) {
+  const lines = ['## Autoavaliação do THOR', '', '**Minha leitura dos dados:**'];
+  const accepted = Number(candidate?.acceptedMatchCount) || 0;
+  const target = Number(candidate?.dataQuality?.minimumSuggestedMatches) || 50;
+  const technical = candidate?.technicalReportSummary || {};
+  const percent = value => (Number(value || 0) * 100).toFixed(1).replace('.', ',') + '%';
+  const fmt = value => Number(value || 0).toFixed(3).replace('.', ',');
+  if (comparison?.hasNewEvidence === true) {
+    lines.push('Encontrei novas evidências táticas mensuráveis em relação à referência anterior.');
+    for (const item of [...(comparison.newEvidence || []), ...(comparison.increased || [])].slice(0, 6)) lines.push('- ' + item.feature + ': ' + item.previous + ' → ' + item.current + ' (+' + item.delta + ').');
+  } else {
+    const unchanged = Number(comparison?.unchanged) || 0;
+    lines.push('Não identifiquei novos padrões táticos comprovados nesta comparação. ' + unchanged + ' características permaneceram iguais; não devo afirmar que aprendi uma nova jogada a partir destes dados.');
+  }
+  const before = evaluation?.baseline;
+  const after = evaluation?.proposed;
+  if (before && after) {
+    lines.push('', '**O que mostrou sinal positivo no playtest:**');
+    lines.push('- Soluções válidas: ' + before.generated + '/' + before.attempts + ' → ' + after.generated + '/' + after.attempts + '.');
+    lines.push('- Média de passes por jogada: ' + fmt(before.averagePasses) + ' → ' + fmt(after.averagePasses) + '.');
+    lines.push('- Média de movimentações: ' + fmt(before.averageMovements) + ' → ' + fmt(after.averageMovements) + '.');
+    lines.push('- Diversidade de categorias: ' + before.categoryDiversity + ' → ' + after.categoryDiversity + '.');
+    lines.push('- Uso de orientação técnica: ' + percent(before.technicalGuidanceShare) + ' → ' + percent(after.technicalGuidanceShare) + '.');
+    lines.push('- Participação dos três atacantes: ' + percent(before.threePlayerShare) + ' → ' + percent(after.threePlayerShare) + '.');
+    const baseSamples = Array.isArray(before.samples) ? before.samples : [];
+    const candidateSamples = Array.isArray(after.samples) ? after.samples : [];
+    const baseByIndex = new Map(baseSamples.filter(sample => Number.isInteger(sample.index)).map(sample => [sample.index, sample.fingerprint]));
+    const paired = candidateSamples.filter(sample => baseByIndex.has(sample.index) && sample.fingerprint);
+    const identical = paired.filter(sample => baseByIndex.get(sample.index) === sample.fingerprint).length;
+    if (paired.length) lines.push('- Nos pares de mesmo índice, ' + identical + '/' + paired.length + ' cenários repetiram exatamente o fingerprint da referência; isso ainda não comprova a meta de 85% de jogadas originais.');
+    if (evaluation.qualityScore?.baseline != null && evaluation.qualityScore?.proposed != null) lines.push('- Índice composto do benchmark: ' + fmt(evaluation.qualityScore.baseline) + ' → ' + fmt(evaluation.qualityScore.proposed) + '.');
+    if (evaluation.status === 'melhora_detectada' && evaluation.approvalEligible === true) lines.push('', '**Conclusão:** o benchmark encontrou uma melhora segura e o candidato pode seguir para revisão humana. Isso não ativa o modelo automaticamente.');
+    else lines.push('', '**Conclusão:** estes resultados são sinais de playtest, não uma melhora tática comprovada. Não recomendo promover este candidato; o modelo ativo deve permanecer protegido.');
+  } else {
+    lines.push('', 'O benchmark comparativo não está disponível; não posso declarar melhora do gerador.');
+  }
+  lines.push('', '**O que ainda me limita:**');
+  lines.push('- Base tática: ' + accepted + '/' + target + ' partidas independentes aceitas (' + Math.max(0, target - accepted) + ' ainda faltam para a referência inicial).');
+  lines.push('- Modelo técnico: acurácia ' + (technical.validationAccuracy == null ? 'indisponível' : percent(technical.validationAccuracy)) + ', balanceada ' + (technical.validationBalancedAccuracy == null ? 'indisponível' : percent(technical.validationBalancedAccuracy)) + '; partidas de validação: ' + (Number(technical.validationMatches) || 0) + '/10.');
+  lines.push('- Meta técnica de 80% comprovada: ' + (technical.achieved80 === true ? 'sim' : 'não') + '.');
+  lines.push('- Ainda preciso de evidências explícitas de terceiro homem, passe em profundidade, virada de jogo, finalizações, goleiro e cobertura.');
+  lines.push('', '**Próximo foco:** ampliar a amostra com partidas distintas, validar em partidas inteiras separadas do treino e aumentar a diversidade real dos cenários. Campo e física Bazinga x3 permanecem inalterados.');
+  return lines.join(String.fromCharCode(10));
+}
 export function buildDailySummary(candidate, comparison, evaluation) {
   const features = Object.entries(candidate?.categories || {}).flatMap(([category, data]) =>
     (data?.features || []).map(feature => ({
@@ -181,6 +225,7 @@ export function buildDailySummary(candidate, comparison, evaluation) {
       achieved80: candidate?.technicalReportSummary?.achieved80 === true
     },
     features,
+    selfAssessment: renderThorSelfAssessment(candidate, comparison, evaluation),
     comparison: {
       hasNewEvidence: comparison?.hasNewEvidence === true,
       newEvidence: Array.isArray(comparison?.newEvidence) ? comparison.newEvidence.length : 0,
@@ -379,6 +424,7 @@ export function renderDailyReport(candidate, comparison, evaluation) {
     lines.push(`- Cenários que usaram orientação técnica: ${(evaluation.baseline.technicalGuidanceShare*100).toFixed(1)}% → ${(evaluation.proposed.technicalGuidanceShare*100).toFixed(1)}%`);
   } else lines.push(`Benchmark não concluído: ${evaluation?.reason || evaluation?.status || 'sem dados'}`);
   lines.push('', `**Pode ser aprovado:** ${evaluation?.approvalEligible ? 'SIM — melhora detectada' : 'NÃO — mantenha o modelo ativo'}`, '');
+  lines.push('', renderThorSelfAssessment(candidate, comparison, evaluation), '');
   lines.push('## Limites e transparência', '', '- Ausência de evidência não significa que a jogada nunca ocorreu; significa que a memória disponível não trouxe uma contagem identificável.', '- A classificação de chute forte, de primeira ou colocado depende de eventos/telemetria explícitos no conhecimento de origem.', '- A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.', '- O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.', '- O campo e a física Bazinga não são alterados por este ciclo.');
   return lines.join('\n');
 }
@@ -819,8 +865,8 @@ async function summarize(date) {
   const comparison = evaluationArtifact.comparison || {};
   const evaluation = evaluationArtifact.evaluation;
   const assessment = renderThorSelfAssessment(candidate, comparison, evaluation);
-  const report = renderDailyReport(candidate, comparison, evaluation) + '\\n';
-  const summaryFile = assessment + '\\n';
+  const report = renderDailyReport(candidate, comparison, evaluation) + String.fromCharCode(10);
+  const summaryFile = assessment + String.fromCharCode(10);
   await fs.writeFile(path.join(folder, 'resumo-thor.md'), summaryFile, { mode: 0o640 });
   await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
   const reportPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/relatorio.md', report);
@@ -833,7 +879,7 @@ async function summarize(date) {
     trainingStarted: false, benchmarkStarted: false, activeModelChanged: false
   };
   await writeJsonAtomic(path.join(folder, 'resumo-publicacao.json'), publication);
-  process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md') }, null, 2) + '\\n');
+  process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md') }, null, 2) + String.fromCharCode(10));
 }
 async function approve(date, manualApproval = false) {
   date = validDate(date);
