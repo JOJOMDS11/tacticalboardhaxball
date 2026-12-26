@@ -155,6 +155,49 @@ export function compareTacticalModels(previous, candidate) {
   const hasNewEvidence = newEvidence.length > 0 || increased.length > 0 || motifDeltas.some(item => item.delta > 0);
   return { hasNewEvidence, changes, newEvidence, increased, decreased, unchanged: same.length, motifDeltas };
 }
+export function buildDailySummary(candidate, comparison, evaluation) {
+  const features = Object.entries(candidate?.categories || {}).flatMap(([category, data]) =>
+    (data?.features || []).map(feature => ({
+      category,
+      label: String(feature?.label || 'Sem nome'),
+      count: Number(feature?.count) || 0,
+      observed: feature?.observed === true
+    }))
+  );
+  return {
+    date: candidate?.date || null,
+    modelId: candidate?.modelId || null,
+    acceptedMatchCount: Number(candidate?.acceptedMatchCount) || 0,
+    sourceReplayCount: Number(candidate?.sourceReplayCount) || 0,
+    confidence: candidate?.dataQuality?.confidence || 'amostra_ainda_pequena',
+    minimumSuggestedMatches: Number(candidate?.dataQuality?.minimumSuggestedMatches) || 50,
+    features,
+    comparison: {
+      newEvidence: Array.isArray(comparison?.newEvidence) ? comparison.newEvidence.length : 0,
+      increased: Array.isArray(comparison?.increased) ? comparison.increased.length : 0,
+      decreased: Array.isArray(comparison?.decreased) ? comparison.decreased.length : 0,
+      unchanged: Number(comparison?.unchanged) || 0
+    },
+    benchmark: {
+      status: evaluation?.status || 'nao_executado',
+      reason: String(evaluation?.reason || ''),
+      baseline: evaluation?.baseline ? {
+        attempts: Number(evaluation.baseline.attempts) || 0,
+        generated: Number(evaluation.baseline.generated) || 0,
+        uniqueFingerprints: Number(evaluation.baseline.uniqueFingerprints) || 0,
+        averagePasses: Number(evaluation.baseline.averagePasses) || 0,
+        averageMovements: Number(evaluation.baseline.averageMovements) || 0
+      } : null,
+      candidate: evaluation?.proposed ? {
+        attempts: Number(evaluation.proposed.attempts) || 0,
+        generated: Number(evaluation.proposed.generated) || 0,
+        uniqueFingerprints: Number(evaluation.proposed.uniqueFingerprints) || 0,
+        averagePasses: Number(evaluation.proposed.averagePasses) || 0,
+        averageMovements: Number(evaluation.proposed.averageMovements) || 0
+      } : null
+    }
+  };
+}
 function collectPlayerParticipation(scenario) {
   const players = new Set();
   for (const action of scenario?.solution?.actions || []) {
@@ -203,6 +246,7 @@ async function benchmarkModel(engine, knowledge, date, label) {
     threePlayerShare: valid.length ? valid.filter(sample => sample.playerParticipation >= 3).length / valid.length : 0,
     categoryDiversity: new Set(valid.map(sample => sample.category)).size,
     uniqueFingerprintShare: valid.length ? new Set(valid.map(sample => sample.fingerprint)).size / valid.length : 0,
+    uniqueFingerprints: new Set(valid.map(sample => sample.fingerprint)).size,
     exactlyOneShotShare: valid.length ? valid.filter(sample => sample.shotCount === 1).length / valid.length : 0,
     samples
   };
