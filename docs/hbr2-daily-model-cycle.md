@@ -34,6 +34,14 @@ Um candidato só fica elegível quando o benchmark apresenta melhora mensurável
 sudo -u ubuntu /usr/bin/node /opt/jojo-hbr2-agent/worker/hbr2-model-cycle.mjs approve AAAA-MM-DD
 ```
 
+Se o benchmark não marcar melhora, mas você testar o gerador e decidir manualmente que a versão está melhor, a aprovação humana explícita pode prevalecer:
+
+```bash
+sudo -u ubuntu /usr/bin/node /opt/jojo-hbr2-agent/worker/hbr2-model-cycle.mjs approve AAAA-MM-DD --manual
+```
+
+O arquivo `aprovacao.json` registra quando esse override manual foi usado.
+
 Para rejeitar:
 
 ```bash
