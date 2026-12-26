@@ -485,7 +485,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     ["$('retry').onclick=()=>{close();if(DIA)", "$('retry').onclick=()=>{close();if(window.HBR2_DAILY_CANDIDATE){lives=3;streak=0;infiniteScore=0;infiniteWins=0;return void novo()}if(DIA)", "corrigir jogar novamente"],
     ["$('again').onclick=()=>{if(n!=5)", "$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(n!=5)", "novo playtest após vitória"],
     ["$('nx').onclick=()=>{if(DIA)", "$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "próxima jogada playtest"],
-    ["lives=3;load();void initChallengeRanking();", "lives=3;if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;load();$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{load();void initChallengeRanking()}", "abrir direto no playtest"]
+    ["lives=3;load();void initChallengeRanking();", "lives=3;load();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}", "abrir direto no playtest"]
   ];
   for (const [needle, replacement, label] of htmlPatches) {
     html = replaceHtmlExactlyOnce(html, needle, replacement, label);
