@@ -38,6 +38,13 @@
 - atração de pressão: 62 evidência(s)
 - cobertura: 0 evidência(s) — ainda sem evidência explícita
 
+## Aprendizado técnico aplicado ao gerador
+
+- Modelo técnico: ainda sem dados suficientes para orientar decisões
+- Eventos técnicos rotulados: 0; partidas independentes: 0; partidas de validação: 0
+- Acurácia de validação: indisponível; balanceada: indisponível
+- Meta de 80% comprovada: NÃO
+- O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.
 ## Comparação com o modelo aprovado anteriormente
 
 Não foram encontradas novas evidências mensuráveis em relação ao modelo anterior.
@@ -45,11 +52,12 @@ Não foram encontradas novas evidências mensuráveis em relação ao modelo ant
 ## Teste comparativo do gerador
 
 - Resultado: **sem_novas_evidencias**
-- Soluções válidas: 0/6 → 1/6
-- Média de passes: 0 → 1
+- Soluções válidas: 0/6 → 0/6
+- Média de passes: 0 → 0
 - Jogadas com 2+ passes: 0.0% → 0.0%
 - Participação dos 3 atacantes: 0.0% → 0.0%
-- Diversidade de categorias: 0 → 1
+- Diversidade de categorias: 0 → 0
+- Cenários que usaram orientação técnica: 0.0% → 0.0%
 
 **Pode ser aprovado:** NÃO — mantenha o modelo ativo
 
@@ -59,4 +67,5 @@ Não foram encontradas novas evidências mensuráveis em relação ao modelo ant
 - A classificação de chute forte, de primeira ou colocado depende de eventos/telemetria explícitos no conhecimento de origem.
 - A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.
 - O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.
-- O campo e a física Bazinga não são alterados por este ciclo.\n
+- O campo e a física Bazinga não são alterados por este ciclo.
+
