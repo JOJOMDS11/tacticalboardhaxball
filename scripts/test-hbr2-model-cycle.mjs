@@ -5,6 +5,7 @@ import {
   renderDailyReport,
   HBR2_MODEL_SCHEMA
 } from '../worker/hbr2-model-cycle.mjs';
+import { recommendTechnique } from '../worker/hbr2-technical-learning.mjs';
 import { HBR2_CHALLENGE_ENGINE_VERSION, HBR2_MINIMUM_BUILD_UP_PASSES, HBR2_MINIMUM_START_GOAL_DISTANCE, validateBuildUpDepth, validateBuildUpStartState, replayScenarioSolution, validateBazingaPlayerContactInvariant } from '../worker/hbr2-challenge-engine.mjs';
 
 const before = buildTacticalModel({
@@ -27,6 +28,12 @@ assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 const contactInvariant = validateBazingaPlayerContactInvariant();
 assert.equal(contactInvariant.ok, true, 'players must collide and never overlap through each other');
 assert.equal(contactInvariant.minimumDistance, 30, 'Bazinga player contact radius must remain 15 + 15');
+const preferenceModel = { status:'trained', inputSize:16, w:[
+  Array.from({length:16},()=>[0]),
+  [[0,0,0]]
+], b:[[0],[0,0,2]] };
+const recommendation = recommendTechnique(preferenceModel, Array(16).fill(0));
+assert.equal(recommendation.quality, 'good', 'the trained technical model must expose its learned class probabilities to the generator');
 const deepStart = { a:[{x:-300,y:-50},{x:-220,y:40},{x:-140,y:80}], d:[{x:505,y:0},{x:-100,y:-30},{x:-40,y:50}], b:{x:-281,y:-50}, own:0, ang:0 };
 const nearGoalStart = { ...deepStart, a:deepStart.a.map(p=>({...p,x:p.x+400})), b:{...deepStart.b,x:119} };
 assert.equal(validateBuildUpStartState(deepStart).ok, true, 'a HBR2 attack must start deep, at least 650 units from the goal line');
