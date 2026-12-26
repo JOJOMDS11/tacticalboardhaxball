@@ -489,6 +489,11 @@ assert.match(challengePage,/@media\(max-width:600px\)/,'V24 must include a respo
 assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy desktop URLs must redirect to V24');
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
+assert.match(originalChallenge,/function predictBallTrajectory\(b,maxFrames=90,padGoal=false\)/,'ball trajectory preview must reuse the actual wall/post collision resolver');
+assert.match(originalChallenge,/function predictKickTrajectory\(k,maxFrames=170\)/,'shot preview must simulate a full ball path including rebounds');
+assert.match(originalChallenge,/vx:p\.vx,vy:p\.vy/,'kick prediction must include the kicker velocity at the instant of contact');
+assert.match(originalChallenge,/function drawBallTrajectory\(k,color\)/,'the aiming UI must render the predicted path');
+assert.match(originalChallenge,/predicted\.bounces\.forEach/,'wall rebounds must be marked on the predicted path');
 assert.match(originalChallenge,/function run\(q,t,acc\)/,'the original acceleration-based player movement must be reused');
 assert.match(originalChallenge,/∞ Infinito/,'the Challenge must retain the original infinite mode');
 assert.match(originalChallenge,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the Haxball player and ball radii');
