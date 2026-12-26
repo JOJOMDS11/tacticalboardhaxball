@@ -86,7 +86,7 @@ try{
   assert.equal(await game.locator('#top #iniciar').count(),1,'V24 must expose the daily five-challenge start control');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
-  assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
+  assert.equal((await game.locator('#go kbd').textContent()).trim(),'J','Play action must advertise the configured default J hotkey');
   await page.locator('#challenge-tab').screenshot({path:'artifacts/challenge/desafio-motor-original.png',animations:'disabled'});
 
   assert.equal(await game.locator('#editBlue').count(),0,'Blue positioning control must be removed from desktop and mobile layouts');
