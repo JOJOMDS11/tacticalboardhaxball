@@ -76,6 +76,7 @@ try{
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
+  assert.ok(gameHtml.includes('const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;'),'the first-lance shot must wait until the carrier reaches the future movement point');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
   assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
   assert.match(gameHtml,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
@@ -126,6 +127,7 @@ try{
   assert.ok(moveThenShoot.kick,'a carrier with a movement order must still be able to shoot');
   assert.ok(moveThenShoot.kick.playerX>moveThenShoot.target.x-25,'the shot must be released from the future movement point, not the original position');
   assert.ok(moveThenShoot.kick.playerY>moveThenShoot.target.y-25,'the carrier must reach the future point before shooting');
+  assert.ok(Math.hypot(moveThenShoot.kick.playerX-moveThenShoot.target.x,moveThenShoot.kick.playerY-moveThenShoot.target.y)<30,'the shot origin must be at the carrier future point, not its original position');
   const movingKick=await game.evaluate(()=>window.__challengeE2E.simulateCarryAndPassWhileMoving());
   assert.ok(movingKick.kick,'the moving carrier must complete the pass while still moving');
   assert.ok(movingKick.kickX>movingKick.startX+1,'the carrier must keep moving while turning and kicking');

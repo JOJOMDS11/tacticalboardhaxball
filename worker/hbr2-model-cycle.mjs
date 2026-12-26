@@ -412,6 +412,14 @@ function replaceHtmlExactlyOnce(source, needle, replacement, label) {
   if (count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + count + '.');
   return source.replace(needle, replacement);
 }
+function enforceFutureShotOrigin(html) {
+  const fixed = 'const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
+  const outdated = /const esperando=(?:!o\.junto&&)?!!kickOrder&&kicked===0&&t<220&&!!o\.mv\[kickOrder\.i\]&&dist\(s\.a\[kickOrder\.i\],o\.mv\[kickOrder\.i\]\)>8;/g;
+  const matches = [...html.matchAll(outdated)];
+  if (matches.length === 1) return html.replace(outdated, fixed);
+  if (matches.length === 0 && html.split(fixed).length - 1 === 1) return html;
+  throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
+}
 export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE, dailySummary = null) {
   if (typeof template !== 'string' || !template.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
     throw new Error('Template do Desafio inválido: física Bazinga não encontrada.');
@@ -427,6 +435,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '<title>Desafio HBR2 V' + version + ' · JOJO Haxball</title>',
     'título'
   );
+  html = enforceFutureShotOrigin(html);
   const summary = dailySummary || buildDailySummary(candidate, null, null);
   const meta = {
     version, date: candidate.date, modelId: candidate.modelId,
