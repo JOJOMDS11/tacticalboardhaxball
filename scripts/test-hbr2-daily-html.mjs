@@ -54,6 +54,8 @@ assert.match(html, /Desafio HBR2 V1/);
 assert.match(html, /HBR2 · V1 EXPERIMENTAL · PLAYTEST/);
 assert.match(html, /não cria conta, não registra pontuação e não participa do ranking/);
 assert.match(html, /hbr2-summary-grid/);
+assert.ok(html.indexOf('id="jojoLanguageBar"')>=0&&html.indexOf('id="jojoLanguageBar"')<html.indexOf('id="hbr2-candidate-banner"'), 'the candidate summary must be inserted after the language selector without removing it');
+assert.match(html, /assets\/flags\/br\.svg[\s\S]*assets\/flags\/us\.svg[\s\S]*assets\/flags\/tr\.svg[\s\S]*assets\/flags\/es\.svg/, 'all four language flag icons must remain in the candidate HTML');
 assert.match(html, /O que a HBR2 aprendeu/);
 assert.match(html, /Jogadas geradas neste playtest/);
 assert.match(html, /Atualizar resumo/);
