@@ -64,6 +64,34 @@ O Desafio Diário começa na primeira virada de 00:00 (horário de Brasília) qu
 - O coletor TheHax e o analisador HBR2 devem compartilhar a fila de maneira idempotente: cada replay tem hash e estado de processamento; falhas podem ser retomadas sem duplicar exemplos.
 - Se faltar memória, reduzir lote/concorrência e adiar treino, nunca consumir a memória dos serviços em produção.
 
+### 4.4 Tema técnico paralelo — chute e passe
+
+Além do aprendizado tático normal, a Neural mantém uma segunda cabeça de aprendizado dedicada à execução técnica de passes e finalizações. Ela aprende em paralelo, usando os mesmos replays aceitos, sem substituir nem pausar o modelo tático.
+
+Para cada evento com dados suficientes, registrar:
+- velocidade e direção da bola antes do contato;
+- velocidade do jogador, orientação do corpo (ângulo observado quando disponível; caso contrário, estimativa pela movimentação, marcada como estimada);
+- contato relativo à orientação do corpo, sem inventar anatomia que o replay não registra;
+- velocidade e direção da bola depois do contato;
+- chute de primeira versus chute após domínio/controle;
+- alvo/linha de trajetória, pressão defensiva e distância/tempo de alcance do goleiro.
+
+O avaliador da execução é separado da rede que aprende. Ele classifica como **boa**, **neutra**, **ruim** ou **desconhecida**:
+- Passe bom exige recepção de companheiro e vantagem mensurável (progressão ou alívio de pressão). Interceptação ou ausência de recepção confirmada não pode virar passe bom.
+- Chute bom depende da trajetória, direção, velocidade, alvo, bloqueio e possibilidade real de alcance do goleiro. Gol sozinho não prova execução boa; defesa sozinha não prova execução ruim.
+- O nível do goleiro/adversário é contexto. Se não houver observações suficientes para estimar alcance/reação, marcar a dificuldade como desconhecida, nunca inventar que o adversário era bom ou ruim.
+- Eventos ambíguos ficam fora do treino supervisionado e entram na contagem de desconhecidos/rejeitados.
+
+Construir uma biblioteca por família de técnica: passe/chute, primeira bola ou após controle, zona de contato estimada, orientação e zona-alvo. Guardar tentativas, boas/neutras/ruins, taxa observada e intervalo de confiança de 95%. Só considerar uma família comparável depois de pelo menos 30 tentativas; manter exploração para descobrir técnicas ainda pouco testadas.
+
+A meta de **80%** significa acurácia e balanced accuracy de pelo menos 0,80 na classificação da qualidade de execução, medida em partidas inteiras que não entraram no treino. Exigir pelo menos 50 partidas distintas, 10 partidas reservadas à validação, 1.000 eventos rotulados e 100 eventos de validação. Até cumprir todos os requisitos, o estado é `in_progress`; não declarar 80% atingido. Isso mede concordância com o avaliador independente baseado em regras, não 80% de chutes convertidos em gol.
+
+O runtime experimental deve permitir registrar orientação manual do corpo e zona de contato como variáveis de treino. Zona de contato é uma referência relativa/experimental, não uma mudança de potência, massa, aceleração ou qualquer parâmetro da física Bazinga.
+
+### 4.5 Retorno exato da etapa
+
+Antes de cada ordem simulada, salvar estado real do campo, desenho, etapa, vidas, contadores, planos e histórico de edição. Em caso de falha, permitir voltar exatamente ao estado anterior à ordem escolhida, com duas opções: preservar o desenho ou limpar o desenho/ordem daquela etapa. A bancada administrativa testa etapas 1, 2 e 3 e o ponto de falha, sem conceder pontos nem alterar o campo/física.
+
 ## 5. Plano de jogada: ações dinâmicas
 
 O número de movimentos e passes não é fixo por categoria, template ou dificuldade.
