@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+
+const html = await fs.readFile(new URL('../public/hbr2-modelos.html', import.meta.url), 'utf8');
+
+assert.match(html, /18:00 · Novo desafio diário/);
+assert.match(html, /22:00 · Preparação das jogadas da semana/);
+assert.match(html, /id="dailyChallengeLink"/);
+assert.match(html, /\/hbr2-desafio\/versions\.json/);
+assert.match(html, /function renderDailyChallenge\(index\)/);
+assert.match(html, /function renderTechnicalProgress\(model, report\)/);
+assert.match(html, /technicalProgressFill/);
+assert.match(html, /technicalTargetMarker/);
+assert.match(html, /minimumDistinctMatches\) \|\| 50/);
+assert.match(html, /minimumValidationMatches\) \|\| 10/);
+assert.match(html, /minimumLabeledEvents\) \|\| 1000/);
+assert.match(html, /minimumValidationEvents\) \|\| 100/);
+assert.match(html, /state\.cache\.clear\(\)/, 'manual refresh must invalidate same-day cached JSON');
+assert.match(html, /getJson\(CHALLENGE_VERSIONS\)/);
+assert.doesNotMatch(html, /api\.github\.com\/repos\/.*\/contents\/modelos-desafio/, 'refresh must not list the GitHub Contents API');
+assert.doesNotMatch(html, /api\/challenge\/.*(train|benchmark|prepare)/, 'dashboard refresh must not start VPS training or generation');
+
+const manifest = JSON.parse(await fs.readFile(new URL('../public/hbr2-desafio/versions.json', import.meta.url), 'utf8'));
+assert.ok(manifest.latest && manifest.latest.date && manifest.latest.path, 'the published daily-player manifest must expose the latest playable HTML');
+console.log('HBR2 dashboard schedule, static refresh and neural progress checks passed.');
