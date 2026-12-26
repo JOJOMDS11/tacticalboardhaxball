@@ -135,8 +135,22 @@ if(!seen)show();
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
+<div id="hbr2TechniqueTools" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0">
+  <button type="button" id="hbr2BodyAim">↻ Orientar corpo</button>
+  <label for="hbr2ContactZone">Zona de contato</label>
+  <select id="hbr2ContactZone"><option value="center">Central / peito do pé</option><option value="inside">Interna</option><option value="outside">Externa</option></select>
+  <small>Referência experimental; a força e os parâmetros Bazinga não mudam.</small>
+</div>
+<div id="hbr2AdminRollbackTools" hidden style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">
+  <b>Teste de retorno:</b>
+  <button type="button" data-hbr2-step="1">Etapa 1</button>
+  <button type="button" data-hbr2-step="2">Etapa 2</button>
+  <button type="button" data-hbr2-step="3">Etapa 3</button>
+  <button type="button" id="hbr2AdminFailure">Falha com desenho</button>
+  <button type="button" id="hbr2AdminFailureClean">Falha limpa</button>
+</div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
-<div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p></div>
+<div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p><p id="hbr2ReturnActions" hidden><button type="button" id="hbr2ReturnDrawing">Voltar à etapa com desenho</button> <button type="button" id="hbr2ReturnClean">Voltar à etapa limpa</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again">Jogar de novo</button> <button id="nx">Próximo desafio</button></p></div>
 <script>
 const S=[[[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72],[13,119]],
@@ -675,13 +689,41 @@ async function finishChallengeRankedRun(score,wins,hardMode){
 }
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
+const hbr2AdminTest=new URLSearchParams(location.search).get('adminTest')==='1';
+let hbr2ContactZone='center',hbr2ResumeSequence=false,hbr2FailedCheckpoint=null;
+const hbr2Checkpoints=[];
+const hbr2Copy=value=>value==null?value:JSON.parse(JSON.stringify(value));
+function hbr2CaptureCheckpoint(drawing,step=lance){
+ const checkpoint={step,state:hbr2Copy(s),drawing:hbr2Copy(drawing||empty()),lives,passes,doms,plans:hbr2Copy(plans),real:hbr2Copy(real),undo:hbr2Copy(hs),hard:Boolean(hard),contactZone:hbr2ContactZone};
+ const index=hbr2Checkpoints.findIndex(item=>item.step===step);
+ if(index>=0)hbr2Checkpoints.splice(index,1);
+ hbr2Checkpoints.push(checkpoint);hbr2Checkpoints.sort((a,b)=>a.step-b.step);
+ return checkpoint;
+}
+function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false){
+ if(!checkpoint)return false;
+ cancelAnimationFrame(raf);
+ s=hbr2Copy(checkpoint.state);
+ o=clearDrawing?empty():hbr2Copy(checkpoint.drawing||empty());
+ lance=checkpoint.step;
+ lives=Math.max(1,Number(checkpoint.lives)||3);
+ passes=Number(checkpoint.passes)||0;doms=Number(checkpoint.doms)||0;
+ plans=[];real=hbr2Copy(checkpoint.state);hs=clearDrawing?[]:hbr2Copy(checkpoint.undo||[]);
+ hard=checkpoint.hard?1:hard;
+ hbr2ContactZone=clearDrawing?'center':checkpoint.contactZone||'center';
+ const zone=$('hbr2ContactZone');if(zone)zone.value=hbr2ContactZone;
+ mode=null;sel=null;busy=0;drag=null;hbr2ResumeSequence=true;hbr2FailedCheckpoint=null;
+ $('lose').style.display='none';if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;
+ draw();say(clearDrawing?'Retornou ao início da etapa '+checkpoint.step+' com desenho e ordens desta etapa limpos.':'Retornou exatamente ao início da etapa '+checkpoint.step+' com o desenho preservado.');
+ return true;
+}
 function novo(){busy=1;close0();say('Criando uma jogada...');setTimeout(()=>{let g,sol=null;for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'))},30)}
 const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
 const empty=()=>({mv:[null,null,null],k:null,f:null,to:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;hbr2ResumeSequence=false;if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
@@ -706,7 +748,7 @@ if(!busy&&o.k){
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
 if(!busy&&o.f&&o.k)point(o.f,'#ff9a2e')
-a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
+a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});if(!busy&&Number.isInteger(s.own)){const q=s.a[s.own];line([q.x,q.y],[q.x+Math.cos(s.ang)*28,q.y+Math.sin(s.ang)*28],'#42e6c2',1)}
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`+(pv?.ev.end==='perdeu'?' · BLUE INTERCEPTA':o.k?.t==='passe'&&!pv?.ev.pass?' · PASSE SEM RECEPÇÃO':'');
@@ -719,17 +761,28 @@ const max=()=>n==4?3:2;
 const say=t=>$('msg').textContent=t;
 const pt=e=>{const r=$('c').getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*1200,sy=(e.clientY-r.top)/r.height*540;return{x:(sx-600-fieldPanX)/fieldZoom,y:(sy-270-fieldPanY)/fieldZoom}};
 function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
-$('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
+$('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(mode==='body'){const i=actor(),player=s.a[i];s.ang=Math.atan2(p.y-player.y,p.x-player.x);if(o.k){o.k.bodyAngle=s.ang;o.k.contactZone=hbr2ContactZone}mode=null;drag=null;draw();say('Corpo orientado. Agora escolha ou ajuste o alvo do passe/chute.');return}if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y,bodyAngle:s.ang,contactZone:hbr2ContactZone};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
 if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
-else{save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
+else{save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y,bodyAngle:s.ang,contactZone:hbr2ContactZone};drag='k'}return draw()}
 const i=s.a.findIndex((q,j)=>dist(q,p)<30||o.mv[j]&&dist(o.mv[j],p)<22);if(i<0)return;sel=i;draw();
 if(!o.mv[i]&&o.mv.filter(Boolean).length>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
 $('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
 $('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
+$('hbr2BodyAim').onclick=()=>{if(busy)return;mode='body';say('Clique no campo para orientar o corpo antes do contato.');};
+$('hbr2ContactZone').onchange=()=>{hbr2ContactZone=$('hbr2ContactZone').value;if(o.k)o.k.contactZone=hbr2ContactZone;say('Zona de contato registrada para este passe/chute. A força da física Bazinga permanece igual.');};
+$('hbr2ReturnDrawing').onclick=()=>hbr2RestoreCheckpoint(hbr2FailedCheckpoint,false);
+$('hbr2ReturnClean').onclick=()=>hbr2RestoreCheckpoint(hbr2FailedCheckpoint,true);
+if(hbr2AdminTest){
+ $('hbr2AdminRollbackTools').hidden=false;
+ document.querySelectorAll('[data-hbr2-step]').forEach(button=>button.addEventListener('click',()=>{const step=Number(button.dataset.hbr2Step),checkpoint=hbr2Checkpoints.find(item=>item.step===step);if(checkpoint)hbr2RestoreCheckpoint(checkpoint,false);else say('Ainda não existe checkpoint da etapa '+step+'.')}));
+ $('hbr2AdminFailure').onclick=()=>hbr2RestoreCheckpoint(hbr2FailedCheckpoint,false);
+ $('hbr2AdminFailureClean').onclick=()=>hbr2RestoreCheckpoint(hbr2FailedCheckpoint,true);
+ document.addEventListener('keydown',event=>{if(!event.altKey)return;const key=event.key.toLowerCase();let checkpoint=null,clean=false;if(['1','2','3'].includes(key))checkpoint=hbr2Checkpoints.find(item=>item.step===Number(key));else if(key==='r'){checkpoint=hbr2FailedCheckpoint;clean=event.shiftKey}else return;event.preventDefault();if(checkpoint)hbr2RestoreCheckpoint(checkpoint,clean)});
+}
 $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null;o.to=null}draw();say('Passe ativo: clique em um companheiro para passar diretamente ou no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
-function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){win();return true}
-if(r.ev.end=='perdeu'||lance==3){lives--;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou a bola.':'ROUBARAM! O azul cortou a jogada.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
+function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){hbr2ResumeSequence=false;win();return true}
+if(r.ev.end=='perdeu'||lance==3){lives--;hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou a bola.':'ROUBARAM! O azul cortou a jogada.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
 let last=null,spd=1;try{spd=+localStorage.getItem('vel')||1}catch(e){}
 function tail(r){const F=r.F.slice(),l=F.at(-1);let[bx,by]=l.b,vx=0,vy=0;
 if(r.ev.end=='perdeu'){const q=l.d[r.ev.who],m=Math.hypot(bx-q[0],by-q[1])||1;vx=(bx-q[0])/m*3;vy=(by-q[1])/m*3}else if(r.ev.end=='gol'){const p=F.at(-2).b;vx=bx-p[0];vy=by-p[1]}
@@ -740,21 +793,23 @@ if(i<F.length-1)return raf=requestAnimationFrame(step);busy=0;then()})()}
 function popup(t){
 busy=1;
 const finalInfinite=n==5&&lives<=0;
+if(hbr2AdminTest&&hbr2FailedCheckpoint){$('hbr2ReturnActions').hidden=false;$('hbr2ReturnDrawing').textContent='Voltar à etapa '+hbr2FailedCheckpoint.step+' com desenho';$('hbr2ReturnClean').textContent='Voltar à etapa '+hbr2FailedCheckpoint.step+' limpa'}else if($('hbr2ReturnActions'))$('hbr2ReturnActions').hidden=true;
 $('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
 $('lose').style.display='block';
-if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
+if(finalInfinite&&!hbr2AdminTest){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
+if(hbr2ResumeSequence){const order=hbr2Copy(o);hbr2CaptureCheckpoint(order,lance);const r=sim(s,order,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance a partir da etapa restaurada.')}else hbr2ResumeSequence=false});return}
 if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
-s=real;lance=1;const q=()=>{const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
-const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance.')}})};
+s=real;lance=1;const q=()=>{const order=plans[lance-1];hbr2CaptureCheckpoint(order,lance);const r=sim(s,order,true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
+hbr2CaptureCheckpoint(o,lance);const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();say('Próximo lance.')}})};
 function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
 const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
 if(n==5&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
-if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
+if(n!=5&&!hbr2AdminTest){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
 let rec=T;try{rec=Math.max(n==5?infiniteScore:T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
 const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infiniteScore:'\nTotal: '+T;
 $('wt').textContent='VOCÊ VENCEU!\n\n'+P.map(p=>p[0]+': '+p[1]).join('\n')+(hard?'\nDifícil: x1,5':'')+totalText+'\nRecorde: '+rec+(n==5?'\nSequência: '+streak+' (melhor: '+best+')':'');
@@ -762,7 +817,7 @@ $('win').style.display='grid';
 }
 S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;n=i;lives=3;load();void startChallengeRankedRun('fixed-'+(i+1))};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy)return;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
 $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('retry').onclick=()=>{close();if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
-$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}load()};$('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
+$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}load()};$('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();if(!hbr2AdminTest)void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
