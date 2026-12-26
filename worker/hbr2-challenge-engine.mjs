@@ -308,7 +308,7 @@ export function findGoalPath(initialState, options={}) {
   let attempts=0;
   while(Date.now()<deadline) {
     attempts++;
-    let state=clone(initialState),actions=[],orders=[],failed=false;
+    let state=clone(initialState),actions=[],orders=[],technicalAssessments=[],failed=false;
     // Cada tentativa escolhe a própria profundidade; o limite é temporal e
     // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
     const motifs=motifCounts(options.knowledge);
@@ -322,6 +322,7 @@ export function findGoalPath(initialState, options={}) {
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
       orders.push(step.order);
+      if(step.technicalRecommendation)technicalAssessments.push(step.technicalRecommendation);
       state=step.state;
       previousOwner=currentOwner;
       if(!Number.isInteger(state.own)) { failed=true; break; }
@@ -333,6 +334,7 @@ export function findGoalPath(initialState, options={}) {
     if(!finish) continue;
     actions.push(...finish.actions);
     orders.push(finish.order);
+    if(finish.technicalRecommendation)technicalAssessments.push(finish.technicalRecommendation);
     const shots=actions.filter(a=>a.type==='shoot').length;
     const passes=actions.filter(a=>a.type==='pass').length;
     if(shots!==1) continue;
@@ -343,7 +345,7 @@ export function findGoalPath(initialState, options={}) {
       orders,
       passCount:passes,
       movementCount:actions.filter(a=>a.type==='move').length,
-      proof:{...finish.proof,attempts,passCount:passes,minimumPasses,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames}
+      proof:{...finish.proof,attempts,passCount:passes,minimumPasses,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:technicalAssessments.length?{assessedActions:technicalAssessments.length,goodPreferred:technicalAssessments.filter(x=>x.quality==='good').length,neutralPreferred:technicalAssessments.filter(x=>x.quality==='neutral').length,poorPreferred:technicalAssessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((technicalAssessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/technicalAssessments.length).toFixed(4))}:null}
     };
   }
   return null;
@@ -369,6 +371,7 @@ export function generateSolvedScenario(options={}) {
       learningContext:{
         tactic:template.id,
         technicalModelUsed:options.technicalModel?.status!=='insufficient_data' && Array.isArray(options.technicalModel?.w),
+        technicalDecisionSummary:solution.proof.technicalDecisionSummary||null,
         sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
         acceptedMatchCount:Number(options.knowledge?.acceptedMatchCount)||0,
         motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(options.knowledge),key)])),
