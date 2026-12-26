@@ -107,6 +107,13 @@ if ! curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3
   exit 1
 fi
 
+# Install the separate daily tactical-model job only after the Rooms runtime is healthy.
+HBR2_AGENT_DIR="${HBR2_AGENT_DIR:-/opt/jojo-hbr2-agent}"
+if [[ -d "${HBR2_AGENT_DIR}" && -f "${REPO_ROOT}/deploy/install-hbr2-model-cycle.sh" ]]; then
+  HBR2_SOURCE_DIR="${REPO_ROOT}" HBR2_APP_DIR="${APP_DIR}" HBR2_AGENT_DIR="${HBR2_AGENT_DIR}" HBR2_AGENT_DATA_DIR="${HBR2_DATA_DIR}" \
+    bash "${REPO_ROOT}/deploy/install-hbr2-model-cycle.sh"
+fi
+
 echo
 echo "Runtime atualizado e health check OK."
 echo "Backup anterior: ${BACKUP}"
