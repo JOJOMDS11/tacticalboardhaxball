@@ -1,10 +1,10 @@
 [Unit]
-Description=Run the JOJO HBR2 model review daily before challenge preparation
+Description=Generate the daily JOJO HBR2 model and experimental HTML before challenge preparation
 
 [Timer]
-OnCalendar=*-*-* 22:30:00 America/Sao_Paulo
+OnCalendar=*-*-* 18:00:00 America/Sao_Paulo
 Persistent=true
-RandomizedDelaySec=90
+RandomizedDelaySec=30
 Unit=jojo-hbr2-model-cycle.service
 
 [Install]
