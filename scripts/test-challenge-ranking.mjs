@@ -100,6 +100,9 @@ assert.match(challengeHtml, /challengeConfig\?\.googleEnabled&&challengeConfig\?
 assert.match(challengeHtml, /await saveChallengeNickname\(\{preventDefault\(\)\{\}\}\)/, 'the modal nickname must reuse the existing profile save flow');
 assert.match(challengeHtml, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the HBR2 Infinite death screen must offer a same-scenario replay');
 assert.match(challengeHtml, /lives=Math\.max\(0,lives-1\);\s*popup\(r\.ev\.who===0\?/, 'a defensive interception must consume exactly one life');
+assert.match(challengeHtml, /lives=Math\.max\(0,lives-1\);popup\('Finalização não convertida\./, 'a missed shot in Infinite must consume one life instead of ending the run immediately');
+assert.match(challengeHtml, /const infiniteContinue=n==5&&!DIA&&lives>0;[\s\S]*setTimeout\(\(\)=>\{if\(n===5&&!DIA&&lives>0\)\{close0\(\);void novo\(\)\}\},900\)/, 'an Infinite failure with lives remaining must automatically load the next HBR2 map');
+assert.match(challengeHtml, /const finalInfinite=n==5&&!DIA&&lives<=0;/, 'Infinite must end only when all three lives are exhausted');
 assert.match(challengeHtml, /<option value="daily-challenge">Desafio Diário — Hoje<\/option>/, 'the daily leaderboard must be selectable');
 assert.match(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the official daily challenge must create a ranked run');
 assert.match(challengeHtml, /if\(DIA\)\{\$\('challengeRankingBoard'\)\.value='daily-challenge';void finishChallengeRankedRun\(T,1,hard\)\}/, 'a completed daily challenge must submit its score to the daily board');

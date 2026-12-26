@@ -885,7 +885,7 @@ function end(r,order){
  passes+=completedPasses;doms+=r.ev.dom;s=r.s;
  const shotCount=(r.ev.kicks||[]).filter(k=>k.kind==='chute').length;
  if(r.ev.end==='gol'){
-  if(shotCount!==1){lives=0;popup('Gol rejeitado: cada desafio precisa terminar com exatamente um chute confirmado.');return true}
+  if(shotCount!==1){lives=Math.max(0,lives-1);popup('Gol rejeitado: cada desafio precisa terminar com exatamente um chute confirmado. Você perdeu uma vida.');return true}
   win();return true;
  }
  if(r.ev.end==='perdeu'){
@@ -894,13 +894,13 @@ function end(r,order){
   return true;
  }
  if(order?.k?.t==='chute'||order?.f){
-  lives=0;popup('Finalização não convertida. A sequência terminou sem gol.');return true;
+  lives=Math.max(0,lives-1);popup('Finalização não convertida. Você perdeu uma vida.');return true;
  }
  if(order?.k?.t==='passe'&&completedPasses<1){
   lives=Math.max(0,lives-1);popup('Passe não completado. A defesa interceptou ou a bola ficou sem domínio.');return true;
  }
  if(!Number.isInteger(s.own)){
-  lives=0;popup('A bola ficou sem domínio. A sequência terminou.');return true;
+  lives=Math.max(0,lives-1);popup('A bola ficou sem domínio. Você perdeu uma vida.');return true;
  }
  return false;
 }
@@ -915,11 +915,15 @@ function popup(t){
 busy=1;
 if(window.HBR2_DAILY_CANDIDATE&&lives<=0){hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;hbr2PublishDebugState('Morte na etapa '+(hbr2FailedCheckpoint?.step??'?')+'. Escolha como restaurar.')}
 const finalInfinite=n==5&&!DIA&&lives<=0;
-$('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
+const infiniteContinue=n==5&&!DIA&&lives>0;
+$('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:infiniteContinue?'ERROU! Você perdeu uma vida.\nPróximo mapa carregando...':t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
+$('retry').hidden=infiniteContinue;
+$('see').hidden=infiniteContinue;
 $('repeatSame').hidden=!(finalInfinite&&GEN?.hbr2&&!GEN?.won);
 $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
+if(infiniteContinue){setTimeout(()=>{if(n===5&&!DIA&&lives>0){close0();void novo()}},900)}
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{
