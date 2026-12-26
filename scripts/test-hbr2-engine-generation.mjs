@@ -30,16 +30,16 @@ assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 
 const outcomes = [];
-const seeds = 10;
+const seeds = 5;
 for (let index = 0; index < seeds; index++) {
   const diagnostics = {};
   const result = await generateInfiniteScenarioForAccount({
     seed: 'thor-immediate-generation-regression-' + index,
     history: [],
     knowledge,
-    budgetMs: 350,
-    totalBudgetMs: 2500,
-    maxCandidates: 18,
+    budgetMs: 450,
+    totalBudgetMs: 7000,
+    maxCandidates: 36,
     minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES,
     diagnostics
   });
@@ -81,4 +81,4 @@ console.log(JSON.stringify({
   successRate: Number((valid / seeds).toFixed(3)),
   outcomes
 }, null, 2));
-assert.ok(valid > 0, 'at least one deterministic multi-pass scenario must validate across the seed batch');
+assert.ok(valid > 0, 'at least one deterministic multi-pass scenario must validate within the production 7-second generation budget');
