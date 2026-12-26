@@ -129,9 +129,9 @@ try{
   // Return to the V24 home screen, then open Infinite mode from its own menu.
   await game.locator('#voltar').click();
   await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
-  await game.waitForFunction(()=>/tem solução em \\d+ lance\\(s\\)\\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
+  await game.waitForFunction(()=>/tem solução em \d+ lance\(s\)\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
   const generatedMessage=await game.locator('#msg').textContent();
-  const plannedSteps=Number(generatedMessage.match(/tem solução em (\\d+) lance\\(s\\)\\./)?.[1]||0);
+  const plannedSteps=Number(generatedMessage.match(/tem solução em (\d+) lance\(s\)\./)?.[1]||0);
   assert.ok(plannedSteps>0,'Infinite mode must display a scenario with a physics-validated path to goal');
   assert.equal((await api()).infinite,true,'Infinite mode must switch to the endless scenario generator');
 
