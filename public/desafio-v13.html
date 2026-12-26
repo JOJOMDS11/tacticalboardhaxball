@@ -794,7 +794,7 @@ async function novo(){
   if(new URLSearchParams(location.search).has('challengeE2E')){
    let g,sol=null;
    for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}
-   g.sol=sol;load();say(g.name+(sol?' · simulação local E2E com solução em '+sol.length+' lance(s).':' · solução não confirmada.'));return;
+   g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'));return;
   }
   if(!challengeApiBase)throw new Error('API da VPS não configurada nesta publicação.');
   await ensureChallengeIdentity();
