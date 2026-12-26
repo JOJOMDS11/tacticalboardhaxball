@@ -494,8 +494,8 @@ assert.match(originalChallenge,/const max=\(\)=>s\.a\.length/,'a tactical step c
 assert.match(challengeEngine,/bazinga-inline-physics-v11-dynamic-sequences/,'HBR2 engine advertises the variable-sequence physics-compatible version');
 assert.match(challengeEngine,/for\(const runnerCount of \[0,1,2\]\)/,'HBR2 final shots can include a variable number of support runs');
 assert.match(challengeEngine,/if\(rng\(\)<0\.28\)/,'HBR2 can add an off-ball run by the pass owner');
-assert.match(challengeHtml,/const animaBase=anima/,'hard-mode timer pauses during physics playback and resumes between planned actions');
-assert.doesNotMatch(challengeHtml,/plans\.length==2|plans\.length<3/,'hard mode must not require exactly three queued stages');
+assert.match(originalChallenge,/const animaBase=anima/,'hard-mode timer pauses during physics playback and resumes between planned actions');
+assert.doesNotMatch(originalChallenge,/plans\.length==2|plans\.length<3/,'hard mode must not require exactly three queued stages');
 assert.match(originalChallenge,/function end\(r,order\)/,'each action must be checked independently while the sequence can continue');
 assert.doesNotMatch(originalChallenge,/lance==3|Lance \$\{lance\}\/3|plans\.length<3/,'the tactical sequence must not stop at a fixed three-step limit');
 assert.match(originalChallenge,/shotCount!==1/,'a goal is accepted only after exactly one confirmed shot');
