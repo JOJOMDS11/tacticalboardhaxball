@@ -64,6 +64,15 @@ O Desafio Diário começa na primeira virada de 00:00 (horário de Brasília) qu
 - O coletor TheHax e o analisador HBR2 devem compartilhar a fila de maneira idempotente: cada replay tem hash e estado de processamento; falhas podem ser retomadas sem duplicar exemplos.
 - Se faltar memória, reduzir lote/concorrência e adiar treino, nunca consumir a memória dos serviços em produção.
 
+### 4.4 Retorno exato de etapa no runtime gerado
+
+- Antes de cada ordem/movimento, o runtime salva um checkpoint do estado real do campo, desenho/ordem, etapa, vidas, contadores, planos e histórico de edição.
+- Ao falhar, o jogador pode voltar ao estado imediatamente anterior à ordem que falhou, preservando o desenho, ou voltar ao mesmo estado real com desenhos/ordens/histórico limpos.
+- A bancada administrativa deve permitir testar a etapa 1, 2 ou 3 e o ponto exato da falha. Atalhos: `Alt+1`, `Alt+2`, `Alt+3`, `Alt+R` e `Alt+Shift+R`.
+- A restauração não reinicia silenciosamente o cenário, não concede ponto, não envia pontuação e não modifica o campo ou a física Bazinga.
+- Toda versão diária gerada pela Neural precisa preservar esses controles. O gerador deve recusar a publicação quando o HTML-base não trouxer a captura por etapa, as duas opções de restauração, os comandos administrativos e os testes correspondentes.
+- Esse recurso é determinístico do runtime/HTML; não deve ser tratado como uma classe a ser aprendida pela rede neural nem como evidência tática extraída de replay.
+
 ## 5. Plano de jogada: ações dinâmicas
 
 O número de movimentos e passes não é fixo por categoria, template ou dificuldade.
