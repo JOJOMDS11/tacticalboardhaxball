@@ -816,18 +816,18 @@ if(!busy&&o.f&&o.k)point(o.f,'#ff9a2e')
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,'#ffe14a');x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
-const mv=o.mv.filter(Boolean).length;$('st').textContent=`Lance ${lance}/3 · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} · Passe ${o.k&&o.k.t=='passe'?1:0}/1 · Chute ${o.f||o.k&&o.k.t=='chute'?1:0}/1`+'';
+const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} nesta etapa · Passes concluídos ${passes} · ${o.k?.t==='chute'||o.f?'Finalização planejada':'1 chute obrigatório pendente'}`;
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
 $('ord').textContent='';const tag=(t,del)=>{const e=document.createElement('button');e.textContent=t+' ✖';e.onclick=()=>{save();del();draw()};$('ord').append(e)};
-let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],()=>o.mv[i]=null));if(o.k)tag('#1 '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),()=>{o.k=o.f=o.c=null;o.to=null});if(o.c)tag('CARREGA - '+NM[o.c.i],()=>o.c=null);if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),()=>o.f=null)}
-const max=()=>2;
+let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],()=>o.mv[i]=null));if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),()=>{o.k=o.f=o.c=null;o.to=null});if(o.c)tag('CARREGA - '+NM[o.c.i],()=>o.c=null);if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),()=>o.f=null)}
+const max=()=>s.a.length;
 const say=t=>$('msg').textContent=t;
 const pt=e=>{const r=$('c').getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*1200,sy=(e.clientY-r.top)/r.height*540;return{x:(sx-600-fieldPanX)/fieldZoom,y:(sy-270-fieldPanY)/fieldZoom}};
 function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
 $('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
-if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
+if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,t:'chute',x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
 else{save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
 const i=s.a.findIndex((q,j)=>dist(q,p)<30||o.mv[j]&&dist(o.mv[j],p)<22);if(i<0)return;sel=i;draw();
 if(!o.mv[i]&&o.mv.filter(Boolean).length+(o.c?1:0)>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
@@ -835,8 +835,30 @@ $('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.
 $('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
 $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null;o.to=null}draw();say('Passe ativo: clique em um companheiro para passar diretamente ou no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
-function end(r){passes+=r.ev.pass;doms+=r.ev.dom;s=r.s;if(r.ev.end=='gol'){win();return true}
-if(r.ev.end=='perdeu'||lance==3){lives--;const why=r.ev.end!='perdeu'?'Acabaram os lances.':r.ev.who==0?'DEFENDEU! O goleiro pegou a bola.':'ROUBARAM! O azul cortou a jogada.';popup(why+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return true}return false}
+function end(r,order){
+ const completedPasses=Number(r.ev.pass)||0;
+ passes+=completedPasses;doms+=r.ev.dom;s=r.s;
+ const shotCount=(r.ev.kicks||[]).filter(k=>k.kind==='chute').length;
+ if(r.ev.end==='gol'){
+  if(shotCount!==1){lives=0;popup('Gol rejeitado: cada desafio precisa terminar com exatamente um chute confirmado.');return true}
+  win();return true;
+ }
+ if(r.ev.end==='perdeu'){
+  lives=0;
+  popup(r.ev.who===0?'DEFENDEU! O goleiro interceptou a jogada.':'ROUBARAM! A defesa recuperou a bola.');
+  return true;
+ }
+ if(order?.k?.t==='chute'||order?.f){
+  lives=0;popup('Finalização não convertida. A sequência terminou sem gol.');return true;
+ }
+ if(order?.k?.t==='passe'&&completedPasses<1){
+  lives=0;popup('Passe não completado. A defesa interceptou ou a bola ficou sem domínio.');return true;
+ }
+ if(!Number.isInteger(s.own)){
+  lives=0;popup('A bola ficou sem domínio. A sequência terminou.');return true;
+ }
+ return false;
+}
 let last=null,spd=1;try{spd=+localStorage.getItem('vel')||1}catch(e){}
 function tail(r){const F=r.F.slice(),l=F.at(-1);let[bx,by]=l.b,vx=0,vy=0;
 if(r.ev.end=='perdeu'){const q=l.d[r.ev.who],m=Math.hypot(bx-q[0],by-q[1])||1;vx=(bx-q[0])/m*3;vy=(by-q[1])/m*3}else if(r.ev.end=='gol'){const p=F.at(-2).b;vx=bx-p[0];vy=by-p[1]}
@@ -853,10 +875,21 @@ $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
 }
 function close(){$('lose').style.display='none';busy=0}
-$('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
-if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
-s=real;lance=1;const q=()=>{timing(s,plans[lance-1]);const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
-const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();if(lance==3&&semSaida(s)){lives--;chips();popup('SEM SAÍDA! Não dá mais pra fazer o gol nesse lance.'+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return}say('Próximo lance.')}})};
+$('go').onclick=()=>{
+ if(busy||!lives)return;
+ if(!o.k)return say('Escolha PASSE ou CHUTE antes de executar a etapa.');
+ $('c').scrollIntoView({block:'nearest'});
+ timing(s,o);
+ const order=copia(o);
+ const result=sim(s,order,true);
+ o=empty();sel=null;hs=[];
+ anima(result,()=>{
+  if(!end(result,order)){
+   lance++;draw();
+   say('Passe confirmado! Planeje outro passe ou selecione CHUTE para finalizar. A sequência não tem limite fixo de etapas.');
+  }
+ });
+};
 function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
 const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
