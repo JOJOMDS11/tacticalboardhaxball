@@ -14,6 +14,8 @@ assert.match(html, /18:00 · Novo desafio diário/);
 assert.match(html, /22:00 · Preparação das jogadas da semana/);
 assert.match(html, /id="dailyChallengeLink"/);
 assert.match(html, /id="newBetaCard"/, "the dashboard must include a dedicated next-Beta banner");
+assert.match(html, /id="newBetaSelfAssessment"/, "the latest THOR self-assessment must be displayed");
+assert.match(html, /card\.hidden = version < 1/, "the current V1 assessment must be visible before V2 exists");
 assert.match(html, /function renderNewBeta\(index\)/);
 assert.match(html, /NOVA BETA DO THOR/);
 assert.match(html, /newEvidenceItems/);
