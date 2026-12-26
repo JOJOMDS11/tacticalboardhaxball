@@ -151,6 +151,9 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
   const recommendation=recommendTechnique(model,technicalFeatureVector(state,owner,target,kind,goalkeeper));
   if(!recommendation)return null;
   let score=(recommendation.probabilities.good||0)-(recommendation.probabilities.poor||0);
+  const matches=Number(model.training?.distinctMatches)||0;
+  const evidenceWeight=model.training?.achieved80===true?1:Math.min(0.35,matches/50*0.35);
+  score*=evidenceWeight;
   const side=kind==='shot'?(target.y<-25?'upper':target.y>25?'lower':'center'):(target.y<state.b.y-12?'upper':target.y>state.b.y+12?'lower':'center');
   const family=kind+':unknown_touch:center:'+side,evidence=library?.[family];
   if(evidence?.confidence==='usable_for_comparison'&&Number(evidence.attempts)>=30&&Number.isFinite(evidence.goodRate))
