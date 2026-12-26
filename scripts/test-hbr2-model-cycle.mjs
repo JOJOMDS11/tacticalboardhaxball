@@ -19,6 +19,8 @@ const after = buildTacticalModel({
 }, { date: '2026-12-27', modelId: 'candidate-test' });
 
 assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
+const motifCountsShape = buildTacticalModel({ acceptedMatchCount: 2, motifCounts: { wall_pass: 3 } }, { date: '2026-12-28' });
+assert.equal(motifCountsShape.generatorKnowledge.motifs.wall_pass, 3);
 assert.equal(after.categories.passes.features.find(x => x.label === 'tabelinha / devolução').count, 8);
 assert.equal(after.categories.finishing.features.find(x => x.label === 'finalização de primeira').count, 3);
 assert.equal(after.categories.goalkeeper.features.find(x => x.label === 'defesa / bloqueio').count, 1);
