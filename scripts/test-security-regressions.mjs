@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
@@ -45,6 +46,27 @@ async function post(base,route,body,token=''){
     body:typeof body==='string'?body:JSON.stringify(body||{})});
   return{response,data:await response.json().catch(()=>({}))};
 }
+async function postDeclaredOversize(base,route,declaredLength){
+  const target=new URL(base+route);
+  return new Promise((resolve,reject)=>{
+    let responseReceived=false;
+    const request=http.request({
+      hostname:target.hostname,
+      port:Number(target.port),
+      path:target.pathname+target.search,
+      method:'POST',
+      headers:{'Content-Type':'application/json','Content-Length':String(declaredLength)}
+    },response=>{
+      responseReceived=true;
+      response.resume();
+      response.on('end',()=>resolve({status:response.statusCode,connection:response.headers.connection}));
+      response.on('error',reject);
+    });
+    request.on('error',error=>{if(!responseReceived)reject(error);});
+    request.setTimeout(5000,()=>request.destroy(new Error('Timeout waiting for the declared-size rejection.')));
+    request.flushHeaders();
+  });
+}
 async function waitForSaved(file,marker){
   for(let attempt=0;attempt<100;attempt++){
     try{const value=await readFile(file,'utf8');if(value.includes(marker))return value;}catch(_){}
@@ -57,9 +79,9 @@ async function waitForSaved(file,marker){
 {
   const test=await startServer();
   try{
-    const result=await post(test.base,'/api/rooms',' '.repeat(3*1024*1024+32));
-    assert.equal(result.response.status,413);
-    assert.equal(result.response.headers.get('connection'),'close');
+    const declared=await postDeclaredOversize(test.base,'/api/rooms',3*1024*1024+32);
+    assert.equal(declared.status,413);
+    assert.equal(declared.connection,'close');
     assert.equal((await fetch(test.base+'/health')).status,200);
 
     const chunks=Array.from({length:49},()=>new Uint8Array(64*1024));
