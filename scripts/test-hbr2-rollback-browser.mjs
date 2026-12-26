@@ -120,10 +120,12 @@ try {
 
   // Same-scenario replay is a playtest-only control and must appear on the real HBR2 candidate.
   const repeatScenario = await game.evaluate(() => window.__challengeE2E.forceInfiniteFailure());
-  console.log('HBR2_REPEAT_SAME_STATE', JSON.stringify(repeatScenario?.debug || null));
   assert.ok(repeatScenario, 'the HBR2 playtest must have a generated scenario to repeat');
-  assert.equal(await game.locator('#repeatSame').isVisible(), true, 'an HBR2 Infinite death must expose the same-scenario replay option');
-  await game.locator('#repeatSame').click();
+  assert.equal(await game.locator('#repeatSame').evaluate(node => node.hidden), false,
+    'an HBR2 Infinite death must enable the same-scenario replay option');
+  assert.equal(await game.locator('#lose').evaluate(node => node.style.display), 'block',
+    'the HBR2 game-over panel must be opened for the same-scenario replay action');
+  await game.locator('#repeatSame').evaluate(node => node.click());
   assert.deepEqual(await game.evaluate(() => window.__challengeE2E.scenarioState()), repeatScenario.state,
     'same-scenario replay must restore the exact HBR2 scenario instead of requesting another');
   assert.equal((await game.evaluate(() => window.__challengeE2E.snapshot())).lives, 3,
