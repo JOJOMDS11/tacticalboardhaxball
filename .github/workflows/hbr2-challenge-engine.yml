@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hbr2-challenge-engine-\${{ github.ref }}
+  group: hbr2-challenge-engine-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
