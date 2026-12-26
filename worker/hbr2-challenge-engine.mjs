@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
+import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
 export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-required-build-up';
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
@@ -129,6 +130,33 @@ function nearDuplicate(state, category, used) {
   }
   return false;
 }
+function technicalFeatureVector(state, owner, target, kind, goalkeeper=null) {
+  const player=state.a[owner],ball=state.b;
+  const incomingSpeed=Math.hypot(ball.vx||0,ball.vy||0),incomingAngle=Math.atan2(ball.vy||0,ball.vx||0);
+  const facing=Number(state.ang)||0,toBall=Math.atan2(ball.y-player.y,ball.x-player.x);
+  const relative=Math.atan2(Math.sin(toBall-facing),Math.cos(toBall-facing));
+  const outgoingAngle=Math.atan2(target.y-ball.y,target.x-ball.x);
+  const outgoingSpeed=HAXBALL_KICK_IMPULSE+(player.vx*Math.cos(outgoingAngle)+player.vy*Math.sin(outgoingAngle));
+  const defenders=state.d||[],pressure=defenders.length?Math.min(...defenders.map(p=>dist(p,player))):null;
+  const keeperGap=kind==='shot'&&goalkeeper?Math.abs(target.y-goalkeeper.y):0;
+  const aimError=kind==='shot'?Math.abs(target.y)/80:clampRange(Math.abs(target.y-ball.y)/Math.max(1,Math.abs(target.x-ball.x)),0,1);
+  return [clampRange(incomingSpeed/18,-1,1),Math.sin(incomingAngle),Math.cos(incomingAngle),
+    clampRange(Math.hypot(player.vx,player.vy)/12,-1,1),Math.sin(facing),Math.cos(facing),
+    clampRange(Math.cos(relative),-1,1),clampRange(Math.sin(relative),-1,1),
+    clampRange(outgoingSpeed/22,-1,1),Math.sin(outgoingAngle),Math.cos(outgoingAngle),
+    clampRange(pressure==null?0:(34-pressure)/34,-1,1),clampRange(keeperGap/240,-1,1),
+    0.5,clampRange(aimError,0,1),0];
+}
+function technicalQualityScore(model, library, state, owner, target, kind, goalkeeper=null) {
+  const recommendation=recommendTechnique(model,technicalFeatureVector(state,owner,target,kind,goalkeeper));
+  if(!recommendation)return null;
+  let score=(recommendation.probabilities.good||0)-(recommendation.probabilities.poor||0);
+  const side=kind==='shot'?(target.y<-25?'upper':target.y>25?'lower':'center'):(target.y<state.b.y-12?'upper':target.y>state.b.y+12?'lower':'center');
+  const family=kind+':unknown_touch:center:'+side,evidence=library?.[family];
+  if(evidence?.confidence==='usable_for_comparison'&&Number(evidence.attempts)>=30&&Number.isFinite(evidence.goodRate))
+    score+=clampRange(evidence.goodRate-(Number(evidence.poor)||0)/Number(evidence.attempts),-1,1)*0.15;
+  return {score,recommendation};
+}
 function tryPass(state, rng, context={}) {
   const owner=state.own;
   const tactic=context.tactic||'';
@@ -142,6 +170,7 @@ function tryPass(state, rng, context={}) {
     const third=receivers.find(i=>i!==context.previousOwner);
     if(Number.isInteger(third)) receivers.unshift(...receivers.splice(receivers.indexOf(third),1));
   }
+  let best=null,bestScore=-Infinity;
   for(const receiver of receivers) {
     for(let variant=0;variant<4;variant++) {
       let advance=randomBetween(rng,45,115);
@@ -188,23 +217,21 @@ function tryPass(state, rng, context={}) {
         const movements=mv.map((point,player)=>point?({
           type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
         }):null).filter(Boolean);
-        return {
-          state:result.s,
-          order:clone(order),
-          actions:[
-            ...movements,
-            {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,simulatedFrames:result.F.length}
-          ]
-        };
+        const actualTarget={x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))};
+        const learned=technicalQualityScore(context.technicalModel,context.techniqueLibrary,state,owner,actualTarget,'pass');
+        const candidate={state:result.s,order:clone(order),actions:[...movements,{type:'pass',player:owner,receiver,target:actualTarget,holdFrames:order.k.h||0,simulatedFrames:result.F.length}],technicalRecommendation:learned?.recommendation||null};
+        if(!learned)return candidate;
+        if(learned.score>bestScore){best=candidate;bestScore=learned.score;}
       }
     }
   }
-  return null;
+  return best;
 }
-function tryShot(state, rng, deadline=Infinity) {
+function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null) {
   const owner=state.own;
   if(!Number.isInteger(owner)) return null;
   const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
+  let best=null,bestScore=-Infinity;
   for(const y of angles) {
     if(Date.now()>=deadline) return null;
     for(const runnerCount of [0,1,2]) {
@@ -225,18 +252,16 @@ function tryShot(state, rng, deadline=Infinity) {
         const movements=mv.map((point,player)=>point?({
           type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
         }):null).filter(Boolean);
-        return {
-          order:clone(order),
-          actions:[
-            ...movements,
-            {type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}
-          ],
-          proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
-        };
+        const candidate={order:clone(order),actions:[...movements,{type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}],proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}};
+        const goalkeeper=result.s.d?.[0]||state.d?.[0]||null;
+        const learned=technicalQualityScore(technicalModel,techniqueLibrary,state,owner,{x:550,y},'shot',goalkeeper);
+        candidate.technicalRecommendation=learned?.recommendation||null;
+        if(!learned)return candidate;
+        if(learned.score>bestScore){best=candidate;bestScore=learned.score;}
       }
     }
   }
-  return null;
+  return best;
 }
 function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
@@ -285,7 +310,7 @@ export function findGoalPath(initialState, options={}) {
     while(Date.now()<deadline) {
       if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
       const currentOwner=state.own;
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner});
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary});
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
       orders.push(step.order);
@@ -296,7 +321,7 @@ export function findGoalPath(initialState, options={}) {
     // Se o orçamento acabar no meio da sequência, descartar o candidato.
     // Nunca transformar uma sequência interrompida em solução publicável.
     if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own) || orders.length<minimumPasses) continue;
-    const finish=tryShot(state,rng,deadline);
+    const finish=tryShot(state,rng,deadline,options.technicalModel,options.techniqueLibrary);
     if(!finish) continue;
     actions.push(...finish.actions);
     orders.push(finish.order);
@@ -324,7 +349,7 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const state=makeInitialState(template,rng);
     if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))});
+    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)),technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary});
     if(!solution) continue;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
     return {
@@ -335,6 +360,7 @@ export function generateSolvedScenario(options={}) {
       fingerprint:fingerprint(state,template.id,solution.actions),
       learningContext:{
         tactic:template.id,
+        technicalModelUsed:options.technicalModel?.status==='trained' && Array.isArray(options.technicalModel?.w),
         sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
         acceptedMatchCount:Number(options.knowledge?.acceptedMatchCount)||0,
         motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(options.knowledge),key)])),
@@ -362,7 +388,7 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
       });
     }
     if(!accepted) {
@@ -390,6 +416,7 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     budgetMs:options.budgetMs||650,
     maxCandidates:options.maxCandidates||30,
     knowledge:options.knowledge||{},
+    technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
     minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
@@ -407,6 +434,12 @@ export function validateScenarioArtifact(bundle) {
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);
   }
   return true;
+}
+export function validateBazingaPlayerContactInvariant() {
+  const a={x:0,y:0,vx:1,vy:0},b={x:20,y:0,vx:-1,vy:0};
+  resolvePlayerPair(a,b);
+  const distance=Math.hypot(a.x-b.x,a.y-b.y);
+  return {ok:distance>=HAXBALL_PHYSICS.player.radius*2-1e-9,distance,minimumDistance:HAXBALL_PHYSICS.player.radius*2,physicsVersion:HBR2_CHALLENGE_ENGINE_VERSION};
 }
 export function simulateBazingaOrder(initialState,order={},options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido.');
