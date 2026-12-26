@@ -336,8 +336,26 @@ async function prepare(date) {
   date = validDate(date || todayInSaoPaulo());
   await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o750 });
   const folder = path.join(MODELS_DIR, date);
-  try { await fs.access(folder); throw new Error(`Já existe um modelo para ${date}; não vou sobrescrever o histórico diário.`); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  let folderExists = true;
+  try { await fs.access(folder); }
+  catch (error) { if (error.code === 'ENOENT') folderExists = false; else throw error; }
+  if (folderExists) {
+    const storedModel = await readJsonFile(path.join(folder, 'modelo.json'));
+    const storedEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
+    const storedReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
+    if (!storedModel || !storedEvaluation || !storedReport) throw new Error(`A pasta do modelo ${date} está incompleta; não vou sobrescrever o histórico.`);
+    const retryResults = [];
+    const baseline = await readJsonFile(path.join(MODELS_DIR, 'baseline.json'));
+    const active = await loadActive();
+    if (baseline) retryResults.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', `${JSON.stringify(baseline, null, 2)}\\n`));
+    if (active) retryResults.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\\n`));
+    const retryPublication = await publishArtifacts(date, storedModel, storedReport, storedEvaluation);
+    retryResults.push(...retryPublication.results);
+    const publication = { status: retryResults.length && retryResults.every(item => item.published) ? 'published' : 'local_only', results: retryResults, retry: true };
+    await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
+    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, localPath: folder }, null, 2) + '\\n');
+    return;
+  }
   const knowledge = await readJsonFile(KNOWLEDGE_FILE);
   if (!knowledge || typeof knowledge !== 'object') throw new Error(`Memória tática não encontrada ou inválida: ${KNOWLEDGE_FILE}`);
   let active = await loadActive();
