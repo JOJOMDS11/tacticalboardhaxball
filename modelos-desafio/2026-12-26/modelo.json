@@ -218,12 +218,12 @@
   "evaluationStatus": "sem_novas_evidencias",
   "approvalEligible": false,
   "technicalReportSummary": {
-    "status": "not_available",
-    "eventCount": 0,
-    "distinctMatches": 0,
-    "validationMatches": 0,
-    "validationAccuracy": null,
-    "validationBalancedAccuracy": null,
+    "status": "trained",
+    "eventCount": 2102,
+    "distinctMatches": 9,
+    "validationMatches": 1,
+    "validationAccuracy": 0.7073170731707317,
+    "validationBalancedAccuracy": 0.6656184486373166,
     "achieved80": false,
     "enoughEvidence": false
   },
@@ -666,10 +666,711 @@
     },
     "status": "trained"
   },
-  "techniqueLibrary": {},
+  "techniqueLibrary": {
+    "pass:unknown_touch:right:upper": {
+      "attempts": 138,
+      "good": 44,
+      "neutral": 68,
+      "poor": 26,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3188,
+      "wilson95": {
+        "lower": 0.2469,
+        "upper": 0.4006
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:left:upper": {
+      "attempts": 136,
+      "good": 37,
+      "neutral": 73,
+      "poor": 26,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2721,
+      "wilson95": {
+        "lower": 0.2043,
+        "upper": 0.3523
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:right:lower": {
+      "attempts": 135,
+      "good": 36,
+      "neutral": 76,
+      "poor": 23,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2667,
+      "wilson95": {
+        "lower": 0.1993,
+        "upper": 0.347
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:lower": {
+      "attempts": 131,
+      "good": 36,
+      "neutral": 75,
+      "poor": 20,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2748,
+      "wilson95": {
+        "lower": 0.2056,
+        "upper": 0.3568
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:upper": {
+      "attempts": 125,
+      "good": 40,
+      "neutral": 58,
+      "poor": 27,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.32,
+      "wilson95": {
+        "lower": 0.2446,
+        "upper": 0.4061
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:left:lower": {
+      "attempts": 118,
+      "good": 37,
+      "neutral": 63,
+      "poor": 18,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3136,
+      "wilson95": {
+        "lower": 0.2368,
+        "upper": 0.402
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:upper": {
+      "attempts": 108,
+      "good": 43,
+      "neutral": 44,
+      "poor": 21,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3981,
+      "wilson95": {
+        "lower": 0.3109,
+        "upper": 0.4924
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:lower": {
+      "attempts": 99,
+      "good": 28,
+      "neutral": 46,
+      "poor": 25,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2828,
+      "wilson95": {
+        "lower": 0.2035,
+        "upper": 0.3784
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:lower": {
+      "attempts": 89,
+      "good": 19,
+      "neutral": 52,
+      "poor": 18,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2135,
+      "wilson95": {
+        "lower": 0.1411,
+        "upper": 0.3095
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:upper": {
+      "attempts": 75,
+      "good": 17,
+      "neutral": 49,
+      "poor": 9,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2267,
+      "wilson95": {
+        "lower": 0.1466,
+        "upper": 0.3334
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:upper": {
+      "attempts": 65,
+      "good": 21,
+      "neutral": 31,
+      "poor": 13,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3231,
+      "wilson95": {
+        "lower": 0.222,
+        "upper": 0.4439
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:upper": {
+      "attempts": 64,
+      "good": 23,
+      "neutral": 32,
+      "poor": 9,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3594,
+      "wilson95": {
+        "lower": 0.2529,
+        "upper": 0.4818
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:lower": {
+      "attempts": 62,
+      "good": 15,
+      "neutral": 32,
+      "poor": 15,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2419,
+      "wilson95": {
+        "lower": 0.1525,
+        "upper": 0.3615
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:lower": {
+      "attempts": 60,
+      "good": 14,
+      "neutral": 32,
+      "poor": 14,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2333,
+      "wilson95": {
+        "lower": 0.1444,
+        "upper": 0.3544
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:lower": {
+      "attempts": 53,
+      "good": 16,
+      "neutral": 24,
+      "poor": 13,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3019,
+      "wilson95": {
+        "lower": 0.1952,
+        "upper": 0.4354
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:upper": {
+      "attempts": 44,
+      "good": 5,
+      "neutral": 0,
+      "poor": 39,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1136,
+      "wilson95": {
+        "lower": 0.0495,
+        "upper": 0.2398
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:right:upper": {
+      "attempts": 43,
+      "good": 3,
+      "neutral": 1,
+      "poor": 39,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0698,
+      "wilson95": {
+        "lower": 0.024,
+        "upper": 0.1861
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:upper": {
+      "attempts": 41,
+      "good": 4,
+      "neutral": 0,
+      "poor": 37,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0976,
+      "wilson95": {
+        "lower": 0.0386,
+        "upper": 0.2255
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:lower": {
+      "attempts": 39,
+      "good": 3,
+      "neutral": 1,
+      "poor": 35,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0769,
+      "wilson95": {
+        "lower": 0.0265,
+        "upper": 0.2032
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:upper": {
+      "attempts": 37,
+      "good": 12,
+      "neutral": 20,
+      "poor": 5,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3243,
+      "wilson95": {
+        "lower": 0.1963,
+        "upper": 0.4854
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:left:lower": {
+      "attempts": 36,
+      "good": 2,
+      "neutral": 1,
+      "poor": 33,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0556,
+      "wilson95": {
+        "lower": 0.0154,
+        "upper": 0.1814
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:lower": {
+      "attempts": 36,
+      "good": 5,
+      "neutral": 0,
+      "poor": 31,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1389,
+      "wilson95": {
+        "lower": 0.0608,
+        "upper": 0.2866
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:center:upper": {
+      "attempts": 32,
+      "good": 3,
+      "neutral": 0,
+      "poor": 29,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0938,
+      "wilson95": {
+        "lower": 0.0324,
+        "upper": 0.2422
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:left:upper": {
+      "attempts": 29,
+      "good": 2,
+      "neutral": 0,
+      "poor": 27,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.069,
+      "wilson95": {
+        "lower": 0.0191,
+        "upper": 0.2196
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:right:lower": {
+      "attempts": 29,
+      "good": 6,
+      "neutral": 0,
+      "poor": 23,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2069,
+      "wilson95": {
+        "lower": 0.0985,
+        "upper": 0.3839
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:upper": {
+      "attempts": 29,
+      "good": 4,
+      "neutral": 1,
+      "poor": 24,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1379,
+      "wilson95": {
+        "lower": 0.055,
+        "upper": 0.3056
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:lower": {
+      "attempts": 29,
+      "good": 2,
+      "neutral": 0,
+      "poor": 27,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.069,
+      "wilson95": {
+        "lower": 0.0191,
+        "upper": 0.2196
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:upper": {
+      "attempts": 26,
+      "good": 5,
+      "neutral": 13,
+      "poor": 8,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1923,
+      "wilson95": {
+        "lower": 0.0851,
+        "upper": 0.3788
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:lower": {
+      "attempts": 24,
+      "good": 7,
+      "neutral": 9,
+      "poor": 8,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2917,
+      "wilson95": {
+        "lower": 0.1491,
+        "upper": 0.4917
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:upper": {
+      "attempts": 22,
+      "good": 0,
+      "neutral": 2,
+      "poor": 20,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.1487
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:center:lower": {
+      "attempts": 22,
+      "good": 3,
+      "neutral": 0,
+      "poor": 19,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1364,
+      "wilson95": {
+        "lower": 0.0475,
+        "upper": 0.3334
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:lower": {
+      "attempts": 21,
+      "good": 2,
+      "neutral": 0,
+      "poor": 19,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0952,
+      "wilson95": {
+        "lower": 0.0265,
+        "upper": 0.2891
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:lower": {
+      "attempts": 19,
+      "good": 0,
+      "neutral": 0,
+      "poor": 19,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.1682
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:upper": {
+      "attempts": 16,
+      "good": 2,
+      "neutral": 0,
+      "poor": 14,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.125,
+      "wilson95": {
+        "lower": 0.035,
+        "upper": 0.3602
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:center": {
+      "attempts": 8,
+      "good": 0,
+      "neutral": 8,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.3244
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:center": {
+      "attempts": 8,
+      "good": 0,
+      "neutral": 7,
+      "poor": 1,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.3244
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:center": {
+      "attempts": 8,
+      "good": 0,
+      "neutral": 7,
+      "poor": 1,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.3244
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:center:upper": {
+      "attempts": 8,
+      "good": 2,
+      "neutral": 0,
+      "poor": 6,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.25,
+      "wilson95": {
+        "lower": 0.0715,
+        "upper": 0.5907
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:center:lower": {
+      "attempts": 7,
+      "good": 2,
+      "neutral": 0,
+      "poor": 5,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2857,
+      "wilson95": {
+        "lower": 0.0822,
+        "upper": 0.6411
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:right:center": {
+      "attempts": 5,
+      "good": 0,
+      "neutral": 5,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.4345
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:center": {
+      "attempts": 5,
+      "good": 0,
+      "neutral": 4,
+      "poor": 1,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.4345
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:center": {
+      "attempts": 4,
+      "good": 0,
+      "neutral": 3,
+      "poor": 1,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.4899
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:center": {
+      "attempts": 4,
+      "good": 0,
+      "neutral": 4,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.4899
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:center": {
+      "attempts": 3,
+      "good": 1,
+      "neutral": 1,
+      "poor": 1,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3333,
+      "wilson95": {
+        "lower": 0.0615,
+        "upper": 0.7923
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:center": {
+      "attempts": 2,
+      "good": 1,
+      "neutral": 1,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.5,
+      "wilson95": {
+        "lower": 0.0945,
+        "upper": 0.9055
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:center": {
+      "attempts": 2,
+      "good": 2,
+      "neutral": 0,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 1,
+      "wilson95": {
+        "lower": 0.3424,
+        "upper": 1
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:center": {
+      "attempts": 2,
+      "good": 1,
+      "neutral": 1,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.5,
+      "wilson95": {
+        "lower": 0.0945,
+        "upper": 0.9055
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:left:center": {
+      "attempts": 2,
+      "good": 0,
+      "neutral": 2,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.6576
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:center": {
+      "attempts": 1,
+      "good": 0,
+      "neutral": 1,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 0,
+      "wilson95": {
+        "lower": 0,
+        "upper": 0.7935
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:center": {
+      "attempts": 1,
+      "good": 1,
+      "neutral": 0,
+      "poor": 0,
+      "bodyAngleObserved": 0,
+      "goodRate": 1,
+      "wilson95": {
+        "lower": 0.2065,
+        "upper": 1
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    }
+  },
   "technicalGuidance": {
     "status": "ready",
     "version": "hbr2-technique-mlp-v1",
-    "libraryFamilies": 0
+    "libraryFamilies": 50
   }
 }
