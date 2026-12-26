@@ -21,12 +21,21 @@ try{
   assert.equal(await page.locator('#challenge-app iframe').count(),1,'the Challenge tab must load the original game engine');
   const game=page.frames().find(frame=>frame.url().includes('/desafio-v13.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
-  await game.waitForSelector('#c');
+  await game.locator('#c').waitFor({state:'attached'});
   assert.equal(await game.locator('#howToPlayButton').count(),1,'a large How to Play button must be visible');
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),true,'the tutorial must open automatically on first visit');
   assert.match(await game.locator('#howToPlayCard').innerText(),/PASSE[\s\S]*CHUTE[\s\S]*3 vidas/,'the tutorial must explain passing, shooting and lives');
   await game.locator('#howToPlayClose').click();
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
+  assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 home screen must provide a distinct Infinite mode button');
+  const hardOption=game.getByRole('button',{name:'Difícil · 90s'});
+  const easyOption=game.getByRole('button',{name:'Fácil · sem tempo'});
+  await hardOption.click();
+  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must select Hard mode');
+  await easyOption.click();
+  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must restore Easy mode');
+  await game.locator('#iniciar').click();
+  await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
   try{
@@ -47,19 +56,18 @@ try{
   assert.equal(physics.playerBounce,0,'player bounce must match BAZINGA.hbs');
   assert.equal(physics.ballBounce,0.4,'ball bounce must match BAZINGA.hbs');
   assert.equal(physics.kickImpulse,7.5,'kick impulse must include ball inverse mass');
-  assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('.modal')===null),true,'the account and Google sign-in panel must remain outside the ranking modal');
+  assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('#perfilPop')!==null&&node.closest('#perfilPop')?.querySelector('#challenge-ranking')===null),true,'the V24 account panel must use its own profile modal, separate from the ranking modal');
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
   assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
-  assert.match(gameHtml,/if\(first\?\.team==='blue'\)\{ev\.end='perdeu'/,'the first Blue player to reach the ball must intercept it');
+  assert.match(gameHtml,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
 
   const canvas=game.locator('#c');
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
   assert.equal(await canvas.evaluate(node=>node.height),540,'the original field drawing buffer height must remain unchanged');
-  assert.equal(await game.locator('#top button').count(),6,'five scenarios plus Infinite must be visible');
-  assert.equal((await game.locator('#top button').last().textContent()).trim(),'∞ Infinito');
+  assert.equal(await game.locator('#top #iniciar').count(),1,'V24 must expose the daily five-challenge start control');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
@@ -117,16 +125,14 @@ try{
   assert.ok(await game.locator('#pa').evaluate(node=>node.classList.contains('on')),'PASS button must activate aiming mode');
   await game.locator('#ch').click();
   assert.ok(await game.locator('#ch').evaluate(node=>node.classList.contains('on')),'SHOT button must activate aiming mode');
-  await game.locator('#md').click();
-  assert.match((await game.locator('#md').textContent()).trim(),/Difícil/,'difficulty mode must toggle using the original control');
 
-  // Infinite mode generates a fresh playable scenario.
-  await game.locator('#top button').last().click();
-  await game.waitForFunction(()=>{const status=window.__challengeE2E?.challenge?.().status;return status==='ready'||status==='unavailable'},{timeout:15000});
-  const generatedChallenge=await game.evaluate(()=>window.__challengeE2E.challenge());
-  assert.equal(generatedChallenge.status,'ready','Infinite mode must not display a scenario without a physics-validated path to goal');
-  assert.ok(generatedChallenge.plannedSteps>0,'a generated challenge must include at least one validated step');
-  assert.match(await game.locator('#msg').textContent(),/caminho para o gol confirmado/i,'the UI must report that the goal path was confirmed');
+  // Return to the V24 home screen, then open Infinite mode from its own menu.
+  await game.locator('#voltar').click();
+  await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
+  await game.waitForFunction(()=>/tem solução em \d+ lance\(s\)\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
+  const generatedMessage=await game.locator('#msg').textContent();
+  const plannedSteps=Number(generatedMessage.match(/tem solução em (\d+) lance\(s\)\./)?.[1]||0);
+  assert.ok(plannedSteps>0,'Infinite mode must display a scenario with a physics-validated path to goal');
   assert.equal((await api()).infinite,true,'Infinite mode must switch to the endless scenario generator');
 
   // Leaving the Challenge still asks for confirmation; dismissing keeps it open.
@@ -145,7 +151,7 @@ try{
     return !window.dispatchEvent(event);
   });
   assert.equal(syntheticUnload,true,'the active Challenge must warn before a full page exit');
-  // Mobile devices also use V13; its responsive CSS and pointer controls handle touch.
+  // Mobile devices also use V24; its responsive CSS and pointer controls handle touch.
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
   const mobileErrors=[];
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
@@ -157,29 +163,38 @@ try{
   assert.equal(await mobilePage.locator('#challengeTabButton .mobile-tab-note').textContent(),'Aperfeiçoado para celular','the Challenge tab must show its mobile optimization label');
   await mobilePage.locator('#continueMobileExperience').click();
   assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),false,'the initial mobile notice must be dismissible');
-  // Add the E2E flag before V13's first navigation so its inline test API is initialized.
+  // Add the E2E flag before V24's first navigation so its inline test API is initialized.
   await mobilePage.route('**/desafio-v13.html**',route=>{const url=new URL(route.request().url());url.searchParams.set('challengeE2E','1');return route.continue({url:url.toString()})});
   await mobilePage.locator('#challengeTabButton').click();
   await mobilePage.waitForFunction(()=>document.getElementById('challenge-app')?.dataset.challengeReady==='true',{timeout:15000});
   const mobileFrameElement=mobilePage.locator('#challenge-app iframe');
-  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-v13.html'), 'mobile devices must load V13');
+  assert.ok((await mobileFrameElement.getAttribute('src')).includes('/desafio-v13.html'), 'mobile devices must load V24');
   const mobileGame=mobilePage.frames().find(frame=>frame.url().includes('/desafio-v13.html')&&new URL(frame.url()).searchParams.has('challengeE2E'));
-  assert.ok(mobileGame,'the V13 Challenge document must be loaded on mobile');
-  await mobileGame.waitForSelector('#c',{timeout:15000});
+  assert.ok(mobileGame,'the V24 Challenge document must be loaded on mobile');
+  await mobileGame.locator('#c').waitFor({state:'attached'});
+  if(await mobileGame.locator('#howToPlayDialog').isVisible())await mobileGame.locator('#howToPlayClose').evaluate(node=>node.click());
+  await mobileGame.locator('#iniciar').click();
+  await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
   assert.equal(await mobileGame.locator('#editBlue').count(),0,'Blue positioning must remain absent on mobile');
-  assert.match(await mobileGame.title(),/Desafio v13/,'mobile devices must receive V13');
-  assert.equal(await mobileGame.locator('#fieldZoomTools').isVisible(),true,'V13 must expose touch zoom controls on phones');
+  assert.match(await mobileGame.title(),/Desafio v24/,'mobile devices must receive V24');
+  assert.equal(await mobileGame.locator('#fieldZoomTools').isVisible(),true,'V24 must expose touch zoom controls on phones');
   assert.equal(await mobileGame.locator('#resetFieldZoom').count(),1,'mobile zoom reset control must be present');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>getComputedStyle(node).touchAction),'none','mobile field must accept touch gestures');
-  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'Google account and nickname controls must remain available on mobile');
-  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the public account panel must remain visible on mobile');
+  await mobileGame.locator('#contaBtn').click();
+  assert.equal(await mobileGame.locator('#challenge-account').count(),1,'the anonymous profile and nickname controls must remain available on mobile');
+  assert.equal(await mobileGame.locator('#challenge-account').isVisible(),true,'the profile modal must expose the account panel on mobile');
+  assert.equal(await mobileGame.locator('#challengeNicknameForm').count(),1,'the anonymous nickname form must remain mounted on mobile');
+  await mobileGame.locator('#perfilPop .topo button').click();
+  await mobileGame.locator('#voltar').click();
+  assert.equal(await mobileGame.locator('#nomeCasa').isVisible(),true,'the anonymous nickname panel must be visible on the V24 home screen');
+  assert.equal(await mobileGame.locator('#challengeNickname').isVisible(),true,'anonymous players must be able to choose their public nickname on mobile');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
-  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, Google account, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
+  console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, anonymous profile, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
 }finally{
   await browser.close();
 }
