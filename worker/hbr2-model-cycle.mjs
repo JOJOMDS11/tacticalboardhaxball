@@ -345,7 +345,7 @@ export function renderThorSelfAssessment(candidate, comparison, evaluation) {
   lines.push('', '**Próximo foco:** ampliar a amostra com partidas distintas, validar em partidas inteiras separadas do treino e aumentar a diversidade real dos cenários. Campo e física Bazinga x3 permanecem inalterados.');
   return lines.join(String.fromCharCode(10));
 }
-export function buildDailySummary(candidate, comparison, evaluation) {
+export function buildDailySummary(candidate, comparison, evaluation, reflection = null) {
   const features = Object.entries(candidate?.categories || {}).flatMap(([category, data]) =>
     (data?.features || []).map(feature => ({
       category,
@@ -371,7 +371,8 @@ export function buildDailySummary(candidate, comparison, evaluation) {
       achieved80: candidate?.technicalReportSummary?.achieved80 === true
     },
     features,
-    selfAssessment: renderThorSelfAssessment(candidate, comparison, evaluation),
+    selfAssessment: reflection ? renderThorReflection(reflection) : renderThorSelfAssessment(candidate, comparison, evaluation),
+    reflection: reflection || null,
     comparison: {
       hasNewEvidence: comparison?.hasNewEvidence === true,
       newEvidence: Array.isArray(comparison?.newEvidence) ? comparison.newEvidence.length : 0,
@@ -526,7 +527,7 @@ async function evaluateAgainstActive(active, candidate, date) {
 function formatFeatureLine(feature) {
   return `- ${feature.label}: ${feature.count} evidência(s)${feature.observed ? '' : ' — ainda sem evidência explícita'}`;
 }
-export function renderDailyReport(candidate, comparison, evaluation) {
+export function renderDailyReport(candidate, comparison, evaluation, reflection = null) {
   const lines = [
     `# Relatório HBR2 — ${candidate.date}`,
     '',
@@ -570,7 +571,7 @@ export function renderDailyReport(candidate, comparison, evaluation) {
     lines.push(`- Cenários que usaram orientação técnica: ${(evaluation.baseline.technicalGuidanceShare*100).toFixed(1)}% → ${(evaluation.proposed.technicalGuidanceShare*100).toFixed(1)}%`);
   } else lines.push(`Benchmark não concluído: ${evaluation?.reason || evaluation?.status || 'sem dados'}`);
   lines.push('', `**Pode ser aprovado:** ${evaluation?.approvalEligible ? 'SIM — melhora detectada' : 'NÃO — mantenha o modelo ativo'}`, '');
-  lines.push('', renderThorSelfAssessment(candidate, comparison, evaluation), '');
+  lines.push('', reflection ? renderThorReflection(reflection) : renderThorSelfAssessment(candidate, comparison, evaluation), '');
   lines.push('## Limites e transparência', '', '- Ausência de evidência não significa que a jogada nunca ocorreu; significa que a memória disponível não trouxe uma contagem identificável.', '- A classificação de chute forte, de primeira ou colocado depende de eventos/telemetria explícitos no conhecimento de origem.', '- A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.', '- O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.', '- O campo e a física Bazinga não são alterados por este ciclo.');
   return lines.join('\n');
 }
@@ -782,11 +783,24 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   return html;
 }
 async function publishDailyCandidateHtml(date, candidate) {
+  const folder = path.join(MODELS_DIR, date);
+  const evaluationArtifact = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
+  const recorded = await recordThorReflection(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation);
+  const reflection = recorded.reflection;
+  const dailySummary = buildDailySummary(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation, reflection);
+  const report = renderDailyReport(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation, reflection) + String.fromCharCode(10);
+  await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
+  const results = [];
+  results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/relatorio.md', report));
+  results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/resumo-thor.md', recorded.narrative));
+  results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/reflexao.json', JSON.stringify(reflection, null, 2) + String.fromCharCode(10)));
   let template;
   try { template = await fs.readFile(HTML_TEMPLATE, 'utf8'); }
   catch (error) {
-    if (error.code === 'ENOENT') return { status: 'template_not_installed', reason: 'Template ausente: ' + HTML_TEMPLATE };
-    throw error;
+    if (error.code !== 'ENOENT') throw error;
+    const reportOnly = { status: 'report_published_without_html_template', date, modelId: candidate.modelId, results };
+    await writeJsonAtomic(path.join(folder, 'html-publicacao.json'), reportOnly);
+    return reportOnly;
   }
   const indexPath = path.join(MODELS_DIR, 'html-versions.json');
   const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
@@ -799,41 +813,23 @@ async function publishDailyCandidateHtml(date, candidate) {
     index.items = index.items.slice(-365);
   }
   if (entry.modelId !== candidate.modelId) throw new Error('A data ' + date + ' já possui uma versão HTML associada a outro modelo; histórico preservado.');
-  const evaluationArtifact = await readJsonFile(path.join(MODELS_DIR, date, 'avaliacao.json'), {});
-  const dailySummary = buildDailySummary(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation);
   entry.summary = dailySummary;
   const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary);
-  const folder = path.join(MODELS_DIR, date);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
-  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), {
-    ...entry,
-    status: 'candidate',
-    approvalEligible: candidate.approvalEligible === true,
-    originalReplaced: false,
-    localPath: localHtml
-  });
+  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
-  const publicIndex = {
-    schemaVersion: 1,
-    latest: entry,
-    items: index.items.slice().sort((a, b) => a.version - b.version)
-  };
-  const results = [];
-  if (GITHUB_TOKEN) {
-    results.push(await githubRequest('PUT', entry.path, html));
-    results.push(await githubRequest('PUT', 'public/hbr2-desafio/latest.html', html));
-    results.push(await githubRequest('PUT', 'public/hbr2-desafio/versions.json', JSON.stringify(publicIndex, null, 2) + '\n'));
-  }
+  const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
+  results.push(await githubRequest('PUT', entry.path, html));
+  results.push(await githubRequest('PUT', 'public/hbr2-desafio/latest.html', html));
+  results.push(await githubRequest('PUT', 'public/hbr2-desafio/versions.json', JSON.stringify(publicIndex, null, 2) + String.fromCharCode(10)));
   const result = {
-    status: results.length && results.every(item => item.published) ? 'published' : 'local_only',
-    version: entry.version,
-    date,
-    modelId: candidate.modelId,
+    status: results.length && results.every(item => item.published) ? 'published' : 'local_or_partial',
+    version: entry.version, date, modelId: candidate.modelId,
     url: 'https://haxballboard.netlify.app/hbr2-desafio/' + date + '-v' + entry.version + '.html',
     latestUrl: 'https://haxballboard.netlify.app/hbr2-desafio/latest.html',
-    localPath: localHtml,
-    results
+    reportUrl: 'https://raw.githubusercontent.com/JOJOMDS11/tacticalboardhaxball/main/modelos-desafio/' + date + '/relatorio.md',
+    localPath: localHtml, results, reflectionHistory: recorded.historyPath
   };
   await writeJsonAtomic(path.join(folder, 'html-publicacao.json'), result);
   return result;
@@ -1005,28 +1001,22 @@ async function summarize(date) {
   if (!candidate || candidate.schema !== HBR2_MODEL_SCHEMA || candidate.status !== 'candidate' || candidate.date !== date) {
     throw new Error('Não existe um modelo candidato válido para gerar a autoavaliação de ' + date + '.');
   }
-  if (!evaluationArtifact || !evaluationArtifact.evaluation) {
-    throw new Error('A avaliação comparativa do candidato está ausente; não vou inventar uma conclusão.');
-  }
-  const comparison = evaluationArtifact.comparison || {};
-  const evaluation = evaluationArtifact.evaluation;
-  const assessment = renderThorSelfAssessment(candidate, comparison, evaluation);
-  const report = renderDailyReport(candidate, comparison, evaluation) + String.fromCharCode(10);
-  const summaryFile = assessment + String.fromCharCode(10);
-  await fs.writeFile(path.join(folder, 'resumo-thor.md'), summaryFile, { mode: 0o640 });
-  await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
-  const reportPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/relatorio.md', report);
-  const summaryPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/resumo-thor.md', summaryFile);
+  if (!evaluationArtifact || !evaluationArtifact.evaluation) throw new Error('A avaliação comparativa está ausente; não vou inventar uma conclusão.');
   const htmlPublication = await publishDailyCandidateHtml(date, candidate);
+  const reflection = await readJsonFile(path.join(folder, 'reflexao.json'));
+  const narrative = await fs.readFile(path.join(folder, 'resumo-thor.md'), 'utf8');
+  const report = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8');
   const publication = {
-    status: reportPublication.published && summaryPublication.published && htmlPublication.status === 'published' ? 'published' : 'local_or_partial',
-    date, modelId: candidate.modelId, report: reportPublication, summary: summaryPublication, html: htmlPublication,
+    status: htmlPublication.status, date, modelId: candidate.modelId,
+    html: htmlPublication, reflectionSaved: Boolean(reflection),
+    reportSaved: Boolean(report), summarySaved: Boolean(narrative),
     generatedAt: new Date().toISOString(),
     trainingStarted: false, benchmarkStarted: false, activeModelChanged: false
   };
   await writeJsonAtomic(path.join(folder, 'resumo-publicacao.json'), publication);
-  process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md') }, null, 2) + String.fromCharCode(10));
+  process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md'), reflection }, null, 2) + String.fromCharCode(10));
 }
+
 async function approve(date, manualApproval = false) {
   date = validDate(date);
   const folder = path.join(MODELS_DIR, date);
