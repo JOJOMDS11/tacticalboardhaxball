@@ -338,6 +338,7 @@ function sim(S0,o,def){
  let cd=0,kicked=0,last=null,turn=0,hold=0;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const kickOrder=o.k?{...o.k}:null;
+ if(Number.isFinite(kickOrder?.bodyAngle))s.ang=kickOrder.bodyAngle;
  if(passReceiver>=0){
   const future=passFutureTarget(S0,o,passReceiver);
   kickOrder.x=future.x;kickOrder.y=future.y;
@@ -389,7 +390,7 @@ function sim(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
     if(Math.abs(difference)<=0.16){
      if(hold++>=(action.h||0)){
-      const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
+      const direction=s.ang,record={x:b.x,y:b.y,a:direction,bodyAngle:action.bodyAngle??direction,contactZone:action.contactZone||'center',player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
       ev.kicks.push(record);ev.kick??=record;
       hold=0;b.vx=p.vx;b.vy=p.vy;
       b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
