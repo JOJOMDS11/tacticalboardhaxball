@@ -129,7 +129,8 @@ function techniqueContact(state,owner,bodyAngle){
 }
 function techniqueBodyAngles(state,target,includeCurrent=true){
  const aim=Math.atan2(target.y-state.b.y,target.x-state.b.x);
- const angles=includeCurrent?[state.ang||aim,aim,aim+0.42,aim-0.42]:[aim,aim+0.42,aim-0.42];
+ const current=Number.isFinite(state.ang)?state.ang:aim;
+ const angles=includeCurrent?[current,aim,aim+0.42,aim-0.42]:[aim,aim+0.42,aim-0.42];
  const seen=new Set();
  return angles.filter(value=>{
   const key=Number(techniqueWrapAngle(value).toFixed(3));
@@ -145,16 +146,16 @@ function techniqueIsFirstTouch(state,target,bodyAngle,holdFrames=0){
 }
 function techniqueCandidateScore(state,owner,target,kind,firstTouch,bodyAngle,library,model,report){
  const player=state.a[owner],angleToTarget=Math.atan2(target.y-state.b.y,target.x-state.b.x);
- const incomingSpeed=Math.hypot(state.b.vx||0,state.b.vy||0),incomingAngle=incomingSpeed>0.05?Math.atan2(state.b.vy,state.b.vx):(state.ang||0);
- const playerSpeed=Math.hypot(player.vx||0,player.vy||0),orientation=Number.isFinite(bodyAngle)?bodyAngle:(state.ang||0);
+ const incomingSpeed=Math.hypot(state.b.vx||0,state.b.vy||0),incomingAngle=incomingSpeed>0.05?Math.atan2(state.b.vy,state.b.vx):(Number.isFinite(state.ang)?state.ang:0);
+ const playerSpeed=Math.hypot(player.vx||0,player.vy||0),orientation=Number.isFinite(bodyAngle)?bodyAngle:(Number.isFinite(state.ang)?state.ang:0);
  const contact=techniqueContact(state,owner,orientation);
  const impulse=HAXBALL_KICK_IMPULSE||7.5;
  const outgoingSpeed=Math.hypot((player.vx||0)+Math.cos(angleToTarget)*impulse,(player.vy||0)+Math.sin(angleToTarget)*impulse);
  const nearestDefender=state.d.map(defender=>dist(defender,player)).sort((a,b)=>a-b)[0]??250;
  const keeper=state.d.slice().sort((a,b)=>b.x-a.x)[0]||{y:0,vy:0};
- const keeperGap=kind==='shoot'?Math.abs(target.y-keeper.y):0;
+ const keeperGap=kind==='shot'?Math.abs(target.y-keeper.y):0;
  const pressure=clampRange((34-nearestDefender)/34,0,1);
- const aimError=kind==='shoot'?clampRange(Math.abs(target.y)/80,0,1):clampRange(Math.abs(target.y-state.b.y)/500,0,1);
+ const aimError=kind==='shot'?clampRange(Math.abs(target.y)/80,0,1):clampRange(Math.abs(target.y-state.b.y)/500,0,1);
  const features=[
   clampRange(incomingSpeed/18,-1,1),Math.sin(incomingAngle),Math.cos(incomingAngle),
   clampRange(playerSpeed/12,-1,1),Math.sin(orientation),Math.cos(orientation),
@@ -242,7 +243,7 @@ function tryShot(state,rng,deadline=Infinity,technicalLibrary={},technicalModel=
   for(const bodyAngle of techniqueBodyAngles(state,target)){
    if(Date.now()>=deadline)break;
    const provisionalFirst=techniqueIsFirstTouch(state,target,bodyAngle,0);
-   const technique=techniqueCandidateScore(state,owner,target,'shoot',provisionalFirst,bodyAngle,technicalLibrary,technicalModel,technicalReport);
+   const technique=techniqueCandidateScore(state,owner,target,'shot',provisionalFirst,bodyAngle,technicalLibrary,technicalModel,technicalReport);
    const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y,bodyAngle,contactZone:technique.contactZone,technical:{firstTouch:provisionalFirst,contactZone:technique.contactZone,targetSide:y<-25?'upper':y>25?'lower':'center',libraryKey:technique.key,evidenceAttempts:technique.stats?.attempts||0,goodRate:technique.stats?.goodRate??null,neuralPrediction:technique.neural?{good:technique.neural.good,poor:technique.neural.poor}:null}}};
    const result=sim(state,order,true);
    const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
