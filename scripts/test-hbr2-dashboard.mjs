@@ -4,8 +4,8 @@ import fs from 'node:fs/promises';
 
 const html = await fs.readFile(new URL('../public/hbr2-modelos.html', import.meta.url), 'utf8');
 
-const dashboardScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]
-  .map(match => match[1])
+const dashboardScript = html.split('<script>')
+  .map(script => script.split('</script>')[0])
   .find(script => script.includes('const CHALLENGE_VERSIONS'));
 assert.ok(dashboardScript, 'the dashboard controller must be present');
 assert.doesNotThrow(() => new vm.Script(dashboardScript), 'the dashboard JavaScript must parse before deployment');
