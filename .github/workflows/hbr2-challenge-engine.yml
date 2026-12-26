@@ -7,6 +7,7 @@ on:
       - 'worker/hbr2-challenge-engine.mjs'
       - 'worker/hbr2-daily-challenge.mjs'
       - 'scripts/test-hbr2-challenge-engine.mjs'
+      - 'scripts/test-hbr2-daily-generation.mjs'
       - 'BAZINGA.hbs'
       - '.github/workflows/hbr2-challenge-engine.yml'
 
@@ -35,3 +36,5 @@ jobs:
           node --check scripts/test-hbr2-challenge-engine.mjs
       - name: Test Bazinga physics and challenge proof gate
         run: node scripts/test-hbr2-challenge-engine.mjs
+      - name: Generate and re-simulate five daily challenges
+        run: node scripts/test-hbr2-daily-generation.mjs
