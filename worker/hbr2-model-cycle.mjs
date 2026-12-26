@@ -505,6 +505,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     'atualizar resumo após gerar jogada');
 
   const htmlPatches = [
+    ["$('repeatSame').hidden=!(finalInfinite&&GEN?.hbr2&&!GEN?.won)", "$('repeatSame').hidden=!(window.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN?.hbr2&&!GEN?.won)", "restringir repetição ao playtest"],
     ["async function initChallengeRanking(){\n  if(!challengeApiBase)", "async function initChallengeRanking(){\n  if(window.HBR2_DAILY_CANDIDATE)return;\n  if(!challengeApiBase)", "desativar ranking"],
     ["function startChallengeRankedRun(board){\n  challengeRunId=null;", "function startChallengeRankedRun(board){\n  if(window.HBR2_DAILY_CANDIDATE){challengeRunId=null;challengeRunFinished=true;challengeRunPromise=Promise.resolve(null);return challengeRunPromise;}\n  challengeRunId=null;", "bloquear início ranqueado"],
     ["async function finishChallengeRankedRun(score,wins,hardMode){\n  const runId=await challengeRunPromise;", "async function finishChallengeRankedRun(score,wins,hardMode){\n  if(window.HBR2_DAILY_CANDIDATE)return null;\n  const runId=await challengeRunPromise;", "bloquear envio de pontos"],
