@@ -475,8 +475,9 @@ const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois co
 let GEN=null,streak=0,best=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let REAIS=null,DIA=false;
-const REAIS_URL='https://raw.githubusercontent.com/JOJOMDS11/tacticalboardhaxball/dados/desafios.json';
-const reaisProntos=fetch(REAIS_URL,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{REAIS=j}).catch(()=>{});
+// The old "dados" branch no longer exists. Keep this legacy optional-data
+// hook resolved without issuing a guaranteed 404 on every game load.
+const reaisProntos=Promise.resolve();
 const copia=c=>JSON.parse(JSON.stringify(c));
 function scene(){if(REAIS&&REAIS.lista&&REAIS.lista.length)return{name:'Lance real',s:copia(REAIS.lista[Math.random()*REAIS.lista.length|0].s)};const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
 return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
