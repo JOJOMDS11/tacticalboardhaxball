@@ -25,13 +25,33 @@ function shuffle(values, rng) {
   return result;
 }
 const TEMPLATES = Object.freeze([
-  { id:'counterattack', label:'Contra-ataque', points:[[-60,40],[0,-150],[20,150],[250,0],[80,60]] },
-  { id:'two_v_one', label:'Dois contra um', points:[[150,-70],[180,110],[-120,0],[310,0],[20,30]] },
-  { id:'box_combination', label:'Tabela na área', points:[[180,60],[300,20],[0,-100],[235,75],[385,-40]] },
-  { id:'switch_play', label:'Virada de jogo', points:[[150,-185],[260,180],[120,0],[205,-145],[270,-20]] },
-  { id:'defensive_wall', label:'Muralha na frente', points:[[100,0],[220,-140],[220,140],[255,-40],[265,55]] },
-  { id:'press_escape', label:'Saída sob pressão', points:[[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]] }
+  { id:'counterattack', label:'Contra-ataque', weight:10, motifs:['local_overload','off_ball_run'], points:[[-60,40],[0,-150],[20,150],[250,0],[80,60]] },
+  { id:'two_v_one', label:'Dois contra um', weight:15, motifs:['local_overload','pressure_attraction'], points:[[150,-70],[180,110],[-120,0],[310,0],[20,30]] },
+  { id:'box_combination', label:'Tabela na área', weight:14, motifs:['third_player_combination','wall_pass'], points:[[180,60],[300,20],[0,-100],[235,75],[385,-40]] },
+  { id:'switch_play', label:'Virada de jogo', weight:18, motifs:['switch_of_play','off_ball_run'], points:[[150,-185],[260,180],[120,0],[205,-145],[270,-20]] },
+  { id:'defensive_wall', label:'Muralha na frente', weight:17, motifs:['local_overload','cover_counter_lane'], points:[[100,0],[220,-140],[220,140],[255,-40],[265,55]] },
+  { id:'press_escape', label:'Saída sob pressão', weight:26, motifs:['press_escape','pressure_attraction'], points:[[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]] }
 ]);
+function motifCounts(knowledge={}) {
+  return knowledge.motifs||knowledge.concepts||knowledge.patterns||{};
+}
+function motifNumber(motifs,key) {
+  const value=motifs?.[key];
+  if(typeof value==='number'&&Number.isFinite(value)) return Math.max(0,value);
+  if(value&&typeof value.count==='number'&&Number.isFinite(value.count)) return Math.max(0,value.count);
+  return 0;
+}
+function knowledgeWeightedOrder(values,knowledge,rng) {
+  const motifs=motifCounts(knowledge),remaining=values.slice(),ordered=[];
+  while(remaining.length) {
+    const weights=remaining.map(item=>item.weight+item.motifs.reduce((sum,key)=>sum+Math.min(8,Math.log1p(motifNumber(motifs,key))),0));
+    const total=weights.reduce((sum,value)=>sum+value,0);
+    let cursor=rng()*total,index=0;
+    for(;index<weights.length-1;index++){cursor-=weights[index];if(cursor<=0)break;}
+    ordered.push(remaining.splice(index,1)[0]);
+  }
+  return ordered;
+}
 function makeInitialState(template, rng) {
   const mirrorY = rng() < 0.5 ? -1 : 1;
   const points = template.points.map(([x,y]) => ({
@@ -84,21 +104,40 @@ function nearDuplicate(state, category, used) {
   }
   return false;
 }
-function tryPass(state, rng) {
+function tryPass(state, rng, context={}) {
   const owner=state.own;
+  const tactic=context.tactic||'';
+  const motifs=motifCounts(context.knowledge);
+  const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
   if(!Number.isInteger(owner)) return null;
   const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
   for(const receiver of receivers) {
     for(let variant=0;variant<3;variant++) {
+      let advance=randomBetween(rng,45,115);
+      if(tactic==='counterattack') advance=randomBetween(rng,125,220);
+      else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
+      else if(tactic==='press_escape') advance=randomBetween(rng,65,125);
+      else if(tactic==='switch_play') advance=randomBetween(rng,90,155);
+      let targetY=state.a[receiver].y+randomBetween(rng,-95,95);
+      if(tactic==='switch_play') targetY=-state.a[receiver].y+randomBetween(rng,-32,32);
+      else if(tactic==='box_combination') targetY=state.b.y*0.45+randomBetween(rng,-42,42);
+      else if(tactic==='press_escape') {
+        const nearest=state.d.slice(1).map(p=>({p,gap:dist(p,state.a[receiver])})).sort((a,b)=>a.gap-b.gap)[0];
+        const away=nearest&&nearest.p.y>=state.a[receiver].y?-1:1;
+        targetY=state.a[receiver].y+away*randomBetween(rng,55,110);
+      } else if(tactic==='two_v_one') {
+        const upper=state.d.slice(1).filter(p=>p.y<0).length;
+        targetY=upper<=1?-randomBetween(rng,55,120):randomBetween(rng,55,120);
+      } else if(tactic==='defensive_wall') targetY=-state.b.y*0.35+randomBetween(rng,-45,45);
       const target={
-        x:clampRange(Math.max(state.a[receiver].x+randomBetween(rng,22,90),state.b.x+randomBetween(rng,35,100)),-475,480),
-        y:clampRange(state.a[receiver].y+randomBetween(rng,-95,95),-215,215)
+        x:clampRange(Math.max(state.a[receiver].x+randomBetween(rng,22,90),state.b.x+advance),-475,480),
+        y:clampRange(targetY,-215,215)
       };
       const mv=[null,null,null];
       mv[receiver]=target;
       const decoys=[0,1,2].filter(i=>i!==owner&&i!==receiver);
       const decoy=decoys[0];
-      if(rng()<0.42) {
+      if(rng()<decoyProbability) {
         mv[decoy]={
           x:clampRange(state.a[decoy].x+randomBetween(rng,25,105),-475,480),
           y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)
@@ -177,8 +216,10 @@ export function findGoalPath(initialState, options={}) {
     let state=clone(initialState),actions=[],orders=[],failed=false;
     // Cada tentativa escolhe a própria profundidade; o limite é temporal e
     // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
-    while(Date.now()<deadline && rng()<0.64) {
-      const step=tryPass(state,rng);
+    const motifs=motifCounts(options.knowledge);
+    const continuationChance=clampRange(0.56+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/35,0.56,0.78);
+    while(Date.now()<deadline && rng()<continuationChance) {
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge});
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
       orders.push(step.order);
@@ -214,7 +255,7 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const state=makeInitialState(template,rng);
     if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650});
+    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{}});
     if(!solution) continue;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
     return {
@@ -223,6 +264,13 @@ export function generateSolvedScenario(options={}) {
       generatedAt:new Date().toISOString(),s:state,
       solution:{schemaVersion:2,actions:solution.actions,orders:solution.orders,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
       fingerprint:fingerprint(state,template.id,solution.actions),
+      learningContext:{
+        tactic:template.id,
+        sourceReplayCount:Number(options.knowledge?.sourceReplayCount)||0,
+        acceptedMatchCount:Number(options.knowledge?.acceptedMatchCount)||0,
+        motifCounts:Object.fromEntries(template.motifs.map(key=>[key,motifNumber(motifCounts(options.knowledge),key)])),
+        lowConfidence:(Number(options.knowledge?.acceptedMatchCount)||0)<50
+      },
       _registry:{category:template.id,vector:stateVector(state)}
     };
   }
@@ -232,7 +280,8 @@ export async function generateDailyScenarios(options={}) {
   const count=5;
   const used=(options.used||[]).slice();
   const rng=seededRandom(options.seed||new Date().toISOString());
-  const templates=shuffle(TEMPLATES,rng);
+  const knowledge=options.knowledge||{};
+  const templates=knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
   const scenarios=[];
   const failures=[];
   for(let index=0;index<count;index++) {
@@ -241,7 +290,7 @@ export async function generateDailyScenarios(options={}) {
       const template=templates[(index+attempt)%templates.length];
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:options.budgetMs||650,maxCandidates:options.maxCandidates||20
+        template,used,budgetMs:options.budgetMs||650,maxCandidates:options.maxCandidates||20,knowledge
       });
     }
     if(!accepted) {
@@ -267,7 +316,8 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     seed:options.seed||crypto.randomUUID(),
     used:history,
     budgetMs:options.budgetMs||650,
-    maxCandidates:options.maxCandidates||30
+    maxCandidates:options.maxCandidates||30,
+    knowledge:options.knowledge||{}
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
   const {_registry,...scenario}=result;
