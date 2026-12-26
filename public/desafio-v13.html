@@ -1007,7 +1007,7 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
       const failed=hbr2FailedCheckpoint;s=copia(failed.state);o=copia(failed.drawing);lance=failed.step;lives=0;busy=0;popup('Falha simulada na etapa '+failed.step+' para testar o retorno.');
       return saved;
     },
-    rollbackState:()=>({step:lance,lives,passes,doms,state:copia(s),drawing:copia(o),failedStep:hbr2FailedCheckpoint?.step??null,checkpoints:hbr2Checkpoints.map(item=>({id:item.id,step:item.step}))})
+    rollbackState:()=>({step:lance,lives,passes,doms,state:copia(s),drawing:copia(o),plans:copia(plans),undoCount:hs.length,real:copia(real),failedStep:hbr2FailedCheckpoint?.step??null,checkpoints:hbr2Checkpoints.map(item=>({id:item.id,step:item.step}))})
   };
 }
 </script><script>

@@ -53,6 +53,18 @@ try {
   assert.deepEqual(restoredStepTwo.state, secondHistory[1].state);
   assert.deepEqual(restoredStepTwo.drawing, secondHistory[1].drawing);
 
+  // Alt+2 provides the same step-specific restore while focus remains in the game.
+  const altTwoHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  await game.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: '2', altKey: true, bubbles: true, cancelable: true
+    }));
+  });
+  const restoredByAltTwo = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredByAltTwo.step, 2);
+  assert.deepEqual(restoredByAltTwo.state, altTwoHistory[1].state);
+  assert.deepEqual(restoredByAltTwo.drawing, altTwoHistory[1].drawing);
+
   // The dedicated clean button keeps the real failed-stage coordinates but
   // clears the order, movement markers and undo history.
   const thirdHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
@@ -67,6 +79,9 @@ try {
   assert.equal(restoredCleanButton.drawing.f, null);
   assert.equal(restoredCleanButton.drawing.c, null);
   assert.equal(restoredCleanButton.drawing.to, null);
+  assert.deepEqual(restoredCleanButton.plans, [], 'clean restore must clear pending plans');
+  assert.equal(restoredCleanButton.undoCount, 0, 'clean restore must clear the undo history');
+  assert.deepEqual(restoredCleanButton.real, thirdHistory[2].state, 'clean restore must preserve the real restored field state');
 
   // Alt+Shift+R performs the same clean return from inside the game frame.
   const fourthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
@@ -80,6 +95,9 @@ try {
   assert.deepEqual(restoredCleanHotkey.state, fourthHistory[2].state);
   assert.deepEqual(restoredCleanHotkey.drawing.mv, [null, null, null]);
   assert.equal(restoredCleanHotkey.drawing.k, null);
+  assert.deepEqual(restoredCleanHotkey.plans, []);
+  assert.equal(restoredCleanHotkey.undoCount, 0);
+  assert.deepEqual(restoredCleanHotkey.real, fourthHistory[2].state);
 
   // Alt+R retains the drawing when returning to the failed move.
   const fifthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
