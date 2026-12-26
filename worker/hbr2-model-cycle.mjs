@@ -206,13 +206,15 @@ function collectPlayerParticipation(scenario) {
   }
   return players.size;
 }
-async function benchmarkModel(engine, knowledge, date, label) {
+async function benchmarkModel(engine, knowledge, date, label, technicalModel = null, techniqueLibrary = null) {
   const attempts = Number(process.env.HBR2_MODEL_BENCHMARK_SAMPLES) || 6;
   const samples = [];
   for (let index = 0; index < attempts; index++) {
     const scenario = engine.generateSolvedScenario({
       seed: `hbr2-model-benchmark:${date}:${index}`,
       knowledge,
+      technicalModel,
+      techniqueLibrary,
       budgetMs: Number(process.env.HBR2_MODEL_BENCHMARK_BUDGET_MS) || 900,
       maxCandidates: 12,
       minimumPasses: engine.HBR2_MINIMUM_BUILD_UP_PASSES || 2
@@ -231,7 +233,8 @@ async function benchmarkModel(engine, knowledge, date, label) {
       movementCount: Number(scenario.solution?.movementCount) || 0,
       playerParticipation: collectPlayerParticipation(scenario),
       fingerprint: scenario.fingerprint,
-      shotCount: scenario.solution?.shotCount || 0
+      shotCount: scenario.solution?.shotCount || 0,
+      technicalModelUsed: scenario.learningContext?.technicalModelUsed === true
     });
   }
   const valid = samples.filter(sample => sample.valid);
@@ -260,8 +263,8 @@ async function evaluateAgainstActive(active, candidate, date) {
   } catch (error) {
     return { status: 'benchmark_indisponivel', approvalEligible: false, reason: `Não foi possível carregar o motor de desafios: ${error.message}` };
   }
-  const baseline = await benchmarkModel(engine, active?.generatorKnowledge || {}, date, 'modelo_ativo');
-  const proposed = await benchmarkModel(engine, candidate.generatorKnowledge || {}, date, 'novo_modelo');
+  const baseline = await benchmarkModel(engine, active?.generatorKnowledge || {}, date, 'modelo_ativo', active?.technicalModel || null, active?.techniqueLibrary || null);
+  const proposed = await benchmarkModel(engine, candidate.generatorKnowledge || {}, date, 'novo_modelo', candidate?.technicalModel || null, candidate?.techniqueLibrary || null);
   const enoughSamples = baseline.generated >= Math.ceil(baseline.attempts * 0.67) && proposed.generated >= Math.ceil(proposed.attempts * 0.67);
   const noRegression = proposed.successRate >= baseline.successRate && proposed.exactlyOneShotShare === 1;
   const qualityScore = item => item.successRate * 0.35 + item.multiPassShare * 0.25 + item.threePlayerShare * 0.2 + (item.categoryDiversity / Math.max(1, item.attempts)) * 0.1 + item.uniqueFingerprintShare * 0.1;
@@ -573,6 +576,21 @@ async function publishDailyCandidateHtml(date, candidate) {
   return result;
 }
 
+async function attachTechnicalGuidance(model, date) {
+  const technicalDir=path.join(MODELS_DIR,date,'technical');
+  const trained=await readJsonFile(path.join(technicalDir,'technical-model.json'));
+  const library=await readJsonFile(path.join(technicalDir,'technique-library.json'),{});
+  if(trained&&trained.status!=='insufficient_data'&&Array.isArray(trained.w)&&trained.w.length){
+    model.technicalModel=trained;
+    model.techniqueLibrary=Object.fromEntries(Object.entries(library||{}).slice(0,500));
+    model.technicalGuidance={status:'ready',version:trained.version||null,libraryFamilies:Object.keys(model.techniqueLibrary).length};
+  }else{
+    model.technicalModel=null;
+    model.techniqueLibrary=null;
+    model.technicalGuidance={status:'waiting_for_evidence',reason:'O modelo técnico ainda não tem dados suficientes para orientar o gerador.'};
+  }
+  return model;
+}
 async function loadActive() {
   return await readJsonFile(path.join(MODELS_DIR, 'active.json'));
 }
@@ -645,10 +663,12 @@ async function prepare(date) {
   try { await fs.access(folder); }
   catch (error) { if (error.code === 'ENOENT') folderExists = false; else throw error; }
   if (folderExists) {
-    const storedModel = await readJsonFile(path.join(folder, 'modelo.json'));
+    let storedModel = await readJsonFile(path.join(folder, 'modelo.json'));
     let storedEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
     let storedReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
     if (!storedModel || !storedEvaluation || !storedReport) throw new Error(`A pasta do modelo ${date} está incompleta; não vou sobrescrever o histórico.`);
+    storedModel = await attachTechnicalGuidance(storedModel, date);
+    await writeJsonAtomic(path.join(folder, 'modelo.json'), storedModel);
     const retryResults = [];
     const baseline = await readJsonFile(path.join(MODELS_DIR, 'baseline.json'));
     const active = await loadActive();
@@ -685,7 +705,7 @@ async function prepare(date) {
     await writeJsonAtomic(path.join(MODELS_DIR, 'active.json'), active);
     bootstrapped = true;
   }
-  const candidate = buildTacticalModel(knowledge, { date });
+  const candidate = await attachTechnicalGuidance(buildTacticalModel(knowledge, { date }), date);
   candidate.comparedTo = active.modelId;
   const comparison = compareTacticalModels(active, candidate);
   const benchmark = await evaluateAgainstActive(active, candidate, date);
