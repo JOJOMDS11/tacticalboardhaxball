@@ -810,7 +810,7 @@ async function novo(){
   if(!challengeApiBase)throw new Error('API da VPS não configurada nesta publicação.');
   const response=await challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});
   const scenario=response?.scenario;
-  if(response?.source!=='HBR2_PLAYTEST'||!scenario?.id||!scenario.s||!Array.isArray(scenario.solution?.orders)||
+  if(response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'||!scenario?.id||!scenario.s||!Array.isArray(scenario.solution?.orders)||
      scenario.solution?.proof?.goalConfirmed!==true||scenario.solution?.proof?.defendersActive!==true||
      scenario.solution?.proof?.replayed!==true)throw new Error('A API não retornou um cenário HBR2 validado.');
   GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),id:scenario.id,hbr2:true,won:false};
