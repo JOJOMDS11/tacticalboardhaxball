@@ -118,6 +118,19 @@ try {
   assert.deepEqual(restoredHotkey.state, fifthHistory[2].state);
   assert.deepEqual(normalizeDrawing(restoredHotkey.drawing), normalizeDrawing(fifthHistory[2].drawing));
 
+  // Same-scenario replay is a playtest-only control and must appear on the real HBR2 candidate.
+  const repeatScenario = await game.evaluate(() => window.__challengeE2E.forceInfiniteFailure());
+  assert.ok(repeatScenario, 'the HBR2 playtest must have a generated scenario to repeat');
+  assert.equal(await game.locator('#repeatSame').isVisible(), true, 'an HBR2 Infinite death must expose the same-scenario replay option');
+  await game.locator('#repeatSame').click();
+  assert.deepEqual(await game.evaluate(() => window.__challengeE2E.scenarioState()), repeatScenario.state,
+    'same-scenario replay must restore the exact HBR2 scenario instead of requesting another');
+  assert.equal((await game.evaluate(() => window.__challengeE2E.snapshot())).lives, 3,
+    'same-scenario replay must restore the three test lives');
+  assert.equal(await game.locator('#lose').isVisible(), false, 'same-scenario replay must close the game-over panel');
+  assert.match(await game.locator('#msg').textContent(), /Repetindo a mesma jogada HBR2/,
+    'same-scenario replay must remain explicitly marked as a playtest');
+
   assert.deepEqual(errors, [], 'the HBR2 rollback lab must not produce page errors');
   console.log('HBR2 rollback browser checks passed.');
 } finally {
