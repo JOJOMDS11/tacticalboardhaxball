@@ -19,6 +19,7 @@ fi
 
 for required in \
   "$SOURCE_DIR/worker/hbr2-model-cycle.mjs" \
+  "$SOURCE_DIR/public/desafio-v13.html" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" \
   "$APP_DIR/worker/hbr2-challenge-engine.mjs"; do
@@ -28,10 +29,11 @@ for required in \
   fi
 done
 
-install -d -o ubuntu -g ubuntu -m 0750 "$AGENT_DIR/worker" "$DATA_DIR/models"
+install -d -o ubuntu -g ubuntu -m 0750 "$AGENT_DIR/worker" "$AGENT_DIR/templates" "$DATA_DIR/models"
 command -v setfacl >/dev/null 2>&1 || { echo "Instale o pacote acl para liberar leitura restrita ao serviço de salas."; exit 1; }
 setfacl -m u:www-data:rx -m d:u:www-data:r-- "$DATA_DIR/models"
 install -m 0644 "$SOURCE_DIR/worker/hbr2-model-cycle.mjs" "$AGENT_DIR/worker/hbr2-model-cycle.mjs"
+install -o ubuntu -g ubuntu -m 0640 "$SOURCE_DIR/public/desafio-v13.html" "$AGENT_DIR/templates/desafio-base.html"
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" /etc/systemd/system/jojo-hbr2-model-cycle.service
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" /etc/systemd/system/jojo-hbr2-model-cycle.timer
 
@@ -52,6 +54,6 @@ systemctl daemon-reload
 systemctl enable --now jojo-hbr2-model-cycle.timer
 
 echo "Ciclo diário HBR2 instalado."
-echo "Timer: 22:30 America/Sao_Paulo (antes da preparação diária de desafios)."
+echo "Timer: 18:00 America/Sao_Paulo (gera modelo e HTML experimental antes da preparação diária)."
 echo "Token do GitHub: configure HBR2_GITHUB_TOKEN em /etc/default/jojo-hbr2-model-cycle sem compartilhá-lo no chat."
 echo "Para testar: sudo systemctl start jojo-hbr2-model-cycle.service"
