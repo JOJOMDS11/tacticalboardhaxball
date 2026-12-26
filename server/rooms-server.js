@@ -1277,7 +1277,7 @@ const server = http.createServer(async (req, res) => {
       const profile = challengeRanking.profileForToken(getBearer(req));
       if (!profile) return sendJson(res, 401, { error: 'Entre com sua conta ou visitante para receber um cenário HBR2.' });
       if (profile.nicknameSet === false) return sendJson(res, 400, { error: 'Escolha seu nome público antes de jogar.' });
-      if (!consumeRateLimit(challengeInfiniteRateLimits, profile.id, 8, 60_000)) {
+      if (!consumeRateLimit(challengeInfiniteRateLimits, profile.id, 6, 60_000)) {
         return sendJson(res, 429, { error: 'Muitos cenários solicitados. Aguarde um minuto.' });
       }
 
@@ -1308,8 +1308,8 @@ const server = http.createServer(async (req, res) => {
         history: history.scenarios.slice(-300),
         knowledge,
         seed: randomUUID(),
-        budgetMs: 850,
-        maxCandidates: 30
+        budgetMs: 450,
+        maxCandidates: 6
       });
       if (!generated.ok || !replayScenarioSolution(generated.scenario).ok) {
         return sendJson(res, 503, { error: 'A HBR2 não encontrou um cenário com gol confirmado e defesa ativa. Tente novamente.' });
