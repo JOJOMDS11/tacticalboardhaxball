@@ -302,6 +302,13 @@ export function renderDailyReport(candidate, comparison, evaluation) {
     for (const feature of category.features) lines.push(formatFeatureLine(feature));
     lines.push('');
   }
+  lines.push('## Aprendizado técnico aplicado ao gerador', '');
+  const technical=candidate.technicalReportSummary||{};
+  lines.push(`- Modelo técnico: ${candidate.technicalGuidance?.status==='ready'?'carregado pelo gerador':'ainda sem dados suficientes para orientar decisões'}`);
+  lines.push(`- Eventos técnicos rotulados: ${technical.eventCount||0}; partidas independentes: ${technical.distinctMatches||0}; partidas de validação: ${technical.validationMatches||0}`);
+  lines.push(`- Acurácia de validação: ${technical.validationAccuracy==null?'indisponível':(technical.validationAccuracy*100).toFixed(1)+'%'}; balanceada: ${technical.validationBalancedAccuracy==null?'indisponível':(technical.validationBalancedAccuracy*100).toFixed(1)+'%'}`);
+  lines.push(`- Meta de 80% comprovada: ${technical.achieved80?'SIM':'NÃO'}`);
+  lines.push('- O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.');
   lines.push('## Comparação com o modelo aprovado anteriormente', '');
   if (!comparison?.hasNewEvidence) lines.push('Não foram encontradas novas evidências mensuráveis em relação ao modelo anterior.');
   else {
@@ -580,6 +587,8 @@ async function attachTechnicalGuidance(model, date) {
   const technicalDir=path.join(MODELS_DIR,date,'technical');
   const trained=await readJsonFile(path.join(technicalDir,'technical-model.json'));
   const library=await readJsonFile(path.join(technicalDir,'technique-library.json'),{});
+  const report=await readJsonFile(path.join(technicalDir,'technique-report.json'),{});
+  model.technicalReportSummary={status:report.status||'not_available',eventCount:Number(report.eventCount)||0,distinctMatches:Number(report.distinctMatches)||0,validationMatches:Number(report.validationMatches)||0,validationAccuracy:report.validation?.accuracy??null,validationBalancedAccuracy:report.validation?.balancedAccuracy??null,achieved80:report.achieved80===true,enoughEvidence:report.enoughEvidence===true};
   if(trained&&trained.status!=='insufficient_data'&&Array.isArray(trained.w)&&trained.w.length){
     model.technicalModel=trained;
     model.techniqueLibrary=Object.fromEntries(Object.entries(library||{}).slice(0,500));
