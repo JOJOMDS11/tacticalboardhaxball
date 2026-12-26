@@ -55,3 +55,4 @@ Benchmark não concluído: A memória não contém novas evidências mensurávei
 - A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.
 - O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.
 - O campo e a física Bazinga não são alterados por este ciclo.
+
