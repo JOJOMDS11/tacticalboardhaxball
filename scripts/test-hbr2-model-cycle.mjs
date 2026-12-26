@@ -5,6 +5,7 @@ import {
   renderDailyReport,
   HBR2_MODEL_SCHEMA
 } from '../worker/hbr2-model-cycle.mjs';
+import { HBR2_CHALLENGE_ENGINE_VERSION, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const before = buildTacticalModel({
   sourceReplayCount: 5,
@@ -19,6 +20,8 @@ const after = buildTacticalModel({
 }, { date: '2026-12-27', modelId: 'candidate-test' });
 
 assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
+assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v12-/);
+assert.equal(replayScenarioSolution(null).ok, false);
 const motifCountsShape = buildTacticalModel({ acceptedMatchCount: 2, motifCounts: { wall_pass: 3 } }, { date: '2026-12-28' });
 assert.equal(motifCountsShape.generatorKnowledge.motifs.wall_pass, 3);
 assert.equal(after.categories.passes.features.find(x => x.label === 'tabelinha / devolução').count, 8);
