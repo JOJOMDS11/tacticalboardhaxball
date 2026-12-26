@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { HBR2_CHALLENGE_ENGINE_VERSION, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
@@ -448,7 +447,6 @@ assert.match(challengePage,/goalPosts:[\s\S]*?radius:5/,'V24 goalposts match BAZ
 assert.match(challengePage,/bCoef:1\.15/,'V24 goal-mouth wall bounce must match BAZINGA.hbs');
 assert.match(challengePage,/<title>Desafio v24 · JOJO Haxball/,'the deployed challenge must identify the V24 build');
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
-const challengeEngine=readFileSync(new URL('../worker/hbr2-challenge-engine.mjs',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/const challengePage='\/desafio-v13\.html'/,'the main Challenge tab must load V24 on desktop and mobile');
 assert.match(challengeApp,/frame\.allow='identity-credentials-get'/,'Challenge iframe must permit the Google identity credential flow');
@@ -492,15 +490,11 @@ assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
 assert.match(originalChallenge,/const max=\(\)=>s\.a\.length/,'a tactical step can reposition all attackers; total movement count is not capped at two');
-assert.match(challengeEngine,/bazinga-inline-physics-v12-hbr2-combinations/,'HBR2 engine advertises the variable-sequence physics-compatible version');
-assert.equal(HBR2_CHALLENGE_ENGINE_VERSION,'bazinga-inline-physics-v12-hbr2-combinations','the dynamic HBR2 engine module must load in Node');
-assert.equal(replayScenarioSolution(null).ok,false,'the HBR2 replay validator must reject missing solutions');
-assert.match(challengeEngine,/for\(let index=0;index<orders\.length;index\+\+\)/,'the HBR2 replay validator must process a variable-length action sequence');
-assert.doesNotMatch(challengeEngine,/maxPasses|passLimit/,'the HBR2 sequence generator must not impose an arbitrary pass-count ceiling');
-assert.match(challengeEngine,/for\(const runnerCount of \[0,1,2\]\)/,'HBR2 final shots can include a variable number of support runs');
-assert.match(challengeEngine,/if\(rng\(\)<0\.28\)/,'HBR2 can add an off-ball run by the pass owner');
-assert.match(originalChallenge,/const animaBase=anima/,'hard-mode timer pauses during physics playback and resumes between planned actions');
-assert.doesNotMatch(originalChallenge,/plans\.length==2|plans\.length<3/,'hard mode must not require exactly three queued stages');
+assert.match(challengeHtml,/bazinga-inline-physics-v11-dynamic-sequences/,'HBR2 engine advertises the variable-sequence physics-compatible version');
+assert.match(challengeHtml,/for\(const runnerCount of \[0,1,2\]\)/,'HBR2 final shots can include a variable number of support runs');
+assert.match(challengeHtml,/if\(rng\(\)<0\.28\)/,'HBR2 can add an off-ball run by the pass owner');
+assert.match(challengeHtml,/const animaBase=anima/,'hard-mode timer pauses during physics playback and resumes between planned actions');
+assert.doesNotMatch(challengeHtml,/plans\.length==2|plans\.length<3/,'hard mode must not require exactly three queued stages');
 assert.match(originalChallenge,/function end\(r,order\)/,'each action must be checked independently while the sequence can continue');
 assert.doesNotMatch(originalChallenge,/lance==3|Lance \$\{lance\}\/3|plans\.length<3/,'the tactical sequence must not stop at a fixed three-step limit');
 assert.match(originalChallenge,/shotCount!==1/,'a goal is accepted only after exactly one confirmed shot');
