@@ -1017,7 +1017,7 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
         s=state;lance=step;lives=3;passes=step-1;doms=step-1;infiniteScore=0;infiniteWins=0;streak=step-1;
         const actor=Number.isInteger(state.own)?state.own:0,receiver=(actor+1)%3,order=empty();
         order.mv[receiver]={x:cl(state.a[receiver].x+46,PLAYER_LIMIT_X),y:cl(state.a[receiver].y+32,PLAYER_LIMIT_Y)};
-        order.k={i:actor,t:'passe',x:order.mv[receiver].x,y:order.mv[receiver].y};order.to=receiver;order.junto=step===1;
+        order.k={i:actor,t:'passe',x:order.mv[receiver].x,y:order.mv[receiver].y};order.to=receiver;
         o=copia(order);const checkpoint=hbr2CaptureCheckpoint(order);
         saved.push({step,state:copia(checkpoint.state),drawing:copia(checkpoint.drawing)});
       }
