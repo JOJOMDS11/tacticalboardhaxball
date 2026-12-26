@@ -222,6 +222,7 @@ try{
   await mobilePage.close();
 
   const replayScenario=await game.evaluate(()=>window.__challengeE2E.forceInfiniteFailure());
+  console.log('HBR2_REPEAT_SAME_DIAGNOSTIC',JSON.stringify(replayScenario?.debug||null));
   assert.equal(await game.locator('#repeatSame').isVisible(),true,'an HBR2 Infinite death must expose the same-scenario replay option');
   await game.locator('#repeatSame').click();
   assert.deepEqual(await game.evaluate(()=>window.__challengeE2E.scenarioState()),replayScenario.state,'replay must restore the exact same HBR2 scenario instead of requesting a new one');
