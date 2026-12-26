@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { buildDailyCandidateHtml, buildDailySummary, renderThorSelfAssessment } from '../worker/hbr2-model-cycle.mjs';
+import { buildDailyCandidateHtml, buildDailySummary, renderThorSelfAssessment, buildThorReflection, renderThorReflection } from '../worker/hbr2-model-cycle.mjs';
 
 const template = await fs.readFile(new URL('../public/desafio-v13.html', import.meta.url), 'utf8');
 const candidate = {
@@ -123,6 +123,41 @@ const selfAssessment = renderThorSelfAssessment(candidate, comparison, {
 });
 assert.match(selfAssessment, /5\/6 cenários repetiram exatamente o fingerprint/);
 assert.match(selfAssessment, /meta de 85% de jogadas originais/);
+const reflection = buildThorReflection(candidate, comparison, {
+  status: "sem_novas_evidencias", approvalEligible: false,
+  baseline: {
+    attempts: 6, generated: 6, successRate: 1, averagePasses: 2.5, averageMovements: 5.167,
+    categoryDiversity: 3, technicalGuidanceShare: 0, threePlayerShare: 1,
+    samples: Array.from({length: 6}, (_, index) => ({ index, fingerprint: "same-" + index }))
+  },
+  proposed: {
+    attempts: 6, generated: 6, successRate: 1, averagePasses: 2.833, averageMovements: 5.667,
+    categoryDiversity: 4, technicalGuidanceShare: 1, threePlayerShare: 1,
+    samples: Array.from({length: 6}, (_, index) => ({ index, fingerprint: index === 1 ? "new-one" : "same-" + index }))
+  }
+});
+assert.equal(reflection.opinions.movement.verdict, "promissora_mas_nao_comprovada");
+assert.equal(reflection.opinions.originality.verdict, "repeticao_acima_do_aceitavel");
+assert.equal(reflection.revisions.length, 0);
+assert.match(renderThorReflection(reflection), /O que considero crítico ou ruim/);
+assert.match(renderThorReflection(reflection), /5\/6 cenários/);
+const priorReflection = {
+  date: "2026-12-25",
+  opinions: {
+    ...reflection.opinions,
+    movement: { verdict: "em_revisao_por_sinal_de_regressao", reason: "opinião antiga de teste" }
+  }
+};
+const laterReflection = buildThorReflection({
+  ...candidate, date: "2026-12-27", acceptedMatchCount: 60,
+  dataQuality: { confidence: "média", minimumSuggestedMatches: 50 }
+}, comparison, {
+  status: "sem_novas_evidencias", approvalEligible: false,
+  baseline: { attempts: 6, generated: 6, successRate: 1, averagePasses: 2, averageMovements: 4, categoryDiversity: 3, technicalGuidanceShare: 0, threePlayerShare: 1 },
+  proposed: { attempts: 6, generated: 6, successRate: 1, averagePasses: 2, averageMovements: 4.5, categoryDiversity: 3, technicalGuidanceShare: 1, threePlayerShare: 1 }
+}, priorReflection);
+assert.ok(laterReflection.revisions.some(item => item.topic === "movement" && item.previous === "em_revisao_por_sinal_de_regressao" && item.current === "favoravel_com_evidencia_ainda_limitada"));
+assert.match(renderThorReflection(laterReflection), /antes eu classificava como/);
 assert.match(selfAssessment, /Soluções válidas: 6\/6 → 6\/6/);
 const improvedSummary = buildDailySummary(candidate, {
   hasNewEvidence: true,
