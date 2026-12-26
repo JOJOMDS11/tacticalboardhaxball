@@ -36,6 +36,23 @@ grep -q "enqueueReplay" "$QUEUE_MODULE" || die "fila.js não exporta/implementa 
 systemctl show "$HBR2_SERVICE" -p SupplementaryGroups --no-pager \
   | grep -q "jojo-hbr2" \
   || die "$HBR2_SERVICE não recebeu o grupo compartilhado jojo-hbr2"
+# Recurso dedicado ao Neural HBR2: teto de 80% de CPU e 420 MiB de RAM.
+# O coletor mantém o limite próprio de 35%/384 MiB definido abaixo.
+HBR2_LIMITS_DIR="/etc/systemd/system/$HBR2_SERVICE.d"
+HBR2_LIMITS_FILE="$HBR2_LIMITS_DIR/zzzz-hbr2-neural-resource-limits.conf"
+install -d -o root -g root -m 0755 "$HBR2_LIMITS_DIR"
+cat > "$HBR2_LIMITS_FILE" <<'UNIT'
+[Service]
+CPUQuota=80%
+MemoryMax=420M
+UNIT
+systemctl daemon-reload
+# Aplica imediatamente ao cgroup atual sem reiniciar o processo Neural que pode estar processando uma fila.
+systemctl set-property --runtime "$HBR2_SERVICE" CPUQuota=80% MemoryMax=420M || die "não foi possível aplicar o limite de 80% CPU / 420 MiB ao Neural HBR2"
+NEURAL_CPU_QUOTA="$(systemctl show "$HBR2_SERVICE" -p CPUQuotaPerSecUSec --value --no-pager)"
+NEURAL_MEMORY_MAX="$(systemctl show "$HBR2_SERVICE" -p MemoryMax --value --no-pager)"
+[[ "$NEURAL_CPU_QUOTA" == "800000" ]] || die "limite CPU do Neural não confirmou 80%: $NEURAL_CPU_QUOTA"
+[[ "$NEURAL_MEMORY_MAX" == "440401920" ]] || die "limite de memória do Neural não confirmou 420 MiB: $NEURAL_MEMORY_MAX"
 
 "$NODE" --check "$COLLECTOR"
 "$NODE" --check "$QUEUE_MODULE"
