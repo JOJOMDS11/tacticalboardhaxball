@@ -134,6 +134,45 @@ export function buildTacticalModel(knowledge, { date, modelId } = {}) {
   };
 }
 
+export function isValidBazingaKnowledge(knowledge) {
+  return Boolean(
+    knowledge &&
+    typeof knowledge === 'object' &&
+    String(knowledge.canonicalReference || '').toUpperCase().includes('BAZINGA') &&
+    knowledge.motifs &&
+    typeof knowledge.motifs === 'object' &&
+    !Array.isArray(knowledge.motifs) &&
+    Number.isInteger(Number(knowledge.acceptedMatchCount)) &&
+    Number(knowledge.acceptedMatchCount) >= 0 &&
+    Number.isInteger(Number(knowledge.sourceReplayCount)) &&
+    Number(knowledge.sourceReplayCount) >= 0
+  );
+}
+
+export function selectLatestTacticalKnowledge(localKnowledge, publishedKnowledge) {
+  const localValid = isValidBazingaKnowledge(localKnowledge);
+  const publishedValid = isValidBazingaKnowledge(publishedKnowledge);
+  if (!localValid && !publishedValid) return { knowledge: null, source: null, reason: 'no_valid_bazinga_checkpoint' };
+  if (!localValid) return { knowledge: publishedKnowledge, source: 'hbr2-learning', reason: 'published_checkpoint_only' };
+  if (!publishedValid) return { knowledge: localKnowledge, source: 'local', reason: 'local_checkpoint_only' };
+
+  const localMatches = Number(localKnowledge.acceptedMatchCount) || 0;
+  const publishedMatches = Number(publishedKnowledge.acceptedMatchCount) || 0;
+  const localReplays = Number(localKnowledge.sourceReplayCount) || 0;
+  const publishedReplays = Number(publishedKnowledge.sourceReplayCount) || 0;
+  const localTime = Date.parse(localKnowledge.generatedAt || '') || 0;
+  const publishedTime = Date.parse(publishedKnowledge.generatedAt || '') || 0;
+
+  const publishedAhead =
+    publishedMatches > localMatches ||
+    (publishedMatches === localMatches && publishedReplays > localReplays) ||
+    (publishedMatches === localMatches && publishedReplays === localReplays && publishedTime > localTime);
+
+  return publishedAhead
+    ? { knowledge: publishedKnowledge, source: 'hbr2-learning', reason: 'published_checkpoint_is_newer_or_more_complete' }
+    : { knowledge: localKnowledge, source: 'local', reason: 'local_checkpoint_is_newer_or_more_complete' };
+}
+
 export function assessKnowledgeRefresh(storedCandidate, knowledge, date) {
   const candidate = buildTacticalModel(knowledge, { date });
   if (!storedCandidate || storedCandidate.status !== 'candidate' || storedCandidate.date !== date) {
@@ -1055,8 +1094,29 @@ async function syncLatestKnowledge(date) {
   await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o750 });
   const folder = path.join(MODELS_DIR, date);
   const stored = await readJsonFile(path.join(folder, 'modelo.json'));
-  const knowledge = await readJsonFile(KNOWLEDGE_FILE);
-  if (!knowledge || typeof knowledge !== 'object') throw new Error('Memória tática ausente ou inválida: ' + KNOWLEDGE_FILE);
+  const localKnowledge = await readJsonFile(KNOWLEDGE_FILE);
+  let publishedKnowledge = null;
+  let publishedCheckpointError = null;
+  const learningBranch = process.env.HBR2_LEARNING_BRANCH || 'hbr2-learning';
+  const checkpointUrl = 'https://raw.githubusercontent.com/' + REPO + '/' + learningBranch + '/learning/hbr2-bazinga-x3/knowledge.json?v=' + Date.now();
+  try {
+    const response = await fetch(checkpointUrl, {
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    publishedKnowledge = await response.json();
+  } catch (error) {
+    publishedCheckpointError = error.message;
+    console.warn('[HBR2 auto-sync] checkpoint publicado indisponível; usando memória local quando válida:', error.message);
+  }
+
+  const selectedKnowledge = selectLatestTacticalKnowledge(localKnowledge, publishedKnowledge);
+  const knowledge = selectedKnowledge.knowledge;
+  if (!knowledge) throw new Error('Não existe memória tática Bazinga x3 válida local nem publicada em hbr2-learning.');
+  if (selectedKnowledge.source === 'hbr2-learning') {
+    await writeJsonAtomic(KNOWLEDGE_FILE, knowledge);
+  }
 
   const gate = assessKnowledgeRefresh(stored, knowledge, date);
   if (gate.reason === 'candidate_missing') {
@@ -1064,6 +1124,8 @@ async function syncLatestKnowledge(date) {
       ok: true, status: 'waiting_for_daily_candidate', date,
       knowledgeMatches: gate.candidate.acceptedMatchCount,
       knowledgeReplays: gate.candidate.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
       activeModelChanged: false, trainingStarted: false, physicsChanged: false
     }, null, 2) + '\n');
     return;
@@ -1075,6 +1137,8 @@ async function syncLatestKnowledge(date) {
       incomingMatches: gate.candidate.acceptedMatchCount,
       storedReplays: stored.sourceReplayCount,
       incomingReplays: gate.candidate.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
       activeModelChanged: false, trainingStarted: false, physicsChanged: false
     }, null, 2) + '\n');
     return;
@@ -1085,6 +1149,8 @@ async function syncLatestKnowledge(date) {
       modelId: stored.modelId,
       acceptedMatchCount: stored.acceptedMatchCount,
       sourceReplayCount: stored.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
       activeModelChanged: false, trainingStarted: false, benchmarkStarted: false, physicsChanged: false
     }, null, 2) + '\n');
     return;
@@ -1097,6 +1163,15 @@ async function syncLatestKnowledge(date) {
 
   const previousEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
   const candidate = await attachTechnicalGuidance(gate.candidate, date);
+  // A ausência de um novo modelo técnico não deve apagar a última orientação treinada e validada.
+  if (!candidate.technicalModel && stored.technicalModel?.status === 'trained') {
+    candidate.technicalModel = stored.technicalModel;
+    candidate.techniqueLibrary = stored.techniqueLibrary || null;
+    candidate.technicalGuidance = stored.technicalGuidance || { status: 'ready', preservedFrom: stored.modelId };
+  }
+  if (candidate.technicalReportSummary?.status === 'not_available' && stored.technicalReportSummary) {
+    candidate.technicalReportSummary = stored.technicalReportSummary;
+  }
   candidate.comparedTo = active.modelId;
   candidate.source = 'tactical-knowledge.json';
   candidate.knowledgeSync = {
@@ -1175,6 +1250,8 @@ async function syncLatestKnowledge(date) {
     updatedAt: candidate.knowledgeSync.synchronizedAt,
     modelId: candidate.modelId,
     previousModelId: stored.modelId,
+    knowledgeSource: selectedKnowledge.source,
+    publishedCheckpointGeneratedAt: knowledge.generatedAt || null,
     acceptedMatchCount: candidate.acceptedMatchCount,
     sourceReplayCount: candidate.sourceReplayCount,
     remainingMatchesTo50: Math.max(0, 50 - candidate.acceptedMatchCount),
@@ -1197,6 +1274,9 @@ async function syncLatestKnowledge(date) {
     ok: true,
     status: publicationStatus === 'published' ? 'updated_and_published' : 'updated_locally_or_partially',
     ...monitoring,
+    knowledgeSource: selectedKnowledge.source,
+    publishedCheckpointGeneratedAt: knowledge.generatedAt || null,
+    publishedCheckpointError,
     htmlVersion: htmlPublication.version,
     htmlUrl: htmlPublication.url,
     archivedPreviousCandidate: archiveDir,
