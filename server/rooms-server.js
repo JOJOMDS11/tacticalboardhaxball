@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createChallengeRankingStore } from './challenge-ranking-store.js';
-import { generateInfiniteScenarioForAccount, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
+import { generateInfiniteScenarioForAccount, replayScenarioSolution, HBR2_MINIMUM_BUILD_UP_PASSES } from '../worker/hbr2-challenge-engine.mjs';
 
 const PORT = Number(process.env.ROOMS_PORT || 3400);
 const HOST = process.env.ROOMS_HOST || '127.0.0.1';
@@ -1415,14 +1415,15 @@ const server = http.createServer(async (req, res) => {
           history: stats.scenarios.slice(-300),
           knowledge,
           seed: randomUUID(),
-          budgetMs: 900,
-          maxCandidates: 12
+          budgetMs: 1200,
+          maxCandidates: 24,
+          minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES
         });
         if (!result.ok) {
           lastFailure = result.reason || 'no_candidate_found';
           continue;
         }
-        const replayCheck = replayScenarioSolution(result.scenario);
+        const replayCheck = replayScenarioSolution(result.scenario, { minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES });
         if (!replayCheck.ok) {
           lastFailure = replayCheck.reason || 'replay_validation_failed';
           continue;
