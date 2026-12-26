@@ -242,7 +242,7 @@ export function buildThorReflection(candidate, comparison, evaluation, previous 
   const improvements = [];
   if (deltas.validSolutions > 0) improvements.push('O gerador validou ' + deltas.validSolutions + ' solução(ões) a mais que a referência.');
   if (deltas.averagePasses > 0) improvements.push('A média de passes subiu de ' + Number(before.averagePasses).toFixed(3) + ' para ' + Number(after.averagePasses).toFixed(3) + '. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.');
-  if (deltas.averageMovements > 0) improvements.push('A quantidade média de movimentações subiu de ' + Number(before.averageMovements).toFixed(3) + ' para ' + Number(after.averageMovements).toFixed(3).replace('.', '.') + '. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.');
+  if (deltas.averageMovements > 0) improvements.push('A quantidade média de movimentações subiu de ' + Number(before.averageMovements).toFixed(3) + ' para ' + Number(after.averageMovements).toFixed(3) + '. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.');
   if (deltas.categoryDiversity > 0) improvements.push('A diversidade de categorias subiu de ' + before.categoryDiversity + ' para ' + after.categoryDiversity + '.');
   if (deltas.technicalGuidanceShare > 0) improvements.push('O uso de orientação técnica subiu de ' + (Number(before.technicalGuidanceShare) * 100).toFixed(1) + '% para ' + (Number(after.technicalGuidanceShare) * 100).toFixed(1) + '%.');
   if (deltas.validSolutions === 0 && deltas.averagePasses === 0 && deltas.categoryDiversity === 0 && deltas.technicalGuidanceShare === 0) improvements.push('Não apareceu melhora nos indicadores comparados nesta rodada.');
