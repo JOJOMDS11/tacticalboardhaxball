@@ -174,103 +174,223 @@
     "baseline": {
       "label": "modelo_ativo",
       "attempts": 6,
-      "generated": 0,
-      "successRate": 0,
-      "averagePasses": 0,
-      "multiPassShare": 0,
-      "averageMovements": 0,
-      "threePlayerShare": 0,
-      "categoryDiversity": 0,
-      "uniqueFingerprintShare": 0,
-      "uniqueFingerprints": 0,
-      "exactlyOneShotShare": 0,
+      "generated": 6,
+      "successRate": 1,
+      "averagePasses": 2.5,
+      "multiPassShare": 1,
+      "averageMovements": 5.167,
+      "threePlayerShare": 1,
+      "categoryDiversity": 3,
+      "uniqueFingerprintShare": 1,
+      "uniqueFingerprints": 6,
+      "exactlyOneShotShare": 1,
       "technicalGuidanceShare": 0,
       "samples": [
         {
           "index": 0,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "defensive_wall",
+          "passCount": 2,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "303f6975bc32b7c01a813f273835da4245d07b97b157ae56de56d5178a44f860",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         },
         {
           "index": 1,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "counterattack",
+          "passCount": 2,
+          "movementCount": 4,
+          "playerParticipation": 3,
+          "fingerprint": "0f701d83b6527d9df7ab247b012733a9aa2919de4fddc7832b2aed37c328fb32",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         },
         {
           "index": 2,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "switch_play",
+          "passCount": 3,
+          "movementCount": 7,
+          "playerParticipation": 3,
+          "fingerprint": "64230f09cf2fac085a2d1d85ace8265cca8447bb0accab5c2f38931bf38a7425",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         },
         {
           "index": 3,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "defensive_wall",
+          "passCount": 2,
+          "movementCount": 4,
+          "playerParticipation": 3,
+          "fingerprint": "bc2e5b6d47743b5458cd31a7bd68fa05167457d4824f6fca5d1f391c0bfc7797",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         },
         {
           "index": 4,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "counterattack",
+          "passCount": 3,
+          "movementCount": 7,
+          "playerParticipation": 3,
+          "fingerprint": "830791af6de856a793694bf235d0efff095375a0915faf91b3ade6f25ce05d22",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         },
         {
           "index": 5,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "switch_play",
+          "passCount": 3,
+          "movementCount": 6,
+          "playerParticipation": 3,
+          "fingerprint": "842d3fbf0968a09736bab635492450188f112c94cf2d51bf156af2fb75b10eb6",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
         }
       ]
     },
     "proposed": {
       "label": "novo_modelo",
       "attempts": 6,
-      "generated": 0,
-      "successRate": 0,
-      "averagePasses": 0,
-      "multiPassShare": 0,
-      "averageMovements": 0,
-      "threePlayerShare": 0,
-      "categoryDiversity": 0,
-      "uniqueFingerprintShare": 0,
-      "uniqueFingerprints": 0,
-      "exactlyOneShotShare": 0,
-      "technicalGuidanceShare": 0,
+      "generated": 6,
+      "successRate": 1,
+      "averagePasses": 2.833,
+      "multiPassShare": 1,
+      "averageMovements": 5.667,
+      "threePlayerShare": 1,
+      "categoryDiversity": 4,
+      "uniqueFingerprintShare": 1,
+      "uniqueFingerprints": 6,
+      "exactlyOneShotShare": 1,
+      "technicalGuidanceShare": 1,
       "samples": [
         {
           "index": 0,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "defensive_wall",
+          "passCount": 2,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "303f6975bc32b7c01a813f273835da4245d07b97b157ae56de56d5178a44f860",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 3,
+            "goodPreferred": 0,
+            "neutralPreferred": 3,
+            "poorPreferred": 0,
+            "meanConfidence": 0.8372
+          }
         },
         {
           "index": 1,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 4,
+          "movementCount": 7,
+          "playerParticipation": 3,
+          "fingerprint": "03a551716bfe4e3ba309d1d91d7408b9705f5968ec5a61588ba9037851c5f526",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 5,
+            "goodPreferred": 0,
+            "neutralPreferred": 5,
+            "poorPreferred": 0,
+            "meanConfidence": 0.9923
+          }
         },
         {
           "index": 2,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "switch_play",
+          "passCount": 3,
+          "movementCount": 7,
+          "playerParticipation": 3,
+          "fingerprint": "64230f09cf2fac085a2d1d85ace8265cca8447bb0accab5c2f38931bf38a7425",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 4,
+            "goodPreferred": 0,
+            "neutralPreferred": 4,
+            "poorPreferred": 0,
+            "meanConfidence": 0.9829
+          }
         },
         {
           "index": 3,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "defensive_wall",
+          "passCount": 2,
+          "movementCount": 4,
+          "playerParticipation": 3,
+          "fingerprint": "bc2e5b6d47743b5458cd31a7bd68fa05167457d4824f6fca5d1f391c0bfc7797",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 3,
+            "goodPreferred": 0,
+            "neutralPreferred": 2,
+            "poorPreferred": 1,
+            "meanConfidence": 0.8356
+          }
         },
         {
           "index": 4,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "counterattack",
+          "passCount": 3,
+          "movementCount": 7,
+          "playerParticipation": 3,
+          "fingerprint": "830791af6de856a793694bf235d0efff095375a0915faf91b3ade6f25ce05d22",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 4,
+            "goodPreferred": 0,
+            "neutralPreferred": 4,
+            "poorPreferred": 0,
+            "meanConfidence": 0.8477
+          }
         },
         {
           "index": 5,
-          "valid": false,
-          "reason": "no_solved_scenario"
+          "valid": true,
+          "category": "switch_play",
+          "passCount": 3,
+          "movementCount": 6,
+          "playerParticipation": 3,
+          "fingerprint": "842d3fbf0968a09736bab635492450188f112c94cf2d51bf156af2fb75b10eb6",
+          "shotCount": 1,
+          "technicalModelUsed": true,
+          "technicalDecisionSummary": {
+            "assessedActions": 4,
+            "goodPreferred": 0,
+            "neutralPreferred": 4,
+            "poorPreferred": 0,
+            "meanConfidence": 0.873
+          }
         }
       ]
     },
     "qualityScore": {
-      "baseline": 0,
-      "proposed": 0
+      "baseline": 0.95,
+      "proposed": 0.9667
     },
-    "noRegression": false,
-    "improved": false,
+    "noRegression": true,
+    "improved": true,
     "reason": "Sem novas evidências em relação ao modelo anterior. Benchmark executado apenas como referência de playtest."
   }
 }
