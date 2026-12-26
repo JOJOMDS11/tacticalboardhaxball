@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v12-hbr2-combinations';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v13-required-build-up';
+export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
+export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES) {
+  const required = Math.max(0, Math.floor(Number(minimumPasses) || 0));
+  const passCount = Array.isArray(orders) ? orders.filter(order => order?.k?.t === 'passe').length : 0;
+  return { ok: passCount >= required, passCount, minimumPasses: required, reason: passCount >= required ? null : 'insufficient_build_up' };
+}
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clampRange = (value, min, max) => Math.max(min, Math.min(max, value));
 function seededRandom(seed) {
@@ -213,7 +219,7 @@ function tryShot(state, rng, deadline=Infinity) {
   }
   return null;
 }
-function replayOrders(initialState,orders) {
+function replayOrders(initialState,orders,minimumPasses=0) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
   let state=clone(initialState),shots=0,passes=0,totalFrames=0;
   for(let index=0;index<orders.length;index++) {
@@ -231,17 +237,20 @@ function replayOrders(initialState,orders) {
     } else return {ok:false,reason:'unknown_action',index};
     state=result.s;
   }
-  return {ok:shots===1,shots,passes,totalFrames,reason:shots===1?null:'shot_count_must_equal_one'};
+  const buildUp = validateBuildUpDepth(orders, minimumPasses);
+  if (!buildUp.ok) return {ok:false,shots,passes,totalFrames,reason:buildUp.reason,minimumPasses:buildUp.minimumPasses};
+  return {ok:shots===1,shots,passes,totalFrames,minimumPasses:buildUp.minimumPasses,reason:shots===1?null:'shot_count_must_equal_one'};
 }
-export function replayScenarioSolution(scenario) {
+export function replayScenarioSolution(scenario, options={}) {
   if(!scenario||!validateState(scenario.s)) return {ok:false,reason:'invalid_state'};
-  return replayOrders(scenario.s,scenario.solution?.orders);
+  return replayOrders(scenario.s,scenario.solution?.orders,options.minimumPasses||0);
 }
 export function findGoalPath(initialState, options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido: exige 3 atacantes, 3 defensores e posse válida no Bazinga x3.');
   const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
   const deadline=Date.now()+budgetMs;
   const rng=seededRandom(options.seed||fingerprint(initialState,'seed',[]));
+  const minimumPasses=Math.max(0,Math.min(8,Math.floor(Number(options.minimumPasses)||0)));
   let attempts=0;
   while(Date.now()<deadline) {
     attempts++;
@@ -253,7 +262,7 @@ export function findGoalPath(initialState, options={}) {
     let sequenceComplete=false;
     let previousOwner=null;
     while(Date.now()<deadline) {
-      if(rng()>=continuationChance) { sequenceComplete=true; break; }
+      if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
       const currentOwner=state.own;
       const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner});
       if(!step) { failed=true; break; }
@@ -265,7 +274,7 @@ export function findGoalPath(initialState, options={}) {
     }
     // Se o orçamento acabar no meio da sequência, descartar o candidato.
     // Nunca transformar uma sequência interrompida em solução publicável.
-    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own)) continue;
+    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own) || orders.length<minimumPasses) continue;
     const finish=tryShot(state,rng,deadline);
     if(!finish) continue;
     actions.push(...finish.actions);
@@ -273,14 +282,14 @@ export function findGoalPath(initialState, options={}) {
     const shots=actions.filter(a=>a.type==='shoot').length;
     const passes=actions.filter(a=>a.type==='pass').length;
     if(shots!==1) continue;
-    const verification=replayOrders(initialState,orders);
+    const verification=replayOrders(initialState,orders,minimumPasses);
     if(!verification.ok) continue;
     return {
       actions,
       orders,
       passCount:passes,
       movementCount:actions.filter(a=>a.type==='move').length,
-      proof:{...finish.proof,attempts,passCount:passes,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames}
+      proof:{...finish.proof,attempts,passCount:passes,minimumPasses,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames}
     };
   }
   return null;
@@ -294,7 +303,7 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const state=makeInitialState(template,rng);
     if(nearDuplicate(state,template.id,used)) continue;
-    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{}});
+    const solution=findGoalPath(state,{seed:seed+':solver:'+candidate,budgetMs:options.budgetMs||650,tactic:template.id,knowledge:options.knowledge||{},minimumPasses:options.minimumPasses||0});
     if(!solution) continue;
     const id=crypto.createHash('sha256').update(seed+':'+candidate+':'+fingerprint(state,template.id,solution.actions)).digest('hex').slice(0,20);
     return {
@@ -332,7 +341,7 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
       });
     }
     if(!accepted) {
@@ -359,7 +368,8 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     used:history,
     budgetMs:options.budgetMs||650,
     maxCandidates:options.maxCandidates||30,
-    knowledge:options.knowledge||{}
+    knowledge:options.knowledge||{},
+    minimumPasses:options.minimumPasses||0
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense'};
   const {_registry,...scenario}=result;
@@ -372,7 +382,7 @@ export function validateScenarioArtifact(bundle) {
     if(!scenario?.id||ids.has(scenario.id)||!validateState(scenario.s)||scenario.solution?.proof?.goalConfirmed!==true||
        scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||
        scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!scenario.fingerprint||
-       fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario).ok) return false;
+       fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario,{minimumPasses:HBR2_MINIMUM_BUILD_UP_PASSES}).ok) return false;
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);
   }
   return true;
