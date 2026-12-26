@@ -27,6 +27,9 @@ on:
     paths:
       - 'server/challenge-ranking-store.js'
       - 'server/rooms-server.js'
+      - 'worker/hbr2-challenge-engine.mjs'
+      - 'deploy/install-rooms-server.sh'
+      - 'deploy/update-rooms-runtime.sh'
       - 'public/desafio-v13.html'
       - 'desafio-v24.html'
       - 'robo-replays/desafio-v13.html'
