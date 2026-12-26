@@ -9,7 +9,7 @@ Plataforma gratuita para montar jogadas, revisar partidas de Haxball e compartil
 - **Quadro Tático:** formações, posicionamento, desenhos, setas, sombras e compartilhamento de jogadas.
 - **Replay Studio:** reprodução de arquivos `.hbr2`, câmera, linha do tempo, estatísticas, mapas, anotações e exportação de lances.
 - **Salas compartilhadas:** convites, chat e revisão simultânea com permissões de desenho.
-- **Desafio:** experiência 3v3 baseada no estádio Bazinga. A versão de jogo atual é a **V24**. O caminho interno `/desafio-v13.html` foi mantido como rota compatível para não quebrar o carregador e links existentes.
+- **Desafio:** experiência 3v3 baseada no estádio Bazinga. A versão de jogo atual é a **V24**. O Modo Infinito solicita cenários validados ao motor HBR2 pela API da VPS; o caminho interno `/desafio-v13.html` foi mantido como rota compatível para não quebrar o carregador e links existentes.
 
 ## Organização
 
@@ -74,7 +74,7 @@ Execute os testes relacionados à área alterada antes de publicar mudanças.
 - **Site:** a Netlify constrói a branch `main` com `npm run build`.
 - **VPS:** a API de salas é atualizada separadamente. Um commit do site não reinicia nem modifica o serviço da VPS.
 
-A atualização do runtime da VPS é documentada em `deploy/`. Na pasta do serviço, o script de atualização é:
+A atualização do runtime da VPS é documentada em `deploy/`. A API lê somente `tactical-knowledge.json` da memória HBR2 (ACL restrita ao usuário `www-data`) e grava histórico pseudonimizado por conta em `ROOMS_DATA_DIR/hbr2-infinite-history/`. Na pasta do serviço, o script de atualização é:
 
 ```bash
 sudo bash deploy/update-rooms-runtime.sh
