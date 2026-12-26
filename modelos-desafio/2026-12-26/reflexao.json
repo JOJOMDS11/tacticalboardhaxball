@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-26",
+  "modelId": "hbr2-2026-12-26-531d53a602",
+  "comparedTo": "baseline-2026-12-26",
+  "previousReflectionDate": null,
+  "newDiscoveries": [],
+  "improvements": [
+    "A média de passes subiu de 2.500 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.",
+    "A quantidade média de movimentações subiu de 5.167 para 5.667. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+    "A diversidade de categorias subiu de 3 para 4.",
+    "O uso de orientação técnica subiu de 0.0% para 100.0%."
+  ],
+  "problems": [
+    "Não encontrei novos padrões táticos comprovados nos replays desta comparação.",
+    "A base tem 7 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
+    "A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior.",
+    "O modelo técnico ainda não comprovou a meta de 80% de validação.",
+    "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
+  ],
+  "deltas": {
+    "validSolutions": 0,
+    "averagePasses": 0.3330000000000002,
+    "averageMovements": 0.5,
+    "categoryDiversity": 1,
+    "technicalGuidanceShare": 1,
+    "threePlayerShare": 0
+  },
+  "movementSnapshot": {
+    "counts": {
+      "corrida sem bola": 58,
+      "apoio": 2292,
+      "atração de pressão": 62,
+      "cobertura": 0
+    },
+    "verdict": "promissora_mas_nao_comprovada",
+    "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido."
+  },
+  "opinions": {
+    "movement": {
+      "verdict": "promissora_mas_nao_comprovada",
+      "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.",
+      "evidenceCount": 3,
+      "acceptedMatches": 7
+    },
+    "originality": {
+      "verdict": "repeticao_acima_do_aceitavel",
+      "reason": "5/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+      "repeatedShare": 0.8333333333333334
+    },
+    "technicalModel": {
+      "verdict": "abaixo_da_meta_tecnica",
+      "reason": "Acurácia 69.1%, balanceada 65.8%, em 1 partidas de validação."
+    },
+    "tacticalEvidence": {
+      "verdict": "sem_novas_evidencias",
+      "reason": "A comparação não encontrou evidências táticas novas; as métricas de geração não substituem evidência de replay."
+    },
+    "finishingAndGoalkeeper": {
+      "verdict": "nao_avaliavel_com_os_dados_atuais",
+      "reason": "Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."
+    }
+  },
+  "revisions": [],
+  "confidence": "baixa",
+  "note": "Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."
+}
