@@ -195,14 +195,16 @@ export function buildDailySummary(candidate, comparison, evaluation) {
         generated: Number(evaluation.baseline.generated) || 0,
         uniqueFingerprints: Number(evaluation.baseline.uniqueFingerprints) || 0,
         averagePasses: Number(evaluation.baseline.averagePasses) || 0,
-        averageMovements: Number(evaluation.baseline.averageMovements) || 0
+        averageMovements: Number(evaluation.baseline.averageMovements) || 0,
+        technicalGuidanceShare: Number(evaluation.baseline.technicalGuidanceShare) || 0
       } : null,
       candidate: evaluation?.proposed ? {
         attempts: Number(evaluation.proposed.attempts) || 0,
         generated: Number(evaluation.proposed.generated) || 0,
         uniqueFingerprints: Number(evaluation.proposed.uniqueFingerprints) || 0,
         averagePasses: Number(evaluation.proposed.averagePasses) || 0,
-        averageMovements: Number(evaluation.proposed.averageMovements) || 0
+        averageMovements: Number(evaluation.proposed.averageMovements) || 0,
+        technicalGuidanceShare: Number(evaluation.proposed.technicalGuidanceShare) || 0
       } : null
     }
   };
@@ -243,7 +245,8 @@ async function benchmarkModel(engine, knowledge, date, label, technicalModel = n
       playerParticipation: collectPlayerParticipation(scenario),
       fingerprint: scenario.fingerprint,
       shotCount: scenario.solution?.shotCount || 0,
-      technicalModelUsed: scenario.learningContext?.technicalModelUsed === true
+      technicalModelUsed: scenario.learningContext?.technicalModelUsed === true,
+      technicalDecisionSummary: scenario.learningContext?.technicalDecisionSummary || null
     });
   }
   const valid = samples.filter(sample => sample.valid);
@@ -261,6 +264,7 @@ async function benchmarkModel(engine, knowledge, date, label, technicalModel = n
     uniqueFingerprintShare: valid.length ? new Set(valid.map(sample => sample.fingerprint)).size / valid.length : 0,
     uniqueFingerprints: new Set(valid.map(sample => sample.fingerprint)).size,
     exactlyOneShotShare: valid.length ? valid.filter(sample => sample.shotCount === 1).length / valid.length : 0,
+    technicalGuidanceShare: valid.length ? valid.filter(sample => sample.technicalModelUsed).length / valid.length : 0,
     samples
   };
 }
@@ -334,6 +338,7 @@ export function renderDailyReport(candidate, comparison, evaluation) {
     lines.push(`- Jogadas com 2+ passes: ${(evaluation.baseline.multiPassShare * 100).toFixed(1)}% → ${(evaluation.proposed.multiPassShare * 100).toFixed(1)}%`);
     lines.push(`- Participação dos 3 atacantes: ${(evaluation.baseline.threePlayerShare * 100).toFixed(1)}% → ${(evaluation.proposed.threePlayerShare * 100).toFixed(1)}%`);
     lines.push(`- Diversidade de categorias: ${evaluation.baseline.categoryDiversity} → ${evaluation.proposed.categoryDiversity}`);
+    lines.push(`- Cenários que usaram orientação técnica: ${(evaluation.baseline.technicalGuidanceShare*100).toFixed(1)}% → ${(evaluation.proposed.technicalGuidanceShare*100).toFixed(1)}%`);
   } else lines.push(`Benchmark não concluído: ${evaluation?.reason || evaluation?.status || 'sem dados'}`);
   lines.push('', `**Pode ser aprovado:** ${evaluation?.approvalEligible ? 'SIM — melhora detectada' : 'NÃO — mantenha o modelo ativo'}`, '');
   lines.push('## Limites e transparência', '', '- Ausência de evidência não significa que a jogada nunca ocorreu; significa que a memória disponível não trouxe uma contagem identificável.', '- A classificação de chute forte, de primeira ou colocado depende de eventos/telemetria explícitos no conhecimento de origem.', '- A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.', '- O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.', '- O campo e a física Bazinga não são alterados por este ciclo.');
