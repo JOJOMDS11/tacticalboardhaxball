@@ -22,7 +22,7 @@ for required in \
   "$SOURCE_DIR/worker/hbr2-technical-learning.mjs" \
   "$SOURCE_DIR/public/desafio-v13.html" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" \
-  "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" \\
+  "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-summary.service" \
   "$APP_DIR/worker/hbr2-challenge-engine.mjs"; do
   if [[ ! -f "$required" ]]; then
