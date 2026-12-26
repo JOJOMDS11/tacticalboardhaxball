@@ -1,0 +1,11 @@
+[Unit]
+Description=Publicar pacote diario HBR2 a meia-noite de Sao Paulo
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1s
+Unit=jojo-hbr2-daily-publish.service
+
+[Install]
+WantedBy=timers.target
