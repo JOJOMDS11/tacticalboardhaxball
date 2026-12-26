@@ -111,6 +111,7 @@ function tryPass(state, rng, context={}) {
   const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
   if(!Number.isInteger(owner)) return null;
   const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
+  const validCandidates=[];
   for(const receiver of receivers) {
     for(let variant=0;variant<3;variant++) {
       let advance=randomBetween(rng,45,115);
@@ -156,18 +157,25 @@ function tryPass(state, rng, context={}) {
         const movements=mv.map((point,player)=>point?({
           type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
         }):null).filter(Boolean);
-        return {
-          state:result.s,
-          order:clone(order),
-          actions:[
-            ...movements,
-            {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,technical:clone(order.k.technical),simulatedFrames:result.F.length}
-          ]
-        };
+        const candidate={state:result.s,order:clone(order),actions:[
+          ...movements,
+          {type:'pass',player:owner,receiver,target:{x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))},holdFrames:order.k.h||0,technical:clone(order.k.technical),simulatedFrames:result.F.length}
+        ]};
+        const evidence=context.technicalLibrary?.[order.k.technical.libraryKey];
+        candidate.technicalScore=evidence?.attempts>=30&&Number.isFinite(evidence?.wilson95?.lower)?evidence.wilson95.lower:null;
+        validCandidates.push(candidate);
       }
     }
   }
-  return null;
+  if(!validCandidates.length)return null;
+  // Choose from measured good techniques when the family has enough attempts;
+  // preserve 20% exploration so the generator can discover better pass styles.
+  if(rng()>=0.2&&validCandidates.some(item=>item.technicalScore!==null)){
+    validCandidates.sort((a,b)=>(b.technicalScore??-1)-(a.technicalScore??-1));
+    const best=validCandidates[0];delete best.technicalScore;return best;
+  }
+  const selected=validCandidates[Math.floor(rng()*validCandidates.length)];
+  delete selected.technicalScore;return selected;
 }
 function tryShot(state, rng, deadline=Infinity, technicalLibrary={}) {
   const owner=state.own;
@@ -598,7 +606,7 @@ function sim(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
     if(Math.abs(difference)<=0.16){
      if(hold++>=(action.h||0)){
-      const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
+      const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t,firstTouch:action.technical?.firstTouch??false,contactZone:action.technical?.contactZone||'center',targetSide:action.technical?.targetSide||null};
       ev.kicks.push(record);ev.kick??=record;
       hold=0;b.vx=p.vx;b.vy=p.vy;
       b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
