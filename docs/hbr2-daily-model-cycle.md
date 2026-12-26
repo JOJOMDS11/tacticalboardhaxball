@@ -23,6 +23,8 @@ O relatório e os arquivos do candidato são publicados no repositório em `mode
 
 ## Retorno de etapas no Beta
 
+A rotina de checkpoints faz parte do HTML-base `public/desafio-v13.html`, que o instalador copia para `desafio-base.html`; portanto, cada V1/V2/V3 diária recebe o mesmo suporte junto com o restante do motor. O gerador valida esse contrato antes de publicar: se uma cópia antiga do template não trouxer captura pré-movimento, restauração, comandos administrativos, atalhos e fixture de teste, a geração falha explicitamente em vez de publicar uma candidata sem o recurso. A suíte também testa o HTML efetivamente montado pelo gerador.
+
 A Central HBR2 em `/hbr2-modelos.html` possui uma bancada para testar a prévia da candidata. Antes de executar cada ordem, o Beta registra o estado real do campo, a ordem desenhada, posições/velocidades, etapa, vidas, contadores e histórico de desfazer.
 
 Quando uma execução termina em falha, a bancada pode restaurar:
