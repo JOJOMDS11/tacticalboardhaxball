@@ -5,6 +5,7 @@ import {
   validateState,
   simulateBazingaOrder,
   findGoalPath,
+  replayScenarioSolution,
   validateScenarioArtifact
 } from '../worker/hbr2-challenge-engine.mjs';
 
@@ -50,11 +51,12 @@ assert.equal(map.height,270);
 assert.equal(map.name,'Futsal x3  by Bazinga from HaxMaps');
 
 const probe=findGoalPath(state,{budgetMs:100,seed:'ci-smoke-probe'});
-if(probe){
-  assert.equal(probe.actions.filter(a=>a.type==='shoot').length,1);
-  assert.equal(probe.proof.goalConfirmed,true);
-  assert.equal(probe.proof.defendersActive,true);
-}
+assert.ok(probe,'o solver deve encontrar uma sequência de gol no cenário controlado dentro de 100ms');
+assert.equal(probe.actions.filter(a=>a.type==='shoot').length,1);
+assert.equal(probe.proof.goalConfirmed,true);
+assert.equal(probe.proof.defendersActive,true);
+assert.equal(probe.proof.replayed,true);
+assert.equal(replayScenarioSolution({s:state,solution:{orders:probe.orders}}).ok,true);
 console.log(JSON.stringify({
   ok:true,
   engine:HBR2_CHALLENGE_ENGINE_VERSION,
