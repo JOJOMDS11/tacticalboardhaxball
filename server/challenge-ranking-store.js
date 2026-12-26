@@ -291,7 +291,7 @@ export function createChallengeRankingStore(dataDir) {
     const duration = Date.now() - run.startedAt;
     if (points > 0 && duration < 1500) throw Object.assign(new Error('Partida curta demais para registrar essa pontuação.'), { status: 400 });
     if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
-    if (run.board === 'daily-challenge' && (completedWins > 5 || points > 750)) throw Object.assign(new Error('Resultado incompatível com o Desafio Diário.'), { status: 400 });
+    if (run.board === 'daily-challenge' && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com o Desafio Diário.'), { status: 400 });
     if (run.board === 'infinite-global' && points > completedWins * 3000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
     if (run.board === 'infinite-global' && points > 0 && completedWins < 1) throw Object.assign(new Error('A sequência informada não é válida.'), { status: 400 });
 
