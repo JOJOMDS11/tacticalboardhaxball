@@ -29,6 +29,8 @@ for required in \
 done
 
 install -d -o ubuntu -g ubuntu -m 0750 "$AGENT_DIR/worker" "$DATA_DIR/models"
+command -v setfacl >/dev/null 2>&1 || { echo "Instale o pacote acl para liberar leitura restrita ao serviço de salas."; exit 1; }
+setfacl -m u:www-data:rx -m d:u:www-data:r-- "$DATA_DIR/models"
 install -m 0644 "$SOURCE_DIR/worker/hbr2-model-cycle.mjs" "$AGENT_DIR/worker/hbr2-model-cycle.mjs"
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" /etc/systemd/system/jojo-hbr2-model-cycle.service
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" /etc/systemd/system/jojo-hbr2-model-cycle.timer
