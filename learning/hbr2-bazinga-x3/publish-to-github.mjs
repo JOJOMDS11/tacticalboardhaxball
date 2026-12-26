@@ -46,6 +46,9 @@ export async function publishNeuralArtifacts(directory){
   const ref=await githubRequest(API+'/'+base+'ref/heads/'+encodeURIComponent(branch),token);
   const parentSha=ref.object?.sha;
   if(!parentSha)throw new Error('Não foi possível identificar o commit atual da branch Neural.');
+  const parentCommit=await githubRequest(API+'/'+base+'commits/'+parentSha,token);
+  const baseTreeSha=parentCommit.tree?.sha;
+  if(!baseTreeSha)throw new Error('Não foi possível identificar a árvore base do commit Neural.');
 
   const tree=[];
   for(const name of PUBLISH_FILES){
@@ -59,7 +62,7 @@ export async function publishNeuralArtifacts(directory){
   }
   const createdTree=await githubRequest(API+'/'+base+'trees',token,{
     method:'POST',
-    body:{base_tree:parentSha,tree}
+    body:{base_tree:baseTreeSha,tree}
   });
   if(createdTree.truncated)throw new Error('GitHub recusou árvore truncada; nada foi publicado.');
   const commit=await githubRequest(API+'/'+base+'commits',token,{
