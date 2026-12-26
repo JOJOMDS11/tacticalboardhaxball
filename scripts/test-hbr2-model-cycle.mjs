@@ -5,7 +5,7 @@ import {
   renderDailyReport,
   HBR2_MODEL_SCHEMA
 } from '../worker/hbr2-model-cycle.mjs';
-import { HBR2_CHALLENGE_ENGINE_VERSION, HBR2_MINIMUM_BUILD_UP_PASSES, validateBuildUpDepth, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
+import { HBR2_CHALLENGE_ENGINE_VERSION, HBR2_MINIMUM_BUILD_UP_PASSES, HBR2_MINIMUM_START_GOAL_DISTANCE, validateBuildUpDepth, validateBuildUpStartState, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const before = buildTacticalModel({
   sourceReplayCount: 5,
@@ -23,6 +23,11 @@ assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
 assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v13-/);
 assert.equal(replayScenarioSolution(null).ok, false);
 assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
+assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
+const deepStart = { a:[{x:-300,y:-50},{x:-220,y:40},{x:-140,y:80}], d:[{x:505,y:0},{x:-100,y:-30},{x:-40,y:50}], b:{x:-281,y:-50}, own:0, ang:0 };
+const nearGoalStart = { ...deepStart, a:deepStart.a.map(p=>({...p,x:p.x+400})), b:{...deepStart.b,x:119} };
+assert.equal(validateBuildUpStartState(deepStart).ok, true, 'a HBR2 attack must start deep, at least 650 units from the goal line');
+assert.equal(validateBuildUpStartState(nearGoalStart).ok, false, 'a HBR2 attack must not start close to goal or with attackers in the attacking half');
 assert.equal(validateBuildUpDepth([{ k: { t: 'chute' } }]).ok, false, 'um chute isolado nunca pode encerrar uma jogada HBR2');
 assert.equal(validateBuildUpDepth([{ k: { t: 'passe' } }, { k: { t: 'chute' } }]).ok, false, 'um passe ainda não é construção suficiente');
 assert.equal(validateBuildUpDepth([{ k: { t: 'passe' } }, { k: { t: 'passe' } }, { k: { t: 'chute' } }]).ok, true);
