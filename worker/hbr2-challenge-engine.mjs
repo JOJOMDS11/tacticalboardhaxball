@@ -154,8 +154,13 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
   const matches=Number(model.training?.distinctMatches)||0;
   const evidenceWeight=model.training?.achieved80===true?1:Math.min(0.35,matches/50*0.35);
   score*=evidenceWeight;
-  const side=kind==='shot'?(target.y<-25?'upper':target.y>25?'lower':'center'):(target.y<state.b.y-12?'upper':target.y>state.b.y+12?'lower':'center');
-  const family=kind+':unknown_touch:center:'+side,evidence=library?.[family];
+  const player=state.a[owner],facing=Number(state.ang)||0;
+  const contactAngle=Math.atan2(state.b.y-player.y,state.b.x-player.x)-facing;
+  const contactSide=Math.sin(Math.atan2(Math.sin(contactAngle),Math.cos(contactAngle)));
+  const zone=contactSide<-0.28?'left':contactSide>0.28?'right':'center';
+  const outgoingAngle=Math.atan2(target.y-state.b.y,target.x-state.b.x);
+  const side=kind==='shot'?(target.y<-25?'upper':target.y>25?'lower':'center'):(Math.sin(outgoingAngle)<-0.25?'upper':Math.sin(outgoingAngle)>0.25?'lower':'center');
+  const family=kind+':unknown_touch:'+zone+':'+side,evidence=library?.[family];
   if(evidence?.confidence==='usable_for_comparison'&&Number(evidence.attempts)>=30&&Number.isFinite(evidence.goodRate))
     score+=clampRange(evidence.goodRate-(Number(evidence.poor)||0)/Number(evidence.attempts),-1,1)*0.15;
   return {score,recommendation};
