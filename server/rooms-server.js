@@ -1568,15 +1568,16 @@ const server = http.createServer(async (req, res) => {
           history: history.scenarios.slice(-300),
           knowledge,
           seed: randomUUID(),
-          budgetMs: 650,
-          maxCandidates: 6
+          budgetMs: 1200,
+          maxCandidates: 12,
+          minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES
         });
         if (!candidate.ok) {
           lastFailure = candidate.reason || 'no_candidate_found';
           console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' sem cenário válido:', lastFailure);
           continue;
         }
-        const replayCheck = replayScenarioSolution(candidate.scenario);
+        const replayCheck = replayScenarioSolution(candidate.scenario, { minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES });
         if (!replayCheck.ok) {
           lastFailure = replayCheck.reason || 'replay_validation_failed';
           console.warn('[hbr2-infinite] tentativa ' + attempt + '/' + generationAttempts + ' reprovada na revalidação:', lastFailure);
