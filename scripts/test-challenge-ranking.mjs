@@ -83,7 +83,7 @@ assert.match(challengeHtml, /role="dialog" aria-modal="true"/, 'the name gate mu
 assert.match(challengeHtml, /function hasChallengePublicName\(\)/, 'the start gate must validate a real public nickname');
 assert.match(challengeHtml, /function runChallengeAfterName\(action\)/, 'the start gate must hold the requested action until the player has a name');
 assert.match(challengeHtml, /const fac=botao\('Fácil · sem tempo',\(\)=>runChallengeAfterName\(\(\)=>modo\(0\)\)\)/, 'Easy mode must be gated');
-assert.match(challengeHtml, /const dif=botao\('Difícil · 90s',\(\)=>runChallengeAfterName\(\(\)=>modo\(1\)\)\)/, 'Hard mode must be gated');
+assert.match(challengeHtml, /,dif=botao\('Difícil · 90s',\(\)=>runChallengeAfterName\(\(\)=>modo\(1\)\)\)/, 'Hard mode must be gated');
 assert.match(challengeHtml, /const ini=botao\('',\(\)=>runChallengeAfterName\(\(\)=>\{joga\(\);void abreSeq\('dia'\)\}\),'iniciar'\)/, 'daily challenge start must be gated');
 assert.match(challengeHtml, /const inf=botao\('∞ Modo Infinito',\(\)=>runChallengeAfterName\(/, 'Infinite mode must be gated');
 assert.match(challengeHtml, /challengeConfig\?\.googleEnabled&&challengeConfig\?\.googleClientId/, 'the gate must expose the existing Google sign-in only when configured');
