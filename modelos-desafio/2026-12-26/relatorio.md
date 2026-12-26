@@ -1,19 +1,19 @@
 # Relatório HBR2 — 2026-12-26
 
-**Modelo:** hbr2-2026-12-26-531d53a602
-**Partidas independentes aceitas:** 7
-**Arquivos de replay registrados:** 5
+**Modelo:** hbr2-2026-12-26-a95b822f37
+**Partidas independentes aceitas:** 20
+**Arquivos de replay registrados:** 10
 **Confiança geral:** amostra_ainda_pequena
 
 ## O que apareceu nos dados
 
-### Passes — confiança baixa
+### Passes — confiança média
 
-- tabelinha / devolução: 4 evidência(s)
-- terceiro homem: 0 evidência(s) — ainda sem evidência explícita
+- tabelinha / devolução: 7 evidência(s)
+- terceiro homem: 2 evidência(s)
 - passe em profundidade: 0 evidência(s) — ainda sem evidência explícita
 - virada de jogo: 0 evidência(s) — ainda sem evidência explícita
-- passe sob pressão: 2 evidência(s)
+- passe sob pressão: 4 evidência(s)
 
 ### Finalizações — confiança baixa
 
@@ -31,11 +31,11 @@
 - defesa / bloqueio: 0 evidência(s) — ainda sem evidência explícita
 - saída do gol: 0 evidência(s) — ainda sem evidência explícita
 
-### Movimentação — confiança baixa
+### Movimentação — confiança média
 
-- corrida sem bola: 58 evidência(s)
-- apoio: 2292 evidência(s)
-- atração de pressão: 62 evidência(s)
+- corrida sem bola: 127 evidência(s)
+- apoio: 5566 evidência(s)
+- atração de pressão: 208 evidência(s)
 - cobertura: 0 evidência(s) — ainda sem evidência explícita
 
 ## Aprendizado técnico aplicado ao gerador
@@ -47,17 +47,19 @@
 - O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.
 ## Comparação com o modelo aprovado anteriormente
 
-Não foram encontradas novas evidências mensuráveis em relação ao modelo anterior.
+- Novas evidências: 1
+- Evidências que aumentaram: 5
+- Evidências que diminuíram: 0
+- passes.terceiro homem: 0 → 2 (+2)
+- movement.apoio: 2292 → 5566 (+3274)
+- movement.atração de pressão: 62 → 208 (+146)
+- movement.corrida sem bola: 58 → 127 (+69)
+- passes.passe sob pressão: 2 → 4 (+2)
+- passes.tabelinha / devolução: 4 → 7 (+3)
 
 ## Teste comparativo do gerador
 
-- Resultado: **sem_novas_evidencias**
-- Soluções válidas: 6/6 → 6/6
-- Média de passes: 2.5 → 2.833
-- Jogadas com 2+ passes: 100.0% → 100.0%
-- Participação dos 3 atacantes: 100.0% → 100.0%
-- Diversidade de categorias: 3 → 4
-- Cenários que usaram orientação técnica: 0.0% → 100.0%
+Benchmark não concluído: A memória tática foi atualizada a partir do checkpoint mais recente. O benchmark comparativo desta nova candidata ainda não foi executado; ela não pode ser aprovada.
 
 **Pode ser aprovado:** NÃO — mantenha o modelo ativo
 
@@ -65,28 +67,28 @@ Não foram encontradas novas evidências mensuráveis em relação ao modelo ant
 ## Diário de reflexão do THOR
 
 **O que percebi de novo**
-- Nesta rodada não identifiquei novas evidências táticas comprovadas nos replays. Não vou chamar aumento de métrica de aprendizado tático.
+- passes.terceiro homem: 0 → 2 (+2).
+- movement.apoio: 2292 → 5566 (+3274).
+- movement.atração de pressão: 62 → 208 (+146).
+- movement.corrida sem bola: 58 → 127 (+69).
+- passes.passe sob pressão: 2 → 4 (+2).
+- passes.tabelinha / devolução: 4 → 7 (+3).
 
 **O que melhorei no gerador**
-- A média de passes subiu de 2.500 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.
-- A quantidade média de movimentações subiu de 5.167 para 5.667. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.
-- A diversidade de categorias subiu de 3 para 4.
-- O uso de orientação técnica subiu de 0.0% para 100.0%.
 
 **O que considero crítico ou ruim**
-- Não encontrei novos padrões táticos comprovados nos replays desta comparação.
-- A base tem 7 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.
-- A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior.
+- A base tem 20 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.
 - O modelo técnico ainda não comprovou a meta de 80% de validação.
 - Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.
 
 **Minha opinião sobre a movimentação**
 - Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.
 - Veredito atual: `promissora_mas_nao_comprovada`.
-- Registros observados: corrida sem bola (58); apoio (2292); atração de pressão (62).
+- Registros observados: corrida sem bola (127); apoio (5566); atração de pressão (208).
 
 **Opiniões que revisei desde a avaliação anterior**
-- Esta é minha primeira autoavaliação registrada. Nas próximas versões vou comparar minhas opiniões com este registro e poderei discordar delas quando os dados justificarem.
+- originality: antes eu classificava como `repeticao_acima_do_aceitavel`; agora classifico como `originalidade_nao_comprovada`. Motivo: Não há pares comparáveis por fingerprint.
+- tacticalEvidence: antes eu classificava como `sem_novas_evidencias`; agora classifico como `novas_evidencias_encontradas`. Motivo: A comparação registrou evidências táticas novas ou aumentadas.
 
 **Próxima coisa que preciso provar**
 - Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.
