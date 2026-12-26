@@ -52,6 +52,19 @@ if ! systemctl cat "${SERVICE}" >/dev/null 2>&1; then
   exit 1
 fi
 
+HBR2_DATA_DIR="${HBR2_AGENT_DATA_DIR:-/var/lib/jojo-hbr2-agent}"
+if [[ -d "${HBR2_DATA_DIR}" ]]; then
+  command -v setfacl >/dev/null 2>&1 || {
+    echo "Instale o pacote acl: sudo apt-get install -y acl"
+    exit 1
+  }
+  setfacl -m u:www-data:--x -m d:u:www-data:r-- "${HBR2_DATA_DIR}"
+  if [[ -f "${HBR2_DATA_DIR}/tactical-knowledge.json" ]]; then
+    setfacl -m u:www-data:r-- "${HBR2_DATA_DIR}/tactical-knowledge.json"
+  fi
+fi
+
+
 BACKUP_DIR="${APP_DIR}/backups"
 install -d -m 0755 "${BACKUP_DIR}" "${APP_DIR}/deploy"
 BACKUP="${BACKUP_DIR}/rooms-server.js.backup-$(date +%Y%m%d-%H%M%S)"
@@ -70,18 +83,6 @@ install -m 0755 "${SCRIPT_DIR}/configure-challenge-google-login.sh" "${APP_DIR}/
 install -m 0755 "${SCRIPT_DIR}/configure-rooms-s3-storage.sh" "${APP_DIR}/deploy/configure-rooms-s3-storage.sh"
 install -m 0755 "${SCRIPT_DIR}/apply-rooms-resource-limits.sh" "${APP_DIR}/deploy/apply-rooms-resource-limits.sh"
 install -m 0755 "${SCRIPT_DIR}/update-rooms-runtime.sh" "${APP_DIR}/deploy/update-rooms-runtime.sh"
-
-HBR2_DATA_DIR="${HBR2_AGENT_DATA_DIR:-/var/lib/jojo-hbr2-agent}"
-if [[ -d "${HBR2_DATA_DIR}" ]]; then
-  command -v setfacl >/dev/null 2>&1 || {
-    echo "Instale o pacote acl: sudo apt-get install -y acl"
-    exit 1
-  }
-  setfacl -m u:www-data:--x -m d:u:www-data:r-- "${HBR2_DATA_DIR}"
-  if [[ -f "${HBR2_DATA_DIR}/tactical-knowledge.json" ]]; then
-    setfacl -m u:www-data:r-- "${HBR2_DATA_DIR}/tactical-knowledge.json"
-  fi
-fi
 
 # Let the room server's persistence debounce flush before restarting the process.
 sleep 2
