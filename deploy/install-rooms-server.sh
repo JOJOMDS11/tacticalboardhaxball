@@ -31,6 +31,18 @@ else
 fi
 
 install -d -o www-data -g www-data -m 0750 "${DATA_DIR}"
+
+HBR2_DATA_DIR="${HBR2_AGENT_DATA_DIR:-/var/lib/jojo-hbr2-agent}"
+if [[ -d "${HBR2_DATA_DIR}" ]]; then
+  if ! command -v setfacl >/dev/null 2>&1; then
+    echo "Instale o pacote acl para liberar leitura restrita da memória HBR2: sudo apt-get install -y acl"
+    exit 1
+  fi
+  setfacl -m u:www-data:--x -m d:u:www-data:r-- "${HBR2_DATA_DIR}"
+  if [[ -f "${HBR2_DATA_DIR}/tactical-knowledge.json" ]]; then
+    setfacl -m u:www-data:r-- "${HBR2_DATA_DIR}/tactical-knowledge.json"
+  fi
+fi
 install -m 0644 "${APP_DIR}/deploy/jojo-haxball-rooms.service.example" /etc/systemd/system/jojo-haxball-rooms.service
 sed -i "s|/usr/bin/node|${NODE_BIN}|g" /etc/systemd/system/jojo-haxball-rooms.service
 systemctl daemon-reload
