@@ -1588,8 +1588,17 @@ const server = http.createServer(async (req, res) => {
       const candidate = await generateInfiniteScenarioForAccount({
         history: history.scenarios.slice(-300),
         knowledge,
-        technicalModel: activeModel?.technicalModel || null,
-        techniqueLibrary: activeModel?.techniqueLibrary || null,
+        // The technical MLP is a weak proxy until held-out-by-match
+        // evaluation reaches the declared 80% target. Do not let an
+        // under-evidenced model trigger exhaustive candidate scoring and
+        // starve the immediate search. Live THOR tactical motifs still guide
+        // all six tactic families on every request.
+        technicalModel: activeModel?.technicalModel?.training?.achieved80 === true
+          ? activeModel.technicalModel
+          : null,
+        techniqueLibrary: activeModel?.technicalModel?.training?.achieved80 === true
+          ? activeModel?.techniqueLibrary || null
+          : null,
         seed: randomUUID(),
         budgetMs: 450,
         totalBudgetMs: 7000,
