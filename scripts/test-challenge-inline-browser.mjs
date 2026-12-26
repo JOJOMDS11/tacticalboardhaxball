@@ -61,7 +61,7 @@ try{
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
   assert.equal(await canvas.evaluate(node=>node.height),540,'the original field drawing buffer height must remain unchanged');
   assert.equal(await game.locator('#top #iniciar').count(),1,'V24 must expose the daily five-challenge start control');
-  assert.equal((await game.locator('#top button').last().textContent()).trim(),'∞ Modo Infinito');
+  assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 must provide a distinct Infinite mode button');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
@@ -124,7 +124,7 @@ try{
 
   // Return to the V24 home screen, then open Infinite mode from its own menu.
   await game.locator('#voltar').click();
-  await game.locator('#top button').last().click();
+  await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
   await game.waitForFunction(()=>{const status=window.__challengeE2E?.challenge?.().status;return status==='ready'||status==='unavailable'},{timeout:15000});
   const generatedChallenge=await game.evaluate(()=>window.__challengeE2E.challenge());
   assert.equal(generatedChallenge.status,'ready','Infinite mode must not display a scenario without a physics-validated path to goal');
