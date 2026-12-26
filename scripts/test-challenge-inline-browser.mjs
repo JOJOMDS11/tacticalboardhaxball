@@ -21,12 +21,14 @@ try{
   assert.equal(await page.locator('#challenge-app iframe').count(),1,'the Challenge tab must load the original game engine');
   const game=page.frames().find(frame=>frame.url().includes('/desafio-v13.html'));
   assert.ok(game,'the original Challenge page must be loaded in the tab');
-  await game.waitForSelector('#c');
+  await game.locator('#c').waitFor({state:'attached'});
   assert.equal(await game.locator('#howToPlayButton').count(),1,'a large How to Play button must be visible');
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),true,'the tutorial must open automatically on first visit');
   assert.match(await game.locator('#howToPlayCard').innerText(),/PASSE[\s\S]*CHUTE[\s\S]*3 vidas/,'the tutorial must explain passing, shooting and lives');
   await game.locator('#howToPlayClose').click();
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
+  await game.locator('#iniciar').click();
+  await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
   try{
@@ -53,13 +55,13 @@ try{
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
   assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
-  assert.match(gameHtml,/if\(first\?\.team==='blue'\)\{ev\.end='perdeu'/,'the first Blue player to reach the ball must intercept it');
+  assert.match(gameHtml,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
 
   const canvas=game.locator('#c');
   assert.equal(await canvas.evaluate(node=>node.width),1200,'the original field drawing buffer width must remain unchanged');
   assert.equal(await canvas.evaluate(node=>node.height),540,'the original field drawing buffer height must remain unchanged');
-  assert.equal(await game.locator('#top button').count(),6,'five scenarios plus Infinite must be visible');
-  assert.equal((await game.locator('#top button').last().textContent()).trim(),'∞ Infinito');
+  assert.equal(await game.locator('#top #iniciar').count(),1,'V24 must expose the daily five-challenge start control');
+  assert.equal((await game.locator('#top button').last().textContent()).trim(),'∞ Modo Infinito');
   assert.equal(await game.locator('#pa').count(),1,'the original PASS button must be present');
   assert.equal(await game.locator('#ch').count(),1,'the original SHOT button must be present');
   assert.equal((await game.locator('#go kbd').textContent()).trim(),'Space','Play action must advertise Space as its hotkey');
@@ -120,7 +122,8 @@ try{
   await game.locator('#md').click();
   assert.match((await game.locator('#md').textContent()).trim(),/Difícil/,'difficulty mode must toggle using the original control');
 
-  // Infinite mode generates a fresh playable scenario.
+  // Return to the V24 home screen, then open Infinite mode from its own menu.
+  await game.locator('#voltar').click();
   await game.locator('#top button').last().click();
   await game.waitForFunction(()=>{const status=window.__challengeE2E?.challenge?.().status;return status==='ready'||status==='unavailable'},{timeout:15000});
   const generatedChallenge=await game.evaluate(()=>window.__challengeE2E.challenge());
