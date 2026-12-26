@@ -20,7 +20,7 @@ const after = buildTacticalModel({
 }, { date: '2026-12-27', modelId: 'candidate-test' });
 
 assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
-assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v13-/);
+assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v14-/);
 assert.equal(replayScenarioSolution(null).ok, false);
 assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
