@@ -598,7 +598,9 @@ async function refreshChallengeRanking(){
     status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':result.board==='daily-challenge'?'Dia '+new Date(result.date+'T12:00:00-03:00').toLocaleDateString('pt-BR')+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
   }catch(error){
     list.replaceChildren();const row=document.createElement('li');row.innerHTML='<span class="rank-pos">!</span><span class="rank-name">Não foi possível carregar o ranking.</span><span class="rank-score">—</span>';list.append(row);
-    status.textContent=error.message;
+    status.textContent=error.message==='Ranking desconhecido.'
+      ?'O servidor do ranking não reconhece esta modalidade. O histórico local não confirma envio ao ranking; atualize o runtime do VPS.'
+      :error.message;
   }
 }
 async function refreshChallengeHistory(){
@@ -1282,7 +1284,7 @@ function pintaCasa(){fac.classList.toggle('on',!hard);dif.classList.toggle('on',
  let q=null;try{q=JSON.parse(localStorage.getItem(chaveSeq({tipo:'dia',data:hojeBR(),hard})))}catch(_){}
  const falta=Math.floor((864e5-(Date.now()-108e5)%864e5)/1000),hms=[falta/3600,falta/60%60,falta%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
  ini.disabled=!!q?.fim;inf.textContent=q?.fim?'∞ Teste o Modo Infinito!':'∞ Modo Infinito';inf.classList.toggle('chama',!!q?.fim);ini.textContent=q?.fim?'Próximos desafios em '+hms:q?'Continuar desafios diários':'Iniciar desafios diários';
- rel.textContent=q?.fim?'Você fez '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos hoje.':'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
+ rel.textContent=q?.fim?'Pontuação local deste navegador: '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos. Isso não confirma registro no ranking.':'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
 window.inicio=()=>{guarda();paraRelogio();SEQ=null;pintaSeq();close0();cancelAnimationFrame(raf);busy=1;$('nx').textContent='Próximo desafio';document.body.classList.add('casa');pintaCasa()};
 const uiAntes=ui;ui=function(){document.body.classList.toggle('dia',DIA);uiAntes()};
 setInterval(()=>{if(document.body.classList.contains('casa'))pintaCasa()},1000);inicio()}
