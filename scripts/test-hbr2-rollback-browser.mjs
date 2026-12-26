@@ -37,6 +37,7 @@ try {
   // The failure button restores the exact real state and the drawing that was
   // on the board immediately before the failed third action.
   await page.locator('#rollbackRestoreFailed').click();
+  await game.waitForFunction(() => { const state = window.__challengeE2E.rollbackState(); return state.lives === 3 && state.failedStep === null; }, null, { timeout: 5000 });
   const restoredWithDrawing = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredWithDrawing.step, 3);
   assert.equal(restoredWithDrawing.lives, 3);
@@ -48,6 +49,7 @@ try {
   const secondHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
   await page.waitForFunction(() => !document.querySelector('[data-rollback-step="2"]')?.disabled, null, { timeout: 5000 });
   await page.locator('[data-rollback-step="2"]').click();
+  await game.waitForFunction(() => { const state = window.__challengeE2E.rollbackState(); return state.step === 2 && state.lives === 3 && state.failedStep === null; }, null, { timeout: 5000 });
   const restoredStepTwo = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredStepTwo.step, 2);
   assert.deepEqual(restoredStepTwo.state, secondHistory[1].state);
@@ -70,6 +72,7 @@ try {
   const thirdHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
   await page.waitForFunction(() => !document.getElementById('rollbackRestoreClean')?.disabled, null, { timeout: 5000 });
   await page.locator('#rollbackRestoreClean').click();
+  await game.waitForFunction(() => { const state = window.__challengeE2E.rollbackState(); return state.step === 3 && state.lives === 3 && state.failedStep === null; }, null, { timeout: 5000 });
   const restoredCleanButton = await game.evaluate(() => window.__challengeE2E.rollbackState());
   assert.equal(restoredCleanButton.step, 3);
   assert.equal(restoredCleanButton.lives, 3);
