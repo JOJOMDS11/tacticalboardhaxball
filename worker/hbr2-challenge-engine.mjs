@@ -163,11 +163,12 @@ function tryPass(state, rng, context={}) {
   }
   return null;
 }
-function tryShot(state, rng) {
+function tryShot(state, rng, deadline=Infinity) {
   const owner=state.own;
   if(!Number.isInteger(owner)) return null;
   const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
   for(const y of angles) {
+    if(Date.now()>=deadline) return null;
     const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}};
     const result=sim(state,order,true);
     const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
@@ -218,7 +219,9 @@ export function findGoalPath(initialState, options={}) {
     // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
     const motifs=motifCounts(options.knowledge);
     const continuationChance=clampRange(0.56+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/35,0.56,0.78);
-    while(Date.now()<deadline && rng()<continuationChance) {
+    let sequenceComplete=false;
+    while(Date.now()<deadline) {
+      if(rng()>=continuationChance) { sequenceComplete=true; break; }
       const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge});
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
@@ -226,8 +229,10 @@ export function findGoalPath(initialState, options={}) {
       state=step.state;
       if(!Number.isInteger(state.own)) { failed=true; break; }
     }
-    if(failed || !Number.isInteger(state.own)) continue;
-    const finish=tryShot(state,rng);
+    // Se o orçamento acabar no meio da sequência, descartar o candidato.
+    // Nunca transformar uma sequência interrompida em solução publicável.
+    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own)) continue;
+    const finish=tryShot(state,rng,deadline);
     if(!finish) continue;
     actions.push(...finish.actions);
     orders.push(finish.order);
@@ -281,16 +286,19 @@ export async function generateDailyScenarios(options={}) {
   const used=(options.used||[]).slice();
   const rng=seededRandom(options.seed||new Date().toISOString());
   const knowledge=options.knowledge||{};
+  const deadline=Date.now()+Math.max(1000,Math.min(30*60*1000,Number(options.totalBudgetMs)||12*60*1000));
   const templates=knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
   const scenarios=[];
   const failures=[];
   for(let index=0;index<count;index++) {
     let accepted=null;
-    for(let attempt=0;attempt<24&&!accepted;attempt++) {
+    for(let attempt=0;attempt<24&&!accepted&&Date.now()<deadline;attempt++) {
       const template=templates[(index+attempt)%templates.length];
+      const remaining=Math.max(0,deadline-Date.now());
+      if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:options.budgetMs||650,maxCandidates:options.maxCandidates||20,knowledge
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge
       });
     }
     if(!accepted) {
