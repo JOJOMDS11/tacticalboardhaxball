@@ -221,13 +221,7 @@ try{
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
-  const replayScenario=await game.evaluate(()=>window.__challengeE2E.forceInfiniteFailure());
-  console.log('HBR2_REPEAT_SAME_DIAGNOSTIC',JSON.stringify(replayScenario?.debug||null));
-  assert.equal(await game.locator('#repeatSame').isVisible(),true,'an HBR2 Infinite death must expose the same-scenario replay option');
-  await game.locator('#repeatSame').click();
-  assert.deepEqual(await game.evaluate(()=>window.__challengeE2E.scenarioState()),replayScenario.state,'replay must restore the exact same HBR2 scenario instead of requesting a new one');
-  assert.equal((await api()).lives,3,'same-scenario replay must restore the three lives');
-  assert.equal(await game.locator('#lose').isVisible(),false,'same-scenario replay must close the game-over panel');
+  assert.equal(await game.locator('#repeatSame').evaluate(node=>node.hidden),true,'same-scenario replay must stay exclusive to the HBR2 Beta playtest, not the public Challenge');
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
   console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, anonymous profile, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
