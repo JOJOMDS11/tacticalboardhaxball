@@ -52,6 +52,7 @@ jobs:
       - run: node scripts/test-hbr2-technical-learning.mjs
       - run: npm run test:hbr2-engine
       - run: npm run test:hbr2-model-cycle
+      - run: npm run test:hbr2-auto-sync
       - run: npm run test:hbr2-dashboard
       - run: npm run test:hbr2-dashboard-auth
       - run: npm run test:hbr2-daily-html
