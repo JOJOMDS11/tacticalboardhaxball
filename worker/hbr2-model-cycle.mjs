@@ -644,7 +644,7 @@ async function runTechnicalLearning(date) {
   const publication = [];
   if (GITHUB_TOKEN) {
     for (const [name, value] of [...artifacts, ['summary.json', summary]]) {
-      publication.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/tecnica/' + name, JSON.stringify(value, null, 2) + '\\n'));
+      publication.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/tecnica/' + name, JSON.stringify(value, null, 2) + '\n'));
     }
   }
   return {
@@ -688,17 +688,17 @@ async function prepare(date) {
       storedEvaluation = { ...storedEvaluation, date, comparedTo: storedEvaluation.comparedTo || active.modelId, evaluation };
       storedModel.approvalEligible = evaluation.approvalEligible === true;
       await writeJsonAtomic(path.join(folder, 'avaliacao.json'), storedEvaluation);
-      storedReport = `${renderDailyReport(storedModel, storedEvaluation.comparison, evaluation)}\\n`;
+      storedReport = `${renderDailyReport(storedModel, storedEvaluation.comparison, evaluation)}\n`;
       await fs.writeFile(path.join(folder, 'relatorio.md'), storedReport, { mode: 0o640 });
     }
-    if (baseline) retryResults.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', `${JSON.stringify(baseline, null, 2)}\\n`));
-    if (active) retryResults.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\\n`));
+    if (baseline) retryResults.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', `${JSON.stringify(baseline, null, 2)}\n`));
+    if (active) retryResults.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`));
     const retryPublication = await publishArtifacts(date, storedModel, storedReport, storedEvaluation);
     retryResults.push(...retryPublication.results);
     const publication = { status: retryResults.length && retryResults.every(item => item.published) ? 'published' : 'local_only', results: retryResults, retry: true };
     await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
     const htmlPublication = await publishDailyCandidateHtml(date, storedModel);
-    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, technicalLearning, html: htmlPublication, localPath: folder }, null, 2) + '\\n');
+    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, technicalLearning, html: htmlPublication, localPath: folder }, null, 2) + '\n');
     return;
   }
   const knowledge = await readJsonFile(KNOWLEDGE_FILE);
