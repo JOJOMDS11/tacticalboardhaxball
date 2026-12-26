@@ -457,7 +457,9 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
+        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),
+        totalBudgetMs:Math.min(remaining,Math.max(250,Number(options.scenarioBudgetMs)||6500)),
+        maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
       });
     }
     if(!accepted) {
