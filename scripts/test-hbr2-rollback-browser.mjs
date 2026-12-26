@@ -58,7 +58,7 @@ try {
   // Alt+2 provides the same step-specific restore while focus remains in the game.
   const altTwoHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
   await game.evaluate(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {
       key: '2', altKey: true, bubbles: true, cancelable: true
     }));
   });
@@ -89,7 +89,7 @@ try {
   // Alt+Shift+R performs the same clean return from inside the game frame.
   const fourthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
   await game.evaluate(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'r', altKey: true, shiftKey: true, bubbles: true, cancelable: true
     }));
   });
@@ -105,7 +105,7 @@ try {
   // Alt+R retains the drawing when returning to the failed move.
   const fifthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
   await game.evaluate(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', {
       key: 'r', altKey: true, bubbles: true, cancelable: true
     }));
   });
