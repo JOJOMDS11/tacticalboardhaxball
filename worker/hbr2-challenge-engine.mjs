@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v10-extracted-1';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v11-dynamic-sequences';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clampRange = (value, min, max) => Math.max(min, Math.min(max, value));
 function seededRandom(seed) {
@@ -112,7 +112,7 @@ function tryPass(state, rng, context={}) {
   if(!Number.isInteger(owner)) return null;
   const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
   for(const receiver of receivers) {
-    for(let variant=0;variant<3;variant++) {
+    for(let variant=0;variant<4;variant++) {
       let advance=randomBetween(rng,45,115);
       if(tactic==='counterattack') advance=randomBetween(rng,125,220);
       else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
@@ -135,12 +135,19 @@ function tryPass(state, rng, context={}) {
       };
       const mv=[null,null,null];
       mv[receiver]=target;
-      const decoys=[0,1,2].filter(i=>i!==owner&&i!==receiver);
-      const decoy=decoys[0];
+      const supportPlayers=shuffle([0,1,2].filter(i=>i!==owner&&i!==receiver),rng);
       if(rng()<decoyProbability) {
+        const decoy=supportPlayers[0];
         mv[decoy]={
           x:clampRange(state.a[decoy].x+randomBetween(rng,25,105),-475,480),
           y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)
+        };
+      }
+      // O passador também pode fazer uma corrida de apoio antes de soltar a bola.
+      if(rng()<0.28) {
+        mv[owner]={
+          x:clampRange(state.a[owner].x+randomBetween(rng,18,72),-475,480),
+          y:clampRange(state.a[owner].y+randomBetween(rng,-78,78),-215,215)
         };
       }
       const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
@@ -169,15 +176,33 @@ function tryShot(state, rng, deadline=Infinity) {
   const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
   for(const y of angles) {
     if(Date.now()>=deadline) return null;
-    const order={mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}};
-    const result=sim(state,order,true);
-    const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
-    if(result.ev.end==='gol' && shotCount===1) {
-      return {
-        order:{mv:[null,null,null],k:{i:owner,t:'chute',x:550,y}},
-        actions:[{type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}],
-        proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
-      };
+    for(const runnerCount of [0,1,2]) {
+      if(Date.now()>=deadline) return null;
+      const mv=[null,null,null];
+      const runners=shuffle([0,1,2].filter(i=>i!==owner),rng).slice(0,runnerCount);
+      for(const player of runners) {
+        const direction=state.a[player].y<=0?1:-1;
+        mv[player]={
+          x:clampRange(state.a[player].x+randomBetween(rng,35,125),-475,520),
+          y:clampRange(state.a[player].y+direction*randomBetween(rng,18,92),-215,215)
+        };
+      }
+      const order={mv,k:{i:owner,t:'chute',x:550,y}};
+      const result=sim(state,order,true);
+      const shotCount=result.ev.kicks.filter(k=>k.kind==='chute').length;
+      if(result.ev.end==='gol' && shotCount===1) {
+        const movements=mv.map((point,player)=>point?({
+          type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
+        }):null).filter(Boolean);
+        return {
+          order:clone(order),
+          actions:[
+            ...movements,
+            {type:'shoot',player:owner,target:{x:550,y},simulatedFrames:result.F.length}
+          ],
+          proof:{goalConfirmed:true,defendersActive:true,engine:HBR2_CHALLENGE_ENGINE_VERSION,simulatedFrames:result.F.length,shotCount:1}
+        };
+      }
     }
   }
   return null;
