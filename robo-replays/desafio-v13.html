@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v10</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v24 · JOJO Haxball</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -1011,3 +1011,39 @@ setInterval(()=>{if(document.body.classList.contains('casa'))pintaCasa()},1000);
 <style>#top #rankCasa{align-self:flex-end;font-size:14px;padding:8px 14px;color:#ffd28d;border-color:#ffb867}
 #top button.chama{background:#8d12c9;border:2px solid #e9b7ff;color:#fff;font-size:20px;padding:18px}</style>
 <style>#top{align-items:stretch;width:100%;max-width:440px;gap:12px}#top .modos{gap:12px}#top button,#top #rankCasa{align-self:stretch;width:100%;margin:0;font-size:18px;padding:15px}#top #iniciar{font-size:22px;padding:22px}#top button.chama{font-size:21px}#relogioDia{font-size:16px}</style>
+<style>#cab{gap:12px}#cab h1{margin-right:auto}#contaBtn{font-size:16px;padding:11px 18px;background:#fff;color:#1f1f1f;border:0;border-radius:999px}#contaBtn.logado{background:#8d12c9;color:#fff}
+#perfilPop{position:fixed;z-index:60;overflow:auto}#perfilPop #challenge-account{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#perfilPop #challengeGoogleConnect{max-width:none;order:-1}#perfilPop #challenge-account input{flex:1;max-width:none;width:auto;font-size:14px}
+#perfilPop #challengeStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#semGoogle{order:-1;color:#c5b6ce;font-size:12px}</style>
+<script>
+{const conta=$('challenge-account'),hist=$('challenge-player-record'),abre=make_('button','','Entrar com Google');abre.id='contaBtn';$('cab').append(abre);
+const titulo=make_('b',''),x_=make_('button','','✕ Fechar'),sem=make_('small','','O login com Google só aparece com o jogo ligado ao servidor.');sem.id='semGoogle';conta.append(sem);
+const pop=make_('div','modal',make_('div','box',make_('div','topo',titulo,x_),conta,hist));pop.id='perfilPop';pop.hidden=true;document.body.append(pop);
+document.getElementById('perfil')?.remove();
+const pinta=()=>{const i=challengeIdentity,logado=!!i&&(i.provider==='google'||i.nicknameSet===true);
+ abre.textContent=logado?'👤 Meu perfil':'Entrar com Google';abre.classList.toggle('logado',logado);titulo.textContent=logado?'Meu perfil':'Entrar';
+ hist.hidden=!logado;sem.hidden=!!challengeConfig?.googleEnabled||i?.provider==='google';$('challengeNickname').placeholder=logado?'Seu nome público':'Ou jogue com um nome anônimo'};
+const antes=showChallengeIdentity;showChallengeIdentity=function(){antes();pinta()};
+abre.onclick=()=>{pinta();pop.hidden=false;if(challengeIdentity){loadGoogleChallengeButton();void refreshChallengeHistory()}};
+x_.onclick=()=>pop.hidden=true;pop.onclick=e=>{if(e.target===pop)pop.hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});pinta()}
+</script>
+<style>#nomeCasa{margin-top:6px;padding:14px;border:1px solid #443a50;border-radius:8px;background:#201b27;color:#e4d9ee;font-size:14px;line-height:1.4}
+#nomeCasa[hidden]{display:none}#nomeCasa form{display:flex;gap:8px;margin:10px 0 0}#top #nomeCasa input{flex:1;min-width:0;padding:11px;font-size:15px;border:1px solid #564663;border-radius:6px;background:#15121b;color:#fff}
+#top #nomeCasa button{width:auto;align-self:auto;font-size:14px;padding:11px 14px}#nomeAviso{display:block;margin-top:8px;color:#ffd28d}</style>
+<script>
+{const form=$('challengeNicknameForm'),campo=$('challengeNickname'),aviso=make_('small','');aviso.id='nomeAviso';
+const box=make_('div','',make_('div','','Sem login com Google? O nome que você escolher aqui é o que aparece no ranking.'),form,aviso);box.id='nomeCasa';$('top').append(box);
+let salvo='';try{salvo=localStorage.getItem('jojoNickV1')||''}catch(_){}
+let enviado=false;
+const mostra=()=>{const i=challengeIdentity,google=i?.provider==='google';
+ if(google){if(box.contains(form))$('challengeAccountStatus').before(form);box.hidden=true;return}
+ box.hidden=false;if(!box.contains(form))box.insertBefore(form,aviso);
+ const nome=i&&i.nicknameSet!==false?i.displayName:salvo;
+ if(document.activeElement!==campo)campo.value=nome||'';campo.placeholder='Seu nome anônimo';
+ aviso.textContent=nome?'No ranking: '+nome+(challengeApiBase?'':' (vale quando o servidor estiver ligado)'):'';
+ if(i&&i.nicknameSet===false&&salvo&&!enviado){enviado=true;form.requestSubmit()}};
+form.addEventListener('submit',()=>{const v=campo.value.trim();if(v.length<3)return;salvo=v;try{localStorage.setItem('jojoNickV1',v)}catch(_){}
+ aviso.textContent='Nome escolhido: '+v+(challengeApiBase?'':' (vale quando o servidor estiver ligado)')},true);
+const antes=showChallengeIdentity;showChallengeIdentity=function(){antes();mostra()};mostra()}
+</script>
