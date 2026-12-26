@@ -1281,30 +1281,66 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 429, { error: 'Muitos cenários solicitados. Aguarde um minuto.' });
       }
 
+      const body = await readJson(req);
+      const candidateModelDate = String(body.candidateModelDate || '').trim();
       let knowledge;
       let activeModel = null;
-      try {
-        knowledge = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'tactical-knowledge.json'), 'utf8'));
-      } catch (error) {
-        console.error('[hbr2-infinite] conhecimento tático indisponível:', error.message);
-        return sendJson(res, 503, { error: 'A memória tática HBR2 está temporariamente indisponível no VPS.' });
-      }
-      try {
-        const approved = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'models', 'active.json'), 'utf8'));
-        const generatorKnowledge = approved?.generatorKnowledge;
-        const validModel = approved?.schema === 'hbr2-tactical-model-v1' &&
-          ['baseline', 'approved'].includes(approved.status) &&
+      let responseSource = 'HBR2';
+
+      if (candidateModelDate) {
+        const parsedCandidateDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(candidateModelDate)
+          ? new Date(candidateModelDate + 'T00:00:00.000Z')
+          : null;
+        if (!parsedCandidateDate || Number.isNaN(parsedCandidateDate.getTime()) ||
+            parsedCandidateDate.toISOString().slice(0, 10) !== candidateModelDate) {
+          return sendJson(res, 400, { error: 'Data da versão experimental HBR2 inválida.' });
+        }
+        let candidateModel;
+        try {
+          candidateModel = JSON.parse(await fs.promises.readFile(
+            path.join(HBR2_AGENT_DATA_DIR, 'models', candidateModelDate, 'modelo.json'), 'utf8'
+          ));
+        } catch (error) {
+          console.warn('[hbr2-infinite] versão candidata não encontrada:', candidateModelDate, error.message);
+          return sendJson(res, 404, { error: 'A versão experimental HBR2 solicitada não está disponível no VPS.' });
+        }
+        const generatorKnowledge = candidateModel?.generatorKnowledge;
+        const validCandidate = candidateModel?.schema === 'hbr2-tactical-model-v1' &&
+          candidateModel?.status === 'candidate' &&
+          candidateModel?.date === candidateModelDate &&
           generatorKnowledge?.schemaVersion === 1 &&
           generatorKnowledge.motifs && typeof generatorKnowledge.motifs === 'object' &&
           !Array.isArray(generatorKnowledge.motifs);
-        if (validModel) {
-          knowledge = generatorKnowledge;
-          activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status };
-        } else {
-          console.warn('[hbr2-infinite] modelo ativo inválido; mantendo a memória tática legada.');
+        if (!validCandidate) {
+          return sendJson(res, 409, { error: 'O modelo solicitado não é uma versão candidata HBR2 válida.' });
         }
-      } catch (error) {
-        if (error.code !== 'ENOENT') console.warn('[hbr2-infinite] não foi possível ler o modelo aprovado; mantendo a memória legada:', error.message);
+        knowledge = generatorKnowledge;
+        activeModel = { id: candidateModel.modelId, date: candidateModel.date, status: 'candidate' };
+        responseSource = 'HBR2_CANDIDATE';
+      } else {
+        try {
+          knowledge = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'tactical-knowledge.json'), 'utf8'));
+        } catch (error) {
+          console.error('[hbr2-infinite] conhecimento tático indisponível:', error.message);
+          return sendJson(res, 503, { error: 'A memória tática HBR2 está temporariamente indisponível no VPS.' });
+        }
+        try {
+          const approved = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'models', 'active.json'), 'utf8'));
+          const generatorKnowledge = approved?.generatorKnowledge;
+          const validModel = approved?.schema === 'hbr2-tactical-model-v1' &&
+            ['baseline', 'approved'].includes(approved.status) &&
+            generatorKnowledge?.schemaVersion === 1 &&
+            generatorKnowledge.motifs && typeof generatorKnowledge.motifs === 'object' &&
+            !Array.isArray(generatorKnowledge.motifs);
+          if (validModel) {
+            knowledge = generatorKnowledge;
+            activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status };
+          } else {
+            console.warn('[hbr2-infinite] modelo ativo inválido; mantendo a memória tática legada.');
+          }
+        } catch (error) {
+          if (error.code !== 'ENOENT') console.warn('[hbr2-infinite] não foi possível ler o modelo aprovado; mantendo a memória legada:', error.message);
+        }
       }
 
       const accountHash = createHash('sha256').update(profile.id).digest('hex');
@@ -1359,7 +1395,10 @@ const server = http.createServer(async (req, res) => {
         ...generated.historyEntry,
         fingerprint: scenario.fingerprint,
         scenarioId: scenario.id,
-        servedAt: Date.now()
+        servedAt: Date.now(),
+        modelId: activeModel?.id || null,
+        modelDate: activeModel?.date || null,
+        modelStatus: activeModel?.status || 'legacy_unapproved_memory'
       });
       history.scenarios = history.scenarios.slice(-300);
       history.updatedAt = new Date().toISOString();
@@ -1368,7 +1407,7 @@ const server = http.createServer(async (req, res) => {
       await fs.promises.rename(temporary, historyFile);
 
       return sendJson(res, 200, {
-        source: 'HBR2',
+        source: responseSource,
         scenario,
         learning: {
           sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
