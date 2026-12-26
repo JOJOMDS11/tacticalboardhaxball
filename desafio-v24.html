@@ -144,7 +144,7 @@ if(!seen)show();
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
-<div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="retry">Tentar de novo</button></p></div>
+<div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again" hidden>Jogar de novo</button><button id="nx">Próximo desafio</button></p></div>
 <script>
 const S=[[[-86,133],[-252,-40],[107,57],[265,68],[-256,136],[-113,72],[13,119]],
@@ -871,6 +871,7 @@ busy=1;
 const finalInfinite=n==5&&!DIA&&lives<=0;
 $('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
+$('repeatSame').hidden=!(finalInfinite&&GEN?.hbr2&&!GEN?.won);
 $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
 }
@@ -920,11 +921,13 @@ $('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Arraste um vermelho pra correr. Toque num companheiro pra passar. Toque no gol pra chutar.';
-$('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
+$('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
 $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
+    forceInfiniteFailure:()=>{if(!GEN?.s)return null;DIA=false;n=5;GEN.hbr2=true;GEN.won=false;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;lives=0;popup('Teste de fim de jogo');return{name:GEN.name,state:copia(GEN.s)}},
+    scenarioState:()=>copia(GEN?.s??null),
     view:()=>({zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY}),
      physics:()=>({playerAcceleration:HAXBALL_PHYSICS.player.acceleration,playerKickingAcceleration:HAXBALL_PHYSICS.player.kickingAcceleration,playerDamping:HAXBALL_PHYSICS.player.damping,playerInverseMass:HAXBALL_PHYSICS.player.invMass,playerBounce:HAXBALL_PHYSICS.player.bCoef,playerTerminalSpeed:HAXBALL_PHYSICS.player.acceleration*HAXBALL_PHYSICS.player.damping/(1-HAXBALL_PHYSICS.player.damping),playerKickingTerminalSpeed:HAXBALL_PHYSICS.player.kickingAcceleration*HAXBALL_PHYSICS.player.kickingDamping/(1-HAXBALL_PHYSICS.player.kickingDamping),ballRadius:HAXBALL_PHYSICS.ball.radius,ballDamping:HAXBALL_PHYSICS.ball.damping,ballBounce:HAXBALL_PHYSICS.ball.bCoef,kickImpulse:HAXBALL_KICK_IMPULSE}),
     setBluePosition:(i,x,y)=>{if(!s.d[i])return false;s.d[i].x=cl(x,PLAYER_LIMIT_X);s.d[i].y=cl(y,PLAYER_LIMIT_Y);bluePositions[n]=s.d.map(p=>({x:p.x,y:p.y}));draw();return true},
@@ -1040,7 +1043,7 @@ $('nx').onclick=()=>{$('nx').textContent='Próximo desafio';if(!SEQ)return nxBas
 $('md').onclick=()=>{if(SEQ&&!SEQ.fim)return say('O modo não muda no meio da sequência.');mdBase()};
 $('rs').onclick=()=>{if(SEQ)return say('Na sequência não dá para recomeçar.');rsBase()};
 $('top').addEventListener('click',()=>{if(busy)return;SEQ=null;paraRelogio();pintaSeq();$('nx').textContent='Próximo desafio'},true);
-[...$('top').children].find(b=>b.textContent.includes('Desafio do dia')).remove();
+([...$('top').children].find(b=>b.textContent.includes('Desafio do dia')))?.remove();
 </script>
 <style id="layout16">
 [hidden]{display:none!important}
@@ -1185,7 +1188,7 @@ body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
 }
 </script>
 <script>
-{const infBase=[...$('top').children].find(b=>b.textContent.includes('Infinito')).onclick;
+{const infBaseButton=[...$('top').children].find(b=>b.textContent.includes('Infinito'));const infBase=infBaseButton?.onclick||(()=>{if(busy)return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void novo()});
 const botao=(t,f,id)=>{const b=make_('button','',t);b.onclick=f;if(id)b.id=id;return b};
 const fac=botao('Fácil · sem tempo',()=>runChallengeAfterName(()=>modo(0))),dif=botao('Difícil · 90s',()=>runChallengeAfterName(()=>modo(1)));
 const joga=()=>{document.body.classList.remove('casa');busy=0};
