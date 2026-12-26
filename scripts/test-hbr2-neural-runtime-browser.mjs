@@ -11,6 +11,8 @@ page.on('pageerror',error=>errors.push(error.message));
 try{
   await page.goto(pathToFileURL(htmlPath).href+'?adminTest=1&challengeE2E=1');
   await page.waitForFunction(()=>Boolean(window.__challengeE2E),null,{timeout:10000});
+  if(await page.locator('#howToPlayClose').isVisible())await page.locator('#howToPlayClose').click();
+  await page.waitForFunction(()=>document.getElementById('howToPlayDialog')?.hidden===true);
   await page.evaluate(()=>window.__challengeE2E.startInfinite());
   await page.waitForFunction(()=>window.__challengeE2E.readyForRollback(),null,{timeout:20000});
 
