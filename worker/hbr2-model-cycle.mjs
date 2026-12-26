@@ -401,10 +401,10 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});",
     'requisição do cenário candidato'
   );
-  html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "!['HBR2','HBR2_CANDIDATE'].includes(response?.source)", 'validação da origem candidata');
+  html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_CANDIDATE'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
   html = replaceHtmlExactlyOnce(html, "say('HBR2 · '+GEN.name", "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name", 'mensagem de versão');
   if (!html.includes('candidateModelDate:window.HBR2_DAILY_CANDIDATE.date') ||
-      !html.includes("!['HBR2','HBR2_CANDIDATE'].includes(response?.source)") ||
+      !html.includes("response?.source!=='HBR2_CANDIDATE'") ||
       !html.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
     throw new Error('HTML candidato não passou pela validação estrutural.');
   }
