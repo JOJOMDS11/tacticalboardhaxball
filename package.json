@@ -25,7 +25,8 @@
     "prebuild": "node scripts/download-ui-assets.mjs",
     "predev": "node scripts/download-ui-assets.mjs",
     "test:challenge-ranking": "node scripts/test-challenge-ranking.mjs",
-    "test:hbr2-model-cycle": "node scripts/test-hbr2-model-cycle.mjs"
+    "test:hbr2-model-cycle": "node scripts/test-hbr2-model-cycle.mjs",
+    "test:hbr2-daily-html": "node scripts/test-hbr2-daily-html.mjs"
   },
   "repository": {
     "type": "git",
