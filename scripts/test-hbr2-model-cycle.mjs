@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {
+  buildTacticalModel,
+  compareTacticalModels,
+  renderDailyReport,
+  HBR2_MODEL_SCHEMA
+} from '../worker/hbr2-model-cycle.mjs';
+
+const before = buildTacticalModel({
+  sourceReplayCount: 5,
+  acceptedMatchCount: 7,
+  motifs: { wall_pass: 4, off_ball_run: 58 }
+}, { date: '2026-12-26', modelId: 'baseline-test' });
+
+const after = buildTacticalModel({
+  sourceReplayCount: 6,
+  acceptedMatchCount: 8,
+  motifs: { wall_pass: 8, off_ball_run: 62, third_player_combination: 2, first_time_shot: 3, goalkeeper_save: 1 }
+}, { date: '2026-12-27', modelId: 'candidate-test' });
+
+assert.equal(HBR2_MODEL_SCHEMA, 'hbr2-tactical-model-v1');
+assert.equal(after.categories.passes.features.find(x => x.label === 'tabelinha / devolução').count, 8);
+assert.equal(after.categories.finishing.features.find(x => x.label === 'finalização de primeira').count, 3);
+assert.equal(after.categories.goalkeeper.features.find(x => x.label === 'defesa / bloqueio').count, 1);
+assert.equal(after.categories.movement.features.find(x => x.label === 'corrida sem bola').count, 62);
+
+const comparison = compareTacticalModels(before, after);
+assert.equal(comparison.hasNewEvidence, true);
+assert.ok(comparison.newEvidence.length >= 3);
+assert.ok(comparison.motifDeltas.some(x => x.motif === 'third_player_combination' && x.delta === 2));
+
+const report = renderDailyReport(after, comparison, { status: 'benchmark_indisponivel', approvalEligible: false });
+assert.match(report, /Relatório HBR2/);
+assert.match(report, /Finalizações/);
+assert.match(report, /Goleiro/);
+assert.match(report, /corrida sem bola/);
+assert.match(report, /NÃO — mantenha o modelo ativo/);
+
+const empty = buildTacticalModel({ sourceReplayCount: 1, acceptedMatchCount: 1 }, { date: '2026-12-28' });
+assert.equal(empty.categories.finishing.status, 'sem_evidencia_explicita');
+assert.equal(compareTacticalModels(before, empty).hasNewEvidence, false);
+
+console.log('HBR2 daily model cycle checks passed.');
