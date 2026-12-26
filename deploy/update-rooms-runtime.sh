@@ -109,9 +109,12 @@ fi
 
 # Install the separate daily tactical-model job only after the Rooms runtime is healthy.
 HBR2_AGENT_DIR="${HBR2_AGENT_DIR:-/opt/jojo-hbr2-agent}"
-if [[ -d "${HBR2_AGENT_DIR}" && -f "${REPO_ROOT}/deploy/install-hbr2-model-cycle.sh" ]]; then
+if [[ -f "${REPO_ROOT}/deploy/install-hbr2-model-cycle.sh" ]]; then
   HBR2_SOURCE_DIR="${REPO_ROOT}" HBR2_APP_DIR="${APP_DIR}" HBR2_AGENT_DIR="${HBR2_AGENT_DIR}" HBR2_AGENT_DATA_DIR="${HBR2_DATA_DIR}" \
     bash "${REPO_ROOT}/deploy/install-hbr2-model-cycle.sh"
+else
+  echo "ERRO: instalador do ciclo diário HBR2 não encontrado em ${REPO_ROOT}/deploy."
+  exit 1
 fi
 
 echo
