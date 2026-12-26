@@ -14,6 +14,7 @@ const CATS = [
  ['press_escape','Saída sob pressão',26,'escape_pressure',[[-270,100],[-150,-120],[0,80],[-200,60],[-60,-20]]]
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const stableHash=value=>{let h=2166136261;for(let i=0;i<String(value).length;i++){h^=String(value).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const normTeam=v=>String(v||'').toLowerCase();
 const isMap=r=>/futsal\s*x\s*3/i.test(r?.stadium?.name||'')&&/bazinga/i.test(r?.stadium?.name||'')&&/haxmaps/i.test(r?.stadium?.name||'')&&r?.rosterSize?.red===3&&r?.rosterSize?.blue===3&&r?.stadium?.width===620&&r?.stadium?.height===270;
@@ -40,8 +41,15 @@ const init=()=>({version:'jojo-hbr2-mlp-v1',inputSize:21,classes:LABELS,layers:[
 function forward(m,x){const a=dense(x,m.w[0],m.b[0]),b=dense(a,m.w[1],m.b[1]),p=softmax(dense(b,m.w[2],m.b[2],null));return{a,b,p}}
 function predict(m,x){const p=forward(m,x).p;return{label:LABELS[p.indexOf(Math.max(...p))],confidence:Math.max(...p),p}}
 function train(examples,epochs=40){
- if(examples.length<100)throw new Error('Precisa de pelo menos 100 transições válidas.');const m=init(),lr=.002;
- const split=Math.floor(examples.length*.8),tr=examples.slice(0,split),va=examples.slice(split);
+ if(examples.length<100)throw new Error('Precisa de pelo menos 100 transições válidas.');
+ const matches=[...new Set(examples.map(e=>e.matchKey).filter(Boolean))].sort();
+ if(matches.length<2)throw new Error('O treino tático exige pelo menos duas partidas independentes para separar validação sem vazamento.');
+ const validationMatches=new Set(matches.filter(key=>stableHash(key)%5===0));
+ if(!validationMatches.size)validationMatches.add(matches.at(-1));
+ if(validationMatches.size===matches.length)validationMatches.delete(matches[0]);
+ const tr=examples.filter(e=>!validationMatches.has(e.matchKey)),va=examples.filter(e=>validationMatches.has(e.matchKey));
+ if(tr.length<50||va.length<10)throw new Error('A divisão por partida inteira não deixou amostras suficientes em treino e validação.');
+ const m=init(),lr=.002;
  const history=[];let best=Infinity,bestW=null,bestB=null;
  for(let ep=0;ep<epochs;ep++){
   for(const e of tr.sort(()=>Math.random()-.5)){
@@ -57,7 +65,7 @@ function train(examples,epochs=40){
   const metrics={epoch:ep+1,validationLoss:loss/va.length,validationAccuracy:correct/va.length};history.push(metrics);
   if(metrics.validationLoss<best){best=metrics.validationLoss;bestW=structuredClone(m.w);bestB=structuredClone(m.b)}
  }
- m.w=bestW;m.b=bestB;m.trainedAt=new Date().toISOString();m.training={examples:examples.length,trainExamples:tr.length,validationExamples:va.length,epochs,validationLoss:best,validationAccuracy:history.at(-1).validationAccuracy,labels:'weak labels from observed future ball/possession transitions'};m.history=history;return m;
+ m.w=bestW;m.b=bestB;m.trainedAt=new Date().toISOString();m.training={examples:examples.length,trainExamples:tr.length,validationExamples:va.length,distinctMatches:matches.length,trainingMatches:matches.length-validationMatches.size,validationMatches:validationMatches.size,split:'whole_match_holdout',epochs,validationLoss:best,validationAccuracy:history.at(-1).validationAccuracy,labels:'weak labels from observed future ball/possession transitions'};m.history=history;return m;
 }
 function scenario(cat,base,adapted){
  let pts;
@@ -72,7 +80,7 @@ async function main(){
  const args=new Map();for(let i=2;i<process.argv.length;i++)if(process.argv[i].startsWith('--'))args.set(process.argv[i].slice(2),process.argv[++i]);
  const input=args.get('input')||'/var/lib/jojo-hbr2-agent/replay-features.jsonl',out=args.get('output')||'/var/lib/jojo-hbr2-agent/neural',count=Math.max(1,Math.min(1000,+(args.get('count')||100)));
  const rows=(await fs.readFile(input,'utf8')).split(/\r?\n/).filter(Boolean).map(JSON.parse),examples=[],rejected=[];
- for(const r of rows){if(!isMap(r)){rejected.push({id:r.sourceReplayId,matchIndex:r.matchIndex});continue}const a=r.stateSamples||[];for(let i=0;i+5<a.length;i++){const x=features(a[i]),l=label(a[i],a[i+5]);if(x&&l)examples.push({x,y:LABELS.indexOf(l)})}}
+ for(const r of rows){if(!isMap(r)){rejected.push({id:r.sourceReplayId,matchIndex:r.matchIndex});continue}const a=r.stateSamples||[];for(let i=0;i+5<a.length;i++){const x=features(a[i]),l=label(a[i],a[i+5]);if(x&&l)examples.push({x,y:LABELS.indexOf(l),matchKey:String(r.sourceReplayId||'unknown')+':'+String(r.matchIndex??0)})}}
  const acceptedRows=rows.filter(isMap);
  const technical=trainTechnicalLearning(acceptedRows);
  const model=train(examples),pool=acceptedRows.flatMap(r=>r.stateSamples||[]);
