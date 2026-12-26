@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v11-dynamic-sequences';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v12-hbr2-combinations';
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clampRange = (value, min, max) => Math.max(min, Math.min(max, value));
 function seededRandom(seed) {
@@ -111,6 +111,12 @@ function tryPass(state, rng, context={}) {
   const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
   if(!Number.isInteger(owner)) return null;
   const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
+  // Em uma sequência de passes, favorecer o terceiro homem em vez de devolver
+  // sempre a bola ao passador anterior; a devolução continua possível para tabelas.
+  if(Number.isInteger(context.previousOwner) && rng()<0.72) {
+    const third=receivers.find(i=>i!==context.previousOwner);
+    if(Number.isInteger(third)) receivers.unshift(...receivers.splice(receivers.indexOf(third),1));
+  }
   for(const receiver of receivers) {
     for(let variant=0;variant<4;variant++) {
       let advance=randomBetween(rng,45,115);
@@ -243,15 +249,18 @@ export function findGoalPath(initialState, options={}) {
     // Cada tentativa escolhe a própria profundidade; o limite é temporal e
     // rejeita a busca quando acaba o orçamento, nunca trunca uma jogada publicada.
     const motifs=motifCounts(options.knowledge);
-    const continuationChance=clampRange(0.56+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/35,0.56,0.78);
+    const continuationChance=clampRange(0.70+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/28,0.70,0.88);
     let sequenceComplete=false;
+    let previousOwner=null;
     while(Date.now()<deadline) {
       if(rng()>=continuationChance) { sequenceComplete=true; break; }
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge});
+      const currentOwner=state.own;
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner});
       if(!step) { failed=true; break; }
       actions.push(...step.actions);
       orders.push(step.order);
       state=step.state;
+      previousOwner=currentOwner;
       if(!Number.isInteger(state.own)) { failed=true; break; }
     }
     // Se o orçamento acabar no meio da sequência, descartar o candidato.
