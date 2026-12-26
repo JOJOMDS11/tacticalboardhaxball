@@ -1361,6 +1361,15 @@ const server = http.createServer(async (req, res) => {
           baseline: compactBenchmark(evaluation.baseline),
           candidate: compactBenchmark(evaluation.proposed)
         },
+        technical: {
+          status: candidate.technicalGuidance?.status || 'waiting_for_evidence',
+          eventCount: Number(candidate.technicalReportSummary?.eventCount) || 0,
+          distinctMatches: Number(candidate.technicalReportSummary?.distinctMatches) || 0,
+          validationMatches: Number(candidate.technicalReportSummary?.validationMatches) || 0,
+          validationAccuracy: candidate.technicalReportSummary?.validationAccuracy ?? null,
+          validationBalancedAccuracy: candidate.technicalReportSummary?.validationBalancedAccuracy ?? null,
+          achieved80: candidate.technicalReportSummary?.achieved80 === true
+        },
         playtest
       });
     }
