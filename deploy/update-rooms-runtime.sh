@@ -99,6 +99,7 @@ if ! curl --retry 10 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3
   echo "O health check falhou. Restaurando o runtime anterior."
   install -m 0644 "${BACKUP}" "${TARGET}"
   if [[ -f "${BACKUP_RANKING}" ]]; then install -m 0644 "${BACKUP_RANKING}" "${TARGET_RANKING}"; else rm -f "${TARGET_RANKING}"; fi
+  if [[ -f "${BACKUP_HBR2_ENGINE}" ]]; then install -m 0644 "${BACKUP_HBR2_ENGINE}" "${TARGET_HBR2_ENGINE}"; else rm -f "${TARGET_HBR2_ENGINE}"; fi
   systemctl restart "${SERVICE}" || true
   echo "Backup restaurado: ${BACKUP}"
   journalctl -u "${SERVICE}" -n 60 --no-pager || true
