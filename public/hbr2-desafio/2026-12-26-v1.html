@@ -1093,7 +1093,7 @@ $('nx').onclick=()=>{$('nx').textContent='Próximo desafio';if(!SEQ)return nxBas
 $('md').onclick=()=>{if(SEQ&&!SEQ.fim)return say('O modo não muda no meio da sequência.');mdBase()};
 $('rs').onclick=()=>{if(SEQ)return say('Na sequência não dá para recomeçar.');rsBase()};
 $('top').addEventListener('click',()=>{if(busy)return;SEQ=null;paraRelogio();pintaSeq();$('nx').textContent='Próximo desafio'},true);
-[...$('top').children].find(b=>b.textContent.includes('Desafio do dia')).remove();
+([...$('top').children].find(b=>b.textContent.includes('Desafio do dia')))?.remove();
 </script>
 <style id="layout16">
 [hidden]{display:none!important}
@@ -1238,7 +1238,7 @@ body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
 }
 </script>
 <script>
-{const infBase=[...$('top').children].find(b=>b.textContent.includes('Infinito')).onclick;
+{const infBaseButton=[...$('top').children].find(b=>b.textContent.includes('Infinito'));const infBase=infBaseButton?.onclick||(()=>{if(busy)return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void novo()});
 const botao=(t,f,id)=>{const b=make_('button','',t);b.onclick=f;if(id)b.id=id;return b};
 const fac=botao('Fácil · sem tempo',()=>runChallengeAfterName(()=>modo(0))),dif=botao('Difícil · 90s',()=>runChallengeAfterName(()=>modo(1)));
 const joga=()=>{document.body.classList.remove('casa');busy=0};
