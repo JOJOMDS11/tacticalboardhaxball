@@ -40,7 +40,7 @@
 
 ## Aprendizado técnico aplicado ao gerador
 
-- Modelo técnico: ainda sem dados suficientes para orientar decisões
+- Modelo técnico: carregado pelo gerador
 - Eventos técnicos rotulados: 0; partidas independentes: 0; partidas de validação: 0
 - Acurácia de validação: indisponível; balanceada: indisponível
 - Meta de 80% comprovada: NÃO
