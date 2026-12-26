@@ -137,7 +137,7 @@ if(!seen)show();
   <div id="challengeHistoryStatus">Seu histórico aparece aqui quando você conclui partidas.</div>
 </section>
 <section id="challenge-ranking" aria-label="Classificação dos desafios">
-  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
+  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="daily-challenge">Desafio Diário — Hoje</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
   <ol id="challengeRankingList"><li><span class="rank-pos">—</span><span class="rank-name">Carregando ranking...</span><span class="rank-score">—</span></li></ol>
   <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
 </section>
@@ -595,7 +595,7 @@ async function refreshChallengeRanking(){
       const score=document.createElement('span');score.className='rank-score';score.textContent=Number(entry.score).toLocaleString('pt-BR');
       item.append(position,nickname,score);list.append(item);
     });
-    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
+    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':result.board==='daily-challenge'?'Dia '+new Date(result.date+'T12:00:00-03:00').toLocaleDateString('pt-BR')+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
   }catch(error){
     list.replaceChildren();const row=document.createElement('li');row.innerHTML='<span class="rank-pos">!</span><span class="rank-name">Não foi possível carregar o ranking.</span><span class="rank-score">—</span>';list.append(row);
     status.textContent=error.message;
@@ -889,7 +889,7 @@ function end(r,order){
   win();return true;
  }
  if(r.ev.end==='perdeu'){
-  lives=0;
+  lives=Math.max(0,lives-1);
   popup(r.ev.who===0?'DEFENDEU! O goleiro interceptou a jogada.':'ROUBARAM! A defesa recuperou a bola.');
   return true;
  }
@@ -897,7 +897,7 @@ function end(r,order){
   lives=0;popup('Finalização não convertida. A sequência terminou sem gol.');return true;
  }
  if(order?.k?.t==='passe'&&completedPasses<1){
-  lives=0;popup('Passe não completado. A defesa interceptou ou a bola ficou sem domínio.');return true;
+  lives=Math.max(0,lives-1);popup('Passe não completado. A defesa interceptou ou a bola ficou sem domínio.');return true;
  }
  if(!Number.isInteger(s.own)){
   lives=0;popup('A bola ficou sem domínio. A sequência terminou.');return true;
@@ -943,20 +943,21 @@ function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
 const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
 if(n==5&&!DIA&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
-if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
+if(DIA){$('challengeRankingBoard').value='daily-challenge';void finishChallengeRankedRun(T,1,hard)}else if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
 let rec=T;try{rec=Math.max(n==5?infiniteScore:T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
 const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infiniteScore:'\nTotal: '+T;
 {const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
 const linhas=el('div','wl','');P.filter(p=>p[1]).forEach(p=>{const l=el('div','',p[0]);l.append(el('b','',(p[1]>0?'+':'')+p[1]));linhas.append(l)});
 if(hard){const l=el('div','','Modo difícil');l.append(el('b','','x1,5'));linhas.append(l)}
 $('wt').replaceChildren(el('div','wg','⚽ GOL!'),el('div','wp',T.toLocaleString('pt-BR')),el('div','ws','pontos'),linhas,el('div','wr',n==5&&!DIA?'Total '+infiniteScore.toLocaleString('pt-BR')+' · Sequência '+streak+' 🔥':'Recorde '+rec.toLocaleString('pt-BR')))}
+$('again').hidden=Boolean(window.HBR2_DAILY_CANDIDATE);
 $('win').style.display='grid';
 }
 S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;DIA=false;n=i;lives=3;load();void startChallengeRankedRun('fixed-'+(i+1))};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy||(n==5&&!DIA&&lives>0))return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
 {const e=document.createElement('button');e.textContent='📅 Desafio do dia';e.onclick=async()=>{if(busy)return;busy=1;say('Carregando o desafio do dia...');await reaisProntos;busy=0;
 const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),c=REAIS&&REAIS.dias&&REAIS.dias[data];
 if(!c)return say('O desafio de hoje ainda não saiu.');
-DIA=true;n=5;lives=3;challengeRunId=null;challengeRunPromise=Promise.resolve(null);close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);load();say('Desafio do dia '+data.split('-').reverse().join('/'))};$('top').append(e)}
+DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='daily-challenge';void startChallengeRankedRun('daily-challenge');void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/'))};$('top').append(e)}
 let toque=null;
 $('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p};if(!busy&&!mode&&p.x>500&&Math.abs(p.y)<95&&s.own!=null)mode='chute'},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p;toque=null;if(Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
@@ -970,7 +971,7 @@ $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Arraste um vermelho pra correr. Toque num companheiro pra passar. Toque no gol pra chutar.';
 $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';hbr2ResetCheckpoints();close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
-$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
+$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(DIA){lives=3;void startChallengeRankedRun('daily-challenge');load();return}if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
