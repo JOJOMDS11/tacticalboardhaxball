@@ -86,3 +86,7 @@ sudo bash deploy/update-rooms-runtime.sh
 - Não publique replays de terceiros sem autorização.
 - Mantenha dados de runtime, backups e credenciais fora do repositório.
 - `BAZINGA.hbs` é a referência do campo e da física do Desafio; alterações exigem revisão e testes específicos.
+
+## Ciclo diário de modelos HBR2
+
+A HBR2 mantém snapshots táticos diários em `modelos-desafio/`. Cada snapshot contém o modelo candidato, o relatório do que foi observado e a avaliação comparativa. O gerador só passa a usar um novo snapshot após benchmark favorável e aprovação humana. Consulte [docs/hbr2-daily-model-cycle.md](docs/hbr2-daily-model-cycle.md) para instalação, publicação e comandos de aprovação.
