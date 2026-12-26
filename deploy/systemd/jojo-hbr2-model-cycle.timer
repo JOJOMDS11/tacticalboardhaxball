@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the JOJO HBR2 model review daily before challenge preparation
+
+[Timer]
+OnCalendar=*-*-* 22:30:00 America/Sao_Paulo
+Persistent=true
+RandomizedDelaySec=90
+Unit=jojo-hbr2-model-cycle.service
+
+[Install]
+WantedBy=timers.target
