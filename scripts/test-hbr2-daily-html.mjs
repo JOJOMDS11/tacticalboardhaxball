@@ -102,6 +102,25 @@ assert.match(html, /https:\/\/18\.116\.232\.141\.sslip\.io/);
 assert.equal(summary.acceptedMatchCount, 7);
 assert.equal(summary.sourceReplayCount, 5);
 assert.equal(summary.benchmark.candidate.uniqueFingerprints, 6);
+assert.equal(summary.assessment.improved, false, "the summary must not claim improvement without benchmark proof");
+assert.equal(summary.comparison.newEvidenceItems.length, 0);
+const improvedSummary = buildDailySummary(candidate, {
+  hasNewEvidence: true,
+  newEvidence: [{ feature: "passes.terceiro homem", previous: 0, current: 2, delta: 2 }],
+  increased: [{ feature: "movement.apoio", previous: 10, current: 14, delta: 4 }],
+  decreased: [],
+  unchanged: 17
+}, {
+  status: "melhora_detectada",
+  improved: true,
+  approvalEligible: true,
+  reason: "O benchmark encontrou melhora mensurável.",
+  baseline: { attempts: 6, generated: 5, successRate: 5 / 6, uniqueFingerprints: 5, uniqueFingerprintShare: 5 / 6, averagePasses: 1.2, averageMovements: 2, multiPassShare: 0.4, threePlayerShare: 0.8, categoryDiversity: 2, exactlyOneShotShare: 1 },
+  proposed: { attempts: 6, generated: 6, successRate: 1, uniqueFingerprints: 6, uniqueFingerprintShare: 1, averagePasses: 1.5, averageMovements: 2.2, multiPassShare: 0.7, threePlayerShare: 1, categoryDiversity: 3, exactlyOneShotShare: 1 }
+});
+assert.equal(improvedSummary.assessment.improved, true);
+assert.equal(improvedSummary.comparison.newEvidenceItems[0].feature, "passes.terceiro homem");
+assert.equal(improvedSummary.benchmark.candidate.threePlayerShare, 1);
 
 // The experimental copy reuses the official Bazinga physics and does not
 // mutate its source HTML or the production challenge page.

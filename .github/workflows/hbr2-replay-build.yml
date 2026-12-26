@@ -53,6 +53,7 @@ jobs:
       - run: npm run test:hbr2-engine
       - run: npm run test:hbr2-model-cycle
       - run: npm run test:hbr2-dashboard
+      - run: npm run test:hbr2-dashboard-auth
       - run: npm run test:hbr2-daily-html
       - run: npm run build
         env:

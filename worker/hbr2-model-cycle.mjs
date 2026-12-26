@@ -182,30 +182,68 @@ export function buildDailySummary(candidate, comparison, evaluation) {
     },
     features,
     comparison: {
+      hasNewEvidence: comparison?.hasNewEvidence === true,
       newEvidence: Array.isArray(comparison?.newEvidence) ? comparison.newEvidence.length : 0,
       increased: Array.isArray(comparison?.increased) ? comparison.increased.length : 0,
       decreased: Array.isArray(comparison?.decreased) ? comparison.decreased.length : 0,
-      unchanged: Number(comparison?.unchanged) || 0
+      unchanged: Number(comparison?.unchanged) || 0,
+      newEvidenceItems: (Array.isArray(comparison?.newEvidence) ? comparison.newEvidence : []).slice(0, 8).map(item => ({
+        feature: String(item?.feature || ''),
+        previous: Number(item?.previous) || 0,
+        current: Number(item?.current) || 0,
+        delta: Number(item?.delta) || 0
+      })),
+      increasedItems: (Array.isArray(comparison?.increased) ? comparison.increased : []).slice(0, 8).map(item => ({
+        feature: String(item?.feature || ''),
+        previous: Number(item?.previous) || 0,
+        current: Number(item?.current) || 0,
+        delta: Number(item?.delta) || 0
+      })),
+      decreasedItems: (Array.isArray(comparison?.decreased) ? comparison.decreased : []).slice(0, 8).map(item => ({
+        feature: String(item?.feature || ''),
+        previous: Number(item?.previous) || 0,
+        current: Number(item?.current) || 0,
+        delta: Number(item?.delta) || 0
+      }))
     },
     benchmark: {
       status: evaluation?.status || 'nao_executado',
       reason: String(evaluation?.reason || ''),
+      improved: evaluation?.status === 'melhora_detectada' && evaluation?.approvalEligible === true,
       baseline: evaluation?.baseline ? {
         attempts: Number(evaluation.baseline.attempts) || 0,
         generated: Number(evaluation.baseline.generated) || 0,
+        successRate: Number(evaluation.baseline.successRate) || 0,
         uniqueFingerprints: Number(evaluation.baseline.uniqueFingerprints) || 0,
+        uniqueFingerprintShare: Number(evaluation.baseline.uniqueFingerprintShare) || 0,
         averagePasses: Number(evaluation.baseline.averagePasses) || 0,
         averageMovements: Number(evaluation.baseline.averageMovements) || 0,
+        multiPassShare: Number(evaluation.baseline.multiPassShare) || 0,
+        threePlayerShare: Number(evaluation.baseline.threePlayerShare) || 0,
+        categoryDiversity: Number(evaluation.baseline.categoryDiversity) || 0,
+        exactlyOneShotShare: Number(evaluation.baseline.exactlyOneShotShare) || 0,
         technicalGuidanceShare: Number(evaluation.baseline.technicalGuidanceShare) || 0
       } : null,
       candidate: evaluation?.proposed ? {
         attempts: Number(evaluation.proposed.attempts) || 0,
         generated: Number(evaluation.proposed.generated) || 0,
+        successRate: Number(evaluation.proposed.successRate) || 0,
         uniqueFingerprints: Number(evaluation.proposed.uniqueFingerprints) || 0,
+        uniqueFingerprintShare: Number(evaluation.proposed.uniqueFingerprintShare) || 0,
         averagePasses: Number(evaluation.proposed.averagePasses) || 0,
         averageMovements: Number(evaluation.proposed.averageMovements) || 0,
+        multiPassShare: Number(evaluation.proposed.multiPassShare) || 0,
+        threePlayerShare: Number(evaluation.proposed.threePlayerShare) || 0,
+        categoryDiversity: Number(evaluation.proposed.categoryDiversity) || 0,
+        exactlyOneShotShare: Number(evaluation.proposed.exactlyOneShotShare) || 0,
         technicalGuidanceShare: Number(evaluation.proposed.technicalGuidanceShare) || 0
       } : null
+    },
+    assessment: {
+      status: evaluation?.status || 'nao_executado',
+      improved: evaluation?.status === 'melhora_detectada' && evaluation?.approvalEligible === true,
+      approvalEligible: evaluation?.approvalEligible === true,
+      summary: String(evaluation?.reason || 'O benchmark ainda não publicou uma conclusão comparativa para esta versão.')
     }
   };
 }
@@ -571,6 +609,7 @@ async function publishDailyCandidateHtml(date, candidate) {
   if (entry.modelId !== candidate.modelId) throw new Error('A data ' + date + ' já possui uma versão HTML associada a outro modelo; histórico preservado.');
   const evaluationArtifact = await readJsonFile(path.join(MODELS_DIR, date, 'avaliacao.json'), {});
   const dailySummary = buildDailySummary(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation);
+  entry.summary = dailySummary;
   const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary);
   const folder = path.join(MODELS_DIR, date);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');

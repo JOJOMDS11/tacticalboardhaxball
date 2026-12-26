@@ -33,6 +33,7 @@
     .comparison-list{display:grid;gap:8px}.change{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border-radius:10px;background:#171629;font-size:12px}.up{color:var(--green)}.down{color:var(--red)}.same{color:var(--muted)}
     .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bench{background:#171629;border:1px solid #292641;border-radius:13px;padding:13px}.bench small{color:var(--muted);display:block;font-size:11px}.bench strong{font-size:18px;display:block;margin-top:3px}.bench em{font-style:normal;color:var(--muted);font-size:11px}
     .schedule-item{padding:11px 0;border-bottom:1px solid var(--line)}.schedule-item:last-of-type{border-bottom:0}.schedule-item strong{display:block;font-size:14px}.schedule-item p{margin:4px 0 0;color:var(--muted);font-size:12px}.daily-player-link{display:inline-flex;margin-top:12px;padding:9px 12px;border:1px solid #514078;border-radius:10px;background:#211d37;color:#e5dbff;font-size:13px;font-weight:750}.daily-player-meta{margin:7px 0 0;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+    .beta-card{margin-top:20px;border-color:#6650aa;background:linear-gradient(145deg,#1b1730,#11101d)}.beta-card[hidden]{display:none}.beta-kicker{color:#c6b6ff;font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}.beta-card h2{margin:4px 0;font-size:clamp(20px,3vw,27px)}.beta-card .beta-meta{margin:0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.beta-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;margin-top:16px}.beta-panel{padding:13px;border:1px solid var(--line);border-radius:12px;background:#12111f;min-width:0}.beta-panel h3{margin:0 0 10px;font-size:13px}.beta-list{margin:0;padding-left:18px;color:#d7d0eb;font-size:12px}.beta-list li+li{margin-top:7px}.beta-metric{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #292641;font-size:12px}.beta-metric:last-child{border-bottom:0}.beta-metric strong{font-weight:700}.beta-metric span{color:#d4c8ff;text-align:right;font-variant-numeric:tabular-nums}.beta-open{display:inline-flex;margin-top:14px;padding:9px 12px;border:1px solid #6c55b2;border-radius:10px;background:#211d37;color:#e5dbff;font-size:13px;font-weight:800}@media(max-width:700px){.beta-grid{grid-template-columns:1fr}}
     .tech-track{height:14px;position:relative;overflow:visible;margin:16px 0 10px;border:1px solid #39334f;border-radius:999px;background:#28243a}.tech-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7050df,#a88aff);transition:width .2s ease}.tech-target{position:absolute;top:-4px;bottom:-4px;left:80%;width:2px;background:#f2c66d;box-shadow:0 0 0 1px #090914}.tech-track-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.tech-main-metric{font-size:21px;font-weight:850;margin:3px 0}.tech-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.tech-metric{padding:9px;border:1px solid var(--line);border-radius:10px;background:#171629}.tech-metric small{display:block;color:var(--muted);font-size:10px}.tech-metric strong{display:block;margin-top:3px;font-size:14px;font-variant-numeric:tabular-nums}.tech-status{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#171629;color:#d8d0f0;font-size:12px}.tech-status.good{border-color:#285541;background:#10291f;color:#a9efd0}.tech-status.warn{border-color:#51432c;background:#2a2115;color:#f3dba9}
     .history{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#141322;border:1px solid var(--line);padding:11px 13px;border-radius:12px}.history-item.active{border-color:#8e70ee;background:#1b1730}.history-item button{padding:6px 10px;font-size:12px}
     .footer-note{color:var(--muted);font-size:12px;margin-top:18px}.links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:12px}
@@ -52,7 +53,7 @@
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <a class="back" href="/">← Voltar ao Haxball Board</a>
+      <div class="actions"><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -70,6 +71,13 @@
       <article class="card"><div class="stat-label">Replays registrados</div><div class="stat-value" id="replays">—</div><div class="stat-sub">Arquivos de origem</div></article>
       <article class="card"><div class="stat-label">Confiança dos dados</div><div class="stat-value" id="confidence">—</div><div class="stat-sub" id="confidenceSub">Avaliada por partidas independentes</div></article>
       <article class="card"><div class="stat-label">Versão candidata</div><div class="stat-value" id="candidateDate">—</div><div class="stat-sub" id="candidateState">Aguardando leitura</div></article>
+    </section>
+
+    <section class="card section beta-card" id="newBetaCard" hidden aria-live="polite">
+      <div class="row"><div><div class="beta-kicker">Nova publicação experimental</div><h2 id="newBetaTitle">NOVA BETA DO THOR · VERSÃO 2.0</h2><p class="beta-meta" id="newBetaMeta">Aguardando uma nova versão publicada.</p></div><span class="status" id="newBetaStatus"><span class="dot"></span>Aguardando</span></div>
+      <div class="notice neutral" id="newBetaAssessment">O resumo aparecerá quando o próximo Beta for publicado.</div>
+      <div class="beta-grid"><article class="beta-panel"><h3>O que o THOR acredita ter melhorado</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
+      <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">Abrir NOVA BETA DO THOR ↗</a>
     </section>
 
     <section class="grid split section" aria-label="Rotinas e evolução técnica HBR2">
@@ -354,6 +362,7 @@
         const entries = Array.isArray(index && index.items) ? index.items : [];
         const latest = index && index.latest || entries.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] || null;
         state.latestChallenge = latest;
+        renderNewBeta(index);
         const link = $("dailyChallengeLink");
         const path = String(latest && latest.path || "");
         const publishedPath = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path)
@@ -364,6 +373,84 @@
         setText("dailyChallengeMeta", latest
           ? "Último HTML publicado: " + dateFmt(latest.date) + " · V" + fmt(latest.version) + " · " + (latest.modelId || "modelo candidato")
           : "Índice de versões sem uma candidata publicada; abrindo o endereço latest.");
+      }
+      function renderNewBeta(index) {
+        const card = $("newBetaCard");
+        const latest = index && index.latest || (Array.isArray(index && index.items) ? index.items.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] : null);
+        const version = Number(latest && latest.version) || 0;
+        card.hidden = version < 2;
+        if (card.hidden) return;
+
+        setText("newBetaTitle", "NOVA BETA DO THOR · VERSÃO " + version + ".0");
+        setText("newBetaMeta", dateFmt(latest.date) + " · " + (latest.modelId || "modelo candidato"));
+        const path = String(latest.path || "");
+        $("newBetaLink").href = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path) ? "/" + path.slice("public/".length) : "/hbr2-desafio/latest.html";
+
+        const summary = latest.summary || {};
+        const comparison = summary.comparison || {};
+        const benchmark = summary.benchmark || {};
+        const assessment = summary.assessment || {};
+        const verdict = assessment.status || benchmark.status || "nao_executado";
+        const improved = verdict === "melhora_detectada" && assessment.approvalEligible === true;
+        const status = $("newBetaStatus");
+        status.className = "status" + (improved ? "" : " warn");
+        status.replaceChildren(node("span", "dot"), document.createTextNode(improved ? "Melhora detectada no benchmark" : "Melhora não comprovada"));
+        const assessmentBox = $("newBetaAssessment");
+        assessmentBox.className = "notice " + (improved ? "good" : "neutral");
+        assessmentBox.textContent = (assessment.summary || benchmark.reason || "O novo Beta foi publicado, mas ainda não trouxe uma conclusão comparativa suficiente.") + (assessment.approvalEligible === true ? " A versão ficou elegível para revisão humana; não foi ativada automaticamente." : " O modelo ativo permanece protegido.");
+
+        const changes = $("newBetaChanges");
+        changes.replaceChildren();
+        const details = [];
+        for (const item of (Array.isArray(comparison.newEvidenceItems) ? comparison.newEvidenceItems : [])) details.push({ item, kind: "Nova evidência" });
+        for (const item of (Array.isArray(comparison.increasedItems) ? comparison.increasedItems : [])) details.push({ item, kind: "Evidência aumentou" });
+        for (const entry of details.slice(0, 8)) {
+          const item = entry.item;
+          const feature = String(item.feature || "padrão tático").replace(/^[^.]+\./, "");
+          const delta = Number(item.delta) || 0;
+          const li = node("li");
+          li.textContent = entry.kind + ": " + feature + " (" + fmt(item.previous) + " → " + fmt(item.current) + (delta > 0 ? ", +" + fmt(delta) : "") + ").";
+          changes.append(li);
+        }
+        const newCount = Number(comparison.newEvidence) || 0;
+        const increasedCount = Number(comparison.increased) || 0;
+        const decreasedCount = Number(comparison.decreased) || 0;
+        if (!details.length) {
+          const li = node("li");
+          li.textContent = newCount || increasedCount ? newCount + " novas evidências e " + increasedCount + " padrões com contagem maior; detalhes não publicados." : "Nenhuma nova evidência ou aumento foi registrado na comparação.";
+          changes.append(li);
+        }
+        if (decreasedCount > 0) {
+          const li = node("li");
+          li.textContent = decreasedCount + " evidências diminuíram; o painel não as trata como melhoria.";
+          changes.append(li);
+        }
+        if (comparison.hasNewEvidence === false && !newCount && !increasedCount) {
+          const li = node("li");
+          li.textContent = "O THOR não identificou novas evidências mensuráveis nesta versão.";
+          changes.append(li);
+        }
+
+        const metrics = $("newBetaBenchmark");
+        metrics.replaceChildren();
+        const before = benchmark.baseline || {};
+        const after = benchmark.candidate || {};
+        const percentage = value => Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(1).replace(".", ",") + "%" : "—";
+        const pairs = [
+          ["Soluções válidas", value => Number(value.generated || 0) + "/" + Number(value.attempts || 0)],
+          ["Média de passes", value => Number(value.averagePasses || 0).toFixed(2).replace(".", ",")],
+          ["Jogadas com 2+ passes", value => percentage(value.multiPassShare)],
+          ["Participação dos 3 atacantes", value => percentage(value.threePlayerShare)],
+          ["Diversidade de categorias", value => String(Number(value.categoryDiversity) || 0)],
+          ["Jogadas únicas", value => percentage(value.uniqueFingerprintShare)],
+          ["Exatamente 1 chute", value => percentage(value.exactlyOneShotShare)]
+        ];
+        if (!benchmark.baseline || !benchmark.candidate) metrics.append(node("p", "stat-sub", "O benchmark comparativo ainda não foi publicado para este Beta."));
+        else for (const pair of pairs) {
+          const line = node("div", "beta-metric");
+          line.append(node("strong", "", pair[0]), node("span", "", pair[1](before) + " → " + pair[1](after)));
+          metrics.append(line);
+        }
       }
       function renderTechnicalProgress(model, report) {
         const summary = model && model.technicalReportSummary || {};
@@ -484,6 +571,11 @@
         finally { $("refreshBtn").disabled = false; }
       }
       $("refreshBtn").addEventListener("click", refresh);
+      $("logoutBtn").addEventListener("click", async () => {
+        $("logoutBtn").disabled = true;
+        try { await fetch("/_hbr2/auth/logout", { method: "POST", credentials: "same-origin" }); }
+        finally { window.location.replace("/hbr2-modelos.html"); }
+      });
       const rollbackFrame = $("rollbackPreviewFrame");
       const rollbackStatus = $("rollbackStatus");
       const rollbackSteps = [...document.querySelectorAll("[data-rollback-step]")];

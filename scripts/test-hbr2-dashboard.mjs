@@ -13,6 +13,11 @@ assert.doesNotThrow(() => new vm.Script(dashboardScript), 'the dashboard JavaScr
 assert.match(html, /18:00 · Novo desafio diário/);
 assert.match(html, /22:00 · Preparação das jogadas da semana/);
 assert.match(html, /id="dailyChallengeLink"/);
+assert.match(html, /id="newBetaCard"/, "the dashboard must include a dedicated next-Beta banner");
+assert.match(html, /function renderNewBeta\(index\)/);
+assert.match(html, /NOVA BETA DO THOR/);
+assert.match(html, /newEvidenceItems/);
+assert.match(html, /id="logoutBtn"/, "the protected dashboard must expose logout");
 assert.match(html, /\/hbr2-desafio\/versions\.json/);
 assert.match(html, /function renderDailyChallenge\(index\)/);
 assert.match(html, /function renderTechnicalProgress\(model, report\)/);
@@ -29,4 +34,5 @@ assert.doesNotMatch(html, /api\/challenge\/.*(train|benchmark|prepare)/, 'dashbo
 
 const manifest = JSON.parse(await fs.readFile(new URL('../public/hbr2-desafio/versions.json', import.meta.url), 'utf8'));
 assert.ok(manifest.latest && manifest.latest.date && manifest.latest.path, 'the published daily-player manifest must expose the latest playable HTML');
+assert.ok(manifest.latest.version >= 1, 'the manifest must expose the Beta version number');
 console.log('HBR2 dashboard schedule, static refresh and neural progress checks passed.');
