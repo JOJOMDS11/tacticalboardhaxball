@@ -576,9 +576,70 @@ async function publishDailyCandidateHtml(date, candidate) {
 async function loadActive() {
   return await readJsonFile(path.join(MODELS_DIR, 'active.json'));
 }
+async function runTechnicalLearning(date) {
+  const inputPath = path.resolve(process.env.HBR2_REPLAY_FEATURES_FILE || path.join(ROOT, 'replay-features.jsonl'));
+  let raw;
+  try { raw = await fs.readFile(inputPath, 'utf8'); }
+  catch (error) {
+    if (error.code === 'ENOENT') return { status: 'waiting_for_replay_features', input: inputPath, published: false };
+    throw error;
+  }
+  const rows = raw.split(/\r?\n/).filter(Boolean).map((line, index) => {
+    try { return JSON.parse(line); }
+    catch { throw new Error('Replay features JSONL inválido na linha ' + (index + 1)); }
+  });
+  const { trainTechnicalLearning } = await import('./hbr2-technical-learning.mjs');
+  const trained = trainTechnicalLearning(rows);
+  const technicalDir = path.join(MODELS_DIR, date, 'technical');
+  const neuralDir = path.join(ROOT, 'neural');
+  await fs.mkdir(technicalDir, { recursive: true, mode: 0o750 });
+  await fs.mkdir(neuralDir, { recursive: true, mode: 0o750 });
+  const artifacts = [
+    ['technical-model.json', trained.model],
+    ['technique-report.json', { ...trained.report, date, sourceRecords: rows.length }],
+    ['technique-library.json', trained.techniqueLibrary]
+  ];
+  for (const [name, value] of artifacts) {
+    await writeJsonAtomic(path.join(technicalDir, name), value);
+    await writeJsonAtomic(path.join(neuralDir, name), value);
+  }
+  const summary = {
+    date, status: trained.report.status, eventCount: trained.report.eventCount,
+    distinctMatches: trained.report.distinctMatches, validationMatches: trained.report.validationMatches,
+    validationAccuracy: trained.report.validation.accuracy,
+    validationBalancedAccuracy: trained.report.validation.balancedAccuracy,
+    enoughEvidence: trained.report.enoughEvidence, achieved80: trained.report.achieved80,
+    targetAccuracy: 0.8, targetBalancedAccuracy: 0.8,
+    sourceRecords: rows.length, rawReplayDataPublished: false
+  };
+  await writeJsonAtomic(path.join(technicalDir, 'summary.json'), summary);
+  await writeJsonAtomic(path.join(neuralDir, 'technique-summary.json'), summary);
+  const publication = [];
+  if (GITHUB_TOKEN) {
+    for (const [name, value] of [...artifacts, ['summary.json', summary]]) {
+      publication.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/tecnica/' + name, JSON.stringify(value, null, 2) + '\\n'));
+    }
+  }
+  return {
+    status: trained.report.status, eventCount: trained.report.eventCount,
+    distinctMatches: trained.report.distinctMatches, validationMatches: trained.report.validationMatches,
+    validationAccuracy: trained.report.validation.accuracy,
+    validationBalancedAccuracy: trained.report.validation.balancedAccuracy,
+    achieved80: trained.report.achieved80,
+    publication: publication.length && publication.every(item => item.published) ? 'published' : 'local_only',
+    publishedFiles: publication.length, localPath: technicalDir
+  };
+}
+
 async function prepare(date) {
   date = validDate(date || todayInSaoPaulo());
   await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o750 });
+  let technicalLearning;
+  try { technicalLearning = await runTechnicalLearning(date); }
+  catch (error) {
+    technicalLearning = { status: 'error', message: error.message, published: false };
+    console.error('[HBR2 technical learning]', error.message);
+  }
   const folder = path.join(MODELS_DIR, date);
   let folderExists = true;
   try { await fs.access(folder); }
@@ -608,7 +669,7 @@ async function prepare(date) {
     const publication = { status: retryResults.length && retryResults.every(item => item.published) ? 'published' : 'local_only', results: retryResults, retry: true };
     await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
     const htmlPublication = await publishDailyCandidateHtml(date, storedModel);
-    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, html: htmlPublication, localPath: folder }, null, 2) + '\\n');
+    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, technicalLearning, html: htmlPublication, localPath: folder }, null, 2) + '\\n');
     return;
   }
   const knowledge = await readJsonFile(KNOWLEDGE_FILE);
