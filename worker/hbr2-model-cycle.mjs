@@ -408,6 +408,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     version, date: candidate.date, modelId: candidate.modelId,
     comparedTo: candidate.comparedTo || null, status: 'candidate',
     approvalEligible: candidate.approvalEligible === true,
+    rollbackSupport: { schemaVersion: 1, checkpointPolicy: 'before_each_move', restoresExactStep: true, cleanRestore: true, adminControls: true },
     generatorKnowledge: candidate.generatorKnowledge, summary
   };
   const banner = '\n<style>\n' +
@@ -490,6 +491,22 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   ];
   for (const [needle, replacement, label] of htmlPatches) {
     html = replaceHtmlExactlyOnce(html, needle, replacement, label);
+  }
+  const rollbackRequirements = [
+    ['captura do estado antes de cada ordem', 'if(window.HBR2_DAILY_CANDIDATE)hbr2CaptureCheckpoint(order)'],
+    ['função de restauração por etapa', 'function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false)'],
+    ['registro do checkpoint que falhou', 'hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null'],
+    ['restauração com desenho preservado', 'o=clearDrawing?empty():copia(checkpoint.drawing)'],
+    ['restauração limpa de planos e desfazer', 'plans=clearDrawing?[]:copia(checkpoint.plans||[])'],
+    ['canal de comandos da bancada administrativa', "event.data?.type!=='HBR2_DEBUG_ACTION'"],
+    ['validação da origem da mensagem administrativa', 'event.source!==window.parent'],
+    ['atalhos de retorno por etapa', "if(['1','2','3'].includes(key))"],
+    ['atalho de retorno ao ponto da falha', "if(key==='r')"],
+    ['fixture de teste das três etapas', 'prepareRollbackHistory:']
+  ];
+  const missingRollback = rollbackRequirements.filter(([, needle]) => !html.includes(needle)).map(([label]) => label);
+  if (missingRollback.length) {
+    throw new Error('Template do Desafio sem suporte completo de retorno HBR2: ' + missingRollback.join('; ') + '. Atualize-o a partir de public/desafio-v13.html.');
   }
   if (!html.includes("challenge/hbr2-playtest/scenario") ||
       !html.includes("response?.source!=='HBR2_PLAYTEST'") ||
