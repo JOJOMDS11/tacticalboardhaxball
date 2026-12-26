@@ -387,7 +387,7 @@ function replaceHtmlExactlyOnce(source, needle, replacement, label) {
   if (count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + count + '.');
   return source.replace(needle, replacement);
 }
-export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE) {
+export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE, dailySummary = null) {
   if (typeof template !== 'string' || !template.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
     throw new Error('Template do Desafio inválido: física Bazinga não encontrada.');
   }
@@ -402,53 +402,93 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '<title>Desafio HBR2 V' + version + ' · JOJO Haxball</title>',
     'título'
   );
-  const observed = Object.entries(candidate.categories || {})
-    .flatMap(([category, data]) => (data?.features || [])
-      .filter(feature => feature?.observed && Number(feature.count) > 0)
-      .map(feature => ({ category, label: feature.label, count: Number(feature.count) })))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
-  const evidenceText = observed.length
-    ? observed.map(item => item.label + ': ' + item.count.toLocaleString('pt-BR')).join(' · ')
-    : 'Ainda não há novas evidências táticas mensuráveis.';
+  const summary = dailySummary || buildDailySummary(candidate, null, null);
   const meta = {
-    version,
-    date: candidate.date,
-    modelId: candidate.modelId,
-    comparedTo: candidate.comparedTo || null,
-    status: 'candidate',
+    version, date: candidate.date, modelId: candidate.modelId,
+    comparedTo: candidate.comparedTo || null, status: 'candidate',
     approvalEligible: candidate.approvalEligible === true,
-    generatorKnowledge: candidate.generatorKnowledge
+    generatorKnowledge: candidate.generatorKnowledge, summary
   };
   const banner = '\n<style>\n' +
-    '#hbr2-candidate-banner{margin:0 0 10px;padding:12px 14px;border:1px solid #a855f7;border-radius:10px;background:linear-gradient(120deg,#281538,#17151c 72%);color:#f5eaff}\n' +
+    '#hbr2-candidate-banner{margin:0 0 10px;padding:14px;border:1px solid #a855f7;border-radius:11px;background:linear-gradient(120deg,#281538,#17151c 72%);color:#f5eaff}\n' +
+    '#hbr2-candidate-banner .hbr2-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}\n' +
     '#hbr2-candidate-banner .hbr2-version{display:inline-flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #a855f7;border-radius:6px;background:#48205e;color:#fff;font-size:12px;font-weight:900;letter-spacing:.04em}\n' +
     '#hbr2-candidate-banner p{margin:7px 0 0;color:#d8c9e5;font-size:11px;line-height:1.45}\n' +
     '#hbr2-candidate-banner strong{color:#fff}\n' +
     '#hbr2-candidate-banner .hbr2-warning{color:#ffdc9c}\n' +
+    '#hbr2-candidate-banner #hbr2-summary-refresh{padding:6px 10px;border:1px solid #76518d;border-radius:7px;background:#30233a;color:#f5eaff;font-size:11px;font-weight:800;cursor:pointer}\n' +
+    '#hbr2-candidate-banner #hbr2-summary-status{margin-top:9px;color:#cdbbd9;font-size:10px}\n' +
+    '#hbr2-candidate-banner #hbr2-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}\n' +
+    '#hbr2-candidate-banner .hbr2-stat{min-width:0;padding:9px;border:1px solid #44334f;border-radius:8px;background:#211a29}\n' +
+    '#hbr2-candidate-banner .hbr2-stat b{display:block;color:#fff;font-size:19px;font-weight:900}\n' +
+    '#hbr2-candidate-banner .hbr2-stat span{display:block;margin-top:3px;color:#c7b8d1;font-size:10px;line-height:1.35}\n' +
+    '#hbr2-candidate-banner .hbr2-summary-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}\n' +
+    '#hbr2-candidate-banner .hbr2-summary-panel{min-width:0;padding:10px;border:1px solid #44334f;border-radius:8px;background:#211a29}\n' +
+    '#hbr2-candidate-banner .hbr2-summary-panel h3{margin:0 0 6px;color:#f3e7fa;font-size:11px}\n' +
+    '#hbr2-candidate-banner .hbr2-summary-panel p{margin:4px 0;color:#cdbed7;font-size:10px}\n' +
+    '#hbr2-candidate-banner .hbr2-feature-line{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #372b40;color:#cdbed7;font-size:10px}\n' +
+    '#hbr2-candidate-banner .hbr2-feature-line b{color:#fff;white-space:nowrap}\n' +
+    '#challenge-account,#challenge-player-record,#challenge-ranking,#rankBtn,#contaBtn,#nomeCasa{display:none!important}\n' +
+    '@media(max-width:680px){#hbr2-candidate-banner #hbr2-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#hbr2-candidate-banner .hbr2-summary-panels{grid-template-columns:minmax(0,1fr)}}\n' +
     '</style>\n' +
     '<script>window.HBR2_DAILY_CANDIDATE=' + JSON.stringify(meta) + ';window.HBR2_DAILY_API_BASE__=' + JSON.stringify(apiBase) + ';</script>\n' +
-    '<div id="hbr2-candidate-banner" role="note" aria-label="Versão experimental HBR2">\n' +
-    '  <span class="hbr2-version">HBR2 · V' + version + ' EXPERIMENTAL</span>\n' +
-    '  <p><strong>Modelo de ' + htmlEscape(candidate.date) + ':</strong> ' + htmlEscape(candidate.modelId) + '</p>\n' +
-    '  <p><strong>Padrões táticos usados na geração:</strong> ' + htmlEscape(evidenceText) + '</p>\n' +
-    '  <p>Esta cópia é isolada para teste. <strong class="hbr2-warning">Não substitui o Desafio oficial:</strong> só será promovida após sua aprovação explícita.</p>\n' +
-    '  <p>O campo e a física de referência Bazinga permanecem preservados. Esta versão testa como as evidências atuais influenciam a seleção de movimentos, passes e finalizações; não inventa parâmetros físicos sem telemetria comprovada.</p>\n' +
-    '</div>\n';
+    '<div id="hbr2-candidate-banner" role="region" aria-label="Resumo de aprendizado e playtest HBR2">\n' +
+    '  <div class="hbr2-head"><span class="hbr2-version">HBR2 · V' + version + ' EXPERIMENTAL · PLAYTEST</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>\n' +
+    '  <p><strong>Modelo:</strong> ' + htmlEscape(candidate.modelId) + ' · <strong>Data:</strong> ' + htmlEscape(candidate.date) + ' · <strong>Comparado com:</strong> ' + htmlEscape(candidate.comparedTo || 'primeira versão') + '</p>\n' +
+    '  <div id="hbr2-summary-status" aria-live="polite">Carregando resumo atualizado...</div><div id="hbr2-summary-grid"></div>\n' +
+    '  <div class="hbr2-summary-panels">\n' +
+    '    <section class="hbr2-summary-panel"><h3>O que a HBR2 aprendeu</h3><div id="hbr2-summary-evidence">Carregando evidências...</div></section>\n' +
+    '    <section class="hbr2-summary-panel"><h3>O que mudou desde a versão anterior</h3><div id="hbr2-summary-comparison">Carregando comparação...</div></section>\n' +
+    '    <section class="hbr2-summary-panel"><h3>Teste automático do gerador</h3><div id="hbr2-summary-benchmark">Carregando benchmark...</div></section>\n' +
+    '    <section class="hbr2-summary-panel"><h3>Jogadas geradas neste playtest</h3><div id="hbr2-summary-playtest">0 jogadas geradas até agora.</div></section>\n' +
+    '  </div>\n' +
+    '  <p>Este endereço é somente para <strong>PLAYTEST</strong>: não cria conta, não registra pontuação e não participa do ranking. A versão oficial não é alterada. <strong class="hbr2-warning">Só sua aprovação explícita promove uma candidata.</strong></p>\n' +
+    '  <p>O campo e a física Bazinga continuam preservados. A HBR2 só poderá propor novos comportamentos físicos quando houver dados que comprovem esses efeitos.</p>\n' +
+    '</div>\n' +
+    '<script>(function(){\n' +
+    'const meta=window.HBR2_DAILY_CANDIDATE||{},api=String(window.HBR2_DAILY_API_BASE__||"").replace(/\\/$/,""),$=id=>document.getElementById(id);\n' +
+    'const make=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=String(text);return node};\n' +
+    'const names={passes:"Passes",finishing:"Finalizações",goalkeeper:"Goleiro",movement:"Movimentação"};\n' +
+    'const render=data=>{const l=data.learning||{},c=data.comparison||{},b=data.benchmark||{},p=data.playtest||{};let cats=l.categories||{};if(!Object.keys(cats).length){cats={};for(const item of data.features||[])(cats[item.category]??={features:[]}).features.push(item)}\n' +
+    'const grid=$("hbr2-summary-grid");grid.replaceChildren();const metric=(v,label,detail)=>{const box=make("div","hbr2-stat");box.append(make("b","",v),make("span","",label+(detail?" · "+detail:"")));grid.append(box)};\n' +
+    'const matches=Number(l.acceptedMatchCount)||0;metric(matches,"partidas aceitas","meta "+(Number(l.minimumSuggestedMatches)||50));metric(Number(l.sourceReplayCount)||0,"replays de origem","arquivos");metric((Number(c.newEvidence)||0)+(Number(c.increased)||0),"evidências novas/aumentadas","desde a anterior");metric(Number(p.generatedCount)||0,"jogadas geradas",""+(Number(p.uniqueCount)||0)+" únicas");\n' +
+    'const ev=$("hbr2-summary-evidence");ev.replaceChildren();for(const [key,cat] of Object.entries(cats)){const h=make("p","",names[key]||key);h.style.fontWeight="800";ev.append(h);const list=(cat.features||[]).filter(x=>x.observed&&x.count>0).sort((a,z)=>z.count-a.count);if(!list.length)ev.append(make("p","","Sem evidência explícita nesta categoria."));for(const item of list){const row=make("div","hbr2-feature-line");row.append(make("span","",item.label),make("b","",Number(item.count).toLocaleString("pt-BR")));ev.append(row)}}\n' +
+    'const ch=$("hbr2-summary-comparison");ch.replaceChildren();for(const [label,value] of [["Novas",c.newEvidence],["Aumentaram",c.increased],["Diminuíram",c.decreased],["Sem mudança",c.unchanged]])ch.append(make("p","",label+": "+(Number(value)||0)));\n' +
+    'const test=$("hbr2-summary-benchmark");test.replaceChildren();test.append(make("p","","Status: "+(b.status||"não executado")));if(b.baseline&&b.candidate){const line=v=>(Number(v.generated)||0)+"/"+(Number(v.attempts)||0)+" válidas · "+(Number(v.uniqueFingerprints)||0)+" únicas · média "+(Number(v.averagePasses)||0)+" passes";test.append(make("p","","Modelo anterior: "+line(b.baseline)),make("p","","Candidata: "+line(b.candidate)))}else test.append(make("p","","Ainda não há amostra de benchmark registrada para esta versão."));\n' +
+    'const play=$("hbr2-summary-playtest");play.replaceChildren(make("p","",(Number(p.generatedCount)||0)+" jogadas geradas com sucesso para teste."),make("p","",(Number(p.uniqueCount)||0)+" jogadas com fingerprint único."),make("p","","Nenhuma tentativa de playtest entra no ranking."));\n' +
+    '$("hbr2-summary-status").textContent="Dados atualizados · "+matches+" partidas independentes · confiança "+(l.confidence||"baixa")+" · candidata isolada."};\n' +
+    'const initial=meta.summary||{};render({features:initial.features||[],learning:{acceptedMatchCount:initial.acceptedMatchCount,sourceReplayCount:initial.sourceReplayCount,confidence:initial.confidence,minimumSuggestedMatches:initial.minimumSuggestedMatches},comparison:initial.comparison,benchmark:initial.benchmark,playtest:{generatedCount:0,uniqueCount:0}});\n' +
+    'let running=false;const refresh=async()=>{if(running||!api)return;running=true;$("hbr2-summary-status").textContent="Atualizando dados publicados...";try{const response=await fetch(api+"/api/challenge/hbr2-playtest/summary?date="+encodeURIComponent(meta.date),{cache:"no-store",credentials:"omit"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));render(data);$("hbr2-summary-status").textContent+=" · "+new Date().toLocaleTimeString("pt-BR")}catch(error){$("hbr2-summary-status").textContent="Resumo local exibido; atualização da API indisponível: "+error.message}finally{running=false}};\n' +
+    '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n';
   html = replaceHtmlExactlyOnce(html, '</style>\n<div class="r" id="top">', '</style>\n' + banner + '<div class="r" id="top">', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
   if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
   html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  html = replaceHtmlExactlyOnce(html, "  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", "", 'remover login do playtest');
   html = replaceHtmlExactlyOnce(
     html,
     "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
-    "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});",
-    'requisição do cenário candidato'
+    "const response=await challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});",
+    'requisição do cenário playtest'
   );
-  html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_CANDIDATE'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
+  html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
   html = replaceHtmlExactlyOnce(html, "say('HBR2 · '+GEN.name", "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name", 'mensagem de versão');
-  if (!html.includes('candidateModelDate:window.HBR2_DAILY_CANDIDATE.date') ||
-      !html.includes("response?.source!=='HBR2_CANDIDATE'") ||
+
+  const htmlPatches = [
+    ["async function initChallengeRanking(){\n  if(!challengeApiBase)", "async function initChallengeRanking(){\n  if(window.HBR2_DAILY_CANDIDATE)return;\n  if(!challengeApiBase)", "desativar ranking"],
+    ["function startChallengeRankedRun(board){\n  challengeRunId=null;", "function startChallengeRankedRun(board){\n  if(window.HBR2_DAILY_CANDIDATE){challengeRunId=null;challengeRunFinished=true;challengeRunPromise=Promise.resolve(null);return challengeRunPromise;}\n  challengeRunId=null;", "bloquear início ranqueado"],
+    ["async function finishChallengeRankedRun(score,wins,hardMode){\n  const runId=await challengeRunPromise;", "async function finishChallengeRankedRun(score,wins,hardMode){\n  if(window.HBR2_DAILY_CANDIDATE)return null;\n  const runId=await challengeRunPromise;", "bloquear envio de pontos"],
+    ["$('retry').onclick=()=>{close();if(DIA)", "$('retry').onclick=()=>{close();if(window.HBR2_DAILY_CANDIDATE){lives=3;streak=0;infiniteScore=0;infiniteWins=0;return void novo()}if(DIA)", "corrigir jogar novamente"],
+    ["$('again').onclick=()=>{if(n!=5)", "$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(n!=5)", "novo playtest após vitória"],
+    ["$('nx').onclick=()=>{if(DIA)", "$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "próxima jogada playtest"],
+    ["lives=3;load();void initChallengeRanking();", "lives=3;if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;load();$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{load();void initChallengeRanking()}", "abrir direto no playtest"]
+  ];
+  for (const [needle, replacement, label] of htmlPatches) {
+    html = replaceHtmlExactlyOnce(html, needle, replacement, label);
+  }
+  if (!html.includes("challenge/hbr2-playtest/scenario") ||
+      !html.includes("response?.source!=='HBR2_PLAYTEST'") ||
+      !html.includes('hbr2NewPlaytestScenario') ||
       !html.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
     throw new Error('HTML candidato não passou pela validação estrutural.');
   }
@@ -472,7 +512,9 @@ async function publishDailyCandidateHtml(date, candidate) {
     index.items = index.items.slice(-365);
   }
   if (entry.modelId !== candidate.modelId) throw new Error('A data ' + date + ' já possui uma versão HTML associada a outro modelo; histórico preservado.');
-  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE);
+  const evaluationArtifact = await readJsonFile(path.join(MODELS_DIR, date, 'avaliacao.json'), {});
+  const dailySummary = buildDailySummary(candidate, evaluationArtifact?.comparison, evaluationArtifact?.evaluation);
+  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary);
   const folder = path.join(MODELS_DIR, date);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
