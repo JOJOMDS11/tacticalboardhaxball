@@ -92,12 +92,12 @@ const root = path.join(__dirname, '..');
   assert.match(resourceDeploy, /rollback\(\)/, 'resource-limit deployment must restore the previous drop-in on failure');
   assert.match(resourceDeploy, /sleep 2/, 'room persistence debounce must flush before service restart');
   assert.match(resourceDeploy, /Nenhum dado de sala foi removido/);
-  assert.match(hbr2Activation, /HBR2_LIMITS_FILE=.*zzzz-hbr2-neural-resource-limits\\.conf/, 'Neural must receive its own persistent systemd resource drop-in');
-  assert.match(hbr2Activation, /CPUQuota=80%/, 'Neural CPU cap must match the 80% operating policy');
-  assert.match(hbr2Activation, /MemoryMax=420M/, 'Neural memory cap must match the 420 MiB operating policy');
-  assert.match(hbr2Activation, /systemctl set-property --runtime "\\$HBR2_SERVICE" CPUQuota=80% MemoryMax=420M/, 'the Neural resource limits must apply immediately without restarting a worker that may be consuming the queue');
-  assert.match(hbr2Activation, /NEURAL_CPU_QUOTA.*800000/, 'activation must verify the effective 80% CPU property');
-  assert.match(hbr2Activation, /NEURAL_MEMORY_MAX.*440401920/, 'activation must verify the effective 420 MiB memory property');
+  assert.ok(hbr2Activation.includes('HBR2_LIMITS_FILE="$HBR2_LIMITS_DIR/zzzz-hbr2-neural-resource-limits.conf"'), 'Neural must receive its own persistent systemd resource drop-in');
+  assert.ok(hbr2Activation.includes('CPUQuota=80%'), 'Neural CPU cap must match the 80% operating policy');
+  assert.ok(hbr2Activation.includes('MemoryMax=420M'), 'Neural memory cap must match the 420 MiB operating policy');
+  assert.ok(hbr2Activation.includes('systemctl set-property --runtime "$HBR2_SERVICE" CPUQuota=80% MemoryMax=420M'), 'the Neural resource limits must apply immediately without restarting a worker that may be consuming the queue');
+  assert.ok(hbr2Activation.includes('NEURAL_CPU_QUOTA') && hbr2Activation.includes('800000'), 'activation must verify the effective 80% CPU property');
+  assert.ok(hbr2Activation.includes('NEURAL_MEMORY_MAX') && hbr2Activation.includes('440401920'), 'activation must verify the effective 420 MiB memory property');
   for (const directive of ['MemoryHigh=192M','MemoryMax=256M','CPUQuota=100%','TasksMax=64','LimitNOFILE=256']) {
     assert.ok(service.includes(directive), 'systemd service template must enforce ' + directive);
   }
