@@ -213,14 +213,15 @@ async function benchmarkModel(engine, knowledge, date, label) {
     const scenario = engine.generateSolvedScenario({
       seed: `hbr2-model-benchmark:${date}:${index}`,
       knowledge,
-      budgetMs: Number(process.env.HBR2_MODEL_BENCHMARK_BUDGET_MS) || 350,
-      maxCandidates: 3
+      budgetMs: Number(process.env.HBR2_MODEL_BENCHMARK_BUDGET_MS) || 900,
+      maxCandidates: 12,
+      minimumPasses: engine.HBR2_MINIMUM_BUILD_UP_PASSES || 2
     });
     if (!scenario) {
       samples.push({ index, valid: false, reason: 'no_solved_scenario' });
       continue;
     }
-    const replay = engine.replayScenarioSolution(scenario);
+    const replay = engine.replayScenarioSolution(scenario, { minimumPasses: engine.HBR2_MINIMUM_BUILD_UP_PASSES || 2 });
     const passes = Number(scenario.solution?.passCount) || 0;
     samples.push({
       index,
