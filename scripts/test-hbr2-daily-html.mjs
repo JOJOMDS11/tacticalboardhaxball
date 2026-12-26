@@ -73,7 +73,7 @@ assert.ok(html.includes("if(['1','2','3'].includes(key))"), 'the generated candi
 assert.ok(html.includes("if(key==='r')"), 'the generated candidate must retain the failure hotkey');
 assert.ok(html.includes('prepareRollbackHistory:'), 'the daily template must carry the rollback browser-test fixture into future candidates');
 assert.match(template, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the challenge template must carry same-scenario replay into future candidates');
-assert.match(html, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the challenge template must reveal replay only after an HBR2 loss');
+assert.match(html, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the challenge template must reveal same-scenario replay only after a failed experimental HBR2 run');
 assert.match(html, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay control must be limited to the HBR2 Infinite scenario');
 assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma jogada HBR2:/, 'replay must restore the same scenario without ranking activity');
 const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
