@@ -44,6 +44,7 @@ jobs:
       - run: npm run test:clip-time
       - run: npm run test:ui
       - run: npm run test:hbr2-model-cycle
+      - run: npm run test:hbr2-daily-html
       - run: npm run build
         env:
           VITE_ROOMS_API_URL: http://127.0.0.1:3210
