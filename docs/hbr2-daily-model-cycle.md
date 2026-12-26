@@ -2,13 +2,22 @@
 
 ## Execução
 
-O instalador cria o serviço `jojo-hbr2-model-cycle.service` e o timer `jojo-hbr2-model-cycle.timer`. O timer roda diariamente às 22:30 no fuso `America/Sao_Paulo`, antes da preparação diária de desafios.
+O instalador cria o serviço `jojo-hbr2-model-cycle.service` e o timer `jojo-hbr2-model-cycle.timer`. O timer roda diariamente às 18:00 no fuso `America/Sao_Paulo`, antes da preparação diária de desafios. Cada execução gera o snapshot do modelo e uma nova cópia HTML jogável, numerada e isolada.
 
 O processo lê `/var/lib/jojo-hbr2-agent/tactical-knowledge.json`, cria um snapshot, compara com o modelo ativo, executa um benchmark pequeno usando o motor HBR2 instalado e grava localmente:
 
 `/var/lib/jojo-hbr2-agent/models/AAAA-MM-DD/`
 
-O relatório e os arquivos do candidato são publicados no repositório em `modelos-desafio/AAAA-MM-DD/`. O primeiro ciclo cria um baseline equivalente ao conhecimento que o gerador já usava, sem mudar seu comportamento.
+O relatório e os arquivos do candidato são publicados no repositório em `modelos-desafio/AAAA-MM-DD/`. O HTML experimental é publicado em `public/hbr2-desafio/AAAA-MM-DD-vN.html`; `latest.html` aponta para a última versão e `index.html` lista o histórico. O template vem de `public/desafio-v13.html` e é copiado para `/opt/jojo-hbr2-agent/templates/desafio-base.html` na instalação. O HTML oficial nunca é sobrescrito.
+
+## HTML experimental diário
+
+- Cada execução cria uma nova versão V1, V2, V3… baseada no HTML oficial e no candidato tático daquele dia.
+- A versão experimental chama a API informando sua própria data. O servidor só atende essa rota quando encontra um arquivo de modelo com `status: candidate` e devolve o identificador exato do candidato solicitado.
+- A página experimental exige que a resposta da API confirme data, `modelId` e status `candidate`. Se o VPS ainda estiver com o runtime antigo, ela falha claramente em vez de usar silenciosamente o modelo ativo.
+- Jogar a página experimental não promove o modelo. A página oficial continua usando somente `models/active.json`, que muda apenas pelo comando de aprovação.
+- A cópia experimental usa a memória tática disponível para influenciar as escolhas e os padrões de geração (apoio, corridas sem bola, tabelinhas e outros motivos observados). Ela não inventa novas leis físicas: campo e parâmetros Bazinga permanecem iguais enquanto não houver telemetria suficiente para comprovar uma relação física diferente.
+- Para abrir a central de testes: `https://haxballboard.netlify.app/hbr2-desafio/`. Para abrir diretamente a última cópia: `https://haxballboard.netlify.app/hbr2-desafio/latest.html`.
 
 ## Publicação no GitHub
 
@@ -57,5 +66,5 @@ A aprovação atualiza `models/active.json` no VPS, que é o único snapshot que
 - O relatório separa evidência explícita de ausência de evidência.
 - A confiança considera partidas independentes aceitas; estados de uma mesma partida não contam como partidas adicionais.
 - O benchmark revalida as soluções e exige exatamente um chute por cenário.
-- O processo não modifica HTML, campo, parâmetros ou física Bazinga.
+- O processo não modifica o HTML oficial, o campo, os parâmetros ou a física Bazinga; ele apenas cria um HTML experimental separado.
 - “Chute de primeira”, força/colocação de chute e ações do goleiro só são relatados como evidência quando a memória de origem contém observações explícitas para esses padrões. O relatório não inventa dados ausentes.
