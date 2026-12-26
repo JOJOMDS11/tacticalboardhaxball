@@ -821,10 +821,11 @@ $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=
 $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}load()};$('nx').onclick=()=>{if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();if(!hbr2AdminTest)void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
-    snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
+    snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,bodyAngle:s.ang,contactZone:hbr2ContactZone,viewZoom:fieldZoom}),
+    readyForRollback:()=>!busy&&!!GEN?.s,
     prepareRollbackHistory:()=>{
       if(!hbr2AdminTest||!GEN?.s)return null;
-      n=5;DIA=false;const base=hbr2Copy(GEN.s);hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;
+      n=5;const base=hbr2Copy(GEN.s);hbr2Checkpoints.length=0;hbr2FailedCheckpoint=null;
       const saved=[];
       for(let step=1;step<=3;step++){
         const state=hbr2Copy(base);
@@ -849,7 +850,7 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
       const source=hbr2Copy(s);if(!Number.isInteger(source.own))source.own=0;
       source.ang=0;
       const order=empty();order.k={i:source.own,t:'chute',x:550,y:0,bodyAngle:angle,contactZone:'inside'};
-      const result=sim(source,order,true);
+      const result=sim(source,order,false);
       return{selected:angle,record:result.ev.kicks[0]||null,frames:result.F.length};
     },
     view:()=>({zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY}),
