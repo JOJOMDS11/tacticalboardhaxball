@@ -563,12 +563,22 @@ async function prepare(date) {
   catch (error) { if (error.code === 'ENOENT') folderExists = false; else throw error; }
   if (folderExists) {
     const storedModel = await readJsonFile(path.join(folder, 'modelo.json'));
-    const storedEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
-    const storedReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
+    let storedEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
+    let storedReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
     if (!storedModel || !storedEvaluation || !storedReport) throw new Error(`A pasta do modelo ${date} está incompleta; não vou sobrescrever o histórico.`);
     const retryResults = [];
     const baseline = await readJsonFile(path.join(MODELS_DIR, 'baseline.json'));
     const active = await loadActive();
+    if (active && (!storedEvaluation.evaluation?.baseline || !storedEvaluation.evaluation?.proposed)) {
+      const benchmark = await evaluateAgainstActive(active, storedModel, date);
+      const hasNewEvidence = storedEvaluation.comparison?.hasNewEvidence === true;
+      const evaluation = hasNewEvidence ? benchmark : { ...benchmark, status: 'sem_novas_evidencias', approvalEligible: false, reason: 'Sem novas evidências em relação ao modelo anterior. Benchmark executado apenas como referência de playtest.' };
+      storedEvaluation = { ...storedEvaluation, date, comparedTo: storedEvaluation.comparedTo || active.modelId, evaluation };
+      storedModel.approvalEligible = evaluation.approvalEligible === true;
+      await writeJsonAtomic(path.join(folder, 'avaliacao.json'), storedEvaluation);
+      storedReport = `${renderDailyReport(storedModel, storedEvaluation.comparison, evaluation)}\\n`;
+      await fs.writeFile(path.join(folder, 'relatorio.md'), storedReport, { mode: 0o640 });
+    }
     if (baseline) retryResults.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', `${JSON.stringify(baseline, null, 2)}\\n`));
     if (active) retryResults.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\\n`));
     const retryPublication = await publishArtifacts(date, storedModel, storedReport, storedEvaluation);
@@ -595,9 +605,10 @@ async function prepare(date) {
   const candidate = buildTacticalModel(knowledge, { date });
   candidate.comparedTo = active.modelId;
   const comparison = compareTacticalModels(active, candidate);
+  const benchmark = await evaluateAgainstActive(active, candidate, date);
   const evaluation = comparison.hasNewEvidence
-    ? await evaluateAgainstActive(active, candidate, date)
-    : { status: 'sem_novas_evidencias', approvalEligible: false, reason: 'A memória não contém novas evidências mensuráveis em relação ao modelo ativo.' };
+    ? benchmark
+    : { ...benchmark, status: 'sem_novas_evidencias', approvalEligible: false, reason: 'A memória não contém novas evidências mensuráveis em relação ao modelo ativo. O benchmark foi executado apenas como referência de playtest.' };
   candidate.evaluationStatus = evaluation.status;
   candidate.approvalEligible = evaluation.approvalEligible === true;
   const report = renderDailyReport(candidate, comparison, evaluation);
