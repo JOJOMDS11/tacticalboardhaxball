@@ -10,9 +10,8 @@ function makeMatch(matchIndex, kind='mixed'){
     else if(frame<=12)ball=[130,0];
     else if(frame<=18)ball=[130+(frame-12)*35,0];
     else if(frame<=22)ball=[340+(frame-18)*13,0];
-    else if(frame===23)ball=[392,0];
-    else if(frame===24)ball=[405,0];
-    else ball=[405+(frame-24)*13,0];
+    else if(frame===23)ball=[418,0];
+    else ball=[418+(frame-23)*13,0];
     const keeperY=matchIndex%3===0?0:matchIndex%3===1?125:-125;
     const players=[
       {id:'r1',team:'red',x:frame<12?100:392,y:0,angle:0},
