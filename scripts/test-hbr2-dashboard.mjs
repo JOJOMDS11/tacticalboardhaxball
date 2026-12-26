@@ -13,6 +13,18 @@ assert.doesNotThrow(() => new vm.Script(dashboardScript), 'the dashboard JavaScr
 assert.match(html, /18:00 · Novo desafio diário/);
 assert.match(html, /22:00 · Preparação das jogadas da semana/);
 assert.match(html, /id="dailyChallengeLink"/);
+assert.match(html, /id="newBetaCard"/, "the dashboard must include a dedicated next-Beta banner");
+assert.match(html, /id="newBetaSelfAssessment"/, "the latest THOR self-assessment must be displayed");
+assert.match(html, /id="reportModal"/, "the report must open inside the dashboard");
+assert.match(html, /id="reportModalContent"/, "the report popout must show the fetched markdown");
+assert.match(html, /async function openReport\(date\)/, "the selected version report must load in the popout");
+assert.match(html, /node\("button", "report-open", "Relatório ↗"\)/, "Relatório must be a modal button instead of an external tab");
+assert.match(html, /reportClose/, "the report popout must have a close control");
+assert.match(html, /card\.hidden = version < 1/, "the current V1 assessment must be visible before V2 exists");
+assert.match(html, /function renderNewBeta\(index\)/);
+assert.match(html, /NOVA BETA DO THOR/);
+assert.match(html, /newEvidenceItems/);
+assert.match(html, /id="logoutBtn"/, "the protected dashboard must expose logout");
 assert.match(html, /\/hbr2-desafio\/versions\.json/);
 assert.match(html, /function renderDailyChallenge\(index\)/);
 assert.match(html, /function renderTechnicalProgress\(model, report\)/);
@@ -29,4 +41,5 @@ assert.doesNotMatch(html, /api\/challenge\/.*(train|benchmark|prepare)/, 'dashbo
 
 const manifest = JSON.parse(await fs.readFile(new URL('../public/hbr2-desafio/versions.json', import.meta.url), 'utf8'));
 assert.ok(manifest.latest && manifest.latest.date && manifest.latest.path, 'the published daily-player manifest must expose the latest playable HTML');
+assert.ok(manifest.latest.version >= 1, 'the manifest must expose the Beta version number');
 console.log('HBR2 dashboard schedule, static refresh and neural progress checks passed.');

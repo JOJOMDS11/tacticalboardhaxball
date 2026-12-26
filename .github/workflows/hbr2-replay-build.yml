@@ -53,6 +53,7 @@ jobs:
       - run: npm run test:hbr2-engine
       - run: npm run test:hbr2-model-cycle
       - run: npm run test:hbr2-dashboard
+      - run: npm run test:hbr2-dashboard-auth
       - run: npm run test:hbr2-daily-html
       - run: npm run build
         env:
@@ -66,9 +67,36 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/replay-preview.log 2>&1 &
           echo $! > /tmp/replay-preview.pid
+      - name: Determine HBR2 and Challenge browser test scope
+        id: browser_scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_SHA" --depth=1
+            diff_base="$BASE_SHA"
+          else
+            diff_base="$(git rev-parse HEAD^)"
+          fi
+          changed_files="$(git diff --name-only "$diff_base" HEAD)"
+          printf "%s\\n" "$changed_files"
+          if [[ "$changed_files" == *"index.html"* || "$changed_files" == *"desafio-v13.html"* || "$changed_files" == *"challenge"* || "$changed_files" == *"Challenge"* ]]; then
+            echo "challenge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "challenge=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping unrelated inline Challenge browser check."
+          fi
+          if [[ "$changed_files" == *"worker/hbr2-model-cycle.mjs"* || "$changed_files" == *"worker/hbr2-challenge-engine.mjs"* || "$changed_files" == *"public/desafio-v13.html"* || "$changed_files" == *"public/hbr2-desafio/"* || "$changed_files" == *"scripts/test-hbr2-"* ]]; then
+            echo "hbr2=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "hbr2=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping unrelated HBR2 rollback browser check."
+          fi
       - name: Verify inline Challenge opens and works inside the main page
+        if: ${{ steps.preview.outcome == 'success' && steps.browser_scope.outputs.challenge == 'true' }}
         run: node scripts/test-challenge-inline-browser.mjs
       - name: Verify HBR2 restores the exact failed step and its drawing
+        if: ${{ always() && steps.preview.outcome == 'success' && steps.browser_scope.outputs.hbr2 == 'true' }}
         run: node scripts/test-hbr2-rollback-browser.mjs
       - name: Upload Challenge browser screenshot
         if: always()
