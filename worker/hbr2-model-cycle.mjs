@@ -805,6 +805,36 @@ async function prepare(date) {
   const htmlPublication = await publishDailyCandidateHtml(date, candidate);
   process.stdout.write(JSON.stringify({ ok: true, date, modelId: candidate.modelId, comparedTo: active.modelId, bootstrapped, evaluation: evaluation.status, approvalEligible: candidate.approvalEligible, publication: publication.status, html: htmlPublication, localPath: folder }, null, 2) + '\n');
 }
+async function summarize(date) {
+  date = validDate(date || todayInSaoPaulo());
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'));
+  const evaluationArtifact = await readJsonFile(path.join(folder, 'avaliacao.json'));
+  if (!candidate || candidate.schema !== HBR2_MODEL_SCHEMA || candidate.status !== 'candidate' || candidate.date !== date) {
+    throw new Error('Não existe um modelo candidato válido para gerar a autoavaliação de ' + date + '.');
+  }
+  if (!evaluationArtifact || !evaluationArtifact.evaluation) {
+    throw new Error('A avaliação comparativa do candidato está ausente; não vou inventar uma conclusão.');
+  }
+  const comparison = evaluationArtifact.comparison || {};
+  const evaluation = evaluationArtifact.evaluation;
+  const assessment = renderThorSelfAssessment(candidate, comparison, evaluation);
+  const report = renderDailyReport(candidate, comparison, evaluation) + '\\n';
+  const summaryFile = assessment + '\\n';
+  await fs.writeFile(path.join(folder, 'resumo-thor.md'), summaryFile, { mode: 0o640 });
+  await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
+  const reportPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/relatorio.md', report);
+  const summaryPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/resumo-thor.md', summaryFile);
+  const htmlPublication = await publishDailyCandidateHtml(date, candidate);
+  const publication = {
+    status: reportPublication.published && summaryPublication.published && htmlPublication.status === 'published' ? 'published' : 'local_or_partial',
+    date, modelId: candidate.modelId, report: reportPublication, summary: summaryPublication, html: htmlPublication,
+    generatedAt: new Date().toISOString(),
+    trainingStarted: false, benchmarkStarted: false, activeModelChanged: false
+  };
+  await writeJsonAtomic(path.join(folder, 'resumo-publicacao.json'), publication);
+  process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md') }, null, 2) + '\\n');
+}
 async function approve(date, manualApproval = false) {
   date = validDate(date);
   const folder = path.join(MODELS_DIR, date);
@@ -846,11 +876,11 @@ async function status() {
 
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
-  if (command === 'prepare') return prepare(date);
+  if (command === 'prepare') return prepare(date);\n  if (command === 'summary') return summarize(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
   if (command === 'status') return status();
-  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });
