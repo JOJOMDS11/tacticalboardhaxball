@@ -87,7 +87,7 @@ assert.match(roomsServerSource, /tactical-knowledge\.json/, 'the Infinite API mu
 assert.match(roomsServerSource, /generationAttempts = 3/, 'Infinite generation must retry independent HBR2 seeds before returning unavailable');
 assert.match(roomsServerSource, /replayCheck\.ok/, 'every retried Infinite scenario must still pass replay validation');
 assert.doesNotMatch(challengeHtml, /raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json/, 'the removed dados branch must not trigger a 404 on every game load');
-assert.match(challengeHtml, /const reaisProntos=Promise\.resolve\(\)/, 'legacy optional challenge data must not block game loading on a dead URL');
+assert.match(challengeHtml, /const reaisProntos=Promise\.resolve\(\)/, 'legacy optional challenge data must not block game loading on the removed 404 URL');
 assert.match(challengeHtml, /gate\.id='challengeNameGate'/, 'the name gate must be created as an accessible modal');
 assert.match(challengeHtml, /role="dialog" aria-modal="true"/, 'the name gate must be an accessible dialog');
 assert.match(challengeHtml, /function hasChallengePublicName\(\)/, 'the start gate must validate a real public nickname');
