@@ -95,7 +95,8 @@ async function prepare(dateOverride){
     used:registry.scenarios,
     knowledge,
     budgetMs,
-    maxCandidates:6
+    maxCandidates:6,
+    totalBudgetMs:MAX_GENERATION_MINUTES*60*1000
   });
   const motifs=knowledge.motifs||knowledge.concepts||{};
   const bundle={
