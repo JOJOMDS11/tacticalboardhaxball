@@ -383,9 +383,9 @@ async function prepare(date) {
   await writeJsonAtomic(path.join(folder, 'avaliacao.json'), { date, comparedTo: active.modelId, comparison, evaluation });
   await fs.writeFile(path.join(folder, 'relatorio.md'), `${report}\n`, { mode: 0o640 });
   let publication = { status: 'local_only', results: [], reason: 'HBR2_GITHUB_TOKEN não configurado' };
-  if (bootstrapped && GITHUB_TOKEN) {
-    const baselineContent = `${JSON.stringify(active, null, 2)}\n`;
-    publication.results.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', baselineContent));
+  if (GITHUB_TOKEN) {
+    const baseline = await readJsonFile(path.join(MODELS_DIR, 'baseline.json'));
+    if (baseline) publication.results.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', `${JSON.stringify(baseline, null, 2)}\n`));
     publication.results.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`));
   }
   const dailyPublication = await publishArtifacts(date, candidate, report, { date, comparedTo: active.modelId, comparison, evaluation });
