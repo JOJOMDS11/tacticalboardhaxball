@@ -110,7 +110,7 @@ A aprovação atualiza `models/active.json` no VPS, que é o único snapshot que
 
 ## Sincronização incremental e monitoramento automático
 
-O serviço jojo-hbr2-model-auto-sync.timer verifica a memória tática a cada 10 minutos. Ele **não coleta replays** e não treina continuamente: lê o tactical-knowledge.json que o THOR já atualizou e compara seu knowledgeHash com a candidata do dia.
+O serviço jojo-hbr2-model-auto-sync.timer verifica a memória tática a cada 10 minutos. Ele **não coleta replays** e não treina continuamente: compara o tactical-knowledge.json local com o checkpoint publicado pelo THOR em hbr2-learning/learning/hbr2-bazinga-x3/knowledge.json, escolhe a fonte Bazinga x3 válida mais completa/recente e compara seu knowledgeHash com a candidata do dia. Se usar o checkpoint publicado, sincroniza atomicamente o arquivo local antes de montar a candidata.
 
 Quando não há mudança, a execução termina sem benchmark, sem publicação e sem alterações. Quando há conhecimento novo:
 - cria uma candidata versionada V2, V3... para o mesmo dia, preservando as versões HTML e arquivando os arquivos JSON da candidata anterior;
