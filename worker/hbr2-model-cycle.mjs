@@ -1,0 +1,428 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+export const HBR2_MODEL_SCHEMA = 'hbr2-tactical-model-v1';
+const ROOT = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
+const MODELS_DIR = path.resolve(process.env.HBR2_MODELS_DIR || path.join(ROOT, 'models'));
+const KNOWLEDGE_FILE = path.resolve(process.env.HBR2_KNOWLEDGE_FILE || path.join(ROOT, 'tactical-knowledge.json'));
+const REPO = process.env.HBR2_GITHUB_REPO || 'JOJOMDS11/tacticalboardhaxball';
+const BRANCH = process.env.HBR2_GITHUB_BRANCH || 'main';
+const GITHUB_TOKEN = process.env.HBR2_GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
+
+const FEATURES = Object.freeze({
+  passes: {
+    'tabelinha / devolução': ['wall_pass', 'one_two', 'one_two_pass', 'tabela', 'tabelinha', 'pass_and_return'],
+    'terceiro homem': ['third_player_combination', 'third_man', 'third_player', 'third_man_run'],
+    'passe em profundidade': ['through_ball', 'depth_pass', 'penetrating_pass', 'passe_profundidade'],
+    'virada de jogo': ['switch_of_play', 'long_switch', 'cross_field_pass', 'virada_jogo'],
+    'passe sob pressão': ['press_escape', 'pressure_release', 'pass_under_pressure']
+  },
+  finishing: {
+    'finalização de primeira': ['first_time_shot', 'one_touch_shot', 'first_touch_finish', 'chute_primeira', 'finalizacao_primeira'],
+    'finalização forte': ['power_shot', 'strong_shot', 'shot_power', 'chute_forte'],
+    'finalização colocada': ['placed_shot', 'finesse_shot', 'curl_shot', 'chute_colocado'],
+    'finalização cruzada': ['cross_shot', 'diagonal_shot', 'far_post_shot', 'chute_cruzado'],
+    'finalização após domínio': ['controlled_shot', 'settled_shot', 'shot_after_control', 'chute_apos_dominio']
+  },
+  goalkeeper: {
+    'posicionamento': ['goalkeeper_positioning', 'keeper_positioning', 'goalkeeper_position', 'goleiro_posicionamento'],
+    'antecipação': ['goalkeeper_anticipation', 'keeper_anticipation', 'anticipation_save', 'goleiro_antecipacao'],
+    'deslocamento lateral': ['goalkeeper_lateral_movement', 'keeper_lateral_move', 'lateral_save', 'goleiro_deslocamento'],
+    'defesa / bloqueio': ['goalkeeper_save', 'keeper_save', 'goalkeeper_block', 'keeper_block', 'defesa_goleiro'],
+    'saída do gol': ['goalkeeper_rush', 'keeper_rush', 'goalkeeper_sweep', 'goleiro_saida']
+  },
+  movement: {
+    'corrida sem bola': ['off_ball_run', 'support_run', 'third_man_run', 'run_without_ball', 'corrida_sem_bola'],
+    'apoio': ['support_position', 'support_angle', 'local_overload', 'apoio'],
+    'atração de pressão': ['pressure_attraction', 'press_attraction', 'attract_press'],
+    'cobertura': ['defensive_cover', 'cover_counter_lane', 'cover_shadow', 'cobertura']
+  }
+});
+
+const normalizeKey = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const numberCount = value => {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, value);
+  if (value && typeof value === 'object') {
+    for (const key of ['count', 'total', 'occurrences', 'samples', 'observations', 'frequency']) {
+      if (typeof value[key] === 'number' && Number.isFinite(value[key])) return Math.max(0, value[key]);
+    }
+  }
+  return null;
+};
+function walkEvidence(root, wanted, prefix = '$', depth = 0, out = []) {
+  if (!root || typeof root !== 'object' || depth > 9) return out;
+  for (const [key, value] of Object.entries(root)) {
+    const normalized = normalizeKey(key);
+    const next = `${prefix}.${key}`;
+    if (wanted.has(normalized)) {
+      const count = numberCount(value);
+      if (count !== null) out.push({ key: normalized, count, source: next });
+    }
+    if (value && typeof value === 'object' && !Array.isArray(value)) walkEvidence(value, wanted, next, depth + 1, out);
+  }
+  return out;
+}
+function readMotifs(knowledge) {
+  const source = knowledge?.motifs || knowledge?.concepts || knowledge?.patterns || {};
+  const motifs = {};
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return motifs;
+  for (const [key, value] of Object.entries(source)) {
+    const count = numberCount(value);
+    if (count !== null) motifs[normalizeKey(key)] = count;
+  }
+  return motifs;
+}
+function aggregateFeatureEvidence(knowledge, label, aliases) {
+  const wanted = new Set(aliases.map(normalizeKey));
+  const findings = walkEvidence(knowledge, wanted);
+  const unique = new Map();
+  for (const item of findings) unique.set(`${item.source}:${item.key}`, item);
+  const evidence = [...unique.values()];
+  const count = evidence.reduce((sum, item) => sum + item.count, 0);
+  return { label, count, observed: evidence.some(item => item.count > 0), evidence };
+}
+function confidenceFor(matches, observations) {
+  if (matches >= 50 && observations >= 30) return 'alta';
+  if (matches >= 20 && observations >= 10) return 'média';
+  return 'baixa';
+}
+function stableHash(value) {
+  return crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+}
+export function buildTacticalModel(knowledge, { date, modelId } = {}) {
+  const safe = knowledge && typeof knowledge === 'object' ? knowledge : {};
+  const sourceReplayCount = Math.max(0, Number(safe.sourceReplayCount) || 0);
+  const acceptedMatchCount = Math.max(0, Number(safe.acceptedMatchCount) || 0);
+  const motifs = readMotifs(safe);
+  const categories = {};
+  for (const [category, features] of Object.entries(FEATURES)) {
+    const entries = Object.entries(features).map(([label, aliases]) => aggregateFeatureEvidence(safe, label, aliases));
+    const observations = entries.reduce((sum, entry) => sum + entry.count, 0);
+    categories[category] = {
+      observations,
+      confidence: confidenceFor(acceptedMatchCount, observations),
+      status: observations > 0 ? 'evidencia_encontrada' : 'sem_evidencia_explicita',
+      features: entries
+    };
+  }
+  const generatorKnowledge = { schemaVersion: 1, sourceReplayCount, acceptedMatchCount, motifs };
+  const knowledgeHash = stableHash({ sourceReplayCount, acceptedMatchCount, motifs, categories });
+  return {
+    schema: HBR2_MODEL_SCHEMA,
+    modelId: modelId || `hbr2-${date || 'undated'}-${knowledgeHash.slice(0, 10)}`,
+    date: date || null,
+    createdAt: new Date().toISOString(),
+    status: 'candidate',
+    source: 'tactical-knowledge.json',
+    sourceReplayCount,
+    acceptedMatchCount,
+    dataQuality: {
+      independentMatches: acceptedMatchCount,
+      replayFiles: sourceReplayCount,
+      confidence: acceptedMatchCount >= 50 ? 'adequada_para_validacao' : 'amostra_ainda_pequena',
+      minimumSuggestedMatches: 50
+    },
+    categories,
+    generatorKnowledge,
+    knowledgeHash
+  };
+}
+function flattenFeatures(model) {
+  const output = {};
+  for (const [category, data] of Object.entries(model?.categories || {})) {
+    for (const feature of data.features || []) output[`${category}.${feature.label}`] = Number(feature.count) || 0;
+  }
+  return output;
+}
+export function compareTacticalModels(previous, candidate) {
+  const before = flattenFeatures(previous);
+  const after = flattenFeatures(candidate);
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].sort();
+  const changes = keys.map(key => ({ feature: key, previous: before[key] || 0, current: after[key] || 0, delta: (after[key] || 0) - (before[key] || 0) }));
+  const newEvidence = changes.filter(item => item.previous === 0 && item.current > 0);
+  const increased = changes.filter(item => item.delta > 0 && item.previous > 0);
+  const decreased = changes.filter(item => item.delta < 0);
+  const same = changes.filter(item => item.delta === 0);
+  const motifBefore = previous?.generatorKnowledge?.motifs || {};
+  const motifAfter = candidate?.generatorKnowledge?.motifs || {};
+  const motifDeltas = [...new Set([...Object.keys(motifBefore), ...Object.keys(motifAfter)])].sort().map(key => ({ motif: key, previous: Number(motifBefore[key]) || 0, current: Number(motifAfter[key]) || 0, delta: (Number(motifAfter[key]) || 0) - (Number(motifBefore[key]) || 0) }));
+  const hasNewEvidence = newEvidence.length > 0 || increased.length > 0 || motifDeltas.some(item => item.delta > 0);
+  return { hasNewEvidence, changes, newEvidence, increased, decreased, unchanged: same.length, motifDeltas };
+}
+function collectPlayerParticipation(scenario) {
+  const players = new Set();
+  for (const action of scenario?.solution?.actions || []) {
+    if (Number.isInteger(action.player)) players.add(action.player);
+    if (Number.isInteger(action.receiver)) players.add(action.receiver);
+  }
+  return players.size;
+}
+async function benchmarkModel(engine, knowledge, date, label) {
+  const attempts = Number(process.env.HBR2_MODEL_BENCHMARK_SAMPLES) || 6;
+  const samples = [];
+  for (let index = 0; index < attempts; index++) {
+    const scenario = engine.generateSolvedScenario({
+      seed: `hbr2-model-benchmark:${date}:${index}`,
+      knowledge,
+      budgetMs: Number(process.env.HBR2_MODEL_BENCHMARK_BUDGET_MS) || 350,
+      maxCandidates: 3
+    });
+    if (!scenario) {
+      samples.push({ index, valid: false, reason: 'no_solved_scenario' });
+      continue;
+    }
+    const replay = engine.replayScenarioSolution(scenario);
+    const passes = Number(scenario.solution?.passCount) || 0;
+    samples.push({
+      index,
+      valid: replay.ok === true && scenario.solution?.shotCount === 1,
+      category: scenario.category,
+      passCount: passes,
+      movementCount: Number(scenario.solution?.movementCount) || 0,
+      playerParticipation: collectPlayerParticipation(scenario),
+      fingerprint: scenario.fingerprint,
+      shotCount: scenario.solution?.shotCount || 0
+    });
+  }
+  const valid = samples.filter(sample => sample.valid);
+  const mean = key => valid.length ? valid.reduce((sum, sample) => sum + sample[key], 0) / valid.length : 0;
+  return {
+    label,
+    attempts,
+    generated: valid.length,
+    successRate: valid.length / attempts,
+    averagePasses: Number(mean('passCount').toFixed(3)),
+    multiPassShare: valid.length ? valid.filter(sample => sample.passCount >= 2).length / valid.length : 0,
+    averageMovements: Number(mean('movementCount').toFixed(3)),
+    threePlayerShare: valid.length ? valid.filter(sample => sample.playerParticipation >= 3).length / valid.length : 0,
+    categoryDiversity: new Set(valid.map(sample => sample.category)).size,
+    uniqueFingerprintShare: valid.length ? new Set(valid.map(sample => sample.fingerprint)).size / valid.length : 0,
+    exactlyOneShotShare: valid.length ? valid.filter(sample => sample.shotCount === 1).length / valid.length : 0,
+    samples
+  };
+}
+async function evaluateAgainstActive(active, candidate, date) {
+  const configuredPath = process.env.HBR2_CHALLENGE_ENGINE_PATH || '/opt/jojo-haxball-rooms/worker/hbr2-challenge-engine.mjs';
+  let engine;
+  try {
+    engine = await import(pathToFileURL(path.resolve(configuredPath)).href);
+  } catch (error) {
+    return { status: 'benchmark_indisponivel', approvalEligible: false, reason: `Não foi possível carregar o motor de desafios: ${error.message}` };
+  }
+  const baseline = await benchmarkModel(engine, active?.generatorKnowledge || {}, date, 'modelo_ativo');
+  const proposed = await benchmarkModel(engine, candidate.generatorKnowledge || {}, date, 'novo_modelo');
+  const enoughSamples = baseline.generated >= Math.ceil(baseline.attempts * 0.67) && proposed.generated >= Math.ceil(proposed.attempts * 0.67);
+  const noRegression = proposed.successRate >= baseline.successRate && proposed.exactlyOneShotShare === 1;
+  const qualityScore = item => item.successRate * 0.35 + item.multiPassShare * 0.25 + item.threePlayerShare * 0.2 + (item.categoryDiversity / Math.max(1, item.attempts)) * 0.1 + item.uniqueFingerprintShare * 0.1;
+  const improved = enoughSamples && noRegression && qualityScore(proposed) > qualityScore(baseline) + 0.015;
+  const status = !enoughSamples ? 'amostra_de_teste_insuficiente' : improved ? 'melhora_detectada' : noRegression ? 'sem_melhora_comprovada' : 'regressao_detectada';
+  return {
+    status,
+    approvalEligible: improved,
+    baseline,
+    proposed,
+    qualityScore: { baseline: Number(qualityScore(baseline).toFixed(4)), proposed: Number(qualityScore(proposed).toFixed(4)) },
+    noRegression,
+    improved,
+    reason: improved ? 'O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas.' : 'O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer.'
+  };
+}
+function formatFeatureLine(feature) {
+  return `- ${feature.label}: ${feature.count} evidência(s)${feature.observed ? '' : ' — ainda sem evidência explícita'}`;
+}
+export function renderDailyReport(candidate, comparison, evaluation) {
+  const lines = [
+    `# Relatório HBR2 — ${candidate.date}`,
+    '',
+    `**Modelo:** ${candidate.modelId}`,
+    `**Partidas independentes aceitas:** ${candidate.acceptedMatchCount}`,
+    `**Arquivos de replay registrados:** ${candidate.sourceReplayCount}`,
+    `**Confiança geral:** ${candidate.dataQuality.confidence}`,
+    '',
+    '## O que apareceu nos dados',
+    ''
+  ];
+  const names = { passes: 'Passes', finishing: 'Finalizações', goalkeeper: 'Goleiro', movement: 'Movimentação' };
+  for (const [key, category] of Object.entries(candidate.categories)) {
+    lines.push(`### ${names[key] || key} — confiança ${category.confidence}`, '');
+    for (const feature of category.features) lines.push(formatFeatureLine(feature));
+    lines.push('');
+  }
+  lines.push('## Comparação com o modelo aprovado anteriormente', '');
+  if (!comparison?.hasNewEvidence) lines.push('Não foram encontradas novas evidências mensuráveis em relação ao modelo anterior.');
+  else {
+    lines.push(`- Novas evidências: ${comparison.newEvidence.length}`);
+    lines.push(`- Evidências que aumentaram: ${comparison.increased.length}`);
+    lines.push(`- Evidências que diminuíram: ${comparison.decreased.length}`);
+    for (const item of [...comparison.newEvidence, ...comparison.increased].slice(0, 20)) lines.push(`- ${item.feature}: ${item.previous} → ${item.current} (+${item.delta})`);
+  }
+  lines.push('', '## Teste comparativo do gerador', '');
+  if (evaluation?.baseline && evaluation?.proposed) {
+    lines.push(`- Resultado: **${evaluation.status}**`);
+    lines.push(`- Soluções válidas: ${evaluation.baseline.generated}/${evaluation.baseline.attempts} → ${evaluation.proposed.generated}/${evaluation.proposed.attempts}`);
+    lines.push(`- Média de passes: ${evaluation.baseline.averagePasses} → ${evaluation.proposed.averagePasses}`);
+    lines.push(`- Jogadas com 2+ passes: ${(evaluation.baseline.multiPassShare * 100).toFixed(1)}% → ${(evaluation.proposed.multiPassShare * 100).toFixed(1)}%`);
+    lines.push(`- Participação dos 3 atacantes: ${(evaluation.baseline.threePlayerShare * 100).toFixed(1)}% → ${(evaluation.proposed.threePlayerShare * 100).toFixed(1)}%`);
+    lines.push(`- Diversidade de categorias: ${evaluation.baseline.categoryDiversity} → ${evaluation.proposed.categoryDiversity}`);
+  } else lines.push(`Benchmark não concluído: ${evaluation?.reason || evaluation?.status || 'sem dados'}`);
+  lines.push('', `**Pode ser aprovado:** ${evaluation?.approvalEligible ? 'SIM — melhora detectada' : 'NÃO — mantenha o modelo ativo'}`, '');
+  lines.push('## Limites e transparência', '', '- Ausência de evidência não significa que a jogada nunca ocorreu; significa que a memória disponível não trouxe uma contagem identificável.', '- A classificação de chute forte, de primeira ou colocado depende de eventos/telemetria explícitos no conhecimento de origem.', '- A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.', '- O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.', '- O campo e a física Bazinga não são alterados por este ciclo.');
+  return lines.join('\n');
+}
+function todayInSaoPaulo() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const part = key => parts.find(item => item.type === key)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
+  const parsed = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw new Error('Data inválida.');
+  return value;
+}
+async function readJsonFile(file, fallback = null) {
+  try { return JSON.parse(await fs.readFile(file, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
+}
+async function writeJsonAtomic(file, value) {
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o750 });
+  const temporary = `${file}.${process.pid}.tmp`;
+  await fs.writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o640 });
+  await fs.rename(temporary, file);
+}
+async function githubRequest(method, filePath, body = null) {
+  if (!GITHUB_TOKEN) return { published: false, reason: 'HBR2_GITHUB_TOKEN não configurado' };
+  const endpoint = `https://api.github.com/repos/${REPO}/contents/${filePath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(BRANCH)}`;
+  let sha = null;
+  if (method === 'PUT') {
+    const existing = await fetch(endpoint, { headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, signal: AbortSignal.timeout(15000) });
+    if (existing.ok) sha = (await existing.json()).sha;
+    else if (existing.status !== 404) throw new Error(`GitHub GET falhou com HTTP ${existing.status} para ${filePath}`);
+  }
+  const url = endpoint.split('?')[0];
+  const payload = { message: `hbr2: publicar ${filePath}`, content: Buffer.from(body, 'utf8').toString('base64'), branch: BRANCH };
+  if (sha) payload.sha = sha;
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!response.ok) throw new Error(`GitHub PUT falhou com HTTP ${response.status} para ${filePath}`);
+  const result = await response.json();
+  return { published: true, path: filePath, commit: result.commit?.sha || null };
+}
+async function publishArtifacts(date, candidate, report, evaluation, includeActive = false) {
+  const files = [
+    [`modelos-desafio/${date}/modelo.json`, `${JSON.stringify(candidate, null, 2)}\n`],
+    [`modelos-desafio/${date}/relatorio.md`, `${report}\n`],
+    [`modelos-desafio/${date}/avaliacao.json`, `${JSON.stringify(evaluation, null, 2)}\n`]
+  ];
+  if (includeActive) {
+    const active = await readJsonFile(path.join(MODELS_DIR, 'active.json'));
+    files.push(['modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`]);
+  }
+  const results = [];
+  for (const [file, content] of files) results.push(await githubRequest('PUT', file, content));
+  return { status: results.every(item => item.published) ? 'published' : 'local_only', results };
+}
+async function loadActive() {
+  return await readJsonFile(path.join(MODELS_DIR, 'active.json'));
+}
+async function prepare(date) {
+  date = validDate(date || todayInSaoPaulo());
+  await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o750 });
+  const folder = path.join(MODELS_DIR, date);
+  try { await fs.access(folder); throw new Error(`Já existe um modelo para ${date}; não vou sobrescrever o histórico diário.`); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const knowledge = await readJsonFile(KNOWLEDGE_FILE);
+  if (!knowledge || typeof knowledge !== 'object') throw new Error(`Memória tática não encontrada ou inválida: ${KNOWLEDGE_FILE}`);
+  let active = await loadActive();
+  let bootstrapped = false;
+  if (!active) {
+    const baseline = buildTacticalModel(knowledge, { date, modelId: `baseline-${date}` });
+    baseline.status = 'baseline';
+    baseline.approvedAt = new Date().toISOString();
+    active = baseline;
+    await writeJsonAtomic(path.join(MODELS_DIR, 'baseline.json'), baseline);
+    await writeJsonAtomic(path.join(MODELS_DIR, 'active.json'), active);
+    bootstrapped = true;
+  }
+  const candidate = buildTacticalModel(knowledge, { date });
+  candidate.comparedTo = active.modelId;
+  const comparison = compareTacticalModels(active, candidate);
+  const evaluation = comparison.hasNewEvidence
+    ? await evaluateAgainstActive(active, candidate, date)
+    : { status: 'sem_novas_evidencias', approvalEligible: false, reason: 'A memória não contém novas evidências mensuráveis em relação ao modelo ativo.' };
+  candidate.evaluationStatus = evaluation.status;
+  candidate.approvalEligible = evaluation.approvalEligible === true;
+  const report = renderDailyReport(candidate, comparison, evaluation);
+  await fs.mkdir(folder, { recursive: true, mode: 0o750 });
+  await writeJsonAtomic(path.join(folder, 'modelo.json'), candidate);
+  await writeJsonAtomic(path.join(folder, 'avaliacao.json'), { date, comparedTo: active.modelId, comparison, evaluation });
+  await fs.writeFile(path.join(folder, 'relatorio.md'), `${report}\n`, { mode: 0o640 });
+  let publication = { status: 'local_only', results: [], reason: 'HBR2_GITHUB_TOKEN não configurado' };
+  if (bootstrapped && GITHUB_TOKEN) {
+    const baselineContent = `${JSON.stringify(active, null, 2)}\n`;
+    publication.results.push(await githubRequest('PUT', 'modelos-desafio/baseline/modelo.json', baselineContent));
+    publication.results.push(await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`));
+  }
+  const dailyPublication = await publishArtifacts(date, candidate, report, { date, comparedTo: active.modelId, comparison, evaluation });
+  publication.results.push(...dailyPublication.results);
+  if (publication.results.length && publication.results.every(item => item.published)) publication.status = 'published';
+  await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
+  process.stdout.write(JSON.stringify({ ok: true, date, modelId: candidate.modelId, comparedTo: active.modelId, bootstrapped, evaluation: evaluation.status, approvalEligible: candidate.approvalEligible, publication: publication.status, localPath: folder }, null, 2) + '\n');
+}
+async function approve(date) {
+  date = validDate(date);
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'));
+  const evaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
+  if (!candidate || !evaluation) throw new Error(`Não existe modelo candidato completo para ${date}.`);
+  if (evaluation.evaluation?.approvalEligible !== true) throw new Error(`Modelo ${date} não está elegível: ${evaluation.evaluation?.status || 'sem avaliação positiva'}. O modelo ativo foi mantido.`);
+  const active = { ...candidate, status: 'approved', approvedAt: new Date().toISOString(), approvedBy: 'user_approval' };
+  await writeJsonAtomic(path.join(MODELS_DIR, 'active.json'), active);
+  await writeJsonAtomic(path.join(folder, 'aprovacao.json'), { date, modelId: candidate.modelId, status: 'approved', approvedAt: active.approvedAt });
+  const publication = await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`);
+  process.stdout.write(JSON.stringify({ ok: true, activeModel: active.modelId, date, githubPublished: publication.published === true, publicationReason: publication.reason || null }, null, 2) + '\n');
+}
+async function reject(date, reason) {
+  date = validDate(date);
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'));
+  if (!candidate) throw new Error(`Não existe modelo candidato para ${date}.`);
+  const rejection = { date, modelId: candidate.modelId, status: 'rejected', rejectedAt: new Date().toISOString(), reason: String(reason || 'Rejeitado após avaliação do usuário').slice(0, 500) };
+  const file = path.join(MODELS_DIR, 'rejections.json');
+  const current = await readJsonFile(file, { schemaVersion: 1, items: [] });
+  current.items = [...(Array.isArray(current.items) ? current.items : []), rejection].slice(-365);
+  await writeJsonAtomic(file, current);
+  await writeJsonAtomic(path.join(folder, 'rejeicao.json'), rejection);
+  const publication = await githubRequest('PUT', `modelos-desafio/${date}/rejeicao.json`, `${JSON.stringify(rejection, null, 2)}\n`);
+  process.stdout.write(JSON.stringify({ ok: true, rejected: candidate.modelId, activeModelUnchanged: (await loadActive())?.modelId || null, githubPublished: publication.published === true }, null, 2) + '\n');
+}
+async function status() {
+  const active = await loadActive();
+  const entries = await fs.readdir(MODELS_DIR, { withFileTypes: true }).catch(error => error.code === 'ENOENT' ? [] : Promise.reject(error));
+  const candidates = [];
+  for (const entry of entries.filter(item => item.isDirectory())) {
+    const evaluation = await readJsonFile(path.join(MODELS_DIR, entry.name, 'avaliacao.json'), null);
+    const model = await readJsonFile(path.join(MODELS_DIR, entry.name, 'modelo.json'), null);
+    if (model) candidates.push({ date: entry.name, modelId: model.modelId, evaluation: evaluation?.evaluation?.status || model.evaluationStatus, approvalEligible: evaluation?.evaluation?.approvalEligible === true });
+  }
+  process.stdout.write(JSON.stringify({ active: active ? { modelId: active.modelId, date: active.date, status: active.status } : null, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15) }, null, 2) + '\n');
+}
+
+async function main() {
+  const [command = 'status', date, ...reason] = process.argv.slice(2);
+  if (command === 'prepare') return prepare(date);
+  if (command === 'approve') return approve(date);
+  if (command === 'reject') return reject(date, reason.join(' '));
+  if (command === 'status') return status();
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | status | approve AAAA-MM-DD | reject AAAA-MM-DD [motivo]]');
+}
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });
+}
