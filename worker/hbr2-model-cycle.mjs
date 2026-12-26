@@ -590,7 +590,7 @@ async function attachTechnicalGuidance(model, date) {
   const report=await readJsonFile(path.join(technicalDir,'technique-report.json'),{});
   model.technicalReportSummary={status:report.status||'not_available',eventCount:Number(report.eventCount)||0,distinctMatches:Number(report.distinctMatches)||0,validationMatches:Number(report.validationMatches)||0,validationAccuracy:report.validation?.accuracy??null,validationBalancedAccuracy:report.validation?.balancedAccuracy??null,achieved80:report.achieved80===true,enoughEvidence:report.enoughEvidence===true};
   if(trained&&trained.status!=='insufficient_data'&&Array.isArray(trained.w)&&trained.w.length){
-    model.technicalModel=trained;
+    model.technicalModel={...trained,status:'trained'};
     model.techniqueLibrary=Object.fromEntries(Object.entries(library||{}).slice(0,500));
     model.technicalGuidance={status:'ready',version:trained.version||null,libraryFamilies:Object.keys(model.techniqueLibrary).length};
   }else{
