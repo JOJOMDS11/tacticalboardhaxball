@@ -1282,11 +1282,29 @@ const server = http.createServer(async (req, res) => {
       }
 
       let knowledge;
+      let activeModel = null;
       try {
         knowledge = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'tactical-knowledge.json'), 'utf8'));
       } catch (error) {
         console.error('[hbr2-infinite] conhecimento tático indisponível:', error.message);
         return sendJson(res, 503, { error: 'A memória tática HBR2 está temporariamente indisponível no VPS.' });
+      }
+      try {
+        const approved = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'models', 'active.json'), 'utf8'));
+        const generatorKnowledge = approved?.generatorKnowledge;
+        const validModel = approved?.schema === 'hbr2-tactical-model-v1' &&
+          ['baseline', 'approved'].includes(approved.status) &&
+          generatorKnowledge?.schemaVersion === 1 &&
+          generatorKnowledge.motifs && typeof generatorKnowledge.motifs === 'object' &&
+          !Array.isArray(generatorKnowledge.motifs);
+        if (validModel) {
+          knowledge = generatorKnowledge;
+          activeModel = { id: approved.modelId, date: approved.date || null, status: approved.status };
+        } else {
+          console.warn('[hbr2-infinite] modelo ativo inválido; mantendo a memória tática legada.');
+        }
+      } catch (error) {
+        if (error.code !== 'ENOENT') console.warn('[hbr2-infinite] não foi possível ler o modelo aprovado; mantendo a memória legada:', error.message);
       }
 
       const accountHash = createHash('sha256').update(profile.id).digest('hex');
@@ -1355,7 +1373,10 @@ const server = http.createServer(async (req, res) => {
         learning: {
           sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
           acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0,
-          lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50
+          lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50,
+          modelId: activeModel?.id || null,
+          modelDate: activeModel?.date || null,
+          modelStatus: activeModel?.status || 'legacy_unapproved_memory'
         }
       });
     }
