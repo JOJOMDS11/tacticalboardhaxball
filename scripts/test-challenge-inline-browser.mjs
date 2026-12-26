@@ -49,7 +49,7 @@ try{
   assert.equal(physics.playerBounce,0,'player bounce must match BAZINGA.hbs');
   assert.equal(physics.ballBounce,0.4,'ball bounce must match BAZINGA.hbs');
   assert.equal(physics.kickImpulse,7.5,'kick impulse must include ball inverse mass');
-  assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('.modal')===null),true,'the account and Google sign-in panel must remain outside the ranking modal');
+  assert.equal(await game.locator('#challenge-account').evaluate(node=>node.closest('#perfilPop')!==null&&node.closest('#perfilPop')?.querySelector('#challenge-ranking')===null),true,'the V24 account panel must use its own profile modal, separate from the ranking modal');
   const api=()=>game.evaluate(()=>window.__challengeE2E.snapshot());
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
