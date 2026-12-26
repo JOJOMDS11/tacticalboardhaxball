@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v14 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v10</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -103,9 +103,9 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
       <li><b>Faça um passe.</b> Toque em <b>↗ PASSE</b> e depois escolha um companheiro ou marque no campo o ponto para onde a bola deve ir. O colega tenta chegar à trajetória do passe.</li>
       <li><b>Finalize.</b> Toque em <b>⚽ CHUTE</b> e clique ou arraste no campo para indicar a direção e o ponto futuro da finalização.</li>
       <li><b>Execute a jogada.</b> Pressione <b>Jogar lance</b> (ou Espaço no teclado) para assistir à simulação. Use <b>Desfazer</b> ou <b>Limpar</b> para corrigir seu planejamento.</li>
-      <li><b>Fique de olho na defesa.</b> Os jogadores azuis podem interceptar passes e chutes; o goleiro protege o gol. Você tem <b>3 vidas</b>.</li>
+      <li><b>Fique de olho na defesa.</b> Os jogadores azuis podem interceptar passes e chutes; o goleiro protege o gol. No Modo Infinito você tem <b>3 vidas</b>.</li>
     </ol>
-    <div class="how-tip"><b>Fácil:</b> planeje e execute um lance por vez. <b>Difícil:</b> prepare a sequência de até 3 lances antes de executar. O limite de movimentos aparece na tela. Faça gols, economize lances e preserve vidas para pontuar mais.</div>
+    <div class="how-tip"><b>Fácil:</b> planeje e execute um lance por vez. <b>Difícil:</b> prepare a sequência de até 3 lances antes de executar. O limite de movimentos aparece na tela. Faça gols, economize lances para pontuar mais.</div>
     <div id="howToPlayActions"><button type="button" id="howToPlayClose">Entendi, vamos jogar!</button></div>
   </section>
 </div>
@@ -165,10 +165,10 @@ const HAXBALL_FIELD=Object.freeze({
  ballWallSegments:[
   {a:[-550,240],b:[550,240],bCoef:1},
   {a:[-550,-240],b:[550,-240],bCoef:1},
-  {a:[-550,80],b:[-550,240],bCoef:1},
-  {a:[-550,-80],b:[-550,-240],bCoef:1},
-  {a:[550,80],b:[550,240],bCoef:1},
-  {a:[550,-240],b:[550,-80],bCoef:1},
+  {a:[-550,80],b:[-550,240],bCoef:1.15},
+  {a:[-550,-80],b:[-550,-240],bCoef:1.15},
+  {a:[550,80],b:[550,240],bCoef:1.15},
+  {a:[550,-240],b:[550,-80],bCoef:1.15},
   {a:[-557.5,80],b:[-557.5,240],bCoef:1},
   {a:[-557.5,-240],b:[-557.5,-80],bCoef:1},
   {a:[557.5,-240],b:[557.5,-80],bCoef:1},
@@ -183,10 +183,10 @@ const HAXBALL_FIELD=Object.freeze({
   {a:[590,80],b:[550,80],bCoef:0.1}
  ],
  goalPosts:[
-  {x:-550,y:80,radius:8,bCoef:0.5},
-  {x:-550,y:-80,radius:8,bCoef:0.5},
-  {x:550,y:80,radius:8,bCoef:0.5},
-  {x:550,y:-80,radius:8,bCoef:0.5}
+  {x:-550,y:80,radius:5,bCoef:0.5},
+  {x:-550,y:-80,radius:5,bCoef:0.5},
+  {x:550,y:80,radius:5,bCoef:0.5},
+  {x:550,y:-80,radius:5,bCoef:0.5}
  ]
 });
 const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS.ball.radius;
@@ -458,6 +458,7 @@ function sim(S0,o,def){
 }
 function semSaida(S0){
  const gol=o=>{timing(S0,o);return sim(S0,o,true).ev.end=='gol'},base=()=>({c:null,mv:[null,null,null],k:null,f:null,to:null}),ys=[-72,-54,-36,-18,0,18,36,54,72];
+ const c=n==5&&GEN?.sol?.[2];if(c&&gol({...base(),...copia(c)}))return false;
  for(let i=0;i<3;i++)for(const y of ys)if(gol({...base(),k:{i,t:'chute',x:550,y}}))return false;
  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j)for(const y of[-60,-30,0,30,60])if(gol({...base(),k:{i,t:'passe',x:S0.a[j].x,y:S0.a[j].y},to:j,f:{i:j,x:550,y}}))return false;
  const t0=Date.now();
@@ -803,7 +804,7 @@ if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challeng
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{if(busy||!lives)return;$('c').scrollIntoView({block:'nearest'});timing(s,o);
 if(hard){plans.push(o);o=empty();sel=null;hs=[];if(plans.length<3){s=sim(s,plans.at(-1),false).s;lance++;draw();return say('Lance salvo. Planeje o próximo.')}
-s=real;lance=1;const q=()=>{const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
+s=real;lance=1;const q=()=>{timing(s,plans[lance-1]);const r=sim(s,plans[lance-1],true);anima(r,()=>{if(!end(r)){lance++;q()}})};return q()}
 const r=sim(s,o,true);o=empty();sel=null;hs=[];anima(r,()=>{if(!end(r)){lance++;draw();if(lance==3&&semSaida(s)){lives--;chips();popup('SEM SAÍDA! Não dá mais pra fazer o gol nesse lance.'+(lives?' Restam '+lives+' vida(s).':' Acabaram as vidas.'));return}say('Próximo lance.')}})};
 function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
@@ -889,4 +890,124 @@ $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai
 const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
 x.fillStyle='#ffe14a';x.fillRect(cx-w/2,cy-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,cy+4);const j=s.own??g;if(j>=0&&j!=i){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,uy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,uy+4)}};
 draw();
-</script></html>
+</script>
+<script>
+// SEQUÊNCIA DE 5 + TEMPO. O armazenamento local é provisório: a trava oficial tem que ser no servidor.
+let SEQ=null,relogio=null;
+const SEQ_TEMPO=90000,SEQ_PTS=100,SEQ_BONUS=50;
+const hojeBR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
+const chaveSeq=q=>'jojoSeqV1:'+q.tipo+':'+q.data+':'+(q.hard?'dificil':'facil');
+function salvaSeq(){try{localStorage.setItem(chaveSeq(SEQ),JSON.stringify(SEQ))}catch(_){}}
+// Contrato do servidor (rota ainda não existe). Liga com ?api=URL&seqapi=1. O servidor deve re-simular as ordens.
+function sincroniza(q){if(!challengeApiBase||!new URLSearchParams(location.search).has('seqapi'))return;
+ void challengeApi('/api/challenge/daily/result',{method:'POST',body:{date:q.data,mode:q.hard?'hard':'easy',kind:q.tipo,finished:q.fim,results:q.res}}).catch(()=>say('Resultado salvo só neste aparelho.'))}
+const barraSeq=make_('div','r');barraSeq.hidden=true;barraSeq.style.cssText='font-size:18px;font-weight:bold';panel.before(barraSeq);
+function pintaSeq(){barraSeq.hidden=!SEQ;if(!SEQ)return;const seg=SEQ.prazo?Math.max(0,Math.ceil((SEQ.prazo-Date.now())/1000)):null;
+ barraSeq.textContent=(SEQ.tipo=='dia'?'Desafio do dia ':'Treino ')+(Math.min(SEQ.i,4)+1)+'/5 · '+SEQ.res.reduce((t,r)=>t+r.pts,0)+' pts'+(seg!=null?' · ⏱ '+seg+'s':'');
+ barraSeq.style.color=seg!=null&&seg<=15?'#ff6b6b':''}
+function paraRelogio(){clearInterval(relogio);relogio=null}
+function ligaRelogio(){paraRelogio();relogio=setInterval(()=>{if(!SEQ)return paraRelogio();pintaSeq();if(SEQ.prazo&&Date.now()>=SEQ.prazo)registra(false,'Tempo esgotado.')},250)}
+function telaSeq(titulo,pontos,linhas,botao){$('lose').style.display='none';
+ const l=make_('div','wl',...linhas.map(([a,b])=>make_('div','',a,make_('b','',b))));
+ $('wt').replaceChildren(make_('div','wg',titulo),make_('div','wp',String(pontos)),make_('div','ws','pontos'),l);
+ $('nx').textContent=botao;$('win').style.display='grid'}
+function fimSeq(){const total=SEQ.res.reduce((t,r)=>t+r.pts,0),ok=SEQ.res.filter(r=>r.ok).length,ap=ok/5;
+ telaSeq('Sequência concluída',total,[['Acertos',ok+'/5'],['Máximo',String(SEQ.hard?750:500)],['Categoria',ap>=.8?'GOATS':ap>=.4?'MEDIANO':'BAGER'],['Agora teste o Modo Infinito!','∞']],'Voltar ao início')}
+function registra(ok,motivo){if(!SEQ||SEQ.fim||SEQ.res.length>SEQ.i)return;
+ const resta=SEQ.resta??(SEQ.prazo?Math.max(0,SEQ.prazo-Date.now()):0),bonus=ok&&SEQ.hard?Math.round(SEQ_BONUS*resta/SEQ_TEMPO):0,pts=ok?SEQ_PTS+bonus:0;
+ SEQ.res.push({ok,pts,orders:SEQ.ordens});SEQ.prazo=SEQ.resta=null;SEQ.ordens=[];SEQ.tentando=false;SEQ.fim=SEQ.res.length>=5;
+ paraRelogio();busy=1;salvaSeq();sincroniza(SEQ);pintaSeq();
+ telaSeq(ok?'⚽ GOL!':'Errou',pts,[[ok?'Gol':motivo,ok?'+'+SEQ_PTS:'0'],...(bonus?[['Velocidade','+'+bonus]]:[])],SEQ.fim?'Ver resultado':'Próximo da sequência')}
+function mostraItem(){close0();if(SEQ.fim){busy=1;pintaSeq();return fimSeq()}
+ SEQ.i=SEQ.res.length;DIA=true;n=5;lives=1;GEN={name:'Sequência',s:copia(SEQ.cenas[SEQ.i])};challengeRunId=null;challengeRunPromise=Promise.resolve(null);
+ load();if(SEQ.tentando)return registra(false,'Página fechada no meio da tentativa.');
+ if(SEQ.hard&&!SEQ.prazo)SEQ.prazo=Date.now()+SEQ_TEMPO;salvaSeq();pintaSeq();if(SEQ.hard)ligaRelogio();draw();
+ say(SEQ.hard?'90 segundos. Um erro zera este desafio.':'Sem cronômetro. Um erro zera este desafio.')}
+async function abreSeq(tipo){if(busy)return;busy=1;say('Carregando...');await reaisProntos;busy=0;
+ const q={tipo,data:hojeBR(),hard:!!hard};let salvo=null;try{salvo=JSON.parse(localStorage.getItem(chaveSeq(q)))}catch(_){}
+ if(salvo&&!(tipo=='treino'&&salvo.fim))SEQ=salvo;else{
+  const c=REAIS?.dias?.[q.data],cenas=tipo=='treino'?[0,1,2,3,4].map(i=>make(i)):(c?.lista||c?.desafios||[]).slice(0,5).map(d=>d.s);
+  if(cenas.length<5)cenas.splice(0,5,...[0,1,2,3,4].map(i=>make(i)));
+  SEQ={...q,cenas,i:0,res:[],ordens:[],prazo:null,resta:null,tentando:false,fim:false}}
+ mostraItem()}
+const winBase=win,popupBase=popup,goBase=$('go').onclick,nxBase=$('nx').onclick,mdBase=$('md').onclick,rsBase=$('rs').onclick;
+win=function(){SEQ?registra(true):winBase()};
+popup=function(t){SEQ?registra(false,t.split(/ Restam| Acabaram as vidas/)[0]):popupBase(t)};
+$('go').onclick=()=>{if(busy||!lives)return;if(!SEQ)return goBase();
+ const roda=!hard||plans.length==2,ordem=o;
+ if(roda){SEQ.tentando=true;if(SEQ.prazo){SEQ.resta=Math.max(0,SEQ.prazo-Date.now());SEQ.prazo=null;paraRelogio()}salvaSeq()}
+ SEQ.ordens.push(ordem);goBase()};
+$('nx').onclick=()=>{$('nx').textContent='Próximo desafio';if(!SEQ)return nxBase();if(SEQ.res.length<5)return mostraItem();
+ if($('wt').textContent.startsWith('Sequência')){close0();return inicio()}fimSeq()};
+$('md').onclick=()=>{if(SEQ&&!SEQ.fim)return say('O modo não muda no meio da sequência.');mdBase()};
+$('rs').onclick=()=>{if(SEQ)return say('Na sequência não dá para recomeçar.');rsBase()};
+$('top').addEventListener('click',()=>{if(busy)return;SEQ=null;paraRelogio();pintaSeq();$('nx').textContent='Próximo desafio'},true);
+[...$('top').children].find(b=>b.textContent.includes('Desafio do dia')).remove();
+</script>
+<style id="layout16">
+[hidden]{display:none!important}
+body{max-width:920px;padding:12px;font:14px system-ui,Arial;background:#151219}
+button{font-family:system-ui,Arial}button:focus-visible,summary:focus-visible{outline:2px solid #ffd28d;outline-offset:2px}
+#cab{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}#cab h1{margin:0;font-size:21px}
+#top{flex-wrap:nowrap;overflow-x:auto;gap:4px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #332c3c}
+#top button{flex:none;background:none;border-color:transparent;color:#b9adc4}#top button.on{background:#8d12c9;color:#fff}
+#st{margin:0 0 8px}.chip,.chip.forte{font-size:13px;padding:4px 10px;border:0;background:#221d29;color:#b9adc4}
+#msg{margin:0 0 8px;color:#e4d9ee;min-height:18px}
+.campo{margin-bottom:8px}
+#bar{border:0;box-shadow:none;background:#201b27;min-height:0;padding:10px;border-radius:10px}
+#who{min-width:0!important;flex:1;font-size:15px}
+#bar .jogar{width:100%;flex-wrap:nowrap}#bar .jogar .big,#bar #go{flex:1;min-width:0;font-size:16px;padding:13px 6px;box-shadow:none;border:0;border-radius:8px}#bar #go{flex:1.4}
+#ferr{margin:8px 0}#ferr button{font-weight:500;padding:6px 10px;background:none;border-color:#443a50}
+#perfil{border-top:1px solid #332c3c}
+@media(hover:none),(max-width:600px){kbd{display:none}}
+@media(max-width:600px){body{padding:8px}#who{flex-basis:70%}#bar .jogar .big,#bar #go{font-size:14px}}
+</style>
+<script>
+{const cab=make_('div','',make_('h1','','Desafio JOJO'));cab.id='cab';document.body.prepend($('howToPlayButton'),cab);
+const ferr=make_('div','r',...['un','cl','rs','md','vel','dica','rankBtn'].map($));ferr.id='ferr';
+const perfil=make_('details','',make_('summary','','Meu perfil e histórico'),$('challenge-account'),$('challenge-player-record'));perfil.id='perfil';
+const campo=document.querySelector('.campo'),zoom=$('fieldZoomTools');
+cab.after($('top'),stats,barraSeq,$('msg'),campo);campo.after(zoom,bar);bar.after($('ord'),ferr,perfil);panel.hidden=true;
+}</script></html>
+<style>
+#st{display:grid;grid-auto-flow:column;gap:6px}.chip,.chip.forte{font-size:18px;text-align:center;padding:10px 6px}.chip.vidas b{font-size:20px}
+#ord{margin:8px 0 0!important;min-height:44px}#ord button{font-size:16px;padding:10px 14px}
+#top{flex-direction:column;overflow:visible;border:0;gap:10px;max-width:420px;margin:24px auto}
+#top button{background:#221d29;border:1px solid #443a50;color:#e4d9ee;font-size:16px;padding:12px}
+#top .modos{display:grid;grid-template-columns:1fr 1fr;gap:8px}#top .modos .on{background:#8d12c9;border-color:#d79bff;color:#fff}
+#top #iniciar{background:#22c55e;border:0;color:#052e16;font-size:20px;padding:20px}#top #iniciar:disabled{background:#221d29;color:#ffd28d;cursor:default}
+#relogioDia{text-align:center;font-size:15px;color:#b9adc4;white-space:pre-line}
+body.casa #st,body.casa #msg,body.casa .campo,body.casa #fieldZoomTools,body.casa #bar,body.casa #ord,body.casa #ferr,body.casa #voltar,body:not(.casa) #top{display:none!important}
+body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
+@media(max-width:600px){.chip,.chip.forte{font-size:14px;padding:8px 3px}#st{gap:4px}}
+</style>
+<script>
+{const infBase=[...$('top').children].find(b=>b.textContent.includes('Infinito')).onclick;
+const botao=(t,f,id)=>{const b=make_('button','',t);b.onclick=f;if(id)b.id=id;return b};
+const fac=botao('Fácil · sem tempo',()=>modo(0)),dif=botao('Difícil · 90s',()=>modo(1));
+const joga=()=>{document.body.classList.remove('casa');busy=0};
+const ini=botao('',()=>{joga();void abreSeq('dia')},'iniciar');
+let INF=null;
+const guarda=()=>{if(document.body.classList.contains('casa')||DIA||n!=5||!GEN)return;
+ INF=lives>0?{GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,hard,challengeRunId,challengeRunPromise,challengeRunFinished,aviso:$('lose').style.display=='block'?$('lt').textContent:null}:null};
+const volta=v=>{({GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,challengeRunId,challengeRunPromise,challengeRunFinished}=v);DIA=false;n=5;sel=mode=null;close0();draw();
+ if(v.aviso){$('lt').textContent=v.aviso;$('lose').style.display='block';busy=1}else if(GEN.won)novo()};
+const inf=botao('∞ Modo Infinito',()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}});
+const rel=make_('div');rel.id='relogioDia';
+const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='infinite-global';void refreshChallengeRanking()},'rankCasa');
+[...$('challengeRankingBoard').options].filter(p=>p.value.startsWith('fixed')).forEach(p=>p.remove());
+$('top').replaceChildren(rank,make_('div','modos',fac,dif),ini,rel,inf);
+const voltar=botao('‹ Início',()=>{if(busy&&$('win').style.display=='none'&&$('lose').style.display!='block')return;inicio()},'voltar');$('cab').append(voltar);
+function modo(v){hard=v;$('md').textContent='Modo: '+(v?'Difícil':'Fácil');pintaCasa()}
+function pintaCasa(){fac.classList.toggle('on',!hard);dif.classList.toggle('on',!!hard);
+ let q=null;try{q=JSON.parse(localStorage.getItem(chaveSeq({tipo:'dia',data:hojeBR(),hard})))}catch(_){}
+ const falta=Math.floor((864e5-(Date.now()-108e5)%864e5)/1000),hms=[falta/3600,falta/60%60,falta%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+ ini.disabled=!!q?.fim;inf.textContent=q?.fim?'∞ Teste o Modo Infinito!':'∞ Modo Infinito';inf.classList.toggle('chama',!!q?.fim);ini.textContent=q?.fim?'Próximos desafios em '+hms:q?'Continuar desafios diários':'Iniciar desafios diários';
+ rel.textContent=q?.fim?'Você fez '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos hoje.':'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
+window.inicio=()=>{guarda();paraRelogio();SEQ=null;pintaSeq();close0();cancelAnimationFrame(raf);busy=1;$('nx').textContent='Próximo desafio';document.body.classList.add('casa');pintaCasa()};
+const uiAntes=ui;ui=function(){document.body.classList.toggle('dia',DIA);uiAntes()};
+setInterval(()=>{if(document.body.classList.contains('casa'))pintaCasa()},1000);inicio()}
+</script>
+<style>#top #rankCasa{align-self:flex-end;font-size:14px;padding:8px 14px;color:#ffd28d;border-color:#ffb867}
+#top button.chama{background:#8d12c9;border:2px solid #e9b7ff;color:#fff;font-size:20px;padding:18px}</style>
+<style>#top{align-items:stretch;width:100%;max-width:440px;gap:12px}#top .modos{gap:12px}#top button,#top #rankCasa{align-self:stretch;width:100%;margin:0;font-size:18px;padding:15px}#top #iniciar{font-size:22px;padding:22px}#top button.chama{font-size:21px}#relogioDia{font-size:16px}</style>
