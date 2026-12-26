@@ -11,6 +11,9 @@ const KNOWLEDGE_FILE = path.resolve(process.env.HBR2_KNOWLEDGE_FILE || path.join
 const REPO = process.env.HBR2_GITHUB_REPO || 'JOJOMDS11/tacticalboardhaxball';
 const BRANCH = process.env.HBR2_GITHUB_BRANCH || 'main';
 const GITHUB_TOKEN = process.env.HBR2_GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
+const HTML_TEMPLATE = path.resolve(process.env.HBR2_CHALLENGE_HTML_TEMPLATE || '/opt/jojo-hbr2-agent/templates/desafio-base.html');
+const HTML_API_BASE = String(process.env.HBR2_CHALLENGE_API_URL || 'https://18.116.232.141.sslip.io').replace(/\/$/, '');
+
 
 const FEATURES = Object.freeze({
   passes: {
@@ -329,6 +332,139 @@ async function publishArtifacts(date, candidate, report, evaluation, includeActi
   for (const [file, content] of files) results.push(await githubRequest('PUT', file, content));
   return { status: results.every(item => item.published) ? 'published' : 'local_only', results };
 }
+
+function htmlEscape(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+function replaceHtmlExactlyOnce(source, needle, replacement, label) {
+  const count = source.split(needle).length - 1;
+  if (count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + count + '.');
+  return source.replace(needle, replacement);
+}
+export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE) {
+  if (typeof template !== 'string' || !template.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
+    throw new Error('Template do Desafio inválido: física Bazinga não encontrada.');
+  }
+  if (!candidate || candidate.schema !== HBR2_MODEL_SCHEMA || candidate.status !== 'candidate' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(candidate.date || '') ||
+      !candidate.generatorKnowledge?.motifs || !Number.isInteger(version) || version < 1) {
+    throw new Error('Modelo candidato inválido para gerar HTML.');
+  }
+  let html = replaceHtmlExactlyOnce(
+    template,
+    '<title>Desafio v24 · JOJO Haxball</title>',
+    '<title>Desafio HBR2 V' + version + ' · JOJO Haxball</title>',
+    'título'
+  );
+  const observed = Object.entries(candidate.categories || {})
+    .flatMap(([category, data]) => (data?.features || [])
+      .filter(feature => feature?.observed && Number(feature.count) > 0)
+      .map(feature => ({ category, label: feature.label, count: Number(feature.count) })))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const evidenceText = observed.length
+    ? observed.map(item => item.label + ': ' + item.count.toLocaleString('pt-BR')).join(' · ')
+    : 'Ainda não há novas evidências táticas mensuráveis.';
+  const meta = {
+    version,
+    date: candidate.date,
+    modelId: candidate.modelId,
+    comparedTo: candidate.comparedTo || null,
+    status: 'candidate',
+    approvalEligible: candidate.approvalEligible === true,
+    generatorKnowledge: candidate.generatorKnowledge
+  };
+  const banner = '\n<style>\n' +
+    '#hbr2-candidate-banner{margin:0 0 10px;padding:12px 14px;border:1px solid #a855f7;border-radius:10px;background:linear-gradient(120deg,#281538,#17151c 72%);color:#f5eaff}\n' +
+    '#hbr2-candidate-banner .hbr2-version{display:inline-flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #a855f7;border-radius:6px;background:#48205e;color:#fff;font-size:12px;font-weight:900;letter-spacing:.04em}\n' +
+    '#hbr2-candidate-banner p{margin:7px 0 0;color:#d8c9e5;font-size:11px;line-height:1.45}\n' +
+    '#hbr2-candidate-banner strong{color:#fff}\n' +
+    '#hbr2-candidate-banner .hbr2-warning{color:#ffdc9c}\n' +
+    '</style>\n' +
+    '<script>window.HBR2_DAILY_CANDIDATE=' + JSON.stringify(meta) + ';window.HBR2_DAILY_API_BASE__=' + JSON.stringify(apiBase) + ';</script>\n' +
+    '<div id="hbr2-candidate-banner" role="note" aria-label="Versão experimental HBR2">\n' +
+    '  <span class="hbr2-version">HBR2 · V' + version + ' EXPERIMENTAL</span>\n' +
+    '  <p><strong>Modelo de ' + htmlEscape(candidate.date) + ':</strong> ' + htmlEscape(candidate.modelId) + '</p>\n' +
+    '  <p><strong>Padrões táticos usados na geração:</strong> ' + htmlEscape(evidenceText) + '</p>\n' +
+    '  <p>Esta cópia é isolada para teste. <strong class="hbr2-warning">Não substitui o Desafio oficial:</strong> só será promovida após sua aprovação explícita.</p>\n' +
+    '  <p>O campo e a física de referência Bazinga permanecem preservados. Esta versão testa como as evidências atuais influenciam a seleção de movimentos, passes e finalizações; não inventa parâmetros físicos sem telemetria comprovada.</p>\n' +
+    '</div>\n';
+  html = replaceHtmlExactlyOnce(html, '</style>\n<div class="r" id="top">', '</style>\n' + banner + '<div class="r" id="top">', 'faixa experimental');
+  const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
+  if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
+  html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  html = replaceHtmlExactlyOnce(
+    html,
+    "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
+    "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});",
+    'requisição do cenário candidato'
+  );
+  html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "!['HBR2','HBR2_CANDIDATE'].includes(response?.source)", 'validação da origem candidata');
+  html = replaceHtmlExactlyOnce(html, "say('HBR2 · '+GEN.name", "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name", 'mensagem de versão');
+  if (!html.includes('candidateModelDate:window.HBR2_DAILY_CANDIDATE.date') ||
+      !html.includes("!['HBR2','HBR2_CANDIDATE'].includes(response?.source)") ||
+      !html.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
+    throw new Error('HTML candidato não passou pela validação estrutural.');
+  }
+  return html;
+}
+async function publishDailyCandidateHtml(date, candidate) {
+  let template;
+  try { template = await fs.readFile(HTML_TEMPLATE, 'utf8'); }
+  catch (error) {
+    if (error.code === 'ENOENT') return { status: 'template_not_installed', reason: 'Template ausente: ' + HTML_TEMPLATE };
+    throw error;
+  }
+  const indexPath = path.join(MODELS_DIR, 'html-versions.json');
+  const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
+  if (!Array.isArray(index.items)) throw new Error('Índice de versões HTML HBR2 inválido.');
+  let entry = index.items.find(item => item.date === date);
+  if (!entry) {
+    const version = index.items.reduce((maximum, item) => Math.max(maximum, Number(item.version) || 0), 0) + 1;
+    entry = { version, date, modelId: candidate.modelId, path: 'public/hbr2-desafio/' + date + '-v' + version + '.html' };
+    index.items.push(entry);
+    index.items = index.items.slice(-365);
+  }
+  if (entry.modelId !== candidate.modelId) throw new Error('A data ' + date + ' já possui uma versão HTML associada a outro modelo; histórico preservado.');
+  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE);
+  const folder = path.join(MODELS_DIR, date);
+  const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
+  await fs.writeFile(localHtml, html, { mode: 0o640 });
+  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), {
+    ...entry,
+    status: 'candidate',
+    approvalEligible: candidate.approvalEligible === true,
+    originalReplaced: false,
+    localPath: localHtml
+  });
+  await writeJsonAtomic(indexPath, index);
+  const publicIndex = {
+    schemaVersion: 1,
+    latest: entry,
+    items: index.items.slice().sort((a, b) => a.version - b.version)
+  };
+  const results = [];
+  if (GITHUB_TOKEN) {
+    results.push(await githubRequest('PUT', entry.path, html));
+    results.push(await githubRequest('PUT', 'public/hbr2-desafio/latest.html', html));
+    results.push(await githubRequest('PUT', 'public/hbr2-desafio/versions.json', JSON.stringify(publicIndex, null, 2) + '\n'));
+  }
+  const result = {
+    status: results.length && results.every(item => item.published) ? 'published' : 'local_only',
+    version: entry.version,
+    date,
+    modelId: candidate.modelId,
+    url: 'https://haxballboard.netlify.app/hbr2-desafio/' + date + '-v' + entry.version + '.html',
+    latestUrl: 'https://haxballboard.netlify.app/hbr2-desafio/latest.html',
+    localPath: localHtml,
+    results
+  };
+  await writeJsonAtomic(path.join(folder, 'html-publicacao.json'), result);
+  return result;
+}
+
 async function loadActive() {
   return await readJsonFile(path.join(MODELS_DIR, 'active.json'));
 }
@@ -353,7 +489,8 @@ async function prepare(date) {
     retryResults.push(...retryPublication.results);
     const publication = { status: retryResults.length && retryResults.every(item => item.published) ? 'published' : 'local_only', results: retryResults, retry: true };
     await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
-    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, localPath: folder }, null, 2) + '\\n');
+    const htmlPublication = await publishDailyCandidateHtml(date, storedModel);
+    process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, html: htmlPublication, localPath: folder }, null, 2) + '\\n');
     return;
   }
   const knowledge = await readJsonFile(KNOWLEDGE_FILE);
@@ -392,7 +529,8 @@ async function prepare(date) {
   publication.results.push(...dailyPublication.results);
   if (publication.results.length && publication.results.every(item => item.published)) publication.status = 'published';
   await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
-  process.stdout.write(JSON.stringify({ ok: true, date, modelId: candidate.modelId, comparedTo: active.modelId, bootstrapped, evaluation: evaluation.status, approvalEligible: candidate.approvalEligible, publication: publication.status, localPath: folder }, null, 2) + '\n');
+  const htmlPublication = await publishDailyCandidateHtml(date, candidate);
+  process.stdout.write(JSON.stringify({ ok: true, date, modelId: candidate.modelId, comparedTo: active.modelId, bootstrapped, evaluation: evaluation.status, approvalEligible: candidate.approvalEligible, publication: publication.status, html: htmlPublication, localPath: folder }, null, 2) + '\n');
 }
 async function approve(date, manualApproval = false) {
   date = validDate(date);
