@@ -70,6 +70,10 @@ assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma j
 const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
 assert.match(experimentalV1, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2\)/, 'the exact V1 page must show the replay button on candidate playtest deaths');
 assert.match(experimentalV1, /GEN\.won=false;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;close\(\);load\(\)/, 'V1 replay must restore the same candidate scenario without ranking activity');
+assert.ok(experimentalV1.includes('hbr2CaptureCheckpoint(order)'), 'the published V1 must keep a checkpoint for every attempted step');
+assert.ok(experimentalV1.includes('function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false)'), 'the published V1 must expose the checkpoint restore behavior');
+assert.ok(experimentalV1.includes('prepareRollbackHistory:'), 'the published V1 must retain the browser-test fixture');
+
 assert.match(html, /HBR2RefreshSummary/);
 assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)return/);
 assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)\{challengeRunId=null/);

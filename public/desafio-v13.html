@@ -744,6 +744,50 @@ async function finishChallengeRankedRun(score,wins,hardMode){
 }
 let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
+let hbr2Checkpoints=[],hbr2FailedCheckpoint=null,hbr2CheckpointSeq=0;
+function hbr2PublishDebugState(message=''){
+ if(!window.HBR2_DAILY_CANDIDATE)return;
+ const data={modelId:window.HBR2_DAILY_CANDIDATE.modelId||null,available:hbr2Checkpoints.length>0,checkpoints:hbr2Checkpoints.map(item=>({id:item.id,step:item.step})),failedStep:hbr2FailedCheckpoint?.step??null,message:String(message||'')};
+ try{window.parent.postMessage({type:'HBR2_DEBUG_STATE',data},location.origin)}catch(_){}
+}
+function hbr2ResetCheckpoints(){hbr2Checkpoints=[];hbr2FailedCheckpoint=null;hbr2CheckpointSeq=0;hbr2PublishDebugState('Novo cenário carregado. Ainda não há etapas registradas.')}
+function hbr2CaptureCheckpoint(drawing){
+ if(!window.HBR2_DAILY_CANDIDATE)return null;
+ const checkpoint={id:++hbr2CheckpointSeq,step:Number(lance)||1,state:copia(s),drawing:copia(drawing),lives,passes,doms,plans:copia(plans),real:copia(real),undo:copia(hs),infiniteScore,infiniteWins,streak};
+ hbr2Checkpoints.push(checkpoint);if(hbr2Checkpoints.length>60)hbr2Checkpoints.shift();
+ hbr2PublishDebugState('Etapa '+checkpoint.step+' registrada antes da execução.');return checkpoint;
+}
+function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false){
+ if(!window.HBR2_DAILY_CANDIDATE||!checkpoint)return false;
+ cancelAnimationFrame(raf);s=copia(checkpoint.state);o=clearDrawing?empty():copia(checkpoint.drawing);lance=checkpoint.step;
+ lives=Math.max(1,Number(checkpoint.lives)||3);passes=Number(checkpoint.passes)||0;doms=Number(checkpoint.doms)||0;
+ plans=clearDrawing?[]:copia(checkpoint.plans||[]);real=clearDrawing?copia(checkpoint.state):copia(checkpoint.real||checkpoint.state);hs=clearDrawing?[]:copia(checkpoint.undo||[]);
+ infiniteScore=Number(checkpoint.infiniteScore)||0;infiniteWins=Number(checkpoint.infiniteWins)||0;streak=Number(checkpoint.streak)||0;
+ if(GEN)GEN.won=false;n=5;DIA=false;sel=null;drag=null;mode=null;moved=0;busy=0;last=null;
+ challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;
+ hbr2Checkpoints=hbr2Checkpoints.filter(item=>item.id<checkpoint.id);hbr2FailedCheckpoint=null;
+ $('lose').style.display='none';$('win').style.display='none';close0();draw();
+ say(clearDrawing?'Etapa '+checkpoint.step+' restaurada no estado real, mas com desenhos, ordens e histórico de edição limpos.':'Etapa '+checkpoint.step+' restaurada no estado real, preservando o desenho e as ordens exatamente como estavam antes do lance.');
+ hbr2PublishDebugState('Restaurada etapa '+checkpoint.step+(clearDrawing?' com desenhos limpos.':' com desenho preservado.'));return true;
+}
+function hbr2RestoreStep(step,clearDrawing=false){const checkpoint=[...hbr2Checkpoints].reverse().find(item=>item.step===Number(step));return hbr2RestoreCheckpoint(checkpoint,clearDrawing)}
+function hbr2RestoreFailed(clearDrawing=false){return hbr2RestoreCheckpoint(hbr2FailedCheckpoint,clearDrawing)}
+function hbr2HandleAdminAction(data){
+ if(!data||typeof data!=='object')return;
+ if(data.action==='report'){hbr2PublishDebugState('Painel administrativo conectado.');return}
+ if(data.action==='restore-failed'){if(!hbr2RestoreFailed(data.clearDrawing===true))hbr2PublishDebugState('Ainda não existe uma falha registrada para restaurar.');return}
+ if(data.action==='restore-step'&&!hbr2RestoreStep(data.step,data.clearDrawing===true))hbr2PublishDebugState('A etapa '+String(data.step)+' ainda não foi executada nesta tentativa.');
+}
+if(window.HBR2_DAILY_CANDIDATE&&new URLSearchParams(location.search).has('adminTest')){
+ window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='HBR2_DEBUG_ACTION')return;hbr2HandleAdminAction(event.data)});
+ window.addEventListener('keydown',event=>{
+  if(!event.altKey||event.ctrlKey||event.metaKey||/INPUT|TEXTAREA|SELECT/.test(event.target?.tagName||''))return;
+  const key=String(event.key||'').toLowerCase();
+  if(['1','2','3'].includes(key)){event.preventDefault();hbr2RestoreStep(Number(key));return}
+  if(key==='r'){event.preventDefault();hbr2RestoreFailed(event.shiftKey)}
+ });
+ hbr2PublishDebugState('Modo administrativo conectado. Faça alguns movimentos para registrar checkpoints.');
+}
 async function novo(){
  busy=1;close0();say('Solicitando cenário tático à HBR2...');
  try{
@@ -761,6 +805,7 @@ async function novo(){
      scenario.solution?.proof?.goalConfirmed!==true||scenario.solution?.proof?.defendersActive!==true||
      scenario.solution?.proof?.replayed!==true)throw new Error('A API não retornou um cenário HBR2 validado.');
   GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),id:scenario.id,hbr2:true,won:false};
+  hbr2ResetCheckpoints();
   load();
   say('HBR2 · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');
  }catch(error){
@@ -868,6 +913,7 @@ if(r.ev.end=='perdeu'&&i>=r.F.length-1){const q=F[i].d[r.ev.who];circ(...q,26,0,
 if(i<F.length-1)return raf=requestAnimationFrame(step);busy=0;then()})()}
 function popup(t){
 busy=1;
+if(window.HBR2_DAILY_CANDIDATE&&lives<=0){hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;hbr2PublishDebugState('Morte na etapa '+(hbr2FailedCheckpoint?.step??'?')+'. Escolha como restaurar.')}
 const finalInfinite=n==5&&!DIA&&lives<=0;
 $('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
@@ -882,10 +928,12 @@ $('go').onclick=()=>{
  $('c').scrollIntoView({block:'nearest'});
  timing(s,o);
  const order=copia(o);
+ if(window.HBR2_DAILY_CANDIDATE)hbr2CaptureCheckpoint(order);
  const result=sim(s,order,true);
  o=empty();sel=null;hs=[];
  anima(result,()=>{
   if(!end(result,order)){
+   if(window.HBR2_DAILY_CANDIDATE)hbr2PublishDebugState('Etapa concluída. O cenário atual está pronto para a próxima etapa.');
    lance++;draw();
    say('Passe confirmado! Planeje outro passe ou selecione CHUTE para finalizar. A sequência não tem limite fixo de etapas.');
   }
@@ -921,7 +969,7 @@ $('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Arraste um vermelho pra correr. Toque num companheiro pra passar. Toque no gol pra chutar.';
-$('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
+$('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';hbr2ResetCheckpoints();close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
 $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
@@ -939,7 +987,27 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
     simulateMoveThenShoot:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:100,y:50};order.k={i:0,t:'chute',x:550,y:0};const result=sim(source,order,true);return{kick:result.ev.kick,final:result.s.a[0],target:order.mv[0],end:result.ev.end}},
     simulateCarryAndPassWhileMoving:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:-80,y:100};order.k={i:0,t:'passe',x:-20,y:0,h:10};order.to=1;const result=sim(source,order,true);return{kick:result.ev.kick,kickX:result.ev.kick?.playerX||source.a[0].x,startX:source.a[0].x}},
     simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
-    startInfinite:()=>{n=5;lives=3;streak=0;novo();return true}
+    startInfinite:()=>{n=5;lives=3;streak=0;novo();return true},
+    prepareRollbackHistory:()=>{
+      if(!window.HBR2_DAILY_CANDIDATE||!GEN?.s)return null;
+      n=5;DIA=false;GEN.hbr2=true;GEN.won=false;hbr2ResetCheckpoints();
+      const base=copia(GEN.s),saved=[];
+      for(let step=1;step<=3;step++){
+        const state=copia(base);
+        state.a.forEach(player=>{player.x=cl(player.x+(step-1)*14,PLAYER_LIMIT_X)});
+        state.b.x=cl(state.b.x+(step-1)*14,BALL_LIMIT_X);
+        s=state;lance=step;lives=3;passes=step-1;doms=step-1;infiniteScore=0;infiniteWins=0;streak=step-1;
+        const actor=Number.isInteger(state.own)?state.own:0,receiver=(actor+1)%3,order=empty();
+        order.mv[receiver]={x:cl(state.a[receiver].x+46,PLAYER_LIMIT_X),y:cl(state.a[receiver].y+32,PLAYER_LIMIT_Y)};
+        order.k={i:actor,t:'passe',x:order.mv[receiver].x,y:order.mv[receiver].y};order.to=receiver;
+        o=copia(order);const checkpoint=hbr2CaptureCheckpoint(order);
+        saved.push({step,state:copia(checkpoint.state),drawing:copia(checkpoint.drawing)});
+      }
+      hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;
+      const failed=hbr2FailedCheckpoint;s=copia(failed.state);o=copia(failed.drawing);lance=failed.step;lives=0;busy=0;popup('Falha simulada na etapa '+failed.step+' para testar o retorno.');
+      return saved;
+    },
+    rollbackState:()=>({step:lance,lives,passes,doms,state:copia(s),drawing:copia(o),failedStep:hbr2FailedCheckpoint?.step??null,checkpoints:hbr2Checkpoints.map(item=>({id:item.id,step:item.step}))})
   };
 }
 </script><script>

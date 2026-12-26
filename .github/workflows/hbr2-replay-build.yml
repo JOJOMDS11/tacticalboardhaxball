@@ -59,6 +59,8 @@ jobs:
           echo $! > /tmp/replay-preview.pid
       - name: Verify inline Challenge opens and works inside the main page
         run: node scripts/test-challenge-inline-browser.mjs
+      - name: Verify HBR2 restores the exact failed step and its drawing
+        run: node scripts/test-hbr2-rollback-browser.mjs
       - name: Upload Challenge browser screenshot
         if: always()
         uses: actions/upload-artifact@v4

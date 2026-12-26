@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173';
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.stack || error.message));
+  await page.goto(baseUrl + '/hbr2-modelos.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+
+  const frameElement = page.locator('#rollbackPreviewFrame');
+  assert.equal(await frameElement.getAttribute('src'), 'about:blank', 'the admin console must not generate a playtest merely by being opened');
+  await page.route('**/hbr2-desafio/latest.html*', async route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set('challengeE2E', '1');
+    await route.continue({ url: url.toString() });
+  });
+  await page.locator('#rollbackLoadPreview').click();
+
+  await page.waitForFunction(() => {
+    const frame = document.getElementById('rollbackPreviewFrame');
+    return Boolean(frame?.contentWindow?.__challengeE2E?.prepareRollbackHistory);
+  }, null, { timeout: 20000 });
+  const game = page.frames().find(frame => frame.url().includes('/hbr2-desafio/latest.html'));
+  assert.ok(game, 'the admin console must load the HBR2 candidate inside the preview frame');
+
+  const expected = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  assert.equal(expected.length, 3, 'the deterministic test must create three ordered checkpoints');
+  assert.equal(expected[2].step, 3);
+  await page.waitForFunction(() => {
+    const status = document.getElementById('rollbackStatus')?.textContent || '';
+    return status.includes('falha na etapa 3');
+  }, null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.getElementById('rollbackRestoreFailed')?.disabled, null, { timeout: 5000 });
+
+  // The failure button restores the exact real state and the drawing that was
+  // on the board immediately before the failed third action.
+  await page.locator('#rollbackRestoreFailed').click();
+  const restoredWithDrawing = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredWithDrawing.step, 3);
+  assert.equal(restoredWithDrawing.lives, 3);
+  assert.deepEqual(restoredWithDrawing.state, expected[2].state);
+  assert.deepEqual(restoredWithDrawing.drawing, expected[2].drawing);
+  assert.equal(await game.locator('#lose').isVisible(), false, 'restoring a checkpoint must close the failure overlay');
+
+  // Selecting step 2 after a failure at step 3 restores the real state of step 2.
+  const secondHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  await page.waitForFunction(() => !document.querySelector('[data-rollback-step="2"]')?.disabled, null, { timeout: 5000 });
+  await page.locator('[data-rollback-step="2"]').click();
+  const restoredStepTwo = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredStepTwo.step, 2);
+  assert.deepEqual(restoredStepTwo.state, secondHistory[1].state);
+  assert.deepEqual(restoredStepTwo.drawing, secondHistory[1].drawing);
+
+  // The dedicated clean button keeps the real failed-stage coordinates but
+  // clears the order, movement markers and undo history.
+  const thirdHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  await page.waitForFunction(() => !document.getElementById('rollbackRestoreClean')?.disabled, null, { timeout: 5000 });
+  await page.locator('#rollbackRestoreClean').click();
+  const restoredCleanButton = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredCleanButton.step, 3);
+  assert.equal(restoredCleanButton.lives, 3);
+  assert.deepEqual(restoredCleanButton.state, thirdHistory[2].state);
+  assert.deepEqual(restoredCleanButton.drawing.mv, [null, null, null]);
+  assert.equal(restoredCleanButton.drawing.k, null);
+  assert.equal(restoredCleanButton.drawing.f, null);
+  assert.equal(restoredCleanButton.drawing.c, null);
+  assert.equal(restoredCleanButton.drawing.to, null);
+
+  // Alt+Shift+R performs the same clean return from inside the game frame.
+  const fourthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  await game.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'r', altKey: true, shiftKey: true, bubbles: true, cancelable: true
+    }));
+  });
+  const restoredCleanHotkey = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredCleanHotkey.step, 3);
+  assert.deepEqual(restoredCleanHotkey.state, fourthHistory[2].state);
+  assert.deepEqual(restoredCleanHotkey.drawing.mv, [null, null, null]);
+  assert.equal(restoredCleanHotkey.drawing.k, null);
+
+  // Alt+R retains the drawing when returning to the failed move.
+  const fifthHistory = await game.evaluate(() => window.__challengeE2E.prepareRollbackHistory());
+  await game.evaluate(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'r', altKey: true, bubbles: true, cancelable: true
+    }));
+  });
+  const restoredHotkey = await game.evaluate(() => window.__challengeE2E.rollbackState());
+  assert.equal(restoredHotkey.step, 3);
+  assert.deepEqual(restoredHotkey.state, fifthHistory[2].state);
+  assert.deepEqual(restoredHotkey.drawing, fifthHistory[2].drawing);
+
+  assert.deepEqual(errors, [], 'the HBR2 rollback lab must not produce page errors');
+  console.log('HBR2 rollback browser checks passed.');
+} finally {
+  await browser.close();
+}

@@ -21,6 +21,21 @@ O relatório e os arquivos do candidato são publicados no repositório em `mode
 - A cópia experimental usa a memória tática disponível para influenciar as escolhas e os padrões de geração (apoio, corridas sem bola, tabelinhas e outros motivos observados). Ela não inventa novas leis físicas: campo e parâmetros Bazinga permanecem iguais enquanto não houver telemetria suficiente para comprovar uma relação física diferente.
 - Para abrir a central de testes: `https://haxballboard.netlify.app/hbr2-desafio/`. Para abrir diretamente a última cópia: `https://haxballboard.netlify.app/hbr2-desafio/latest.html`.
 
+## Retorno de etapas no Beta
+
+A Central HBR2 em `/hbr2-modelos.html` possui uma bancada para testar a prévia da candidata. Antes de executar cada ordem, o Beta registra o estado real do campo, a ordem desenhada, posições/velocidades, etapa, vidas, contadores e histórico de desfazer.
+
+Quando uma execução termina em falha, a bancada pode restaurar:
+- **Com desenho:** retorna ao estado imediatamente anterior à ordem que falhou, preservando movimentos, passe/chute, alvos e histórico de edição.
+- **Tudo limpo:** retorna ao mesmo estado real do campo, mas remove movimentos, ordens e histórico de edição daquela etapa.
+
+O histórico permite escolher especificamente a etapa 1, 2 ou 3. Os atalhos de teste no painel e com o foco dentro do campo são:
+- `Alt+1`, `Alt+2`, `Alt+3`: voltar à etapa correspondente com o desenho preservado.
+- `Alt+R`: voltar ao ponto da falha mantendo o desenho.
+- `Alt+Shift+R`: voltar ao ponto da falha e limpar os desenhos/ordens da etapa.
+
+Esses checkpoints pertencem apenas ao playtest Beta. Não enviam pontuação ao ranking e não alteram o cenário original, o campo nem a física Bazinga.
+
 ## Publicação no GitHub
 
 A publicação automática exige um token de acesso ao repositório `JOJOMDS11/tacticalboardhaxball` com permissão de conteúdo de leitura e escrita. O token fica somente no VPS:

@@ -34,6 +34,12 @@
     .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bench{background:#171629;border:1px solid #292641;border-radius:13px;padding:13px}.bench small{color:var(--muted);display:block;font-size:11px}.bench strong{font-size:18px;display:block;margin-top:3px}.bench em{font-style:normal;color:var(--muted);font-size:11px}
     .history{display:grid;gap:8px}.history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#141322;border:1px solid var(--line);padding:11px 13px;border-radius:12px}.history-item.active{border-color:#8e70ee;background:#1b1730}.history-item button{padding:6px 10px;font-size:12px}
     .footer-note{color:var(--muted);font-size:12px;margin-top:18px}.links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:12px}
+    #rollbackLab .debug-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+    #rollbackLab button[data-danger]{border-color:#8a444c;background:#301c25}
+    #rollbackLab .debug-hint{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0}
+    #rollbackStatus{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#171629;color:#d8d0f0;font-size:12px;margin:10px 0}
+    #rollbackPreviewFrame{display:block;width:100%;height:850px;border:1px solid #393452;border-radius:12px;background:#151219}
+    @media(max-width:580px){#rollbackPreviewFrame{height:760px}#rollbackLab .debug-actions button{flex:1 1 44%}}
     .empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed #3b3654;border-radius:14px}.loading{color:var(--muted);padding:22px;text-align:center}
     details{margin-top:6px;color:var(--muted);font-size:11px}summary{cursor:pointer;color:#bdb4db}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
     @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.bench-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -111,6 +117,27 @@
     </section>
 
     <div class="links" id="fileLinks"></div>
+    <section class="section" id="rollbackLab">
+      <div class="section-head">
+        <div><h2>Laboratório de retorno da jogada</h2><p>Teste a restauração do estado real da etapa e a recuperação do desenho anterior, sem reiniciar o cenário.</p></div>
+      </div>
+      <article class="card">
+        <div class="debug-actions">
+          <button type="button" id="rollbackLoadPreview">▶ Carregar prévia Beta HBR2</button>
+          <button type="button" id="rollbackRestoreFailed" disabled>↶ Voltar à falha com desenho</button>
+          <button type="button" id="rollbackRestoreClean" data-danger disabled>↶ Voltar à falha com tudo limpo</button>
+        </div>
+        <div class="debug-actions">
+          <button type="button" data-rollback-step="1" disabled>Voltar à etapa 1</button>
+          <button type="button" data-rollback-step="2" disabled>Voltar à etapa 2</button>
+          <button type="button" data-rollback-step="3" disabled>Voltar à etapa 3</button>
+        </div>
+        <p id="rollbackStatus" aria-live="polite">A prévia ainda não foi carregada. Clique em “Carregar prévia” para abrir a última candidata.</p>
+        <p class="debug-hint">Atalhos: <strong>Alt + 1 / 2 / 3</strong> volta à etapa correspondente com o desenho preservado. <strong>Alt + R</strong> volta ao ponto da falha mantendo o desenho. <strong>Alt + Shift + R</strong> volta ao mesmo estado real, mas limpa o desenho e as ordens daquela etapa. Os atalhos também funcionam com o foco dentro do campo.</p>
+        <iframe id="rollbackPreviewFrame" title="Prévia de teste da versão HBR2" src="about:blank" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </article>
+    </section>
+
     <p class="footer-note">Ciclo automático programado para 22:30 (horário de Brasília). A HBR2 registra evidências, compara versões e mantém o modelo aprovado quando uma melhoria não é comprovada. Campo e física Bazinga permanecem fora deste processo.</p>
   </main>
 
@@ -337,6 +364,54 @@
         finally { $("refreshBtn").disabled = false; }
       }
       $("refreshBtn").addEventListener("click", refresh);
+      const rollbackFrame = $("rollbackPreviewFrame");
+      const rollbackStatus = $("rollbackStatus");
+      const rollbackSteps = [...document.querySelectorAll("[data-rollback-step]")];
+      let rollbackLoadedFlag = false;
+      const sendRollbackAction = (action, step = null, clearDrawing = false) => {
+        if (!rollbackLoadedFlag || !rollbackFrame?.contentWindow) {
+          rollbackStatus.textContent = "Carregue a prévia Beta HBR2 antes de usar os controles.";
+          return;
+        }
+        rollbackFrame.contentWindow.postMessage({ type: "HBR2_DEBUG_ACTION", action, step, clearDrawing }, window.location.origin);
+      };
+      $("rollbackLoadPreview").addEventListener("click", () => {
+        rollbackLoadedFlag = true;
+        rollbackFrame.src = "/hbr2-desafio/latest.html?adminTest=1";
+        rollbackStatus.textContent = "Abrindo a candidata HBR2 mais recente…";
+      });
+      $("rollbackRestoreFailed").addEventListener("click", () => sendRollbackAction("restore-failed", null, false));
+      $("rollbackRestoreClean").addEventListener("click", () => sendRollbackAction("restore-failed", null, true));
+      rollbackSteps.forEach(button => button.addEventListener("click", () => sendRollbackAction("restore-step", Number(button.dataset.rollbackStep), false)));
+      rollbackFrame.addEventListener("load", () => {
+        if (rollbackLoadedFlag) sendRollbackAction("report");
+      });
+      window.addEventListener("message", event => {
+        if (event.origin !== window.location.origin || event.source !== rollbackFrame.contentWindow || event.data?.type !== "HBR2_DEBUG_STATE") return;
+        const data = event.data.data || {};
+        const steps = Array.isArray(data.checkpoints) ? data.checkpoints : [];
+        const known = new Set(steps.map(item => Number(item.step)));
+        rollbackSteps.forEach(button => button.disabled = !known.has(Number(button.dataset.rollbackStep)));
+        $("rollbackRestoreFailed").disabled = !data.failedStep;
+        $("rollbackRestoreClean").disabled = !data.failedStep;
+        const stepText = steps.length ? [...new Set(steps.map(item => Number(item.step)))].sort((a,b)=>a-b).join(", ") : "nenhuma";
+        const failText = data.failedStep ? " · falha na etapa " + data.failedStep : "";
+        rollbackStatus.textContent = (data.message || "Prévia conectada") + " · checkpoints disponíveis: " + stepText + failText;
+      });
+      document.addEventListener("keydown", event => {
+        if (!event.altKey || event.ctrlKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || "")) return;
+        const key = String(event.key || "").toLowerCase();
+        if (["1","2","3"].includes(key)) {
+          event.preventDefault();
+          sendRollbackAction("restore-step", Number(key), false);
+          return;
+        }
+        if (key === "r") {
+          event.preventDefault();
+          sendRollbackAction("restore-failed", null, event.shiftKey);
+        }
+      });
+
       $("dateSelect").addEventListener("change", event => selectDate(event.target.value).then(renderHistory).catch(showError));
       refresh();
     })();
