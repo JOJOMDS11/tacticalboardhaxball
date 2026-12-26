@@ -1,0 +1,37 @@
+name: HBR2 Bazinga challenge-engine validation
+
+on:
+  push:
+    branches: [hbr2-learning]
+    paths:
+      - 'worker/hbr2-challenge-engine.mjs'
+      - 'worker/hbr2-daily-challenge.mjs'
+      - 'scripts/test-hbr2-challenge-engine.mjs'
+      - 'BAZINGA.hbs'
+      - '.github/workflows/hbr2-challenge-engine.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hbr2-challenge-engine-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate JavaScript syntax
+        run: |
+          node --check worker/hbr2-challenge-engine.mjs
+          node --check worker/hbr2-daily-challenge.mjs
+          node --check scripts/test-hbr2-challenge-engine.mjs
+      - name: Test Bazinga physics and challenge proof gate
+        run: node scripts/test-hbr2-challenge-engine.mjs
