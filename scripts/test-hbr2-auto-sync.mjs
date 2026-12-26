@@ -2,10 +2,29 @@ import assert from 'node:assert/strict';
 import {
   assessKnowledgeRefresh,
   getOrCreateCandidateVersion,
+  isValidBazingaKnowledge,
+  selectLatestTacticalKnowledge,
   buildTacticalModel
 } from '../worker/hbr2-model-cycle.mjs';
 
 const date = '2026-12-26';
+
+const localCheckpoint = {
+  schemaVersion: 2, generatedAt: '2026-12-26T22:00:00.000Z',
+  map: 'X3 Futsal Bazinga', canonicalReference: 'BAZINGA.hbs',
+  sourceReplayCount: 9, acceptedMatchCount: 18, motifs: { wall_pass: 5 }
+};
+const publishedCheckpoint = {
+  schemaVersion: 2, generatedAt: '2026-12-26T22:29:48.160Z',
+  map: 'X3 Futsal Bazinga', canonicalReference: 'BAZINGA.hbs',
+  sourceReplayCount: 10, acceptedMatchCount: 20, motifs: { wall_pass: 7 }
+};
+assert.equal(isValidBazingaKnowledge(publishedCheckpoint), true);
+assert.equal(isValidBazingaKnowledge({ ...publishedCheckpoint, canonicalReference: 'OTHER.hbs' }), false);
+assert.equal(selectLatestTacticalKnowledge(localCheckpoint, publishedCheckpoint).source, 'hbr2-learning');
+assert.equal(selectLatestTacticalKnowledge(publishedCheckpoint, localCheckpoint).source, 'local');
+assert.equal(selectLatestTacticalKnowledge(null, publishedCheckpoint).reason, 'published_checkpoint_only');
+assert.equal(selectLatestTacticalKnowledge(null, null).knowledge, null);
 const baselineKnowledge = {
   sourceReplayCount: 10,
   acceptedMatchCount: 20,
