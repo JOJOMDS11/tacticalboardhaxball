@@ -1,28 +1,28 @@
 ## Diário de reflexão do THOR
 
 **O que percebi de novo**
-- Nesta rodada não identifiquei novas evidências táticas comprovadas nos replays. Não vou chamar aumento de métrica de aprendizado tático.
+- passes.terceiro homem: 0 → 2 (+2).
+- movement.apoio: 2292 → 5566 (+3274).
+- movement.atração de pressão: 62 → 208 (+146).
+- movement.corrida sem bola: 58 → 127 (+69).
+- passes.passe sob pressão: 2 → 4 (+2).
+- passes.tabelinha / devolução: 4 → 7 (+3).
 
 **O que melhorei no gerador**
-- A média de passes subiu de 2.500 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.
-- A quantidade média de movimentações subiu de 5.167 para 5.667. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.
-- A diversidade de categorias subiu de 3 para 4.
-- O uso de orientação técnica subiu de 0.0% para 100.0%.
 
 **O que considero crítico ou ruim**
-- Não encontrei novos padrões táticos comprovados nos replays desta comparação.
-- A base tem 7 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.
-- A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior.
+- A base tem 20 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.
 - O modelo técnico ainda não comprovou a meta de 80% de validação.
 - Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.
 
 **Minha opinião sobre a movimentação**
 - Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.
 - Veredito atual: `promissora_mas_nao_comprovada`.
-- Registros observados: corrida sem bola (58); apoio (2292); atração de pressão (62).
+- Registros observados: corrida sem bola (127); apoio (5566); atração de pressão (208).
 
 **Opiniões que revisei desde a avaliação anterior**
-- Esta é minha primeira autoavaliação registrada. Nas próximas versões vou comparar minhas opiniões com este registro e poderei discordar delas quando os dados justificarem.
+- originality: antes eu classificava como `repeticao_acima_do_aceitavel`; agora classifico como `originalidade_nao_comprovada`. Motivo: Não há pares comparáveis por fingerprint.
+- tacticalEvidence: antes eu classificava como `sem_novas_evidencias`; agora classifico como `novas_evidencias_encontradas`. Motivo: A comparação registrou evidências táticas novas ou aumentadas.
 
 **Próxima coisa que preciso provar**
 - Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.
