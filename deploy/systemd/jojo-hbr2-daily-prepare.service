@@ -1,0 +1,21 @@
+[Unit]
+Description=JOJO HBR2 - preparar cinco desafios diarios
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/worker/hbr2-daily-challenge.mjs prepare
+TimeoutStartSec=20min
+Nice=10
+CPUQuota=20%
+MemoryMax=180M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent
