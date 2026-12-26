@@ -93,6 +93,7 @@ async function prepare(dateOverride){
     date:targetDate,
     seed:'JOJO-HBR2-DAILY-'+targetDate+'-'+crypto.randomUUID(),
     used:registry.scenarios,
+    knowledge,
     budgetMs,
     maxCandidates:6
   });
@@ -143,7 +144,7 @@ async function publish(dateOverride){
     log('INFO','Dia já publicado; sem duplicar a publicação',{date,path:target});
     return {ok:true,status:'already_published',path:target};
   }
-  const published={...bundle,publishedAt:new Date().toISOString(),publicationStatus:'published'};
+  const published={...bundle,publishedAt:new Date().toISOString(),publicationStatus:'validated_local_artifact'};
   await writeAtomic(target,published);
   const registry=await readJson(REGISTRY_FILE,{schemaVersion:1,scenarios:[]});
   for(const scenario of published.scenarios){
@@ -162,7 +163,10 @@ async function infinite(accountHash){
   const accountDir=path.join(INFINITE_DIR,'accounts');
   const historyPath=path.join(accountDir,accountHash.toLowerCase()+'.json');
   const history=await readJson(historyPath,{schemaVersion:1,accountHash,scenarios:[]});
-  const result=await generateInfiniteScenarioForAccount({history:history.scenarios,seed:crypto.randomUUID(),budgetMs:900,maxCandidates:40});
+  const registry=await readJson(REGISTRY_FILE,{schemaVersion:1,scenarios:[]});
+  const knowledge=await readJson(path.join(DATA_DIR,'tactical-knowledge.json'),{});
+  const combinedHistory=[...registry.scenarios,...history.scenarios];
+  const result=await generateInfiniteScenarioForAccount({history:combinedHistory,knowledge,seed:crypto.randomUUID(),budgetMs:900,maxCandidates:40});
   if(!result.ok){
     log('WARN','Cenário do Infinito rejeitado pelo simulador; não entregue',{reason:result.reason});
     return result;
@@ -172,6 +176,11 @@ async function infinite(accountHash){
   history.scenarios.push({...entry,fingerprint:scenario.fingerprint,scenarioId:scenario.id,servedAt:new Date().toISOString()});
   history.updatedAt=new Date().toISOString();
   await writeAtomic(historyPath,history);
+  if(!registry.scenarios.some(item=>item.fingerprint===scenario.fingerprint)) {
+    registry.scenarios.push({...entry,fingerprint:scenario.fingerprint});
+    registry.updatedAt=new Date().toISOString();
+    await writeAtomic(REGISTRY_FILE,registry);
+  }
   const outbox=path.join(INFINITE_DIR,'outbox',scenario.id+'.json');
   await writeAtomic(outbox,{schemaVersion:1,createdAt:new Date().toISOString(),accountHash,scenario});
   let maturity=await readJson(INFINITE_STATE,null);
