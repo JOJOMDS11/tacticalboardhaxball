@@ -41,8 +41,8 @@
 ## Aprendizado técnico aplicado ao gerador
 
 - Modelo técnico: carregado pelo gerador
-- Eventos técnicos rotulados: 2102; partidas independentes: 9; partidas de validação: 1
-- Acurácia de validação: 70.7%; balanceada: 66.6%
+- Eventos técnicos rotulados: 3431; partidas independentes: 16; partidas de validação: 1
+- Acurácia de validação: 69.1%; balanceada: 65.8%
 - Meta de 80% comprovada: NÃO
 - O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.
 ## Comparação com o modelo aprovado anteriormente
@@ -52,12 +52,12 @@ Não foram encontradas novas evidências mensuráveis em relação ao modelo ant
 ## Teste comparativo do gerador
 
 - Resultado: **sem_novas_evidencias**
-- Soluções válidas: 0/6 → 0/6
-- Média de passes: 0 → 0
-- Jogadas com 2+ passes: 0.0% → 0.0%
-- Participação dos 3 atacantes: 0.0% → 0.0%
-- Diversidade de categorias: 0 → 0
-- Cenários que usaram orientação técnica: 0.0% → 0.0%
+- Soluções válidas: 6/6 → 6/6
+- Média de passes: 2.5 → 2.833
+- Jogadas com 2+ passes: 100.0% → 100.0%
+- Participação dos 3 atacantes: 100.0% → 100.0%
+- Diversidade de categorias: 3 → 4
+- Cenários que usaram orientação técnica: 0.0% → 100.0%
 
 **Pode ser aprovado:** NÃO — mantenha o modelo ativo
 
