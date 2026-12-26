@@ -5,7 +5,7 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypt
 const MAX_PROFILES = 25_000;
 const MAX_RUNS = 100_000;
 const VALID_BOARDS = new Set([
-  'infinite-global',
+  'infinite-global', 'daily-challenge',
   'fixed-1', 'fixed-2', 'fixed-3', 'fixed-4', 'fixed-5'
 ]);
 
@@ -101,8 +101,17 @@ function isoWeekKey(date = new Date()) {
   const week = Math.ceil((((day - yearStart) / 86400000) + 1) / 7);
   return day.getUTCFullYear() + '-W' + String(week).padStart(2, '0');
 }
+function saoPauloDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + '-' + values.month + '-' + values.day;
+}
 function boardStorageKey(board, now = new Date()) {
-  return board === 'infinite-weekly' ? 'infinite-weekly:' + isoWeekKey(now) : board;
+  if (board === 'infinite-weekly') return 'infinite-weekly:' + isoWeekKey(now);
+  if (board === 'daily-challenge') return 'daily-challenge:' + saoPauloDateKey(now);
+  return board;
 }
 
 export function createChallengeRankingStore(dataDir) {
@@ -282,6 +291,7 @@ export function createChallengeRankingStore(dataDir) {
     const duration = Date.now() - run.startedAt;
     if (points > 0 && duration < 1500) throw Object.assign(new Error('Partida curta demais para registrar essa pontuação.'), { status: 400 });
     if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
+    if (run.board === 'daily-challenge' && (completedWins > 5 || points > 750)) throw Object.assign(new Error('Resultado incompatível com o Desafio Diário.'), { status: 400 });
     if (run.board === 'infinite-global' && points > completedWins * 3000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
     if (run.board === 'infinite-global' && points > 0 && completedWins < 1) throw Object.assign(new Error('A sequência informada não é válida.'), { status: 400 });
 
@@ -304,7 +314,7 @@ export function createChallengeRankingStore(dataDir) {
     addRunStats(profile, run);
     profile.updatedAt = Date.now();
     persist();
-    return { accepted: true, duplicate: false, score: points, board: run.board, best: profile.bests[boardStorageKey(run.board)] || null };
+    return { accepted: true, duplicate: false, score: points, board: run.board, best: profile.bests[boardStorageKey(run.board, new Date(run.finishedAt))] || null };
   }
   function leaderboard(board, selfId = '') {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
@@ -329,6 +339,7 @@ export function createChallengeRankingStore(dataDir) {
     return {
       board,
       week: board === 'infinite-weekly' ? isoWeekKey() : null,
+      date: board === 'daily-challenge' ? saoPauloDateKey() : null,
       entries: entries.slice(0, 50).map((entry, index) => ({ rank: index + 1, ...entry, isSelf: entry.playerId === selfId })),
       selfRank: selfIndex >= 0 ? selfIndex + 1 : null,
       selfScore: selfIndex >= 0 ? entries[selfIndex].score : null
@@ -344,7 +355,7 @@ export function createChallengeRankingStore(dataDir) {
       .slice(0, safeLimit)
       .map(run => ({
         board: run.board,
-        mode: run.board === 'infinite-global' ? 'Infinito' : 'Desafio ' + run.board.slice(-1),
+        mode: run.board === 'infinite-global' ? 'Infinito' : run.board === 'daily-challenge' ? 'Desafio Diário' : 'Desafio ' + run.board.slice(-1),
         score: Number(run.score) || 0,
         wins: Number(run.wins) || 0,
         hard: Boolean(run.hard),
