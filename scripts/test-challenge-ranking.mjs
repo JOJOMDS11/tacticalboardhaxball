@@ -98,6 +98,9 @@ assert.match(challengeHtml, /const ini=botao\('',\(\)=>runChallengeAfterName\(\(
 assert.match(challengeHtml, /const inf=botao\('∞ Modo Infinito',\(\)=>runChallengeAfterName\(/, 'Infinite mode must be gated');
 assert.match(challengeHtml, /challengeConfig\?\.googleEnabled&&challengeConfig\?\.googleClientId/, 'the gate must expose the existing Google sign-in only when configured');
 assert.match(challengeHtml, /await saveChallengeNickname\(\{preventDefault\(\)\{\}\}\)/, 'the modal nickname must reuse the existing profile save flow');
+assert.match(challengeHtml, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the HBR2 Infinite death screen must offer a same-scenario replay');
+assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must appear only after a failed HBR2 Infinite run');
+assert.match(challengeHtml, /challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;load\(\)/, 'debug replays must not add duplicate points to the ranking');
 assert.match(challengeHtml, /<canvas id="c" width="1200" height="540">/, 'the Haxball field dimensions must remain unchanged');
 assert.match(challengeHtml, /player:Object\.freeze\(\{radius:15,invMass:0\.5,bCoef:0,damping:0\.96,acceleration:0\.11/, 'the player physics constants must remain present');
 assert.match(challengeHtml, /ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/, 'the ball physics constants must remain present');
