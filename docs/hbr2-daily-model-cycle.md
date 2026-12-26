@@ -13,8 +13,10 @@ O relatório e os arquivos do candidato são publicados no repositório em `mode
 ## HTML experimental diário
 
 - Cada execução cria uma nova versão V1, V2, V3… baseada no HTML oficial e no candidato tático daquele dia.
-- A versão experimental chama a API informando sua própria data. O servidor só atende essa rota quando encontra um arquivo de modelo com `status: candidate` e devolve o identificador exato do candidato solicitado.
-- A página experimental exige que a resposta da API confirme data, `modelId` e status `candidate`. Se o VPS ainda estiver com o runtime antigo, ela falha claramente em vez de usar silenciosamente o modelo ativo.
+- A versão experimental chama `POST /api/challenge/hbr2-playtest/scenario`, informando sua própria data. O servidor só atende quando encontra o arquivo de modelo com `status: candidate` e devolve o identificador exato do candidato solicitado.
+- O playtest não pede conta, não inicia partidas ranqueadas e não envia pontuação. Os cenários gerados são contados separadamente em `/var/lib/jojo-haxball-rooms/hbr2-playtest/AAAA-MM-DD.json`, sem dados de identidade dos jogadores.
+- O resumo chama `GET /api/challenge/hbr2-playtest/summary`, atualiza ao abrir, a cada 30 segundos e após gerar uma jogada. Mostra partidas/replays de origem, evidências por categoria, diferenças para a versão anterior, benchmark e quantidade de jogadas de playtest geradas e únicas.
+- A página experimental exige que a resposta confirme data, `modelId` e status `candidate`. Se o VPS estiver com runtime antigo ou não conseguir ler a pasta da versão, ela mostra erro em vez de usar silenciosamente o modelo ativo.
 - Jogar a página experimental não promove o modelo. A página oficial continua usando somente `models/active.json`, que muda apenas pelo comando de aprovação.
 - A cópia experimental usa a memória tática disponível para influenciar as escolhas e os padrões de geração (apoio, corridas sem bola, tabelinhas e outros motivos observados). Ela não inventa novas leis físicas: campo e parâmetros Bazinga permanecem iguais enquanto não houver telemetria suficiente para comprovar uma relação física diferente.
 - Para abrir a central de testes: `https://haxballboard.netlify.app/hbr2-desafio/`. Para abrir diretamente a última cópia: `https://haxballboard.netlify.app/hbr2-desafio/latest.html`.
