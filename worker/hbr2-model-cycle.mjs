@@ -922,7 +922,8 @@ async function status() {
 
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
-  if (command === 'prepare') return prepare(date);\n  if (command === 'summary') return summarize(date);
+  if (command === 'prepare') return prepare(date);
+  if (command === 'summary') return summarize(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
   if (command === 'status') return status();
