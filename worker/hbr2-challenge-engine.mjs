@@ -169,7 +169,7 @@ function tryPass(state, rng, context={}) {
   const owner=state.own;
   const tactic=context.tactic||'';
   const motifs=motifCounts(context.knowledge);
-  const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
+  const decoyProbability=clampRange(0.18+Math.log1p(motifNumber(motifs,'off_ball_run'))/35,0.18,0.48);
   if(!Number.isInteger(owner)) return null;
   const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
   // Em uma sequência de passes, favorecer o terceiro homem em vez de devolver
@@ -186,7 +186,7 @@ function tryPass(state, rng, context={}) {
       else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
       else if(tactic==='press_escape') advance=randomBetween(rng,65,125);
       else if(tactic==='switch_play') advance=randomBetween(rng,90,155);
-      let targetY=state.a[receiver].y+randomBetween(rng,-95,95);
+      let targetY=state.a[receiver].y+randomBetween(rng,-65,65);
       if(tactic==='switch_play') targetY=-state.a[receiver].y+randomBetween(rng,-32,32);
       else if(tactic==='box_combination') targetY=state.b.y*0.45+randomBetween(rng,-42,42);
       else if(tactic==='press_escape') {
@@ -212,7 +212,7 @@ function tryPass(state, rng, context={}) {
         };
       }
       // O passador também pode fazer uma corrida de apoio antes de soltar a bola.
-      if(rng()<0.28) {
+      if(rng()<0.18) {
         mv[owner]={
           x:clampRange(state.a[owner].x+randomBetween(rng,18,72),-475,480),
           y:clampRange(state.a[owner].y+randomBetween(rng,-78,78),-215,215)
@@ -312,7 +312,8 @@ export function findGoalPath(initialState, options={}) {
     attempts++;
     let state=clone(initialState),actions=[],orders=[],technicalAssessments=[],failed=false;
     const motifs=motifCounts(options.knowledge);
-    const continuationChance=clampRange(0.70+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/28,0.70,0.88);
+    const combinationEvidence=motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass');
+    const continuationChance=clampRange(0.24+Math.log1p(combinationEvidence)/20,0.24,0.55);
     let sequenceComplete=false,previousOwner=null;
     while(Date.now()<deadline) {
       if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
