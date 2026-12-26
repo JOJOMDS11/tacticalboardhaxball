@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v20 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v10</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -912,7 +912,7 @@ function telaSeq(titulo,pontos,linhas,botao){$('lose').style.display='none';
  $('wt').replaceChildren(make_('div','wg',titulo),make_('div','wp',String(pontos)),make_('div','ws','pontos'),l);
  $('nx').textContent=botao;$('win').style.display='grid'}
 function fimSeq(){const total=SEQ.res.reduce((t,r)=>t+r.pts,0),ok=SEQ.res.filter(r=>r.ok).length,ap=ok/5;
- telaSeq('Sequência concluída',total,[['Acertos',ok+'/5'],['Máximo',String(SEQ.hard?750:500)],['Categoria',ap>=.8?'GOATS':ap>=.4?'MEDIANO':'BAGER']],'Voltar ao início')}
+ telaSeq('Sequência concluída',total,[['Acertos',ok+'/5'],['Máximo',String(SEQ.hard?750:500)],['Categoria',ap>=.8?'GOATS':ap>=.4?'MEDIANO':'BAGER'],['Agora teste o Modo Infinito!','∞']],'Voltar ao início')}
 function registra(ok,motivo){if(!SEQ||SEQ.fim||SEQ.res.length>SEQ.i)return;
  const resta=SEQ.resta??(SEQ.prazo?Math.max(0,SEQ.prazo-Date.now()):0),bonus=ok&&SEQ.hard?Math.round(SEQ_BONUS*resta/SEQ_TEMPO):0,pts=ok?SEQ_PTS+bonus:0;
  SEQ.res.push({ok,pts,orders:SEQ.ordens});SEQ.prazo=SEQ.resta=null;SEQ.ordens=[];SEQ.tentando=false;SEQ.fim=SEQ.res.length>=5;
@@ -994,15 +994,20 @@ const volta=v=>{({GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,challengeRu
  if(v.aviso){$('lt').textContent=v.aviso;$('lose').style.display='block';busy=1}else if(GEN.won)novo()};
 const inf=botao('∞ Modo Infinito',()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}});
 const rel=make_('div');rel.id='relogioDia';
-$('top').replaceChildren(make_('div','modos',fac,dif),ini,rel,inf);
+const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='infinite-global';void refreshChallengeRanking()},'rankCasa');
+[...$('challengeRankingBoard').options].filter(p=>p.value.startsWith('fixed')).forEach(p=>p.remove());
+$('top').replaceChildren(rank,make_('div','modos',fac,dif),ini,rel,inf);
 const voltar=botao('‹ Início',()=>{if(busy&&$('win').style.display=='none'&&$('lose').style.display!='block')return;inicio()},'voltar');$('cab').append(voltar);
 function modo(v){hard=v;$('md').textContent='Modo: '+(v?'Difícil':'Fácil');pintaCasa()}
 function pintaCasa(){fac.classList.toggle('on',!hard);dif.classList.toggle('on',!!hard);
  let q=null;try{q=JSON.parse(localStorage.getItem(chaveSeq({tipo:'dia',data:hojeBR(),hard})))}catch(_){}
  const falta=Math.floor((864e5-(Date.now()-108e5)%864e5)/1000),hms=[falta/3600,falta/60%60,falta%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
- ini.disabled=!!q?.fim;ini.textContent=q?.fim?'Próximos desafios em '+hms:q?'Continuar desafios diários':'Iniciar desafios diários';
+ ini.disabled=!!q?.fim;inf.textContent=q?.fim?'∞ Teste o Modo Infinito!':'∞ Modo Infinito';inf.classList.toggle('chama',!!q?.fim);ini.textContent=q?.fim?'Próximos desafios em '+hms:q?'Continuar desafios diários':'Iniciar desafios diários';
  rel.textContent=q?.fim?'Você fez '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos hoje.':'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
 window.inicio=()=>{guarda();paraRelogio();SEQ=null;pintaSeq();close0();cancelAnimationFrame(raf);busy=1;$('nx').textContent='Próximo desafio';document.body.classList.add('casa');pintaCasa()};
 const uiAntes=ui;ui=function(){document.body.classList.toggle('dia',DIA);uiAntes()};
 setInterval(()=>{if(document.body.classList.contains('casa'))pintaCasa()},1000);inicio()}
 </script>
+<style>#top #rankCasa{align-self:flex-end;font-size:14px;padding:8px 14px;color:#ffd28d;border-color:#ffb867}
+#top button.chama{background:#8d12c9;border:2px solid #e9b7ff;color:#fff;font-size:20px;padding:18px}</style>
+<style>#top{align-items:stretch;width:100%;max-width:440px;gap:12px}#top .modos{gap:12px}#top button,#top #rankCasa{align-self:stretch;width:100%;margin:0;font-size:18px;padding:15px}#top #iniciar{font-size:22px;padding:22px}#top button.chama{font-size:21px}#relogioDia{font-size:16px}</style>
