@@ -4,12 +4,14 @@ import { isIP } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createChallengeRankingStore } from './challenge-ranking-store.js';
+import { generateInfiniteScenarioForAccount, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const PORT = Number(process.env.ROOMS_PORT || 3400);
 const HOST = process.env.ROOMS_HOST || '127.0.0.1';
 const DATA_DIR = process.env.ROOMS_DATA_DIR || path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const challengeRanking = createChallengeRankingStore(DATA_DIR);
+const HBR2_AGENT_DATA_DIR = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://haxballboard.netlify.app',
   'https://tacticalboardhaxball.netlify.app'
@@ -71,6 +73,7 @@ const challengeGuestRateLimits = new Map();
 const challengeProfileRateLimits = new Map();
 const challengeGoogleRateLimits = new Map();
 const challengeRunRateLimits = new Map();
+const challengeInfiniteRateLimits = new Map();
 const challengeResultRateLimits = new Map();
 const pendingReplayUploads = new Map();
 const activeEventStreams = new Set();
@@ -1269,6 +1272,71 @@ const server = http.createServer(async (req, res) => {
       const current = challengeRanking.profileForToken(getBearer(req));
       const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub) });
       return sendJson(res, 200, linked);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/challenge/infinite/scenario') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (!profile) return sendJson(res, 401, { error: 'Entre com sua conta ou visitante para receber um cenário HBR2.' });
+      if (profile.nicknameSet === false) return sendJson(res, 400, { error: 'Escolha seu nome público antes de jogar.' });
+      if (!consumeRateLimit(challengeInfiniteRateLimits, profile.id, 8, 60_000)) {
+        return sendJson(res, 429, { error: 'Muitos cenários solicitados. Aguarde um minuto.' });
+      }
+
+      let knowledge;
+      try {
+        knowledge = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'tactical-knowledge.json'), 'utf8'));
+      } catch (error) {
+        console.error('[hbr2-infinite] conhecimento tático indisponível:', error.message);
+        return sendJson(res, 503, { error: 'A memória tática HBR2 está temporariamente indisponível no VPS.' });
+      }
+
+      const accountHash = createHash('sha256').update(profile.id).digest('hex');
+      const historyDir = path.join(DATA_DIR, 'hbr2-infinite-history');
+      const historyFile = path.join(historyDir, accountHash + '.json');
+      await fs.promises.mkdir(historyDir, { recursive: true, mode: 0o750 });
+      let history = { schemaVersion: 1, scenarios: [] };
+      try {
+        history = JSON.parse(await fs.promises.readFile(historyFile, 'utf8'));
+        if (!Array.isArray(history.scenarios)) throw new Error('Histórico HBR2 incompatível.');
+      } catch (error) {
+        if (error.code !== 'ENOENT') {
+          console.error('[hbr2-infinite] histórico inválido:', error.message);
+          return sendJson(res, 503, { error: 'O histórico de cenários desta conta precisa ser reparado.' });
+        }
+      }
+
+      const generated = await generateInfiniteScenarioForAccount({
+        history: history.scenarios.slice(-300),
+        knowledge,
+        seed: randomUUID(),
+        budgetMs: 850,
+        maxCandidates: 30
+      });
+      if (!generated.ok || !replayScenarioSolution(generated.scenario).ok) {
+        return sendJson(res, 503, { error: 'A HBR2 não encontrou um cenário com gol confirmado e defesa ativa. Tente novamente.' });
+      }
+
+      const scenario = generated.scenario;
+      history.scenarios.push({
+        ...generated.historyEntry,
+        fingerprint: scenario.fingerprint,
+        scenarioId: scenario.id,
+        servedAt: Date.now()
+      });
+      history.scenarios = history.scenarios.slice(-300);
+      history.updatedAt = new Date().toISOString();
+      const temporary = historyFile + '.' + randomUUID() + '.tmp';
+      await fs.promises.writeFile(temporary, JSON.stringify(history), { mode: 0o600, flag: 'wx' });
+      await fs.promises.rename(temporary, historyFile);
+
+      return sendJson(res, 200, {
+        source: 'HBR2',
+        scenario,
+        learning: {
+          sourceReplayCount: Number(knowledge.sourceReplayCount) || 0,
+          acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0,
+          lowConfidence: (Number(knowledge.acceptedMatchCount) || 0) < 50
+        }
+      });
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/runs') {
       const profile = challengeRanking.profileForToken(getBearer(req));
