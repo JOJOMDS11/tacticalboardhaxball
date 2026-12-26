@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import { HBR2_CHALLENGE_ENGINE_VERSION, replayScenarioSolution } from '../worker/hbr2-challenge-engine.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
@@ -492,6 +493,10 @@ assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desaf
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
 assert.match(originalChallenge,/const max=\(\)=>s\.a\.length/,'a tactical step can reposition all attackers; total movement count is not capped at two');
 assert.match(challengeEngine,/bazinga-inline-physics-v11-dynamic-sequences/,'HBR2 engine advertises the variable-sequence physics-compatible version');
+assert.equal(HBR2_CHALLENGE_ENGINE_VERSION,'bazinga-inline-physics-v11-dynamic-sequences','the dynamic HBR2 engine module must load in Node');
+assert.equal(replayScenarioSolution(null).ok,false,'the HBR2 replay validator must reject missing solutions');
+assert.match(challengeEngine,/for\(let index=0;index<orders\.length;index\+\+\)/,'the HBR2 replay validator must process a variable-length action sequence');
+assert.doesNotMatch(challengeEngine,/maxPasses|passLimit/,'the HBR2 sequence generator must not impose an arbitrary pass-count ceiling');
 assert.match(challengeEngine,/for\(const runnerCount of \[0,1,2\]\)/,'HBR2 final shots can include a variable number of support runs');
 assert.match(challengeEngine,/if\(rng\(\)<0\.28\)/,'HBR2 can add an off-ball run by the pass owner');
 assert.match(originalChallenge,/const animaBase=anima/,'hard-mode timer pauses during physics playback and resumes between planned actions');
