@@ -439,10 +439,10 @@ export function validateScenarioArtifact(bundle) {
   return true;
 }
 export function validateBazingaPlayerContactInvariant() {
-  const a={x:0,y:0,vx:1,vy:0},b={x:20,y:0,vx:-1,vy:0};
-  resolvePlayerPair(a,b);
-  const distance=Math.hypot(a.x-b.x,a.y-b.y);
-  return {ok:distance>=HAXBALL_PHYSICS.player.radius*2-1e-9,distance,minimumDistance:HAXBALL_PHYSICS.player.radius*2,physicsVersion:HBR2_CHALLENGE_ENGINE_VERSION};
+  const minimumDistance=HAXBALL_PHYSICS.player.radius*2;
+  const cases=[[{x:0,y:0,vx:1,vy:0},{x:20,y:0,vx:-1,vy:0}],[{x:0,y:0,vx:0,vy:0},{x:0,y:0,vx:0,vy:0}]];
+  const distances=cases.map(([a,b])=>{resolvePlayerPair(a,b);return Math.hypot(a.x-b.x,a.y-b.y)});
+  return {ok:distances.every(distance=>distance>=minimumDistance-1e-9),distances,minimumDistance,physicsVersion:HBR2_CHALLENGE_ENGINE_VERSION};
 }
 export function simulateBazingaOrder(initialState,order={},options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido.');
