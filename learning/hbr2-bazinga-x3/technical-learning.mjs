@@ -184,7 +184,7 @@ export function extractTechniqueEvents(rows){
       if(judgment.label==='unknown')continue;
       lastEvent=i;
       const targetSide=kind==='shot'?(goal?.y<-25?'upper':goal?.y>25?'lower':'center'):(outgoing.y<-0.25?'upper':outgoing.y>0.25?'lower':'center');
-      const aimError=kind==='shot'&&goal?Math.abs(goal.y)/80:cl(Math.abs(outgoing.y)/Math.max(1,Math.abs(outgoing.x)),0,1);
+      const aimError=kind==='shot'&&goal?Math.abs(goal.y)/80:clamp(Math.abs(outgoing.y)/Math.max(1,Math.abs(outgoing.x)),0,1);
       const features=[
         norm(incoming.speed,18),Math.sin(incoming.angle),Math.cos(incoming.angle),
         norm(velocity.speed,12),Math.sin(facing.angle),Math.cos(facing.angle),
