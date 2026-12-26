@@ -1,0 +1,220 @@
+{
+  "schema": "hbr2-tactical-model-v1",
+  "modelId": "hbr2-2026-12-26-531d53a602",
+  "date": "2026-12-26",
+  "createdAt": "2026-12-26T04:28:29.619Z",
+  "status": "candidate",
+  "source": "tactical-knowledge.json",
+  "sourceReplayCount": 5,
+  "acceptedMatchCount": 7,
+  "dataQuality": {
+    "independentMatches": 7,
+    "replayFiles": 5,
+    "confidence": "amostra_ainda_pequena",
+    "minimumSuggestedMatches": 50
+  },
+  "categories": {
+    "passes": {
+      "observations": 6,
+      "confidence": "baixa",
+      "status": "evidencia_encontrada",
+      "features": [
+        {
+          "label": "tabelinha / devolução",
+          "count": 4,
+          "observed": true,
+          "evidence": [
+            {
+              "key": "wall_pass",
+              "count": 4,
+              "source": "$.motifs.wall_pass"
+            }
+          ]
+        },
+        {
+          "label": "terceiro homem",
+          "count": 0,
+          "observed": false,
+          "evidence": [
+            {
+              "key": "third_player_combination",
+              "count": 0,
+              "source": "$.motifs.third_player_combination"
+            }
+          ]
+        },
+        {
+          "label": "passe em profundidade",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "virada de jogo",
+          "count": 0,
+          "observed": false,
+          "evidence": [
+            {
+              "key": "switch_of_play",
+              "count": 0,
+              "source": "$.motifs.switch_of_play"
+            }
+          ]
+        },
+        {
+          "label": "passe sob pressão",
+          "count": 2,
+          "observed": true,
+          "evidence": [
+            {
+              "key": "press_escape",
+              "count": 2,
+              "source": "$.motifs.press_escape"
+            }
+          ]
+        }
+      ]
+    },
+    "finishing": {
+      "observations": 0,
+      "confidence": "baixa",
+      "status": "sem_evidencia_explicita",
+      "features": [
+        {
+          "label": "finalização de primeira",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "finalização forte",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "finalização colocada",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "finalização cruzada",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "finalização após domínio",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        }
+      ]
+    },
+    "goalkeeper": {
+      "observations": 0,
+      "confidence": "baixa",
+      "status": "sem_evidencia_explicita",
+      "features": [
+        {
+          "label": "posicionamento",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "antecipação",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "deslocamento lateral",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "defesa / bloqueio",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        },
+        {
+          "label": "saída do gol",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        }
+      ]
+    },
+    "movement": {
+      "observations": 2412,
+      "confidence": "baixa",
+      "status": "evidencia_encontrada",
+      "features": [
+        {
+          "label": "corrida sem bola",
+          "count": 58,
+          "observed": true,
+          "evidence": [
+            {
+              "key": "off_ball_run",
+              "count": 58,
+              "source": "$.motifs.off_ball_run"
+            }
+          ]
+        },
+        {
+          "label": "apoio",
+          "count": 2292,
+          "observed": true,
+          "evidence": [
+            {
+              "key": "local_overload",
+              "count": 2292,
+              "source": "$.motifs.local_overload"
+            }
+          ]
+        },
+        {
+          "label": "atração de pressão",
+          "count": 62,
+          "observed": true,
+          "evidence": [
+            {
+              "key": "pressure_attraction",
+              "count": 62,
+              "source": "$.motifs.pressure_attraction"
+            }
+          ]
+        },
+        {
+          "label": "cobertura",
+          "count": 0,
+          "observed": false,
+          "evidence": []
+        }
+      ]
+    }
+  },
+  "generatorKnowledge": {
+    "schemaVersion": 1,
+    "sourceReplayCount": 5,
+    "acceptedMatchCount": 7,
+    "motifs": {
+      "local_overload": 2292,
+      "pressure_attraction": 62,
+      "off_ball_run": 58,
+      "third_player_combination": 0,
+      "wall_pass": 4,
+      "switch_of_play": 0,
+      "press_escape": 2
+    }
+  },
+  "knowledgeHash": "531d53a6022407aea9bf51eb5dfbb4495c8b328ea1205014fefdd1a16258b1cb",
+  "comparedTo": "baseline-2026-12-26",
+  "evaluationStatus": "sem_novas_evidencias",
+  "approvalEligible": false
+}
