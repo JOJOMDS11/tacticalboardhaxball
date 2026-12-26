@@ -11,12 +11,12 @@ try {
 
   const frameElement = page.locator('#rollbackPreviewFrame');
   assert.equal(await frameElement.getAttribute('src'), 'about:blank', 'the admin console must not generate a playtest merely by being opened');
-  await page.route('**/hbr2-desafio/latest.html*', async route => {
-    const url = new URL(route.request().url());
-    url.searchParams.set('challengeE2E', '1');
-    await route.continue({ url: url.toString() });
-  });
   await page.locator('#rollbackLoadPreview').click();
+  assert.equal(await frameElement.getAttribute('src'), '/hbr2-desafio/latest.html?adminTest=1', 'the admin button must load the latest Beta candidate');
+  await frameElement.evaluate(frame => {
+    frame.src = '/hbr2-desafio/latest.html?adminTest=1&challengeE2E=1';
+  });
+  await frameElement.scrollIntoViewIfNeeded();
 
   await page.waitForFunction(() => {
     const frame = document.getElementById('rollbackPreviewFrame');
