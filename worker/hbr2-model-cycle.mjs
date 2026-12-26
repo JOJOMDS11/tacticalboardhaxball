@@ -394,16 +394,16 @@ async function prepare(date) {
   await writeJsonAtomic(path.join(folder, 'publicacao.json'), publication);
   process.stdout.write(JSON.stringify({ ok: true, date, modelId: candidate.modelId, comparedTo: active.modelId, bootstrapped, evaluation: evaluation.status, approvalEligible: candidate.approvalEligible, publication: publication.status, localPath: folder }, null, 2) + '\n');
 }
-async function approve(date) {
+async function approve(date, manualApproval = false) {
   date = validDate(date);
   const folder = path.join(MODELS_DIR, date);
   const candidate = await readJsonFile(path.join(folder, 'modelo.json'));
   const evaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
   if (!candidate || !evaluation) throw new Error(`Não existe modelo candidato completo para ${date}.`);
-  if (evaluation.evaluation?.approvalEligible !== true) throw new Error(`Modelo ${date} não está elegível: ${evaluation.evaluation?.status || 'sem avaliação positiva'}. O modelo ativo foi mantido.`);
-  const active = { ...candidate, status: 'approved', approvedAt: new Date().toISOString(), approvedBy: 'user_approval' };
+  if (evaluation.evaluation?.approvalEligible !== true && !manualApproval) throw new Error(`Modelo ${date} não está elegível: ${evaluation.evaluation?.status || 'sem avaliação positiva'}. Para aprovar após sua avaliação visual, use approve ${date} --manual.`);
+  const active = { ...candidate, status: 'approved', approvedAt: new Date().toISOString(), approvedBy: manualApproval ? 'user_manual_override' : 'user_approval' };
   await writeJsonAtomic(path.join(MODELS_DIR, 'active.json'), active);
-  await writeJsonAtomic(path.join(folder, 'aprovacao.json'), { date, modelId: candidate.modelId, status: 'approved', approvedAt: active.approvedAt });
+  await writeJsonAtomic(path.join(folder, 'aprovacao.json'), { date, modelId: candidate.modelId, status: 'approved', approvedAt: active.approvedAt, manualOverride: manualApproval, benchmarkEligible: evaluation.evaluation?.approvalEligible === true });
   const publication = await githubRequest('PUT', 'modelos-desafio/active.json', `${JSON.stringify(active, null, 2)}\n`);
   process.stdout.write(JSON.stringify({ ok: true, activeModel: active.modelId, date, githubPublished: publication.published === true, publicationReason: publication.reason || null }, null, 2) + '\n');
 }
@@ -436,10 +436,10 @@ async function status() {
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
   if (command === 'prepare') return prepare(date);
-  if (command === 'approve') return approve(date);
+  if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
   if (command === 'status') return status();
-  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | status | approve AAAA-MM-DD | reject AAAA-MM-DD [motivo]]');
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });
