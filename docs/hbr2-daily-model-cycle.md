@@ -24,6 +24,10 @@ A cada execução, a trilha:
 
 Os arquivos locais ficam em `/var/lib/jojo-hbr2-agent/neural/` e em `models/AAAA-MM-DD/technical/`. Os relatórios, modelo técnico e biblioteca agregada são publicados em `modelos-desafio/AAAA-MM-DD/tecnica/`. Replays brutos e identificadores de jogadores não são publicados. Se a entrada ainda não existir, a trilha informa `waiting_for_replay_features` e não interrompe o ciclo tático já existente.
 
+A trilha técnica é conectada ao gerador: quando existe um MLP treinado, o motor calcula os mesmos 16 atributos técnicos para cada opção de passe/chute simulada, consulta as probabilidades de qualidade e prioriza a opção mais promissora. A biblioteca de técnicas só acrescenta peso quando a família tem pelo menos 30 observações. A influência é reduzida conforme o número de partidas independentes; só chega ao peso integral quando a validação atinge a meta de 80% e os requisitos mínimos. Sem modelo utilizável, o gerador mantém o comportamento anterior. O benchmark compara também os resultados com e sem essa orientação.
+
+**Contato e física imutáveis:** o motor chama a resolução original de colisão entre todos os pares de jogadores a cada frame. Dois jogadores não podem ocupar o mesmo espaço: a distância mínima de contato é o dobro do raio de jogador do Bazinga (30 unidades), com separação e resposta de velocidade conforme os parâmetros originais. A suíte testa essa invariável. Nenhuma aprendizagem pode reposicionar jogadores atravessando adversários ou mudar parâmetros físicos.
+
 A trilha técnica é complementar à memória tática; não altera física, dimensões do campo nem promove automaticamente um modelo. A avaliação de 80% é sobre eventos técnicos em partidas separadas, não significa 80% de gols ou de desafios resolvidos.
 
 ## HTML experimental diário
