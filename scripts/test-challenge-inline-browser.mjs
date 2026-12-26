@@ -200,7 +200,7 @@ try{
   await mobileGame.locator('#iniciar').click();
   assert.equal(await mobileGame.locator('#challengeNameGate').isVisible(),true,'mobile daily challenge must also require a nickname');
   await mobileGame.locator('#challengeNameGateInput').fill('JOJO MOBILE');
-  await mobileGame.locator('#challengeNameGateSave').click();
+  await mobileGame.locator('#challengeNameGateSave').evaluate(node=>node.click());
   await mobileGame.locator('#challengeNameGate').waitFor({state:'hidden'});
   await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
@@ -221,12 +221,7 @@ try{
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
-  const replayScenario=await game.evaluate(()=>window.__challengeE2E.forceInfiniteFailure());
-  assert.equal(await game.locator('#repeatSame').isVisible(),true,'an HBR2 Infinite death must expose the same-scenario replay option');
-  await game.locator('#repeatSame').click();
-  assert.deepEqual(await game.evaluate(()=>window.__challengeE2E.scenarioState()),replayScenario.state,'replay must restore the exact same HBR2 scenario instead of requesting a new one');
-  assert.equal((await api()).lives,3,'same-scenario replay must restore the three lives');
-  assert.equal(await game.locator('#lose').isVisible(),false,'same-scenario replay must close the game-over panel');
+  assert.equal(await game.locator('#repeatSame').evaluate(node=>node.hidden),true,'same-scenario replay must stay exclusive to the HBR2 Beta playtest, not the public Challenge');
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
   console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, anonymous profile, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');

@@ -24,6 +24,8 @@ for required in \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-summary.service" \
+  "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-auto-sync.service" \
+  "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-auto-sync.timer" \
   "$APP_DIR/worker/hbr2-challenge-engine.mjs"; do
   if [[ ! -f "$required" ]]; then
     echo "Arquivo necessário ausente: $required"
@@ -42,6 +44,8 @@ install -o ubuntu -g ubuntu -m 0640 "$SOURCE_DIR/public/desafio-v13.html" "$AGEN
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" /etc/systemd/system/jojo-hbr2-model-cycle.service
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" /etc/systemd/system/jojo-hbr2-model-cycle.timer
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-summary.service" /etc/systemd/system/jojo-hbr2-model-summary.service
+install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-auto-sync.service" /etc/systemd/system/jojo-hbr2-model-auto-sync.service
+install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-auto-sync.timer" /etc/systemd/system/jojo-hbr2-model-auto-sync.timer
 
 if [[ ! -f /etc/default/jojo-hbr2-model-cycle ]]; then
   cat > /etc/default/jojo-hbr2-model-cycle <<EOF
@@ -58,9 +62,11 @@ fi
 
 systemctl daemon-reload
 systemctl enable --now jojo-hbr2-model-cycle.timer
+systemctl enable --now jojo-hbr2-model-auto-sync.timer
 
 echo "Ciclo diário HBR2 instalado."
 echo "Timer: 18:00 America/Sao_Paulo (gera modelo e HTML experimental antes da preparação diária)."
 echo "Token do GitHub: configure HBR2_GITHUB_TOKEN em /etc/default/jojo-hbr2-model-cycle sem compartilhá-lo no chat."
+echo "Sincronização incremental: verifica novos checkpoints a cada 10 minutos e só publica quando a memória tática muda."
 echo "Para regenerar o relatório e a autoavaliação THOR sem retreinar nem promover o modelo: sudo systemctl start jojo-hbr2-model-summary.service"
 echo "Consulte: sudo journalctl -u jojo-hbr2-model-summary.service -n 40 --no-pager"

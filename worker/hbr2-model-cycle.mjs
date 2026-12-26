@@ -133,6 +133,78 @@ export function buildTacticalModel(knowledge, { date, modelId } = {}) {
     knowledgeHash
   };
 }
+
+export function isValidBazingaKnowledge(knowledge) {
+  return Boolean(
+    knowledge &&
+    typeof knowledge === 'object' &&
+    String(knowledge.canonicalReference || '').toUpperCase().includes('BAZINGA') &&
+    knowledge.motifs &&
+    typeof knowledge.motifs === 'object' &&
+    !Array.isArray(knowledge.motifs) &&
+    Number.isInteger(Number(knowledge.acceptedMatchCount)) &&
+    Number(knowledge.acceptedMatchCount) >= 0 &&
+    Number.isInteger(Number(knowledge.sourceReplayCount)) &&
+    Number(knowledge.sourceReplayCount) >= 0
+  );
+}
+
+export function selectLatestTacticalKnowledge(localKnowledge, publishedKnowledge) {
+  const localValid = isValidBazingaKnowledge(localKnowledge);
+  const publishedValid = isValidBazingaKnowledge(publishedKnowledge);
+  if (!localValid && !publishedValid) return { knowledge: null, source: null, reason: 'no_valid_bazinga_checkpoint' };
+  if (!localValid) return { knowledge: publishedKnowledge, source: 'hbr2-learning', reason: 'published_checkpoint_only' };
+  if (!publishedValid) return { knowledge: localKnowledge, source: 'local', reason: 'local_checkpoint_only' };
+
+  const localMatches = Number(localKnowledge.acceptedMatchCount) || 0;
+  const publishedMatches = Number(publishedKnowledge.acceptedMatchCount) || 0;
+  const localReplays = Number(localKnowledge.sourceReplayCount) || 0;
+  const publishedReplays = Number(publishedKnowledge.sourceReplayCount) || 0;
+  const localTime = Date.parse(localKnowledge.generatedAt || '') || 0;
+  const publishedTime = Date.parse(publishedKnowledge.generatedAt || '') || 0;
+
+  const publishedAhead =
+    publishedMatches > localMatches ||
+    (publishedMatches === localMatches && publishedReplays > localReplays) ||
+    (publishedMatches === localMatches && publishedReplays === localReplays && publishedTime > localTime);
+
+  return publishedAhead
+    ? { knowledge: publishedKnowledge, source: 'hbr2-learning', reason: 'published_checkpoint_is_newer_or_more_complete' }
+    : { knowledge: localKnowledge, source: 'local', reason: 'local_checkpoint_is_newer_or_more_complete' };
+}
+
+export function assessKnowledgeRefresh(storedCandidate, knowledge, date) {
+  const candidate = buildTacticalModel(knowledge, { date });
+  if (!storedCandidate || storedCandidate.status !== 'candidate' || storedCandidate.date !== date) {
+    return { refresh: false, reason: 'candidate_missing', candidate };
+  }
+  if (candidate.acceptedMatchCount < (Number(storedCandidate.acceptedMatchCount) || 0) ||
+      candidate.sourceReplayCount < (Number(storedCandidate.sourceReplayCount) || 0)) {
+    return { refresh: false, reason: 'knowledge_regression', candidate };
+  }
+  const refresh = candidate.knowledgeHash !== storedCandidate.knowledgeHash;
+  return { refresh, reason: refresh ? 'new_knowledge' : 'unchanged', candidate };
+}
+
+export function getOrCreateCandidateVersion(index, candidate) {
+  const items = Array.isArray(index?.items) ? index.items.slice() : [];
+  let entry = items.find(item => item.modelId === candidate.modelId);
+  if (!entry) {
+    const version = items.reduce((maximum, item) => Math.max(maximum, Number(item.version) || 0), 0) + 1;
+    entry = {
+      version,
+      date: candidate.date,
+      modelId: candidate.modelId,
+      path: 'public/hbr2-desafio/' + candidate.date + '-v' + version + '.html'
+    };
+    items.push(entry);
+  }
+  return {
+    index: { schemaVersion: Number(index?.schemaVersion) || 1, items: items.slice(-365) },
+    entry
+  };
+}
+
 function flattenFeatures(model) {
   const output = {};
   for (const [category, data] of Object.entries(model?.categories || {})) {
@@ -292,7 +364,7 @@ async function recordThorReflection(candidate, comparison, evaluation) {
   const historyPath = path.join(MODELS_DIR, 'thor-reflection-history.json');
   const history = await readJsonFile(historyPath, { schemaVersion: 1, items: [] });
   if (!Array.isArray(history.items)) history.items = [];
-  const previous = history.items.filter(item => item.date < candidate.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
+  const previous = history.items.filter(item => item.modelId !== candidate.modelId && String(item.date || '') <= candidate.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
   const reflection = buildThorReflection(candidate, comparison, evaluation, previous);
   history.items = history.items.filter(item => !(item.date === candidate.date && item.modelId === candidate.modelId));
   history.items.push(reflection);
@@ -808,14 +880,10 @@ async function publishDailyCandidateHtml(date, candidate) {
   const indexPath = path.join(MODELS_DIR, 'html-versions.json');
   const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
   if (!Array.isArray(index.items)) throw new Error('Índice de versões HTML HBR2 inválido.');
-  let entry = index.items.find(item => item.date === date);
-  if (!entry) {
-    const version = index.items.reduce((maximum, item) => Math.max(maximum, Number(item.version) || 0), 0) + 1;
-    entry = { version, date, modelId: candidate.modelId, path: 'public/hbr2-desafio/' + date + '-v' + version + '.html' };
-    index.items.push(entry);
-    index.items = index.items.slice(-365);
-  }
-  if (entry.modelId !== candidate.modelId) throw new Error('A data ' + date + ' já possui uma versão HTML associada a outro modelo; histórico preservado.');
+  const versionState = getOrCreateCandidateVersion(index, candidate);
+  const nextIndex = versionState.index;
+  const entry = versionState.entry;
+  index.items = nextIndex.items;
   entry.summary = dailySummary;
   const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
@@ -1020,6 +1088,203 @@ async function summarize(date) {
   process.stdout.write(JSON.stringify({ ok: true, ...publication, localSummary: path.join(folder, 'resumo-thor.md'), reflection }, null, 2) + String.fromCharCode(10));
 }
 
+
+async function syncLatestKnowledge(date) {
+  date = validDate(date || todayInSaoPaulo());
+  await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o750 });
+  const folder = path.join(MODELS_DIR, date);
+  const stored = await readJsonFile(path.join(folder, 'modelo.json'));
+  const localKnowledge = await readJsonFile(KNOWLEDGE_FILE);
+  let publishedKnowledge = null;
+  let publishedCheckpointError = null;
+  const learningBranch = process.env.HBR2_LEARNING_BRANCH || 'hbr2-learning';
+  const checkpointUrl = 'https://raw.githubusercontent.com/' + REPO + '/' + learningBranch + '/learning/hbr2-bazinga-x3/knowledge.json?v=' + Date.now();
+  try {
+    const response = await fetch(checkpointUrl, {
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    publishedKnowledge = await response.json();
+  } catch (error) {
+    publishedCheckpointError = error.message;
+    console.warn('[HBR2 auto-sync] checkpoint publicado indisponível; usando memória local quando válida:', error.message);
+  }
+
+  const selectedKnowledge = selectLatestTacticalKnowledge(localKnowledge, publishedKnowledge);
+  const knowledge = selectedKnowledge.knowledge;
+  if (!knowledge) throw new Error('Não existe memória tática Bazinga x3 válida local nem publicada em hbr2-learning.');
+  if (selectedKnowledge.source === 'hbr2-learning') {
+    await writeJsonAtomic(KNOWLEDGE_FILE, knowledge);
+  }
+
+  const gate = assessKnowledgeRefresh(stored, knowledge, date);
+  if (gate.reason === 'candidate_missing') {
+    process.stdout.write(JSON.stringify({
+      ok: true, status: 'waiting_for_daily_candidate', date,
+      knowledgeMatches: gate.candidate.acceptedMatchCount,
+      knowledgeReplays: gate.candidate.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
+      activeModelChanged: false, trainingStarted: false, physicsChanged: false
+    }, null, 2) + '\n');
+    return;
+  }
+  if (gate.reason === 'knowledge_regression') {
+    process.stdout.write(JSON.stringify({
+      ok: true, status: 'skipped_knowledge_regression', date,
+      storedMatches: stored.acceptedMatchCount,
+      incomingMatches: gate.candidate.acceptedMatchCount,
+      storedReplays: stored.sourceReplayCount,
+      incomingReplays: gate.candidate.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
+      activeModelChanged: false, trainingStarted: false, physicsChanged: false
+    }, null, 2) + '\n');
+    return;
+  }
+  if (!gate.refresh) {
+    process.stdout.write(JSON.stringify({
+      ok: true, status: 'no_new_knowledge', date,
+      modelId: stored.modelId,
+      acceptedMatchCount: stored.acceptedMatchCount,
+      sourceReplayCount: stored.sourceReplayCount,
+      knowledgeSource: selectedKnowledge.source,
+      publishedCheckpointError,
+      activeModelChanged: false, trainingStarted: false, benchmarkStarted: false, physicsChanged: false
+    }, null, 2) + '\n');
+    return;
+  }
+
+  const active = await loadActive();
+  if (!active || (active.status !== 'approved' && active.status !== 'baseline')) {
+    throw new Error('Modelo ativo/baseline ausente ou inválido; atualização incremental cancelada.');
+  }
+
+  const previousEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
+  const candidate = await attachTechnicalGuidance(gate.candidate, date);
+  // A ausência de um novo modelo técnico não deve apagar a última orientação treinada e validada.
+  if (!candidate.technicalModel && stored.technicalModel?.status === 'trained') {
+    candidate.technicalModel = stored.technicalModel;
+    candidate.techniqueLibrary = stored.techniqueLibrary || null;
+    candidate.technicalGuidance = stored.technicalGuidance || { status: 'ready', preservedFrom: stored.modelId };
+  }
+  if (candidate.technicalReportSummary?.status === 'not_available' && stored.technicalReportSummary) {
+    candidate.technicalReportSummary = stored.technicalReportSummary;
+  }
+  candidate.comparedTo = active.modelId;
+  candidate.source = 'tactical-knowledge.json';
+  candidate.knowledgeSync = {
+    reason: 'new_tactical_knowledge',
+    previousModelId: stored.modelId,
+    previousKnowledgeHash: stored.knowledgeHash || null,
+    synchronizedAt: new Date().toISOString()
+  };
+
+  const comparison = compareTacticalModels(active, candidate);
+  const benchmark = await evaluateAgainstActive(active, candidate, date);
+  const evaluation = comparison.hasNewEvidence
+    ? benchmark
+    : {
+        ...benchmark,
+        status: 'sem_novas_evidencias',
+        approvalEligible: false,
+        improved: false,
+        reason: 'A memória mudou, mas a comparação não encontrou evidência tática nova ou aumentada. O candidato permanece sem promoção.'
+      };
+  candidate.evaluationStatus = evaluation.status;
+  candidate.approvalEligible = evaluation.approvalEligible === true;
+  const evaluationArtifact = {
+    date,
+    comparedTo: active.modelId,
+    comparison,
+    evaluation,
+    previousModelId: stored.modelId,
+    previousEvaluationStatus: previousEvaluation?.evaluation?.status || null,
+    synchronizedAt: candidate.knowledgeSync.synchronizedAt
+  };
+
+  const indexPath = path.join(MODELS_DIR, 'html-versions.json');
+  const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
+  if (!Array.isArray(index.items)) throw new Error('Índice local de versões HBR2 inválido.');
+  const currentVersion = index.items.find(item => item.modelId === stored.modelId);
+  const nextVersionState = getOrCreateCandidateVersion(index, candidate);
+  const nextVersion = Number(nextVersionState.entry.version);
+  const summaryPreview = buildDailySummary(candidate, comparison, evaluation);
+  const template = await fs.readFile(HTML_TEMPLATE, 'utf8');
+  buildDailyCandidateHtml(template, candidate, nextVersion, HTML_API_BASE, summaryPreview);
+
+  // Arquiva a candidata anterior antes de atualizar o ponteiro modelo.json.
+  const archiveName = 'v' + (Number(currentVersion?.version) || 0) + '-' + String(stored.modelId).replace(/[^a-zA-Z0-9_-]/g, '');
+  const archiveDir = path.join(folder, 'versions', archiveName);
+  const oldReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
+  await fs.mkdir(archiveDir, { recursive: true, mode: 0o750 });
+  await writeJsonAtomic(path.join(archiveDir, 'modelo.json'), stored);
+  await writeJsonAtomic(path.join(archiveDir, 'avaliacao.json'), previousEvaluation);
+  if (oldReport) await fs.writeFile(path.join(archiveDir, 'relatorio.md'), oldReport, { mode: 0o640 });
+
+  const archiveRemote = 'modelos-desafio/' + date + '/versions/' + archiveName;
+  const archiveResults = [];
+  if (GITHUB_TOKEN) {
+    archiveResults.push(await githubRequest('PUT', archiveRemote + '/modelo.json', JSON.stringify(stored, null, 2) + '\n'));
+    archiveResults.push(await githubRequest('PUT', archiveRemote + '/avaliacao.json', JSON.stringify(previousEvaluation, null, 2) + '\n'));
+    if (oldReport) archiveResults.push(await githubRequest('PUT', archiveRemote + '/relatorio.md', oldReport));
+  }
+
+  await writeJsonAtomic(path.join(folder, 'modelo.json'), candidate);
+  await writeJsonAtomic(path.join(folder, 'avaliacao.json'), evaluationArtifact);
+  const modelPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/modelo.json', JSON.stringify(candidate, null, 2) + '\n');
+  const evaluationPublication = await githubRequest('PUT', 'modelos-desafio/' + date + '/avaliacao.json', JSON.stringify(evaluationArtifact, null, 2) + '\n');
+  const htmlPublication = await publishDailyCandidateHtml(date, candidate);
+  const publicationStatus = modelPublication.published && evaluationPublication.published && htmlPublication.status === 'published'
+    ? 'published'
+    : 'local_or_partial';
+
+  const baselineSamples = Array.isArray(benchmark.baseline?.samples) ? benchmark.baseline.samples : [];
+  const proposedSamples = Array.isArray(benchmark.proposed?.samples) ? benchmark.proposed.samples : [];
+  const baselineByIndex = new Map(baselineSamples.filter(item => Number.isInteger(item.index)).map(item => [item.index, item.fingerprint]));
+  const paired = proposedSamples.filter(item => baselineByIndex.has(item.index) && item.fingerprint);
+  const identical = paired.filter(item => baselineByIndex.get(item.index) === item.fingerprint).length;
+  const monitoring = {
+    date,
+    updatedAt: candidate.knowledgeSync.synchronizedAt,
+    modelId: candidate.modelId,
+    previousModelId: stored.modelId,
+    knowledgeSource: selectedKnowledge.source,
+    publishedCheckpointGeneratedAt: knowledge.generatedAt || null,
+    acceptedMatchCount: candidate.acceptedMatchCount,
+    sourceReplayCount: candidate.sourceReplayCount,
+    remainingMatchesTo50: Math.max(0, 50 - candidate.acceptedMatchCount),
+    newTacticalEvidence: comparison.newEvidence.length,
+    increasedTacticalEvidence: comparison.increased.length,
+    reducedTacticalEvidence: comparison.decreased.length,
+    benchmarkStatus: evaluation.status,
+    benchmarkApprovalEligible: evaluation.approvalEligible === true,
+    pairedBenchmarkScenarios: paired.length,
+    repeatedFingerprintCount: identical,
+    originalFingerprintShare: paired.length ? Number((1 - identical / paired.length).toFixed(4)) : null,
+    publication: publicationStatus,
+    activeModelChanged: false,
+    trainingStarted: false,
+    benchmarkExecuted: true,
+    physicsChanged: false
+  };
+  await writeJsonAtomic(path.join(MODELS_DIR, 'auto-sync-state.json'), monitoring);
+  process.stdout.write(JSON.stringify({
+    ok: true,
+    status: publicationStatus === 'published' ? 'updated_and_published' : 'updated_locally_or_partially',
+    ...monitoring,
+    knowledgeSource: selectedKnowledge.source,
+    publishedCheckpointGeneratedAt: knowledge.generatedAt || null,
+    publishedCheckpointError,
+    htmlVersion: htmlPublication.version,
+    htmlUrl: htmlPublication.url,
+    archivedPreviousCandidate: archiveDir,
+    archivePublished: archiveResults.length > 0 && archiveResults.every(item => item.published),
+    activeModelId: active.modelId
+  }, null, 2) + '\n');
+}
+
 async function approve(date, manualApproval = false) {
   date = validDate(date);
   const folder = path.join(MODELS_DIR, date);
@@ -1063,10 +1328,11 @@ async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
   if (command === 'prepare') return prepare(date);
   if (command === 'summary') return summarize(date);
+  if (command === 'sync') return syncLatestKnowledge(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
   if (command === 'status') return status();
-  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | sync [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });

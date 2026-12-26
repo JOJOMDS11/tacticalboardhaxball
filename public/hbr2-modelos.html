@@ -576,7 +576,10 @@
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Falha ao carregar"));
         const root = $("categories"); root.replaceChildren(node("div", "empty", "Não foi possível carregar os dados publicados. Verifique a conexão e tente Atualizar."));
       }
+      let refreshInProgress = false;
       async function refresh() {
+        if (refreshInProgress) return;
+        refreshInProgress = true;
         $("loadStatus").className = "status warn";
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Atualizando…"));
         $("refreshBtn").disabled = true;
@@ -601,9 +604,11 @@
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
         } catch (error) { showError(error); }
-        finally { $("refreshBtn").disabled = false; }
+        finally { refreshInProgress = false; $("refreshBtn").disabled = false; }
       }
       $("refreshBtn").addEventListener("click", refresh);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+      window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
       $("logoutBtn").addEventListener("click", async () => {
         $("logoutBtn").disabled = true;
         try { await fetch("/_hbr2/auth/logout", { method: "POST", credentials: "same-origin" }); }
