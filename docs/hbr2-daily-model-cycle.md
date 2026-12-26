@@ -10,6 +10,22 @@ O processo lê `/var/lib/jojo-hbr2-agent/tactical-knowledge.json`, cria um snaps
 
 O relatório e os arquivos do candidato são publicados no repositório em `modelos-desafio/AAAA-MM-DD/`. O HTML experimental é publicado em `public/hbr2-desafio/AAAA-MM-DD-vN.html`; `latest.html` aponta para a última versão e `index.html` lista o histórico. O template vem de `public/desafio-v13.html` e é copiado para `/opt/jojo-hbr2-agent/templates/desafio-base.html` na instalação. O HTML oficial nunca é sobrescrito.
 
+## Aprendizagem técnica de chutes e passes
+
+O mesmo serviço diário também executa a trilha técnica, sem criar um segundo treinador ou serviço. A entrada é `/var/lib/jojo-hbr2-agent/replay-features.jsonl` (ou `HBR2_REPLAY_FEATURES_FILE`, se definido no ambiente do serviço). O módulo instalado é `/opt/jojo-hbr2-agent/worker/hbr2-technical-learning.mjs`.
+
+A cada execução, a trilha:
+- identifica eventos de chute e passe nos replays Bazinga x3 aceitos;
+- separa primeira finalização/toque de execução após domínio;
+- mede velocidade e direção de entrada/saída, orientação corporal observada ou estimada, zona relativa de contato, pressão defensiva e posição/alcance do goleiro;
+- compara a qualidade técnica por regras independentes; gol ou defesa isolados não definem a qualidade;
+- exclui eventos ambíguos e valida por partidas inteiras separadas entre treino e teste;
+- só declara a meta de 80% quando há pelo menos 50 partidas distintas, 10 partidas de validação, 1.000 eventos rotulados e 100 eventos de validação, além de acurácia e acurácia balanceada de pelo menos 80%.
+
+Os arquivos locais ficam em `/var/lib/jojo-hbr2-agent/neural/` e em `models/AAAA-MM-DD/technical/`. Os relatórios, modelo técnico e biblioteca agregada são publicados em `modelos-desafio/AAAA-MM-DD/tecnica/`. Replays brutos e identificadores de jogadores não são publicados. Se a entrada ainda não existir, a trilha informa `waiting_for_replay_features` e não interrompe o ciclo tático já existente.
+
+A trilha técnica é complementar à memória tática; não altera física, dimensões do campo nem promove automaticamente um modelo. A avaliação de 80% é sobre eventos técnicos em partidas separadas, não significa 80% de gols ou de desafios resolvidos.
+
 ## HTML experimental diário
 
 - Cada execução cria uma nova versão V1, V2, V3… baseada no HTML oficial e no candidato tático daquele dia.
