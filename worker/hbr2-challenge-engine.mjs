@@ -254,6 +254,11 @@ export function validateScenarioArtifact(bundle) {
   }
   return true;
 }
+export function simulateBazingaOrder(initialState,order={},options={}) {
+  if(!validateState(initialState)) throw new Error('Estado inicial inválido.');
+  const normalized={...order,mv:Array.isArray(order.mv)?order.mv:[null,null,null]};
+  return sim(initialState,normalized,options.defenders!==false);
+}
 export { validateState };
 const HAXBALL_PHYSICS=Object.freeze({
  player:Object.freeze({radius:15,invMass:0.5,bCoef:0,damping:0.96,acceleration:0.11,kickingAcceleration:0.083,kickingDamping:0.96,kickStrength:5}),
