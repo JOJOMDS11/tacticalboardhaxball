@@ -19,6 +19,7 @@ fi
 
 for required in \
   "$SOURCE_DIR/worker/hbr2-model-cycle.mjs" \
+  "$SOURCE_DIR/worker/hbr2-technical-learning.mjs" \
   "$SOURCE_DIR/public/desafio-v13.html" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" \
   "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" \
@@ -34,6 +35,7 @@ command -v setfacl >/dev/null 2>&1 || { echo "Instale o pacote acl para liberar 
 setfacl -m u:www-data:rx -m d:u:www-data:r-x "$DATA_DIR/models"
 setfacl -R -m u:www-data:r-X "$DATA_DIR/models"
 install -m 0644 "$SOURCE_DIR/worker/hbr2-model-cycle.mjs" "$AGENT_DIR/worker/hbr2-model-cycle.mjs"
+install -m 0644 "$SOURCE_DIR/worker/hbr2-technical-learning.mjs" "$AGENT_DIR/worker/hbr2-technical-learning.mjs"
 install -o ubuntu -g ubuntu -m 0640 "$SOURCE_DIR/public/desafio-v13.html" "$AGENT_DIR/templates/desafio-base.html"
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.service" /etc/systemd/system/jojo-hbr2-model-cycle.service
 install -m 0644 "$SOURCE_DIR/deploy/systemd/jojo-hbr2-model-cycle.timer" /etc/systemd/system/jojo-hbr2-model-cycle.timer
