@@ -155,6 +155,152 @@ export function compareTacticalModels(previous, candidate) {
   const hasNewEvidence = newEvidence.length > 0 || increased.length > 0 || motifDeltas.some(item => item.delta > 0);
   return { hasNewEvidence, changes, newEvidence, increased, decreased, unchanged: same.length, motifDeltas };
 }
+export function buildThorReflection(candidate, comparison, evaluation, previous = null) {
+  const accepted = Number(candidate?.acceptedMatchCount) || 0;
+  const target = Number(candidate?.dataQuality?.minimumSuggestedMatches) || 50;
+  const technical = candidate?.technicalReportSummary || {};
+  const movement = candidate?.categories?.movement || {};
+  const movementFeatures = Array.isArray(movement.features) ? movement.features : [];
+  const movementEvidence = movementFeatures.filter(item => item.observed === true);
+  const movementCounts = Object.fromEntries(movementFeatures.map(item => [String(item.label || ''), Number(item.count) || 0]));
+  const before = evaluation?.baseline || null;
+  const after = evaluation?.proposed || null;
+  const baseSamples = Array.isArray(before?.samples) ? before.samples : [];
+  const candidateSamples = Array.isArray(after?.samples) ? after.samples : [];
+  const baseByIndex = new Map(baseSamples.filter(item => Number.isInteger(item.index)).map(item => [item.index, item.fingerprint]));
+  const paired = candidateSamples.filter(item => baseByIndex.has(item.index) && item.fingerprint);
+  const identical = paired.filter(item => baseByIndex.get(item.index) === item.fingerprint).length;
+  const repeatedShare = paired.length ? identical / paired.length : null;
+  const deltas = {
+    validSolutions: before && after ? (Number(after.generated) || 0) - (Number(before.generated) || 0) : null,
+    averagePasses: before && after ? (Number(after.averagePasses) || 0) - (Number(before.averagePasses) || 0) : null,
+    averageMovements: before && after ? (Number(after.averageMovements) || 0) - (Number(before.averageMovements) || 0) : null,
+    categoryDiversity: before && after ? (Number(after.categoryDiversity) || 0) - (Number(before.categoryDiversity) || 0) : null,
+    technicalGuidanceShare: before && after ? (Number(after.technicalGuidanceShare) || 0) - (Number(before.technicalGuidanceShare) || 0) : null,
+    threePlayerShare: before && after ? (Number(after.threePlayerShare) || 0) - (Number(before.threePlayerShare) || 0) : null
+  };
+  const movementDeltas = (comparison?.changes || []).filter(item => String(item.feature || '').startsWith('movement.'));
+  const movementDown = movementDeltas.some(item => Number(item.delta) < 0);
+  const benchmarkRegression = before && after && (
+    Number(after.successRate) < Number(before.successRate) ||
+    Number(after.threePlayerShare) < Number(before.threePlayerShare) ||
+    Number(after.averagePasses) < Number(before.averagePasses)
+  );
+  const benchmarkSignal = before && after && (
+    Number(after.successRate) >= Number(before.successRate) &&
+    Number(after.threePlayerShare) >= Number(before.threePlayerShare) &&
+    Number(after.averagePasses) >= Number(before.averagePasses) &&
+    Number(after.categoryDiversity) >= Number(before.categoryDiversity)
+  );
+  let movementVerdict = 'sem_evidencia_suficiente';
+  let movementReason = 'Ainda não há sinal identificável de movimentação suficiente para avaliar esse fundamento.';
+  if (movementDown || benchmarkRegression) {
+    movementVerdict = 'em_revisao_por_sinal_de_regressao';
+    movementReason = 'Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.';
+  } else if (movementEvidence.length && accepted < target) {
+    movementVerdict = 'promissora_mas_nao_comprovada';
+    movementReason = 'Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.';
+  } else if (movementEvidence.length && benchmarkSignal && accepted >= target) {
+    movementVerdict = 'favoravel_com_evidencia_ainda_limitada';
+    movementReason = 'Os padrões de movimentação aparecem junto de resultados de playtest não inferiores e uma amostra inicial maior; ainda preciso confirmar em partidas independentes.';
+  }
+  const opinions = {
+    movement: { verdict: movementVerdict, reason: movementReason, evidenceCount: movementEvidence.length, acceptedMatches: accepted },
+    originality: {
+      verdict: repeatedShare !== null && repeatedShare >= 0.5 ? 'repeticao_acima_do_aceitavel' : repeatedShare !== null && repeatedShare <= 0.15 ? 'sinal_favoravel_de_originalidade' : 'originalidade_nao_comprovada',
+      reason: repeatedShare === null ? 'Não há pares comparáveis por fingerprint.' : identical + '/' + paired.length + ' pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.',
+      repeatedShare
+    },
+    technicalModel: {
+      verdict: technical.achieved80 === true ? 'meta_tecnica_comprovada' : 'abaixo_da_meta_tecnica',
+      reason: 'Acurácia ' + (technical.validationAccuracy == null ? 'indisponível' : (technical.validationAccuracy * 100).toFixed(1) + '%') + ', balanceada ' + (technical.validationBalancedAccuracy == null ? 'indisponível' : (technical.validationBalancedAccuracy * 100).toFixed(1) + '%') + ', em ' + (Number(technical.validationMatches) || 0) + ' partidas de validação.'
+    },
+    tacticalEvidence: {
+      verdict: comparison?.hasNewEvidence === true ? 'novas_evidencias_encontradas' : 'sem_novas_evidencias',
+      reason: comparison?.hasNewEvidence === true ? 'A comparação registrou evidências táticas novas ou aumentadas.' : 'A comparação não encontrou evidências táticas novas; as métricas de geração não substituem evidência de replay.'
+    },
+    finishingAndGoalkeeper: {
+      verdict: 'nao_avaliavel_com_os_dados_atuais',
+      reason: 'Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro.'
+    }
+  };
+  const revisions = [];
+  if (previous?.opinions) {
+    for (const key of Object.keys(opinions)) {
+      const oldOpinion = previous.opinions[key];
+      const newOpinion = opinions[key];
+      if (!oldOpinion) continue;
+      if (oldOpinion.verdict !== newOpinion.verdict) revisions.push({
+        topic: key, previous: oldOpinion.verdict, current: newOpinion.verdict,
+        reason: newOpinion.reason
+      });
+    }
+  }
+  const newEvidence = [...(comparison?.newEvidence || []), ...(comparison?.increased || [])].slice(0, 10).map(item => ({
+    feature: String(item.feature || ''), previous: Number(item.previous) || 0, current: Number(item.current) || 0, delta: Number(item.delta) || 0
+  }));
+  const improvements = [];
+  if (deltas.validSolutions > 0) improvements.push('O gerador validou ' + deltas.validSolutions + ' solução(ões) a mais que a referência.');
+  if (deltas.averagePasses > 0) improvements.push('A média de passes subiu de ' + Number(before.averagePasses).toFixed(3) + ' para ' + Number(after.averagePasses).toFixed(3) + '. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.');
+  if (deltas.categoryDiversity > 0) improvements.push('A diversidade de categorias subiu de ' + before.categoryDiversity + ' para ' + after.categoryDiversity + '.');
+  if (deltas.technicalGuidanceShare > 0) improvements.push('O uso de orientação técnica subiu de ' + (Number(before.technicalGuidanceShare) * 100).toFixed(1) + '% para ' + (Number(after.technicalGuidanceShare) * 100).toFixed(1) + '%.');
+  if (deltas.validSolutions === 0 && deltas.averagePasses === 0 && deltas.categoryDiversity === 0 && deltas.technicalGuidanceShare === 0) improvements.push('Não apareceu melhora nos indicadores comparados nesta rodada.');
+  const problems = [];
+  if (!comparison?.hasNewEvidence) problems.push('Não encontrei novos padrões táticos comprovados nos replays desta comparação.');
+  if (accepted < target) problems.push('A base tem ' + accepted + ' partidas aceitas para uma referência inicial de ' + target + '; ainda é uma amostra pequena.');
+  if (repeatedShare !== null && repeatedShare >= 0.5) problems.push('A repetição de jogadas é crítica neste teste: ' + identical + '/' + paired.length + ' cenários comparáveis repetiram o fingerprint anterior.');
+  if (Number(technical.validationAccuracy) < 0.8 || Number(technical.validationBalancedAccuracy) < 0.8 || !technical.achieved80) problems.push('O modelo técnico ainda não comprovou a meta de 80% de validação.');
+  if (!candidate?.categories?.finishing?.observations || !candidate?.categories?.goalkeeper?.observations) problems.push('Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.');
+  return {
+    schemaVersion: 1, date: candidate?.date || null, modelId: candidate?.modelId || null,
+    comparedTo: candidate?.comparedTo || null, previousReflectionDate: previous?.date || null,
+    newDiscoveries: newEvidence, improvements, problems, deltas,
+    movementSnapshot: { counts: movementCounts, verdict: movementVerdict, reason: movementReason },
+    opinions, revisions,
+    confidence: accepted >= target ? 'inicial' : 'baixa',
+    note: 'Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana.'
+  };
+}
+
+export function renderThorReflection(reflection) {
+  const lines = ['## Diário de reflexão do THOR', '', '**O que percebi de novo**'];
+  if (reflection.newDiscoveries?.length) {
+    for (const item of reflection.newDiscoveries) lines.push('- ' + item.feature + ': ' + item.previous + ' → ' + item.current + ' (+' + item.delta + ').');
+  } else lines.push('- Nesta rodada não identifiquei novas evidências táticas comprovadas nos replays. Não vou chamar aumento de métrica de aprendizado tático.');
+  lines.push('', '**O que melhorei no gerador**');
+  for (const item of reflection.improvements || []) lines.push('- ' + item);
+  lines.push('', '**O que considero crítico ou ruim**');
+  for (const item of reflection.problems || []) lines.push('- ' + item);
+  lines.push('', '**Minha opinião sobre a movimentação**', '- ' + (reflection.movementSnapshot?.reason || 'Sem avaliação disponível.'), '- Veredito atual: `' + (reflection.movementSnapshot?.verdict || 'indisponível') + '`.');
+  lines.push('', '**Opiniões que revisei desde a avaliação anterior**');
+  if (reflection.previousReflectionDate && reflection.revisions?.length) {
+    for (const item of reflection.revisions) lines.push('- ' + item.topic + ': antes eu classificava como `' + item.previous + '`; agora classifico como `' + item.current + '`. Motivo: ' + item.reason);
+  } else if (reflection.previousReflectionDate) {
+    lines.push('- Não mudei os vereditos principais em relação a ' + reflection.previousReflectionDate + '; vou rever essa posição quando surgirem evidências novas ou regressões.');
+  } else {
+    lines.push('- Esta é minha primeira autoavaliação registrada. Nas próximas versões vou comparar minhas opiniões com este registro e poderei discordar delas quando os dados justificarem.');
+  }
+  lines.push('', '**Próxima coisa que preciso provar**', '- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.');
+  lines.push('', '_' + (reflection.note || 'Autoavaliação baseada nos dados disponíveis.') + '_');
+  return lines.join(String.fromCharCode(10));
+}
+
+async function recordThorReflection(candidate, comparison, evaluation) {
+  const historyPath = path.join(MODELS_DIR, 'thor-reflection-history.json');
+  const history = await readJsonFile(historyPath, { schemaVersion: 1, items: [] });
+  if (!Array.isArray(history.items)) history.items = [];
+  const previous = history.items.filter(item => item.date < candidate.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1) || null;
+  const reflection = buildThorReflection(candidate, comparison, evaluation, previous);
+  history.items = history.items.filter(item => !(item.date === candidate.date && item.modelId === candidate.modelId));
+  history.items.push(reflection);
+  history.items = history.items.sort((a, b) => a.date.localeCompare(b.date)).slice(-365);
+  await writeJsonAtomic(historyPath, history);
+  const folder = path.join(MODELS_DIR, candidate.date);
+  await writeJsonAtomic(path.join(folder, 'reflexao.json'), reflection);
+  const narrative = renderThorReflection(reflection) + String.fromCharCode(10);
+  await fs.writeFile(path.join(folder, 'resumo-thor.md'), narrative, { mode: 0o640 });
+  return { reflection, narrative, historyPath };
+}
 export function renderThorSelfAssessment(candidate, comparison, evaluation) {
   const lines = ['## Autoavaliação do THOR', '', '**Minha leitura dos dados:**'];
   const accepted = Number(candidate?.acceptedMatchCount) || 0;
