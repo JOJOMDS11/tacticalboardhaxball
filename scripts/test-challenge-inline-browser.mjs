@@ -32,6 +32,7 @@ try{
   const easyOption=game.getByRole('button',{name:'Fácil · sem tempo'});
   await hardOption.click();
   assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Hard mode must open the nickname gate before a player has a name');
+  assert.equal(await game.locator('#challengeNameGateGoogleSlot #challengeGoogleConnect').count(),1,'the existing Google sign-in block must be reused below the nickname form');
   assert.equal(await game.locator('#c').isVisible(),false,'Hard mode must not start while the nickname gate is unresolved');
   await game.locator('#challengeNameGateInput').fill('JOJO HARD');
   await game.locator('#challengeNameGateSave').click();
@@ -217,6 +218,13 @@ try{
   assert.equal(await mobileGame.locator('#challengeNickname').isVisible(),true,'anonymous players must be able to choose their public nickname on mobile');
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
+
+  const replayScenario=await game.evaluate(()=>window.__challengeE2E.forceInfiniteFailure());
+  assert.equal(await game.locator('#repeatSame').isVisible(),true,'an HBR2 Infinite death must expose the same-scenario replay option');
+  await game.locator('#repeatSame').click();
+  assert.deepEqual(await game.evaluate(()=>window.__challengeE2E.scenarioState()),replayScenario.state,'replay must restore the exact same HBR2 scenario instead of requesting a new one');
+  assert.equal((await api()).lives,3,'same-scenario replay must restore the three lives');
+  assert.equal(await game.locator('#lose').isVisible(),false,'same-scenario replay must close the game-over panel');
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
   console.log('PASS Challenge desktop/mobile routing: separate mobile HTML, shared engine, field dimensions, anonymous profile, no Blue positioning, pinch zoom, ball carrying, Blue turnover, PASS/SHOT, difficulty, infinite mode');
