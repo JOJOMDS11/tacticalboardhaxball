@@ -1,0 +1,33 @@
+name: Validate HBR2 Neural learning branch
+
+on:
+  push:
+    branches: [hbr2-learning]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-neural:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: hbr2-learning
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Check Neural modules
+        run: |
+          node --check learning/hbr2-bazinga-x3/technical-learning.mjs
+          node --check learning/hbr2-bazinga-x3/train-neural.mjs
+          node --check learning/hbr2-bazinga-x3/publish-to-github.mjs
+          node --check worker/hbr2-challenge-engine.mjs
+          node --check worker/hbr2-daily-challenge.mjs
+      - name: Test technical event extraction and independent 80 percent gate
+        run: node scripts/test-hbr2-technical-learning.mjs
+      - name: Test solved daily scenarios with active defense
+        run: node scripts/test-hbr2-daily-generation.mjs
+      - name: Test challenge engine behavior
+        run: node scripts/test-hbr2-challenge-engine.mjs
