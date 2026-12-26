@@ -1017,10 +1017,24 @@ async function abreSeq(tipo){if(busy)return;busy=1;say('Carregando...');await re
 const winBase=win,popupBase=popup,goBase=$('go').onclick,nxBase=$('nx').onclick,mdBase=$('md').onclick,rsBase=$('rs').onclick;
 win=function(){SEQ?registra(true):winBase()};
 popup=function(t){SEQ?registra(false,t.split(/ Restam| Acabaram as vidas/)[0]):popupBase(t)};
-$('go').onclick=()=>{if(busy||!lives)return;if(!SEQ)return goBase();
- const roda=!hard||plans.length==2,ordem=o;
- if(roda){SEQ.tentando=true;if(SEQ.prazo){SEQ.resta=Math.max(0,SEQ.prazo-Date.now());SEQ.prazo=null;paraRelogio()}salvaSeq()}
- SEQ.ordens.push(ordem);goBase()};
+const animaBase=anima;
+anima=function(result,then){
+ animaBase(result,()=>{
+  then?.();
+  if(SEQ?.hard&&SEQ.resta!=null&&!SEQ.fim&&!busy&&$('win').style.display!=='grid'&&$('lose').style.display!=='block'){
+   SEQ.prazo=Date.now()+SEQ.resta;SEQ.resta=null;salvaSeq();pintaSeq();ligaRelogio();
+  }
+ });
+};
+$('go').onclick=()=>{
+ if(busy||!lives)return;
+ if(!SEQ)return goBase();
+ if(!o.k)return say('Escolha PASSE ou CHUTE antes de executar a etapa.');
+ SEQ.tentando=true;
+ if(SEQ.prazo){SEQ.resta=Math.max(0,SEQ.prazo-Date.now());SEQ.prazo=null;paraRelogio()}
+ SEQ.ordens.push(copia(o));salvaSeq();
+ goBase();
+};
 $('nx').onclick=()=>{$('nx').textContent='Próximo desafio';if(!SEQ)return nxBase();if(SEQ.res.length<5)return mostraItem();
  if($('wt').textContent.startsWith('Sequência')){close0();return inicio()}fimSeq()};
 $('md').onclick=()=>{if(SEQ&&!SEQ.fim)return say('O modo não muda no meio da sequência.');mdBase()};
