@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -71,6 +72,25 @@ async function api(baseUrl, route, { token, method = 'GET', body } = {}) {
   const data = await response.json();
   return { status: response.status, data };
 }
+
+const challengeHtml = readFileSync(new URL('../desafio-v24.html', import.meta.url), 'utf8');
+const publishedChallengeHtml = readFileSync(new URL('../public/desafio-v13.html', import.meta.url), 'utf8');
+const robotChallengeHtml = readFileSync(new URL('../robo-replays/desafio-v13.html', import.meta.url), 'utf8');
+assert.equal(publishedChallengeHtml, challengeHtml, 'the public V24 compatibility page must stay byte-for-byte synchronized');
+assert.equal(robotChallengeHtml, challengeHtml, 'the HBR2 robot reference page must stay byte-for-byte synchronized');
+assert.match(challengeHtml, /gate\.id='challengeNameGate'/, 'the name gate must be created as an accessible modal');
+assert.match(challengeHtml, /role="dialog" aria-modal="true"/, 'the name gate must be an accessible dialog');
+assert.match(challengeHtml, /function hasChallengePublicName\(\)/, 'the start gate must validate a real public nickname');
+assert.match(challengeHtml, /function runChallengeAfterName\(action\)/, 'the start gate must hold the requested action until the player has a name');
+assert.match(challengeHtml, /const fac=botao\('Fácil · sem tempo',\(\)=>runChallengeAfterName\(\(\)=>modo\(0\)\)\)/, 'Easy mode must be gated');
+assert.match(challengeHtml, /,dif=botao\('Difícil · 90s',\(\)=>runChallengeAfterName\(\(\)=>modo\(1\)\)\)/, 'Hard mode must be gated');
+assert.match(challengeHtml, /const ini=botao\('',\(\)=>runChallengeAfterName\(\(\)=>\{joga\(\);void abreSeq\('dia'\)\}\),'iniciar'\)/, 'daily challenge start must be gated');
+assert.match(challengeHtml, /const inf=botao\('∞ Modo Infinito',\(\)=>runChallengeAfterName\(/, 'Infinite mode must be gated');
+assert.match(challengeHtml, /challengeConfig\?\.googleEnabled&&challengeConfig\?\.googleClientId/, 'the gate must expose the existing Google sign-in only when configured');
+assert.match(challengeHtml, /await saveChallengeNickname\(\{preventDefault\(\)\{\}\}\)/, 'the modal nickname must reuse the existing profile save flow');
+assert.match(challengeHtml, /<canvas id="c" width="1200" height="540">/, 'the Haxball field dimensions must remain unchanged');
+assert.match(challengeHtml, /player:Object\.freeze\(\{radius:15,invMass:0\.5,bCoef:0,damping:0\.96,acceleration:0\.11/, 'the player physics constants must remain present');
+assert.match(challengeHtml, /ball:Object\.freeze\(\{radius:6\.25,bCoef:0\.4,invMass:1\.5,damping:0\.99\}\)/, 'the ball physics constants must remain present');
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'));
 

@@ -31,10 +31,25 @@ try{
   const hardOption=game.getByRole('button',{name:'Difícil · 90s'});
   const easyOption=game.getByRole('button',{name:'Fácil · sem tempo'});
   await hardOption.click();
-  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must select Hard mode');
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Hard mode must open the nickname gate before a player has a name');
+  assert.equal(await game.locator('#c').isVisible(),false,'Hard mode must not start while the nickname gate is unresolved');
+  await game.locator('#challengeNameGateInput').fill('JOJO HARD');
+  await game.locator('#challengeNameGateSave').click();
+  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
+  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'saving a nickname must continue into Hard mode');
+  await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await easyOption.click();
-  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'the home screen must restore Easy mode');
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Easy mode must also require a nickname');
+  await game.locator('#challengeNameGateInput').fill('JOJO EASY');
+  await game.locator('#challengeNameGateSave').click();
+  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
+  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'saving a nickname must continue into Easy mode');
+  await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await game.locator('#iniciar').click();
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'daily challenge start must require a nickname');
+  await game.locator('#challengeNameGateInput').fill('JOJO DIARIO');
+  await game.locator('#challengeNameGateSave').click();
+  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
   await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
@@ -128,7 +143,13 @@ try{
 
   // Return to the V24 home screen, then open Infinite mode from its own menu.
   await game.locator('#voltar').click();
+  await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Infinite mode must open the nickname gate before starting');
+  assert.doesNotMatch(await game.locator('#msg').textContent(),/tem solução em \d+ lance\(s\)\./,'Infinite mode must not generate a match before the nickname is provided');
+  await game.locator('#challengeNameGateInput').fill('JOJO INFINITO');
+  await game.locator('#challengeNameGateSave').click();
+  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
   await game.waitForFunction(()=>/tem solução em \d+ lance\(s\)\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
   const generatedMessage=await game.locator('#msg').textContent();
   const plannedSteps=Number(generatedMessage.match(/tem solução em (\d+) lance\(s\)\./)?.[1]||0);
@@ -174,6 +195,10 @@ try{
   await mobileGame.locator('#c').waitFor({state:'attached'});
   if(await mobileGame.locator('#howToPlayDialog').isVisible())await mobileGame.locator('#howToPlayClose').evaluate(node=>node.click());
   await mobileGame.locator('#iniciar').click();
+  assert.equal(await mobileGame.locator('#challengeNameGate').isVisible(),true,'mobile daily challenge must also require a nickname');
+  await mobileGame.locator('#challengeNameGateInput').fill('JOJO MOBILE');
+  await mobileGame.locator('#challengeNameGateSave').click();
+  await mobileGame.locator('#challengeNameGate').waitFor({state:'hidden'});
   await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');
