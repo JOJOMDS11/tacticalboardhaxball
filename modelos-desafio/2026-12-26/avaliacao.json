@@ -184,6 +184,7 @@
       "uniqueFingerprintShare": 0,
       "uniqueFingerprints": 0,
       "exactlyOneShotShare": 0,
+      "technicalGuidanceShare": 0,
       "samples": [
         {
           "index": 0,
@@ -220,16 +221,17 @@
     "proposed": {
       "label": "novo_modelo",
       "attempts": 6,
-      "generated": 1,
-      "successRate": 0.16666666666666666,
-      "averagePasses": 1,
+      "generated": 0,
+      "successRate": 0,
+      "averagePasses": 0,
       "multiPassShare": 0,
-      "averageMovements": 1,
+      "averageMovements": 0,
       "threePlayerShare": 0,
-      "categoryDiversity": 1,
-      "uniqueFingerprintShare": 1,
-      "uniqueFingerprints": 1,
-      "exactlyOneShotShare": 1,
+      "categoryDiversity": 0,
+      "uniqueFingerprintShare": 0,
+      "uniqueFingerprints": 0,
+      "exactlyOneShotShare": 0,
+      "technicalGuidanceShare": 0,
       "samples": [
         {
           "index": 0,
@@ -238,13 +240,8 @@
         },
         {
           "index": 1,
-          "valid": true,
-          "category": "two_v_one",
-          "passCount": 1,
-          "movementCount": 1,
-          "playerParticipation": 2,
-          "fingerprint": "3796d48a760879a31a9d6bc608be11e80bb4cd5d7a079d57ad2bd5ffdee05a85",
-          "shotCount": 1
+          "valid": false,
+          "reason": "no_solved_scenario"
         },
         {
           "index": 2,
@@ -270,9 +267,9 @@
     },
     "qualityScore": {
       "baseline": 0,
-      "proposed": 0.175
+      "proposed": 0
     },
-    "noRegression": true,
+    "noRegression": false,
     "improved": false,
     "reason": "Sem novas evidências em relação ao modelo anterior. Benchmark executado apenas como referência de playtest."
   }
