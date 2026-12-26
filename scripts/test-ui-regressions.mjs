@@ -441,7 +441,8 @@ assert.match(challengePage,/startChallengeRankedRun\('infinite-global'\)/,'the I
 assert.match(challengePage,/finishChallengeRankedRun\(infiniteScore,infiniteWins,hard\)/,'the Infinite final score must be submitted when all lives are lost');
 assert.match(challengePage,/infiniteScore\+=T/,'Infinite points must accumulate between completed plays');
 assert.match(challengePage,/finishChallengeRankedRun\(T,1,hard\)/,'winning a fixed challenge must submit its result');
-assert.match(challengePage,/const REAIS_URL='https:\/\/raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json'/,'V24 reads the shared daily challenge feed');
+assert.doesNotMatch(challengePage,/raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json/,'V24 must not request the removed dados branch');
+assert.match(challengePage,/const reaisProntos=Promise\.resolve\(\)/,'optional legacy challenge data must not block the game on a dead URL');
 assert.match(challengePage,/goalPosts:[\s\S]*?radius:5/,'V24 goalposts match BAZINGA.hbs');
 assert.match(challengePage,/bCoef:1\.15/,'V24 goal-mouth wall bounce must match BAZINGA.hbs');
 assert.match(challengePage,/<title>Desafio v24 · JOJO Haxball/,'the deployed challenge must identify the V24 build');
