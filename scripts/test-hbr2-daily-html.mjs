@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { buildDailyCandidateHtml, buildDailySummary } from '../worker/hbr2-model-cycle.mjs';
+import { buildDailyCandidateHtml, buildDailySummary, renderThorSelfAssessment } from '../worker/hbr2-model-cycle.mjs';
 
 const template = await fs.readFile(new URL('../public/desafio-v13.html', import.meta.url), 'utf8');
 const candidate = {
@@ -104,6 +104,26 @@ assert.equal(summary.sourceReplayCount, 5);
 assert.equal(summary.benchmark.candidate.uniqueFingerprints, 6);
 assert.equal(summary.assessment.improved, false, "the summary must not claim improvement without benchmark proof");
 assert.equal(summary.comparison.newEvidenceItems.length, 0);
+assert.match(summary.selfAssessment, /Não identifiquei novos padrões táticos comprovados/);
+assert.match(summary.selfAssessment, /Não recomendo promover este candidato/);
+const selfAssessment = renderThorSelfAssessment(candidate, comparison, {
+  status: "sem_novas_evidencias",
+  approvalEligible: false,
+  baseline: {
+    attempts: 6, generated: 6, averagePasses: 2.5, averageMovements: 5.167,
+    categoryDiversity: 3, technicalGuidanceShare: 0, threePlayerShare: 1,
+    samples: Array.from({length: 6}, (_, index) => ({ index, fingerprint: "same-" + index }))
+  },
+  proposed: {
+    attempts: 6, generated: 6, averagePasses: 2.833, averageMovements: 5.667,
+    categoryDiversity: 4, technicalGuidanceShare: 1, threePlayerShare: 1,
+    samples: Array.from({length: 6}, (_, index) => ({ index, fingerprint: index === 1 ? "new-one" : "same-" + index }))
+  },
+  qualityScore: { baseline: 0.95, proposed: 0.9667 }
+});
+assert.match(selfAssessment, /5\/6 cenários repetiram exatamente o fingerprint/);
+assert.match(selfAssessment, /meta de 85% de jogadas originais/);
+assert.match(selfAssessment, /Soluções válidas: 6\/6 → 6\/6/);
 const improvedSummary = buildDailySummary(candidate, {
   hasNewEvidence: true,
   newEvidence: [{ feature: "passes.terceiro homem", previous: 0, current: 2, delta: 2 }],
@@ -155,6 +175,12 @@ assert.equal(playtestRoute.includes('challengeRanking.finishRun'), false);
 assert.match(server, /path\.join\(DATA_DIR, 'hbr2-playtest'/);
 assert.equal(server.includes("path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest'"), false);
 const installer = await fs.readFile(new URL('../deploy/install-hbr2-model-cycle.sh', import.meta.url), 'utf8');
+const summaryService = await fs.readFile(new URL('../deploy/systemd/jojo-hbr2-model-summary.service', import.meta.url), 'utf8');
+const cycleWorker = await fs.readFile(new URL('../worker/hbr2-model-cycle.mjs', import.meta.url), 'utf8');
+assert.match(cycleWorker, /if \(command === 'summary'\) return summarize\(date\);/);
+assert.match(summaryService, /hbr2-model-cycle\.mjs summary/);
+assert.match(summaryService, /EnvironmentFile=-\/etc\/default\/jojo-hbr2-model-cycle/);
+assert.match(installer, /jojo-hbr2-model-summary\.service/);
 assert.match(installer, /d:u:www-data:r-x/);
 assert.match(installer, /setfacl -R -m u:www-data:r-X/);
 
