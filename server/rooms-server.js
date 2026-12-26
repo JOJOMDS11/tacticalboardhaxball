@@ -1303,7 +1303,7 @@ const server = http.createServer(async (req, res) => {
       }
       let playtest = { generatedCount: 0, uniqueCount: 0, lastGeneratedAt: null };
       try {
-        const stats = JSON.parse(await fs.promises.readFile(path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest', date + '.json'), 'utf8'));
+        const stats = JSON.parse(await fs.promises.readFile(path.join(DATA_DIR, 'hbr2-playtest', date + '.json'), 'utf8'));
         if (stats?.modelId === candidate.modelId) {
           playtest = {
             generatedCount: Number(stats.generatedCount) || 0,
@@ -1391,7 +1391,7 @@ const server = http.createServer(async (req, res) => {
         !Array.isArray(knowledge.motifs);
       if (!validCandidate) return sendJson(res, 409, { error: 'O modelo solicitado não é uma versão candidata HBR2 válida.' });
 
-      const statsDir = path.join(HBR2_AGENT_DATA_DIR, 'hbr2-playtest');
+      const statsDir = path.join(DATA_DIR, 'hbr2-playtest');
       const statsFile = path.join(statsDir, date + '.json');
       await fs.promises.mkdir(statsDir, { recursive: true, mode: 0o750 });
       let stats = { schemaVersion: 1, date, modelId: candidate.modelId, generatedCount: 0, uniqueCount: 0, fingerprints: [], scenarios: [] };
