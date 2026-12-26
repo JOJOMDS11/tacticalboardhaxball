@@ -58,6 +58,7 @@ for (let index = 0; index < seeds; index++) {
   });
   assert.ok(outcomes.at(-1).candidates > 0, 'the bounded generator must evaluate candidates for each seed');
   assert.ok(outcomes.at(-1).tactics.length >= 6, 'the immediate search must span all six THOR-weighted tactic families');
+  assert.ok(outcomes.at(-1).elapsedMs <= 7500, 'the generation request must stay within the 7-second budget plus one bounded simulation');
   if (result.ok) {
     const scenario = result.scenario;
     const start = validateBuildUpStartState(scenario.s);
