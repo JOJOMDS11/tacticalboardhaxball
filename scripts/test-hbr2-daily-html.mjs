@@ -64,8 +64,12 @@ assert.match(html, /response\?\.learning\?\.modelId!==window\.HBR2_DAILY_CANDIDA
 assert.match(html, /response\?\.learning\?\.modelStatus!=='candidate'/);
 assert.match(html, /hbr2NewPlaytestScenario/);
 assert.match(template, /id="repeatSame" hidden>↻ Repetir esta jogada<\/button>/, 'the challenge template must carry same-scenario replay into future candidates');
-assert.match(html, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2\)/, 'the candidate must reveal replay only after an HBR2 loss');
-assert.match(html, /GEN\.won=false;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;close\(\);load\(\)/, 'replay must restore the same scenario without ranking activity');
+assert.match(html, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the challenge template must reveal replay only after an HBR2 loss');
+assert.match(html, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay control must be limited to the HBR2 Infinite scenario');
+assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma jogada HBR2:/, 'replay must restore the same scenario without ranking activity');
+const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
+assert.match(experimentalV1, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2\)/, 'the exact V1 page must show the replay button on candidate playtest deaths');
+assert.match(experimentalV1, /GEN\.won=false;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;close\(\);load\(\)/, 'V1 replay must restore the same candidate scenario without ranking activity');
 assert.match(html, /HBR2RefreshSummary/);
 assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)return/);
 assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)\{challengeRunId=null/);
