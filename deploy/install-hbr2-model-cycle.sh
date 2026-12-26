@@ -12,9 +12,9 @@ APP_DIR="${HBR2_APP_DIR:-/opt/jojo-haxball-rooms}"
 AGENT_DIR="${HBR2_AGENT_DIR:-/opt/jojo-hbr2-agent}"
 DATA_DIR="${HBR2_AGENT_DATA_DIR:-/var/lib/jojo-hbr2-agent}"
 
-if [[ ! -d "$AGENT_DIR" ]]; then
-  echo "Agente HBR2 não encontrado em $AGENT_DIR; instalação diária ignorada."
-  exit 0
+if [[ ! -s "$DATA_DIR/tactical-knowledge.json" ]]; then
+  echo "Memória HBR2 não encontrada ou vazia em $DATA_DIR/tactical-knowledge.json; não instalei o ciclo diário."
+  exit 1
 fi
 
 for required in \
