@@ -91,12 +91,11 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 .wg{font-size:24px;font-weight:800}.wp{font-size:52px;font-weight:900;color:#4ade80;line-height:1.1}.ws{color:#a99bb5}
 .wl{margin:14px 0;border-top:1px solid #3d2b4c;border-bottom:1px solid #3d2b4c;padding:8px 0}.wl div{display:flex;justify-content:space-between;padding:3px 0}.wr{color:#e9b3ff}
 </style>
-<div id="jojoLanguageBar" role="group" aria-label="Idioma">
-  <span class="jojo-language-globe" aria-hidden="true">🌐</span>
-  <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português">🇧🇷 PT</button>
-  <button type="button" class="jojo-language-choice" data-jojo-lang="en" aria-pressed="false" title="English">🇺🇸 EN</button>
-  <button type="button" class="jojo-language-choice" data-jojo-lang="tr" aria-pressed="false" title="Türkçe">🇹🇷 TR</button>
-  <button type="button" class="jojo-language-choice" data-jojo-lang="es" aria-pressed="false" title="Español">🇪🇸 ES</button>
+<div id="jojoLanguageBar" class="jojo-language-bar" role="group" aria-label="Idioma">
+  <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português"><img src="/assets/flags/br.svg" alt="" aria-hidden="true"><span>PT</span></button>
+  <button type="button" class="jojo-language-choice" data-jojo-lang="en" aria-pressed="false" title="English"><img src="/assets/flags/us.svg" alt="" aria-hidden="true"><span>EN</span></button>
+  <button type="button" class="jojo-language-choice" data-jojo-lang="tr" aria-pressed="false" title="Türkçe"><img src="/assets/flags/tr.svg" alt="" aria-hidden="true"><span>TR</span></button>
+  <button type="button" class="jojo-language-choice" data-jojo-lang="es" aria-pressed="false" title="Español"><img src="/assets/flags/es.svg" alt="" aria-hidden="true"><span>ES</span></button>
 </div>
 <div class="r" id="top"></div>
 <button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayDialog"><span class="how-icon" aria-hidden="true">🎮</span><span>COMO JOGAR<small>Aprenda a montar a jogada e fazer o gol</small></span></button>
@@ -1194,11 +1193,12 @@ const perfil=make_('details','',make_('summary','','Meu perfil e histórico'),$(
 const campo=document.querySelector('.campo'),zoom=$('fieldZoomTools');
 cab.after($('top'),stats,barraSeq,$('msg'),campo);campo.after(zoom,bar);bar.after($('ord'),ferr,perfil);panel.hidden=true;
 }</script><style>
-#jojoLanguageBar{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:1100px;margin:0 auto 7px;padding:0 1px}
-#jojoLanguageBar .jojo-language-globe{font-size:13px;opacity:.8;margin-right:2px}
-#jojoLanguageBar .jojo-language-choice{padding:5px 9px;border:1px solid #554a63;border-radius:7px;background:#211a29;color:#e8dced;font-size:11px;font-weight:800;line-height:1.2}
-#jojoLanguageBar .jojo-language-choice[aria-pressed="true"]{border-color:#d58cff;background:#48215c;color:#fff;box-shadow:0 0 9px #b917ff55}
-@media(max-width:420px){#jojoLanguageBar{justify-content:center}#jojoLanguageBar .jojo-language-choice{padding:6px 8px}}
+.jojo-language-bar{display:flex;align-items:center;justify-content:flex-end;gap:7px;max-width:1100px;margin:0 auto 7px;padding:0 4px}
+.jojo-language-bar .jojo-language-choice{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:58px;padding:6px 10px;border:1px solid #554a63;border-radius:8px;background:#211a29;color:#e8dced;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer}
+.jojo-language-bar .jojo-language-choice img{display:block;width:20px;height:14px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px #ffffff30}
+.jojo-language-bar .jojo-language-choice[aria-pressed="true"]{border-color:#d58cff;background:#48215c;color:#fff;box-shadow:0 0 9px #b917ff55}
+.jojo-language-bar-bottom{justify-content:center;margin:20px auto 16px;padding:12px 4px 4px;border-top:1px solid #35283f}
+@media(max-width:420px){.jojo-language-bar{justify-content:center;gap:5px}.jojo-language-bar .jojo-language-choice{min-width:54px;padding:7px 8px}.jojo-language-bar .jojo-language-choice img{width:19px;height:13px}}
 </style>
 <script>
 (()=> {
@@ -1267,10 +1267,9 @@ cab.after($('top'),stats,barraSeq,$('msg'),campo);campo.after(zoom,bar);bar.afte
   renderTree(document.documentElement);
   document.querySelectorAll("[data-jojo-lang]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.jojoLang===current)));
  }
- const bar=document.getElementById("jojoLanguageBar");
- if(bar)bar.addEventListener("click",event=>{
-  const button=event.target.closest("[data-jojo-lang]");
-  if(button)applyLanguage(button.dataset.jojoLang);
+ document.addEventListener("click",event=>{
+  const button=event.target.closest?.("[data-jojo-lang]");
+  if(button&&button.closest(".jojo-language-bar"))applyLanguage(button.dataset.jojoLang);
  });
  const observer=new MutationObserver(records=>{
   for(const record of records){
@@ -1507,4 +1506,20 @@ draw=function(f){desenhaSemContorno(f);aplicaTeclas();if(busy||f)return;const i=
  x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.beginPath();x.arc(s.a[i].x,s.a[i].y,27,0,7);x.lineWidth=8;x.strokeStyle=COR_ACAO[a];x.stroke();x.lineWidth=2;x.strokeStyle='#fff';x.beginPath();x.arc(s.a[i].x,s.a[i].y,32,0,7);x.stroke();x.restore()};
 document.head.append(make_('style','','#pick{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}#pick button:not(.bolaStatus){font-size:22px;font-weight:bold;padding:13px 22px;min-width:104px;border-width:2px}#pick button:not(.bolaStatus) kbd{font-size:15px;padding:2px 9px}#pick button.on{outline:3px solid #fff}.engrenagem{font-size:15px;font-weight:bold;padding:9px 14px;margin:0 auto 0 12px}.teclas{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px}.teclas button{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:15px}#editorTeclas{z-index:10001}@media(max-width:600px){#pick button:not(.bolaStatus){min-width:0;font-size:18px;padding:11px 14px}}'));
 draw();
+const footerLanguages=document.createElement('div');
+footerLanguages.id='jojoLanguageBarBottom';
+footerLanguages.className='jojo-language-bar jojo-language-bar-bottom';
+footerLanguages.setAttribute('role','group');
+footerLanguages.setAttribute('aria-label','Idioma');
+for(const [lang,flag,label,title] of [['pt','br','PT','Português'],['en','us','EN','English'],['tr','tr','TR','Türkçe'],['es','es','ES','Español']]){
+ const button=document.createElement('button');
+ button.type='button';button.className='jojo-language-choice';button.dataset.jojoLang=lang;
+ button.setAttribute('aria-pressed','false');button.title=title;
+ const img=document.createElement('img');img.src='/assets/flags/'+flag+'.svg';img.alt='';img.setAttribute('aria-hidden','true');
+ const span=document.createElement('span');span.textContent=label;
+ button.append(img,span);footerLanguages.append(button);
+}
+document.body.append(footerLanguages);
+if(window.jojoSetChallengeLanguage)window.jojoSetChallengeLanguage(document.documentElement.lang.slice(0,2),false);
+
 </script>

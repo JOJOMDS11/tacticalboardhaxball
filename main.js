@@ -3359,6 +3359,8 @@ class HBR2BoardReplay {
   }
   panCamera(dx,dy){
     if(!this.analysis||(!dx&&!dy))return;
+    const focus=this.isPlaying?this.getReplayFollowWorld(this.frameCursor):null;
+    if(focus){this.cameraOffsetX+=focus.x;this.cameraOffsetY+=focus.y;this.followTargetId='';if(this.followSelect)this.followSelect.value='';}
     const stepX=this.scale.halfX*.075,stepY=this.scale.halfY*.075;
     this.cameraOffsetX=Math.max(-this.scale.halfX*1.5,Math.min(this.scale.halfX*1.5,this.cameraOffsetX+dx*stepX));
     this.cameraOffsetY=Math.max(-this.scale.halfY*1.5,Math.min(this.scale.halfY*1.5,this.cameraOffsetY+dy*stepY));
