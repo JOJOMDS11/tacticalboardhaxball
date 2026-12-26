@@ -1,7 +1,14 @@
+import vm from "node:vm";
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 
 const html = await fs.readFile(new URL('../public/hbr2-modelos.html', import.meta.url), 'utf8');
+
+const dashboardScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]
+  .map(match => match[1])
+  .find(script => script.includes('const CHALLENGE_VERSIONS'));
+assert.ok(dashboardScript, 'the dashboard controller must be present');
+assert.doesNotThrow(() => new vm.Script(dashboardScript), 'the dashboard JavaScript must parse before deployment');
 
 assert.match(html, /18:00 · Novo desafio diário/);
 assert.match(html, /22:00 · Preparação das jogadas da semana/);
