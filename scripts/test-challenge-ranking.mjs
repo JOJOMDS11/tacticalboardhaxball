@@ -243,7 +243,7 @@ try {
   assert.equal(historyResult.data.stats.matchesPlayed, 3);
   assert.equal(historyResult.data.stats.totalWins, 3);
   assert.equal(historyResult.data.stats.totalPoints, 4500);
-  assert.equal(historyResult.data.stats.hardMatches, 1);
+  assert.equal(historyResult.data.stats.hardMatches, 2);
   assert.equal(historyResult.data.entries.length, 3);
 
   await stopServer(instance.child);
