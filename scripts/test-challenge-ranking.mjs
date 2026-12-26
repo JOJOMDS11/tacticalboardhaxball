@@ -116,7 +116,8 @@ assert.match(challengeHtml, /<option value="daily-challenge">Desafio Diário —
 assert.match(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the official daily challenge must create a ranked run');
 assert.match(challengeHtml, /if\(DIA\)\{\$\('challengeRankingBoard'\)\.value='daily-challenge';void finishChallengeRankedRun\(T,1,hard\)\}/, 'a completed daily challenge must submit its score to the daily board');
 assert.match(challengeHtml, /\$\('again'\)\.hidden=Boolean\(window\.HBR2_DAILY_CANDIDATE\)/, 'official wins must expose the replay button while HBR2 candidate playtests do not');
-assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must appear only after a failed HBR2 Infinite run');
+assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must be restricted to the secret HBR2 playtest, never public Infinite mode');
+assert.match(challengeHtml, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay handler must refuse execution outside the secret HBR2 playtest');
 assert.match(challengeHtml, /challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;load\(\)/, 'debug replays must not add duplicate points to the ranking');
 assert.match(challengeHtml, /<canvas id="c" width="1200" height="540">/, 'the Haxball field dimensions must remain unchanged');
 assert.match(challengeHtml, /player:Object\.freeze\(\{radius:15,invMass:0\.5,bCoef:0,damping:0\.96,acceleration:0\.11/, 'the player physics constants must remain present');
