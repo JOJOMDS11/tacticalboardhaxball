@@ -1,0 +1,25 @@
+[Unit]
+Description=JOJO HBR2 daily tactical model snapshot and review
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
+Environment=HBR2_MODELS_DIR=/var/lib/jojo-hbr2-agent/models
+Environment=HBR2_CHALLENGE_ENGINE_PATH=/opt/jojo-haxball-rooms/worker/hbr2-challenge-engine.mjs
+Environment=HBR2_GITHUB_REPO=JOJOMDS11/tacticalboardhaxball
+Environment=HBR2_GITHUB_BRANCH=main
+EnvironmentFile=-/etc/default/jojo-hbr2-model-cycle
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/worker/hbr2-model-cycle.mjs prepare
+Nice=10
+CPUQuota=70%
+MemoryMax=384M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent
