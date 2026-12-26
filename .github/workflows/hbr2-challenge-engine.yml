@@ -8,6 +8,8 @@ on:
       - 'worker/hbr2-daily-challenge.mjs'
       - 'scripts/test-hbr2-challenge-engine.mjs'
       - 'scripts/test-hbr2-daily-generation.mjs'
+      - 'deploy/systemd/jojo-hbr2-daily-prepare.timer'
+      - 'deploy/systemd/jojo-hbr2-daily-publish.timer'
       - 'BAZINGA.hbs'
       - '.github/workflows/hbr2-challenge-engine.yml'
 
@@ -38,3 +40,7 @@ jobs:
         run: node scripts/test-hbr2-challenge-engine.mjs
       - name: Generate and re-simulate five daily challenges
         run: node scripts/test-hbr2-daily-generation.mjs
+      - name: Validate 23:00 and midnight Sao Paulo timer calendars
+        run: |
+          systemd-analyze calendar '*-*-* 23:00:00 America/Sao_Paulo'
+          systemd-analyze calendar '*-*-* 00:00:00 America/Sao_Paulo'
