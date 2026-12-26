@@ -681,7 +681,7 @@ async function prepare(date) {
     const retryResults = [];
     const baseline = await readJsonFile(path.join(MODELS_DIR, 'baseline.json'));
     const active = await loadActive();
-    if (active && (!storedEvaluation.evaluation?.baseline || !storedEvaluation.evaluation?.proposed)) {
+    if (active) {
       const benchmark = await evaluateAgainstActive(active, storedModel, date);
       const hasNewEvidence = storedEvaluation.comparison?.hasNewEvidence === true;
       const evaluation = hasNewEvidence ? benchmark : { ...benchmark, status: 'sem_novas_evidencias', approvalEligible: false, reason: 'Sem novas evidências em relação ao modelo anterior. Benchmark executado apenas como referência de playtest.' };
