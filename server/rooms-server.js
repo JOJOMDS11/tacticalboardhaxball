@@ -1600,7 +1600,7 @@ const server = http.createServer(async (req, res) => {
           ? activeModel?.techniqueLibrary || null
           : null,
         seed: randomUUID(),
-        budgetMs: 450,
+        budgetMs: 1100,
         totalBudgetMs: 7000,
         maxCandidates: 36,
         minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES,

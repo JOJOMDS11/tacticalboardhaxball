@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-required-build-up';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-goal-directed-search';
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
 export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
 export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES) {
@@ -165,79 +165,59 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
     score+=clampRange(evidence.goodRate-(Number(evidence.poor)||0)/Number(evidence.attempts),-1,1)*0.15;
   return {score,recommendation};
 }
-function tryPass(state, rng, context={}) {
-  const owner=state.own;
-  const tactic=context.tactic||'';
-  const motifs=motifCounts(context.knowledge);
-  const decoyProbability=clampRange(0.32+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.32,0.68);
-  if(!Number.isInteger(owner)) return null;
-  const receivers=shuffle([0,1,2].filter(i=>i!==owner),rng);
-  // Em uma sequência de passes, favorecer o terceiro homem em vez de devolver
-  // sempre a bola ao passador anterior; a devolução continua possível para tabelas.
-  if(Number.isInteger(context.previousOwner) && rng()<0.72) {
-    const third=receivers.find(i=>i!==context.previousOwner);
-    if(Number.isInteger(third)) receivers.unshift(...receivers.splice(receivers.indexOf(third),1));
+// Busca dirigida ao gol: a saída é no campo de defesa, então cada passe precisa
+// ganhar terreno e achar espaço. A simulação (física) é a única juíza.
+function buildPassOrder(state, rng, tactic, motifs) {
+  const owner=state.own,ball=state.b;
+  const receiver=shuffle([0,1,2].filter(i=>i!==owner),rng)[0];
+  const from=state.a[receiver];
+  const reach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
+  let targetY=from.y+randomBetween(rng,-140,140);
+  if(rng()<0.45) {
+    if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
+    else if(tactic==='box_combination') targetY=ball.y*0.45+randomBetween(rng,-60,60);
+    else if(tactic==='defensive_wall') targetY=-ball.y*0.5+randomBetween(rng,-70,70);
   }
-  let best=null,bestScore=-Infinity;
-  const deadline=Number.isFinite(context.deadline)?context.deadline:Infinity;
-  for(const receiver of receivers) {
-    if(Date.now()>=deadline)break;
-    for(let variant=0;variant<4;variant++) {
-      if(Date.now()>=deadline)return best;
-      let advance=randomBetween(rng,45,115);
-      if(tactic==='counterattack') advance=randomBetween(rng,125,220);
-      else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
-      else if(tactic==='press_escape') advance=randomBetween(rng,65,125);
-      else if(tactic==='switch_play') advance=randomBetween(rng,90,155);
-      let targetY=state.a[receiver].y+randomBetween(rng,-95,95);
-      if(tactic==='switch_play') targetY=-state.a[receiver].y+randomBetween(rng,-32,32);
-      else if(tactic==='box_combination') targetY=state.b.y*0.45+randomBetween(rng,-42,42);
-      else if(tactic==='press_escape') {
-        const nearest=state.d.slice(1).map(p=>({p,gap:dist(p,state.a[receiver])})).sort((a,b)=>a.gap-b.gap)[0];
-        const away=nearest&&nearest.p.y>=state.a[receiver].y?-1:1;
-        targetY=state.a[receiver].y+away*randomBetween(rng,55,110);
-      } else if(tactic==='two_v_one') {
-        const upper=state.d.slice(1).filter(p=>p.y<0).length;
-        targetY=upper<=1?-randomBetween(rng,55,120):randomBetween(rng,55,120);
-      } else if(tactic==='defensive_wall') targetY=-state.b.y*0.35+randomBetween(rng,-45,45);
-      const target={
-        x:clampRange(Math.max(state.a[receiver].x+randomBetween(rng,22,90),state.b.x+advance),-475,480),
-        y:clampRange(targetY,-215,215)
-      };
-      const mv=[null,null,null];
-      mv[receiver]=target;
-      const supportPlayers=shuffle([0,1,2].filter(i=>i!==owner&&i!==receiver),rng);
-      if(rng()<decoyProbability) {
-        const decoy=supportPlayers[0];
-        mv[decoy]={
-          x:clampRange(state.a[decoy].x+randomBetween(rng,25,105),-475,480),
-          y:clampRange(state.a[decoy].y+randomBetween(rng,-105,105),-215,215)
-        };
-      }
-      // O passador também pode fazer uma corrida de apoio antes de soltar a bola.
-      if(rng()<0.28) {
-        mv[owner]={
-          x:clampRange(state.a[owner].x+randomBetween(rng,18,72),-475,480),
-          y:clampRange(state.a[owner].y+randomBetween(rng,-78,78),-215,215)
-        };
-      }
-      const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
-      timing(state,order,deadline);
-      if(Date.now()>=deadline)return best;
-      const result=sim(state,order,true);
-      if(result.ev.pass===1 && result.s.own===receiver) {
-        const movements=mv.map((point,player)=>point?({
-          type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
-        }):null).filter(Boolean);
-        const actualTarget={x:Number((result.ev.aim?.x??target.x).toFixed(2)),y:Number((result.ev.aim?.y??target.y).toFixed(2))};
-        const learned=technicalQualityScore(context.technicalModel,context.techniqueLibrary,state,owner,actualTarget,'pass');
-        const candidate={state:result.s,order:clone(order),actions:[...movements,{type:'pass',player:owner,receiver,target:actualTarget,holdFrames:order.k.h||0,simulatedFrames:result.F.length}],technicalRecommendation:learned?.recommendation||null};
-        if(!learned)return candidate;
-        if(learned.score>bestScore){best=candidate;bestScore=learned.score;}
-      }
-    }
+  const target={
+    x:clampRange(Math.max(from.x,ball.x)+randomBetween(rng,...reach),-475,440),
+    y:clampRange(targetY,-215,215)
+  };
+  const mv=[null,null,null];
+  mv[receiver]=target;
+  const runChance=clampRange(0.55+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.55,0.85);
+  for(const player of [0,1,2]) {
+    if(player===receiver||rng()>=(player===owner?0.3:runChance)) continue;
+    mv[player]={
+      x:clampRange(state.a[player].x+randomBetween(rng,60,260),-475,470),
+      y:clampRange(state.a[player].y+randomBetween(rng,-150,150),-215,215)
+    };
   }
-  return best;
+  return {mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
+}
+function positionScore(state) {
+  const carrier=state.a[state.own],blockers=state.d.slice(1);
+  const space=Math.min(...blockers.map(p=>dist(p,carrier)));
+  const beaten=blockers.filter(p=>p.x<state.b.x).length;
+  return state.b.x+Math.min(space,150)*0.8+beaten*90;
+}
+function tryPass(state, rng, context={}, deadline=Infinity) {
+  if(!Number.isInteger(state.own)) return null;
+  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge));
+  let result=null;
+  for(const hold of [0,12,30]) {
+    if(Date.now()>=deadline) return null;
+    order.k.h=hold;
+    result=sim(state,order,true);
+    if(result.ev.pass===1) break;
+  }
+  const receiver=order.to;
+  if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver) return null;
+  const movements=order.mv.map((point,player)=>point?({
+    type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
+  }):null).filter(Boolean);
+  const actualTarget={x:Number((result.ev.aim?.x??order.k.x).toFixed(2)),y:Number((result.ev.aim?.y??order.k.y).toFixed(2))};
+  const learned=technicalQualityScore(context.technicalModel,context.techniqueLibrary,state,state.own,actualTarget,'pass');
+  return {state:result.s,order:clone(order),actions:[...movements,{type:'pass',player:state.own,receiver,target:actualTarget,holdFrames:order.k.h,simulatedFrames:result.F.length}],technicalRecommendation:learned?.recommendation||null,bonus:(learned?.score||0)*120};
 }
 function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null) {
   const owner=state.own;
@@ -311,58 +291,63 @@ export function findGoalPath(initialState, options={}) {
   const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(8,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
   const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
-  let attempts=0;
+  // Melhor-primeiro: expande sempre a posse mais promissora em vez de sortear
+  // sequências inteiras e descartar tudo no primeiro passe que falhar.
+  const root={state:clone(initialState),actions:[],orders:[],assessments:[],score:positionScore(initialState)};
+  let frontier=[root],attempts=0,passes=0;
+  const context={tactic:options.tactic,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary};
   while(Date.now()<deadline) {
+    if(!frontier.length) frontier=[root];
     attempts++;
-    let state=clone(initialState),actions=[],orders=[],technicalAssessments=[],failed=false;
-    const motifs=motifCounts(options.knowledge);
-    const continuationChance=clampRange(0.70+Math.log1p(motifNumber(motifs,'third_player_combination')+motifNumber(motifs,'wall_pass'))/28,0.70,0.88);
-    let sequenceComplete=false,previousOwner=null;
-    while(Date.now()<deadline) {
-      if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
-      const currentOwner=state.own;
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,deadline});
-      if(!step) { failed=true;count('passSearchFailed');break; }
-      actions.push(...step.actions);
-      orders.push(step.order);
-      if(step.technicalRecommendation)technicalAssessments.push(step.technicalRecommendation);
-      state=step.state;
-      previousOwner=currentOwner;
-      if(!Number.isInteger(state.own)) { failed=true;count('possessionLostDuringBuildUp');break; }
-    }
-    if(failed || !sequenceComplete || Date.now()>=deadline || !Number.isInteger(state.own) || orders.length<minimumPasses) {
-      if(!failed)count('sequenceOrBudgetRejected');
-      continue;
-    }
-    const finish=tryShot(state,rng,deadline,options.technicalModel,options.techniqueLibrary);
-    if(!finish) { count('shotSearchFailed');continue; }
-    actions.push(...finish.actions);
-    orders.push(finish.order);
-    if(finish.technicalRecommendation)technicalAssessments.push(finish.technicalRecommendation);
-    const shots=actions.filter(a=>a.type==='shoot').length;
-    const passes=actions.filter(a=>a.type==='pass').length;
-    if(shots!==1) { count('shotCountRejected');continue; }
-    const verification=replayOrders(initialState,orders,minimumPasses);
-    if(!verification.ok) {
-      count('replayRejected');
-      if(diagnostics){
-        diagnostics.replayReasons=diagnostics.replayReasons||{};
-        diagnostics.replayReasons[verification.reason||'unknown']=(Number(diagnostics.replayReasons[verification.reason||'unknown'])||0)+1;
+    const node=frontier.shift();
+    // Chute só depois da construção mínima e já no campo de ataque.
+    if(node.orders.length>=minimumPasses&&node.state.b.x>=60) {
+      const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary);
+      if(!finish) count('shotSearchFailed');
+      else {
+        const orders=[...node.orders,finish.order],actions=[...node.actions,...finish.actions];
+        const verification=replayOrders(initialState,orders,minimumPasses);
+        if(!verification.ok) {
+          count('replayRejected');
+          if(diagnostics){
+            diagnostics.replayReasons=diagnostics.replayReasons||{};
+            diagnostics.replayReasons[verification.reason]=(Number(diagnostics.replayReasons[verification.reason])||0)+1;
+          }
+        } else {
+          const assessments=finish.technicalRecommendation?[...node.assessments,finish.technicalRecommendation]:node.assessments;
+          const passCount=actions.filter(a=>a.type==='pass').length;
+          const movementCount=actions.filter(a=>a.type==='move').length;
+          count('solutionsValidated');
+          count('solverAttempts',attempts);
+          count('passesFound',passes);
+          if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
+          return {
+            actions,orders,passCount,movementCount,
+            proof:{...finish.proof,attempts,passCount,minimumPasses,movementCount,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
+          };
+        }
       }
-      continue;
     }
-    count('solutionsValidated');
-    count('solverAttempts',attempts);
-    if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
-    return {
-      actions,
-      orders,
-      passCount:passes,
-      movementCount:actions.filter(a=>a.type==='move').length,
-      proof:{...finish.proof,attempts,passCount:passes,minimumPasses,movementCount:actions.filter(a=>a.type==='move').length,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:technicalAssessments.length?{assessedActions:technicalAssessments.length,goodPreferred:technicalAssessments.filter(x=>x.quality==='good').length,neutralPreferred:technicalAssessments.filter(x=>x.quality==='neutral').length,poorPreferred:technicalAssessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((technicalAssessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/technicalAssessments.length).toFixed(4))}:null}
-    };
+    if(node.orders.length>=6) continue;
+    let found=0;
+    for(let i=0;i<14&&found<5&&Date.now()<deadline;i++) {
+      const step=tryPass(node.state,rng,context,deadline);
+      if(!step) continue;
+      found++;passes++;
+      frontier.push({
+        state:step.state,
+        actions:[...node.actions,...step.actions],
+        orders:[...node.orders,step.order],
+        assessments:step.technicalRecommendation?[...node.assessments,step.technicalRecommendation]:node.assessments,
+        score:positionScore(step.state)+step.bonus-node.orders.length*40+randomBetween(rng,-80,80)
+      });
+    }
+    if(!found) count('passSearchFailed');
+    frontier.sort((a,b)=>b.score-a.score);
+    frontier.length=Math.min(frontier.length,40);
   }
   count('solverAttempts',attempts);
+  count('passesFound',passes);
   count('solverBudgetExpired');
   if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
   return null;
@@ -457,7 +442,7 @@ export async function generateDailyScenarios(options={}) {
       if(remaining<100) break;
       accepted=generateSolvedScenario({
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
-        template,used,budgetMs:Math.min(options.budgetMs||650,remaining),
+        template,used,budgetMs:Math.min(options.budgetMs||1100,remaining),
         totalBudgetMs:Math.min(remaining,Math.max(250,Number(options.scenarioBudgetMs)||6500)),
         maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
       });
@@ -485,7 +470,7 @@ export async function generateInfiniteScenarioForAccount(options={}) {
   const result=generateSolvedScenario({
     seed:options.seed||crypto.randomUUID(),
     used:history,
-    budgetMs:options.budgetMs||450,
+    budgetMs:options.budgetMs||1100,
     totalBudgetMs:options.totalBudgetMs||7000,
     maxCandidates:options.maxCandidates||30,
     knowledge:options.knowledge||{},
@@ -626,6 +611,7 @@ function collideDiscPost(disc,post,radius,restitution){
 }
 function resolveBallField(b){
  const ball=HAXBALL_PHYSICS.ball,r=ball.radius;
+ if(b.x>-530&&b.x<530&&b.y>-225&&b.y<225)return false;
  for(const wall of HAXBALL_FIELD.ballWallSegments)collideDiscSegment(b,wall,r,ball.bCoef*wall.bCoef);
  for(const wall of HAXBALL_FIELD.goalPocketSegments)collideDiscSegment(b,wall,r,ball.bCoef*wall.bCoef);
  for(const post of HAXBALL_FIELD.goalPosts)collideDiscPost(b,post,r,ball.bCoef*post.bCoef);
@@ -689,7 +675,7 @@ function goalkeeperTarget(b,path){
  let y=b.y;
  if(b.vx>0&&b.x<520){
   const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(path,Math.min(90,frames)).y;
+  y=ballAtFuture(path(),Math.min(90,frames)).y;
  }
  return{x:505,y:cl(y,67)};
 }
@@ -713,7 +699,8 @@ function sim(S0,o,def){
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
    if(target)run(p,target,acc);
   });
-  const ballPath=predictBallPath(b,90);
+  // Calculada sob demanda: era o maior custo por frame e quase nunca usada.
+  let cachedPath=null;const ballPath=()=>cachedPath||(cachedPath=predictBallPath(b,90));
   s.d.forEach((p,i)=>{
    let target;
    if(i===0)target=goalkeeperTarget(b,ballPath);
@@ -723,7 +710,7 @@ function sim(S0,o,def){
      const cover=s.a.filter((_,j)=>j!==s.own).sort((a,b)=>dist(a,s.d[1])-dist(b,s.d[1]))[0];
      target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
     }
-   }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
+   }else target=blueInterceptTarget(p,ballPath(),i===1?0:6);
    if(t>0)run(p,target,HAXBALL_PHYSICS.player.acceleration);
   });
   const players=[...s.a,...s.d];
@@ -796,5 +783,3 @@ function sim(S0,o,def){
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
  return{s,F,ev}
 }
-function timing(S0,o,deadline=Infinity){if(!o.k)return false;o.k.h=0;if(o.k.t!='passe')return false;for(let d=0;d<=36;d+=6){if(Date.now()>=deadline)break;o.k.h=d;if(sim(S0,o,true).ev.pass)return true}o.k.h=0;return false}
-
