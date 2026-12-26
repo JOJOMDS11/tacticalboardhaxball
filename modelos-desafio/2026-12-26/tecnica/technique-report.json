@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "version": "hbr2-technique-mlp-v1",
+  "status": "trained",
+  "source": "HBR2 replay trajectories; labels from independent rule-based execution judge; ambiguous events excluded",
+  "eventCount": 2102,
+  "unknownOrRejected": {
+    "invalidMatch": 0,
+    "missingPlayerOrBall": 162,
+    "ambiguousContact": 994,
+    "notKickLike": 25248
+  },
+  "distinctMatches": 9,
+  "trainingMatches": 8,
+  "validationMatches": 1,
+  "classCounts": {
+    "poor": 749,
+    "neutral": 847,
+    "good": 506
+  },
+  "validation": {
+    "examples": 123,
+    "accuracy": 0.7073170731707317,
+    "balancedAccuracy": 0.6656184486373166,
+    "confusion": [
+      [
+        31,
+        6,
+        5
+      ],
+      [
+        5,
+        44,
+        4
+      ],
+      [
+        14,
+        2,
+        12
+      ]
+    ]
+  },
+  "targetAccuracy": 0.8,
+  "targetBalancedAccuracy": 0.8,
+  "evidenceRequirements": {
+    "minimumDistinctMatches": 50,
+    "minimumValidationMatches": 10,
+    "minimumLabeledEvents": 1000,
+    "minimumValidationEvents": 100
+  },
+  "enoughEvidence": false,
+  "achieved80": false,
+  "readiness": "in_progress",
+  "firstTouch": {
+    "attempts": 430,
+    "good": 99,
+    "neutral": 161,
+    "poor": 170,
+    "meanOutgoingSpeed": 22.522
+  },
+  "afterControl": {
+    "attempts": 747,
+    "good": 192,
+    "neutral": 288,
+    "poor": 267,
+    "meanOutgoingSpeed": 26.087
+  },
+  "firstTouchControlComparison": [
+    {
+      "incomingSpeedBand": "slow",
+      "firstTouchAttempts": 86,
+      "afterControlAttempts": 168,
+      "firstTouchMeanOutgoingSpeed": 20.965,
+      "afterControlMeanOutgoingSpeed": 30.079,
+      "difference": -9.114
+    },
+    {
+      "incomingSpeedBand": "medium",
+      "firstTouchAttempts": 123,
+      "afterControlAttempts": 229,
+      "firstTouchMeanOutgoingSpeed": 16.511,
+      "afterControlMeanOutgoingSpeed": 20.218,
+      "difference": -3.707
+    },
+    {
+      "incomingSpeedBand": "fast",
+      "firstTouchAttempts": 104,
+      "afterControlAttempts": 215,
+      "firstTouchMeanOutgoingSpeed": 22.012,
+      "afterControlMeanOutgoingSpeed": 25.345,
+      "difference": -3.333
+    },
+    {
+      "incomingSpeedBand": "very_fast",
+      "firstTouchAttempts": 117,
+      "afterControlAttempts": 135,
+      "firstTouchMeanOutgoingSpeed": 30.439,
+      "afterControlMeanOutgoingSpeed": 32.257,
+      "difference": -1.818
+    }
+  ],
+  "bodyAngleObservedEvents": 0,
+  "bodyAngleEstimatedEvents": 2102,
+  "note": "80% is measured on whole matches excluded from training. Rule labels are proxies, not human ground truth; insufficient or ambiguous evidence never counts as a success.",
+  "date": "2026-12-26",
+  "sourceRecords": 9
+}
