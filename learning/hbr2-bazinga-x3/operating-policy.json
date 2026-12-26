@@ -89,5 +89,27 @@
     "publishAtomically": true,
     "noFakeCheckpoints": true,
     "neverPublishInvalidScenario": true
+  },
+  "runtimeRollback": {
+    "enabled": true,
+    "capture": "before_each_simulated_action",
+    "restoreTarget": "exact_state_before_selected_action",
+    "preserveDrawing": true,
+    "clearDrawing": true,
+    "adminStepControls": [
+      1,
+      2,
+      3
+    ],
+    "adminHotkeys": [
+      "Alt+1",
+      "Alt+2",
+      "Alt+3",
+      "Alt+R",
+      "Alt+Shift+R"
+    ],
+    "rankingSideEffects": false,
+    "physicsChanges": false,
+    "requiredInEveryGeneratedCandidate": true
   }
 }
