@@ -158,7 +158,8 @@ export function extractTechniqueEvents(rows){
       const goal=predictedGoalCross(ball,outgoing,dir);
       const towardGoal=goal&&goal.within;
       const futurePossession=possessionAt(samples,i+2);
-      const kind=towardGoal||Math.abs(ball.x)>350&&Math.abs(outgoing.x)>Math.abs(outgoing.y)*1.25?'shot':'pass';
+      const nearAttackingThird=Math.abs(ball.x)>300;
+      const kind=nearAttackingThird&&Math.abs(outgoing.x)>Math.abs(outgoing.y)*1.15?'shot':'pass';
       const keeper=findGoalkeeper(defenders,dir,goal?{x:dir*550,y:goal.y}:ball);
       let keeperVelocity={speed:0,y:0};
       if(keeper){
