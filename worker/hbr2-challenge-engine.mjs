@@ -179,8 +179,11 @@ function tryPass(state, rng, context={}) {
     if(Number.isInteger(third)) receivers.unshift(...receivers.splice(receivers.indexOf(third),1));
   }
   let best=null,bestScore=-Infinity;
+  const deadline=Number.isFinite(context.deadline)?context.deadline:Infinity;
   for(const receiver of receivers) {
+    if(Date.now()>=deadline)break;
     for(let variant=0;variant<4;variant++) {
+      if(Date.now()>=deadline)return best;
       let advance=randomBetween(rng,45,115);
       if(tactic==='counterattack') advance=randomBetween(rng,125,220);
       else if(tactic==='box_combination') advance=randomBetween(rng,45,85);
@@ -219,7 +222,8 @@ function tryPass(state, rng, context={}) {
         };
       }
       const order={mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
-      timing(state,order);
+      timing(state,order,deadline);
+      if(Date.now()>=deadline)return best;
       const result=sim(state,order,true);
       if(result.ev.pass===1 && result.s.own===receiver) {
         const movements=mv.map((point,player)=>point?({
@@ -317,7 +321,7 @@ export function findGoalPath(initialState, options={}) {
     while(Date.now()<deadline) {
       if(orders.length>=minimumPasses && rng()>=continuationChance) { sequenceComplete=true; break; }
       const currentOwner=state.own;
-      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary});
+      const step=tryPass(state,rng,{tactic:options.tactic,knowledge:options.knowledge,previousOwner,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,deadline});
       if(!step) { failed=true;count('passSearchFailed');break; }
       actions.push(...step.actions);
       orders.push(step.order);
@@ -790,5 +794,5 @@ function sim(S0,o,def){
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
  return{s,F,ev}
 }
-function timing(S0,o){if(!o.k)return;o.k.h=0;if(o.k.t!='passe')return;for(let d=0;d<=36;d+=6){o.k.h=d;if(sim(S0,o,true).ev.pass)return}o.k.h=0}
+function timing(S0,o,deadline=Infinity){if(!o.k)return false;o.k.h=0;if(o.k.t!='passe')return false;for(let d=0;d<=36;d+=6){if(Date.now()>=deadline)break;o.k.h=d;if(sim(S0,o,true).ev.pass)return true}o.k.h=0;return false}
 
