@@ -37,7 +37,9 @@ assert.match(html, /HBR2 · V1 EXPERIMENTAL/);
 assert.match(html, /Não substitui o Desafio oficial/);
 assert.match(html, /apoio: 2\.292/);
 assert.match(html, /candidateModelDate:window\.HBR2_DAILY_CANDIDATE\.date/);
-assert.match(html, /HBR2_CANDIDATE/);
+assert.match(html, /response\?\.source!=='HBR2_CANDIDATE'/);
+assert.match(html, /response\?\.learning\?\.modelId!==window\.HBR2_DAILY_CANDIDATE\.modelId/);
+assert.match(html, /response\?\.learning\?\.modelStatus!=='candidate'/);
 assert.match(html, /HBR2_DAILY_API_BASE__/);
 assert.match(html, /https:\/\/18\.116\.232\.141\.sslip\.io/);
 
