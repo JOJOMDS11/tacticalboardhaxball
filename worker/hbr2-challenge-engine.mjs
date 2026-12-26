@@ -562,8 +562,10 @@ function resolveBallField(b){
 }
 function resolvePlayerPair(a,b){
  const minimum=HAXBALL_PHYSICS.player.radius*2,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
- if(!d||d>=minimum)return;
- const nx=dx/d,ny=dy/d,overlap=minimum-d;
+ if(d>=minimum)return;
+ // If centers coincide exactly, choose a deterministic normal so the players
+ // are separated instead of silently occupying the same point.
+ const nx=d>1e-7?dx/d:1,ny=d>1e-7?dy/d:0,overlap=minimum-d;
  const invA=HAXBALL_PHYSICS.player.invMass,invB=HAXBALL_PHYSICS.player.invMass,total=invA+invB;
  a.x-=nx*overlap*(invA/total);a.y-=ny*overlap*(invA/total);
  b.x+=nx*overlap*(invB/total);b.y+=ny*overlap*(invB/total);
