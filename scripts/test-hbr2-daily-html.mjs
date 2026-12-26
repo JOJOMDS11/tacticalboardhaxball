@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { buildDailyCandidateHtml } from '../worker/hbr2-model-cycle.mjs';
+import { buildDailyCandidateHtml, buildDailySummary } from '../worker/hbr2-model-cycle.mjs';
 
 const template = await fs.readFile(new URL('../public/desafio-v13.html', import.meta.url), 'utf8');
 const candidate = {
@@ -28,23 +28,53 @@ const candidate = {
     sourceReplayCount: 5,
     acceptedMatchCount: 7,
     motifs: { local_overload: 2292, off_ball_run: 58, wall_pass: 4, press_escape: 2 }
-  }
+  },
+  sourceReplayCount: 5,
+  acceptedMatchCount: 7,
+  dataQuality: { confidence: 'baixa', minimumSuggestedMatches: 50 }
 };
 
-const html = buildDailyCandidateHtml(template, candidate, 1, 'https://18.116.232.141.sslip.io');
+const comparison = {
+  hasNewEvidence: false,
+  newEvidence: [],
+  increased: [],
+  decreased: [],
+  unchanged: 19
+};
+const evaluation = {
+  status: 'sem_novas_evidencias',
+  approvalEligible: false,
+  baseline: { attempts: 6, generated: 5, uniqueFingerprints: 5, averagePasses: 1.2, averageMovements: 2 },
+  proposed: { attempts: 6, generated: 6, uniqueFingerprints: 6, averagePasses: 1.5, averageMovements: 2.2 }
+};
+const summary = buildDailySummary(candidate, comparison, evaluation);
+const html = buildDailyCandidateHtml(template, candidate, 1, 'https://18.116.232.141.sslip.io', summary);
+
 assert.match(html, /Desafio HBR2 V1/);
-assert.match(html, /HBR2 · V1 EXPERIMENTAL/);
-assert.match(html, /Não substitui o Desafio oficial/);
-assert.match(html, /apoio: 2\.292/);
-assert.match(html, /candidateModelDate:window\.HBR2_DAILY_CANDIDATE\.date/);
-assert.match(html, /response\?\.source!=='HBR2_CANDIDATE'/);
+assert.match(html, /HBR2 · V1 EXPERIMENTAL · PLAYTEST/);
+assert.match(html, /não cria conta, não registra pontuação e não participa do ranking/);
+assert.match(html, /hbr2-summary-grid/);
+assert.match(html, /O que a HBR2 aprendeu/);
+assert.match(html, /Jogadas geradas neste playtest/);
+assert.match(html, /Atualizar resumo/);
+assert.match(html, /hbr2-playtest\/summary/);
+assert.match(html, /api\/challenge\/hbr2-playtest\/scenario/);
+assert.match(html, /response\?\.source!=='HBR2_PLAYTEST'/);
 assert.match(html, /response\?\.learning\?\.modelId!==window\.HBR2_DAILY_CANDIDATE\.modelId/);
 assert.match(html, /response\?\.learning\?\.modelStatus!=='candidate'/);
-assert.match(html, /HBR2_DAILY_API_BASE__/);
+assert.match(html, /hbr2NewPlaytestScenario/);
+assert.match(html, /HBR2RefreshSummary/);
+assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)return/);
+assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)\{challengeRunId=null/);
+assert.match(html, /if\(window\.HBR2_DAILY_CANDIDATE\)return null/);
+assert.match(html, /#challenge-ranking,#rankBtn/);
 assert.match(html, /https:\/\/18\.116\.232\.141\.sslip\.io/);
+assert.equal(summary.acceptedMatchCount, 7);
+assert.equal(summary.sourceReplayCount, 5);
+assert.equal(summary.benchmark.candidate.uniqueFingerprints, 6);
 
-// The candidate reuses the official Bazinga physics values; it does not tune
-// physical constants from motif counts or modify the source HTML template.
+// The experimental copy reuses the official Bazinga physics and does not
+// mutate its source HTML or the production challenge page.
 for (const physicsValue of [
   'acceleration:0.11',
   'kickingAcceleration:0.083',
@@ -56,13 +86,21 @@ for (const physicsValue of [
   assert.ok(html.includes(physicsValue), 'missing Bazinga physics value: ' + physicsValue);
 }
 assert.equal(template.includes('hbr2-candidate-banner'), false);
-assert.equal(template.includes('candidateModelDate:window.HBR2_DAILY_CANDIDATE.date'), false);
+assert.equal(template.includes('hbr2-playtest/scenario'), false);
 
 const server = await fs.readFile(new URL('../server/rooms-server.js', import.meta.url), 'utf8');
-assert.match(server, /const candidateModelDate = String\(body\.candidateModelDate \|\| ''\)/);
-assert.match(server, /candidateModel\?\.status === 'candidate'/);
-assert.match(server, /responseSource = 'HBR2_CANDIDATE'/);
-assert.match(server, /responseSource = 'HBR2'/);
-assert.match(server, /source: responseSource/);
+assert.match(server, /url\.pathname === '\/api\/challenge\/hbr2-playtest\/summary'/);
+assert.match(server, /url\.pathname === '\/api\/challenge\/hbr2-playtest\/scenario'/);
+assert.match(server, /source: 'HBR2_PLAYTEST'/);
+assert.match(server, /generatedCount: stats\.generatedCount/);
+assert.match(server, /uniqueCount: stats\.uniqueCount/);
+assert.match(server, /hbr2PlaytestRateLimits/);
 
-console.log('HBR2 daily experimental HTML checks passed.');
+const playtestRouteStart = server.indexOf("if (req.method === 'POST' && url.pathname === '/api/challenge/hbr2-playtest/scenario')");
+const playtestRouteEnd = server.indexOf("if (req.method === 'POST' && url.pathname === '/api/challenge/infinite/scenario')", playtestRouteStart);
+assert.ok(playtestRouteStart >= 0 && playtestRouteEnd > playtestRouteStart);
+const playtestRoute = server.slice(playtestRouteStart, playtestRouteEnd);
+assert.equal(playtestRoute.includes('challengeRanking.profileForToken'), false);
+assert.equal(playtestRoute.includes('challengeRanking.finishRun'), false);
+
+console.log('HBR2 daily anonymous playtest HTML/API checks passed.');
