@@ -981,18 +981,123 @@ body.casa #st,body.casa #msg,body.casa .campo,body.casa #fieldZoomTools,body.cas
 body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
 @media(max-width:600px){.chip,.chip.forte{font-size:14px;padding:8px 3px}#st{gap:4px}}
 </style>
+<style id="challengeNameGateStyles">
+#challengeNameGate{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#39184f99 0,transparent 52%),#08060def;backdrop-filter:blur(8px)}
+#challengeNameGate[hidden]{display:none!important}
+#challengeNameGate .name-gate-card{width:min(100%,480px);max-height:min(92dvh,760px);overflow:auto;box-sizing:border-box;padding:28px;border:1px solid #a855f7;border-radius:22px;background:radial-gradient(circle at 50% 0,#422052 0,transparent 48%),linear-gradient(145deg,#21182b,#15121b 72%);color:#f8f4fc;box-shadow:0 24px 90px #000c,0 0 44px #a855f733;animation:nameGateEnter .22s ease-out}
+@keyframes nameGateEnter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+#challengeNameGate .name-gate-brand{display:flex;align-items:center;gap:8px;color:#d8b4fe;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+#challengeNameGate .name-gate-ball{display:grid;place-items:center;width:42px;height:42px;margin:17px 0 12px;border:1px solid #d8b4fe88;border-radius:13px;background:linear-gradient(145deg,#8d12c9,#5620a8);font-size:23px;box-shadow:0 8px 26px #8d12c955}
+#challengeNameGate h2{margin:0;color:#fff;font-size:clamp(23px,5vw,29px);line-height:1.12;letter-spacing:-.5px}
+#challengeNameGate .name-gate-lead{margin:10px 0 22px;color:#cfc2d9;font-size:14px;line-height:1.55}
+#challengeNameGateForm{display:grid;gap:9px;margin:0}
+#challengeNameGateForm label{color:#eadcf6;font-size:12px;font-weight:800}
+#challengeNameGateInput{width:100%;box-sizing:border-box;padding:14px 15px;border:1px solid #70517f;border-radius:11px;outline:none;background:#100d16;color:#fff;font:600 16px system-ui,Arial;transition:border-color .15s,box-shadow .15s}
+#challengeNameGateInput:focus{border-color:#c084fc;box-shadow:0 0 0 3px #a855f733}
+#challengeNameGateInput::placeholder{color:#897b94}
+#challengeNameGateSave{width:100%;padding:14px 16px;border:1px solid #e9b7ff;border-radius:11px;background:linear-gradient(100deg,#a21caf,#7026bc);color:white;font-size:15px;font-weight:900;box-shadow:0 8px 22px #7e22ce44}
+#challengeNameGateSave:disabled{opacity:.65;cursor:wait}
+#challengeNameGateStatus{display:block;min-height:17px;margin-top:2px;color:#ffd28d;font-size:12px;line-height:1.4}
+#challengeNameGate .name-gate-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:#8e8199;font-size:10px;font-weight:900;letter-spacing:1.3px}
+#challengeNameGate .name-gate-divider:before,#challengeNameGate .name-gate-divider:after{content:"";height:1px;flex:1;background:#49384f}
+#challengeNameGate .name-gate-google-copy{margin:0 0 9px;color:#cfc2d9;font-size:12px;line-height:1.45}
+#challengeNameGate #challengeGoogleConnect{width:100%;max-width:none;min-width:0;box-sizing:border-box;margin:0;padding:12px;border:1px solid #49384f;border-radius:12px;background:#191420}
+#challengeNameGate #challengeGoogleConnect b{font-size:12px}
+#challengeNameGate #challengeGoogleConnect small{font-size:11px}
+#challengeNameGate #googleSignIn{min-height:38px}
+#challengeNameGateGoogleFallback{display:block;padding:11px 12px;border:1px dashed #584761;border-radius:10px;color:#b9aabd;font-size:11px;line-height:1.45}
+#challengeNameGateGoogleFallback[hidden]{display:none!important}
+#challengeNameGateCancel{display:block;margin:15px auto 0;padding:7px 12px;border:0;background:transparent;color:#a99bb5;font-size:12px}
+#challengeNameGateCancel:hover{color:#fff}
+@media(max-width:520px){#challengeNameGate{padding:10px}#challengeNameGate .name-gate-card{padding:21px 17px;border-radius:17px}}
+@media(prefers-reduced-motion:reduce){#challengeNameGate .name-gate-card{animation:none}}
+</style>
+<script>
+{
+ const gate=document.createElement('div');gate.id='challengeNameGate';gate.hidden=true;
+ gate.innerHTML='<section class="name-gate-card" role="dialog" aria-modal="true" aria-labelledby="challengeNameGateTitle" aria-describedby="challengeNameGateLead"><div class="name-gate-brand"><span>JOJO HAXBALL</span><span>·</span><span>IDENTIFICAÇÃO DO JOGADOR</span></div><div class="name-gate-ball" aria-hidden="true">⚽</div><h2 id="challengeNameGateTitle">Antes de entrar em campo...</h2><p class="name-gate-lead" id="challengeNameGateLead">Escolha um nome para aparecer no jogo e no ranking, ou entre com sua conta Google.</p><form id="challengeNameGateForm"><label for="challengeNameGateInput">SEU NOME PÚBLICO</label><input id="challengeNameGateInput" name="nickname" type="text" minlength="3" maxlength="20" autocomplete="nickname" placeholder="Ex.: JOJO 10" required><button id="challengeNameGateSave" type="submit">Salvar nome e continuar</button></form><small id="challengeNameGateStatus" role="status" aria-live="polite"></small><div class="name-gate-divider"><span>OU</span></div><p class="name-gate-google-copy">Já tem uma conta? Entre com Google para recuperar seu perfil e seu histórico.</p><div id="challengeNameGateGoogleSlot"></div><small id="challengeNameGateGoogleFallback">A opção Google será exibida quando a conexão da conta estiver disponível. Você também pode continuar escolhendo um nome público.</small><button id="challengeNameGateCancel" type="button">Agora não · voltar</button></section>';
+ document.body.append(gate);
+ const gateInput=document.getElementById('challengeNameGateInput'),gateForm=document.getElementById('challengeNameGateForm'),gateSave=document.getElementById('challengeNameGateSave'),gateStatus=document.getElementById('challengeNameGateStatus'),gateTitle=document.getElementById('challengeNameGateTitle'),gateLead=document.getElementById('challengeNameGateLead'),gateGoogleSlot=document.getElementById('challengeNameGateGoogleSlot'),gateGoogleFallback=document.getElementById('challengeNameGateGoogleFallback');
+ const googleBox=document.getElementById('challengeGoogleConnect'),googleOriginalParent=googleBox?.parentNode||null,googleOriginalNext=googleBox?.nextSibling||null;
+ let pendingChallengeStart=null;
+ function localChallengeNickname(){try{return String(localStorage.getItem('jojoNickV1')||'').trim()}catch(_){return ''}}
+ function hasChallengePublicName(){
+  const profileName=challengeIdentity&&challengeIdentity.nicknameSet!==false?String(challengeIdentity.displayName||'').trim():'';
+  return profileName.length>=3||localChallengeNickname().length>=3;
+ }
+ function restoreGoogleBox(){
+  if(!googleBox||!googleOriginalParent||googleBox.parentNode===googleOriginalParent)return;
+  if(googleOriginalNext?.parentNode===googleOriginalParent)googleOriginalParent.insertBefore(googleBox,googleOriginalNext);
+  else googleOriginalParent.append(googleBox);
+ }
+ function completeChallengeNameGate(){
+  gate.hidden=true;restoreGoogleBox();
+  const action=pendingChallengeStart;pendingChallengeStart=null;
+  if(typeof action==='function')action();
+ }
+ function updateChallengeNameGate(){
+  const googleIdentity=challengeIdentity?.provider==='google';
+  if(googleIdentity&&!hasChallengePublicName()){
+   gateTitle.textContent='Sua conta Google está conectada!';
+   gateLead.textContent='Falta só escolher o apelido que vai aparecer no jogo e no ranking.';
+  }else{
+   gateTitle.textContent='Antes de entrar em campo...';
+   gateLead.textContent='Escolha um nome para aparecer no jogo e no ranking, ou entre com sua conta Google.';
+  }
+  const googleReady=Boolean(challengeConfig?.googleEnabled&&challengeConfig?.googleClientId&&!googleIdentity);
+  gateGoogleFallback.hidden=googleReady||googleIdentity;
+  if(googleBox&&gate.hidden===false&&googleReady)googleBox.style.display='flex';
+  if(gate.hidden===false&&hasChallengePublicName())completeChallengeNameGate();
+ }
+ function cancelChallengeNameGate(){gate.hidden=true;pendingChallengeStart=null;restoreGoogleBox()}
+ function runChallengeAfterName(action){
+  if(hasChallengePublicName()){action?.();return true}
+  pendingChallengeStart=action;gate.hidden=false;gateStatus.textContent='';
+  const saved=localChallengeNickname();gateInput.value=saved.length>=3?saved:'';
+  if(googleBox&&gateGoogleSlot)gateGoogleSlot.append(googleBox);
+  gateInput.placeholder=challengeIdentity?.provider==='google'?'Escolha seu apelido público':'Ex.: JOJO 10';
+  if(challengeConfig?.googleEnabled)loadGoogleChallengeButton();
+  void ensureChallengeIdentity().then(()=>{
+   if(challengeConfig?.googleEnabled)loadGoogleChallengeButton();
+   showChallengeIdentity();updateChallengeNameGate();
+  }).catch(()=>updateChallengeNameGate());
+  requestAnimationFrame(()=>gateInput.focus());return false;
+ }
+ gateForm.addEventListener('submit',async event=>{
+  event.preventDefault();const nickname=gateInput.value.trim().replace(/\s+/g,' ');
+  if(nickname.length<3||nickname.length>20){gateStatus.textContent='Use um nome com pelo menos 3 e no máximo 20 caracteres.';gateInput.focus();return}
+  gateSave.disabled=true;gateSave.textContent='Salvando...';gateStatus.textContent='';
+  try{localStorage.setItem('jojoNickV1',nickname)}catch(_){}
+  const accountInput=document.getElementById('challengeNickname');if(accountInput)accountInput.value=nickname;
+  try{await saveChallengeNickname({preventDefault(){}})}catch(_){}
+  if(hasChallengePublicName()){
+   if(challengeIdentity?.nicknameSet===true)gateStatus.textContent='Nome público confirmado.';
+   else{const status=document.getElementById('challengeAccountStatus');if(status)status.textContent='Nome salvo neste navegador. O ranking será sincronizado quando a conexão estiver disponível.'}
+   completeChallengeNameGate();
+  }else{
+   const status=document.getElementById('challengeAccountStatus');gateStatus.textContent=status?.textContent||'Não foi possível salvar o nome. Tente novamente.';
+  }
+  gateSave.disabled=false;gateSave.textContent='Salvar nome e continuar';
+ });
+ document.getElementById('challengeNameGateCancel').addEventListener('click',cancelChallengeNameGate);
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!gate.hidden){event.preventDefault();cancelChallengeNameGate()}});
+ gate.addEventListener('click',event=>{if(event.target===gate)cancelChallengeNameGate()});
+ const showIdentityBase=showChallengeIdentity;
+ showChallengeIdentity=function(...args){showIdentityBase(...args);updateChallengeNameGate()};
+}
+</script>
 <script>
 {const infBase=[...$('top').children].find(b=>b.textContent.includes('Infinito')).onclick;
 const botao=(t,f,id)=>{const b=make_('button','',t);b.onclick=f;if(id)b.id=id;return b};
-const fac=botao('Fácil · sem tempo',()=>modo(0)),dif=botao('Difícil · 90s',()=>modo(1));
+const fac=botao('Fácil · sem tempo',()=>runChallengeAfterName(()=>modo(0))),dif=botao('Difícil · 90s',()=>runChallengeAfterName(()=>modo(1)));
 const joga=()=>{document.body.classList.remove('casa');busy=0};
-const ini=botao('',()=>{joga();void abreSeq('dia')},'iniciar');
+const ini=botao('',()=>runChallengeAfterName(()=>{joga();void abreSeq('dia')}),'iniciar');
 let INF=null;
 const guarda=()=>{if(document.body.classList.contains('casa')||DIA||n!=5||!GEN)return;
  INF=lives>0?{GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,hard,challengeRunId,challengeRunPromise,challengeRunFinished,aviso:$('lose').style.display=='block'?$('lt').textContent:null}:null};
 const volta=v=>{({GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,challengeRunId,challengeRunPromise,challengeRunFinished}=v);DIA=false;n=5;sel=mode=null;close0();draw();
  if(v.aviso){$('lt').textContent=v.aviso;$('lose').style.display='block';busy=1}else if(GEN.won)novo()};
-const inf=botao('∞ Modo Infinito',()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}});
+const inf=botao('∞ Modo Infinito',()=>runChallengeAfterName(()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}}));
 const rel=make_('div');rel.id='relogioDia';
 const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='infinite-global';void refreshChallengeRanking()},'rankCasa');
 [...$('challengeRankingBoard').options].filter(p=>p.value.startsWith('fixed')).forEach(p=>p.remove());
