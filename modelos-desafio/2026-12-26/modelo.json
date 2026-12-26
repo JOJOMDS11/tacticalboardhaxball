@@ -216,5 +216,21 @@
   "knowledgeHash": "531d53a6022407aea9bf51eb5dfbb4495c8b328ea1205014fefdd1a16258b1cb",
   "comparedTo": "baseline-2026-12-26",
   "evaluationStatus": "sem_novas_evidencias",
-  "approvalEligible": false
+  "approvalEligible": false,
+  "technicalReportSummary": {
+    "status": "not_available",
+    "eventCount": 0,
+    "distinctMatches": 0,
+    "validationMatches": 0,
+    "validationAccuracy": null,
+    "validationBalancedAccuracy": null,
+    "achieved80": false,
+    "enoughEvidence": false
+  },
+  "technicalModel": null,
+  "techniqueLibrary": null,
+  "technicalGuidance": {
+    "status": "waiting_for_evidence",
+    "reason": "O modelo técnico ainda não tem dados suficientes para orientar o gerador."
+  }
 }
