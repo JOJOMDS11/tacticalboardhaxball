@@ -78,16 +78,32 @@ function makeInitialState(template, rng, targetPasses = 2) {
     y: clampRange(y * mirrorY + randomBetween(rng,-27,27), -215, 215),
     vx: 0, vy: 0
   }));
+  if(targetPasses===1){
+    // One-pass pattern starts with a short connection and a runner into the goal lane.
+    // The ball starts exactly 650 units from the goal line; all attackers remain in their half.
+    const laneY=clampRange(points[0].y*0.25+randomBetween(rng,-15,15),-35,35);
+    const attackers=[
+      {x:-119,y:laneY,vx:0,vy:0},
+      {x:-5,y:clampRange(laneY+randomBetween(rng,-10,10),-50,50),vx:0,vy:0},
+      {x:-210,y:clampRange(laneY+mirrorY*randomBetween(rng,55,85),-120,120),vx:0,vy:0}
+    ];
+    const defenders=[
+      {x:505,y:0,vx:0,vy:0},
+      {x:450,y:clampRange(laneY-mirrorY*145,-205,205),vx:0,vy:0},
+      {x:450,y:clampRange(laneY+mirrorY*145,-205,205),vx:0,vy:0}
+    ];
+    const owner=0,carrier=attackers[owner];
+    const ball={x:-100,y:clampRange(carrier.y+randomBetween(rng,-2,2),-225,225),vx:0,vy:0};
+    return {a:attackers,d:defenders,b:ball,own:owner,ang:0};
+  }
   // Nenhum atacante começa na metade ofensiva: deslocar a formação inteira
   // preserva as distâncias relativas e mantém a bola a pelo menos 650 unidades do gol.
   const rightmostAttackerX = Math.max(...points.slice(0,3).map(player => player.x));
-  const targetRightmostAttackerX = targetPasses === 1 ? -119 : -150;
-  const startOffset = targetRightmostAttackerX - rightmostAttackerX;
+  const startOffset = -150 - rightmostAttackerX;
   for (const player of points) player.x = clampRange(player.x + startOffset, -485, 485);
   const attackers = points.slice(0,3);
   const defenders = [{x:505,y:0,vx:0,vy:0},...points.slice(3,5)];
-  const forwardOrder = attackers.map((player,index)=>({player,index})).sort((left,right)=>right.player.x-left.player.x);
-  const owner = targetPasses === 1 ? forwardOrder[1].index : randomInt(rng,0,2);
+  const owner = randomInt(rng,0,2);
   const carrier = attackers[owner];
   const ball = {
     x: clampRange(carrier.x + 19,-535,535),
@@ -188,9 +204,9 @@ function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMU
     :shuffle(candidates,rng)[0];
   const from=state.a[receiver];
   const normalReach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
-  const reach=targetPasses===1?[220,330]:normalReach;
+  const reach=normalReach;
   let targetY=targetPasses===1
-    ?ball.y+randomBetween(rng,-35,35)
+    ?clampRange(ball.y+randomBetween(rng,-15,15),-215,215)
     :from.y+randomBetween(rng,-140,140);
   if(targetPasses!==1&&rng()<0.45) {
     if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
@@ -198,23 +214,16 @@ function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMU
     else if(tactic==='defensive_wall') targetY=-ball.y*0.5+randomBetween(rng,-70,70);
   }
   const target={
-    x:clampRange(Math.max(from.x,ball.x)+randomBetween(rng,...reach),-475,440),
+    x:targetPasses===1?255:clampRange(Math.max(from.x,ball.x)+randomBetween(rng,...reach),-475,440),
     y:clampRange(targetY,-215,215)
   };
   const mv=[null,null,null];
   mv[receiver]=target;
-  if(targetPasses===1){
-    // Single-pass build-up: the carrier advances with the ball before releasing it,
-    // while the most advanced teammate runs into the receiving lane.
-    mv[owner]={
-      x:clampRange(Math.max(70,ball.x+245),65,155),
-      y:clampRange(ball.y+randomBetween(rng,-24,24),-215,215)
-    };
-  }
-  const mandatoryMovements=targetPasses===1?2:1;
+  const mandatoryMovements=1;
   const maxAdditional=Math.max(0,Math.min(2,Math.floor(movementBudget)-mandatoryMovements));
   const runChance=clampRange(0.35+Math.log1p(motifNumber(motifs,'off_ball_run'))/22,0.35,0.75);
-  const support=shuffle([0,1,2].filter(player=>player!==receiver&&!(targetPasses===1&&player===owner)),rng)
+  const supportCandidates=[0,1,2].filter(player=>player!==receiver&&!(targetPasses===1&&player===owner));
+  const support=shuffle(supportCandidates,rng)
     .filter(player=>rng()<runChance)
     .slice(0,maxAdditional);
   for(const player of support) {
