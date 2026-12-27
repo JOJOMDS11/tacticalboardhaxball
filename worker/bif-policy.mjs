@@ -35,7 +35,7 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
           autonomous:true, policySource:"thor", decision:result.decision,
           policyVersion:String(result.policyVersion || "unknown") });
       }
-      if (teamCounts.size !== 2 || [...teamCounts.values()].some(count => count !== 3)) {
+      if (teamCounts.size !== 2 || [...teamCounts.values()].some(count => count !== 3) || new Set(Object.values(teamObjectives).map(value => JSON.stringify(value))).size !== 2) {
         throw new Error("expected_two_teams_with_three_players_each");
       }
       return { autonomous:true, policySource:"thor", playerCount:decisions.length, decisions };
