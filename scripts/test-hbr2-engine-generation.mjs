@@ -5,6 +5,8 @@ import {
   validateBuildUpStartState,
   validateBazingaPlayerContactInvariant,
   HBR2_MINIMUM_BUILD_UP_PASSES,
+  HBR2_MAXIMUM_BUILD_UP_PASSES,
+  HBR2_MAXIMUM_MOVEMENTS,
   HBR2_MINIMUM_START_GOAL_DISTANCE
 } from '../worker/hbr2-challenge-engine.mjs';
 
@@ -26,7 +28,9 @@ const knowledge = {
 };
 const physics = validateBazingaPlayerContactInvariant();
 assert.equal(physics.ok, true, 'Bazinga player contact physics must remain intact');
-assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
+assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 1);
+assert.equal(HBR2_MAXIMUM_BUILD_UP_PASSES, 3);
+assert.equal(HBR2_MAXIMUM_MOVEMENTS, 4);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 
 const outcomes = [];
@@ -48,6 +52,8 @@ for (let index = 0; index < seeds; index++) {
     ok: result.ok,
     elapsedMs: Number(diagnostics.totalElapsedMs) || Number(diagnostics.elapsedMs) || 0,
     candidates: Number(diagnostics.candidatesEvaluated) || 0,
+    passCount: result.ok ? result.scenario.solution.orders.filter(order => order.k?.t === 'passe').length : 0,
+    movementCount: result.ok ? result.scenario.solution.orders.reduce((total, order) => total + order.mv.filter(Boolean).length, 0) : 0,
     tactics: diagnostics.templatesConsidered || [],
     failures: {
       pass: Number(diagnostics.passSearchFailed) || 0,
@@ -69,17 +75,28 @@ for (let index = 0; index < seeds; index++) {
     assert.equal(scenario.solution.proof.defendersActive, true);
     assert.equal(scenario.solution.proof.replayed, true);
     assert.equal(scenario.solution.shotCount, 1);
-    assert.ok(scenario.solution.orders.filter(order => order.k?.t === 'passe').length >= 2);
-    assert.equal(scenario.solution.orders.filter(order => order.k?.t === 'chute').length, 1);
+    const passes = scenario.solution.orders.filter(order => order.k?.t === 'passe').length;
+    const movements = scenario.solution.orders.reduce((total, order) => total + order.mv.filter(Boolean).length, 0);
+    assert.ok(passes >= 1 && passes <= HBR2_MAXIMUM_BUILD_UP_PASSES, 'each original scenario must use 1-3 passes');
+    assert.ok(movements >= 1 && movements <= HBR2_MAXIMUM_MOVEMENTS, 'each original scenario must use 1-4 movement orders');
+    assert.equal(scenario.solution.orders.filter(order => order.k?.t === 'chute').length, 1, 'every scenario must contain exactly one final shot');
+    assert.ok(scenario.solution.proof.passCount >= 1 && scenario.solution.proof.passCount <= 3);
+    assert.ok(scenario.solution.proof.movementCount >= 1 && scenario.solution.proof.movementCount <= 4);
   }
 }
 
 const valid = outcomes.filter(outcome => outcome.ok).length;
+const observedPassCounts = [...new Set(outcomes.filter(outcome => outcome.ok).map(outcome => outcome.passCount))].sort();
+const observedMovementCounts = [...new Set(outcomes.filter(outcome => outcome.ok).map(outcome => outcome.movementCount))].sort();
 console.log(JSON.stringify({
   test: 'THOR immediate generation across tactical-memory seeds',
   seeds,
   validatedScenarios: valid,
   successRate: Number((valid / seeds).toFixed(3)),
+  observedPassCounts,
+  observedMovementCounts,
   outcomes
 }, null, 2));
-assert.ok(valid >= seeds * 0.8, 'at least 80% of deterministic multi-pass scenario must validate within the production 7-second generation budget');
+assert.ok(valid >= seeds * 0.8, 'at least 80% of variable build-up scenarios must validate within the production 7-second generation budget');
+assert.ok(observedPassCounts.length >= 2, 'fixed seeds must demonstrate more than one pass count instead of always producing the same build-up');
+assert.ok(observedMovementCounts.length >= 2, 'fixed seeds must demonstrate more than one movement count instead of always producing the same movement pattern');
