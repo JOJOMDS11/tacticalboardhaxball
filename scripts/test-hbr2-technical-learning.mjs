@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { extractTechniqueEvents, trainTechnicalLearning } from '../worker/hbr2-technical-learning.mjs';
+import { extractTechniqueEvents, trainTechnicalLearning, evaluateTechnicalModelOnHoldout } from '../worker/hbr2-technical-learning.mjs';
 
 function makeMatch(matchIndex, kind='mixed'){
   const samples=[];
@@ -35,6 +35,7 @@ assert.ok(extracted.events.length>=30,'must extract shot/pass events from valid 
 assert.ok(extracted.events.every(e=>Array.isArray(e.x)&&e.x.length===16),'all technical examples must use the stable 16-feature schema');
 assert.ok(extracted.events.some(e=>e.kind==='shot'),'must distinguish shots from passes');
 assert.ok(extracted.events.some(e=>e.kind==='pass'),'must distinguish passes from shots');
+assert.ok(extracted.events.every(e=>typeof e.actorKey==='string'&&e.actorKey.includes(':')),'each action must retain a match-scoped actor key for player evaluation');
 
 const result=trainTechnicalLearning(rows);
 assert.ok(result.report.distinctMatches>=20,'validation must be grouped by distinct matches');
@@ -45,5 +46,10 @@ assert.equal(result.report.achieved80,false,'small synthetic fixture cannot be d
 assert.ok(['trained','insufficient_data'].includes(result.report.status));
 assert.ok(result.techniqueLibrary&&typeof result.techniqueLibrary==='object');
 assert.ok(result.report.firstTouch&&result.report.afterControl);
+const classification=evaluateTechnicalModelOnHoldout(rows,result.model,{minimumActionsPerPlayer:1});
+assert.ok(classification.playJudgment.examples>0,'play accuracy must be measured only on match holdouts');
+assert.equal(classification.playJudgment.matches,result.report.validationMatches,'play evaluation must use the same full-match holdout split');
+assert.ok(classification.playerPerformance.players>0,'player performance must aggregate multiple actions by match-scoped actor');
+assert.ok(classification.playerPerformance.accuracy!==null,'player classification accuracy must be computed from holdout player groups');
 assert.ok(result.report.note.includes('not human ground truth')||result.report.note.includes('proxies'));
 console.log(JSON.stringify({ok:true,events:extracted.events.length,distinctMatches:result.report.distinctMatches,validationMatches:result.report.validationMatches,status:result.report.status,achieved80:result.report.achieved80,classes:result.report.classCounts},null,2));
