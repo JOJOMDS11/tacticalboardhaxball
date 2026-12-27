@@ -185,10 +185,11 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
   await new Promise(resolve => setTimeout(resolve, 1600));
   store.finishRun(separateGuestProfile, { runId: separateRun.runId, score: 850, wins: 1, hard: false });
   const existingBeforeNoMerge = store.publicProfile(linkedProfile).stats.totalPoints;
-  const noMerge = store.linkGoogle(separateGuestProfile, { sub: 'private-google-subject-test', preserveStats: false });
+  const noMerge = store.linkGoogle(separateGuestProfile, { sub: 'private-google-subject-test', preserveStats: false, displayName: 'Visitante Separado' });
   const googleProfileAfterNoMerge = store.profileForToken(noMerge.token);
   assert.equal(noMerge.statsMerged, false, 'choosing not to keep visitor stats must not merge them');
   assert.equal(store.publicProfile(googleProfileAfterNoMerge).stats.totalPoints, existingBeforeNoMerge, 'the existing Google account stats must remain unchanged');
+  assert.equal(store.publicProfile(googleProfileAfterNoMerge).displayName, 'Visitante Separado', 'the selected public nickname must remain editable even when stats are not merged');
   assert.equal(store.publicProfile(store.profileForToken(separateGuest.token)).stats.totalPoints, 850, 'guest stats must remain in the separate visitor profile');
   assert.equal(store.history(googleProfileAfterNoMerge).entries.length, 1, 'the Google history must not receive the visitor match');
 }
@@ -294,7 +295,7 @@ try {
 
   const historyResult = await api(instance.baseUrl, '/api/challenge/history', { token });
   assert.equal(historyResult.status, 200);
-  assert.equal(historyResult.data.stats.matchesPlayed, 4);
+  assert.equal(historyResult.data.stats.matchesPlayed, 8);
   assert.equal(historyResult.data.stats.totalWins, 8);
   assert.equal(historyResult.data.stats.totalPoints, 12500);
   assert.equal(historyResult.data.stats.hardMatches, 2);
@@ -308,7 +309,7 @@ try {
   const persistedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=infinite-global');
   assert.equal(persistedBoard.data.entries[0].score, 1500);
   const persistedHistory = await api(instance.baseUrl, '/api/challenge/history', { token });
-  assert.equal(persistedHistory.data.stats.matchesPlayed, 4);
+  assert.equal(persistedHistory.data.stats.matchesPlayed, 8);
   assert.equal(persistedHistory.data.stats.fixedChallengesWon, 6);
   assert.equal(persistedHistory.data.entries.length, 4);
 
