@@ -43,6 +43,7 @@ jobs:
           node --check worker/bif-policy.mjs
           node --check worker/bif-stepper.mjs
           node --check worker/bif-simulator.mjs
+          node --check worker/bif-daily-cycle.mjs
           node --check server/bif-store.js
           node --check server/bif-server.js
           node --check server/bif-sync.js
