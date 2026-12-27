@@ -1271,8 +1271,11 @@ const server = http.createServer(async (req, res) => {
       if (claims.aud !== googleClientId || !validIssuer || !claims.sub || !(claims.email_verified === true || claims.email_verified === 'true') || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
         return sendJson(res, 401, { error: 'A credencial Google expirou ou não pertence a este aplicativo.' });
       }
-      const current = challengeRanking.profileForToken(getBearer(req));
-      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub) });
+      const keepGuestStats = body.keepGuestStats !== false;
+      const current = keepGuestStats ? challengeRanking.profileForToken(getBearer(req)) : null;
+      if (keepGuestStats && !current) return sendJson(res, 401, { error: 'A sessão visitante expirou. Entre novamente antes de transferir seus stats.' });
+      const selectedName = keepGuestStats || body.nickname ? String(body.nickname || '') : '';
+      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub), displayName: selectedName });
       return sendJson(res, 200, linked);
     }
     if (req.method === 'GET' && url.pathname === '/api/challenge/hbr2-playtest/summary') {
