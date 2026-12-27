@@ -51,7 +51,7 @@ Antes desses critérios, `verifiedUnderstandingPercent` fica `null` / “ainda n
 
 ### Fase D — aprendizagem controlada
 - Treinar um avaliador separado para decisão e outro para execução.
-- Treino e validação separados por partida; nenhum frame do mesmo replay pode vazar entre os conjuntos.
+- Treino e validação separados por partida; nenhum frame do mesmo replay pode vazar entre os conjuntos. Cada previsão usada no percentual precisa declarar `evaluationSplit: `holdout`` (ou `heldOut: true`); previsões de treino são descartadas.
 - Comparar contra uma regra simples de distância, ângulo e pressão.
 - Não permitir que o avaliador altere o THOR executor até passar nos testes humanos e de física.
 
