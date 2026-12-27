@@ -26,6 +26,10 @@ Candidatos, votos e candidatos de preferência ficam em subpastas distintas. A g
 
 `jojo-bif-sync.timer` tenta sincronizar votos confirmados a cada 10 minutos. Cada voto usa caminho único e criação-only; em conflito, o conteúdo remoto é comparado por SHA e bytes. Se divergir, o job registra falha e nunca sobrescreve. Marcadores locais são create-only e só surgem após leitura de volta e verificação do arquivo remoto.
 
+## Compatibilidade de física pendente
+
+O stepper está atualmente baseado nas constantes/equações do engine v16 do repositório. O agente instalado está na missão v14; a equivalência com essa cópia ainda não foi comprovada. Por isso, a geração diária recusa qualquer versão que não corresponda exatamente à referência do stepper. Não habilitar geração, timer ou implantação até comparar o engine instalado v14, verificar hashes e executar paridade de milhares de estados sem alterar o engine ativo.
+
 ## Limites desta etapa
 
 O módulo de política é somente um adaptador fail-closed para a função de decisão real do THOR. O módulo de seleção valida pacote A/B, seis decisões autônomas, mesma situação inicial, mesmo seed/engine/model e uma única decisão divergente. Ele não cria movimento por heurística nem simula física.
