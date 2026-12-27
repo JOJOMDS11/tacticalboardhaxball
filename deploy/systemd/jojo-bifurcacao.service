@@ -1,0 +1,34 @@
+[Unit]
+Description=JOJO HBR2 Bifurcacao isolated vote service
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=jojo-bif
+Group=jojo-bif
+WorkingDirectory=/opt/jojo-hbr2-agent
+EnvironmentFile=/etc/default/jojo-bifurcacao
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/server/bif-server.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent/bifurcacao
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=32
+LimitNOFILE=1024
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
