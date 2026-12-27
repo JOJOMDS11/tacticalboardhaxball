@@ -180,9 +180,6 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
 }
 // Busca dirigida ao gol: a saída é no campo de defesa, então cada passe precisa
 // ganhar terreno e achar espaço. A simulação (física) é a única juíza.
-function contextSinglePass(tactic, normalReach) {
-  return normalReach;
-}
 function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMUM_MOVEMENT_ACTIONS, targetPasses = 2) {
   const owner=state.own,ball=state.b;
   const candidates=[0,1,2].filter(i=>i!==owner);
@@ -191,9 +188,11 @@ function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMU
     :shuffle(candidates,rng)[0];
   const from=state.a[receiver];
   const normalReach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
-  const reach=normalReach;
-  let targetY=from.y+randomBetween(rng,targetPasses===1?-50:-140,targetPasses===1?50:140);
-  if(rng()<0.45) {
+  const reach=targetPasses===1?[220,330]:normalReach;
+  let targetY=targetPasses===1
+    ?ball.y+randomBetween(rng,-35,35)
+    :from.y+randomBetween(rng,-140,140);
+  if(targetPasses!==1&&rng()<0.45) {
     if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
     else if(tactic==='box_combination') targetY=ball.y*0.45+randomBetween(rng,-60,60);
     else if(tactic==='defensive_wall') targetY=-ball.y*0.5+randomBetween(rng,-70,70);
@@ -215,7 +214,7 @@ function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMU
   const mandatoryMovements=targetPasses===1?2:1;
   const maxAdditional=Math.max(0,Math.min(2,Math.floor(movementBudget)-mandatoryMovements));
   const runChance=clampRange(0.35+Math.log1p(motifNumber(motifs,'off_ball_run'))/22,0.35,0.75);
-  const support=shuffle([0,1,2].filter(player=>player!==receiver),rng)
+  const support=shuffle([0,1,2].filter(player=>player!==receiver&&!(targetPasses===1&&player===owner)),rng)
     .filter(player=>rng()<runChance)
     .slice(0,maxAdditional);
   for(const player of support) {
