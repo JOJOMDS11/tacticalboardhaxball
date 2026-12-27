@@ -33,3 +33,15 @@ if(root){
     if(!window.confirm(leaveWarning)){event.preventDefault();event.stopImmediatePropagation();}
   },true);
 }
+// Luz na aba quando há desafio novo da comunidade.
+const tabButton=document.getElementById('challengeTabButton');
+const communityApi=String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
+if(tabButton&&communityApi){
+  const style=document.createElement('style');
+  style.textContent='#challengeTabButton.novo::after{content:"";display:inline-block;width:10px;height:10px;margin-left:8px;border-radius:50%;background:#ffe14a;animation:luzNova 1s infinite}@keyframes luzNova{50%{box-shadow:0 0 14px 5px #ffe14a}}';
+  document.head.append(style);
+  let latest=0;
+  const paint=()=>{let seen=0;try{seen=Number(localStorage.getItem('jojoComunidadeVisto'))||0}catch(_){}tabButton.classList.toggle('novo',latest>seen)};
+  const check=()=>fetch(communityApi+'/api/challenge/community',{credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){latest=d.latestAt;paint()}}).catch(()=>{});
+  check();setInterval(check,300000);addEventListener('storage',paint);
+}

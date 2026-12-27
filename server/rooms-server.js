@@ -4,6 +4,7 @@ import { isIP } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createChallengeRankingStore } from './challenge-ranking-store.js';
+import { createCommunityChallengeStore } from './community-challenge-store.js';
 import { generateInfiniteScenarioForAccount, replayScenarioSolution, HBR2_MINIMUM_BUILD_UP_PASSES } from '../worker/hbr2-challenge-engine.mjs';
 
 const PORT = Number(process.env.ROOMS_PORT || 3400);
@@ -11,6 +12,9 @@ const HOST = process.env.ROOMS_HOST || '127.0.0.1';
 const DATA_DIR = process.env.ROOMS_DATA_DIR || path.join(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 const challengeRanking = createChallengeRankingStore(DATA_DIR);
+const community = createCommunityChallengeStore(DATA_DIR);
+const communityCreateLimits = new Map();
+const communityRateLimits = new Map();
 const HBR2_AGENT_DATA_DIR = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://haxballboard.netlify.app',
@@ -1692,6 +1696,20 @@ const server = http.createServer(async (req, res) => {
           acceptedMatchCount: Number(knowledge.acceptedMatchCount) || 0
         }
       });
+    }
+    if (url.pathname === '/api/challenge/community') {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (req.method === 'GET') return sendJson(res, 200, community.list(profile?.id));
+      if (req.method === 'POST') {
+        if (profile && !consumeRateLimit(communityCreateLimits, profile.id, 5, 60 * 60_000)) return sendJson(res, 429, { error: 'Limite de 5 desafios por hora.' });
+        return sendJson(res, 201, community.create(profile, await readJson(req)));
+      }
+    }
+    const communityRate = url.pathname.match(/^\/api\/challenge\/community\/([0-9a-f-]{36})\/rate$/i);
+    if (req.method === 'POST' && communityRate) {
+      const profile = challengeRanking.profileForToken(getBearer(req));
+      if (profile && !consumeRateLimit(communityRateLimits, profile.id, 60, 60 * 60_000)) return sendJson(res, 429, { error: 'Muitas notas seguidas. Aguarde.' });
+      return sendJson(res, 200, community.rate(profile, communityRate[1], (await readJson(req)).stars));
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/runs') {
       const profile = challengeRanking.profileForToken(getBearer(req));
