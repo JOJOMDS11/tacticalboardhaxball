@@ -98,6 +98,15 @@ async function main() {
   let publication;
   try {
     publication = await publishSummary('modelos-desafio/' + date + '/understanding/summary.json', content);
+    if (publication.status === 'published') {
+      const latestIndex = JSON.stringify({
+        schemaVersion: 1,
+        date,
+        path: date + '/understanding/summary.json',
+        generatedAt: report.generatedAt
+      }, null, 2) + '\n';
+      publication.latestIndex = await publishSummary('modelos-desafio/understanding/latest.json', latestIndex);
+    }
   } catch (error) {
     publication = { status: 'local_only', reason: error.message };
   }
