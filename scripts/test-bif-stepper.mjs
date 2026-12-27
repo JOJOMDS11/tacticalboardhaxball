@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { simulateBazingaOrder } from "../worker/hbr2-challenge-engine.mjs";
-import { createBifRuntime, stepBifFrame } from "../worker/bif-stepper.mjs";
+import { createBifRuntime, stepBifFrame, runBifBranch } from "../worker/bif-stepper.mjs";
 
 test("one-frame red possession and movement matches the immutable reference simulator",()=>{
   const initial={
@@ -35,5 +35,5 @@ test("requires six unique autonomous red/blue decisions",()=>{
 test("branch runner enforces the eight-second maximum",()=>{
   const initial={a:[{x:0,y:0,vx:0,vy:0},{x:-100,y:0,vx:0,vy:0},{x:-200,y:0,vx:0,vy:0}],
     d:[{x:100,y:0,vx:0,vy:0},{x:200,y:0,vx:0,vy:0},{x:300,y:0,vx:0,vy:0}],b:{x:20,y:0,vx:0,vy:0},own:0,ang:0};
-  assert.throws(()=>import("../worker/bif-stepper.mjs").then(m=>m.runBifBranch(initial,()=>[],{maxFrames:481})),/branch_frame_limit/);
+  assert.throws(()=>runBifBranch(initial,()=>[],{maxFrames:481}),/branch_frame_limit/);
 });
