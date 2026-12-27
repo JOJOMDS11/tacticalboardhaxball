@@ -1276,7 +1276,7 @@ const server = http.createServer(async (req, res) => {
       const linked = challengeRanking.linkGoogle(current, {
         sub: String(claims.sub),
         preserveStats: keepStats,
-        displayName: keepStats ? body.nickname : undefined
+        displayName: body.nickname
       });
       return sendJson(res, 200, linked);
     }
