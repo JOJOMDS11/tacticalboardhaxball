@@ -119,11 +119,15 @@ jobs:
           fi
           changed_files="$(git diff --name-only "$diff_base" "$GITHUB_SHA" | grep -v '^.github/workflows/' || true)"
           printf '%s\n' "$changed_files"
-          if [[ "$changed_files" == *replay* || "$changed_files" == *Replay* || "$changed_files" == *index.html* || "$changed_files" == *.css* ]]; then
+          # Match Replay application paths, shared HTML entry points and CSS only.
+          # robo-replays/desafio-v13.html is a THOR Challenge reference, not Replay UI.
+          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html)|(^|/)(main\.js|index\.html)|(^|/)test-replay[^/]*\.mjs|\.css' || true)"
+          if [[ -n "$replay_scope_files" ]]; then
+            printf 'Replay layout inputs changed:\n%s\n' "$replay_scope_files"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping Replay layout browser check: this PR does not touch Replay, shared HTML entry points, or CSS."
+            echo "Skipping Replay layout browser check: no Replay app path, shared HTML entry point, or CSS changed."
           fi
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
