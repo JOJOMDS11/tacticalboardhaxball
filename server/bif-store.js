@@ -79,6 +79,8 @@ export function createBifStore(rootDirectory) {
 
   async function getDailyCandidates(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw Object.assign(new Error("invalid_date"), { status: 400 });
+    const dailySet = await readJson(path.join(daysDir, String(date) + ".json"));
+    if (dailySet) return Array.isArray(dailySet.scenarios) ? dailySet.scenarios : [];
     let names = [];
     try { names = await fs.readdir(candidatesDir); } catch (error) { if (error.code !== "ENOENT") throw error; }
     const matching = names.filter(name => name.startsWith(date + "--") && name.endsWith(".json")).sort();
@@ -93,11 +95,17 @@ export function createBifStore(rootDirectory) {
   async function putDailySet(date, scenarios) {
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date)) || !Array.isArray(scenarios) || scenarios.length !== 5) throw Object.assign(new Error("invalid_daily_set"), { status: 400 });
     const ids = new Set();
+    const categoryCounts = { passing:0, off_ball:0, defense:0 };
+    const purposeCounts = { train:0, evaluation:0 };
     for (const scenario of scenarios) {
       safeId(scenario?.id, "scenario_id");
       if (ids.has(scenario.id) || scenario.date !== date || !PURPOSES.has(scenario.purpose)) throw Object.assign(new Error("invalid_daily_set_scenario"), { status: 400 });
       ids.add(scenario.id);
+      if (!(scenario.category in categoryCounts) || !(scenario.purpose in purposeCounts)) throw Object.assign(new Error("invalid_daily_set_quota"), { status:400 });
+      categoryCounts[scenario.category]++;
+      purposeCounts[scenario.purpose]++;
     }
+    if (categoryCounts.passing!==3 || categoryCounts.off_ball!==1 || categoryCounts.defense!==1 || purposeCounts.evaluation!==1 || purposeCounts.train!==4) throw Object.assign(new Error("invalid_daily_set_quota"), { status:400 });
     const record = { schemaVersion:1, date, createdAt:new Date().toISOString(), scenarios };
     const created = await atomicCreateOnly(path.join(daysDir, date + ".json"), json(record));
     return { created, record };
@@ -109,11 +117,19 @@ export function createBifStore(rootDirectory) {
     if (!CHOICES.has(input?.choice)) throw Object.assign(new Error("invalid_choice"), { status: 400 });
     if (!PURPOSES.has(input?.purpose)) throw Object.assign(new Error("invalid_purpose"), { status: 400 });
     if (input?.confirmed !== true) throw Object.assign(new Error("vote_not_confirmed"), { status: 400 });
-    const candidateFiles = await fs.readdir(candidatesDir).catch(() => []);
     let scenario = null;
-    for (const name of candidateFiles.filter(name => name.endsWith(".json"))) {
-      const candidate = await readJson(path.join(candidatesDir, name));
-      if (candidate?.id === scenarioId) { scenario = candidate; break; }
+    const dailyFiles = await fs.readdir(daysDir).catch(() => []);
+    for (const name of dailyFiles.filter(name => name.endsWith(".json")).sort()) {
+      const daily = await readJson(path.join(daysDir, name));
+      const found = daily?.scenarios?.find(item => item?.id === scenarioId);
+      if (found) { scenario = found; break; }
+    }
+    if (!scenario) {
+      const candidateFiles = await fs.readdir(candidatesDir).catch(() => []);
+      for (const name of candidateFiles.filter(name => name.endsWith(".json"))) {
+        const candidate = await readJson(path.join(candidatesDir, name));
+        if (candidate?.id === scenarioId) { scenario = candidate; break; }
+      }
     }
     if (!scenario) throw Object.assign(new Error("scenario_not_found"), { status: 404 });
     if (scenario.purpose && scenario.purpose !== input.purpose) throw Object.assign(new Error("purpose_mismatch"), { status: 409 });
