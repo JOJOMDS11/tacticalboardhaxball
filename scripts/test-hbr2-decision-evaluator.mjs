@@ -27,7 +27,8 @@ for (let i = 0; i < 200; i++) {
   predictions.push({
     eventId,
     decisionQuality: label,
-    executionQuality: label
+    executionQuality: label,
+    evaluationSplit: 'holdout'
   });
 }
 const validated = scoreVerifiedUnderstanding(annotations, predictions);
