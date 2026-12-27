@@ -34,6 +34,7 @@ function validateFork({controller,roster,playerId,alternatives}){
   if(!alternatives||!["A","B"].every(key=>alternatives[key]?.autonomous===true&&alternatives[key]?.policySource==="thor"&&alternatives[key]?.decision&&typeof alternatives[key].decision==="object"))
     throw new Error("two_thor_generated_autonomous_alternatives_required");
   if(stable(alternatives.A.decision)===stable(alternatives.B.decision))throw new Error("fork_alternatives_must_differ");
+  if(alternatives.A.policyVersion&&alternatives.B.policyVersion&&alternatives.A.policyVersion!==alternatives.B.policyVersion)throw new Error("fork_alternatives_policy_version_mismatch");
   return player;
 }
 
@@ -69,7 +70,10 @@ export async function simulateBifCandidate({
       if(!Array.isArray(firstDecisions?.decisions)||firstDecisions.decisions.length!==6)throw new Error("thor_controller_did_not_return_six_decisions");
       const base=clone(firstDecisions.decisions);
       const modelVersions=new Set(base.map(item=>item.policyVersion));
-      const detectedVersion=[...modelVersions].sort().join("+")||"unknown";
+      if(modelVersions.size!==1)throw new Error("mixed_thor_policy_versions_in_one_decision");
+      const detectedVersion=[...modelVersions][0]||"unknown";
+      if(alternatives.A.policyVersion&&String(alternatives.A.policyVersion)!==detectedVersion)throw new Error("fork_alternative_not_from_active_thor_policy_version");
+      if(alternatives.B.policyVersion&&String(alternatives.B.policyVersion)!==detectedVersion)throw new Error("fork_alternative_not_from_active_thor_policy_version");
       if(!actualModelVersion)actualModelVersion=detectedVersion;
       else if(actualModelVersion!==detectedVersion)throw new Error("thor_policy_version_changed_during_bifurcation");
       const firstA=clone(base),firstB=clone(base);
