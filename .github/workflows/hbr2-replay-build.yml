@@ -119,10 +119,10 @@ jobs:
           fi
           changed_files="$(git diff --name-only "$diff_base" "$GITHUB_SHA" | grep -v '^.github/workflows/' || true)"
           printf '%s\n' "$changed_files"
-          # Only Replay application code, shared HTML entry points and CSS require
-          # the Replay layout browser test. In particular, robo-replays/desafio-v13.html
-          # is the THOR challenge reference copy, not the Replay UI.
-          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)(main\.js|index\.html|[^/]+\.css|test-replay[^/]*\.mjs)
+          # Only actual Replay application paths, shared HTML entry points and CSS
+          # require the Replay layout browser test. robo-replays/desafio-v13.html
+          # is a THOR Challenge reference copy and is not Replay UI.
+          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html|css)$|(^|/)(main\.js|index\.html|[^/]+\.css|test-replay[^/]*\.mjs)
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
         run: node scripts/test-replay-layout-browser.mjs
