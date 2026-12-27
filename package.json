@@ -32,7 +32,8 @@
     "test:hbr2-dashboard": "node scripts/test-hbr2-dashboard.mjs",
     "test:hbr2-dashboard-auth": "node scripts/test-hbr2-dashboard-auth.mjs",
     "test:hbr2-decision-audit": "node scripts/test-hbr2-decision-evaluator.mjs",
-    "audit:hbr2-understanding": "node scripts/run-hbr2-decision-audit.mjs"
+    "audit:hbr2-understanding": "node scripts/run-hbr2-decision-audit.mjs",
+    "test:hbr2-bif-preference": "node scripts/test-bif-preference.mjs"
   },
   "repository": {
     "type": "git",
