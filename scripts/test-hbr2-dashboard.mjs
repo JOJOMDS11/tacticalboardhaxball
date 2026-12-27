@@ -37,6 +37,10 @@ assert.match(html, /addEventListener\("click", refreshTechnicalProgress\)/, "the
 assert.match(html, /id="understandingPanel"/, "the dashboard must show observed knowledge and validated tactical understanding");
 assert.match(html, /id="observedCoverageValue"/, "the dashboard must distinguish observed domain coverage");
 assert.match(html, /id="verifiedUnderstandingValue"/, "validated understanding must be a separate metric");
+assert.match(html, /id="playJudgmentAccuracyValue"/, "the dashboard must show provisional play-judgment accuracy");
+assert.match(html, /id="playerEvaluationAccuracyValue"/, "the dashboard must show player-performance classification accuracy");
+assert.match(html, /classification\.playJudgment/, "the dashboard must render held-out play classification metrics");
+assert.match(html, /classification\.playerPerformance/, "the dashboard must render held-out player classification metrics");
 assert.match(html, /understanding\/summary\.json/, "the dashboard must read the published understanding audit");
 assert.match(html, /understanding\/latest\.json/, "the dashboard must resolve the latest independent understanding audit");
 assert.match(html, /loadLatestUnderstanding\(\)/, "the dashboard must load the audit independently from the selected candidate date");
