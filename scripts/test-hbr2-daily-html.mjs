@@ -58,7 +58,11 @@ assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null
 assert.ok(html.includes('function beginActionEndpointDrag(p)'), 'generated challenges must allow grabbing the endpoint of an action line directly');
 assert.ok(html.includes('if(!mode&&beginActionEndpointDrag(p))return;'), 'a mouse drag starting at the line endpoint must edit that action');
 assert.ok(html.includes("k.kind==='passe'?'#35d9ff':'#ff48c4'"), 'pass and shot trajectories must use stable action colors');
-assert.ok(html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)"), 'movement lines must use the movement color');
+assert.ok(
+  html.includes("line(de,[m.x,m.y],'#ffe14a',1)") ||
+  html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)"),
+  'movement lines must use the movement color, including dependent receive-and-run origins'
+);
 
 assert.match(html, /Desafio HBR2 V1/);
 assert.match(html, /HBR2 · V1 EXPERIMENTAL · PLAYTEST/);
