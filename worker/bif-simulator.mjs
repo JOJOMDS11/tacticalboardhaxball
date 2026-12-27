@@ -59,6 +59,10 @@ export async function simulateBifCandidate({
   const forkPlayer=roster.find(player=>player.id===playerId);
   const forkTeam=forkPlayer.team;
   const forkIndex=roster.filter(item=>item.team===forkTeam).findIndex(item=>item.id===playerId);
+  const possession=initialState.possession|| (Number.isInteger(initialState.own)?{team:"red",index:initialState.own}:null);
+  if(category==="passing"&&(!possession||possession.team!==attackTeam||possession.team!==forkTeam||possession.index!==forkIndex))throw new Error("passing_fork_must_be_current_attacking_ball_carrier");
+  if(category==="off_ball"&&(forkTeam!==attackTeam||(possession?.team===forkTeam&&possession.index===forkIndex)))throw new Error("off_ball_fork_must_be_attacking_non_carrier");
+  if(category==="defense"&&forkTeam===attackTeam)throw new Error("defensive_fork_must_be_opponent_player");
   const branches={};
   let actualModelVersion=String(modelVersion||"");
   for(const label of ["A","B"]){
