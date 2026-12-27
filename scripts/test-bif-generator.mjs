@@ -7,7 +7,7 @@ function candidate(id,category,uncertainty=1) {
   const decisions=Array.from({length:6},(_,i)=>({playerId:"p"+i,autonomous:true,policySource:"thor",decision:{x:i,y:0}}));
   const b=structuredClone(decisions); b[2].decision={x:99,y:0};
   return {id,category,uncertainty,autonomous:true,policySource:"thor",engineVersion:"engine",modelVersion:"thor",seed:"seed-"+id,
-    initialState,fork:{playerId:"p2"},branches:{A:{initialState,seed:"seed-"+id,engineVersion:"engine",modelVersion:"thor",decisions},
+    initialState,fork:{playerId:"p2"},repetitions:100,frames:480,terminationReason:"timeout",branches:{A:{initialState,seed:"seed-"+id,engineVersion:"engine",modelVersion:"thor",decisions},
     B:{initialState,seed:"seed-"+id,engineVersion:"engine",modelVersion:"thor",decisions:b}}};
 }
 test("requires six autonomous THOR decisions and exactly one changed player",()=>{
