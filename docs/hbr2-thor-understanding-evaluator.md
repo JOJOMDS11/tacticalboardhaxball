@@ -65,6 +65,22 @@ Antes desses critérios, `verifiedUnderstandingPercent` fica `null` / “ainda n
 - Aceitar `unknown` e `erro compartilhado`.
 - Registrar a versão, hashes, partidas independentes, exemplos descartados e motivo de cada exclusão.
 
+## Instalação isolada na VPS
+
+A instalação não inicia treinamento nem prepara uma nova candidata:
+
+`sudo bash deploy/install-hbr2-understanding-audit.sh`
+
+Ela copia apenas o avaliador, o comando e um serviço oneshot manual. Não cria timer e não altera os timers do ciclo atual. O serviço usa o ambiente privado já configurado em `/etc/default/jojo-hbr2-model-cycle`, incluindo a credencial GitHub sem expô-la.
+
+Depois de concluir e preservar a missão atual dos passes, execute manualmente:
+
+`sudo systemctl start jojo-hbr2-understanding-audit.service`
+
+Consulte o relatório com:
+
+`sudo journalctl -u jojo-hbr2-understanding-audit.service -n 60 --no-pager`
+
 ## Comando de auditoria
 
 `node scripts/run-hbr2-decision-audit.mjs`
