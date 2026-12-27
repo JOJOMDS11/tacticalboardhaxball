@@ -114,9 +114,9 @@ function normalizeDecisions(decisions) {
     if(seen.has(key))throw new TypeError("duplicate_player_decision");
     seen.add(key);
     const moveTo=item.decision.moveTo;
-    if(moveTo&&(!Number.isFinite(moveTo.x)||!Number.isFinite(moveTo.y)))throw new TypeError("invalid_move_target");
+    if(moveTo&&(!Number.isFinite(moveTo.x)||!Number.isFinite(moveTo.y)||Math.abs(moveTo.x)>610||Math.abs(moveTo.y)>255))throw new TypeError("invalid_move_target");
     const kick=item.decision.kick||null;
-    if(kick&&(!kick.target||!Number.isFinite(kick.target.x)||!Number.isFinite(kick.target.y)))throw new TypeError("invalid_kick_target");
+    if(kick&&(!["pass","shoot","kick"].includes(kick.type)||!kick.target||!Number.isFinite(kick.target.x)||!Number.isFinite(kick.target.y)||Math.abs(kick.target.x)>610||Math.abs(kick.target.y)>255))throw new TypeError("invalid_kick_target");
     return {team:item.team,index:item.playerIndex,moveTo:moveTo?{x:moveTo.x,y:moveTo.y}:null,kick};
   });
 }
@@ -228,7 +228,7 @@ export function runBifBranch(initialState, decideFrame, { maxFrames=480, stopOnO
       if(stopOnOpponentPossession&&result.event.team&&result.event.team!==attackTeam&&["possession_change","possession_gained"].includes(result.event.type))break;}
   }
   return {state,runtime,frames,events,terminationReason:events.some(event=>event.type==="goal")?"goal":
-    events.some(event=>["possession_change","possession_gained"].includes(event.type))?"opponent_possession":"timeout"};
+    events.some(event=>event.team&&event.team!==attackTeam&&["possession_change","possession_gained"].includes(event.type))?"opponent_possession":"timeout"};
 }
 export async function runBifBranchAsync(initialState, decideFrame, options={}) {
   if(typeof decideFrame!=="function")throw new TypeError("thor_decision_provider_required");
