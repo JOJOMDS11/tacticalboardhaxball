@@ -1115,6 +1115,33 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
     simulateBlueInterceptionOfPass:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:-90,y:0,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h:0};order.to=1;const result=sim(source,order,true);return{end:result.ev.end,who:result.ev.who,pass:result.ev.pass}},
     simulateMoveThenShoot:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:100,y:50};order.k={i:0,t:'chute',x:550,y:0};order.junto=true;const result=sim(source,order,true);return{kick:result.ev.kick,final:result.s.a[0],target:order.mv[0],end:result.ev.end}},
     simulateCarryAndPassWhileMoving:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:-80,y:100};order.k={i:0,t:'passe',x:-20,y:0,h:10};order.to=1;const result=sim(source,order,true);return{kick:result.ev.kick,kickX:result.ev.kick?.playerX||source.a[0].x,startX:source.a[0].x}},
+    
+simulateMidfieldDribbleAndShot:()=>{
+ const source={
+  a:[{x:0,y:0,vx:0,vy:0},{x:-180,y:135,vx:0,vy:0},{x:-180,y:-135,vx:0,vy:0}],
+  d:[{x:505,y:0,vx:0,vy:0},{x:535,y:205,vx:0,vy:0},{x:535,y:-205,vx:0,vy:0}],
+  b:{x:21,y:0,vx:0,vy:0},own:0,ang:0
+ };
+ const order=empty();order.mv[0]={x:180,y:0};order.k={i:0,t:'chute',x:550,y:0,h:0};order.junto=true;
+ const result=sim(source,order,true);
+ const minimumGoalkeeperX=Math.min(...result.F.map(frame=>frame.d[0][0]));
+ return{startGoalkeeperX:source.d[0].x,minimumGoalkeeperX,finalGoalkeeperX:result.s.d[0].x,goalkeeperAdvanced:source.d[0].x-minimumGoalkeeperX,shotCount:result.ev.kicks.filter(k=>k.kind==='chute').length,end:result.ev.end};
+},
+testMovementEndpointDrag:()=>{
+ n=0;lives=3;load();
+ const start={x:cl(s.a[0].x+90,PLAYER_LIMIT_X),y:cl(s.a[0].y+45,PLAYER_LIMIT_Y)};
+ o.mv[0]={...start};draw();
+ const canvas=$('c');canvas.setPointerCapture=()=>{};
+ const rect=canvas.getBoundingClientRect();
+ const client=p=>({clientX:rect.left+(600+p.x*fieldZoom+fieldPanX)/1200*rect.width,clientY:rect.top+(270+p.y*fieldZoom+fieldPanY)/540*rect.height});
+ const from=client(start),to=client({x:cl(start.x+35,PLAYER_LIMIT_X),y:cl(start.y+30,PLAYER_LIMIT_Y)});
+ canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:501,pointerType:'mouse',...from}));
+ const dragStarted=drag===0;
+ canvas.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:501,pointerType:'mouse',...to}));
+ const after={x:o.mv[0].x,y:o.mv[0].y};
+ canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:501,pointerType:'mouse',...to}));
+ return{dragStarted,before:start,after};
+},
     simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
     startInfinite:()=>{n=5;lives=3;streak=0;novo();return true},
     prepareRollbackHistory:()=>{
