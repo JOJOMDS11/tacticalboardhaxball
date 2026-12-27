@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: interpreta afirmação e justificativa em português
+ok 1 - interpreta afirmação e justificativa em português
+  ---
+  duration_ms: 10.9918
+  type: 'test'
+  ...
+# Subtest: negação explícita não vira afirmação positiva
+ok 2 - negação explícita não vira afirmação positiva
+  ---
+  duration_ms: 2.0506
+  type: 'test'
+  ...
+# Subtest: hipótese não é tratada como fato observado
+ok 3 - hipótese não é tratada como fato observado
+  ---
+  duration_ms: 0.1963
+  type: 'test'
+  ...
+# Subtest: confronta opiniões com o evento referenciado
+ok 4 - confronta opiniões com o evento referenciado
+  ---
+  duration_ms: 0.5517
+  type: 'test'
+  ...
+# Subtest: simulação e outra jogada não comprovam fatos
+ok 5 - simulação e outra jogada não comprovam fatos
+  ---
+  duration_ms: 0.185
+  type: 'test'
+  ...
+# Subtest: evidências contraditórias e comentários vagos ficam inconclusivos
+ok 6 - evidências contraditórias e comentários vagos ficam inconclusivos
+  ---
+  duration_ms: 0.1667
+  type: 'test'
+  ...
+# Subtest: expectativa registrada é comparada sem inventar intenção
+ok 7 - expectativa registrada é comparada sem inventar intenção
+  ---
+  duration_ms: 0.2732
+  type: 'test'
+  ...
+# Subtest: relatório distingue comentário, evidência e estudo futuro
+ok 8 - relatório distingue comentário, evidência e estudo futuro
+  ---
+  duration_ms: 0.4939
+  type: 'test'
+  ...
+# Subtest: histórico mantém revisões e separa avaliadores
+ok 9 - histórico mantém revisões e separa avaliadores
+  ---
+  duration_ms: 43.4381
+  type: 'test'
+  ...
+# Subtest: não compara duas revisões da mesma pessoa como avaliadores distintos
+ok 10 - não compara duas revisões da mesma pessoa como avaliadores distintos
+  ---
+  duration_ms: 0.4303
+  type: 'test'
+  ...
+# Subtest: interpretações são salvas como versões independentes
+ok 11 - interpretações são salvas como versões independentes
+  ---
+  duration_ms: 13.8205
+  type: 'test'
+  ...
+# Subtest: identidades têm escopo e não usam índice como ID
+ok 12 - identidades têm escopo e não usam índice como ID
+  ---
+  duration_ms: 4.3435
+  type: 'test'
+  ...
+# Subtest: GK e posições ausentes permanecem desconhecidos
+ok 13 - GK e posições ausentes permanecem desconhecidos
+  ---
+  duration_ms: 0.7971
+  type: 'test'
+  ...
+# Subtest: posse vem da amostra e contradições exigem referência temporal
+ok 14 - posse vem da amostra e contradições exigem referência temporal
+  ---
+  duration_ms: 4.004
+  type: 'test'
+  ...
+# Subtest: eventos fora da janela e proxies não viram fatos
+ok 15 - eventos fora da janela e proxies não viram fatos
+  ---
+  duration_ms: 0.2744
+  type: 'test'
+  ...
+# Subtest: evento explicitamente registrado mantém associação ao jogador
+ok 16 - evento explicitamente registrado mantém associação ao jogador
+  ---
+  duration_ms: 0.2344
+  type: 'test'
+  ...
+# Subtest: históricos e relatórios por jogada preservam revisões
+ok 17 - históricos e relatórios por jogada preservam revisões
+  ---
+  duration_ms: 67.4497
+  type: 'test'
+  ...
+# Subtest: recusa associação acidental a outra jogada
+ok 18 - recusa associação acidental a outra jogada
+  ---
+  duration_ms: 0.6786
+  type: 'test'
+  ...
+# Subtest: entrada offline grava relatório sem executar o ciclo
+ok 19 - entrada offline grava relatório sem executar o ciclo
+  ---
+  duration_ms: 132.4864
+  type: 'test'
+  ...
+# Subtest: compatibilidade com extrator HBR2 existente
+ok 20 - compatibilidade com extrator HBR2 existente
+  ---
+  duration_ms: 4.9014
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 451.8713
