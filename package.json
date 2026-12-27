@@ -30,7 +30,9 @@
     "test:hbr2-daily-html": "node scripts/test-hbr2-daily-html.mjs",
     "test:hbr2-engine": "node scripts/test-hbr2-engine-generation.mjs",
     "test:hbr2-dashboard": "node scripts/test-hbr2-dashboard.mjs",
-    "test:hbr2-dashboard-auth": "node scripts/test-hbr2-dashboard-auth.mjs"
+    "test:hbr2-dashboard-auth": "node scripts/test-hbr2-dashboard-auth.mjs",
+    "test:hbr2-decision-audit": "node scripts/test-hbr2-decision-evaluator.mjs",
+    "audit:hbr2-understanding": "node scripts/run-hbr2-decision-audit.mjs"
   },
   "repository": {
     "type": "git",
