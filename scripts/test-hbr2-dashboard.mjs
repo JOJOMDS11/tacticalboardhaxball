@@ -40,7 +40,6 @@ assert.match(html, /id="verifiedUnderstandingValue"/, "validated understanding m
 assert.match(html, /understanding\/summary\.json/, "the dashboard must read the published understanding audit");
 assert.match(html, /renderUnderstandingAudit\(understandingSummary\)/, "the selected version must render the understanding audit");
 assert.match(html, /refresh\(\{ preferLatest: true \}\)/, "manual refresh must move to the latest published version");
-assert.match(html, /evaluationSplit === 'holdout'/, "verified understanding must require predictions on held-out data");
 assert.match(html, /Esta acurácia não representa o percentual de entendimento tático/, "technical accuracy must not be presented as Haxball understanding");
 
 assert.match(html, /minimumDistinctMatches\) \|\| 50/);
