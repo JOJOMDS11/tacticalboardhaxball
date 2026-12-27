@@ -3,28 +3,115 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090914"><meta name="robots" content="noindex,nofollow">
-<title>HBR2 · Avaliação humana do THOR</title>
+<title>Opção 1 Planilha FM · Avaliação humana do THOR</title>
 <style>
-:root{color-scheme:dark;--bg:#090914;--panel:#11111f;--panel2:#171629;--line:#292641;--text:#f5f2ff;--muted:#a7a2bd;--purple:#9b7cff;--purple2:#6f4fe4;--green:#52d6a0;--yellow:#f2c66d;--red:#ff858f;--radius:18px}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#211744 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,sans-serif}
-a{color:#c7b8ff}.wrap{width:min(1180px,calc(100% - 36px));margin:0 auto}
-header{padding:24px 0 18px;border-bottom:1px solid #25223a;background:#090914d9}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
-.brand{display:flex;gap:12px;align-items:center}.mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#9c7aff,#5737c7);font-weight:900}
-.brand small{display:block;color:var(--muted);font-size:12px}.back{border:1px solid var(--line);padding:9px 13px;border-radius:11px;color:var(--text);background:#211d37;cursor:pointer;font:inherit}
-main{padding:28px 0 70px}.eyebrow{text-transform:uppercase;letter-spacing:.16em;color:#bba9ff;font-size:11px;font-weight:800}
-h1{font-size:clamp(28px,4vw,42px);margin:8px 0}.intro{color:var(--muted);max-width:760px}
-.grid{display:grid;gap:14px}.split{grid-template-columns:1.05fr .95fr}.card{background:linear-gradient(180deg,#151426,#10101c);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
-.section{margin-top:24px}.panel-title{font-size:14px;font-weight:800;margin:0 0 12px}
-button,select,input,textarea{font:inherit;color:var(--text);background:#211d37;border:1px solid #403663;border-radius:11px;padding:9px 12px}
-button{cursor:pointer}button:hover{border-color:var(--purple)}button.primary{background:linear-gradient(110deg,#8d12c9,#5420a8);border-color:#e9b7ff;font-weight:800}
-label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}textarea{width:100%;min-height:110px;background:#0d0c18}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.choice[aria-pressed="true"]{background:#3a2a72;border-color:var(--purple)}
-.stars button{font-size:24px;padding:2px 6px;background:none;border:0;color:#575073}.stars button.on{color:var(--yellow)}
-canvas{width:100%;background:#12351f;border:1px solid var(--line);border-radius:12px}
-.muted{color:var(--muted);font-size:13px}.pill{font-size:11px;border:1px solid #494064;border-radius:999px;padding:3px 8px;color:#c9baff}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:center}th{background:#18162a}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#d8d0f0}.error{color:var(--red)}.ok{color:var(--green)}
-@media(max-width:850px){.split{grid-template-columns:1fr}}
+:root{color-scheme:dark;--bg:#090914;--panel:#121121;--panel2:#19172e;--line:#2d2950;--text:#f6f3ff;--muted:#aaa4c4;--purple:#9b7cff;--purple2:#6f4fe4;--green:#35d99a;--yellow:#ffc95c;--red:#ff7d8a;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 420px at 50% -120px,#2a1c5e 0,transparent 65%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#cdbdff}.wrap{width:min(1320px,calc(100% - 40px));margin-inline:auto}
+header{position:sticky;top:0;z-index:20;border-bottom:1px solid #272345;background:rgba(9,9,20,.92);backdrop-filter:blur(10px)}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 0}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#a884ff,#5a38cf);font-weight:900;letter-spacing:.04em;box-shadow:0 6px 22px #6f4fe455}
+.brand strong{font-size:16px}.brand small{display:block;color:var(--muted);font-size:12px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.back{border:1px solid var(--line);padding:9px 14px;border-radius:11px;color:var(--text);background:#1e1b36;cursor:pointer;font:inherit;text-decoration:none}
+.back:hover{border-color:var(--purple)}
+.pill{font-size:12px;border:1px solid #4a4276;border-radius:999px;padding:4px 10px;color:#d3c6ff;background:#1c1933;white-space:nowrap}
+main{padding:30px 0 72px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:22px}
+.eyebrow{text-transform:uppercase;letter-spacing:.17em;color:#bda9ff;font-size:11px;font-weight:800}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;margin:8px 0 10px;letter-spacing:-.02em}
+.intro{color:var(--muted);max-width:720px;margin:0;font-size:16px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}.step{border:1px solid var(--line);background:#14122a;border-radius:999px;padding:8px 13px;font-size:13px;color:var(--muted)}.step b{color:#fff}
+.card{background:linear-gradient(180deg,#15132a,#10101f);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.section{margin-top:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.panel-title{font-size:17px;font-weight:850;margin:0}.panel-title .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#9b7cff,#5a38cf);font-size:13px;margin-right:8px;vertical-align:-6px}
+.muted{color:var(--muted);font-size:13px}.error{color:var(--red)}.ok{color:var(--green)}
+button,select,textarea{font:inherit;color:var(--text);background:#211d3d;border:1px solid #443b74;border-radius:11px;padding:10px 13px}
+button{cursor:pointer;transition:border-color .15s,background .15s,transform .1s}button:hover{border-color:var(--purple)}button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+button.primary{background:linear-gradient(110deg,#9d2fe0,#5b21b6);border-color:#e2b6ff;font-weight:850;padding:13px 22px;font-size:16px}
+select{min-height:46px}
+.play-picker{display:flex;gap:10px;flex-wrap:wrap}.play-picker select{flex:1;min-width:min(420px,100%);font-size:16px;background:#0f0e20}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.meta:empty{display:none}
+.field-wrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid #3a3a3a;background:#585858}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858}
+.field-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.thor{border-left:3px solid var(--purple);background:#1a1733;border-radius:0 11px 11px 0;padding:11px 14px;margin:14px 0 0;color:#ddd4ff}
+.thor:empty{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:16px;align-items:start}
+label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 9px}
+label.lab:first-of-type{margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.seg button{padding:15px 8px;font-size:16px;font-weight:800;background:#17142e;border-width:2px}
+.seg button[data-v="boa"]:hover,.seg button[data-v="bom"]:hover{border-color:var(--green)}
+.seg button[data-v="mais_ou_menos"]:hover,.seg button[data-v="neutro"]:hover{border-color:var(--yellow)}
+.seg button[data-v="ruim"]:hover{border-color:var(--red)}
+.seg button[aria-pressed="true"][data-v="boa"],.seg button[aria-pressed="true"][data-v="bom"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.seg button[aria-pressed="true"][data-v="mais_ou_menos"],.seg button[aria-pressed="true"][data-v="neutro"]{background:#3a2d10;border-color:var(--yellow);color:#ffe1a1}
+.seg button[aria-pressed="true"][data-v="ruim"]{background:#3d1620;border-color:var(--red);color:#ffb3ba}
+.stars{display:flex;gap:4px;align-items:center}
+.stars button{font-size:46px;line-height:1;padding:2px 5px;background:none;border:0;color:#45406b}
+.stars button:hover{color:#8a7a3a;transform:scale(1.12)}
+.stars button.on{color:var(--yellow);text-shadow:0 0 18px #ffc95c66}
+.stars .stars-num{margin-left:12px;font-size:15px;color:var(--muted);font-weight:700}
+.aspects{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.aspect{background:#121024;border:1px solid #2a2650;border-radius:12px;padding:10px}
+.aspect span{display:block;font-size:13px;font-weight:750;margin-bottom:8px}
+.aspect .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.aspect .mini button{padding:6px 2px;font-size:12px;border-radius:8px;background:#1b1834}
+.aspect .mini button[aria-pressed="true"][data-value="boa"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.aspect .mini button[aria-pressed="true"][data-value="mais_ou_menos"]{background:#3a2d10;border-color:var(--yellow);color:#ffe1a1}
+.aspect .mini button[aria-pressed="true"][data-value="ruim"]{background:#3d1620;border-color:var(--red);color:#ffb3ba}
+.teach{margin-top:22px;background:linear-gradient(180deg,#1d173f,#141126);border:1px solid #4a3d8f;border-radius:14px;padding:16px}
+.teach label{display:block;font-size:16px;font-weight:850;margin-bottom:4px}
+.teach p{margin:0 0 10px}
+textarea{width:100%;min-height:118px;background:#0c0b1a;resize:vertical;font-size:16px}
+textarea::placeholder{color:#6f6890}
+.save-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.player{border:1px solid #2a2650;background:#121024;border-radius:14px;padding:14px;margin-bottom:11px}
+.player-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+.player-head strong{font-size:16px}
+.player .seg button{padding:10px 6px;font-size:14px}
+.player .stars button{font-size:32px}
+.empty{border:1.5px dashed #3a3468;border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+th,td{border-bottom:1px solid #26224a;padding:10px 12px;text-align:center;vertical-align:middle}
+th{background:#1a1733;color:#cfc3ff;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.comment{text-align:left;max-width:420px}
+tr:last-child td{border-bottom:0}
+details.card{padding:0;overflow:hidden}
+details.card>summary{cursor:pointer;padding:18px 20px;font-weight:850;font-size:16px;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▸";float:right;color:var(--purple)}
+details.card[open]>summary::after{content:"▾"}
+details .details-body{padding:0 20px 20px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:#d8d0f0;background:#0c0b1a;border:1px solid #2a2650;border-radius:12px;padding:14px;max-height:420px;overflow:auto}
+pre:empty{display:none}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.aspects{grid-template-columns:repeat(2,1fr)}canvas{aspect-ratio:16/9}}
+@media(max-width:560px){.wrap{width:calc(100% - 24px)}main{padding-top:20px}.card{padding:16px}.aspects{grid-template-columns:1fr 1fr}.stars button{font-size:40px;padding:2px 3px}.seg button{font-size:14px;padding:13px 4px}button.primary{width:100%}}
+
+/* OPCAO 1 - PLANILHA: denso, quadrado, bordas, numero alinhado */
+:root{--radius:4px}body{background:#0b0b16;font-size:14px}
+.wrap{width:min(1400px,calc(100% - 24px))}main{padding:16px 0 40px}
+.hero{margin-bottom:12px}.hero h1{font-size:26px}.intro{font-size:14px}.steps{display:none}
+.card{background:#11101f;border:2px solid #3a3566;border-radius:4px;padding:14px;box-shadow:none}
+.section{margin-top:12px}.layout{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:12px}
+.panel-title{font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.panel-title .num{border-radius:3px}
+.seg{gap:0}.seg button{border-radius:0;padding:11px 6px;font-size:15px}
+.seg button+button{border-left:0}
+.stars button{font-size:38px}
+.aspects{gap:0}.aspect{border-radius:0;padding:8px}.aspect .mini button{border-radius:3px}
+.teach{border-radius:4px;padding:12px}textarea{border-radius:4px;min-height:92px}
+button,select,textarea{border-radius:4px}.pill{border-radius:3px}
+.player{border-radius:4px;padding:10px}.empty{border-radius:4px}
+th,td{border:1px solid #2d2950;text-align:center}
+.mark{border-radius:4px}.back{border-radius:4px}
+
+body::after{content:'Opção 1 · Planilha FM';position:fixed;right:14px;bottom:12px;z-index:50;background:#6f4fe4;color:#fff;font:700 12px system-ui;padding:6px 12px;border-radius:999px;opacity:.92}
 </style>
 </head>
 <body>
@@ -33,88 +120,122 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#d8d0f0}.er
 <div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
-<div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
-<p class="intro">Uma decisão pode ter sido boa mesmo sem gol. Avalia a jogada e cada jogador, com estrelas e texto livre explicando o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p>
+<div class="hero">
+<div><div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
+<p class="intro">Uma decisão pode ter sido boa mesmo sem gol. Dá a nota, avalia cada jogador e explica o porquê com tuas palavras. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
+<div class="steps"><span class="step"><b>1</b> Escolhe o lance</span><span class="step"><b>2</b> Dá a nota</span><span class="step"><b>3</b> Ensina o THOR</span></div>
+</div>
 
-<section class="card section"><h2 class="panel-title">1 · Escolhe a jogada</h2>
-<div class="row"><select id="plays" style="flex:1;min-width:260px"></select><button id="reload">↻ Atualizar</button></div>
-<p class="muted" id="playMeta"></p>
-<canvas id="field" width="840" height="360" aria-label="Replay da jogada"></canvas>
-<div class="row" style="margin-top:10px"><button id="playBtn">▶ Reproduzir lance</button><span class="muted" id="frameInfo"></span></div>
-<p class="muted" id="thorBox"></p></section>
-
-<section class="grid split section">
-<div class="card"><h2 class="panel-title">2 · Avaliação da jogada</h2>
-<div class="row" id="playRating">
-<button class="choice" data-v="boa">Boa</button><button class="choice" data-v="mais_ou_menos">Mais ou menos</button><button class="choice" data-v="ruim">Ruim</button></div>
-<label>Estrelas da jogada</label><div class="stars" id="playStars"></div>
-<label>Aspectos (opcional)</label><div id="aspects"></div>
-<label for="comment">Ensina o THOR — explica livremente</label>
-<textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado…"></textarea>
-<p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
-<button class="primary" id="save">Salvar avaliação</button> <span id="saveMsg"></span></div>
-
-<div class="card"><h2 class="panel-title">3 · Avaliação dos jogadores</h2>
-<div id="players"><p class="muted">Escolhe uma jogada com jogadores cadastrados.</p></div></div>
+<section class="card">
+<div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Escolhe a jogada</h2><button id="reload">↻ Atualizar lista</button></div>
+<div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
+<div class="meta" id="playMeta"></div>
+<div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
+<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><span class="muted" id="frameInfo"></span></div>
+<p class="thor" id="thorBox"></p>
 </section>
 
-<section class="card section"><h2 class="panel-title">Histórico, comparação e divergências</h2>
-<div id="history"><p class="muted">Sem jogada selecionada.</p></div>
-<button id="reportBtn">Ver relatório de aprendizado</button>
-<pre id="report"></pre></section>
+<section class="layout section">
+<div class="card"><h2 class="panel-title"><span class="num">2</span>Avaliação da jogada</h2>
+<label class="lab">A jogada foi…</label>
+<div class="seg" id="playRating">
+<button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
+<label class="lab">Nota de 1 a 5 — é o número que ensina o THOR</label><div class="stars" id="playStars"></div>
+<label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="aspects"></div>
+<div class="teach">
+<label for="comment">💬 Ensina o THOR — explica livremente</label>
+<p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
+<textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado porque havia opção melhor…"></textarea>
+</div>
+<div class="save-row"><button class="primary" id="save">Salvar avaliação</button><span id="saveMsg"></span></div>
+</div>
 
-<section class="card section" id="ownerBox" hidden><h2 class="panel-title">Proprietário · cadastrar jogada</h2>
+<div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
+<p class="muted" style="margin-top:0">Cada jogador envolvido: bom, neutro ou ruim, com nota de 1 a 5.</p>
+<div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></div>
+</section>
+
+<section class="card section">
+<div class="panel-head"><h2 class="panel-title">Histórico, comparação e divergências</h2><button id="reportBtn">Ver relatório de aprendizado</button></div>
+<div id="history"><div class="empty">Sem jogada selecionada.</div></div>
+<pre id="report" style="margin-top:14px"></pre></section>
+
+<details class="card section" id="ownerBox" hidden>
+<summary>Proprietário · cadastrar jogada</summary>
+<div class="details-body">
 <p class="muted">Cola o JSON da jogada (missionId, replayId, matchId, playId, frames, players com playerKey explícito, evidence, thor, samples opcionais). Nada é inventado: jogador sem cadastro não entra.</p>
 <textarea id="playJson" placeholder='{"missionId":"v14","replayId":"...","matchId":"1","playId":"lance-1","frameStart":0,"frameEnd":120,"players":[],"evidence":[],"thor":{"summary":"...","rating":null}}'></textarea>
-<button id="register">Cadastrar jogada</button> <span id="regMsg"></span></section>
+<div class="save-row"><button id="register">Cadastrar jogada</button><span id="regMsg"></span></div>
+</div></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let me=null,plays=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null;
+let me=null,plays=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
+const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
 async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
-function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}}
+function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?get()+' / 5':'sem nota';el.append(n);}
 document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
 starRow($('playStars'),()=>playStars,v=>playStars=v);
-$('aspects').innerHTML=ASPECTS.map(([k,label])=>'<label>'+label+'</label><select data-aspect="'+k+'"><option value="">—</option><option value="boa">Boa</option><option value="mais_ou_menos">Mais ou menos</option><option value="ruim">Ruim</option></select>').join('');
+$('aspects').innerHTML=ASPECTS.map(([k,label])=>'<div class="aspect"><span>'+label+'</span><div class="mini">'+[['boa','Boa'],['mais_ou_menos','Médio'],['ruim','Ruim']].map(([v,l])=>'<button type="button" data-aspect="'+k+'" data-value="'+v+'" aria-pressed="false">'+l+'</button>').join('')+'</div></div>').join('');
+document.querySelectorAll('[data-aspect]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.aspect,was=aspectState[k]===b.dataset.value;
+ if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
+ document.querySelectorAll('[data-aspect="'+k+'"]').forEach(x=>x.setAttribute('aria-pressed',!was&&x===b));
+});
 function draw(sample){
- const c=$('field'),x=c.getContext('2d');x.fillStyle='#14532d';x.fillRect(0,0,c.width,c.height);
- x.strokeStyle='#ffffff88';x.strokeRect(20,20,c.width-40,c.height-40);x.beginPath();x.moveTo(c.width/2,20);x.lineTo(c.width/2,c.height-20);x.stroke();
- x.beginPath();x.arc(c.width/2,c.height/2,55,0,7);x.stroke();
- if(!sample){x.fillStyle='#fff';x.font='16px system-ui';x.fillText('Sem amostras de replay cadastradas para desenhar o lance.',40,60);return;}
- const px=v=>20+(Number(v)||0)/840*(c.width-40),py=v=>20+(Number(v)||0)/360*(c.height-40);
- for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#3b82f6':'#ef4444';x.beginPath();x.arc(px(p.x),py(p.y),11,0,7);x.fill();x.fillStyle='#fff';x.font='10px system-ui';x.fillText(String(p.id??p.playerId??''),px(p.x)-4,py(p.y)+3);}
- if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),6,0,7);x.fill();}
+ // Campo oficial Bazinga/Desafio (BAZINGA.hbs bg hockey 550x240, gol 80, circulo 80;
+ // render do Desafio: canvas 1200x540, fundo #585858, campo #6e6e6e, gol 35x160).
+ const c=$('field');c.width=1200;c.height=540;const x=c.getContext('2d');
+ x.fillStyle='#585858';x.fillRect(0,0,1200,540);
+ x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);
+ x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+ x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
+ x.beginPath();x.arc(600,270,80,0,7);x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(600,270,4,0,7);x.fill();
+ for(const g of[-1,1]){x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+  for(const y of[-80,80]){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
+ if(!sample){
+  x.fillStyle='rgba(9,9,20,.78)';const w=620,h=64;x.beginPath();x.roundRect(600-w/2,270-h/2,w,h,14);x.fill();
+  x.fillStyle='#e9e2ff';x.font='600 21px system-ui';x.textAlign='center';
+  x.fillText('Sem amostras de replay cadastradas para este lance.',600,277);x.textAlign='left';return;
+ }
+ const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+ for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#6666ff':'#ff6666';x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';x.fillText(String(p.id??p.playerId??''),px(p.x),py(p.y)+4);x.textAlign='left';}
+ if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),10,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
 }
 async function loadPlays(){
  const d=await api('/plays');plays=d.plays;
  $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
- if(plays.length)await selectPlay(plays[0].playKey);else draw(null);
+ if(plays.length)await selectPlay(plays[0].playKey);else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do proprietário, no fim da página.';}
 }
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;reviews=d.reviews;playerState={};
- $('playMeta').textContent='Missão '+current.missionId+' · replay '+current.replayId+' · partida '+current.matchId+' · lance '+current.playId+' · frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados');
- $('thorBox').textContent=current.thor?.summary?'Interpretação do THOR: '+current.thor.summary+(current.thor.rating?' · nota do THOR: '+current.thor.rating:''):'THOR ainda sem interpretação registrada para este lance.';
+ $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
+ [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
+ $('thorBox').textContent=current.thor?.summary?'🤖 Interpretação do THOR: '+current.thor.summary+(current.thor.rating?' · nota do THOR: '+current.thor.rating:''):'🤖 THOR ainda sem interpretação registrada para este lance.';
  draw(current.samples?.[0]);
  $('frameInfo').textContent=current.samples?.length?current.samples.length+' amostras cadastradas':'';
- $('players').innerHTML=(current.players||[]).length?'':'<p class="muted">Jogadores não cadastrados nesta jogada — identidade não é inventada.</p>';
+ $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  for(const p of current.players||[]){
   playerState[p.playerKey]={rating:null,stars:0};
-  const div=document.createElement('div');div.style.borderTop='1px solid var(--line)';div.style.padding='12px 0';
-  div.innerHTML='<strong>'+(p.label||p.playerKey)+'</strong> <span class="pill">'+(p.team||'time sem dados')+'</span>'+(p.role?' <span class="pill">'+p.role+'</span>':'')+(p.jersey!=null?' <span class="pill">camisa '+p.jersey+'</span>':'');
-  const row=document.createElement('div');row.className='row';
-  for(const [v,label] of [['bom','Bom'],['neutro','Neutro'],['ruim','Ruim']]){const b=document.createElement('button');b.className='choice';b.textContent=label;b.onclick=()=>{playerState[p.playerKey].rating=v;row.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};row.append(b);}
-  const st=document.createElement('div');st.className='stars';
+  const div=document.createElement('div');div.className='player';
+  const head=document.createElement('div');head.className='player-head';
+  const name=document.createElement('strong');name.textContent=p.label||p.playerKey;head.append(name);
+  for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
+  const seg=document.createElement('div');seg.className='seg';
+  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
+  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
   starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
-  div.append(row,st);$('players').append(div);
+  div.append(head,seg,st);$('players').append(div);
  }
  renderHistory();
 }
 function renderHistory(){
- if(!reviews.length){$('history').innerHTML='<p class="muted">Ainda sem avaliações neste lance.</p>';return;}
- $('history').innerHTML='<table><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Estrelas</th><th>Comentário original</th><th>Quando</th></tr>'+
- reviews.map(r=>'<tr><td>'+r.reviewerId+'</td><td>'+r.revision+'</td><td>'+r.rating+'</td><td>'+'★'.repeat(r.stars)+'</td><td style="text-align:left"></td><td>'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</table>';
- [...$('history').querySelectorAll('tbody tr,table tr')].slice(1).forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
+ if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
+ $('history').innerHTML='<div class="table-wrap"><table><thead><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Nota</th><th>Comentário original</th><th>Quando</th></tr></thead><tbody>'+
+ reviews.map(r=>'<tr><td>'+r.reviewerId+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
+ [...$('history').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
 }
 $('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
 $('reload').onclick=()=>loadPlays().catch(err=>alert(err.message));
@@ -125,18 +246,17 @@ $('playBtn').onclick=()=>{
 $('save').onclick=async()=>{
  try{
   if(!current)throw new Error('Escolhe uma jogada.');
-  if(!rating||!playStars)throw new Error('Nota e estrelas da jogada são obrigatórias.');
-  const aspects={};document.querySelectorAll('[data-aspect]').forEach(s=>{if(s.value)aspects[s.dataset.aspect]=s.value;});
+  if(!rating||!playStars)throw new Error('Marca se foi boa, mais ou menos ou ruim — e dá a nota de 1 a 5.');
   const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
-  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects,playerRatings,comment:$('comment').value,expectedRevision:mine})});
-  $('saveMsg').innerHTML='<span class="ok">Salvo como nova revisão. Histórico preservado.</span>';
+  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
+  $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
   await selectPlay(current.playKey);
- }catch(err){$('saveMsg').innerHTML='<span class="error">'+err.message+'</span>';}
+ }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2);}catch(err){$('report').textContent=err.message;}};
-$('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error">'+err.message+'</span>';}};
+$('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
-(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadPlays();})().catch(err=>{$('who').textContent=err.message;});
+(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
 </script>
 </body></html>
