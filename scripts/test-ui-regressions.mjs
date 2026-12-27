@@ -493,7 +493,7 @@ assert.match(challengePage,/@media\(max-width:600px\)/,'V24 must include a respo
 assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy desktop URLs must redirect to V24');
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
-assert.match(originalChallenge,/const max=\(\)=>s\.a\.length/,'a tactical step can reposition all attackers; total movement count is not capped at two');
+assert.match(originalChallenge,/const max=\(\)=>s\.regras\?\.mov\?\?s\.a\.length/,'movement capacity must follow the scenario rule and otherwise allow every attacker, without a hard-coded two-player cap');
 assert.match(originalChallenge,/function end\(r,order\)/,'each action must be checked independently while the sequence can continue');
 assert.doesNotMatch(originalChallenge,/lance==3|Lance \$\{lance\}\/3|plans\.length<3/,'the tactical sequence must not stop at a fixed three-step limit');
 assert.match(originalChallenge,/shotCount!==1/,'a goal is accepted only after exactly one confirmed shot');
