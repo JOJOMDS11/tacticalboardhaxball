@@ -261,6 +261,16 @@ try{
   assert.deepEqual(mobileErrors,[],'mobile Challenge must not produce browser runtime errors');
   await mobilePage.close();
 
+
+  const goalkeeperRush=await game.evaluate(()=>window.__challengeE2E.simulateMidfieldDribbleAndShot());
+  console.log('GOALKEEPER_RUSH_DIAGNOSTIC',JSON.stringify(goalkeeperRush));
+  assert.ok(goalkeeperRush.goalkeeperAdvanced>=80,'the goalkeeper must leave the goal line and challenge a carrier advancing from midfield');
+  assert.equal(goalkeeperRush.shotCount,1,'the midfield dribble test must reach the planned shot');
+  const endpointDrag=await game.evaluate(()=>window.__challengeE2E.testMovementEndpointDrag());
+  assert.equal(endpointDrag.dragStarted,true,'clicking the end of a movement line must start direct line editing');
+  assert.ok(Math.hypot(endpointDrag.after.x-endpointDrag.before.x,endpointDrag.after.y-endpointDrag.before.y)>20,
+    'dragging from the line endpoint must update the movement destination');
+
   assert.equal(await game.locator('#repeatSame').evaluate(node=>node.hidden),true,'same-scenario replay must stay exclusive to the HBR2 Beta playtest, not the public Challenge');
 
   assert.deepEqual(errors,[],'Challenge must not produce browser runtime errors');
