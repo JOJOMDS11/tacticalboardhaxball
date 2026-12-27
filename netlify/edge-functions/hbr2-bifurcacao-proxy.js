@@ -56,7 +56,7 @@ export default async function hbr2BifurcacaoProxy(request) {
   const body = request.method === "POST" ? await request.text() : "";
   if (body.length > 65536) return response(413, { error: "payload_too_large" });
   const target = new URL(origin + suffix + (request.method === "GET" ? url.search : ""));
-  const signed = await signRequest(request.method, target.pathname, body, bifSecret);
+  const signed = await signRequest(request.method, target.pathname + target.search, body, bifSecret);
   try {
     const upstream = await fetch(target, {
       method: request.method,
