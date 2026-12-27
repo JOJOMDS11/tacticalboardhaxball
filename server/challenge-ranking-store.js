@@ -184,7 +184,10 @@ export function createChallengeRankingStore(dataDir) {
         if (profile && Number(run.finishedAt) > 0) addRunStats(profile, run);
       }
     }
-    if (legacyVersion || migratedGuestProfiles) persist();
+    if (legacyVersion || migratedGuestProfiles) {
+      try { persist(); }
+      catch (error) { console.error('[challenge-ranking] guest migration is available for this session but could not be persisted:', error.message); }
+    }
   } catch (error) {
     if (error.code !== 'ENOENT') {
       ready = false;
