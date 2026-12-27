@@ -3,12 +3,15 @@ import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
 export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-goal-directed-search';
-export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
+export const HBR2_MINIMUM_BUILD_UP_PASSES = 1;
+export const HBR2_MAXIMUM_BUILD_UP_PASSES = 3;
+export const HBR2_MAXIMUM_MOVEMENTS = 4;
 export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
-export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES) {
-  const required = Math.max(HBR2_MINIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || 0));
+export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES, maximumPasses = HBR2_MAXIMUM_BUILD_UP_PASSES) {
+  const required = Math.max(HBR2_MINIMUM_BUILD_UP_PASSES, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || HBR2_MINIMUM_BUILD_UP_PASSES)));
+  const maximum = Math.max(required, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(maximumPasses) || HBR2_MAXIMUM_BUILD_UP_PASSES)));
   const passCount = Array.isArray(orders) ? orders.filter(order => order?.k?.t === 'passe').length : 0;
-  return { ok: passCount >= required, passCount, minimumPasses: required, reason: passCount >= required ? null : 'insufficient_build_up' };
+  return { ok: passCount >= required && passCount <= maximum, passCount, minimumPasses: required, maximumPasses: maximum, reason: passCount < required ? 'insufficient_build_up' : passCount > maximum ? 'too_many_build_up_passes' : null };
 }
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clampRange = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -167,7 +170,7 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
 }
 // Busca dirigida ao gol: a saída é no campo de defesa, então cada passe precisa
 // ganhar terreno e achar espaço. A simulação (física) é a única juíza.
-function buildPassOrder(state, rng, tactic, motifs) {
+function buildPassOrder(state, rng, tactic, motifs, extraMovementBudget=2) {
   const owner=state.own,ball=state.b;
   const receiver=shuffle([0,1,2].filter(i=>i!==owner),rng)[0];
   const from=state.a[receiver];
@@ -185,12 +188,16 @@ function buildPassOrder(state, rng, tactic, motifs) {
   const mv=[null,null,null];
   mv[receiver]=target;
   const runChance=clampRange(0.55+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.55,0.85);
-  for(const player of [0,1,2]) {
-    if(player===receiver||rng()>=(player===owner?0.3:runChance)) continue;
+  const extraCount=randomInt(rng,0,Math.max(0,Math.min(2,Math.floor(Number(extraMovementBudget)||0))));
+  const runners=shuffle([0,1,2].filter(player=>player!==receiver&&player!==owner),rng);
+  let added=0;
+  for(const player of runners) {
+    if(added>=extraCount||rng()>=runChance) continue;
     mv[player]={
       x:clampRange(state.a[player].x+randomBetween(rng,60,260),-475,470),
       y:clampRange(state.a[player].y+randomBetween(rng,-150,150),-215,215)
     };
+    added++;
   }
   return {mv,k:{i:owner,t:'passe',x:target.x,y:target.y},to:receiver};
 }
@@ -202,7 +209,7 @@ function positionScore(state) {
 }
 function tryPass(state, rng, context={}, deadline=Infinity) {
   if(!Number.isInteger(state.own)) return null;
-  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge));
+  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge),context.extraMovementBudget??2);
   let result=null;
   for(const hold of [0,12,30]) {
     if(Date.now()>=deadline) return null;
@@ -219,14 +226,15 @@ function tryPass(state, rng, context={}, deadline=Infinity) {
   const learned=technicalQualityScore(context.technicalModel,context.techniqueLibrary,state,state.own,actualTarget,'pass');
   return {state:result.s,order:clone(order),actions:[...movements,{type:'pass',player:state.own,receiver,target:actualTarget,holdFrames:order.k.h,simulatedFrames:result.F.length}],technicalRecommendation:learned?.recommendation||null,bonus:(learned?.score||0)*120};
 }
-function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null) {
+function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null, movementBudget=2) {
   const owner=state.own;
   if(!Number.isInteger(owner)) return null;
   const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
   let best=null,bestScore=-Infinity;
+  const maxRunners=Math.max(0,Math.min(2,Math.floor(Number(movementBudget)||0)));
   for(const y of angles) {
     if(Date.now()>=deadline) return null;
-    for(const runnerCount of [0,1,2]) {
+    for(const runnerCount of shuffle(Array.from({length:maxRunners+1},(_,index)=>index),rng)) {
       if(Date.now()>=deadline) return null;
       const mv=[null,null,null];
       const runners=shuffle([0,1,2].filter(i=>i!==owner),rng).slice(0,runnerCount);
@@ -255,7 +263,7 @@ function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLi
   }
   return best;
 }
-function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES) {
+function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES,maximumPasses=HBR2_MAXIMUM_BUILD_UP_PASSES) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
   const startValidation = validateBuildUpStartState(initialState);
   if (!startValidation.ok) return {ok:false,reason:startValidation.reason,minimumGoalDistance:startValidation.minimumGoalDistance,goalLineDistance:startValidation.goalLineDistance};
@@ -275,20 +283,24 @@ function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PA
     } else return {ok:false,reason:'unknown_action',index};
     state=result.s;
   }
-  const buildUp = validateBuildUpDepth(orders, minimumPasses);
-  if (!buildUp.ok) return {ok:false,shots,passes,totalFrames,reason:buildUp.reason,minimumPasses:buildUp.minimumPasses};
-  return {ok:shots===1,shots,passes,totalFrames,minimumPasses:buildUp.minimumPasses,reason:shots===1?null:'shot_count_must_equal_one'};
+  const movementCount=orders.reduce((total,order)=>total+(Array.isArray(order.mv)?order.mv.filter(Boolean).length:0),0);
+  if(movementCount<1||movementCount>HBR2_MAXIMUM_MOVEMENTS) return {ok:false,shots,passes,movementCount,totalFrames,reason:'movement_count_out_of_range'};
+  const buildUp = validateBuildUpDepth(orders, minimumPasses, maximumPasses);
+  if (!buildUp.ok) return {ok:false,shots,passes,movementCount,totalFrames,reason:buildUp.reason,minimumPasses:buildUp.minimumPasses,maximumPasses:buildUp.maximumPasses};
+  return {ok:shots===1,shots,passes,movementCount,totalFrames,minimumPasses:buildUp.minimumPasses,maximumPasses:buildUp.maximumPasses,reason:shots===1?null:'shot_count_must_equal_one'};
 }
 export function replayScenarioSolution(scenario, options={}) {
   if(!scenario||!validateState(scenario.s)) return {ok:false,reason:'invalid_state'};
-  return replayOrders(scenario.s,scenario.solution?.orders,Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
+  return replayOrders(scenario.s,scenario.solution?.orders,Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)),Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.maximumPasses??HBR2_MAXIMUM_BUILD_UP_PASSES)||HBR2_MAXIMUM_BUILD_UP_PASSES))));
 }
 export function findGoalPath(initialState, options={}) {
   if(!validateState(initialState)) throw new Error('Estado inicial inválido: exige 3 atacantes, 3 defensores e posse válida no Bazinga x3.');
   const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
   const startedAt=Date.now(),deadline=startedAt+budgetMs;
   const rng=seededRandom(options.seed||fingerprint(initialState,'seed',[]));
-  const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(8,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
+  const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)));
+  const targetPasses=Math.max(minimumPasses,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.targetPasses??randomInt(rng,minimumPasses,HBR2_MAXIMUM_BUILD_UP_PASSES))||minimumPasses)));
+  const targetMovementCount=Math.max(targetPasses,Math.min(HBR2_MAXIMUM_MOVEMENTS,Math.floor(Number(options.targetMovementCount??randomInt(rng,targetPasses,HBR2_MAXIMUM_MOVEMENTS))||targetPasses)));
   const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   // Melhor-primeiro: expande sempre a posse mais promissora em vez de sortear
@@ -301,12 +313,14 @@ export function findGoalPath(initialState, options={}) {
     attempts++;
     const node=frontier.shift();
     // Chute só depois da construção mínima e já no campo de ataque.
-    if(node.orders.length>=minimumPasses&&node.state.b.x>=60) {
-      const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary);
+    if(node.orders.length>=targetPasses&&node.state.b.x>=60) {
+      const usedMovementCount=node.actions.filter(action=>action.type==='move').length;
+      const movementSlots=Math.max(0,Math.min(2,targetMovementCount-usedMovementCount));
+      const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary,movementSlots);
       if(!finish) count('shotSearchFailed');
       else {
         const orders=[...node.orders,finish.order],actions=[...node.actions,...finish.actions];
-        const verification=replayOrders(initialState,orders,minimumPasses);
+        const verification=replayOrders(initialState,orders,minimumPasses,HBR2_MAXIMUM_BUILD_UP_PASSES);
         if(!verification.ok) {
           count('replayRejected');
           if(diagnostics){
@@ -323,15 +337,19 @@ export function findGoalPath(initialState, options={}) {
           if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
           return {
             actions,orders,passCount,movementCount,
-            proof:{...finish.proof,attempts,passCount,minimumPasses,movementCount,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
+            proof:{...finish.proof,attempts,passCount,minimumPasses,targetPasses,targetMovementCount,movementCount,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
           };
         }
       }
     }
-    if(node.orders.length>=6) continue;
+    if(node.orders.length>=HBR2_MAXIMUM_BUILD_UP_PASSES) continue;
     let found=0;
+    const usedMovementCount=node.actions.filter(action=>action.type==='move').length;
+    const passesReserved=Math.max(0,targetPasses-(node.orders.length+1));
+    const extraMovementBudget=Math.max(0,Math.min(2,targetMovementCount-usedMovementCount-1-passesReserved-2));
+    if(usedMovementCount>=HBR2_MAXIMUM_MOVEMENTS) continue;
     for(let i=0;i<14&&found<5&&Date.now()<deadline;i++) {
-      const step=tryPass(node.state,rng,context,deadline);
+      const step=tryPass(node.state,rng,{...context,extraMovementBudget},deadline);
       if(!step) continue;
       found++;passes++;
       frontier.push({
@@ -387,7 +405,9 @@ export function generateSolvedScenario(options={}) {
       seed:seed+':solver:'+candidate+':'+template.id,
       budgetMs:Math.max(50,Math.min(budgetMs,remaining)),
       tactic:template.id,knowledge,
-      minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)),
+      minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES))),
+      targetPasses:options.targetPasses??randomInt(rng,Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)),HBR2_MAXIMUM_BUILD_UP_PASSES),
+      targetMovementCount:options.targetMovementCount??randomInt(rng,Math.max(1,Math.floor(Number(options.targetPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)),HBR2_MAXIMUM_MOVEMENTS),
       technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
       diagnostics:solverDiagnostics
     });
@@ -476,7 +496,9 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     knowledge:options.knowledge||{},
     technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
     diagnostics,
-    minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
+    minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES))),
+    targetPasses:options.targetPasses,
+    targetMovementCount:options.targetMovementCount
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense',diagnostics};
   const {_registry,...scenario}=result;
@@ -489,7 +511,7 @@ export function validateScenarioArtifact(bundle) {
     if(!scenario?.id||ids.has(scenario.id)||!validateState(scenario.s)||scenario.solution?.proof?.goalConfirmed!==true||
        scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||
        scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!scenario.fingerprint||
-       fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario,{minimumPasses:HBR2_MINIMUM_BUILD_UP_PASSES}).ok) return false;
+       fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario,{minimumPasses:HBR2_MINIMUM_BUILD_UP_PASSES,maximumPasses:HBR2_MAXIMUM_BUILD_UP_PASSES}).ok) return false;
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);
   }
   return true;
