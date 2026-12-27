@@ -1,0 +1,21 @@
+[Unit]
+Description=JOJO THOR daily human-review challenge from agent memory (read-only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
+EnvironmentFile=-/etc/default/jojo-thor-daily-challenge
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/scripts/generate-thor-daily-challenge.mjs
+Nice=10
+CPUQuota=20%
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent/thor-human-review-challenges

@@ -1,0 +1,150 @@
+// Testes do desafio diário da memória do THOR (7 itens da missão).
+// A fixture imita o SCHEMA de replay-features.jsonl só para testar o código;
+// nenhum desafio real é gerado a partir dela nem publicado.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import {
+  parseReplayFeatures, auditMemory, extractExperiences, buildDailyChallenge
+} from '../challenge/from-memory.mjs';
+import { createHandler, memoryStore } from '../server/core.mjs';
+
+function memoryRow(matchIndex) {
+  const samples = [];
+  for (let frame = 0; frame < 80; frame++) {
+    let ball;
+    if (frame <= 20) ball = [100, 0];
+    else if (frame <= 24) ball = [100 + (frame - 20) * 10, 0];
+    else if (frame <= 40) ball = [140, 0];
+    else if (frame <= 46) ball = [140 + (frame - 40) * 35, 0];
+    else ball = [350 + (frame - 46) * 13, 0];
+    samples.push({
+      frame: 1000 + frame, ball, carrierTeam: 'red',
+      players: [
+        { id: 'r1', team: 'red', x: frame < 40 ? 100 : 330, y: 0 },
+        { id: 'r2', team: 'red', x: 140, y: 0 },
+        { id: 'r3', team: 'red', x: 220, y: 90 },
+        { id: 'b1', team: 'blue', x: 510, y: 0 },
+        { id: 'b2', team: 'blue', x: 360, y: 70 },
+        { id: 'b3', team: 'blue', x: 300, y: -80 }
+      ]
+    });
+  }
+  return {
+    sourceReplayId: 'memoria-fixture-' + matchIndex, matchIndex,
+    stadium: { name: 'Futsal x3 Bazinga HaxMaps' }, stateSamples: samples
+  };
+}
+const rows = [memoryRow(0), memoryRow(1), memoryRow(2)];
+const env = {
+  THOR_REVIEW_PASSWORD_1: 'senha-dono-teste-123',
+  THOR_REVIEW_PASSWORD_2: 'senha-convidado-teste-456',
+  THOR_REVIEW_SESSION_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres'
+};
+async function login(handler, slot, password) {
+  const r = await handler(new Request('http://x/api/thor-review/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot, password })
+  }));
+  assert.equal(r.status, 200);
+  return (r.headers.get('set-cookie') || '').split(';')[0];
+}
+const req = (path, cookie, body) => new Request('http://x/api/thor-review' + path, {
+  method: body ? 'POST' : 'GET',
+  headers: { 'Content-Type': 'application/json', Cookie: cookie },
+  body: body ? JSON.stringify(body) : undefined
+});
+
+test('1-3: desafio extraído de experiência da memória, origem rastreável, dados suficientes', () => {
+  const audit = auditMemory(rows);
+  assert.equal(audit.distinctMatches, 3);
+  assert.ok(audit.eligibleExperiences >= 3);
+  const result = buildDailyChallenge({ rows, date: '2026-12-28' });
+  assert.equal(result.ok, true);
+  assert.equal(result.challenge.provenance.source, 'replay-features.jsonl');
+  assert.ok(result.challenge.provenance.sourceReplayId.startsWith('memoria-fixture-'));
+  assert.equal(result.play.origin.kind, 'thor_memory');
+  assert.equal(result.play.origin.sampleIndex, result.challenge.provenance.sampleIndex);
+  assert.ok(result.play.samples.length >= 20);
+  assert.ok(result.play.samples.every(s => s.ball && s.players.length >= 6));
+  assert.equal(result.play.players.length, 6);
+  assert.equal(result.play.frameStart, result.play.samples[0].frame);
+  assert.equal(result.play.thor.rating, null); // sem interpretação inventada
+});
+
+test('4: registros incompletos são rejeitados sem invenção', () => {
+  const bad = [
+    { matchIndex: 0, stateSamples: rows[0].stateSamples },              // sem origem
+    { sourceReplayId: 'x', matchIndex: 0, stateSamples: [] },          // sem amostras
+    { sourceReplayId: 'y', matchIndex: 0, stateSamples:                // sem jogadores
+      rows[0].stateSamples.map(s => ({ ...s, players: [] })) },
+    { sourceReplayId: 'z', matchIndex: 0, stateSamples:                // bola parada
+      rows[0].stateSamples.map(s => ({ ...s, ball: [0, 0] })) }
+  ];
+  const { experiences, rejected } = extractExperiences(bad);
+  assert.equal(experiences.length, 0);
+  assert.ok(rejected.semOrigem >= 1 && rejected.semAmostras >= 1);
+  const result = buildDailyChallenge({ rows: bad, date: '2026-12-28' });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /Nenhuma experiência elegível/);
+  const parsed = parseReplayFeatures('{"a":1}\nlinha-quebrada\n');
+  assert.equal(parsed.invalidLines, 1);
+});
+
+test('5-6: dias anteriores permanecem e nova geração não sobrescreve', async () => {
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  const day1 = buildDailyChallenge({ rows, date: '2026-12-28' });
+  const day2 = buildDailyChallenge({ rows, date: '2026-12-29', usedPlayIds: [day1.challenge.playId] });
+  assert.notEqual(day1.challenge.playId, day2.challenge.playId);
+
+  let r = await handler(req('/challenges', owner, { date: day1.date, play: day1.play }));
+  assert.equal(r.status, 201);
+  r = await handler(req('/challenges', owner, { date: day2.date, play: day2.play }));
+  assert.equal(r.status, 201);
+  // Regerar o mesmo dia com outra jogada não substitui o desafio original.
+  r = await handler(req('/challenges', owner, { date: day1.date, play: day2.play }));
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).challenge.playId, day1.challenge.playId);
+  // Convidado não gera desafio.
+  r = await handler(req('/challenges', guest, { date: '2026-12-30', play: day1.play }));
+  assert.equal(r.status, 403);
+
+  // Avalia o dia 1: check verde só pra quem avaliou, +Info com a nota.
+  const list1 = await (await handler(req('/challenges', owner))).json();
+  assert.equal(list1.challenges.length, 2);
+  const playKey = list1.challenges[0].playKey;
+  r = await handler(req('/reviews', owner, {
+    playKey, rating: 'boa', stars: 4, aspects: {}, playerRatings: [],
+    comment: 'Passou pro companheiro livre.', expectedRevision: 0
+  }));
+  assert.equal(r.status, 201);
+  const mine = await (await handler(req('/challenges', owner))).json();
+  assert.equal(mine.challenges[0].evaluatedByMe, true);
+  assert.equal(mine.challenges[0].notes[0].stars, 4);
+  assert.equal(mine.challenges[1].evaluatedByMe, false);
+  const theirs = await (await handler(req('/challenges', guest))).json();
+  assert.equal(theirs.challenges[0].evaluatedByMe, false);
+  assert.equal(theirs.challenges[0].notes.length, 1);
+});
+
+test('7: geração não altera memória, modelo ativo nem tactical-knowledge', async () => {
+  const before = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const result = buildDailyChallenge({ rows, date: '2026-12-28' });
+  assert.equal(result.challenge.trainingStarted, false);
+  assert.equal(result.challenge.modelTouched, false);
+  assert.equal(result.challenge.memoryMutated, false);
+  await handler(req('/challenges', owner, { date: result.date, play: result.play }));
+  const after = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  assert.equal(after, before);
+  const keys = await store.list('');
+  assert.ok(keys.length > 0);
+  assert.ok(keys.every(k => k.startsWith('challenges/') || k.startsWith('plays/')),
+    'só desafios/jogadas são gravados: ' + keys.join(','));
+  assert.ok(!keys.some(k => /tactical-knowledge|active|model/.test(k)));
+});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090914"><meta name="robots" content="noindex,nofollow">
-<title>Opção 1 Planilha FM · Avaliação humana do THOR</title>
+<title>HBR2 · Avaliação humana do THOR</title>
 <style>
 :root{color-scheme:dark;--bg:#090914;--panel:#121121;--panel2:#19172e;--line:#2d2950;--text:#f6f3ff;--muted:#aaa4c4;--purple:#9b7cff;--purple2:#6f4fe4;--green:#35d99a;--yellow:#ffc95c;--red:#ff7d8a;--radius:16px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -111,7 +111,6 @@ button,select,textarea{border-radius:4px}.pill{border-radius:3px}
 th,td{border:1px solid #2d2950;text-align:center}
 .mark{border-radius:4px}.back{border-radius:4px}
 
-body::after{content:'Opção 1 · Planilha FM';position:fixed;right:14px;bottom:12px;z-index:50;background:#6f4fe4;color:#fff;font:700 12px system-ui;padding:6px 12px;border-radius:999px;opacity:.92}
 </style>
 </head>
 <body>
@@ -127,6 +126,11 @@ body::after{content:'Opção 1 · Planilha FM';position:fixed;right:14px;bottom:
 </div>
 
 <section class="card">
+<div class="panel-head"><h2 class="panel-title">Desafios diários da memória do THOR</h2><span class="muted">Um lance real por dia, dias anteriores sempre disponíveis</span></div>
+<div id="challenges"><div class="empty">Carregando desafios…</div></div>
+</section>
+
+<section class="card section">
 <div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Escolhe a jogada</h2><button id="reload">↻ Atualizar lista</button></div>
 <div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
 <div class="meta" id="playMeta"></div>
@@ -170,7 +174,7 @@ body::after{content:'Opção 1 · Planilha FM';position:fixed;right:14px;bottom:
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let me=null,plays=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
+let me=null,plays=[],challenges=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
 async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
@@ -204,10 +208,25 @@ function draw(sample){
  for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#6666ff':'#ff6666';x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';x.fillText(String(p.id??p.playerId??''),px(p.x),py(p.y)+4);x.textAlign='left';}
  if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),10,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
 }
+async function loadChallenges(){
+ try{const d=await api('/challenges');challenges=d.challenges||[];}catch(e){challenges=[];}
+ if(!challenges.length){$('challenges').innerHTML='<div class="empty">Nenhum desafio diário gerado ainda. O gerador roda na VPS sobre a memória do THOR (replay-features.jsonl); sem memória acessível, nada é fabricado.</div>';return;}
+ $('challenges').innerHTML='<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
+ challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este dia">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ challenges.forEach((c,i)=>{
+  const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
+  tr.children[1].textContent=c.title||c.playId;
+  tr.children[2].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
+  info.textContent=c.notes?.length?c.notes.map(n=>n.reviewerId+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):'Ainda sem notas registradas neste dia.';
+ });
+ $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=challenges[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
+ $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
+}
 async function loadPlays(){
  const d=await api('/plays');plays=d.plays;
  $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
- if(plays.length)await selectPlay(plays[0].playKey);else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do proprietário, no fim da página.';}
+ if(plays.length){const latest=challenges.at(-1);await selectPlay(plays.some(p=>p.playKey===latest?.playKey)?latest.playKey:plays[0].playKey);}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do proprietário, no fim da página.';}
 }
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;reviews=d.reviews;playerState={};
@@ -251,12 +270,12 @@ $('save').onclick=async()=>{
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
   $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
-  await selectPlay(current.playKey);
+  await selectPlay(current.playKey);await loadChallenges();
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2);}catch(err){$('report').textContent=err.message;}};
 $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
-(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
 </script>
 </body></html>

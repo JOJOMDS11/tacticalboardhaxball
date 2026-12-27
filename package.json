@@ -33,7 +33,8 @@
     "test:hbr2-dashboard-auth": "node scripts/test-hbr2-dashboard-auth.mjs",
     "test:hbr2-decision-audit": "node scripts/test-hbr2-decision-evaluator.mjs",
     "audit:hbr2-understanding": "node scripts/run-hbr2-decision-audit.mjs",
-    "test:thor-human-review": "node --test thor-human-review/review/interpret.test.mjs thor-human-review/tests/integration.test.mjs thor-human-review/tests/server.test.mjs"
+    "test:thor-human-review": "node --test thor-human-review/review/interpret.test.mjs thor-human-review/tests/integration.test.mjs thor-human-review/tests/server.test.mjs thor-human-review/tests/daily-challenge.test.mjs",
+    "generate:thor-daily-challenge": "node scripts/generate-thor-daily-challenge.mjs"
   },
   "repository": {
     "type": "git",

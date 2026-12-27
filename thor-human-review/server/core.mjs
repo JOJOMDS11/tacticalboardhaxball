@@ -95,7 +95,17 @@ export function validatePlay(input) {
     thor: input.thor && typeof input.thor === 'object' ? {
       summary: text(input.thor.summary, 2000),
       rating: PLAY_RATINGS.has(input.thor.rating) ? input.thor.rating : null,
-      expectedEvidence: input.thor.expectedEvidence ?? null } : null };
+      expectedEvidence: input.thor.expectedEvidence ?? null } : null,
+    // Origem rastreável (ex.: memória do THOR), só campos simples declarados.
+    origin: input.origin && typeof input.origin === 'object' ? {
+      kind: text(input.origin.kind, 60), source: text(input.origin.source, 120),
+      sourceReplayId: text(String(input.origin.sourceReplayId ?? ''), 300),
+      matchIndex: Number.isInteger(input.origin.matchIndex) ? input.origin.matchIndex : null,
+      matchKey: text(input.origin.matchKey, 340),
+      sampleIndex: Number.isInteger(input.origin.sampleIndex) ? input.origin.sampleIndex : null,
+      windowStartIndex: Number.isInteger(input.origin.windowStartIndex) ? input.origin.windowStartIndex : null,
+      windowEndIndex: Number.isInteger(input.origin.windowEndIndex) ? input.origin.windowEndIndex : null
+    } : null };
 }
 export function validateReview(input, play) {
   if (!PLAY_RATINGS.has(input?.rating)) throw new Error('Nota da jogada inválida (boa, mais_ou_menos ou ruim).');
@@ -211,6 +221,58 @@ export function createHandler({ store, env }) {
         const ok = await store.setNew('reviews/' + play.playKey + '/' + me.reviewerId + '/' + String(revision).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito de revisão, tente de novo.' }, 409);
         return json({ ok: true, revision, record }, 201);
+      }
+      // Desafios diários da memória do THOR: um por dia, nunca sobrescrito,
+      // dias anteriores sempre disponíveis. Check verde = avaliador da sessão
+      // já avaliou; +Info mostra as notas registradas dos dois avaliadores.
+      if (route === '/challenges' && request.method === 'GET') {
+        const keys = await store.list('challenges/');
+        const out = [];
+        for (const k of keys) {
+          const challenge = await store.get(k);
+          if (!challenge) continue;
+          const history = await reviewsOf(challenge.playKey);
+          const latest = ['avaliador-1', 'avaliador-2']
+            .map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
+          out.push({ ...challenge,
+            evaluatedByMe: latest.some(r => r.reviewerId === me.reviewerId),
+            evaluatedBy: latest.map(r => r.reviewerId),
+            notes: latest.map(r => ({ reviewerId: r.reviewerId, revision: r.revision,
+              rating: r.rating, stars: r.stars, comment: r.comment, recordedAt: r.recordedAt })) });
+        }
+        out.sort((a, b) => a.date.localeCompare(b.date));
+        return json({ challenges: out });
+      }
+      if (route === '/challenges' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        if (!date) return json({ error: 'Desafio precisa de date AAAA-MM-DD.' }, 400);
+        const existing = await store.get('challenges/' + date + '.json');
+        if (existing) return json({ ok: true, created: false, challenge: existing });
+        const play = validatePlay(body.play || {});
+        if (play.origin?.kind !== 'thor_memory' || !play.origin.sourceReplayId ||
+            !Number.isInteger(play.origin.sampleIndex))
+          return json({ error: 'Desafio diário exige origem thor_memory rastreável (sourceReplayId e sampleIndex da memória).' }, 400);
+        if (!Array.isArray(play.samples) || play.samples.length < 20)
+          return json({ error: 'Desafio diário exige a janela de amostras reais da memória (mínimo 20).' }, 400);
+        const playKey = await playKeyOf(play);
+        const versions = await store.list('plays/' + playKey + '/');
+        if (!versions.length) {
+          const record = { ...play, playKey, version: 1,
+            registeredAt: new Date().toISOString(), registeredBy: me.reviewerId };
+          const okPlay = await store.setNew('plays/' + playKey + '/000001.json', record);
+          if (!okPlay) return json({ error: 'Conflito ao registrar a jogada do desafio.' }, 409);
+        }
+        const challenge = { date, playKey, playId: play.playId, title: play.title,
+          provenance: play.origin, generatedAt: new Date().toISOString(),
+          generator: text(body.generator, 80) || 'thor-daily-challenge-v1' };
+        const ok = await store.setNew('challenges/' + date + '.json', challenge);
+        if (!ok) {
+          const winner = await store.get('challenges/' + date + '.json');
+          return json({ ok: true, created: false, challenge: winner });
+        }
+        return json({ ok: true, created: true, challenge }, 201);
       }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();
