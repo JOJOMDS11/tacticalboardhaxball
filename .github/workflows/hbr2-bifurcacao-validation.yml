@@ -1,0 +1,53 @@
+name: Validate HBR2 Bifurcacao foundation
+
+on:
+  push:
+    branches: [feat/hbr2-bifurcacao-foundation]
+    paths:
+      - "worker/bif-*.mjs"
+      - "server/bif-*.js"
+      - "netlify/edge-functions/hbr2-bifurcacao-proxy.js"
+      - "netlify/edge-functions/hbr2-dashboard-auth.js"
+      - "public/hbr2-bifurcacao.html"
+      - "scripts/test-bif-*.mjs"
+      - "scripts/sync-bif-votes.mjs"
+      - "package.json"
+      - ".github/workflows/hbr2-bifurcacao-validation.yml"
+  pull_request:
+    paths:
+      - "worker/bif-*.mjs"
+      - "server/bif-*.js"
+      - "netlify/edge-functions/hbr2-bifurcacao-proxy.js"
+      - "netlify/edge-functions/hbr2-dashboard-auth.js"
+      - "public/hbr2-bifurcacao.html"
+      - "scripts/test-bif-*.mjs"
+      - "scripts/sync-bif-votes.mjs"
+      - "package.json"
+      - ".github/workflows/hbr2-bifurcacao-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bifurcacao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax checks
+        run: |
+          node --check worker/bif-preference.mjs
+          node --check worker/bif-generator.mjs
+          node --check worker/bif-policy.mjs
+          node --check server/bif-store.js
+          node --check server/bif-server.js
+          node --check server/bif-sync.js
+          node --check netlify/edge-functions/hbr2-bifurcacao-proxy.js
+          node --check netlify/edge-functions/hbr2-dashboard-auth.js
+          node --check scripts/sync-bif-votes.mjs
+      - name: Bifurcacao unit and security tests
+        run: npm run test:hbr2-bif
+      - name: Shared HBR2 session protection
+        run: npm run test:hbr2-dashboard-auth
