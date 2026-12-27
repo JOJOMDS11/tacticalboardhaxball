@@ -36,12 +36,13 @@
     "test:hbr2-bif-preference": "node scripts/test-bif-preference.mjs",
     "test:hbr2-bif-store": "node --test scripts/test-bif-store.mjs",
     "test:hbr2-bif-security": "node --test scripts/test-bif-server-security.mjs",
-    "test:hbr2-bif": "npm run test:hbr2-bif-preference && npm run test:hbr2-bif-store && npm run test:hbr2-bif-generator && npm run test:hbr2-bif-policy && npm run test:hbr2-bif-stepper && npm run test:hbr2-bif-security && npm run test:hbr2-bif-sync",
+    "test:hbr2-bif": "npm run test:hbr2-bif-preference && npm run test:hbr2-bif-store && npm run test:hbr2-bif-generator && npm run test:hbr2-bif-policy && npm run test:hbr2-bif-stepper && npm run test:hbr2-bif-simulator && npm run test:hbr2-bif-security && npm run test:hbr2-bif-sync",
     "test:hbr2-bif-generator": "node --test scripts/test-bif-generator.mjs",
     "test:hbr2-bif-policy": "node --test scripts/test-bif-policy.mjs",
     "sync:hbr2-bif-votes": "node scripts/sync-bif-votes.mjs",
     "test:hbr2-bif-sync": "node --test scripts/test-bif-sync.mjs",
-    "test:hbr2-bif-stepper": "node --test scripts/test-bif-stepper.mjs"
+    "test:hbr2-bif-stepper": "node --test scripts/test-bif-stepper.mjs",
+    "test:hbr2-bif-simulator": "node --test scripts/test-bif-simulator.mjs"
   },
   "repository": {
     "type": "git",
