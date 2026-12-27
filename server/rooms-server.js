@@ -1421,12 +1421,18 @@ const server = http.createServer(async (req, res) => {
       try {
         stats = JSON.parse(await fs.promises.readFile(statsFile, 'utf8'));
         if (stats?.modelId !== candidate.modelId || !Array.isArray(stats.scenarios) || !Array.isArray(stats.fingerprints)) {
-          return sendJson(res, 409, { error: 'As estatísticas desta versão de playtest não correspondem ao modelo candidato.' });
+          // Preserva o histórico incompatível para auditoria e recria um histórico
+          // limpo vinculado ao modelId exato desta candidata. Um arquivo antigo
+          // nunca deve impedir a geração de novos cenários.
+          const archivedFile = statsFile + '.incompatible-' + Date.now() + '.json';
+          await fs.promises.rename(statsFile, archivedFile);
+          console.warn('[hbr2-playtest] histórico incompatível arquivado:', path.basename(archivedFile));
+          stats = { schemaVersion: 1, date, modelId: candidate.modelId, generatedCount: 0, uniqueCount: 0, fingerprints: [], scenarios: [] };
         }
       } catch (error) {
         if (error.code !== 'ENOENT') {
           console.error('[hbr2-playtest] histórico de teste inválido:', error.message);
-          return sendJson(res, 503, { error: 'O histórico deste playtest precisa ser reparado.' });
+          return sendJson(res, 503, { error: 'O histórico deste playtest está ilegível; preserve o arquivo e verifique o armazenamento.' });
         }
       }
 
