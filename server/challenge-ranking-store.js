@@ -124,6 +124,7 @@ export function createChallengeRankingStore(dataDir) {
   const tokenIndex = new Map();
   const googleIndex = new Map();
   let ready = true;
+  let migratedGuestProfiles = false;
 
   function persist() {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -151,6 +152,9 @@ export function createChallengeRankingStore(dataDir) {
       const displayName = storedName || (provider === 'guest'
         ? 'Jogador-' + randomBytes(2).toString('hex').toUpperCase()
         : 'Jogador');
+      if (provider === 'guest' && (item.nicknameSet !== true || !storedName || item.provider !== 'guest')) {
+        migratedGuestProfiles = true;
+      }
       const profile = {
         id: item.id,
         displayName,
@@ -180,6 +184,7 @@ export function createChallengeRankingStore(dataDir) {
         if (profile && Number(run.finishedAt) > 0) addRunStats(profile, run);
       }
     }
+    if (legacyVersion || migratedGuestProfiles) persist();
   } catch (error) {
     if (error.code !== 'ENOENT') {
       ready = false;
