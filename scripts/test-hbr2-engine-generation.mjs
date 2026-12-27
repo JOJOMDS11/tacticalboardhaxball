@@ -5,6 +5,8 @@ import {
   validateBuildUpStartState,
   validateBazingaPlayerContactInvariant,
   HBR2_MINIMUM_BUILD_UP_PASSES,
+  HBR2_MAXIMUM_BUILD_UP_PASSES,
+  HBR2_MAXIMUM_MOVEMENT_ACTIONS,
   HBR2_MINIMUM_START_GOAL_DISTANCE
 } from '../worker/hbr2-challenge-engine.mjs';
 
@@ -26,13 +28,16 @@ const knowledge = {
 };
 const physics = validateBazingaPlayerContactInvariant();
 assert.equal(physics.ok, true, 'Bazinga player contact physics must remain intact');
-assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 2);
+assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 1);
+assert.equal(HBR2_MAXIMUM_BUILD_UP_PASSES, 3);
+assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 4);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 
 const outcomes = [];
 const seeds = Number(process.env.SEEDS) || 10;
 for (let index = 0; index < seeds; index++) {
   const diagnostics = {};
+  const targetPasses = (index % 3) + 1;
   const result = await generateInfiniteScenarioForAccount({
     seed: 'thor-immediate-generation-regression-' + index,
     history: [],
@@ -41,10 +46,13 @@ for (let index = 0; index < seeds; index++) {
     totalBudgetMs: 7000,
     maxCandidates: 36,
     minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES,
+    maximumPasses: HBR2_MAXIMUM_BUILD_UP_PASSES,
+    targetPasses,
     diagnostics
   });
   outcomes.push({
     seed: index,
+    targetPasses,
     ok: result.ok,
     elapsedMs: Number(diagnostics.totalElapsedMs) || Number(diagnostics.elapsedMs) || 0,
     candidates: Number(diagnostics.candidatesEvaluated) || 0,
@@ -69,17 +77,26 @@ for (let index = 0; index < seeds; index++) {
     assert.equal(scenario.solution.proof.defendersActive, true);
     assert.equal(scenario.solution.proof.replayed, true);
     assert.equal(scenario.solution.shotCount, 1);
-    assert.ok(scenario.solution.orders.filter(order => order.k?.t === 'passe').length >= 2);
+    const passes = scenario.solution.orders.filter(order => order.k?.t === 'passe').length;
+    const movements = scenario.solution.actions.filter(action => action.type === 'move').length;
+    assert.equal(passes, targetPasses, 'the generated build-up must honor its selected pass count');
+    assert.ok(passes >= 1 && passes <= 3, 'every scenario must use one to three passes');
+    assert.ok(movements >= 1 && movements <= 4, 'every scenario must use one to four movement actions in total');
+    assert.ok(scenario.solution.orders.every(order => Array.isArray(order.mv) && order.mv.length === 3));
     assert.equal(scenario.solution.orders.filter(order => order.k?.t === 'chute').length, 1);
+    assert.equal(scenario.solution.shotCount, 1);
   }
 }
 
 const valid = outcomes.filter(outcome => outcome.ok).length;
+const observedPassCounts = [...new Set(outcomes.filter(outcome => outcome.ok).map(outcome => outcome.targetPasses))].sort();
 console.log(JSON.stringify({
   test: 'THOR immediate generation across tactical-memory seeds',
   seeds,
   validatedScenarios: valid,
   successRate: Number((valid / seeds).toFixed(3)),
+  observedPassCounts,
   outcomes
 }, null, 2));
-assert.ok(valid >= seeds * 0.8, 'at least 80% of deterministic multi-pass scenario must validate within the production 7-second generation budget');
+assert.ok(valid >= seeds * 0.8, 'at least 80% of variable-build-up scenarios must validate within the production 7-second generation budget');
+assert.ok(observedPassCounts.includes(1) && observedPassCounts.includes(2) && observedPassCounts.includes(3), 'the regression seeds must prove one-, two- and three-pass patterns are all generated');
