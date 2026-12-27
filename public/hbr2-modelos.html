@@ -221,7 +221,7 @@
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], cache: new Map(), selected: null, active: null, latestChallenge: null };
+      const state = { dates: [], cache: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -243,6 +243,14 @@
         return response.json();
       }
       function rawUrl(date, file) { return BASE + date + "/" + file; }
+      async function loadLatestUnderstanding() {
+        const index = await getJson(BASE + "understanding/latest.json");
+        const date = String(index?.date || "");
+        const file = String(index?.path || (date + "/understanding/summary.json"));
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !file.startsWith(date + "/understanding/")) return null;
+        const report = await getJson(BASE + file);
+        return { ...report, publicationDate: date };
+      }
       async function openReport(date) {
         const modal = $("reportModal");
         const content = $("reportModalContent");
@@ -270,7 +278,7 @@
           getJson(rawUrl(date, "avaliacao.json")).catch(() => null),
           getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null),
           getJson(rawUrl(date, "tecnica/summary.json")).catch(() => null),
-          getJson(rawUrl(date, "understanding/summary.json")).catch(() => null)
+          Promise.resolve(state.latestUnderstanding)
         ]);
         const data = { model, evaluation, technicalReport, technicalSummary, understandingSummary };
         state.cache.set(date, data);
@@ -681,8 +689,9 @@
         $("refreshBtn").disabled = true;
         state.cache.clear();
         try {
-          const [versionIndex, active] = await Promise.all([getJson(CHALLENGE_VERSIONS), getJson(BASE + "active.json")]);
+          const [versionIndex, active, latestUnderstanding] = await Promise.all([getJson(CHALLENGE_VERSIONS), getJson(BASE + "active.json"), loadLatestUnderstanding().catch(() => null)]);
           state.active = active;
+          state.latestUnderstanding = latestUnderstanding;
           const items = Array.isArray(versionIndex.items) ? versionIndex.items : [];
           const manifestDates = items.map(item => String(item.date || "")).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
           if (versionIndex.latest && /^\d{4}-\d{2}-\d{2}$/.test(String(versionIndex.latest.date || ""))) manifestDates.push(versionIndex.latest.date);
@@ -723,9 +732,10 @@
           const [technicalReport, technicalSummary, understandingSummary] = await Promise.all([
             getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null),
             getJson(rawUrl(date, "tecnica/summary.json")).catch(() => null),
-            getJson(rawUrl(date, "understanding/summary.json")).catch(() => null)
+              loadLatestUnderstanding().catch(() => null)
           ]);
           const model = cached.model || await getJson(rawUrl(date, "modelo.json"));
+          state.latestUnderstanding = understandingSummary;
           state.cache.set(date, { ...cached, model, technicalReport, technicalSummary, understandingSummary });
           renderTechnicalProgress(model, technicalReport, technicalSummary);
           renderUnderstandingAudit(understandingSummary);
