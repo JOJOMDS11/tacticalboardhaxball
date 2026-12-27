@@ -1,73 +1,73 @@
 {
   "schemaVersion": 1,
   "version": "hbr2-understanding-audit-v1",
-  "generatedAt": "2026-12-27T16:51:29.146Z",
+  "generatedAt": "2026-12-27T17:37:24.059Z",
   "status": "offline_audit_only",
   "matches": {
-    "supplied": 40,
-    "valid": 40,
-    "distinct": 40
+    "supplied": 44,
+    "valid": 44,
+    "distinct": 44
   },
   "observedDomainCoveragePercent": 100,
   "verifiedUnderstandingPercent": null,
   "verifiedUnderstandingStatus": "not_yet_measurable",
   "domains": {
     "possession": {
-      "observations": 44031,
-      "distinctMatches": 40,
+      "observations": 54821,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "spatialStructure": {
-      "observations": 130312,
-      "distinctMatches": 40,
+      "observations": 159995,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "pressureAndCover": {
-      "observations": 43525,
-      "distinctMatches": 40,
+      "observations": 54315,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "passing": {
-      "observations": 7311,
-      "distinctMatches": 40,
+      "observations": 8904,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "receiving": {
-      "observations": 7311,
-      "distinctMatches": 40,
+      "observations": 8904,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "finishing": {
-      "observations": 2108,
-      "distinctMatches": 38,
+      "observations": 2624,
+      "distinctMatches": 42,
       "coverage": 1
     },
     "goalkeeper": {
-      "observations": 2108,
-      "distinctMatches": 38,
+      "observations": 2624,
+      "distinctMatches": 42,
       "coverage": 1
     },
     "offBallMovement": {
-      "observations": 84728,
-      "distinctMatches": 40,
+      "observations": 104971,
+      "distinctMatches": 44,
       "coverage": 1
     },
     "transitions": {
-      "observations": 3740,
-      "distinctMatches": 37,
+      "observations": 4556,
+      "distinctMatches": 41,
       "coverage": 1
     }
   },
   "replayOutcomeProxy": {
-    "events": 9419,
+    "events": 11528,
     "byAction": {
-      "pass": 7311,
-      "shot": 2108
+      "pass": 8904,
+      "shot": 2624
     },
     "labels": {
-      "good": 2321,
-      "neutral": 3730,
-      "poor": 3368
+      "good": 2774,
+      "neutral": 4605,
+      "poor": 4149
     },
     "warning": "These are rule-derived replay-outcome proxies. They are not human ground truth, player intent, or a pure decision-quality score."
   },
@@ -116,34 +116,34 @@
     "status": "provisional_rule_proxy",
     "source": "whole-match holdout; rule-derived replay labels; no human ground truth",
     "playJudgment": {
-      "accuracy": 0.6966,
-      "balancedAccuracy": 0.6675,
-      "examples": 1582,
-      "matches": 7,
+      "accuracy": 0.7045,
+      "balancedAccuracy": 0.6753,
+      "examples": 2291,
+      "matches": 8,
       "confusion": {
         "poor": {
-          "poor": 397,
-          "neutral": 69,
-          "good": 98
+          "poor": 589,
+          "neutral": 107,
+          "good": 139
         },
         "neutral": {
-          "poor": 54,
-          "neutral": 523,
-          "good": 65
+          "poor": 88,
+          "neutral": 761,
+          "good": 86
         },
         "good": {
-          "poor": 121,
-          "neutral": 73,
-          "good": 182
+          "poor": 159,
+          "neutral": 98,
+          "good": 264
         }
       }
     },
     "playerPerformance": {
       "status": "provisional_rule_proxy",
-      "accuracy": 0.9189,
-      "balancedAccuracy": 0.7214,
-      "players": 37,
-      "matches": 7,
+      "accuracy": 0.9302,
+      "balancedAccuracy": 0.7256,
+      "players": 43,
+      "matches": 8,
       "minimumActionsPerPlayer": 3,
       "confusion": {
         "poor": {
@@ -153,7 +153,7 @@
         },
         "neutral": {
           "poor": 2,
-          "neutral": 33,
+          "neutral": 39,
           "good": 0
         },
         "good": {
