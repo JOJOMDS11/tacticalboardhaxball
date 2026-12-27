@@ -36,7 +36,9 @@
     "test:hbr2-bif-preference": "node scripts/test-bif-preference.mjs",
     "test:hbr2-bif-store": "node --test scripts/test-bif-store.mjs",
     "test:hbr2-bif-security": "node --test scripts/test-bif-server-security.mjs",
-    "test:hbr2-bif": "npm run test:hbr2-bif-preference && npm run test:hbr2-bif-store && npm run test:hbr2-bif-security"
+    "test:hbr2-bif": "npm run test:hbr2-bif-preference && npm run test:hbr2-bif-store && npm run test:hbr2-bif-generator && npm run test:hbr2-bif-policy && npm run test:hbr2-bif-security",
+    "test:hbr2-bif-generator": "node --test scripts/test-bif-generator.mjs",
+    "test:hbr2-bif-policy": "node --test scripts/test-bif-policy.mjs"
   },
   "repository": {
     "type": "git",
