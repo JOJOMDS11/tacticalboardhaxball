@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "version": "hbr2-technique-mlp-v1",
+  "status": "trained",
+  "source": "HBR2 replay trajectories; labels from independent rule-based execution judge; ambiguous events excluded",
+  "eventCount": 11528,
+  "unknownOrRejected": {
+    "invalidMatch": 0,
+    "missingPlayerOrBall": 332,
+    "ambiguousContact": 5711,
+    "notKickLike": 144921
+  },
+  "distinctMatches": 44,
+  "trainingMatches": 36,
+  "validationMatches": 8,
+  "classCounts": {
+    "poor": 4149,
+    "neutral": 4605,
+    "good": 2774
+  },
+  "validation": {
+    "examples": 2291,
+    "accuracy": 0.7298123090353558,
+    "balancedAccuracy": 0.7140628654727251,
+    "confusion": [
+      [
+        534,
+        103,
+        198
+      ],
+      [
+        32,
+        802,
+        101
+      ],
+      [
+        87,
+        98,
+        336
+      ]
+    ]
+  },
+  "classification": {
+    "status": "provisional_rule_proxy",
+    "source": "whole-match holdout; rule-derived replay labels; no human ground truth",
+    "playJudgment": {
+      "accuracy": 0.7298,
+      "balancedAccuracy": 0.7141,
+      "examples": 2291,
+      "matches": 8,
+      "confusion": {
+        "poor": {
+          "poor": 534,
+          "neutral": 103,
+          "good": 198
+        },
+        "neutral": {
+          "poor": 32,
+          "neutral": 802,
+          "good": 101
+        },
+        "good": {
+          "poor": 87,
+          "neutral": 98,
+          "good": 336
+        }
+      }
+    },
+    "playerPerformance": {
+      "status": "provisional_rule_proxy",
+      "accuracy": 0.9535,
+      "balancedAccuracy": 0.7378,
+      "players": 43,
+      "matches": 8,
+      "minimumActionsPerPlayer": 3,
+      "confusion": {
+        "poor": {
+          "poor": 1,
+          "neutral": 1,
+          "good": 0
+        },
+        "neutral": {
+          "poor": 1,
+          "neutral": 40,
+          "good": 0
+        },
+        "good": {
+          "poor": 0,
+          "neutral": 0,
+          "good": 0
+        }
+      },
+      "interpretation": "Desempenho observado do atleta nesta partida, agregado de pelo menos 3 ações; não representa habilidade permanente."
+    }
+  },
+  "targetAccuracy": 0.8,
+  "targetBalancedAccuracy": 0.8,
+  "evidenceRequirements": {
+    "minimumDistinctMatches": 50,
+    "minimumValidationMatches": 10,
+    "minimumLabeledEvents": 1000,
+    "minimumValidationEvents": 100
+  },
+  "enoughEvidence": false,
+  "achieved80": false,
+  "readiness": "in_progress",
+  "firstTouch": {
+    "attempts": 2182,
+    "good": 480,
+    "neutral": 789,
+    "poor": 913,
+    "meanOutgoingSpeed": 21.898
+  },
+  "afterControl": {
+    "attempts": 4356,
+    "good": 1210,
+    "neutral": 1571,
+    "poor": 1575,
+    "meanOutgoingSpeed": 25.308
+  },
+  "firstTouchControlComparison": [
+    {
+      "incomingSpeedBand": "slow",
+      "firstTouchAttempts": 418,
+      "afterControlAttempts": 875,
+      "firstTouchMeanOutgoingSpeed": 14.039,
+      "afterControlMeanOutgoingSpeed": 23.215,
+      "difference": -9.176
+    },
+    {
+      "incomingSpeedBand": "medium",
+      "firstTouchAttempts": 552,
+      "afterControlAttempts": 1248,
+      "firstTouchMeanOutgoingSpeed": 16.746,
+      "afterControlMeanOutgoingSpeed": 20.6,
+      "difference": -3.854
+    },
+    {
+      "incomingSpeedBand": "fast",
+      "firstTouchAttempts": 549,
+      "afterControlAttempts": 1467,
+      "firstTouchMeanOutgoingSpeed": 22.668,
+      "afterControlMeanOutgoingSpeed": 27.13,
+      "difference": -4.462
+    },
+    {
+      "incomingSpeedBand": "very_fast",
+      "firstTouchAttempts": 663,
+      "afterControlAttempts": 766,
+      "firstTouchMeanOutgoingSpeed": 30.503,
+      "afterControlMeanOutgoingSpeed": 31.883,
+      "difference": -1.38
+    }
+  ],
+  "bodyAngleObservedEvents": 0,
+  "bodyAngleEstimatedEvents": 11528,
+  "note": "80% is measured on whole matches excluded from training. Rule labels are proxies, not human ground truth; insufficient or ambiguous evidence never counts as a success.",
+  "date": "2026-12-27",
+  "sourceRecords": 44
+}
