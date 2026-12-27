@@ -135,16 +135,16 @@ export default async function hbr2DashboardAuth(request, context) {
     const token = await createSession(sessionSecret);
     return Response.json({ ok: true, expiresIn: SESSION_TTL_SECONDS }, {
       status: 200,
-      headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=" + token + "; Path=/hbr2-modelos.html; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSION_TTL_SECONDS })
+      headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSION_TTL_SECONDS })
     });
   }
 
   if (url.pathname === "/_hbr2/auth/logout") {
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "POST" }) });
-    return new Response(null, { status: 204, headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=; Path=/hbr2-modelos.html; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }) });
+    return new Response(null, { status: 204, headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }) });
   }
 
-  if (url.pathname === "/hbr2-modelos.html") {
+  if (url.pathname === "/hbr2-modelos.html" || url.pathname === "/hbr2-bifurcacao.html") {
     if (!configured) return notConfiguredPage();
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "GET, HEAD" }) });
     if (await isValidSession(cookieValue(request, COOKIE_NAME), sessionSecret)) return context.next();
@@ -153,4 +153,4 @@ export default async function hbr2DashboardAuth(request, context) {
   return context.next();
 }
 
-export const config = { path: ["/hbr2-modelos.html", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };
+export const config = { path: ["/hbr2-modelos.html", "/hbr2-bifurcacao.html", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };
