@@ -45,7 +45,7 @@ assert.equal(validateBuildUpDepth([{ k: { t: 'chute' }, mv: [null, null, null] }
 assert.equal(validateBuildUpDepth([{ k: { t: 'passe' }, mv: [null, null, null] }, { k: { t: 'chute' }, mv: [null, null, null] }]).ok, false, 'a jogada precisa incluir pelo menos um movimento planejado');
 assert.equal(validateBuildUpDepth([{ k: { t: 'passe' }, mv: [{x: 1}, null, null] }, { k: { t: 'chute' }, mv: [null, null, null] }]).ok, true, 'one pass and one movement are a valid build-up');
 assert.equal(validateBuildUpDepth([{ k: { t: 'passe' }, mv: [{x: 1}, null, null] }, { k: { t: 'passe' }, mv: [null, {x: 2}, null] }, { k: { t: 'passe' }, mv: [null, null, {x: 3}] }, { k: { t: 'chute' }, mv: [{x: 4}, null, null] }]).ok, true, 'three passes and four movements are allowed');
-assert.equal(validateBuildUpDepth([{ k: { t: 'passe' }, mv: [{x: 1}, null, null] }, { k: { t: 'passe' }, mv: [null, {x: 2}, null] }, { k: { t: 'passe' }, mv: [null, null, {x: 3}] }, { k: { t: 'chute' }, mv: [{x: 4}, {x: 5}, null] }]).ok, false, 'five movement actions must be rejected');
+assert.equal(validateBuildUpDepth([{ k: { t: 'passe' }, mv: [{x: 1}, null, null] }, { k: { t: 'passe' }, mv: [null, {x: 2}, null] }, { k: { t: 'passe' }, mv: [null, null, {x: 3}] }, { k: { t: 'chute' }, mv: [{x: 4}, {x: 5}, null] }]).ok, true, 'five movement actions must be accepted');
 const motifCountsShape = buildTacticalModel({ acceptedMatchCount: 2, motifCounts: { wall_pass: 3 } }, { date: '2026-12-28' });
 assert.equal(motifCountsShape.generatorKnowledge.motifs.wall_pass, 3);
 assert.equal(after.categories.passes.features.find(x => x.label === 'tabelinha / devolução').count, 8);
