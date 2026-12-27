@@ -784,7 +784,7 @@ function enforceActionEndpointEditing(html) {
     html = replaceHtmlExactlyOnce(html, "$('c').onpointerdown=e=>", helper + "$('c').onpointerdown=e=>", 'seletor de ponta das linhas');
   }
   const toggleInit = "let actionEndpointMouseEnabled=true;const lineDragToggle=$('lineDragToggle');if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;refreshLineDragToggle()});refreshLineDragToggle()}";
-  if (!html.includes(toggleInit)) html = replaceHtmlExactlyOnce(html, "const say=t=>$('msg').textContent=t;", "const say=t=>$('msg').textContent=t;\\n" + toggleInit, 'controle para mover linhas');
+  if (!html.includes('let actionEndpointMouseEnabled=true')) html = replaceHtmlExactlyOnce(html, "const say=t=>$('msg').textContent=t;", "const say=t=>$('msg').textContent=t;\n" + toggleInit, 'controle para mover linhas');
   const hook = "const p=pt(e);$('c').setPointerCapture(e.pointerId);";
   const activeHook = hook + "if(!mode&&beginActionEndpointDrag(p))return;";
   if (!html.includes(activeHook)) {
