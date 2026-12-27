@@ -214,7 +214,7 @@ export function extractTechniqueEvents(rows){
         clamp(aimError,0,1),norm(keeperVelocity.speed,12)
       ];
       const event={
-        matchKey,kind,firstTime,contactZone,bodyAngleObserved:facing.observed,targetSide,
+        matchKey,actorKey:matchKey+':'+kicker.team+':'+String(kicker.id),actorTeam:kicker.team,kind,firstTime,contactZone,bodyAngleObserved:facing.observed,targetSide,
         incomingSpeed:Number(incoming.speed.toFixed(3)),outgoingSpeed:Number(outgoing.speed.toFixed(3)),
         incomingAngle:Number(incoming.angle.toFixed(4)),outgoingAngle:Number(outgoing.angle.toFixed(4)),
         bodyAngle:Number(facing.angle.toFixed(4)),contactAhead:Number(contactAhead.toFixed(4)),
@@ -324,4 +324,103 @@ export function recommendTechnique(model,features){
   const p=forward(model,features).p,index=p.indexOf(Math.max(...p));
   return{quality:TECHNIQUE_CLASSES[index],confidence:Number(p[index].toFixed(4)),probabilities:Object.fromEntries(TECHNIQUE_CLASSES.map((v,i)=>[v,Number(p[i].toFixed(4))]))};
 }
+
+export function evaluateTechnicalModelOnHoldout(rows, model, { minimumActionsPerPlayer = 3 } = {}) {
+  if (!model || model.status === 'insufficient_data' || !Array.isArray(model.w) ||
+      !Array.isArray(model.classes) || !model.classes.length) {
+    return {
+      status: 'not_available',
+      playJudgment: { accuracy: null, balancedAccuracy: null, examples: 0, matches: 0 },
+      playerPerformance: { accuracy: null, balancedAccuracy: null, players: 0, matches: 0, minimumActionsPerPlayer }
+    };
+  }
+
+  const events = extractTechniqueEvents(rows).events;
+  const matchKeys = [...new Set(events.map(event => event.matchKey))].sort();
+  const validationMatches = new Set(matchKeys.filter(key => hashText(key) % 5 === 0));
+  if (matchKeys.length > 1 && validationMatches.size === 0) validationMatches.add(matchKeys.at(-1));
+  if (matchKeys.length > 1 && validationMatches.size === matchKeys.length) validationMatches.delete(matchKeys[0]);
+
+  const confusion = Object.fromEntries(model.classes.map(actual =>
+    [actual, Object.fromEntries(model.classes.map(predicted => [predicted, 0]))]));
+  const playerGroups = new Map();
+  let correct = 0;
+  let examples = 0;
+
+  for (const event of events) {
+    if (!validationMatches.has(event.matchKey)) continue;
+    const prediction = recommendTechnique(model, event.x);
+    if (!prediction || !confusion[event.judgment] || !confusion[event.judgment][prediction.quality]) continue;
+    confusion[event.judgment][prediction.quality]++;
+    examples++;
+    if (prediction.quality === event.judgment) correct++;
+
+    if (!event.actorKey) continue;
+    let group = playerGroups.get(event.actorKey);
+    if (!group) {
+      group = { matchKey: event.matchKey, actual: Object.fromEntries(model.classes.map(label => [label, 0])), predicted: Object.fromEntries(model.classes.map(label => [label, 0])), actions: 0 };
+      playerGroups.set(event.actorKey, group);
+    }
+    group.actual[event.judgment]++;
+    group.predicted[prediction.quality]++;
+    group.actions++;
+  }
+
+  const recalls = model.classes.map(label => {
+    const total = Object.values(confusion[label] || {}).reduce((sum, value) => sum + value, 0);
+    return total ? (confusion[label][label] || 0) / total : null;
+  }).filter(value => value !== null);
+  const playAccuracy = examples ? correct / examples : null;
+  const playBalancedAccuracy = recalls.length ? recalls.reduce((sum, value) => sum + value, 0) / recalls.length : null;
+
+  const groupLabel = counts => {
+    const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+    if (!total) return null;
+    const poorRate = (counts.poor || 0) / total;
+    const goodRate = (counts.good || 0) / total;
+    if (poorRate >= 0.5 && poorRate > goodRate) return 'poor';
+    if (goodRate >= 0.5 && goodRate > poorRate) return 'good';
+    return 'neutral';
+  };
+  const playerConfusion = Object.fromEntries(model.classes.map(actual =>
+    [actual, Object.fromEntries(model.classes.map(predicted => [predicted, 0]))]));
+  let assessedPlayers = 0;
+  let playerCorrect = 0;
+  for (const group of playerGroups.values()) {
+    if (group.actions < minimumActionsPerPlayer) continue;
+    const actual = groupLabel(group.actual);
+    const predicted = groupLabel(group.predicted);
+    if (!actual || !predicted || !playerConfusion[actual]) continue;
+    playerConfusion[actual][predicted]++;
+    assessedPlayers++;
+    if (actual === predicted) playerCorrect++;
+  }
+  const playerRecalls = model.classes.map(label => {
+    const total = Object.values(playerConfusion[label] || {}).reduce((sum, value) => sum + value, 0);
+    return total ? (playerConfusion[label][label] || 0) / total : null;
+  }).filter(value => value !== null);
+  const playerAccuracy = assessedPlayers ? playerCorrect / assessedPlayers : null;
+  const playerBalancedAccuracy = playerRecalls.length ? playerRecalls.reduce((sum, value) => sum + value, 0) / playerRecalls.length : null;
+  const playerMatchCount = new Set([...playerGroups.values()]
+    .filter(group => group.actions >= minimumActionsPerPlayer).map(group => group.matchKey)).size;
+
+  return {
+    status: examples ? 'provisional_rule_proxy' : 'not_available',
+    source: 'whole-match holdout; rule-derived replay labels; no human ground truth',
+    playJudgment: {
+      accuracy: playAccuracy === null ? null : Number(playAccuracy.toFixed(4)),
+      balancedAccuracy: playBalancedAccuracy === null ? null : Number(playBalancedAccuracy.toFixed(4)),
+      examples, matches: validationMatches.size, confusion
+    },
+    playerPerformance: {
+      status: assessedPlayers ? 'provisional_rule_proxy' : 'not_yet_measurable',
+      accuracy: playerAccuracy === null ? null : Number(playerAccuracy.toFixed(4)),
+      balancedAccuracy: playerBalancedAccuracy === null ? null : Number(playerBalancedAccuracy.toFixed(4)),
+      players: assessedPlayers, matches: playerMatchCount, minimumActionsPerPlayer,
+      confusion: playerConfusion,
+      interpretation: 'Desempenho observado do atleta nesta partida, agregado de pelo menos ' + minimumActionsPerPlayer + ' ações; não representa habilidade permanente.'
+    }
+  };
+}
+
 export { qualityFamily, wilson };
