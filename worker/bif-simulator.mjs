@@ -47,9 +47,10 @@ function validateFork({controller,roster,playerId,alternatives}){
 export async function simulateBifCandidate({
   controller,initialState,roster,teamObjectives,category,playerId,alternatives,
   uncertainty,featureDelta={},seed=randomUUID(),repetitions=100,maxFrames=480,attackTeam="red",
-  engineVersion=BIF_PHYSICS_REFERENCE,modelVersion
+  engineVersion,modelVersion
 }){
   validateFork({controller,roster,playerId,alternatives});
+  if(engineVersion!==BIF_PHYSICS_REFERENCE)throw new Error("bif_stepper_physics_version_not_verified_for_active_engine");
   if(!["passing","off_ball","defense"].includes(category))throw new TypeError("invalid_bifurcation_category");
   if(!Number.isInteger(repetitions)||repetitions<30||repetitions>100)throw new RangeError("repetitions_must_be_30_to_100");
   if(!Number.isInteger(maxFrames)||maxFrames<1||maxFrames>480)throw new RangeError("max_frames_must_be_1_to_480");
