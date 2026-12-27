@@ -910,7 +910,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
   html = replaceHtmlExactlyOnce(html, "say('HBR2 · '+GEN.name", "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name", 'mensagem de versão');
   html = replaceHtmlExactlyOnce(html,
-    "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
+    "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();",
     'atualizar resumo após gerar jogada');
 
