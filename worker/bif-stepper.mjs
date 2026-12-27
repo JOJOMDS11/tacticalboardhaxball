@@ -5,6 +5,7 @@
  * Do not tune constants here independently of the reference engine.
  */
 export const BIF_PHYSICS_REFERENCE = "bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves";
+export const BIF_PHYSICS_REFERENCE_STATUS = "not_yet_verified_against_installed_v14";
 const PHYSICS = Object.freeze({
   player:Object.freeze({radius:15,invMass:0.5,bCoef:0,damping:0.96,acceleration:0.11,kickingAcceleration:0.083,kickingDamping:0.96,kickStrength:5}),
   ball:Object.freeze({radius:6.25,bCoef:0.4,invMass:1.5,damping:0.99})
