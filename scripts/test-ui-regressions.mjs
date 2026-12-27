@@ -493,9 +493,14 @@ assert.match(challengePage,/@media\(max-width:600px\)/,'V24 must include a respo
 assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy desktop URLs must redirect to V24');
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
-assert.match(originalChallenge,/const max=\(\)=>GEN\?\.hbr2\?Math\.max\(0,GEN\.movementCount-movementActions\):\(s\.regras\?\.mov\?\?s\.a\.length\)/,'HBR2 movement capacity must follow the generated scenario budget while legacy challenges keep their own rule');
-assert.match(originalChallenge,/passTarget=hbr2\?GEN\.passCount:1/,'HBR2 UI must show the generated one-to-three-pass target');
-assert.match(originalChallenge,/moveTarget=hbr2\?GEN\.movementCount:max\(\)/,'HBR2 UI must show the generated movement target');
+assert.match(originalChallenge,/function stageTargets\(\)/,'HBR2 UI must derive action targets from the current generated stage');
+assert.match(originalChallenge,/GEN\.sol\[lance-1\]/,'each HBR2 stage must read its own validated solution order');
+assert.match(originalChallenge,/const max=\(\)=>GEN\?\.hbr2\?Math\.min\(stageTargets\(\)\?\.moves\?\?0,Math\.max\(0,GEN\.movementCount-movementActions\)\)/,'HBR2 movement capacity must follow the current stage and preserve the total generated budget');
+assert.match(originalChallenge,/passTarget=hbr2\?\(stage\?\.passes\?\?0\):1/,'HBR2 pass target must be scoped to the current stage');
+assert.match(originalChallenge,/moveTarget=hbr2\?\(stage\?\.moves\?\?0\):max\(\)/,'HBR2 movement target must be scoped to the current stage');
+assert.match(originalChallenge,/passProgress=hbr2\?plannedPasses:passes\+plannedPasses/,'HBR2 pass progress must reset visually at each stage while legacy scoring remains cumulative');
+assert.match(originalChallenge,/moveProgress=hbr2\?mv:movementActions\+mv/,'HBR2 movement progress must reset visually at each stage while legacy scoring remains cumulative');
+assert.match(originalChallenge,/shotTarget=hbr2\?\(stage\?\.shots\?\?0\):1/,'HBR2 shot target must match the current stage');
 assert.match(originalChallenge,/function end\(r,order\)/,'each action must be checked independently while the sequence can continue');
 assert.doesNotMatch(originalChallenge,/lance==3|Lance \$\{lance\}\/3|plans\.length<3/,'the tactical sequence must not stop at a fixed three-step limit');
 assert.match(originalChallenge,/shotCount!==1/,'a goal is accepted only after exactly one confirmed shot');
