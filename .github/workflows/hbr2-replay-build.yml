@@ -47,9 +47,12 @@ jobs:
       - run: npm run test:ui
       - run: node --check worker/hbr2-model-cycle.mjs
       - run: node --check worker/hbr2-technical-learning.mjs
+      - run: node --check worker/hbr2-decision-evaluator.mjs
+      - run: node --check scripts/run-hbr2-decision-audit.mjs
       - run: node --check worker/hbr2-challenge-engine.mjs
       - run: node --check server/rooms-server.js
       - run: node scripts/test-hbr2-technical-learning.mjs
+      - run: npm run test:hbr2-decision-audit
       - run: npm run test:hbr2-engine
       - run: npm run test:hbr2-model-cycle
       - run: npm run test:hbr2-auto-sync
