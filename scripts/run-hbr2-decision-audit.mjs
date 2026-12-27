@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildThorUnderstandingAudit } from '../worker/hbr2-decision-evaluator.mjs';
+import { evaluateTechnicalModelOnHoldout } from '../worker/hbr2-technical-learning.mjs';
 
 const ROOT = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
 const MODELS_DIR = path.resolve(process.env.HBR2_MODELS_DIR || path.join(ROOT, 'models'));
@@ -77,6 +78,26 @@ async function publishSummary(filePath, content) {
   return { status: 'published', path: filePath, commit: result.commit?.sha || null };
 }
 
+async function loadLatestTechnicalModel(maxDate) {
+  let entries;
+  try { entries = await fs.readdir(MODELS_DIR, { withFileTypes: true }); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  const dates = entries.filter(entry => entry.isDirectory() && /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.name) && entry.name <= maxDate)
+    .map(entry => entry.name).sort().reverse();
+  for (const modelDate of dates) {
+    const file = path.join(MODELS_DIR, modelDate, 'technical', 'technical-model.json');
+    try {
+      const model = JSON.parse(await fs.readFile(file, 'utf8'));
+      if (model && model.status !== 'insufficient_data' && Array.isArray(model.w) && Array.isArray(model.classes)) {
+        return { date: modelDate, model };
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+    }
+  }
+  return null;
+}
+
 async function main() {
   const date = validDate(process.argv[2] || todayInSaoPaulo());
   const raw = await fs.readFile(inputPath, 'utf8');
@@ -88,7 +109,17 @@ async function main() {
     readOptionalArray(annotationsPath, 'Anotações humanas'),
     readOptionalArray(predictionsPath, 'Previsões do THOR')
   ]);
-  const report = { ...buildThorUnderstandingAudit(rows, { annotations, predictions }), date };
+  const [technicalModelEntry] = await Promise.all([loadLatestTechnicalModel(date)]);
+  const classification = technicalModelEntry
+    ? evaluateTechnicalModelOnHoldout(rows, technicalModelEntry.model)
+    : {
+        status: 'not_available',
+        source: 'Nenhum technical-model.json treinado foi encontrado no diretório local de modelos.',
+        playJudgment: { accuracy: null, balancedAccuracy: null, examples: 0, matches: 0 },
+        playerPerformance: { status: 'not_yet_measurable', accuracy: null, balancedAccuracy: null, players: 0, matches: 0, minimumActionsPerPlayer: 3 }
+      };
+  classification.modelDate = technicalModelEntry?.date || null;
+  const report = { ...buildThorUnderstandingAudit(rows, { annotations, predictions }), classification, date };
   const content = JSON.stringify(report, null, 2) + '\n';
   const localPath = path.join(ROOT, 'decision-audit', date, 'summary.json');
   const modelPath = path.join(MODELS_DIR, date, 'understanding', 'summary.json');
