@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "hbr2-understanding-audit-v1",
-  "generatedAt": "2026-12-27T08:23:28.864Z",
+  "generatedAt": "2026-12-27T08:58:12.430Z",
   "status": "offline_audit_only",
   "matches": {
     "supplied": 35,
@@ -111,6 +111,60 @@
     "changesChallengeGenerator": false,
     "changesPhysics": false,
     "mutatesReplayInput": false
+  },
+  "classification": {
+    "status": "provisional_rule_proxy",
+    "source": "whole-match holdout; rule-derived replay labels; no human ground truth",
+    "playJudgment": {
+      "accuracy": 0.6964,
+      "balancedAccuracy": 0.67,
+      "examples": 1255,
+      "matches": 5,
+      "confusion": {
+        "poor": {
+          "poor": 308,
+          "neutral": 54,
+          "good": 78
+        },
+        "neutral": {
+          "poor": 41,
+          "neutral": 414,
+          "good": 53
+        },
+        "good": {
+          "poor": 94,
+          "neutral": 61,
+          "good": 152
+        }
+      }
+    },
+    "playerPerformance": {
+      "status": "provisional_rule_proxy",
+      "accuracy": 0.9615,
+      "balancedAccuracy": 0.75,
+      "players": 26,
+      "matches": 5,
+      "minimumActionsPerPlayer": 3,
+      "confusion": {
+        "poor": {
+          "poor": 1,
+          "neutral": 1,
+          "good": 0
+        },
+        "neutral": {
+          "poor": 0,
+          "neutral": 24,
+          "good": 0
+        },
+        "good": {
+          "poor": 0,
+          "neutral": 0,
+          "good": 0
+        }
+      },
+      "interpretation": "Desempenho observado do atleta nesta partida, agregado de pelo menos 3 ações; não representa habilidade permanente."
+    },
+    "modelDate": "2026-12-26"
   },
   "date": "2026-12-27"
 }
