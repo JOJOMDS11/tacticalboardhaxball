@@ -1623,6 +1623,7 @@ const server = http.createServer(async (req, res) => {
         totalBudgetMs: 7000,
         maxCandidates: 36,
         minimumPasses: HBR2_MINIMUM_BUILD_UP_PASSES,
+        maximumPasses: 3,
         diagnostics: generationDiagnostics
       });
       if (!candidate.ok) {
