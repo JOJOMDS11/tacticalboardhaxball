@@ -63,10 +63,36 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && pathname === "/api/day") {
       const date = new URL(req.url, "http://127.0.0.1").searchParams.get("date") || localDate();
-      const candidates = await store.getDailyCandidates(date);
-      const votes = await store.listVotes();
-      const voted = new Set(votes.map(vote => vote.scenarioId));
-      return json(res, 200, { date, scenarios: candidates.map(({ state, commands, proof, ...publicRow }) => ({ ...publicRow, state, commands, proof, voted: voted.has(publicRow.id) })) });
+      const [candidates, votes] = await Promise.all([store.getDailyCandidates(date), store.listVotes()]);
+      const votesByScenario = new Map(votes.map(vote => [vote.scenarioId, vote]));
+      const scenarios = candidates.map(candidate => {
+        const vote = votesByScenario.get(candidate.id) || null;
+        const branches = {};
+        for (const label of ["A", "B"]) {
+          const branch = candidate.branches?.[label] || {};
+          branches[label] = {
+            initialState:branch.initialState, seed:branch.seed, engineVersion:branch.engineVersion,
+            modelVersion:branch.modelVersion, decisions:branch.decisions, commands:branch.commands,
+            representative:branch.representative
+          };
+          if (vote) {
+            branches[label].outcomeCounts = branch.outcomeCounts || null;
+            branches[label].representativeOutcome = branch.representativeOutcome || null;
+          }
+        }
+        const row = {
+          id:candidate.id, title:candidate.title || candidate.name || null, category:candidate.category,
+          purpose:candidate.purpose, date:candidate.date, fingerprint:candidate.fingerprint || null,
+          engineVersion:candidate.engineVersion, modelVersion:candidate.modelVersion, seed:candidate.seed,
+          fork:candidate.fork || null, branches, voted:Boolean(vote)
+        };
+        if (vote) row.revealed = {
+          thorPrediction:candidate.thorPrediction || null, featureDelta:candidate.featureDelta || null,
+          uncertainty:candidate.uncertainty ?? null, vote:{choice:vote.choice,failPoint:vote.failPoint,confirmedAt:vote.confirmedAt}
+        };
+        return row;
+      });
+      return json(res, 200, { date, scenarios });
     }
     if (req.method === "GET" && pathname === "/api/history") {
       const [votes, pending] = await Promise.all([store.listVotes(), store.listUnsyncedVotes()]);
