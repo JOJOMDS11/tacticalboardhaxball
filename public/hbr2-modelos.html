@@ -604,6 +604,10 @@
           : "Não há resumo de entendimento publicado para esta versão. O percentual tático não será estimado nem substituído pela acurácia técnica.";
         const root = $("understandingDomains");
         root.replaceChildren();
+        if (!report) {
+          root.append(node("div", "empty", "Nenhuma auditoria de entendimento publicada para esta versão."));
+          return;
+        }
         const names = {
           possession: "Posse", spatialStructure: "Estrutura espacial", pressureAndCover: "Pressão e cobertura",
           passing: "Passe", receiving: "Recepção", finishing: "Finalização",
