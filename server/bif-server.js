@@ -53,12 +53,13 @@ function localDate() {
 
 await store.init();
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, "http://127.0.0.1").pathname;
+  const requestUrl = new URL(req.url, "http://127.0.0.1");
+  const pathname = requestUrl.pathname;
   if (req.method === "GET" && pathname === "/health") return json(res, 200, { ok: true, service: "jojo-bifurcacao", storage: "private" });
   let body = "";
   try { body = await readBody(req); }
   catch (error) { return json(res, error.status || 400, { error: error.message }); }
-  if (!validSignature(req, pathname, body)) return json(res, 401, { error: "unauthorized" });
+  if (!validSignature(req, requestUrl.pathname + requestUrl.search, body)) return json(res, 401, { error: "unauthorized" });
   try {
     if (req.method === "GET" && pathname === "/api/day") {
       const date = new URL(req.url, "http://127.0.0.1").searchParams.get("date") || localDate();
