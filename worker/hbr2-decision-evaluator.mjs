@@ -50,7 +50,7 @@ const playersOf = sample => (Array.isArray(sample?.players) ? sample.players : [
   .filter(player => player.team && Number.isFinite(player.x) && Number.isFinite(player.y));
 const possessionOf = sample => teamOf(sample?.carrierTeam ?? sample?.possessionTeam ?? sample?.ballTeam);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const matchIdOf = (row, index) => String(row?.sourceReplayId || row?.replayId || row?.matchId || 'unknown-' + index)
+const matchIdOf = row => String(row?.sourceReplayId || row?.replayId || row?.matchId || 'unknown')
   + ':' + String(row?.matchIndex ?? 0);
 
 function emptyDomain() {
@@ -74,7 +74,7 @@ function buildDomainEvidence(rows, events) {
 
   for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
     const row = rows[rowIndex];
-    const matchId = matchIdOf(row, rowIndex);
+    const matchId = matchIdOf(row);
     const samples = Array.isArray(row?.stateSamples) ? row.stateSamples : [];
     let previousPossession = '';
     let previousPlayers = new Map();
@@ -101,7 +101,7 @@ function buildDomainEvidence(rows, events) {
       }
       if (possession) previousPossession = possession;
 
-      if (possession && players.length >= 6) {
+      if (ball && possession && players.length >= 6) {
         const attackers = players.filter(player => player.team === possession);
         const nearestToBall = attackers.slice().sort((a, b) => distance(a, ball || { x: 0, y: 0 }) - distance(b, ball || { x: 0, y: 0 }))[0];
         let movingWithoutBall = 0;
