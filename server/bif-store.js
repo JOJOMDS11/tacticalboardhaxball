@@ -1,0 +1,154 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+
+const ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/;
+const CHOICES = new Set(["A", "B", "both_good", "both_bad", "equivalent"]);
+const PURPOSES = new Set(["train", "evaluation"]);
+
+function safeId(value, label) {
+  const id = String(value || "");
+  if (!ID.test(id) || id === "." || id === "..") throw Object.assign(new Error("invalid_" + label), { status: 400 });
+  return id;
+}
+function json(value) { return JSON.stringify(value) + "\n"; }
+
+async function ensurePrivateDir(dir) {
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  await fs.chmod(dir, 0o700);
+  const stat = await fs.lstat(dir);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("unsafe_store_directory");
+}
+
+async function atomicCreateOnly(destination, content) {
+  const dir = path.dirname(destination);
+  await ensurePrivateDir(dir);
+  const temp = path.join(dir, ".pending-" + randomUUID());
+  let handle;
+  try {
+    handle = await fs.open(temp, "wx", 0o600);
+    await handle.writeFile(content, "utf8");
+    await handle.sync();
+    await handle.close();
+    handle = null;
+    await fs.link(temp, destination);
+    await fs.unlink(temp);
+    const directory = await fs.open(dir, "r");
+    try { await directory.sync(); } finally { await directory.close(); }
+    return true;
+  } catch (error) {
+    if (handle) await handle.close().catch(() => {});
+    await fs.unlink(temp).catch(() => {});
+    if (error.code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+export function createBifStore(rootDirectory) {
+  const root = path.resolve(rootDirectory);
+  const candidatesDir = path.join(root, "candidates");
+  const votesDir = path.join(root, "votes");
+  const modelsDir = path.join(root, "preference-candidates");
+
+  async function init() {
+    await ensurePrivateDir(root);
+    await Promise.all([ensurePrivateDir(candidatesDir), ensurePrivateDir(votesDir), ensurePrivateDir(modelsDir)]);
+  }
+
+  async function readJson(file) {
+    try {
+      const stat = await fs.lstat(file);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 8 * 1024 * 1024) return null;
+      return JSON.parse(await fs.readFile(file, "utf8"));
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+  }
+
+  async function putCandidate(candidate) {
+    const id = safeId(candidate?.id, "candidate_id");
+    const date = String(candidate?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Object.assign(new Error("invalid_candidate_date"), { status: 400 });
+    const record = { ...candidate, schemaVersion: 1, id, createdAt: candidate.createdAt || new Date().toISOString() };
+    const created = await atomicCreateOnly(path.join(candidatesDir, date + "--" + id + ".json"), json(record));
+    return { created, record };
+  }
+
+  async function getDailyCandidates(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw Object.assign(new Error("invalid_date"), { status: 400 });
+    let names = [];
+    try { names = await fs.readdir(candidatesDir); } catch (error) { if (error.code !== "ENOENT") throw error; }
+    const matching = names.filter(name => name.startsWith(date + "--") && name.endsWith(".json")).sort();
+    const rows = [];
+    for (const name of matching.slice(0, 20)) {
+      const row = await readJson(path.join(candidatesDir, name));
+      if (row) rows.push(row);
+    }
+    return rows;
+  }
+
+  async function confirmVote(input) {
+    const scenarioId = safeId(input?.scenarioId, "scenario_id");
+    const evaluatorId = safeId(input?.evaluatorId || "owner", "evaluator_id");
+    if (!CHOICES.has(input?.choice)) throw Object.assign(new Error("invalid_choice"), { status: 400 });
+    if (!PURPOSES.has(input?.purpose)) throw Object.assign(new Error("invalid_purpose"), { status: 400 });
+    if (input?.confirmed !== true) throw Object.assign(new Error("vote_not_confirmed"), { status: 400 });
+    const candidateFiles = await fs.readdir(candidatesDir).catch(() => []);
+    let scenario = null;
+    for (const name of candidateFiles.filter(name => name.endsWith(".json"))) {
+      const candidate = await readJson(path.join(candidatesDir, name));
+      if (candidate?.id === scenarioId) { scenario = candidate; break; }
+    }
+    if (!scenario) throw Object.assign(new Error("scenario_not_found"), { status: 404 });
+    if (scenario.purpose && scenario.purpose !== input.purpose) throw Object.assign(new Error("purpose_mismatch"), { status: 409 });
+    const featureDelta = input.featureDelta && typeof input.featureDelta === "object" && !Array.isArray(input.featureDelta)
+      ? Object.fromEntries(Object.entries(input.featureDelta).filter(([key, value]) =>
+          /^[a-zA-Z0-9_.-]{1,80}$/.test(key) && Number.isFinite(Number(value))).slice(0, 128)
+          .map(([key, value]) => [key, Math.max(-1e6, Math.min(1e6, Number(value)))]))
+      : {};
+    const vote = {
+      schemaVersion: 1, voteId: randomUUID(), scenarioId, evaluatorId,
+      purpose: input.purpose, choice: input.choice, confirmed: true, status: "confirmed",
+      featureDelta, failPoint: typeof input.failPoint === "string" ? input.failPoint.slice(0, 240) : null,
+      scenarioFingerprint: String(scenario.fingerprint || "").slice(0, 160),
+      engineVersion: String(scenario.engineVersion || "").slice(0, 160),
+      modelVersion: String(scenario.modelVersion || "").slice(0, 160),
+      confirmedAt: new Date().toISOString()
+    };
+    const file = path.join(votesDir, scenarioId + "--" + evaluatorId + ".json");
+    const created = await atomicCreateOnly(file, json(vote));
+    if (!created) throw Object.assign(new Error("vote_already_confirmed"), { status: 409 });
+    return vote;
+  }
+
+  async function listVotes() {
+    const names = await fs.readdir(votesDir).catch(() => []);
+    const rows = [];
+    for (const name of names.filter(name => name.endsWith(".json")).sort()) {
+      const row = await readJson(path.join(votesDir, name));
+      if (row) rows.push(row);
+    }
+    return rows;
+  }
+
+  async function putPreferenceCandidate(candidate) {
+    const id = safeId(candidate?.modelId, "model_id");
+    const record = { ...candidate, approved: false, status: "candidate" };
+    const created = await atomicCreateOnly(path.join(modelsDir, id + ".json"), json(record));
+    return { created, record };
+  }
+
+  async function summary(date) {
+    const [candidates, votes] = await Promise.all([getDailyCandidates(date), listVotes()]);
+    const voted = new Set(votes.map(vote => vote.scenarioId));
+    return {
+      date, candidateCount: candidates.length,
+      confirmedCount: candidates.filter(candidate => voted.has(candidate.id)).length,
+      pendingCount: candidates.filter(candidate => !voted.has(candidate.id)).length,
+      votes: votes.filter(vote => vote.confirmedAt?.startsWith(date)).length
+    };
+  }
+
+  return { init, putCandidate, getDailyCandidates, confirmVote, listVotes, putPreferenceCandidate, summary };
+}
