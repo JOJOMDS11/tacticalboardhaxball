@@ -234,7 +234,7 @@ function ballFlightFrames(from,to,passer){
  return Math.max(1,Math.min(120,Math.ceil(Math.log(ratio)/Math.log(HAXBALL_PHYSICS.ball.damping))));
 }
 function passFutureTarget(S0,o,receiver){
- const player=S0.a[receiver],movement=o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
+ const player=S0.a[receiver],movement=!o.dep?.[receiver]&&o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
  const approachFrames=S0.own===o.k.i?0:Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
  let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(S0.b,player)/HAXBALL_KICK_IMPULSE)));
  let projected={...player};
@@ -372,12 +372,19 @@ function blueContact(px,py,b,blues){
  return best;
 }
 function sim(S0,o,def){
+ const r=simBase(S0,o,def);
+ if(o.k?.t!=='passe'||r.ev.rec.some(Boolean)||r.ev.end==='gol')return r;
+ const dep=[false,false,false];
+ o.mv.forEach((m,i)=>{if(m)dep[i]=!!simBase(S0,{...o,k:{...o.k},mv:o.mv.map((q,j)=>j===i?null:q),f:null,c:null},def).ev.rec[i]});
+ return dep.some(Boolean)?simBase(S0,{...o,dep},def):r;
+}
+function simBase(S0,o,def){
  if(o.k&&S0.own==null){
   const g=sim(S0,{...o,k:null,f:null,c:null},def).ev.got.findIndex(Boolean);
   if(g>=0&&g!==o.k.i&&g!==o.to)o.k.i=g;
  }
  const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[];
- const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null};
+ const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null,rec:[],dep:o.dep||[]};
  let cd=0,kicked=0,last=null,turn=0,hold=0;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const kickOrder=o.k?{...o.k}:null;
@@ -393,8 +400,9 @@ function sim(S0,o,def){
  for(let t=0;t<600&&!ev.end;t++){
   const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
-   if(o.mv[i]||(p.go&&dist(p,p.go)<=8))delete p.go;
-   let target=alvo&&o.c.i===i?alvo:o.mv[i]||p.go||null;
+   const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
+   if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
+   let target=alvo&&o.c.i===i?alvo:mv||p.go||null;
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
@@ -478,6 +486,7 @@ function sim(S0,o,def){
      if(kicked===1&&o.k&&o.k.t==='passe'&&(passReceiver<0||first.i===passReceiver))ev.pass=1;
      if(!kicked)ev.dom=1;
      s.own=first.i;ev.got[first.i]=1;
+     if(kicked)ev.rec[first.i]=1;
      if(o.c&&!alvo&&kicked===1&&o.c.i===first.i){const q=s.a[first.i],dx=o.c.x-q.x,dy=o.c.y-q.y,k=Math.min(1,80/(Math.hypot(dx,dy)||1));alvo={x:q.x+dx*k,y:q.y+dy*k}}
      if(kicked===2&&o.f&&o.f.t==='passe')ev.pass=2;
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
@@ -486,7 +495,7 @@ function sim(S0,o,def){
    }
   }
   F.push({own:s.own,kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
-  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&s.own===o.c.i)&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
+  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(o.dep?.[i]&&!ev.rec[i])&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&s.own===o.c.i)&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
  delete s.passador;s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
@@ -928,12 +937,12 @@ if(pv){
  // mira reta: só a direção escolhida, sem rebote nem defesa
  pv.ev.kicks.forEach(k=>drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4'));
  
- o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1);if(chosen||actor()===i)line([s.a[i].x,s.a[i].y],[m.x,m.y],COR_J[i],1);x.globalAlpha=chosen ? .95 : .4;circ(m.x,m.y,18,COR_J[i],'#fff');x.globalAlpha=1}});
+ o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;const q=pv.ev.dep[i]&&pv.F.find(f=>f.kn>0&&f.own===i),de=q?q.a[i]:[s.a[i].x,s.a[i].y];line(de,[m.x,m.y],'#ffe14a',1);if(chosen||actor()===i)line(de,[m.x,m.y],COR_J[i],1);x.globalAlpha=chosen ? .95 : .4;circ(m.x,m.y,18,COR_J[i],'#fff');x.globalAlpha=1}});
 }
 etiquetas=[...s.a,...s.d].map(p=>[600+p.x,270+p.y,32,32]);
 if(pv&&!f){
  const selo=(px,py,t,cor)=>{x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+10,cy=vaga(600+px,270+py-32.5,w,19);x.fillStyle=cor;x.fillRect(600+px-w/2,cy-9.5,w,19);x.fillStyle='#111';x.fillText(t,600+px,cy+4.5)};
- let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,(o.junto?'':++n+'º ')+'CORRE '+NM[i],COR_J[i])});
+ let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,pv.ev.dep[i]?'DOMINA E CORRE '+NM[i]:(o.junto?'':++n+'º ')+'CORRE '+NM[i],COR_J[i])});
  
  if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k],carryColor=selectedOrder?.type==='carry'?'#ffe14a':'#4cff7a';line(q.b,f,carryColor,true);selo(f[0],f[1]+60,'CARREGA '+NM[o.c.i],carryColor)}}
  let dono=s.own;pv.F.forEach(q=>{if(q.own!=null&&q.own!==dono&&q.kn>0){circ(...q.b,22,0,'#4cff7a');selo(q.b[0],q.b[1]+78,NM[q.own]+' DOMINA AQUI','#4cff7a')}dono=q.own});
