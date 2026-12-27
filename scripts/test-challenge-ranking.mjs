@@ -191,7 +191,7 @@ try {
   assert.equal(config.data.guestEnabled, true);
   assert.equal(config.data.googleEnabled, false);
 
-  const created = await api(instance.baseUrl, '/api/challenge/guest', { method: 'POST', body: { nickname: '  Jojo   Tester  ' } });
+  const created = await api(instance.baseUrl, '/api/challenge/guest', { method: 'POST', body: { nickname: '  Jojo   Tester  ', nicknameSet: false } });
   assert.equal(created.status, 201);
   assert.equal(created.data.profile.displayName, 'Jojo Tester');
   assert.equal(created.data.profile.nicknameSet, true, 'anonymous visitors must be ranked with their generated public name');
