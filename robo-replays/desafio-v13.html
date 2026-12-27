@@ -1262,6 +1262,48 @@ draw=function(f){desenhaSemBola(f);if(busy||f||!pv)return;
   bola(k.x,k.y);nome(k.x,k.y+30,(k.kind=='chute'?'CHUTA':'PASSA')+' A BOLA AQUI','#fff','#4a0670')});
  nome(s.b.x,s.b.y+22,'BOLA','#9b10e0','#fff');
  x.restore()};
+const segundo=()=>{if(!pv||!o.k||o.k.t!=='passe'||o.f)return null;const d=domina();return d?d.i:null};
+const passeAnterior=$('pa').onclick;
+$('pa').onclick=()=>{if(busy)return;const r=segundo();if(r==null)return passeAnterior();if(trava('secondary'))return;sel=r;mode='passe2';draw();say('2º passe: '+NM[r]+' com a bola. Clique num companheiro ou no campo.')};
+$('c').addEventListener('pointerdown',e=>{
+ if(mode!=='passe2'||busy||!lives||e.button>0)return;
+ e.stopImmediatePropagation();toque=null;
+ const r=segundo();if(r==null){mode=null;return draw()}
+ const p=pt(e),onde=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==r);
+ const clicado=outros.find(i=>dist(s.a[i],p)<30||dist(onde(i),p)<30);
+ const to=clicado??outros.sort((a,b)=>dist(onde(a),p)-dist(onde(b),p))[0],alvo=clicado==null?p:onde(to);
+ save();o.f={i:r,t:'passe',to,x:cl(alvo.x,520),y:cl(alvo.y,210)};mode=null;draw();say('2º passe marcado: '+NM[r]+' → '+NM[to]+'.');
+},true);
+const desenhaSemFinal=draw;
+draw=function(f){desenhaSemFinal(f);if(busy||f||!pv)return;$('pa').classList.toggle('on',mode==='passe'||mode==='passe2');
+ const r=segundo();if(r==null||pv.s.own!==r)return;
+ const b=pv.s.b,p=pv.s.a[r];
+ x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.textAlign='center';
+ x.globalAlpha=.5;circ(p.x,p.y,HAXBALL_PHYSICS.player.radius,'#e53935','#fff');x.globalAlpha=1;
+ x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[r],600+p.x,275+p.y);
+ circ(b.x,b.y,HAXBALL_PHYSICS.ball.radius+3,'#9b10e0','#fff');
+ x.font='bold 12px Arial';const t='BOLA VAI FICAR AQUI',w=x.measureText(t).width+10,ty=vaga(600+b.x,270+b.y+34,w,18);
+ x.fillStyle='#fff';x.fillRect(600+b.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(t,600+b.x,ty+4);
+ x.restore()};
+const recebedor=()=>o.k&&o.k.t==='passe'&&!o.f?domina():null;
+const desenhaSemFantasma=draw;
+draw=function(f){desenhaSemFantasma(f);const second=mode=='passe2';$('pa').classList.toggle('on',mode=='passe'||second);
+ if(busy||f||!pv)return;const d=recebedor();if(!d||pv.s.own!==d.i)return;
+ const p=pv.s.a[d.i],b=pv.s.b,r=HAXBALL_PHYSICS.ball.radius+3;
+ x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.textAlign='center';
+ x.globalAlpha=.55;x.beginPath();x.arc(p.x,p.y,HAXBALL_PHYSICS.player.radius,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+ x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[d.i],p.x,p.y+5);
+ x.beginPath();x.arc(b.x,b.y,r,0,7);x.fillStyle='#9b10e0';x.fill();x.strokeStyle='#fff';x.stroke();
+ const txt=second?'CLIQUE PARA ONDE PASSAR':'BOLA FICA AQUI';x.font='bold 12px Arial';const w=x.measureText(txt).width+10,ty=vaga(600+p.x,270+p.y-52,w,18)-270;
+ x.fillStyle='#fff';x.fillRect(p.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(txt,p.x,ty+4);x.restore()};
+const passeUnico=$('pa').onclick;
+$('pa').onclick=()=>{if(busy)return;const d=recebedor();if(!d)return passeUnico();if(trava('secondary'))return;mode='passe2';sel=d.i;selectedOrder=null;draw();say('2º passe: '+NM[d.i]+' toca. Clique em um companheiro ou no campo.')};
+$('c').addEventListener('pointerdown',e=>{if(mode!='passe2'||busy||!lives||e.button>0)return;e.stopImmediatePropagation();toque=null;
+ const d=recebedor(),p=pt(e);if(!d){mode=null;return draw()}
+ const pos=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==d.i);
+ const tocado=outros.find(i=>dist(s.a[i],p)<30||dist(pos(i),p)<30),j=tocado??outros.sort((a,b)=>dist(pos(a),p)-dist(pos(b),p))[0];
+ const alvo=tocado!=null?pos(j):p;
+ save();o.f={i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)};mode=null;draw();say('2º passe marcado: '+NM[d.i]+' para '+NM[j]+'.')},true);
 draw();
 </script>
 <script>
