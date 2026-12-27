@@ -86,9 +86,8 @@ function makeInitialState(template, rng, targetPasses = 2) {
   for (const player of points) player.x = clampRange(player.x + startOffset, -485, 485);
   const attackers = points.slice(0,3);
   const defenders = [{x:505,y:0,vx:0,vy:0},...points.slice(3,5)];
-  const owner = targetPasses === 1
-    ? attackers.reduce((best,index,playerIndex)=>index.x>attackers[best].x?playerIndex:best,0)
-    : randomInt(rng,0,2);
+  const forwardOrder = attackers.map((player,index)=>({player,index})).sort((left,right)=>right.player.x-left.player.x);
+  const owner = targetPasses === 1 ? forwardOrder[1].index : randomInt(rng,0,2);
   const carrier = attackers[owner];
   const ball = {
     x: clampRange(carrier.x + 19,-535,535),
@@ -186,11 +185,14 @@ function contextSinglePass(tactic, normalReach) {
 }
 function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMUM_MOVEMENT_ACTIONS, targetPasses = 2) {
   const owner=state.own,ball=state.b;
-  const receiver=shuffle([0,1,2].filter(i=>i!==owner),rng)[0];
+  const candidates=[0,1,2].filter(i=>i!==owner);
+  const receiver=targetPasses===1
+    ?candidates.sort((left,right)=>state.a[right].x-state.a[left].x)[0]
+    :shuffle(candidates,rng)[0];
   const from=state.a[receiver];
   const normalReach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
-  const reach=targetPasses===1?[280,430]:normalReach;
-  let targetY=from.y+randomBetween(rng,-140,140);
+  const reach=normalReach;
+  let targetY=from.y+randomBetween(rng,targetPasses===1?-50:-140,targetPasses===1?50:140);
   if(rng()<0.45) {
     if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
     else if(tactic==='box_combination') targetY=ball.y*0.45+randomBetween(rng,-60,60);
@@ -202,7 +204,16 @@ function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMU
   };
   const mv=[null,null,null];
   mv[receiver]=target;
-  const maxAdditional=Math.max(0,Math.min(2,Math.floor(movementBudget)-1));
+  if(targetPasses===1){
+    // Single-pass build-up: the carrier advances with the ball before releasing it,
+    // while the most advanced teammate runs into the receiving lane.
+    mv[owner]={
+      x:clampRange(Math.max(70,ball.x+245),65,155),
+      y:clampRange(ball.y+randomBetween(rng,-24,24),-215,215)
+    };
+  }
+  const mandatoryMovements=targetPasses===1?2:1;
+  const maxAdditional=Math.max(0,Math.min(2,Math.floor(movementBudget)-mandatoryMovements));
   const runChance=clampRange(0.35+Math.log1p(motifNumber(motifs,'off_ball_run'))/22,0.35,0.75);
   const support=shuffle([0,1,2].filter(player=>player!==receiver),rng)
     .filter(player=>rng()<runChance)
@@ -618,17 +629,29 @@ function ballFlightFrames(from,to,passer){
 }
 function passFutureTarget(S0,o,receiver){
  const player=S0.a[receiver],movement=o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
- const approachFrames=S0.own===o.k.i?0:Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
- let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(S0.b,player)/HAXBALL_KICK_IMPULSE)));
+ const carrierMovement=o.mv&&o.mv[o.k.i]||null;
+ const approachesWithBall=S0.own===o.k.i&&Boolean(carrierMovement);
+ const approachFrames=S0.own===o.k.i
+   ?(carrierMovement?Math.ceil(playerReachFrames(passer,carrierMovement)):0)
+   :Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
+ const kickAngle=approachesWithBall
+   ?Math.atan2(carrierMovement.y-passer.y,carrierMovement.x-passer.x)
+   :(S0.ang||0);
+ const kickBall=approachesWithBall?{
+   x:carrierMovement.x+Math.cos(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
+   y:carrierMovement.y+Math.sin(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
+   vx:0,vy:0
+  }:{...S0.b};
+ let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(kickBall,player)/HAXBALL_KICK_IMPULSE)));
  let projected={...player};
  for(let i=0;i<4;i++){
   projected=projectPlayer(player,movement,frames,HAXBALL_PHYSICS.player.acceleration);
-  const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
-  const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
+  const aimAngle=Math.atan2(projected.y-kickBall.y,projected.x-kickBall.x);
+  const turnAngle=Math.atan2(Math.sin(aimAngle-kickAngle),Math.cos(aimAngle-kickAngle));
   const turnFrames=Math.ceil(Math.abs(turnAngle)/0.16)+(o.k.h||0);
-  frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer);
+  frames=approachFrames+turnFrames+ballFlightFrames(kickBall,projected,passer);
  }
- return{x:projected.x,y:projected.y,frames};
+ return{x:projected.x,y:projected.y,frames,approachFrames};
 }
 function collideDiscSegment(disc,segment,radius,restitution){
  const ax=segment.a[0],ay=segment.a[1],dx=segment.b[0]-ax,dy=segment.b[1]-ay;
