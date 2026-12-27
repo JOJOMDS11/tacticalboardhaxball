@@ -10,12 +10,15 @@ function validPlayerDecisions(branch) {
   const decisions = branch?.decisions;
   if (!Array.isArray(decisions) || decisions.length !== 6) return false;
   const ids = new Set();
-  return decisions.every(item => {
+  const teamCounts = new Map();
+  const valid = decisions.every(item => {
     if (!item || typeof item.playerId !== "string" || !item.playerId || ids.has(item.playerId)) return false;
     ids.add(item.playerId);
+    teamCounts.set(item.team, (teamCounts.get(item.team) || 0) + 1);
     return item.autonomous === true && item.policySource === "thor" &&
       item.decision && typeof item.decision === "object" && !Array.isArray(item.decision);
   });
+  return valid && teamCounts.size === 2 && [...teamCounts.values()].every(count => count === 3);
 }
 export function validateBifCandidate(candidate) {
   const errors = [];
@@ -40,6 +43,9 @@ export function validateBifCandidate(candidate) {
   }
   if (!Number.isFinite(Number(candidate.uncertainty)) || Number(candidate.uncertainty) < 0) errors.push("invalid_uncertainty");
   if (candidate.scriptedFallback === true) errors.push("scripted_fallback_forbidden");
+  if (!Number.isInteger(candidate.repetitions) || candidate.repetitions < 30) errors.push("insufficient_branch_repetitions");
+  if (!Number.isInteger(candidate.frames) || candidate.frames < 1 || candidate.frames > 480) errors.push("invalid_eight_second_frame_limit");
+  if (!["goal","opponent_possession","timeout"].includes(candidate.terminationReason)) errors.push("invalid_branch_termination");
   return { ok: errors.length===0, errors };
 }
 
@@ -78,7 +84,7 @@ export function selectDailyBifurcations(candidates, { random = Math.random } = {
 /** Persist a fully validated five-item daily set using create-only storage. */
 export async function publishDailyBifurcations(store, candidates, { date, random = Math.random } = {}) {
   if (!store || typeof store.putCandidate !== "function") throw new TypeError("bif_store_required");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date || ""))) throw new TypeError("valid_date_required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) throw new TypeError("valid_date_required");
   const selection = selectDailyBifurcations(candidates, { random });
   if (!selection.published) return selection;
   const published = [];
