@@ -457,8 +457,8 @@ assert.match(challengeApp,/const rankingApi=testMode\?'':/,'browser E2E mode mus
 const challengeServer=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
 assert.match(challengeServer,/claims\.email_verified === true \|\| claims\.email_verified === 'true'/,'Google verification must accept either boolean or string verified-email claims');
 assert.match(challengeServer,/url\.pathname === '\/api\/challenge\/history'/,'player history must require authenticated server-side profile access');
-assert.match(challengeServer,/challengeRanking\.linkGoogle\(current, \{ sub: String\(claims\.sub\) \}\)/,'Google should link by its private stable subject and must not supply the public nickname');
-assert.doesNotMatch(challengeServer,/linkGoogle\(current, \{ sub: String\(claims\.sub\), displayName:/,'the Google provider name must never overwrite a player-chosen nickname');
+assert.match(challengeServer,/challengeRanking\.linkGoogle\(current, \{[\s\S]*sub: String\(claims\.sub\),[\s\S]*preserveStats: keepStats,[\s\S]*displayName: body\.nickname[\s\S]*\}\)/,'Google linking must accept the player-selected nickname and explicit stats-migration choice');
+assert.doesNotMatch(challengeServer,/displayName: String\(claims\.name/, 'the Google provider name must never overwrite a player-chosen nickname');
 assert.doesNotMatch(challengeApp,/cdn\.tailwindcss\.com/,'Challenge must use local CSS and never depend on the Tailwind CDN');
 assert.match(html,/id="challenge-app-layout-styles"/,'Challenge visual styling must be provided by a local stylesheet');
 assert.match(html,/#challenge-app canvas#c\{position:static!important/,'Challenge canvas must override the global absolute canvas positioning');
