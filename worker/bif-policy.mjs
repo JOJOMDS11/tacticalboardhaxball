@@ -14,12 +14,14 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
         throw new TypeError("exactly_six_roster_players_required");
       }
       const ids = new Set();
+      const teamCounts = new Map();
       const decisions = [];
       for (const player of roster) {
         if (!player || typeof player.id !== "string" || !player.id || ids.has(player.id)) {
           throw new TypeError("invalid_or_duplicate_player_id");
         }
         ids.add(player.id);
+        teamCounts.set(player.team, (teamCounts.get(player.team) || 0) + 1);
         const objective = teamObjectives?.[player.team];
         if (!objective) throw new Error("missing_team_objective_for_" + player.team);
         const result = await decidePlayer({ state, player, objective, context });
@@ -32,6 +34,9 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
         decisions.push({ playerId:player.id, team:player.team, role:player.role || null,
           autonomous:true, policySource:"thor", decision:result.decision,
           policyVersion:String(result.policyVersion || "unknown") });
+      }
+      if (teamCounts.size !== 2 || [...teamCounts.values()].some(count => count !== 3)) {
+        throw new Error("expected_two_teams_with_three_players_each");
       }
       return { autonomous:true, policySource:"thor", playerCount:decisions.length, decisions };
     }
