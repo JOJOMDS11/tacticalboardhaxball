@@ -62,7 +62,7 @@ export async function simulateBifCandidate({
   const branches={};
   let actualModelVersion=String(modelVersion||"");
   for(const label of ["A","B"]){
-    const runs=[],frameSets=[];
+    const runs=[],representativeFramesByOutcome={};
     let firstBranchDecisions=null;
     for(let repetition=0;repetition<repetitions;repetition++){
       const runSeed=String(seed)+":"+repetition;
@@ -95,7 +95,8 @@ export async function simulateBifCandidate({
         frameCount:result.frames.length,finalPossession:result.runtime.possession?clone(result.runtime.possession):null,
         finalState:clone(result.state),events:clone(result.events)
       };
-      runs.push(row);frameSets.push(result.frames);
+      runs.push(row);
+      if(!representativeFramesByOutcome[row.outcome])representativeFramesByOutcome[row.outcome]=result.frames;
       await new Promise(resolve=>setImmediate(resolve));
     }
     const summary=summarize(runs);
@@ -104,7 +105,7 @@ export async function simulateBifCandidate({
       initialState:clone(initialState),seed:String(seed),engineVersion,modelVersion:actualModelVersion,
       decisions:firstBranchDecisions,commands:firstBranchDecisions.map(item=>({playerId:item.playerId,team:item.team,playerIndex:item.playerIndex,decision:clone(item.decision)})),
       repetitions,runs,outcomeCounts:summary.outcomeCounts,representativeOutcome:summary.representativeOutcome,
-      representative:{frames:frameSets[representative.repetition],events:representative.events,
+      representative:{frames:representativeFramesByOutcome[summary.representativeOutcome],events:representative.events,
         terminationReason:representative.terminationReason,frameCount:representative.frameCount},
       representativeTerminationReason:representative.terminationReason
     };
