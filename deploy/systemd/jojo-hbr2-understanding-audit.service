@@ -1,0 +1,24 @@
+[Unit]
+Description=JOJO THOR read-only tactical understanding audit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
+Environment=HBR2_MODELS_DIR=/var/lib/jojo-hbr2-agent/models
+Environment=HBR2_GITHUB_REPO=JOJOMDS11/tacticalboardhaxball
+Environment=HBR2_GITHUB_BRANCH=main
+EnvironmentFile=-/etc/default/jojo-hbr2-model-cycle
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/scripts/run-hbr2-decision-audit.mjs
+Nice=10
+CPUQuota=20%
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent
