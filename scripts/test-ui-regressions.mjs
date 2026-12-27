@@ -440,7 +440,9 @@ assert.match(challengePage,/id="challengeHistoryList"/,'the Challenge must show 
 assert.match(challengePage,/startChallengeRankedRun\('infinite-global'\)/,'the Infinite mode must create a server-tracked ranking run');
 assert.match(challengePage,/finishChallengeRankedRun\(infiniteScore,infiniteWins,hard\)/,'the Infinite final score must be submitted when all lives are lost');
 assert.match(challengePage,/infiniteScore\+=T/,'Infinite points must accumulate between completed plays');
-assert.match(challengePage,/finishChallengeRankedRun\(T,1,hard\)/,'winning a fixed challenge must submit its result');
+assert.match(challengePage,/finishChallengeRankedRun\(challengeSeriesScore,challengeSeriesWins,hard\)/,'the completed five-challenge series must submit its combined result');
+assert.match(challengePage,/n===challengeSeriesNext/,'only challenges completed in the official order count toward the global ranking');
+assert.match(challengePage,/challengeSeriesNext===S\.length/,'the global result is submitted only after all five official challenges');
 assert.doesNotMatch(challengePage,/raw\.githubusercontent\.com\/JOJOMDS11\/tacticalboardhaxball\/dados\/desafios\.json/,'V24 must not request the removed dados branch');
 assert.match(challengePage,/const reaisProntos=Promise\.resolve\(\)/,'optional legacy challenge data must not block the game on a dead URL');
 assert.match(challengePage,/goalPosts:[\s\S]*?radius:5/,'V24 goalposts match BAZINGA.hbs');
