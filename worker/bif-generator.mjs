@@ -74,3 +74,20 @@ export function selectDailyBifurcations(candidates, { random = Math.random } = {
   return { published:true, scenarios:selected, evaluationScenarioId:evaluation.id,
     quota:{passing:3,off_ball:1,defense:1}, evaluationCategory };
 }
+
+/** Persist a fully validated five-item daily set using create-only storage. */
+export async function publishDailyBifurcations(store, candidates, { date, random = Math.random } = {}) {
+  if (!store || typeof store.putCandidate !== "function") throw new TypeError("bif_store_required");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date || ""))) throw new TypeError("valid_date_required");
+  const selection = selectDailyBifurcations(candidates, { random });
+  if (!selection.published) return selection;
+  const published = [];
+  for (const scenario of selection.scenarios) {
+    const result = await store.putCandidate({ ...scenario, date, createdAt: new Date().toISOString() });
+    if (!result.created) {
+      return { published:false, reason:"daily_candidate_already_exists", existingCandidate:scenario.id, partialCount:published.length };
+    }
+    published.push(result.record);
+  }
+  return { published:true, date, evaluationScenarioId:selection.evaluationScenarioId, scenarios:published };
+}
