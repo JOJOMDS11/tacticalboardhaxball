@@ -21,7 +21,7 @@ const cookie = login.headers.get("set-cookie");
 assert.ok(cookie && cookie.includes("HttpOnly") && cookie.includes("Secure") && cookie.includes("SameSite=Strict"));
 const cookiePair = cookie.split(";")[0];
 
-assert.match(cookie, /Path=\\//);
+assert.ok(cookie.includes("Path=/;"));
 const bifAllowed = await hbr2DashboardAuth(new Request("https://haxballboard.netlify.app/hbr2-bifurcacao.html", { headers: { cookie: cookiePair } }), context);
 assert.equal(bifAllowed.status, 200);
 const allowed = await hbr2DashboardAuth(new Request("https://haxballboard.netlify.app/hbr2-modelos.html?utm_source=test", { headers: { cookie: cookiePair } }), context);
