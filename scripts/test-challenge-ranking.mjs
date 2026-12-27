@@ -125,6 +125,10 @@ assert.match(challengeHtml, /order-action/, 'planned actions must be selectable 
 assert.match(challengeHtml, /order-delete/, 'planned actions must have a separate delete control');
 assert.match(challengeHtml, /selectedOrder\?\.type==='move'/, 'selecting a movement must enable target editing');
 assert.match(challengeHtml, /selectedOrder\?\.type==='shot'/, 'selected shot must be visually distinct');
+assert.match(challengeHtml, /o\.k\?\.manualTarget/, 'a manually edited direct pass must keep its chosen target instead of recalculating it');
+assert.match(challengeHtml, /action\.manualTarget=true/, 'editing the first pass target must activate manual targeting');
+assert.match(challengeHtml, /selectedOrder\?\.type==='carry'/, 'carry must be selectable as an editable planned action');
+assert.match(challengeHtml, /drag==='c'/, 'the carry target must support dragging on the field');
 assert.match(challengeHtml, /\$\('again'\)\.hidden=Boolean\(window\.HBR2_DAILY_CANDIDATE\)/, 'official wins must expose the replay button while HBR2 candidate playtests do not');
 assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must be restricted to the secret HBR2 playtest, never public Infinite mode');
 assert.match(challengeHtml, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay handler must refuse execution outside the secret HBR2 playtest');
