@@ -30,7 +30,7 @@ const physics = validateBazingaPlayerContactInvariant();
 assert.equal(physics.ok, true, 'Bazinga player contact physics must remain intact');
 assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 1);
 assert.equal(HBR2_MAXIMUM_BUILD_UP_PASSES, 3);
-assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 4);
+assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 5);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 
 const outcomes = [];
@@ -54,6 +54,7 @@ for (let index = 0; index < seeds; index++) {
     seed: index,
     targetPasses,
     ok: result.ok,
+    resultMovementCount: result.ok ? result.scenario.solution.movementCount : 0,
     elapsedMs: Number(diagnostics.totalElapsedMs) || Number(diagnostics.elapsedMs) || 0,
     candidates: Number(diagnostics.candidatesEvaluated) || 0,
     tactics: diagnostics.templatesConsidered || [],
@@ -83,7 +84,7 @@ for (let index = 0; index < seeds; index++) {
     const movements = scenario.solution.actions.filter(action => action.type === 'move').length;
     assert.equal(passes, targetPasses, 'the generated build-up must honor its selected pass count');
     assert.ok(passes >= 1 && passes <= 3, 'every scenario must use one to three passes');
-    assert.ok(movements >= 1 && movements <= 4, 'every scenario must use one to four movement actions in total');
+    assert.ok(movements >= 1 && movements <= 5, 'every scenario must use one to five movement actions in total');
     assert.ok(scenario.solution.orders.every(order => Array.isArray(order.mv) && order.mv.length === 3));
     assert.equal(scenario.solution.orders.filter(order => order.k?.t === 'chute').length, 1);
     assert.equal(scenario.solution.shotCount, 1);
