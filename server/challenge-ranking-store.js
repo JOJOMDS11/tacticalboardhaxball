@@ -150,9 +150,10 @@ export function createChallengeRankingStore(dataDir) {
         displayName: cleanDisplayName(item.displayName) || 'Jogador',
         provider: item.provider === 'google' ? 'google' : 'guest',
         googleSub: typeof item.googleSub === 'string' ? item.googleSub : '',
-        nicknameSet: typeof item.nicknameSet === 'boolean'
-          ? item.nicknameSet
-          : item.provider === 'google' ? false : true,
+        // Older visitor records already have a generated public alias such as Jogador-ABCD.
+        // Treat it as rankable after upgrade; Google profiles still need an explicit alias.
+        nicknameSet: item.provider === 'guest' ? true
+          : typeof item.nicknameSet === 'boolean' ? item.nicknameSet : false,
         tokenHash: item.tokenHash,
         createdAt: Number(item.createdAt) || Date.now(),
         updatedAt: Number(item.updatedAt) || Date.now(),
