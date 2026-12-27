@@ -351,7 +351,7 @@ export function evaluateTechnicalModelOnHoldout(rows, model, { minimumActionsPer
   for (const event of events) {
     if (!validationMatches.has(event.matchKey)) continue;
     const prediction = recommendTechnique(model, event.x);
-    if (!prediction || !confusion[event.judgment] || !confusion[event.judgment][prediction.quality]) continue;
+    if (!prediction || !confusion[event.judgment] || !(prediction.quality in confusion[event.judgment])) continue;
     confusion[event.judgment][prediction.quality]++;
     examples++;
     if (prediction.quality === event.judgment) correct++;
