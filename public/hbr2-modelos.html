@@ -578,8 +578,10 @@
         const verified = report && report.verifiedUnderstandingStatus === "validated" &&
           Number.isFinite(Number(report.verifiedUnderstandingPercent))
           ? Number(report.verifiedUnderstandingPercent) : null;
-        const accuracy = Number.isFinite(Number(validation.decisionAccuracy)) ? Number(validation.decisionAccuracy) : null;
-        const execution = Number.isFinite(Number(validation.executionAccuracy)) ? Number(validation.executionAccuracy) : null;
+        const accuracyRaw = validation.decisionAccuracy;
+        const executionRaw = validation.executionAccuracy;
+        const accuracy = accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw);
+        const execution = executionRaw === null || executionRaw === undefined || !Number.isFinite(Number(executionRaw)) ? null : Number(executionRaw);
         setText("observedCoverageValue", coverage === null ? "—" : coverage.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
         setText("verifiedUnderstandingValue", verified === null ? "Ainda não mensurável" : verified.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
         setText("decisionAccuracyValue", accuracy === null ? "—" : pct(accuracy));
