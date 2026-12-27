@@ -15,6 +15,9 @@ const int = (v, lo, hi, d) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)
 const xy = q => { const p = point({ x: q?.[0], y: q?.[1] }); return [p.x, p.y]; };
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
 const blue = p => ({ ...point(p), ...(p?.fix === true ? { fix: true } : {}), ...(list(p?.ops, 3).length ? { ops: list(p.ops, 3).map(point) } : {}) });
+const red = p => ({ ...point(p), ...(p?.go ? { go: point(p.go) } : {}) });
+const speed = v => Number.isFinite(v) ? Math.max(-6, Math.min(6, v)) : 0;
+const ball = b => ({ ...point(b), vx: speed(b?.vx), vy: speed(b?.vy) });
 const extras = s => ({
   regras: { mov: int(s.regras?.mov, 0, 3, 3), passes: int(s.regras?.passes, 0, 6, 4), min: int(s.regras?.min, 0, 5, 0),
     etapas: int(s.regras?.etapas, 1, 6, 4), vidas: int(s.regras?.vidas, 1, 5, 3), linha: int(s.regras?.linha, -550, 250, -550) },
@@ -56,13 +59,13 @@ export function createCommunityChallengeStore(dataDir) {
       const title = String(body?.title || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (title.length < 3) throw fail('Dê um nome com pelo menos 3 letras.');
       const s = body?.s;
-      if (s?.a?.length !== 3 || !(s?.d?.length >= 1 && s.d.length <= 3) || ![0, 1, 2].includes(s.own)) throw fail('Cenário inválido: a bola precisa estar com um vermelho.');
+      if (s?.a?.length !== 3 || !(s?.d?.length >= 1 && s.d.length <= 3) || ![0, 1, 2, null].includes(s.own)) throw fail('Cenário inválido: confira os jogadores e a bola.');
       if (items.length >= MAX_ITEMS) throw fail('Limite de desafios atingido.', 503);
       const item = {
         id: randomUUID(), title, authorId: profile.id,
         author: profile.nicknameSet === false ? 'Jogador' : profile.displayName,
         createdAt: Date.now(), ratings: {},
-        s: { a: s.a.map(point), d: s.d.map(blue), b: point(s.b), own: s.own, ang: 0, ...extras(s) }
+        s: { a: s.a.map(red), d: s.d.map(blue), b: ball(s.b), ...([0, 1, 2].includes(s.passador) ? { passador: s.passador } : {}), own: s.own, ang: 0, ...extras(s) }
       };
       items.push(item); persist();
       return view(item, profile.id);

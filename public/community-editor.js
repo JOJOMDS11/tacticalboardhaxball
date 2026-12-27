@@ -6,7 +6,7 @@
   const novo = () => ({ a: [P(-100, 0), P(60, -120), P(60, 120)], d: [P(505, 0), P(180, -70), P(180, 70)], b: P(-79, 0), own: 0, desenhos: [], ideias: [],
     regras: { mov: 3, passes: 4, min: 0, etapas: 4, vidas: 3, linha: -550 } });
   const AZUIS = { 'Losango': [[505, 0], [150, -60], [300, 60]], 'Pressão alta': [[505, 0], [-40, -60], [60, 60]], 'Fechado na área': [[505, 0], [390, -55], [390, 55]] };
-  let S = novo(), tool = 'mover', cor = '#ffe14a', hist = [], ideia = false;
+  let S = novo(), tool = 'mover', hist = [], ideia = false;
 
   // Azul com destinos: a IA escolhe o que fica mais perto do caminho da bola; se a bola passa colada, intercepta.
   window.azulDoCriador = (p, i, padrao, caminho) => {
@@ -25,6 +25,9 @@
   }
   function extras(c, s, ox, oy, comIdeia) {
     s.desenhos?.forEach(f => traco(c, f, ox, oy));
+    s.a.forEach(p => { if (p.go) traco(c, { t: 'seta', c: '#ff8a8a', p: [[p.x, p.y], [p.go.x, p.go.y]] }, ox, oy); });
+    const { b } = s;
+    if (s.own == null && Math.hypot(b.vx || 0, b.vy || 0) > .5) traco(c, { t: 'seta', c: '#fff', p: [[b.x, b.y], [b.x + b.vx * 30, b.y + b.vy * 30]] }, ox, oy);
     if (comIdeia) s.ideias?.forEach((p, i) => { c.setLineDash([10, 8]); traco(c, { t: 'seta', c: '#4cff7a', p }, ox, oy); c.setLineDash([]); c.font = 'bold 18px Arial'; c.fillText(i + 1, ox + p[0][0], oy + p[0][1] - 18); });
     const L = s.regras?.linha;
     if (L > -550) { c.setLineDash([6, 6]); c.strokeStyle = '#ff9f43'; c.lineWidth = 3; c.beginPath(); c.moveTo(ox + L, oy - 240); c.lineTo(ox + L, oy + 240); c.stroke(); c.setLineDash([]); }
@@ -78,19 +81,19 @@
       S.d.forEach((p, i) => p.ops?.forEach((q, j) => { traco(c, { t: 'seta', c: '#9aa0ff', p: [[p.x, p.y], [q.x, q.y]] }, 600, 270); disco(q, 11, '#4448', 'ABC'[j]); }));
       S.a.forEach((p, i) => disco(p, 15, '#e55', NM[i])); S.d.forEach((p, i) => disco(p, 15, '#66f', p.fix ? '■' : NM[i])); disco(S.b, 10, '#fff');
     };
-    const ferramentas = [['mover', '✋ Mover'], ['rota', '↝ Movimento azul'], ['parar', '■ Azul parado'], ['ideia', '💡 Ideia de passe'], ['livre', '✎ Livre'], ['seta', '↗ Seta'], ['linha', '／ Linha'], ['circulo', '○ Círculo']];
-    const ajuda = { mover: 'Arraste jogadores e bola.', rota: 'Arraste de um azul até o destino (até 3: A, B, C). A IA escolhe na hora.', parar: 'Toque num azul para travar ou soltar.', ideia: 'Arraste o passe que você imaginou (até 5).' };
+    const ferramentas = [['mover', '✋ Mover'], ['bola', '⚽ Mover bola'], ['rolar', '➜ Bola rolando'], ['corre', '↝ Movimento vermelho'], ['rota', '↝ Movimento azul'], ['parar', '■ Azul parado'], ['ideia', '💡 Ideia de passe']];
+    const ajuda = { mover: 'Arraste jogadores e bola.', bola: 'Coloque a bola onde quiser. Solte em cima de um vermelho para ele dominar.',
+      rolar: 'Arraste na direção do passe (mais longe = mais forte). Começando num azul, o passe sai dele.', corre: 'Arraste de um vermelho: ele já começa correndo. Toque nele para tirar.', rota: 'Arraste de um azul até o destino (até 3: A, B, C). A IA escolhe na hora.', parar: 'Toque num azul para travar ou soltar.', ideia: 'Arraste o passe que você imaginou (até 5).' };
     const monta = () => {
-      barra.replaceChildren(...ferramentas.map(([k, t]) => btn(t, () => { tool = k; status.textContent = ajuda[k] || 'Arraste para desenhar.'; monta(); }, k === tool ? 'on' : '')));
-      const picker = el('input'); picker.type = 'color'; picker.value = cor; picker.oninput = () => cor = picker.value;
+      barra.replaceChildren(...ferramentas.map(([k, t]) => btn(t, () => { tool = k; status.textContent = ajuda[k]; monta(); }, k === tool ? 'on' : '')));
       const forma = el('select'); forma.append(new Option('Formação azul...', ''), ...Object.keys(AZUIS).map(k => new Option(k)));
       forma.onchange = () => { if (!forma.value) return; guardar(); S.d = AZUIS[forma.value].map(([px, py]) => P(px, py)); pinta(); };
-      barra.append(picker, forma,
+      barra.append(forma,
         btn('↶ Desfazer', () => { if (hist.length) { S = JSON.parse(hist.pop()); monta(); pinta(); } }),
         btn('− Azul', () => { if (S.d.length > 1) { guardar(); S.d.pop(); pinta(); } }),
         btn('+ Azul', () => { if (S.d.length < 3) { guardar(); S.d.push(P(200, S.d.length * 60 - 90)); pinta(); } }),
-        btn('⇅ Espelhar', () => { guardar(); const m = p => { p.y = -p.y; p.ops?.forEach(m); }; [...S.a, ...S.d, S.b].forEach(m); [...S.desenhos.map(f => f.p), ...S.ideias].flat().forEach(q => q[1] = -q[1]); pinta(); }),
-        btn('⌫ Limpar', () => { guardar(); S.desenhos = []; S.ideias = []; S.d.forEach(p => { delete p.ops; delete p.fix; }); pinta(); }),
+        btn('⇅ Espelhar', () => { guardar(); const m = p => { p.y = -p.y; if (p.vy) p.vy = -p.vy; if (p.go) m(p.go); p.ops?.forEach(m); }; [...S.a, ...S.d, S.b].forEach(m); [...S.desenhos.map(f => f.p), ...S.ideias].flat().forEach(q => q[1] = -q[1]); pinta(); }),
+        btn('⌫ Limpar', () => { guardar(); S.desenhos = []; S.ideias = []; S.a.forEach(p => delete p.go); parar(); S.d.forEach(p => { delete p.ops; delete p.fix; }); pinta(); }),
         btn('Novo', () => { guardar(); S = novo(); nome.value = ''; monta(); pinta(); }));
       regras.replaceChildren(...[['mov', 'Movimentos por etapa', 0, 3], ['passes', 'Máx. passes', 0, 6], ['min', 'Mín. passes p/ chutar', 0, 5], ['etapas', 'Máx. etapas', 1, 6], ['vidas', 'Vidas', 1, 5]].map(([k, t, lo, hi]) => {
         const rot = el('label', t + ' '), sel = el('select'); for (let v = lo; v <= hi; v++) sel.append(new Option(v));
@@ -100,27 +103,39 @@
       [['Livre', -550], ['Só no ataque', 0], ['Só perto da área', 250]].forEach(([t, v]) => sel.append(new Option(t, v)));
       sel.value = S.regras.linha; sel.onchange = () => { S.regras.linha = +sel.value; pinta(); }; rot.append(sel); regras.append(rot);
     };
-    let pega = null, risco = null;
+    let pega = null, risco = null, giro = null, corre = null;
+    const parar = () => { delete S.b.vx; delete S.b.vy; delete S.passador; };
+    const perto = (lista, p) => lista.filter(q => dist(p, q) < 24).sort((a, b) => dist(p, a) - dist(p, b))[0];
     const em = e => { const r = canvas.getBoundingClientRect(); return P(Math.round(cl((e.clientX - r.left) / r.width * 1200 - 600, 530)), Math.round(cl((e.clientY - r.top) / r.height * 540 - 270, 220))); };
     canvas.onpointerdown = e => {
       const p = em(e), azul = S.d.find((q, i) => i && dist(p, q) < 24); canvas.setPointerCapture(e.pointerId);
-      if (tool === 'mover') { pega = [S.b, ...S.a, ...S.d].find(q => dist(p, q) < 24); if (pega) guardar(); }
+      if (tool === 'mover') { pega = perto([...S.a, ...S.d, S.b], p); if (pega) guardar(); if (pega === S.b) parar(); }
+      else if (tool === 'bola') { guardar(); parar(); S.own = null; Object.assign(S.b, p); pega = S.b; }
+      else if (tool === 'rolar') { guardar(); const i = S.d.indexOf(perto(S.d, p)), de = i < 0 ? p : P(S.d[i].x, S.d[i].y); giro = { de, i }; parar(); S.own = null; Object.assign(S.b, de); }
+      else if (tool === 'corre') { const v = perto(S.a, p); if (!v) return; guardar(); delete v.go; corre = v; }
       else if (tool === 'rota') { if (!azul) return; guardar(); if ((azul.ops?.length || 0) >= 3) azul.ops = []; delete azul.fix; (azul.ops ||= []).push(p); pega = azul.ops.at(-1); }
       else if (tool === 'parar') { if (!azul) return; guardar(); azul.fix = !azul.fix; delete azul.ops; }
-      else { guardar(); risco = [[p.x, p.y], [p.x, p.y]]; if (tool === 'ideia') { if (S.ideias.length >= 5) S.ideias.shift(); S.ideias.push(risco); } else { if (S.desenhos.length >= 40) S.desenhos.shift(); S.desenhos.push({ t: tool, c: cor, p: risco }); } }
+      else { guardar(); risco = [[p.x, p.y], [p.x, p.y]]; if (S.ideias.length >= 5) S.ideias.shift(); S.ideias.push(risco); }
       pinta();
     };
     canvas.onpointermove = e => {
       const p = em(e);
-      if (pega) { Object.assign(pega, p); if (pega === S.a[S.own]) S.b = P(p.x + 21, p.y); }
-      else if (risco) { if (tool === 'livre' && risco.length < 80) risco.push([p.x, p.y]); else risco[risco.length - 1] = [p.x, p.y]; }
+      if (pega) { Object.assign(pega, p); if (pega === S.a[S.own]) S.b = P(p.x + 21, p.y); else if (pega === S.b) S.own = null; }
+      else if (corre) { if (dist(corre, p) > 20) corre.go = p; else delete corre.go; }
+      else if (giro) {
+        const d = dist(giro.de, p); if (d < 20) return;
+        const ux = (p.x - giro.de.x) / d, uy = (p.y - giro.de.y) / d, v = cl(d / 50, 6), saida = giro.i < 0 ? 0 : 32;
+        S.b = { x: Math.round(giro.de.x + ux * saida), y: Math.round(giro.de.y + uy * saida), vx: ux * v, vy: uy * v };
+        if (giro.i >= 0) S.passador = giro.i;
+      }
+      else if (risco) { risco[1] = [p.x, p.y]; }
       else return;
       pinta();
     };
     canvas.onpointerup = canvas.onpointercancel = () => {
-      // A bola sempre gruda no vermelho mais próximo.
-      if (pega === S.b) { S.own = [0, 1, 2].reduce((m, i) => dist(S.a[i], S.b) < dist(S.a[m], S.b) ? i : m, 0); S.b = P(S.a[S.own].x + 21, S.a[S.own].y); }
-      pega = risco = null; pinta();
+      if (pega === S.b) { const i = S.a.findIndex(q => dist(q, S.b) < 28); if (i >= 0) { S.own = i; S.b = P(S.a[i].x + 21, S.a[i].y); } }
+      if (giro && !S.b.vx && !S.b.vy) status.textContent = 'Arraste mais longe para a bola rolar.';
+      pega = risco = giro = corre = null; pinta();
     };
     const testar = btn('▶ Testar', () => { sair(); play({ title: nome.value || 'Teste', author: 'você', s: copia(S) }); });
     const publicar = btn('🚀 Publicar', async () => {

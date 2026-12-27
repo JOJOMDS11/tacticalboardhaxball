@@ -393,7 +393,8 @@ function sim(S0,o,def){
  for(let t=0;t<600&&!ev.end;t++){
   const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
-   let target=alvo&&o.c.i===i?alvo:o.mv[i]||null;
+   if(o.mv[i]||(p.go&&dist(p,p.go)<=8))delete p.go;
+   let target=alvo&&o.c.i===i?alvo:o.mv[i]||p.go||null;
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
@@ -410,7 +411,7 @@ function sim(S0,o,def){
      target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
     }
    }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
-   if(p.fix)return;target=window.azulDoCriador?.(p,i,target,ballPath)??target;
+   if(p.fix||(s.passador===i&&t<40))return;target=window.azulDoCriador?.(p,i,target,ballPath)??target;
    run(p,target,HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));
   });
   const players=[...s.a,...s.d];
@@ -487,7 +488,7 @@ function sim(S0,o,def){
   F.push({own:s.own,kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
   if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&s.own===o.c.i)&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
- s.d=def?s.d:S0.d;
+ delete s.passador;s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
  return{s,F,ev}
 }

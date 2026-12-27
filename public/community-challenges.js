@@ -56,6 +56,7 @@
     DIA = true; n = 5; lives = 3; playing = true;
     challengeRunId = null; challengeRunPromise = Promise.resolve(null);
     GEN = { name: item.title, s: copia(item.s) };
+    [...GEN.s.a, ...GEN.s.d, GEN.s.b].forEach(p => { p.vx ??= 0; p.vy ??= 0; }); GEN.s.ang ??= 0;
     load();
     lives = s.regras?.vidas ?? 3; draw();
     $('nx').textContent = 'Dar nota / voltar';
