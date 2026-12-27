@@ -33,6 +33,6 @@ test("candidate prediction is finite and explicitly candidate-only", () => {
 });
 
 test("invalid and incomplete records are rejected safely", () => {
-  assert.equal(buildBifPreferenceCandidate(null).ok, false);
+  assert.throws(() => buildBifPreferenceCandidate(null), /votes must be an array/);
   assert.throws(() => predictBifPreference({}, {}), /invalid/);
 });
