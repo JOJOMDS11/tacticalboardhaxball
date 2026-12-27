@@ -6,10 +6,10 @@ O serviço dedicado usa `jojo-bif`, escuta somente em `127.0.0.1:3410` e grava e
 
 Pré-requisitos operacionais:
 - Criar usuário e grupo de sistema `jojo-bif`.
-- Criar a árvore de dados com proprietário `jojo-bif:jojo-bif`, modo 0700, sem ACL herdada.
+- Criar a árvore de dados com proprietário `jojo-bif:jojo-bif`, modo 0700, sem ACL herdada. No diretório pai `/var/lib/jojo-hbr2-agent`, conceder somente travessia ao usuário dedicado (`setfacl -m u:jojo-bif:--x /var/lib/jojo-hbr2-agent`); não adicionar `jojo-bif` ao grupo `jojo-hbr2`, não conceder leitura ao pai e não alterar ACLs de `www-data`. Na subpasta `bifurcacao`, remover ACLs/default ACLs herdadas (`setfacl -b` e `setfacl -k`) antes de entregar a propriedade ao serviço.
 - Criar `/etc/default/jojo-bifurcacao` com `BIF_HOST=127.0.0.1`, `BIF_PORT=3410`, `BIF_DATA_DIR=/var/lib/jojo-hbr2-agent/bifurcacao` e `BIF_HMAC_SECRET` aleatório de pelo menos 32 bytes; arquivo root:root 0600.
 - Configurar o Caddy para encaminhar somente o prefixo privado `/bif/*` para o loopback 3410, removendo o prefixo `/bif` ao encaminhar. Não abrir a porta 3410 na Security Group.
-- Configurar Netlify `BIF_API_ORIGIN=https://<host>/bif`, `BIF_HMAC_SECRET` idêntico ao arquivo privado e manter `HBR2_DASHBOARD_SESSION_SECRET` existente.
+- Configurar Netlify `BIF_API_ORIGIN=https://<host>/bif`, `BIF_HMAC_SECRET` idêntico ao arquivo privado e manter `HBR2_DASHBOARD_SESSION_SECRET` existente. Para sincronização, criar `/etc/default/jojo-bifurcacao-sync` root:jojo-bif 0640 com `BIF_ARCHIVE_GITHUB_REPOSITORY`, `BIF_ARCHIVE_GITHUB_BRANCH` e `BIF_ARCHIVE_GITHUB_TOKEN` de repositório privado; o token deve ter apenas Contents write nesse repositório.
 - Instalar o unit file desta pasta e verificar permissões efetivas com `namei`, `getfacl`, `systemd-analyze security` e testes como `www-data` e `ubuntu`.
 
 **Não instalar ainda:** o gerador de candidatos ainda depende da integração real com a política instalada do THOR e de um stepper físico contínuo validado por paridade. Não publicar cenários sintéticos como decisões autônomas. O serviço não altera a missão, o modelo ativo ou os timers existentes.
@@ -21,6 +21,10 @@ A Edge Function valida o cookie HBR2 e assina método, caminho, timestamp, nonce
 ## Persistência
 
 Candidatos, votos e candidatos de preferência ficam em subpastas distintas. A gravação usa arquivo temporário, fsync e hard-link create-only; votos confirmados não são sobrescritos. A primeira confirmação por cenário/evaluator vence.
+
+## Sincronização privada
+
+`jojo-bif-sync.timer` tenta sincronizar votos confirmados a cada 10 minutos. Cada voto usa caminho único e criação-only; em conflito, o conteúdo remoto é comparado por SHA e bytes. Se divergir, o job registra falha e nunca sobrescreve. Marcadores locais são create-only e só surgem após leitura de volta e verificação do arquivo remoto.
 
 ## Limites desta etapa
 
