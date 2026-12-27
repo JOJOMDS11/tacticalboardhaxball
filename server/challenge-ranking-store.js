@@ -5,7 +5,7 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypt
 const MAX_PROFILES = 25_000;
 const MAX_RUNS = 100_000;
 const VALID_BOARDS = new Set([
-  'infinite-global', 'daily-challenge',
+  'infinite-global', 'daily-challenge', 'challenge-global',
   'fixed-1', 'fixed-2', 'fixed-3', 'fixed-4', 'fixed-5'
 ]);
 
@@ -57,7 +57,9 @@ function addRunStats(profile, run) {
   stats.totalPoints = safeAdd(stats.totalPoints, run.score);
   stats.bestScore = Math.max(stats.bestScore, Number(run.score) || 0);
   if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, 1);
-  if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
+  if (run.board === 'challenge-global') {
+    stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, run.wins);
+  } else if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
     stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, 1);
   }
   if (run.board === 'infinite-global') {
@@ -226,7 +228,7 @@ export function createChallengeRankingStore(dataDir) {
     persist();
     return publicProfile(profile);
   }
-  function linkGoogle(profile, { sub }) {
+  function linkGoogle(profile, { sub, displayName } = {}) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
     const existingId = googleIndex.get(sub);
     if (existingId && existingId !== profile?.id) {
@@ -250,6 +252,8 @@ export function createChallengeRankingStore(dataDir) {
         }
         existing.provider = 'google';
         existing.googleSub = sub;
+        const selectedName = cleanDisplayName(displayName);
+        if (selectedName.length >= 3) { existing.displayName = selectedName; existing.nicknameSet = true; }
         const token = issueToken(existing);
         googleIndex.set(sub, existing.id);
         persist();
@@ -257,10 +261,15 @@ export function createChallengeRankingStore(dataDir) {
       }
     }
     const target = profile || null;
-    if (!target) return createProfile({ displayName: 'Jogador', provider: 'google', googleSub: sub, nicknameSet: false });
+    if (!target) {
+      const selectedName = cleanDisplayName(displayName);
+      return createProfile({ displayName: selectedName.length >= 3 ? selectedName : 'Jogador', provider: 'google', googleSub: sub, nicknameSet: selectedName.length >= 3 });
+    }
     if (target.googleSub && target.googleSub !== sub) googleIndex.delete(target.googleSub);
     target.provider = 'google';
     target.googleSub = sub;
+    const selectedName = cleanDisplayName(displayName);
+    if (selectedName.length >= 3) { target.displayName = selectedName; target.nicknameSet = true; }
     googleIndex.set(sub, target.id);
     const token = issueToken(target);
     persist();
@@ -292,6 +301,7 @@ export function createChallengeRankingStore(dataDir) {
     if (points > 0 && duration < 1500) throw Object.assign(new Error('Partida curta demais para registrar essa pontuação.'), { status: 400 });
     if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
     if (run.board === 'daily-challenge' && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com o Desafio Diário.'), { status: 400 });
+    if (run.board === 'challenge-global' && (completedWins > 5 || points > (Boolean(hard) ? 750 : 500) || (points > 0 && completedWins < 1))) throw Object.assign(new Error('Resultado incompatível com a série dos cinco desafios.'), { status: 400 });
     if (run.board === 'infinite-global' && points > completedWins * 3000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
     if (run.board === 'infinite-global' && points > 0 && completedWins < 1) throw Object.assign(new Error('A sequência informada não é válida.'), { status: 400 });
 
@@ -355,7 +365,7 @@ export function createChallengeRankingStore(dataDir) {
       .slice(0, safeLimit)
       .map(run => ({
         board: run.board,
-        mode: run.board === 'infinite-global' ? 'Infinito' : run.board === 'daily-challenge' ? 'Desafio Diário' : 'Desafio ' + run.board.slice(-1),
+        mode: run.board === 'infinite-global' ? 'Infinito' : run.board === 'daily-challenge' ? 'Desafio Diário' : run.board === 'challenge-global' ? 'Desafio · Série de 5' : 'Desafio ' + run.board.slice(-1),
         score: Number(run.score) || 0,
         wins: Number(run.wins) || 0,
         hard: Boolean(run.hard),
