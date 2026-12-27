@@ -449,6 +449,7 @@ assert.match(challengePage,/goalPosts:[\s\S]*?radius:5/,'V24 goalposts match BAZ
 assert.match(challengePage,/bCoef:1\.15/,'V24 goal-mouth wall bounce must match BAZINGA.hbs');
 assert.match(challengePage,/<title>Desafio v24 · JOJO Haxball/,'the deployed challenge must identify the V24 build');
 const challengeApp=readFileSync(new URL('../public/challenge-app.js',import.meta.url),'utf8');
+const challengeBrowser=readFileSync(new URL('./test-challenge-inline-browser.mjs',import.meta.url),'utf8');
 assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\)/,'Challenge logic must initialize against its own in-page root');
 assert.match(challengeApp,/const challengePage='\/desafio-v13\.html'/,'the main Challenge tab must load V24 on desktop and mobile');
 assert.match(challengeApp,/frame\.allow='identity-credentials-get'/,'Challenge iframe must permit the Google identity credential flow');
