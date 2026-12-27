@@ -93,7 +93,7 @@ export function createBifStore(rootDirectory) {
   }
 
   async function putDailySet(date, scenarios) {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date)) || !Array.isArray(scenarios) || scenarios.length !== 5) throw Object.assign(new Error("invalid_daily_set"), { status: 400 });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || !Array.isArray(scenarios) || scenarios.length !== 5) throw Object.assign(new Error("invalid_daily_set"), { status: 400 });
     const ids = new Set();
     const categoryCounts = { passing:0, off_ball:0, defense:0 };
     const purposeCounts = { train:0, evaluation:0 };
