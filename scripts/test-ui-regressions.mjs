@@ -493,7 +493,9 @@ assert.match(challengePage,/@media\(max-width:600px\)/,'V24 must include a respo
 assert.match(netlifyConfig,/from = "\/desafio-v11\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy desktop URLs must redirect to V24');
 assert.match(netlifyConfig,/from = "\/desafio-mobile\.html"[\s\S]*?to = "\/desafio-v13\.html"/,'legacy mobile URLs must redirect to V24');
 assert.match(originalChallenge,/function sim\(S0,o,def\)/,'the original possession and movement motor must be reused');
-assert.match(originalChallenge,/const max=\(\)=>s\.regras\?\.mov\?\?s\.a\.length/,'movement capacity must follow the scenario rule and otherwise allow every attacker, without a hard-coded two-player cap');
+assert.match(originalChallenge,/const max=\(\)=>GEN\?\.hbr2\?Math\.max\(0,GEN\.movementCount-movementActions\):\(s\.regras\?\.mov\?\?s\.a\.length\)/,'HBR2 movement capacity must follow the generated scenario budget while legacy challenges keep their own rule');
+assert.match(originalChallenge,/passTarget=hbr2\?GEN\.passCount:1/,'HBR2 UI must show the generated one-to-three-pass target');
+assert.match(originalChallenge,/moveTarget=hbr2\?GEN\.movementCount:max\(\)/,'HBR2 UI must show the generated movement target');
 assert.match(originalChallenge,/function end\(r,order\)/,'each action must be checked independently while the sequence can continue');
 assert.doesNotMatch(originalChallenge,/lance==3|Lance \$\{lance\}\/3|plans\.length<3/,'the tactical sequence must not stop at a fixed three-step limit');
 assert.match(originalChallenge,/shotCount!==1/,'a goal is accepted only after exactly one confirmed shot');
