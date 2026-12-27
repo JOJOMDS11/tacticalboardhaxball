@@ -33,3 +33,22 @@ test("candidate creation is create-only", async t => {
   assert.equal((await store.putCandidate({id:"scenario-2",date:"2026-12-27"})).created,true);
   assert.equal((await store.putCandidate({id:"scenario-2",date:"2026-12-27"})).created,false);
 });
+
+test("publishes a complete 3/1/1 daily set atomically and accepts its vote", async t => {
+  const { store } = await fixture(t);
+  const date="2026-12-28";
+  const scenarios=[
+    {id:"pass-1",date,category:"passing",purpose:"evaluation"},
+    {id:"pass-2",date,category:"passing",purpose:"train"},
+    {id:"pass-3",date,category:"passing",purpose:"train"},
+    {id:"off-1",date,category:"off_ball",purpose:"train"},
+    {id:"def-1",date,category:"defense",purpose:"train"}
+  ];
+  const first=await store.putDailySet(date,scenarios);
+  assert.equal(first.created,true);
+  assert.equal((await store.getDailyCandidates(date)).length,5);
+  const second=await store.putDailySet(date,scenarios);
+  assert.equal(second.created,false);
+  const vote=await store.confirmVote({scenarioId:"pass-1",evaluatorId:"owner",purpose:"evaluation",choice:"A",confirmed:true});
+  assert.equal(vote.status,"confirmed");
+});
