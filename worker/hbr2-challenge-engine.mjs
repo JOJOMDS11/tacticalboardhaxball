@@ -508,7 +508,9 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     knowledge:options.knowledge||{},
     technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
     diagnostics,
-    minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
+    minimumPasses:Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES))),
+    maximumPasses:Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.maximumPasses??HBR2_MAXIMUM_BUILD_UP_PASSES)||HBR2_MAXIMUM_BUILD_UP_PASSES))),
+    targetPasses:Number.isInteger(Number(options.targetPasses))?Number(options.targetPasses):undefined
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense',diagnostics};
   const {_registry,...scenario}=result;
