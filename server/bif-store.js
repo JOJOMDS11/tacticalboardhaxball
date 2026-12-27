@@ -49,10 +49,11 @@ export function createBifStore(rootDirectory) {
   const candidatesDir = path.join(root, "candidates");
   const votesDir = path.join(root, "votes");
   const modelsDir = path.join(root, "preference-candidates");
+  const syncDir = path.join(root, "sync-markers");
 
   async function init() {
     await ensurePrivateDir(root);
-    await Promise.all([ensurePrivateDir(candidatesDir), ensurePrivateDir(votesDir), ensurePrivateDir(modelsDir)]);
+    await Promise.all([ensurePrivateDir(candidatesDir), ensurePrivateDir(votesDir), ensurePrivateDir(modelsDir), ensurePrivateDir(syncDir)]);
   }
 
   async function readJson(file) {
@@ -132,6 +133,17 @@ export function createBifStore(rootDirectory) {
     return rows;
   }
 
+  async function listUnsyncedVotes() {
+    const [votes, markers] = await Promise.all([listVotes(), fs.readdir(syncDir).catch(() => [])]);
+    const synced = new Set(markers.filter(name => name.endsWith(".json")).map(name => name.slice(0, -5)));
+    return votes.filter(vote => !synced.has(vote.voteId));
+  }
+
+  async function markVoteSynced(voteId, metadata) {
+    const id = safeId(voteId, "vote_id");
+    return atomicCreateOnly(path.join(syncDir, id + ".json"), json({ voteId:id, syncedAt:new Date().toISOString(), ...metadata }));
+  }
+
   async function putPreferenceCandidate(candidate) {
     const id = safeId(candidate?.modelId, "model_id");
     const record = { ...candidate, approved: false, status: "candidate" };
@@ -150,5 +162,5 @@ export function createBifStore(rootDirectory) {
     };
   }
 
-  return { init, putCandidate, getDailyCandidates, confirmVote, listVotes, putPreferenceCandidate, summary };
+  return { init, putCandidate, getDailyCandidates, confirmVote, listVotes, listUnsyncedVotes, markVoteSynced, putPreferenceCandidate, summary };
 }
