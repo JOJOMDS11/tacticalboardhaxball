@@ -18,7 +18,7 @@ O roster opcional contém matchKey, team, playerId, jersey, role e name. As fun�
 
 ## Validação
 
-Execute node --test review/interpret.test.mjs tests/integration.test.mjs. Para executar também o teste com o extrator original, defina HBR2_EXTRACTOR_MODULE com o caminho local do módulo. Os testes usam amostras sintéticas no formato HBR2.
+Execute `node --test thor-human-review/review/interpret.test.mjs thor-human-review/tests/integration.test.mjs` a partir da raiz do repositório. Para executar também o teste com o extrator original, defina HBR2_EXTRACTOR_MODULE com o caminho local do módulo. Os testes usam amostras sintéticas no formato HBR2.
 
 ## Limitações
 
