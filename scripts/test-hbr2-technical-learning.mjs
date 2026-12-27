@@ -46,7 +46,10 @@ assert.equal(result.report.achieved80,false,'small synthetic fixture cannot be d
 assert.ok(['trained','insufficient_data'].includes(result.report.status));
 assert.ok(result.techniqueLibrary&&typeof result.techniqueLibrary==='object');
 assert.ok(result.report.firstTouch&&result.report.afterControl);
-const classification=evaluateTechnicalModelOnHoldout(rows,result.model,{minimumActionsPerPlayer:1});
+const evaluationModel=result.model.status==='insufficient_data'
+  ? {inputSize:16,classes:['poor','neutral','good'],w:[Array.from({length:16},()=>Array(16).fill(0)),Array.from({length:16},()=>Array(3).fill(0))],b:[Array(16).fill(0),Array(3).fill(0)]}
+  : result.model;
+const classification=evaluateTechnicalModelOnHoldout(rows,evaluationModel,{minimumActionsPerPlayer:1});
 assert.ok(classification.playJudgment.examples>0,'play accuracy must be measured only on match holdouts');
 assert.equal(classification.playJudgment.matches,result.report.validationMatches,'play evaluation must use the same full-match holdout split');
 assert.ok(classification.playerPerformance.players>0,'player performance must aggregate multiple actions by match-scoped actor');
