@@ -899,6 +899,9 @@ const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
+const COR_J=['#ffb020','#22d3ee','#a3e635'];
+const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
+function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,to:null});
 function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
@@ -953,14 +956,17 @@ const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
 $('ord').textContent='';const tag=(t,key,details,del)=>{
- const wrap=document.createElement('span');wrap.className='order-action';
- const select=document.createElement('button');select.type='button';select.className='order-select';select.textContent=t;
+ const frio=congelado(key),cor=COR_J[details.player]||'#59446a';
+ const wrap=document.createElement('span');wrap.className='order-action'+(frio?' frio':'');wrap.style.setProperty('--cor',cor);
+ const nome=document.createElement('span');nome.className='order-name';nome.textContent=t;
+ const botao=(cls,txt,dica,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.title=dica;b.setAttribute('aria-label',dica+': '+t);b.onclick=fn;return b};
+ const select=botao('order-select','✏️','Editar',()=>{if(busy||trava(key))return;selectedOrder=selectedOrder?.key===key?null:{key,...details};mode=null;if(details.player!=null)sel=details.player;draw();say(!selectedOrder?'Seleção removida.':details.type==='move'?'Movimento selecionado: clique ou arraste no campo para mudar o destino.':details.type==='carry'?'Carrega selecionado: clique ou arraste no campo para mudar o ponto de condução.':details.type==='pass'?'Passe selecionado: clique no campo para mudar o destino da bola.':'Chute selecionado: clique no campo para mudar o alvo.');});
  select.dataset.orderKey=key;select.setAttribute('aria-pressed',String(selectedOrder?.key===key));
- if(selectedOrder?.key===key)select.classList.add('selected');
- select.onclick=()=>{selectedOrder=selectedOrder?.key===key?null:{key,...details};mode=null;if(details.player!=null)sel=details.player;draw();say(!selectedOrder?'Seleção removida.':details.type==='move'?'Movimento selecionado: clique ou arraste no campo para mudar o destino.':details.type==='carry'?'Carrega selecionado: clique ou arraste no campo para mudar o ponto de condução.':details.type==='pass'?'Passe selecionado: clique no campo para mudar o destino da bola.':'Chute selecionado: clique no campo para mudar o alvo.');};
- const remove=document.createElement('button');remove.type='button';remove.className='order-delete';remove.textContent='×';remove.title='Apagar esta ação';remove.setAttribute('aria-label','Apagar '+t);
- remove.onclick=()=>{save();del();if(selectedOrder?.key===key)selectedOrder=null;draw()};
- wrap.append(select,remove);$('ord').append(wrap);
+ if(selectedOrder?.key===key){select.classList.add('selected');wrap.classList.add('editando')}
+ const gelo=botao('order-freeze','❄️',frio?'Descongelar':'Congelar',()=>{if(busy)return;save();o.z={...o.z};if(frio)delete o.z[key];else o.z[key]=1;if(selectedOrder?.key===key)selectedOrder=null;mode=null;draw();say(frio?'Ação liberada.':'Ação congelada: o mouse não mexe mais nela.')});
+ gelo.setAttribute('aria-pressed',String(frio));
+ const remove=botao('order-delete','×','Apagar',()=>{if(busy)return;save();del();if(o.z){delete o.z[key];if(key==='primary'){delete o.z.secondary;delete o.z.carry}}if(selectedOrder?.key===key)selectedOrder=null;draw()});
+ wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
 let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
 if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
@@ -978,7 +984,7 @@ function beginActionEndpointDrag(p){
  if(typeof selectedOrder!=='undefined'&&selectedOrder)return false;
  let best=null,bestDistance=34;
  const consider=(kind,slot,player,point)=>{
-  if(!point)return;
+  if(!point||congelado(kind==='move'?'move-'+player:kind==='carry'?'carry':slot==='f'?'secondary':'primary'))return;
   const distance=dist(p,point);
   if(distance<=bestDistance){best={kind,slot,player};bestDistance=distance}
  };
@@ -998,9 +1004,10 @@ if(selectedOrder?.type==='move'&&Number.isInteger(selectedOrder.player)&&o.mv[se
 if(selectedOrder?.type==='carry'&&o.c){save();o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y);drag='c';moved=1;draw();say('Ponto de condução atualizado. Arraste para ajustar.');return}
 if((selectedOrder?.type==='pass'||selectedOrder?.type==='shot')&&(selectedOrder.slot==='k'||selectedOrder.slot==='f')){const action=selectedOrder.slot==='f'?o.f:o.k;if(action){save();action.x=cl(p.x,520);action.y=cl(p.y,210);if(selectedOrder.type==='pass'&&selectedOrder.slot==='k')action.manualTarget=true;drag=selectedOrder.slot;moved=1;draw();say(selectedOrder.type==='pass'?'Destino manual do passe atualizado.':'Alvo do chute atualizado.');return}}
 if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
-if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,t:'chute',x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
-else{save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
+if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){if(trava('secondary'))return;save();o.f={i,t:'chute',x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
+else{if(trava('primary','secondary'))return;save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
 const perto=s.a.map((q,j)=>[Math.min(dist(q,p)<30?dist(q,p):1e9,o.mv[j]&&dist(o.mv[j],p)<22?dist(o.mv[j],p):1e9),j]).sort((a,b)=>a[0]-b[0])[0],i=perto[0]<1e9?perto[1]:-1;if(i<0)return;sel=i;draw();
+if(trava('move-'+i))return;
 if(!o.mv[i]&&o.mv.filter(Boolean).length+(o.c?1:0)>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
 $('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y;o.k.manualTarget=o.k.t==='passe'?true:o.k.manualTarget}else if(drag==='c'&&o.c){o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y)}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
 $('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
@@ -1595,11 +1602,14 @@ addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});pinta()}
 <style>#nomeCasa{margin-top:6px;padding:14px;border:1px solid #443a50;border-radius:8px;background:#201b27;color:#e4d9ee;font-size:14px;line-height:1.4}
 #nomeCasa[hidden]{display:none}#nomeCasa form{display:flex;gap:8px;margin:10px 0 0}#top #nomeCasa input{flex:1;min-width:0;padding:11px;font-size:15px;border:1px solid #564663;border-radius:6px;background:#15121b;color:#fff}
 #top #nomeCasa button{width:auto;align-self:auto;font-size:14px;padding:11px 14px}#nomeAviso{display:block;margin-top:8px;color:#ffd28d}
-#ord .order-action{display:inline-flex;align-items:center;gap:3px;margin:2px 3px 2px 0;padding:2px;border:1px solid #493553;border-radius:7px;background:#211a29}
-#ord .order-action button{padding:5px 7px;font-size:10px;line-height:1.3}
-#ord .order-select{background:#34243f;color:#eee;border:1px solid #59446a;border-radius:5px}
-#ord .order-select.selected{background:#694018;border-color:#ffe14a;color:#fff;box-shadow:0 0 0 2px #ffe14a66}
-#ord .order-delete{min-width:24px;background:#4b202b;border:1px solid #a74b60;color:#fff;border-radius:5px;font-weight:900}
+#ord .order-action{display:inline-flex;align-items:center;gap:4px;margin:2px 3px 2px 0;padding:3px 4px 3px 10px;border:2px solid var(--cor);border-radius:8px;background:#211a29}
+#ord .order-action.editando{box-shadow:0 0 0 3px var(--cor)}#ord .order-action.frio{border-style:dashed;background:#16303d}
+#ord .order-name{font-size:13px;font-weight:800;color:#fff;margin-right:4px}
+#ord .order-action button{min-width:30px;padding:5px 7px;font-size:13px;line-height:1.3;border-radius:5px}
+#ord .order-select,#ord .order-freeze{background:#34243f;color:#eee;border:1px solid #59446a}
+#ord .order-select.selected{background:#694018;border-color:#ffe14a}
+#ord .order-freeze[aria-pressed="true"]{background:#0e7490;border-color:#a5f3fc}
+#ord .order-delete{background:#4b202b;border:1px solid #a74b60;color:#fff;font-weight:900}
 #bar.shot-selected{border-color:#ff48c4;background:#382036;box-shadow:0 0 18px #ff48c455}
 #bar.shot-selected #ch{background:#b52f8f;outline:2px solid #ffd5f2}
 #bar.pass-selected{border-color:#35d9ff;background:#172f39}
