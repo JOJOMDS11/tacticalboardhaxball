@@ -20,7 +20,7 @@ const alternatives={
 };
 test("runs paired 30-repetition A/B self-play and keeps most-frequent representative only",async()=>{
   const candidate=await simulateBifCandidate({controller,initialState,roster,teamObjectives,category:"passing",
-    playerId:"p0",alternatives,uncertainty:0.75,seed:"fixed-pair",repetitions:30,maxFrames:3});
+    playerId:"p0",alternatives,uncertainty:0.75,engineVersion:"bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves",seed:"fixed-pair",repetitions:30,maxFrames:3});
   assert.equal(validateBifCandidate(candidate).ok,true);
   assert.equal(candidate.repetitions,30);
   assert.equal(candidate.branches.A.runs.length,30);
@@ -33,7 +33,7 @@ test("runs paired 30-repetition A/B self-play and keeps most-frequent representa
   assert.equal(changed[0].playerId,"p0");
 });
 test("rejects less than 30 repetitions and non-THOR alternatives",async()=>{
-  await assert.rejects(()=>simulateBifCandidate({controller,initialState,roster,teamObjectives,category:"passing",playerId:"p0",alternatives,uncertainty:1,repetitions:29}),/repetitions_must/);
+  await assert.rejects(()=>simulateBifCandidate({controller,initialState,roster,teamObjectives,category:"passing",playerId:"p0",alternatives,uncertainty:1,engineVersion:"bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves",repetitions:29}),/repetitions_must/);
   await assert.rejects(()=>simulateBifCandidate({controller,initialState,roster,teamObjectives,category:"passing",playerId:"p0",
-    alternatives:{A:{autonomous:true,policySource:"script",decision:{moveTo:{x:0,y:0}}},B:alternatives.B},uncertainty:1}),/thor_generated/);
+    alternatives:{A:{autonomous:true,policySource:"script",decision:{moveTo:{x:0,y:0}}},B:alternatives.B},uncertainty:1,engineVersion:"bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves"}),/thor_generated/);
 });
