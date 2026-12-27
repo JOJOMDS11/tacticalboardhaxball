@@ -726,6 +726,95 @@ function enforceFutureShotOrigin(html) {
   if (matches.length === 0 && html.split(fixed).length - 1 === 1) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
+
+function enforceGoalkeeperRush(html) {
+  const signature = 'function goalkeeperTarget(b,path,carrier=null,keeper=null)';
+  if (!html.includes(signature)) {
+    const pattern = /function goalkeeperTarget\(b,path\)\{[\s\S]*?\n\}/;
+    const matches = [...html.matchAll(pattern)];
+    if (matches.length !== 1) throw new Error('Template HBR2: função antiga do goleiro ausente ou duplicada.');
+    const replacement = `function goalkeeperTarget(b,path,carrier=null,keeper=null){
+ let y=b.y;
+ if(b.vx>0&&b.x<520){
+  const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
+  y=ballAtFuture(path,Math.min(90,frames)).y;
+ }
+ let x=505;
+ if(carrier){
+  const progress=Math.max(0,Math.min(1,(carrier.x+150)/150));
+  x=505-140*progress;
+ }else if(keeper&&b.vx>0){
+  const intercept=blueInterceptTarget(keeper,path,0);
+  x=Math.max(385,Math.min(505,intercept.x-18));
+  y=intercept.y;
+ }
+ return{x,y:cl(y,67)};
+}`;
+    html = html.replace(pattern, replacement);
+  }
+  const oldCall = 'if(i===0)target=goalkeeperTarget(b,ballPath);';
+  const newCall = 'if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);';
+  if (html.includes(oldCall)) html = replaceHtmlExactlyOnce(html, oldCall, newCall, 'goleiro avançando com a posse');
+  else if (!html.includes(newCall)) throw new Error('Template HBR2: chamada atual do goleiro não reconhecida.');
+  return html;
+}
+function enforceActionEndpointEditing(html) {
+  const helper = `function beginActionEndpointDrag(p){
+ if(typeof selectedOrder!=='undefined'&&selectedOrder)return false;
+ let best=null,bestDistance=34;
+ const consider=(kind,slot,player,point)=>{
+  if(!point)return;
+  const distance=dist(p,point);
+  if(distance<=bestDistance){best={kind,slot,player};bestDistance=distance}
+ };
+ (o.mv||[]).forEach((move,i)=>{if(move)consider('move',null,i,move)});
+ if(o.c)consider('carry','c',o.c.i,o.c);
+ if(o.k)consider(o.k.t==='passe'?'pass':'shot','k',o.k.i,pv?.ev?.aim||o.k);
+ if(o.f)consider(o.f.t==='passe'?'pass':'shot','f',o.f.i,o.f);
+ if(!best)return false;
+ save();moved=1;
+ drag=best.kind==='move'?best.player:best.slot;
+ if(best.kind==='pass'&&best.slot==='k'&&o.k)o.k.manualTarget=true;
+ say('Ponta da linha selecionada. Arraste para ajustar o destino.');
+ return true;
+}
+`;
+  if (!html.includes('function beginActionEndpointDrag(p){')) {
+    html = replaceHtmlExactlyOnce(html, "$('c').onpointerdown=e=>", helper + "$('c').onpointerdown=e=>", 'seletor de ponta das linhas');
+  }
+  const hook = "const p=pt(e);$('c').setPointerCapture(e.pointerId);";
+  const activeHook = hook + "if(!mode&&beginActionEndpointDrag(p))return;";
+  if (!html.includes(activeHook)) {
+    html = replaceHtmlExactlyOnce(html, hook, activeHook, 'arrastar ponta da linha pelo mouse');
+  }
+  return html;
+}
+function enforceActionColors(html) {
+  const trajectory = /pv\.ev\.kicks\.forEach\(\(k,n\)=>\{[^}]*drawBallTrajectory\(k,[^;]*\)\}\);/;
+  const coloredTrajectory = "pv.ev.kicks.forEach(k=>drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4'));";
+  if (trajectory.test(html)) html = html.replace(trajectory, coloredTrajectory);
+  else if (!html.includes(coloredTrajectory)) throw new Error('Template HBR2: cores das trajetórias não reconhecidas.');
+  const oldMoveLine = /line\(\[s\.a\[i\]\.x,s\.a\[i\]\.y\],\[m\.x,m\.y\],(?:chosen\?'#ffe14a':'#fff'|'#fff'),1\)/g;
+  html = html.replace(oldMoveLine, "line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)");
+  html = html.replace(/x\.globalAlpha=\.4;circ\(m\.x,m\.y,15,'#e53935'\);x\.globalAlpha=1/g,
+    "x.globalAlpha=.7;circ(m.x,m.y,18,'#ffe14a','#fff');x.globalAlpha=1");
+  html = html.replace(/circ\(m\.x,m\.y,chosen\?19:15,chosen\?'#ffe14a':'#e53935',chosen\?'#fff':'#111'\)/g,
+    "circ(m.x,m.y,18,'#ffe14a','#fff')");
+  html = html.replace(/'CORRE '\+NM\[i\],'#fff'\)/g, "'CORRE '+NM[i],'#ffe14a')");
+  html = html.replace(/const target=pv\?\.ev\?\.aim\|\|o\.k,color=[^;]+;/g,
+    "const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';");
+  html = html.replace(/if\(!busy&&o\.f&&o\.k\)\{const color=[^;]+;point\(o\.f,color\)\}/g,
+    "if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')");
+  html = html.replace(/if\(!busy&&o\.f&&o\.k\)point\(o\.f,'#ff9a2e'\)/g,
+    "if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')");
+  if (!html.includes(coloredTrajectory) ||
+      !html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)") ||
+      !html.includes("o.k.t==='passe'?'#35d9ff':'#ff48c4'")) {
+    throw new Error('Template HBR2: validação das cores por tipo de ação falhou.');
+  }
+  return html;
+}
+
 export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE, dailySummary = null) {
   if (typeof template !== 'string' || !template.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
     throw new Error('Template do Desafio inválido: física Bazinga não encontrada.');
@@ -742,6 +831,9 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     'título'
   );
   html = enforceFutureShotOrigin(html);
+  html = enforceGoalkeeperRush(html);
+  html = enforceActionEndpointEditing(html);
+  html = enforceActionColors(html);
   const summary = dailySummary || buildDailySummary(candidate, null, null);
   const meta = {
     version, date: candidate.date, modelId: candidate.modelId,
