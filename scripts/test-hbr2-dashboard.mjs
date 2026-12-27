@@ -38,6 +38,9 @@ assert.match(html, /id="understandingPanel"/, "the dashboard must show observed 
 assert.match(html, /id="observedCoverageValue"/, "the dashboard must distinguish observed domain coverage");
 assert.match(html, /id="verifiedUnderstandingValue"/, "validated understanding must be a separate metric");
 assert.match(html, /understanding\/summary\.json/, "the dashboard must read the published understanding audit");
+assert.match(html, /understanding\/latest\.json/, "the dashboard must resolve the latest independent understanding audit");
+assert.match(html, /loadLatestUnderstanding\(\)/, "the dashboard must load the audit independently from the selected candidate date");
+assert.doesNotMatch(html, /rawUrl\(date, "understanding\/summary\.json"\)/, "the dashboard must not request an audit under a candidate date that may not exist");
 assert.match(html, /renderUnderstandingAudit\(understandingSummary\)/, "the selected version must render the understanding audit");
 assert.match(html, /refresh\(\{ preferLatest: true \}\)/, "manual refresh must move to the latest published version");
 assert.match(html, /Esta acurácia não representa o percentual de entendimento tático/, "technical accuracy must not be presented as Haxball understanding");
