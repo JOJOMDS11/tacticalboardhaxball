@@ -119,27 +119,15 @@ jobs:
           fi
           changed_files="$(git diff --name-only "$diff_base" "$GITHUB_SHA" | grep -v '^.github/workflows/' || true)"
           printf '%s\n' "$changed_files"
-          # Only actual Replay application paths, shared HTML entry points and CSS
-          # require the Replay layout browser test. robo-replays/desafio-v13.html
-          # is a THOR Challenge reference copy and is not Replay UI.
-          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html|css)$|(^|/)(main\.js|index\.html|[^/]+\.css|test-replay[^/]*\.mjs)
-      - name: Verify Replay layout at 80% and 100% zoom equivalents
-        if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
-        run: node scripts/test-replay-layout-browser.mjs
-      - name: Upload Replay layout screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: replay-layout-screenshots
-          path: artifacts/replay-layout/
-          if-no-files-found: ignore
- || true)"
+          # Match Replay application paths, shared HTML entry points and CSS only.
+          # robo-replays/desafio-v13.html is a THOR Challenge reference, not Replay UI.
+          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html)|(^|/)(main\.js|index\.html)|\.css' || true)"
           if [[ -n "$replay_scope_files" ]]; then
             printf 'Replay layout inputs changed:\n%s\n' "$replay_scope_files"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping Replay layout browser check: no Replay application code, shared HTML entry point, or CSS changed."
+            echo "Skipping Replay layout browser check: no Replay app path, shared HTML entry point, or CSS changed."
           fi
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
