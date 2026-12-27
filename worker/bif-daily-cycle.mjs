@@ -26,7 +26,7 @@ export async function generateDailyBifurcationSet({
       const candidate=await simulateBifCandidate({
         controller,initialState:input.initialState,roster:input.roster,teamObjectives:input.teamObjectives,
         category:input.category,playerId:input.playerId,alternatives:input.alternatives,
-        uncertainty:input.uncertainty,featureDelta:input.featureDelta||{},seed:input.seed,
+        uncertainty:input.uncertainty,featureDelta:input.featureDelta||{},thorPrediction:input.thorPrediction||null,seed:input.seed,
         repetitions,maxFrames,attackTeam,engineVersion,modelVersion:input.modelVersion
       });
       const validation=validateBifCandidate(candidate);
