@@ -1114,10 +1114,6 @@ async function syncLatestKnowledge(date) {
   const selectedKnowledge = selectLatestTacticalKnowledge(localKnowledge, publishedKnowledge);
   const knowledge = selectedKnowledge.knowledge;
   if (!knowledge) throw new Error('Não existe memória tática Bazinga x3 válida local nem publicada em hbr2-learning.');
-  if (selectedKnowledge.source === 'hbr2-learning') {
-    await writeJsonAtomic(KNOWLEDGE_FILE, knowledge);
-  }
-
   const gate = assessKnowledgeRefresh(stored, knowledge, date);
   if (gate.reason === 'candidate_missing') {
     process.stdout.write(JSON.stringify({
