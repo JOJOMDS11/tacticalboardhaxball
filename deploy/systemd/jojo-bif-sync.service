@@ -1,0 +1,21 @@
+[Unit]
+Description=JOJO HBR2 Bifurcacao private vote archive sync
+After=network-online.target jojo-bifurcacao.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=jojo-bif
+Group=jojo-bif
+WorkingDirectory=/opt/jojo-hbr2-agent
+EnvironmentFile=/etc/default/jojo-bifurcacao-sync
+ExecStart=/usr/bin/node /opt/jojo-hbr2-agent/scripts/sync-bif-votes.mjs
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent/bifurcacao
+MemoryMax=128M
+CPUQuota=25%
+TasksMax=16
