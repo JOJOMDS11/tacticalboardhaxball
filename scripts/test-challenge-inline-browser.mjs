@@ -67,6 +67,8 @@ try{
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.ok(gameHtml.includes('const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;'),'the first-lance shot must wait until the carrier reaches the future movement point');
+  assert.match(gameHtml,/o\.k\?\.manualTarget/,'a selected pass destination must override automatic receiver tracking');
+  assert.match(gameHtml,/drag===\x27c\x27&&o\.c/,'a selected carry action must support pointer-based destination edits');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
   assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
   assert.match(gameHtml,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
