@@ -148,6 +148,8 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
   const migratedGuestProfile = migratedGuestStore.profileForToken(legacyGuest.token);
   assert.equal(migratedGuestStore.publicProfile(migratedGuestProfile).nicknameSet, true, 'existing guest profiles must be upgraded to use their generated public alias');
   assert.equal(migratedGuestProfile.displayName, 'Jogador-OLD1', 'existing guest aliases must be preserved during migration');
+  const migratedDisk = JSON.parse(readFileSync(path.join(legacyGuestDir, 'challenge-ranking.json'), 'utf8'));
+  assert.equal(migratedDisk.profiles[0].nicknameSet, true, 'the guest ranking migration must persist the anonymous alias across restarts');
 
   const store = createChallengeRankingStore(path.join(dataDir, 'google-link-store'));
   const guest = store.createProfile({ displayName: 'Nome Público', provider: 'guest', nicknameSet: true });
