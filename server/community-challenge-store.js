@@ -10,6 +10,19 @@ const point = p => {
   return { x: Math.round(x), y: Math.round(y), vx: 0, vy: 0 };
 };
 
+// Só aceita o que o editor produz, dentro de limites.
+const int = (v, lo, hi, d) => Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d;
+const xy = q => { const p = point({ x: q?.[0], y: q?.[1] }); return [p.x, p.y]; };
+const list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
+const blue = p => ({ ...point(p), ...(p?.fix === true ? { fix: true } : {}), ...(list(p?.ops, 3).length ? { ops: list(p.ops, 3).map(point) } : {}) });
+const extras = s => ({
+  regras: { mov: int(s.regras?.mov, 0, 3, 3), passes: int(s.regras?.passes, 0, 6, 4), min: int(s.regras?.min, 0, 5, 0),
+    etapas: int(s.regras?.etapas, 1, 6, 4), vidas: int(s.regras?.vidas, 1, 5, 3), linha: int(s.regras?.linha, -550, 250, -550) },
+  ideias: list(s.ideias, 5).map(p => list(p, 2).map(xy)),
+  desenhos: list(s.desenhos, 40).map(f => ({ t: ['livre', 'seta', 'linha', 'circulo'].includes(f?.t) ? f.t : 'linha',
+    c: /^#[0-9a-f]{6}$/i.test(f?.c) ? f.c : '#ffe14a', p: list(f?.p, 80).map(xy) })).filter(f => f.p.length > 1)
+});
+
 export function createCommunityChallengeStore(dataDir) {
   const file = path.join(dataDir, 'community-challenges.json');
   let items = [];
@@ -43,13 +56,13 @@ export function createCommunityChallengeStore(dataDir) {
       const title = String(body?.title || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (title.length < 3) throw fail('Dê um nome com pelo menos 3 letras.');
       const s = body?.s;
-      if (s?.a?.length !== 3 || s?.d?.length !== 3 || ![0, 1, 2].includes(s.own)) throw fail('Cenário inválido: a bola precisa estar com um vermelho.');
+      if (s?.a?.length !== 3 || !(s?.d?.length >= 1 && s.d.length <= 3) || ![0, 1, 2].includes(s.own)) throw fail('Cenário inválido: a bola precisa estar com um vermelho.');
       if (items.length >= MAX_ITEMS) throw fail('Limite de desafios atingido.', 503);
       const item = {
         id: randomUUID(), title, authorId: profile.id,
         author: profile.nicknameSet === false ? 'Jogador' : profile.displayName,
         createdAt: Date.now(), ratings: {},
-        s: { a: s.a.map(point), d: s.d.map(point), b: point(s.b), own: s.own, ang: 0 }
+        s: { a: s.a.map(point), d: s.d.map(blue), b: point(s.b), own: s.own, ang: 0, ...extras(s) }
       };
       items.push(item); persist();
       return view(item, profile.id);
