@@ -372,11 +372,20 @@ function blueContact(px,py,b,blues){
  return best;
 }
 function sim(S0,o,def){
- const r=simBase(S0,o,def);
- if(o.k?.t!=='passe'||r.ev.rec.some(Boolean)||r.ev.end==='gol')return r;
- const dep=[false,false,false];
- o.mv.forEach((m,i)=>{if(m)dep[i]=!!simBase(S0,{...o,k:{...o.k},mv:o.mv.map((q,j)=>j===i?null:q),f:null,c:null},def).ev.rec[i]});
- return dep.some(Boolean)?simBase(S0,{...o,dep},def):r;
+ let cur=o,r=simBase(S0,cur,def);
+ if(o.k?.t!=='passe'||r.ev.end==='gol')return r;
+ const sozinho=(base,i,fica)=>simBase(S0,{...base,k:{...o.k},mv:base.mv.map((q,j)=>j===i?null:q),...fica},def).ev.rec[i];
+ if(!r.ev.rec.some(Boolean)){
+  const dep=[false,false,false];
+  o.mv.forEach((m,i)=>{if(m)dep[i]=!!sozinho(o,i,{f:null,c:null})});
+  if(dep.some(Boolean)){cur={...o,dep};r=simBase(S0,cur,def)}
+ }
+ const j=o.f?.t==='passe'?o.f.to:null;
+ if(Number.isInteger(j)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
+  const dep=[...(cur.dep||[false,false,false])];dep[j]=true;
+  r=simBase(S0,{...cur,dep},def);
+ }
+ return r;
 }
 function simBase(S0,o,def){
  if(o.k&&S0.own==null){
