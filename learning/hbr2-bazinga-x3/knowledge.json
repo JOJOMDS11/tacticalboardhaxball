@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-27T02:56:04.913Z",
+  "generatedAt": "2026-12-27T04:51:40.351Z",
   "map": "X3 Futsal Bazinga",
   "canonicalReference": "BAZINGA.hbs",
   "learningScope": [
@@ -15,16 +15,16 @@
     "defesas",
     "transicoes"
   ],
-  "sourceReplayCount": 4,
-  "acceptedMatchCount": 27,
+  "sourceReplayCount": 5,
+  "acceptedMatchCount": 29,
   "motifs": {
-    "local_overload": 7742,
-    "pressure_attraction": 246,
-    "off_ball_run": 194,
-    "third_player_combination": 3,
+    "local_overload": 8441,
+    "pressure_attraction": 266,
+    "off_ball_run": 227,
+    "third_player_combination": 4,
     "wall_pass": 10,
     "switch_of_play": 0,
-    "press_escape": 5
+    "press_escape": 6
   },
   "referenceSequences": [
     [
@@ -82,9 +82,15 @@
       "sha256": "0f614987a0ea6b4a1e6a1d541139224c6b04fa5f29d85c53ad146a2ae0ad1801",
       "reports": 1,
       "compressedBytes": 65413
+    },
+    {
+      "path": "learning/hbr2-bazinga-x3/shards/000005-b0fa06df8246551b.jsonl.gz",
+      "sha256": "b0fa06df8246551b9b5a17fc6ce0d0301abdf0c61c2832d1db9fb57b79866edf",
+      "reports": 2,
+      "compressedBytes": 480128
     }
   ],
-  "publishedFeatureReportCount": 29,
+  "publishedFeatureReportCount": 31,
   "candidateBatches": 6,
   "originalityPolicy": {
     "originalMinimum": 0.85,
