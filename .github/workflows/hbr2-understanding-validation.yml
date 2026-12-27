@@ -1,0 +1,51 @@
+name: Validate HBR2 understanding metrics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/hbr2-technical-learning.mjs"
+      - "worker/hbr2-decision-evaluator.mjs"
+      - "scripts/run-hbr2-decision-audit.mjs"
+      - "scripts/test-hbr2-technical-learning.mjs"
+      - "scripts/test-hbr2-decision-evaluator.mjs"
+      - "scripts/test-hbr2-dashboard.mjs"
+      - "public/hbr2-modelos.html"
+      - "deploy/install-hbr2-understanding-audit.sh"
+      - ".github/workflows/hbr2-understanding-validation.yml"
+  pull_request:
+    paths:
+      - "worker/hbr2-technical-learning.mjs"
+      - "worker/hbr2-decision-evaluator.mjs"
+      - "scripts/run-hbr2-decision-audit.mjs"
+      - "scripts/test-hbr2-technical-learning.mjs"
+      - "scripts/test-hbr2-decision-evaluator.mjs"
+      - "scripts/test-hbr2-dashboard.mjs"
+      - "public/hbr2-modelos.html"
+      - "deploy/install-hbr2-understanding-audit.sh"
+      - ".github/workflows/hbr2-understanding-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hbr2-understanding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check syntax
+        run: |
+          node --check worker/hbr2-technical-learning.mjs
+          node --check worker/hbr2-decision-evaluator.mjs
+          node --check scripts/run-hbr2-decision-audit.mjs
+          bash -n deploy/install-hbr2-understanding-audit.sh
+      - name: Test replay classification and player aggregation
+        run: node scripts/test-hbr2-technical-learning.mjs
+      - name: Test human-reviewed decision evaluator
+        run: node scripts/test-hbr2-decision-evaluator.mjs
+      - name: Test dashboard refresh and metrics
+        run: node scripts/test-hbr2-dashboard.mjs
