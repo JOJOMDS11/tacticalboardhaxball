@@ -285,7 +285,7 @@ export function trainTechnicalLearning(rows){
   const modelReady=train.length>=30&&validation.length>=10&&new Set(train.map(e=>e.label)).size>=2;
   const trained=modelReady?trainMlp(train,validation):null;
   const metrics=trained?.metrics||{examples:validation.length,accuracy:null,balancedAccuracy:null,confusion:null};
-  const classification=trained?evaluateTechnicalModelOnHoldout(rows,trained.model):{status:'not_available',playJudgment:{accuracy:null,balancedAccuracy:null,examples:0,matches:0},playerPerformance:{status:'not_yet_measurable',accuracy:null,balancedAccuracy:null,players:0,matches:0,minimumActionsPerPlayer:3}};
+  const classification=trained?evaluateTechnicalModelOnHoldout(rows,trained.model,{events}):{status:'not_available',playJudgment:{accuracy:null,balancedAccuracy:null,examples:0,matches:0},playerPerformance:{status:'not_yet_measurable',accuracy:null,balancedAccuracy:null,players:0,matches:0,minimumActionsPerPlayer:3}};
   const holdoutMatches=validationGroups.size;
   const acceptedMatches=groups.length;
   const enoughEvidence=acceptedMatches>=50&&holdoutMatches>=10&&events.length>=1000&&
@@ -326,7 +326,7 @@ export function recommendTechnique(model,features){
   return{quality:TECHNIQUE_CLASSES[index],confidence:Number(p[index].toFixed(4)),probabilities:Object.fromEntries(TECHNIQUE_CLASSES.map((v,i)=>[v,Number(p[i].toFixed(4))]))};
 }
 
-export function evaluateTechnicalModelOnHoldout(rows, model, { minimumActionsPerPlayer = 3 } = {}) {
+export function evaluateTechnicalModelOnHoldout(rows, model, { minimumActionsPerPlayer = 3, events: suppliedEvents = null } = {}) {
   if (!model || model.status === 'insufficient_data' || !Array.isArray(model.w) ||
       !Array.isArray(model.classes) || !model.classes.length) {
     return {
@@ -336,7 +336,7 @@ export function evaluateTechnicalModelOnHoldout(rows, model, { minimumActionsPer
     };
   }
 
-  const events = extractTechniqueEvents(rows).events;
+  const events = Array.isArray(suppliedEvents) ? suppliedEvents : extractTechniqueEvents(rows).events;
   const matchKeys = [...new Set(events.map(event => event.matchKey))].sort();
   const validationMatches = new Set(matchKeys.filter(key => hashText(key) % 5 === 0));
   if (matchKeys.length > 1 && validationMatches.size === 0) validationMatches.add(matchKeys.at(-1));
