@@ -61,7 +61,9 @@ for (let index = 0; index < seeds; index++) {
       pass: Number(diagnostics.passSearchFailed) || 0,
       possession: Number(diagnostics.possessionLostDuringBuildUp) || 0,
       shot: Number(diagnostics.shotSearchFailed) || 0,
-      replay: Number(diagnostics.replayRejected) || 0
+      replay: Number(diagnostics.replayRejected) || 0,
+      passReasons: diagnostics.passFailureReasons || {},
+      passSamples: diagnostics.passFailureSamples || []
     }
   });
   assert.ok(outcomes.at(-1).candidates > 0, 'the bounded generator must evaluate candidates for each seed');
