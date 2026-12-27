@@ -115,6 +115,8 @@ assert.match(challengeHtml, /const finalInfinite=n==5&&!DIA&&lives<=0;/, 'Infini
 assert.match(challengeHtml, /<option value="challenge-global">Desafio — Global \(5 desafios\)<\/option>/, 'the official ranking must aggregate all five standard challenges');
 assert.match(challengeHtml, /return startChallengeRankedRun\('challenge-global'\)/, 'the standard five-challenge series must use one aggregate run');
 assert.match(challengeHtml, /finishChallengeRankedRun\(challengeSeriesScore,challengeSeriesWins,hard\)/, 'the completed official series must submit accumulated points');
+assert.match(challengeHtml, /n===challengeSeriesNext/, 'the official ranking must only count the five challenges in order');
+assert.match(challengeHtml, /challengeSeriesNext===S\.length/, 'the global result must be sent only after challenge five');
 assert.doesNotMatch(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the local daily challenge must not be mixed into the official ranking');
 assert.match(challengeHtml, /askGoogleStatsMigration/, 'Google linking must ask whether to retain visitor stats');
 assert.match(challengeHtml, /Sim, manter stats/, 'the Google migration prompt must expose the keep-stats choice');
@@ -135,6 +137,14 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
 
 // Store-level coverage: Google is only a private account key; the player owns the public nickname.
 {
+  const legacyGuestDir = path.join(dataDir, 'legacy-guest-store');
+  const legacyGuestStore = createChallengeRankingStore(legacyGuestDir);
+  const legacyGuest = legacyGuestStore.createProfile({ displayName: 'Jogador-OLD1', provider: 'guest', nicknameSet: false });
+  const migratedGuestStore = createChallengeRankingStore(legacyGuestDir);
+  const migratedGuestProfile = migratedGuestStore.profileForToken(legacyGuest.token);
+  assert.equal(migratedGuestStore.publicProfile(migratedGuestProfile).nicknameSet, true, 'existing guest profiles must be upgraded to use their generated public alias');
+  assert.equal(migratedGuestProfile.displayName, 'Jogador-OLD1', 'existing guest aliases must be preserved during migration');
+
   const store = createChallengeRankingStore(path.join(dataDir, 'google-link-store'));
   const guest = store.createProfile({ displayName: 'Nome Público', provider: 'guest', nicknameSet: true });
   const guestProfile = store.profileForToken(guest.token);
