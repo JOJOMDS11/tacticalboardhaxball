@@ -46,7 +46,7 @@ function validateFork({controller,roster,playerId,alternatives}){
  */
 export async function simulateBifCandidate({
   controller,initialState,roster,teamObjectives,category,playerId,alternatives,
-  uncertainty,featureDelta={},seed=randomUUID(),repetitions=100,maxFrames=480,attackTeam="red",
+  uncertainty,featureDelta={},thorPrediction=null,seed=randomUUID(),repetitions=100,maxFrames=480,attackTeam="red",
   engineVersion,modelVersion
 }){
   validateFork({controller,roster,playerId,alternatives});
@@ -122,7 +122,7 @@ export async function simulateBifCandidate({
     id:"bif-"+randomUUID(),category,autonomous:true,policySource:"thor",scriptedFallback:false,
     engineVersion,modelVersion:actualModelVersion,seed:String(seed),initialState:clone(initialState),
     fork:{playerId,team:forkTeam,playerIndex:forkIndex,decisionA:clone(alternatives.A.decision),decisionB:clone(alternatives.B.decision)},
-    uncertainty:Number(uncertainty),featureDelta:clone(featureDelta),repetitions,frames:maxFrames,
+    uncertainty:Number(uncertainty),featureDelta:clone(featureDelta),thorPrediction:thorPrediction&&typeof thorPrediction==="object"?clone(thorPrediction):null,repetitions,frames:maxFrames,
     terminationReason:branches.A.representativeTerminationReason,branches
   };
 }
