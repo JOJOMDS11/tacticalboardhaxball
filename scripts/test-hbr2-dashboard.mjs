@@ -34,6 +34,15 @@ assert.match(html, /id="technicalRefreshBtn"/, "the technical panel must have it
 assert.match(html, /tecnica\/summary\.json/, "the dashboard must also fetch the separately published technical summary");
 assert.match(html, /technicalTargetProgressValue/, "the dashboard must show progress as a share of the 80% target");
 assert.match(html, /addEventListener\("click", refreshTechnicalProgress\)/, "the technical refresh control must only refetch published technical JSON");
+assert.match(html, /id="understandingPanel"/, "the dashboard must show observed knowledge and validated tactical understanding");
+assert.match(html, /id="observedCoverageValue"/, "the dashboard must distinguish observed domain coverage");
+assert.match(html, /id="verifiedUnderstandingValue"/, "validated understanding must be a separate metric");
+assert.match(html, /understanding\/summary\.json/, "the dashboard must read the published understanding audit");
+assert.match(html, /renderUnderstandingAudit\(understandingSummary\)/, "the selected version must render the understanding audit");
+assert.match(html, /refresh\(\{ preferLatest: true \}\)/, "manual refresh must move to the latest published version");
+assert.match(html, /evaluationSplit === 'holdout'/, "verified understanding must require predictions on held-out data");
+assert.match(html, /Esta acurácia não representa o percentual de entendimento tático/, "technical accuracy must not be presented as Haxball understanding");
+
 assert.match(html, /minimumDistinctMatches\) \|\| 50/);
 assert.match(html, /minimumValidationMatches\) \|\| 10/);
 assert.match(html, /minimumLabeledEvents\) \|\| 1000/);
