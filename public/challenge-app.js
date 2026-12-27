@@ -15,7 +15,8 @@ if(root){
     const params=new URLSearchParams(location.search);
     const testMode=params.has('challengeE2E');
     const mobileDevice=!params.has('desktop')&&(window.matchMedia('(pointer: coarse)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(window.matchMedia('(max-width: 767px)').matches&&window.matchMedia('(hover: none)').matches));
-    const rankingApi=testMode?'':String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
+    // In E2E, use a local-origin mock endpoint intercepted by Playwright. Never call the live VPS.
+    const rankingApi=testMode?location.origin:String(window.__CHALLENGE_API_BASE__||'').replace(/\/$/,'');
     const challengePage='/desafio-v13.html';
     frame.dataset.variant=mobileDevice?'mobile':'desktop';
     frame.src=challengePage+'?embed=1'+(testMode?'&challengeE2E=1':'')+(rankingApi?'&api='+encodeURIComponent(rankingApi):'');
