@@ -700,19 +700,23 @@ function askGoogleStatsMigration(currentName){
     const cancelName=document.createElement('button');cancelName.type='button';cancelName.textContent='Cancelar';cancelName.className='text-button';
     nameActions.append(back,confirm,cancelName);nameStep.append(nameLabel,nameHelp,nameActions);
     card.append(heading,question,nameStep);dialog.append(card);
-    let settled=false;
+    let settled=false,keepStats=true;
     const finish=value=>{
       if(settled)return;settled=true;
       try{if(dialog.open)dialog.close()}catch(_){}
       dialog.remove();resolve(value);
     };
-    yes.onclick=()=>{question.hidden=true;nameStep.hidden=false;nameInput.focus();nameInput.select();};
-    no.onclick=()=>finish({keepStats:false,nickname:null});
+    const showNameStep=keep=>{keepStats=keep;question.hidden=true;nameStep.hidden=false;nameHelp.textContent=keep
+      ?'O apelido atual já está preenchido. Edite se quiser ou apenas confirme.'
+      :'A conta Google ficará separada. O apelido pode ser mantido, mas as estatísticas e partidas do visitante não serão importadas.';
+      nameInput.focus();nameInput.select();};
+    yes.onclick=()=>showNameStep(true);
+    no.onclick=()=>showNameStep(false);
     cancel.onclick=cancelName.onclick=()=>finish(null);
     back.onclick=()=>{nameStep.hidden=true;question.hidden=false;yes.focus()};
     const validate=()=>{confirm.disabled=nameInput.value.trim().length<3};
     nameInput.addEventListener('input',validate);validate();
-    confirm.onclick=()=>{const nickname=nameInput.value.trim();if(nickname.length<3)return;finish({keepStats:true,nickname})};
+    confirm.onclick=()=>{const nickname=nameInput.value.trim();if(nickname.length<3)return;finish({keepStats,nickname})};
     dialog.addEventListener('cancel',event=>{event.preventDefault();finish(null)});
     document.body.append(dialog);
     if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
@@ -725,7 +729,7 @@ async function onChallengeGoogleCredential(response){
     const choice=guestLink?await askGoogleStatsMigration(challengeIdentity.displayName):{keepStats:true,nickname:challengeIdentity?.displayName};
     if(!choice){$('challengeAccountStatus').textContent='Vinculação Google cancelada. Seu perfil visitante continua ativo.';return}
     const body={idToken:response.credential,keepStats:choice.keepStats};
-    if(choice.keepStats&&choice.nickname)body.nickname=choice.nickname;
+    if(choice.nickname)body.nickname=choice.nickname;
     const linked=await challengeApi('/api/challenge/google',{method:'POST',body});
     challengeIdentity={...linked.profile,token:linked.token};
     challengeIdentityPromise=Promise.resolve(challengeIdentity);
