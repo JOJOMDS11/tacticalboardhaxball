@@ -21,7 +21,8 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
           throw new TypeError("invalid_or_duplicate_player_id");
         }
         ids.add(player.id);
-        teamCounts.set(player.team, (teamCounts.get(player.team) || 0) + 1);
+        const playerIndex = teamCounts.get(player.team) || 0;
+        teamCounts.set(player.team, playerIndex + 1);
         const objective = teamObjectives?.[player.team];
         if (!objective) throw new Error("missing_team_objective_for_" + player.team);
         const result = await decidePlayer({ state, player, objective, context });
@@ -31,7 +32,7 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
         if (!result.decision || typeof result.decision !== "object" || Array.isArray(result.decision)) {
           throw new Error("thor_policy_returned_invalid_decision_for_" + player.id);
         }
-        decisions.push({ playerId:player.id, team:player.team, role:player.role || null,
+        decisions.push({ playerId:player.id, team:player.team, playerIndex, role:player.role || null,
           autonomous:true, policySource:"thor", decision:result.decision,
           policyVersion:String(result.policyVersion || "unknown") });
       }
