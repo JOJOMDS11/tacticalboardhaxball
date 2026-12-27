@@ -453,7 +453,8 @@ assert.match(challengeApp,/const root=document\.getElementById\('challenge-app'\
 assert.match(challengeApp,/const challengePage='\/desafio-v13\.html'/,'the main Challenge tab must load V24 on desktop and mobile');
 assert.match(challengeApp,/frame\.allow='identity-credentials-get'/,'Challenge iframe must permit the Google identity credential flow');
 assert.match(challengeApp,/button\?\.addEventListener\('click',mount\)/,'Challenge must mount only when its tab is opened');
-assert.match(challengeApp,/const rankingApi=testMode\?'':/,'browser E2E mode must not create accounts or touch the live ranking API');
+assert.match(challengeApp,/const rankingApi=testMode\?location\.origin:/,'browser E2E must use the same-origin mocked API instead of creating accounts in the live ranking');
+assert.match(challengeBrowser,/function installChallengeApiMock\(page\)/,'browser E2E must mock guest identity and ranking endpoints without touching production data');
 const challengeServer=readFileSync(new URL('../server/rooms-server.js',import.meta.url),'utf8');
 assert.match(challengeServer,/claims\.email_verified === true \|\| claims\.email_verified === 'true'/,'Google verification must accept either boolean or string verified-email claims');
 assert.match(challengeServer,/url\.pathname === '\/api\/challenge\/history'/,'player history must require authenticated server-side profile access');
