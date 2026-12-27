@@ -1312,7 +1312,8 @@ const server = http.createServer(async (req, res) => {
       }
       let playtest = { generatedCount: 0, uniqueCount: 0, lastGeneratedAt: null };
       try {
-        const stats = JSON.parse(await fs.promises.readFile(path.join(DATA_DIR, 'hbr2-playtest', date + '.json'), 'utf8'));
+        const modelStatsKey = createHash('sha256').update(String(candidate.modelId)).digest('hex').slice(0, 16);
+        const stats = JSON.parse(await fs.promises.readFile(path.join(DATA_DIR, 'hbr2-playtest', date + '-' + modelStatsKey + '.json'), 'utf8'));
         if (stats?.modelId === candidate.modelId) {
           playtest = {
             generatedCount: Number(stats.generatedCount) || 0,
