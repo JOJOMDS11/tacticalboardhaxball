@@ -1227,7 +1227,7 @@ const server = http.createServer(async (req, res) => {
         const profile = challengeRanking.renameProfile(current, body.nickname || current.displayName);
         return sendJson(res, 200, { profile, reused: true });
       }
-      const created = challengeRanking.createProfile({ displayName: body.nickname, provider: 'guest', nicknameSet: body.nicknameSet !== false });
+      const created = challengeRanking.createProfile({ displayName: body.nickname, provider: 'guest', nicknameSet: true });
       return sendJson(res, 201, { ...created, reused: false });
     }
     if (req.method === 'POST' && url.pathname === '/api/challenge/profile') {
@@ -1272,7 +1272,12 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 401, { error: 'A credencial Google expirou ou não pertence a este aplicativo.' });
       }
       const current = challengeRanking.profileForToken(getBearer(req));
-      const linked = challengeRanking.linkGoogle(current, { sub: String(claims.sub) });
+      const keepStats = body.keepStats !== false;
+      const linked = challengeRanking.linkGoogle(current, {
+        sub: String(claims.sub),
+        preserveStats: keepStats,
+        displayName: body.nickname
+      });
       return sendJson(res, 200, linked);
     }
     if (req.method === 'GET' && url.pathname === '/api/challenge/hbr2-playtest/summary') {

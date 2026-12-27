@@ -5,8 +5,61 @@ import { chromium } from 'playwright';
 const baseUrl=process.env.PLAYWRIGHT_BASE_URL||'http://127.0.0.1:4173';
 fs.mkdirSync('artifacts/challenge',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+async function installChallengeApiMock(page){
+  let profile={
+    id:'e2e-guest-profile',
+    displayName:'Jogador-E2E',
+    nicknameSet:true,
+    provider:'guest',
+    createdAt:Date.now(),
+    stats:{matchesPlayed:0,totalWins:0,totalPoints:0,hardMatches:0,fixedChallengesWon:0,infiniteSessions:0,infiniteWins:0,bestScore:0,lastPlayedAt:0},
+    bests:{}
+  };
+  let nextRun=0;
+  const respond=(route,data,status=200)=>route.fulfill({
+    status,contentType:'application/json',
+    headers:{'cache-control':'no-store'},
+    body:JSON.stringify(data)
+  });
+  await page.route('**/api/challenge/**',async route=>{
+    const request=route.request(),url=new URL(request.url()),method=request.method(),path=url.pathname;
+    if(path==='/api/challenge/config'&&method==='GET'){
+      return respond(route,{guestEnabled:true,googleEnabled:false,googleClientId:''});
+    }
+    if(path==='/api/challenge/guest'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      profile={...profile,displayName:String(body.nickname||'Jogador-E2E'),nicknameSet:true};
+      return respond(route,{profile,token:'e2e-guest-token',reused:false},201);
+    }
+    if(path==='/api/challenge/me'&&method==='GET'){
+      return respond(route,{profile});
+    }
+    if(path==='/api/challenge/profile'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      profile={...profile,displayName:String(body.nickname||profile.displayName),nicknameSet:true};
+      return respond(route,{profile});
+    }
+    if(path==='/api/challenge/history'&&method==='GET'){
+      return respond(route,{stats:profile.stats,entries:[]});
+    }
+    if(path==='/api/challenge/leaderboard'&&method==='GET'){
+      const board=url.searchParams.get('board')||'infinite-global';
+      return respond(route,{board,week:null,date:null,entries:[],selfRank:null,selfScore:null});
+    }
+    if(path==='/api/challenge/runs'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      return respond(route,{runId:'e2e-run-'+(++nextRun),board:String(body.board||''),startedAt:Date.now()},201);
+    }
+    if(/^\/api\/challenge\/runs\/[^/]+\/finish$/.test(path)&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      return respond(route,{accepted:true,duplicate:false,score:Number(body.score)||0,board:'e2e'});
+    }
+    return respond(route,{error:'Rota da API simulada não mapeada: '+method+' '+path},404);
+  });
+}
 try{
   const page=await browser.newPage({viewport:{width:1600,height:1100},deviceScaleFactor:1});
+  await installChallengeApiMock(page);
   const errors=[];
   const consoleErrors=[];
   page.on('pageerror',error=>errors.push(error.stack||error.message));
@@ -28,29 +81,19 @@ try{
   await game.locator('#howToPlayClose').click();
   assert.equal(await game.locator('#howToPlayDialog').isVisible(),false,'the tutorial must close after acknowledgement');
   assert.equal(await game.getByRole('button',{name:'∞ Modo Infinito'}).count(),1,'V24 home screen must provide a distinct Infinite mode button');
+  await game.waitForFunction(()=>/^Visitante · Jogador-/.test(document.getElementById('challengeIdentityName')?.textContent||''),{timeout:10000});
   const hardOption=game.getByRole('button',{name:'Difícil · 90s'});
   const easyOption=game.getByRole('button',{name:'Fácil · sem tempo'});
   await hardOption.click();
-  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Hard mode must open the nickname gate before a player has a name');
-  assert.equal(await game.locator('#challengeNameGateGoogleSlot #challengeGoogleConnect').count(),1,'the existing Google sign-in block must be reused below the nickname form');
-  assert.equal(await game.locator('#c').isVisible(),false,'Hard mode must not start while the nickname gate is unresolved');
-  await game.locator('#challengeNameGateInput').fill('JOJO HARD');
-  await game.locator('#challengeNameGateSave').click();
-  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
-  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'saving a nickname must continue into Hard mode');
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),false,'an anonymous visitor must be allowed to choose Hard mode with the generated public alias');
+  assert.equal(await hardOption.evaluate(node=>node.classList.contains('on')),true,'anonymous visitor must be able to select Hard mode');
   await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await easyOption.click();
-  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Easy mode must also require a nickname');
-  await game.locator('#challengeNameGateInput').fill('JOJO EASY');
-  await game.locator('#challengeNameGateSave').click();
-  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
-  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'saving a nickname must continue into Easy mode');
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),false,'an anonymous visitor must also be allowed to choose Easy mode');
+  assert.equal(await easyOption.evaluate(node=>node.classList.contains('on')),true,'anonymous visitor must be able to select Easy mode');
   await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await game.locator('#iniciar').click();
-  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'daily challenge start must require a nickname');
-  await game.locator('#challengeNameGateInput').fill('JOJO DIARIO');
-  await game.locator('#challengeNameGateSave').click();
-  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),false,'anonymous daily challenge start must not require an email or a manually chosen nickname');
   await game.locator('#c').waitFor({state:'visible',timeout:10000});
 
   await page.waitForFunction(()=>{const frame=document.querySelector('#challenge-app iframe');const height=frame?.contentDocument?.body?.scrollHeight||0;return height>0&&frame.clientHeight>=height&&frame.clientHeight<=height+24;},{timeout:5000});
@@ -77,6 +120,8 @@ try{
   const gameHtml=await game.evaluate(async()=>await (await fetch(location.href)).text());
   assert.match(gameHtml,/function sim\(S0,o,def\)/,'the original possession and movement integrator must be active');
   assert.ok(gameHtml.includes('const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;'),'the first-lance shot must wait until the carrier reaches the future movement point');
+  assert.match(gameHtml,/o\.k\?\.manualTarget/,'a selected pass destination must override automatic receiver tracking');
+  assert.match(gameHtml,/drag===\x27c\x27&&o\.c/,'a selected carry action must support pointer-based destination edits');
   assert.match(gameHtml,/∞ Infinito/,'the original infinite mode must be available');
   assert.match(gameHtml,/const blueHits=s\.d\.map\(\(p,i\)=>\(\{team:'blue',i,d:dist\(p,b\)\}\)\)\.filter\(q=>q\.d<=PLAYER_BALL_CONTACT_DISTANCE\)/,'Blue contact must use the stadium player and ball radii');
   assert.match(gameHtml,/if\(first\?\.team==='blue'&&Math\.hypot\(b\.vx,b\.vy\)<=3\.5\)\{ev\.end='perdeu';ev\.who=first\.i;\}/,'V24 only ends the play on a first Blue contact when the ball speed permits the turnover');
@@ -148,11 +193,7 @@ try{
   await game.locator('#voltar').click();
   await game.evaluate(()=>localStorage.removeItem('jojoNickV1'));
   await game.getByRole('button',{name:'∞ Modo Infinito'}).click();
-  assert.equal(await game.locator('#challengeNameGate').isVisible(),true,'Infinite mode must open the nickname gate before starting');
-  assert.doesNotMatch(await game.locator('#msg').textContent(),/tem solução em \d+ lance\(s\)\./,'Infinite mode must not generate a match before the nickname is provided');
-  await game.locator('#challengeNameGateInput').fill('JOJO INFINITO');
-  await game.locator('#challengeNameGateSave').click();
-  await game.locator('#challengeNameGate').waitFor({state:'hidden'});
+  assert.equal(await game.locator('#challengeNameGate').isVisible(),false,'anonymous visitor must enter Infinite mode without manually creating a named account');
   await game.waitForFunction(()=>/tem solução em \d+ lance\(s\)\./.test(document.getElementById('msg')?.textContent||''),{timeout:15000});
   const generatedMessage=await game.locator('#msg').textContent();
   const plannedSteps=Number(generatedMessage.match(/tem solução em (\d+) lance\(s\)\./)?.[1]||0);
@@ -179,6 +220,7 @@ try{
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
   const mobileErrors=[];
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
+  await installChallengeApiMock(mobilePage);
   await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
   await mobilePage.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
   assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),true,'mobile visitors must see the experience notice on the initial screen');
@@ -197,11 +239,9 @@ try{
   assert.ok(mobileGame,'the V24 Challenge document must be loaded on mobile');
   await mobileGame.locator('#c').waitFor({state:'attached'});
   if(await mobileGame.locator('#howToPlayDialog').isVisible())await mobileGame.locator('#howToPlayClose').evaluate(node=>node.click());
+  await mobileGame.waitForFunction(()=>/^Visitante · Jogador-/.test(document.getElementById('challengeIdentityName')?.textContent||''),{timeout:10000});
   await mobileGame.locator('#iniciar').click();
-  assert.equal(await mobileGame.locator('#challengeNameGate').isVisible(),true,'mobile daily challenge must also require a nickname');
-  await mobileGame.locator('#challengeNameGateInput').fill('JOJO MOBILE');
-  await mobileGame.locator('#challengeNameGateSave').evaluate(node=>node.click());
-  await mobileGame.locator('#challengeNameGate').waitFor({state:'hidden'});
+  assert.equal(await mobileGame.locator('#challengeNameGate').isVisible(),false,'mobile anonymous players must also start the daily challenge without a chosen nickname');
   await mobileGame.locator('#c').waitFor({state:'visible',timeout:10000});
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.width),1200,'mobile must reuse the same 1200px logical field');
   assert.equal(await mobileGame.locator('#c').evaluate(node=>node.height),540,'mobile must reuse the same 540px logical field');

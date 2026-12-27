@@ -13,6 +13,8 @@ on:
       - 'public/challenge-app.js'
       - 'netlify.toml'
       - 'scripts/test-challenge-ranking.mjs'
+      - 'scripts/test-hbr2-engine-generation.mjs'
+      - 'scripts/test-hbr2-model-cycle.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'README.md'
@@ -36,6 +38,8 @@ on:
       - 'public/challenge-app.js'
       - 'netlify.toml'
       - 'scripts/test-challenge-ranking.mjs'
+      - 'scripts/test-hbr2-engine-generation.mjs'
+      - 'scripts/test-hbr2-model-cycle.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/challenge-ranking.yml'
@@ -54,4 +58,7 @@ jobs:
       - run: npm ci
       - run: bash -n deploy/update-rooms-runtime.sh deploy/configure-challenge-google-login.sh deploy/install-rooms-server.sh
       - run: npm run test:challenge-ranking
+      - run: npm run test:hbr2-model-cycle
+      - run: npm run test:hbr2-engine
+      - run: node --check scripts/test-challenge-inline-browser.mjs
       - run: npm run test:ui

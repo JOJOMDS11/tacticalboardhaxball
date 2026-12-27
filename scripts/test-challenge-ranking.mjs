@@ -112,9 +112,23 @@ assert.match(challengeHtml, /lives=Math\.max\(0,lives-1\);\s*popup\(r\.ev\.who==
 assert.match(challengeHtml, /lives=Math\.max\(0,lives-1\);popup\('Finalização não convertida\./, 'a missed shot in Infinite must consume one life instead of ending the run immediately');
 assert.match(challengeHtml, /const infiniteContinue=n==5&&!DIA&&lives>0;[\s\S]*setTimeout\(\(\)=>\{if\(n===5&&!DIA&&lives>0\)\{close0\(\);void novo\(\)\}\},900\)/, 'an Infinite failure with lives remaining must automatically load the next HBR2 map');
 assert.match(challengeHtml, /const finalInfinite=n==5&&!DIA&&lives<=0;/, 'Infinite must end only when all three lives are exhausted');
-assert.match(challengeHtml, /<option value="daily-challenge">Desafio Diário — Hoje<\/option>/, 'the daily leaderboard must be selectable');
-assert.match(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the official daily challenge must create a ranked run');
-assert.match(challengeHtml, /if\(DIA\)\{\$\('challengeRankingBoard'\)\.value='daily-challenge';void finishChallengeRankedRun\(T,1,hard\)\}/, 'a completed daily challenge must submit its score to the daily board');
+assert.match(challengeHtml, /<option value="challenge-global">Desafio — Global \(5 desafios\)<\/option>/, 'the official ranking must aggregate all five standard challenges');
+assert.match(challengeHtml, /return startChallengeRankedRun\('challenge-global'\)/, 'the standard five-challenge series must use one aggregate run');
+assert.match(challengeHtml, /finishChallengeRankedRun\(challengeSeriesScore,challengeSeriesWins,hard\)/, 'the completed official series must submit accumulated points');
+assert.match(challengeHtml, /n===challengeSeriesNext/, 'the official ranking must only count the five challenges in order');
+assert.match(challengeHtml, /challengeSeriesNext===S\.length/, 'the global result must be sent only after challenge five');
+assert.doesNotMatch(challengeHtml, /startChallengeRankedRun\('daily-challenge'\)/, 'the local daily challenge must not be mixed into the official ranking');
+assert.match(challengeHtml, /askGoogleStatsMigration/, 'Google linking must ask whether to retain visitor stats');
+assert.match(challengeHtml, /Sim, manter stats/, 'the Google migration prompt must expose the keep-stats choice');
+assert.match(challengeHtml, /Não, manter separado/, 'the Google migration prompt must expose the no-merge choice');
+assert.match(challengeHtml, /order-action/, 'planned actions must be selectable for editing');
+assert.match(challengeHtml, /order-delete/, 'planned actions must have a separate delete control');
+assert.match(challengeHtml, /selectedOrder\?\.type==='move'/, 'selecting a movement must enable target editing');
+assert.match(challengeHtml, /selectedOrder\?\.type==='shot'/, 'selected shot must be visually distinct');
+assert.match(challengeHtml, /o\.k\?\.manualTarget/, 'a manually edited direct pass must keep its chosen target instead of recalculating it');
+assert.match(challengeHtml, /action\.manualTarget=true/, 'editing the first pass target must activate manual targeting');
+assert.match(challengeHtml, /selectedOrder\?\.type==='carry'/, 'carry must be selectable as an editable planned action');
+assert.match(challengeHtml, /drag==='c'/, 'the carry target must support dragging on the field');
 assert.match(challengeHtml, /\$\('again'\)\.hidden=Boolean\(window\.HBR2_DAILY_CANDIDATE\)/, 'official wins must expose the replay button while HBR2 candidate playtests do not');
 assert.match(challengeHtml, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'same-scenario replay must be restricted to the secret HBR2 playtest, never public Infinite mode');
 assert.match(challengeHtml, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay handler must refuse execution outside the secret HBR2 playtest');
@@ -127,6 +141,16 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
 
 // Store-level coverage: Google is only a private account key; the player owns the public nickname.
 {
+  const legacyGuestDir = path.join(dataDir, 'legacy-guest-store');
+  const legacyGuestStore = createChallengeRankingStore(legacyGuestDir);
+  const legacyGuest = legacyGuestStore.createProfile({ displayName: 'Jogador-OLD1', provider: 'guest', nicknameSet: false });
+  const migratedGuestStore = createChallengeRankingStore(legacyGuestDir);
+  const migratedGuestProfile = migratedGuestStore.profileForToken(legacyGuest.token);
+  assert.equal(migratedGuestStore.publicProfile(migratedGuestProfile).nicknameSet, true, 'existing guest profiles must be upgraded to use their generated public alias');
+  assert.equal(migratedGuestProfile.displayName, 'Jogador-OLD1', 'existing guest aliases must be preserved during migration');
+  const migratedDisk = JSON.parse(readFileSync(path.join(legacyGuestDir, 'challenge-ranking.json'), 'utf8'));
+  assert.equal(migratedDisk.profiles[0].nicknameSet, true, 'the guest ranking migration must persist the anonymous alias across restarts');
+
   const store = createChallengeRankingStore(path.join(dataDir, 'google-link-store'));
   const guest = store.createProfile({ displayName: 'Nome Público', provider: 'guest', nicknameSet: true });
   const guestProfile = store.profileForToken(guest.token);
@@ -144,11 +168,11 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
     'a Google identity must choose a public nickname before ranked matches'
   );
 
-  const linked = store.linkGoogle(guestProfile, { sub: 'private-google-subject-test' });
+  const linked = store.linkGoogle(guestProfile, { sub: 'private-google-subject-test', preserveStats: true, displayName: 'Nome Editado' });
   const linkedProfile = store.profileForToken(linked.token);
   const publicProfile = store.publicProfile(linkedProfile);
   assert.equal(publicProfile.provider, 'google');
-  assert.equal(publicProfile.displayName, 'Nome Público', 'the chosen nickname must survive account linking');
+  assert.equal(publicProfile.displayName, 'Nome Editado', 'the player may confirm or change their public nickname while linking Google');
   assert.equal(publicProfile.nicknameSet, true);
   assert.equal(publicProfile.stats.matchesPlayed, 1, 'guest match history must be transferred');
   assert.equal(publicProfile.stats.totalWins, 1);
@@ -159,7 +183,21 @@ const dataDir = await mkdtemp(path.join(os.tmpdir(), 'jojo-challenge-ranking-'))
   assert.equal(history.entries.length, 1);
   assert.equal(history.entries[0].score, 1350);
   assert.equal(history.entries[0].hard, true);
-  assert.equal(store.leaderboard('fixed-2').entries[0].nickname, 'Nome Público');
+  assert.equal(store.leaderboard('fixed-2').entries[0].nickname, 'Nome Editado');
+
+  const separateGuest = store.createProfile({ displayName: 'Visitante Separado', provider: 'guest', nicknameSet: true });
+  const separateGuestProfile = store.profileForToken(separateGuest.token);
+  const separateRun = store.startRun(separateGuestProfile, 'fixed-3');
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  store.finishRun(separateGuestProfile, { runId: separateRun.runId, score: 850, wins: 1, hard: false });
+  const existingBeforeNoMerge = store.publicProfile(linkedProfile).stats.totalPoints;
+  const noMerge = store.linkGoogle(separateGuestProfile, { sub: 'private-google-subject-test', preserveStats: false, displayName: 'Visitante Separado' });
+  const googleProfileAfterNoMerge = store.profileForToken(noMerge.token);
+  assert.equal(noMerge.statsMerged, false, 'choosing not to keep visitor stats must not merge them');
+  assert.equal(store.publicProfile(googleProfileAfterNoMerge).stats.totalPoints, existingBeforeNoMerge, 'the existing Google account stats must remain unchanged');
+  assert.equal(store.publicProfile(googleProfileAfterNoMerge).displayName, 'Visitante Separado', 'the selected public nickname must remain editable even when stats are not merged');
+  assert.equal(store.publicProfile(store.profileForToken(separateGuest.token)).stats.totalPoints, 850, 'guest stats must remain in the separate visitor profile');
+  assert.equal(store.history(googleProfileAfterNoMerge).entries.length, 1, 'the Google history must not receive the visitor match');
 }
 
 const port = await unusedPort();
@@ -170,9 +208,10 @@ try {
   assert.equal(config.data.guestEnabled, true);
   assert.equal(config.data.googleEnabled, false);
 
-  const created = await api(instance.baseUrl, '/api/challenge/guest', { method: 'POST', body: { nickname: '  Jojo   Tester  ' } });
+  const created = await api(instance.baseUrl, '/api/challenge/guest', { method: 'POST', body: { nickname: '  Jojo   Tester  ', nicknameSet: false } });
   assert.equal(created.status, 201);
   assert.equal(created.data.profile.displayName, 'Jojo Tester');
+  assert.equal(created.data.profile.nicknameSet, true, 'anonymous visitors must be ranked with their generated public name');
   assert.ok(created.data.token.length >= 40);
   const token = created.data.token;
 
@@ -248,13 +287,26 @@ try {
   const fixedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=fixed-1');
   assert.equal(fixedBoard.data.entries[0].score, 1200);
 
+  const challengeSeriesStart = await api(instance.baseUrl, '/api/challenge/runs', { method: 'POST', token, body: { board: 'challenge-global' } });
+  assert.equal(challengeSeriesStart.status, 201);
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  const challengeSeriesFinish = await api(instance.baseUrl, '/api/challenge/runs/' + challengeSeriesStart.data.runId + '/finish', {
+    method: 'POST', token, body: { score: 8000, wins: 5, hard: false }
+  });
+  assert.equal(challengeSeriesFinish.status, 200, 'combined scores from the five official challenges must be accepted');
+  const challengeGlobal = await api(instance.baseUrl, '/api/challenge/leaderboard?board=challenge-global', { token });
+  assert.equal(challengeGlobal.status, 200);
+  assert.equal(challengeGlobal.data.entries[0].score, 8000);
+  assert.equal(challengeGlobal.data.entries[0].nickname, 'JOJO 10');
+
   const historyResult = await api(instance.baseUrl, '/api/challenge/history', { token });
   assert.equal(historyResult.status, 200);
-  assert.equal(historyResult.data.stats.matchesPlayed, 3);
-  assert.equal(historyResult.data.stats.totalWins, 3);
-  assert.equal(historyResult.data.stats.totalPoints, 4500);
+  assert.equal(historyResult.data.stats.matchesPlayed, 8);
+  assert.equal(historyResult.data.stats.totalWins, 8);
+  assert.equal(historyResult.data.stats.totalPoints, 12500);
   assert.equal(historyResult.data.stats.hardMatches, 2);
-  assert.equal(historyResult.data.entries.length, 3);
+  assert.equal(historyResult.data.stats.fixedChallengesWon, 6);
+  assert.equal(historyResult.data.entries.length, 4);
 
   await stopServer(instance.child);
   instance = await startServer({ port, dataDir });
@@ -263,8 +315,9 @@ try {
   const persistedBoard = await api(instance.baseUrl, '/api/challenge/leaderboard?board=infinite-global');
   assert.equal(persistedBoard.data.entries[0].score, 1500);
   const persistedHistory = await api(instance.baseUrl, '/api/challenge/history', { token });
-  assert.equal(persistedHistory.data.stats.matchesPlayed, 3);
-  assert.equal(persistedHistory.data.entries.length, 3);
+  assert.equal(persistedHistory.data.stats.matchesPlayed, 8);
+  assert.equal(persistedHistory.data.stats.fixedChallengesWon, 6);
+  assert.equal(persistedHistory.data.entries.length, 4);
 
   console.log('Challenge ranking API tests passed: guest identity, public nickname, private Google linking, merged history and stats, ownership, score bounds, duplicate protection, weekly/global/fixed boards, persistence.');
 } finally {

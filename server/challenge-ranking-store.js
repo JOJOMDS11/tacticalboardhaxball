@@ -5,7 +5,7 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypt
 const MAX_PROFILES = 25_000;
 const MAX_RUNS = 100_000;
 const VALID_BOARDS = new Set([
-  'infinite-global', 'daily-challenge',
+  'infinite-global', 'daily-challenge', 'challenge-global',
   'fixed-1', 'fixed-2', 'fixed-3', 'fixed-4', 'fixed-5'
 ]);
 
@@ -52,12 +52,15 @@ function normalizeStats(value) {
 }
 function addRunStats(profile, run) {
   const stats = normalizeStats(profile.stats);
-  stats.matchesPlayed = safeAdd(stats.matchesPlayed, 1);
+  const matchesInRun = run.board === 'challenge-global' ? Number(run.wins) || 5 : 1;
+  stats.matchesPlayed = safeAdd(stats.matchesPlayed, matchesInRun);
   stats.totalWins = safeAdd(stats.totalWins, run.wins);
   stats.totalPoints = safeAdd(stats.totalPoints, run.score);
   stats.bestScore = Math.max(stats.bestScore, Number(run.score) || 0);
-  if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, 1);
-  if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
+  if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, matchesInRun);
+  if (run.board === 'challenge-global') {
+    stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, run.wins);
+  } else if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
     stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, 1);
   }
   if (run.board === 'infinite-global') {
@@ -121,6 +124,7 @@ export function createChallengeRankingStore(dataDir) {
   const tokenIndex = new Map();
   const googleIndex = new Map();
   let ready = true;
+  let migratedGuestProfiles = false;
 
   function persist() {
     fs.mkdirSync(dataDir, { recursive: true });
@@ -143,14 +147,23 @@ export function createChallengeRankingStore(dataDir) {
     const legacyVersion = parsed.version === 1;
     for (const item of parsed.profiles.slice(-MAX_PROFILES)) {
       if (!item || typeof item.id !== 'string' || typeof item.tokenHash !== 'string') continue;
+      const provider = item.provider === 'google' ? 'google' : 'guest';
+      const storedName = cleanDisplayName(item.displayName);
+      const displayName = storedName || (provider === 'guest'
+        ? 'Jogador-' + randomBytes(2).toString('hex').toUpperCase()
+        : 'Jogador');
+      if (provider === 'guest' && (item.nicknameSet !== true || !storedName || item.provider !== 'guest')) {
+        migratedGuestProfiles = true;
+      }
       const profile = {
         id: item.id,
-        displayName: cleanDisplayName(item.displayName) || 'Jogador',
-        provider: item.provider === 'google' ? 'google' : 'guest',
+        displayName,
+        provider,
         googleSub: typeof item.googleSub === 'string' ? item.googleSub : '',
-        nicknameSet: typeof item.nicknameSet === 'boolean'
-          ? item.nicknameSet
-          : item.provider === 'google' ? false : true,
+        // Older visitor records already have a generated public alias such as Jogador-ABCD.
+        // Treat every non-Google profile as rankable after upgrade; Google still needs an alias.
+        nicknameSet: provider === 'guest' ? true
+          : typeof item.nicknameSet === 'boolean' ? item.nicknameSet : false,
         tokenHash: item.tokenHash,
         createdAt: Number(item.createdAt) || Date.now(),
         updatedAt: Number(item.updatedAt) || Date.now(),
@@ -170,6 +183,10 @@ export function createChallengeRankingStore(dataDir) {
         const profile = profiles.get(run.playerId);
         if (profile && Number(run.finishedAt) > 0) addRunStats(profile, run);
       }
+    }
+    if (legacyVersion || migratedGuestProfiles) {
+      try { persist(); }
+      catch (error) { console.error('[challenge-ranking] guest migration is available for this session but could not be persisted:', error.message); }
     }
   } catch (error) {
     if (error.code !== 'ENOENT') {
@@ -226,45 +243,69 @@ export function createChallengeRankingStore(dataDir) {
     persist();
     return publicProfile(profile);
   }
-  function linkGoogle(profile, { sub }) {
+  function linkGoogle(profile, { sub, preserveStats = true, displayName } = {}) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
-    const existingId = googleIndex.get(sub);
-    if (existingId && existingId !== profile?.id) {
+    const googleSubject = String(sub || '').trim();
+    if (!googleSubject) throw Object.assign(new Error('Identidade Google inválida.'), { status: 400 });
+    const requestedName = displayName == null ? '' : cleanDisplayName(displayName);
+    if (displayName != null && String(displayName).trim() && requestedName.length < 3) {
+      throw Object.assign(new Error('O nome público precisa ter pelo menos 3 caracteres.'), { status: 400 });
+    }
+    const keep = preserveStats !== false;
+    const applyName = target => {
+      if (requestedName) {
+        target.displayName = requestedName;
+        target.nicknameSet = true;
+      }
+      target.provider = 'google';
+      target.googleSub = googleSubject;
+      target.updatedAt = Date.now();
+    };
+    const existingId = googleIndex.get(googleSubject);
+    if (existingId) {
       const existing = profiles.get(existingId);
-      if (!existing) googleIndex.delete(sub);
+      if (!existing) googleIndex.delete(googleSubject);
       else {
-        if (profile) {
+        if (profile && profile.id !== existing.id && keep) {
           for (const [key, best] of Object.entries(profile.bests || {})) {
             const old = existing.bests[key];
             if (!old || Number(best.score) > Number(old.score)) existing.bests[key] = best;
           }
           existing.stats = mergeStats(existing.stats, profile.stats);
-          if (existing.nicknameSet === false && profile.nicknameSet === true) {
-            existing.displayName = profile.displayName;
-            existing.nicknameSet = true;
-          }
           for (const run of runs.values()) if (run.playerId === profile.id) run.playerId = existing.id;
           profiles.delete(profile.id);
           tokenIndex.delete(profile.tokenHash);
           if (profile.googleSub) googleIndex.delete(profile.googleSub);
         }
-        existing.provider = 'google';
-        existing.googleSub = sub;
+        applyName(existing);
         const token = issueToken(existing);
-        googleIndex.set(sub, existing.id);
+        googleIndex.set(googleSubject, existing.id);
         persist();
-        return { profile: publicProfile(existing), token };
+        return { profile: publicProfile(existing), token, statsMerged: Boolean(profile && profile.id !== existing.id && keep) };
       }
     }
-    const target = profile || null;
-    if (!target) return createProfile({ displayName: 'Jogador', provider: 'google', googleSub: sub, nicknameSet: false });
-    if (target.googleSub && target.googleSub !== sub) googleIndex.delete(target.googleSub);
-    target.provider = 'google';
-    target.googleSub = sub;
-    googleIndex.set(sub, target.id);
-    const token = issueToken(target);
+    if (!profile) {
+      const createdName = requestedName || 'Jogador';
+      const created = createProfile({
+        displayName: createdName, provider: 'google', googleSub: googleSubject,
+        nicknameSet: Boolean(requestedName)
+      });
+      return { ...created, statsMerged: false };
+    }
+    if (!keep) {
+      const generatedName = requestedName || ('Jogador-' + randomBytes(3).toString('hex').toUpperCase());
+      const created = createProfile({
+        displayName: generatedName, provider: 'google', googleSub: googleSubject,
+        nicknameSet: true
+      });
+      return { ...created, statsMerged: false };
+    }
+    if (profile.googleSub && profile.googleSub !== googleSubject) googleIndex.delete(profile.googleSub);
+    applyName(profile);
+    const token = issueToken(profile);
+    googleIndex.set(googleSubject, profile.id);
     persist();
-    return { profile: publicProfile(target), token };
+    return { profile: publicProfile(profile), token, statsMerged: true };
   }
   function startRun(profile, board) {
     if (!ready) throw Object.assign(new Error('O ranking está temporariamente indisponível.'), { status: 503 });
@@ -291,6 +332,7 @@ export function createChallengeRankingStore(dataDir) {
     const duration = Date.now() - run.startedAt;
     if (points > 0 && duration < 1500) throw Object.assign(new Error('Partida curta demais para registrar essa pontuação.'), { status: 400 });
     if (run.board.startsWith('fixed-') && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com um desafio fixo.'), { status: 400 });
+    if (run.board === 'challenge-global' && (completedWins !== 5 || points > 15_000)) throw Object.assign(new Error('O placar do Desafio exige a pontuação dos cinco desafios oficiais.'), { status: 400 });
     if (run.board === 'daily-challenge' && (completedWins !== 1 || points > 3000)) throw Object.assign(new Error('Resultado incompatível com o Desafio Diário.'), { status: 400 });
     if (run.board === 'infinite-global' && points > completedWins * 3000) throw Object.assign(new Error('Pontuação incompatível com a sequência informada.'), { status: 400 });
     if (run.board === 'infinite-global' && points > 0 && completedWins < 1) throw Object.assign(new Error('A sequência informada não é válida.'), { status: 400 });
@@ -355,7 +397,7 @@ export function createChallengeRankingStore(dataDir) {
       .slice(0, safeLimit)
       .map(run => ({
         board: run.board,
-        mode: run.board === 'infinite-global' ? 'Infinito' : run.board === 'daily-challenge' ? 'Desafio Diário' : 'Desafio ' + run.board.slice(-1),
+        mode: run.board === 'infinite-global' ? 'Infinito' : run.board === 'challenge-global' ? 'Desafio · conjunto de 5' : run.board === 'daily-challenge' ? 'Desafio Diário (local)' : 'Desafio ' + run.board.slice(-1),
         score: Number(run.score) || 0,
         wins: Number(run.wins) || 0,
         hard: Boolean(run.hard),

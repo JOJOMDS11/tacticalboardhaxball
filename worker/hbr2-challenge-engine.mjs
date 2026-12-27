@@ -2,13 +2,24 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v14-deep-start-goal-directed-search';
-export const HBR2_MINIMUM_BUILD_UP_PASSES = 2;
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v15-variable-build-up-1to3-passes-1to4-moves';
+export const HBR2_MINIMUM_BUILD_UP_PASSES = 1;
+export const HBR2_MAXIMUM_BUILD_UP_PASSES = 3;
+export const HBR2_MAXIMUM_MOVEMENT_ACTIONS = 4;
 export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
-export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES) {
-  const required = Math.max(HBR2_MINIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || 0));
+export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES, maximumPasses = HBR2_MAXIMUM_BUILD_UP_PASSES) {
+  const required = Math.max(1, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || HBR2_MINIMUM_BUILD_UP_PASSES)));
+  const maximum = Math.max(required, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(maximumPasses) || HBR2_MAXIMUM_BUILD_UP_PASSES)));
   const passCount = Array.isArray(orders) ? orders.filter(order => order?.k?.t === 'passe').length : 0;
-  return { ok: passCount >= required, passCount, minimumPasses: required, reason: passCount >= required ? null : 'insufficient_build_up' };
+  const movementCount = Array.isArray(orders) ? orders.reduce((total, order) => total + (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0), 0) : 0;
+  const passValid = passCount >= required && passCount <= maximum;
+  const movementValid = movementCount >= 1 && movementCount <= HBR2_MAXIMUM_MOVEMENT_ACTIONS;
+  return {
+    ok: passValid && movementValid,
+    passCount, movementCount, minimumPasses: required, maximumPasses: maximum,
+    maximumMovements: HBR2_MAXIMUM_MOVEMENT_ACTIONS,
+    reason: !passValid ? 'build_up_pass_count_out_of_range' : !movementValid ? 'movement_count_out_of_range' : null
+  };
 }
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clampRange = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -60,13 +71,31 @@ function knowledgeWeightedOrder(values,knowledge,rng) {
   }
   return ordered;
 }
-function makeInitialState(template, rng) {
+function makeInitialState(template, rng, targetPasses = 2) {
   const mirrorY = rng() < 0.5 ? -1 : 1;
   const points = template.points.map(([x,y]) => ({
     x: clampRange(x + randomBetween(rng,-34,34), -485, 485),
     y: clampRange(y * mirrorY + randomBetween(rng,-27,27), -215, 215),
     vx: 0, vy: 0
   }));
+  if(targetPasses===1){
+    // One-pass pattern starts with a short connection and a runner into the goal lane.
+    // The ball starts exactly 650 units from the goal line; all attackers remain in their half.
+    const laneY=clampRange(points[0].y*0.25+randomBetween(rng,-15,15),-35,35);
+    const attackers=[
+      {x:-119,y:laneY,vx:0,vy:0},
+      {x:-5,y:clampRange(laneY+randomBetween(rng,-10,10),-50,50),vx:0,vy:0},
+      {x:-210,y:clampRange(laneY+mirrorY*randomBetween(rng,55,85),-120,120),vx:0,vy:0}
+    ];
+    const defenders=[
+      {x:505,y:0,vx:0,vy:0},
+      {x:450,y:clampRange(laneY-mirrorY*145,-205,205),vx:0,vy:0},
+      {x:450,y:clampRange(laneY+mirrorY*145,-205,205),vx:0,vy:0}
+    ];
+    const owner=0,carrier=attackers[owner];
+    const ball={x:-100,y:clampRange(carrier.y+randomBetween(rng,-2,2),-225,225),vx:0,vy:0};
+    return {a:attackers,d:defenders,b:ball,own:owner,ang:0};
+  }
   // Nenhum atacante começa na metade ofensiva: deslocar a formação inteira
   // preserva as distâncias relativas e mantém a bola a pelo menos 650 unidades do gol.
   const rightmostAttackerX = Math.max(...points.slice(0,3).map(player => player.x));
@@ -167,26 +196,37 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
 }
 // Busca dirigida ao gol: a saída é no campo de defesa, então cada passe precisa
 // ganhar terreno e achar espaço. A simulação (física) é a única juíza.
-function buildPassOrder(state, rng, tactic, motifs) {
+function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMUM_MOVEMENT_ACTIONS, targetPasses = 2) {
   const owner=state.own,ball=state.b;
-  const receiver=shuffle([0,1,2].filter(i=>i!==owner),rng)[0];
+  const candidates=[0,1,2].filter(i=>i!==owner);
+  const receiver=targetPasses===1
+    ?candidates.sort((left,right)=>state.a[right].x-state.a[left].x)[0]
+    :shuffle(candidates,rng)[0];
   const from=state.a[receiver];
-  const reach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
-  let targetY=from.y+randomBetween(rng,-140,140);
-  if(rng()<0.45) {
+  const normalReach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
+  const reach=normalReach;
+  let targetY=targetPasses===1
+    ?clampRange(ball.y+randomBetween(rng,-15,15),-215,215)
+    :from.y+randomBetween(rng,-140,140);
+  if(targetPasses!==1&&rng()<0.45) {
     if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
     else if(tactic==='box_combination') targetY=ball.y*0.45+randomBetween(rng,-60,60);
     else if(tactic==='defensive_wall') targetY=-ball.y*0.5+randomBetween(rng,-70,70);
   }
   const target={
-    x:clampRange(Math.max(from.x,ball.x)+randomBetween(rng,...reach),-475,440),
+    x:targetPasses===1?255:clampRange(Math.max(from.x,ball.x)+randomBetween(rng,...reach),-475,440),
     y:clampRange(targetY,-215,215)
   };
   const mv=[null,null,null];
   mv[receiver]=target;
-  const runChance=clampRange(0.55+Math.log1p(motifNumber(motifs,'off_ball_run'))/18,0.55,0.85);
-  for(const player of [0,1,2]) {
-    if(player===receiver||rng()>=(player===owner?0.3:runChance)) continue;
+  const mandatoryMovements=1;
+  const maxAdditional=Math.max(0,Math.min(2,Math.floor(movementBudget)-mandatoryMovements));
+  const runChance=clampRange(0.35+Math.log1p(motifNumber(motifs,'off_ball_run'))/22,0.35,0.75);
+  const supportCandidates=[0,1,2].filter(player=>player!==receiver&&!(targetPasses===1&&player===owner));
+  const support=shuffle(supportCandidates,rng)
+    .filter(player=>rng()<runChance)
+    .slice(0,maxAdditional);
+  for(const player of support) {
     mv[player]={
       x:clampRange(state.a[player].x+randomBetween(rng,60,260),-475,470),
       y:clampRange(state.a[player].y+randomBetween(rng,-150,150),-215,215)
@@ -200,9 +240,9 @@ function positionScore(state) {
   const beaten=blockers.filter(p=>p.x<state.b.x).length;
   return state.b.x+Math.min(space,150)*0.8+beaten*90;
 }
-function tryPass(state, rng, context={}, deadline=Infinity) {
+function tryPass(state, rng, context={}, deadline=Infinity, movementBudget=HBR2_MAXIMUM_MOVEMENT_ACTIONS) {
   if(!Number.isInteger(state.own)) return null;
-  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge));
+  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge),movementBudget,context.targetPasses||2);
   let result=null;
   for(const hold of [0,12,30]) {
     if(Date.now()>=deadline) return null;
@@ -211,7 +251,24 @@ function tryPass(state, rng, context={}, deadline=Infinity) {
     if(result.ev.pass===1) break;
   }
   const receiver=order.to;
-  if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver) return null;
+  if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver){
+    const reason=result.ev.end==='perdeu'?'defensive_turnover':result.ev.pass!==1?'receiver_not_reached': 'different_red_player_received';
+    if(context.diagnostics){
+      context.diagnostics.passFailureReasons=context.diagnostics.passFailureReasons||{};
+      context.diagnostics.passFailureReasons[reason]=(Number(context.diagnostics.passFailureReasons[reason])||0)+1;
+      context.diagnostics.passFailureSamples=context.diagnostics.passFailureSamples||[];
+      if(context.diagnostics.passFailureSamples.length<3)context.diagnostics.passFailureSamples.push({
+        reason,owner:state.own,receiver,targetPasses:context.targetPasses,
+        startBall:{x:Number(state.b.x.toFixed(1)),y:Number(state.b.y.toFixed(1))},
+        startCarrier:{x:Number(state.a[state.own].x.toFixed(1)),y:Number(state.a[state.own].y.toFixed(1))},
+        receiverStart:{x:Number(state.a[receiver].x.toFixed(1)),y:Number(state.a[receiver].y.toFixed(1))},
+        carrierMove:order.mv[state.own],receiverMove:order.mv[receiver],aim:result.ev.aim,
+        end:result.ev.end,possessor:result.s.own,finalBall:{x:Number(result.s.b.x.toFixed(1)),y:Number(result.s.b.y.toFixed(1))},
+        frames:result.F.length,defender:result.ev.who??null
+      });
+    }
+    return null;
+  }
   const movements=order.mv.map((point,player)=>point?({
     type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
   }):null).filter(Boolean);
@@ -219,14 +276,16 @@ function tryPass(state, rng, context={}, deadline=Infinity) {
   const learned=technicalQualityScore(context.technicalModel,context.techniqueLibrary,state,state.own,actualTarget,'pass');
   return {state:result.s,order:clone(order),actions:[...movements,{type:'pass',player:state.own,receiver,target:actualTarget,holdFrames:order.k.h,simulatedFrames:result.F.length}],technicalRecommendation:learned?.recommendation||null,bonus:(learned?.score||0)*120};
 }
-function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null) {
+function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLibrary=null, movementBudget=HBR2_MAXIMUM_MOVEMENT_ACTIONS) {
   const owner=state.own;
   if(!Number.isInteger(owner)) return null;
   const angles=shuffle([-68,-48,-28,-10,10,28,48,68,0],rng);
   let best=null,bestScore=-Infinity;
+  const maxRunners=Math.max(0,Math.min(2,Math.floor(movementBudget)));
+  const runnerCounts=shuffle(Array.from({length:maxRunners+1},(_,index)=>index),rng);
   for(const y of angles) {
     if(Date.now()>=deadline) return null;
-    for(const runnerCount of [0,1,2]) {
+    for(const runnerCount of runnerCounts) {
       if(Date.now()>=deadline) return null;
       const mv=[null,null,null];
       const runners=shuffle([0,1,2].filter(i=>i!==owner),rng).slice(0,runnerCount);
@@ -255,7 +314,7 @@ function tryShot(state, rng, deadline=Infinity, technicalModel=null, techniqueLi
   }
   return best;
 }
-function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES) {
+function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PASSES,maximumPasses=HBR2_MAXIMUM_BUILD_UP_PASSES) {
   if(!Array.isArray(orders)||!orders.length) return {ok:false,reason:'missing_orders'};
   const startValidation = validateBuildUpStartState(initialState);
   if (!startValidation.ok) return {ok:false,reason:startValidation.reason,minimumGoalDistance:startValidation.minimumGoalDistance,goalLineDistance:startValidation.goalLineDistance};
@@ -275,9 +334,10 @@ function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PA
     } else return {ok:false,reason:'unknown_action',index};
     state=result.s;
   }
-  const buildUp = validateBuildUpDepth(orders, minimumPasses);
-  if (!buildUp.ok) return {ok:false,shots,passes,totalFrames,reason:buildUp.reason,minimumPasses:buildUp.minimumPasses};
-  return {ok:shots===1,shots,passes,totalFrames,minimumPasses:buildUp.minimumPasses,reason:shots===1?null:'shot_count_must_equal_one'};
+  const buildUp = validateBuildUpDepth(orders, minimumPasses, maximumPasses);
+  if(!buildUp.ok) return {ok:false,shots,passes,totalFrames,passCount:buildUp.passCount,movementCount:buildUp.movementCount,reason:buildUp.reason,minimumPasses:buildUp.minimumPasses,maximumPasses:buildUp.maximumPasses};
+  const oneShot=shots===1;
+  return {ok:oneShot,shots,passes,totalFrames,passCount:buildUp.passCount,movementCount:buildUp.movementCount,minimumPasses:buildUp.minimumPasses,maximumPasses:buildUp.maximumPasses,reason:oneShot?null:'shot_count_must_equal_one'};
 }
 export function replayScenarioSolution(scenario, options={}) {
   if(!scenario||!validateState(scenario.s)) return {ok:false,reason:'invalid_state'};
@@ -288,25 +348,28 @@ export function findGoalPath(initialState, options={}) {
   const budgetMs=Math.max(50,Math.min(5000,Number(options.budgetMs)||650));
   const startedAt=Date.now(),deadline=startedAt+budgetMs;
   const rng=seededRandom(options.seed||fingerprint(initialState,'seed',[]));
-  const minimumPasses=Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.min(8,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)));
+  const minimumPasses=Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)));
+  const maximumPasses=Math.max(minimumPasses,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.maximumPasses??HBR2_MAXIMUM_BUILD_UP_PASSES)||HBR2_MAXIMUM_BUILD_UP_PASSES)));
+  const requestedTarget=Number(options.targetPasses);
+  const targetPasses=Number.isInteger(requestedTarget)
+    ?Math.max(minimumPasses,Math.min(maximumPasses,requestedTarget))
+    :randomInt(rng,minimumPasses,maximumPasses);
   const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
-  // Melhor-primeiro: expande sempre a posse mais promissora em vez de sortear
-  // sequências inteiras e descartar tudo no primeiro passe que falhar.
   const root={state:clone(initialState),actions:[],orders:[],assessments:[],score:positionScore(initialState)};
   let frontier=[root],attempts=0,passes=0;
-  const context={tactic:options.tactic,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary};
+  const context={tactic:options.tactic,targetPasses,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,diagnostics};
   while(Date.now()<deadline) {
-    if(!frontier.length) frontier=[root];
+    if(!frontier.length) break;
     attempts++;
     const node=frontier.shift();
-    // Chute só depois da construção mínima e já no campo de ataque.
-    if(node.orders.length>=minimumPasses&&node.state.b.x>=60) {
-      const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary);
+    const currentMovementCount=node.actions.filter(action=>action.type==='move').length;
+    if(node.orders.length===targetPasses&&node.state.b.x>=60) {
+      const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary,HBR2_MAXIMUM_MOVEMENT_ACTIONS-currentMovementCount);
       if(!finish) count('shotSearchFailed');
       else {
         const orders=[...node.orders,finish.order],actions=[...node.actions,...finish.actions];
-        const verification=replayOrders(initialState,orders,minimumPasses);
+        const verification=replayOrders(initialState,orders,targetPasses,targetPasses);
         if(!verification.ok) {
           count('replayRejected');
           if(diagnostics){
@@ -323,15 +386,18 @@ export function findGoalPath(initialState, options={}) {
           if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
           return {
             actions,orders,passCount,movementCount,
-            proof:{...finish.proof,attempts,passCount,minimumPasses,movementCount,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
+            proof:{...finish.proof,attempts,passCount,minimumPasses:targetPasses,maximumPasses:targetPasses,targetPasses,movementCount,maximumMovements:HBR2_MAXIMUM_MOVEMENT_ACTIONS,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
           };
         }
       }
     }
-    if(node.orders.length>=6) continue;
+    if(node.orders.length>=targetPasses) continue;
+    const passesAfterThis=targetPasses-node.orders.length-1;
+    const movementBudget=HBR2_MAXIMUM_MOVEMENT_ACTIONS-currentMovementCount-passesAfterThis;
+    if(movementBudget<1) continue;
     let found=0;
     for(let i=0;i<14&&found<5&&Date.now()<deadline;i++) {
-      const step=tryPass(node.state,rng,context,deadline);
+      const step=tryPass(node.state,rng,context,deadline,movementBudget);
       if(!step) continue;
       found++;passes++;
       frontier.push({
@@ -363,6 +429,8 @@ export function generateSolvedScenario(options={}) {
   const deadline=Date.now()+totalBudgetMs;
   const templateOrder=options.template?[options.template]:knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
   const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
+  const minimumPasses=Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES)));
+  const maximumPasses=Math.max(minimumPasses,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.maximumPasses??HBR2_MAXIMUM_BUILD_UP_PASSES)||HBR2_MAXIMUM_BUILD_UP_PASSES)));
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   if(diagnostics){
     diagnostics.byTactic=diagnostics.byTactic||{};
@@ -373,29 +441,31 @@ export function generateSolvedScenario(options={}) {
   for(let candidate=0;candidate<maxCandidates;candidate++) {
     const remaining=deadline-Date.now();
     if(remaining<50){count('generationBudgetExpired');break}
-    // Sem template forçado, percorremos todas as seis famílias ponderadas pela
-    // memória do THOR antes de repetir uma categoria. Uma categoria sem solução
-    // não consome sozinha todo o orçamento da requisição.
     const template=templateOrder[candidate%templateOrder.length];
     const category=diagnostics?(diagnostics.byTactic[template.id]||(diagnostics.byTactic[template.id]={candidates:0,duplicates:0,unsolved:0,validated:0})):null;
     if(category)category.candidates++;
     count('candidatesEvaluated');
-    const state=makeInitialState(template,rng);
+    const targetPasses=Number.isInteger(Number(options.targetPasses))
+      ?Math.max(minimumPasses,Math.min(maximumPasses,Number(options.targetPasses)))
+      :randomInt(rng,minimumPasses,maximumPasses);
+    const state=makeInitialState(template,rng,targetPasses);
     if(nearDuplicate(state,template.id,used)) { count('nearDuplicateRejected');if(category)category.duplicates++;continue; }
     const solverDiagnostics={};
     const solution=findGoalPath(state,{
-      seed:seed+':solver:'+candidate+':'+template.id,
+      seed:seed+':solver:'+candidate+':'+template.id+':passes-'+targetPasses,
       budgetMs:Math.max(50,Math.min(budgetMs,remaining)),
       tactic:template.id,knowledge,
-      minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0)),
+      minimumPasses,maximumPasses,targetPasses,
       technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
       diagnostics:solverDiagnostics
     });
     if(diagnostics){
       for(const [key,value] of Object.entries(solverDiagnostics)){
-        if(key==='replayReasons'){
-          diagnostics.replayReasons=diagnostics.replayReasons||{};
-          for(const [reason,n] of Object.entries(value||{}))diagnostics.replayReasons[reason]=(Number(diagnostics.replayReasons[reason])||0)+Number(n||0);
+        if(key==='replayReasons'||key==='passFailureReasons'){
+          diagnostics[key]=diagnostics[key]||{};
+          for(const [reason,n] of Object.entries(value||{}))diagnostics[key][reason]=(Number(diagnostics[key][reason])||0)+Number(n||0);
+        }else if(key==='passFailureSamples'){
+          diagnostics.passFailureSamples=[...(diagnostics.passFailureSamples||[]),...(Array.isArray(value)?value:[])].slice(0,12);
         }else if(key!=='elapsedMs')diagnostics[key]=(Number(diagnostics[key])||0)+Number(value||0);
         else diagnostics.solverElapsedMs=(Number(diagnostics.solverElapsedMs)||0)+Number(value||0);
       }
@@ -432,6 +502,7 @@ export async function generateDailyScenarios(options={}) {
   const knowledge=options.knowledge||{};
   const deadline=Date.now()+Math.max(1000,Math.min(30*60*1000,Number(options.totalBudgetMs)||12*60*1000));
   const templates=knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
+  const passTargets=shuffle([1,2,3,1,2],rng);
   const scenarios=[];
   const failures=[];
   for(let index=0;index<count;index++) {
@@ -444,11 +515,12 @@ export async function generateDailyScenarios(options={}) {
         seed:String(options.seed||'daily')+':'+index+':'+attempt+':'+crypto.randomUUID(),
         template,used,budgetMs:Math.min(options.budgetMs||1100,remaining),
         totalBudgetMs:Math.min(remaining,Math.max(250,Number(options.scenarioBudgetMs)||6500)),
-        maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,minimumPasses:options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES
+        maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
+        minimumPasses:options.minimumPasses??1,maximumPasses:3,targetPasses:passTargets[index]
       });
     }
     if(!accepted) {
-      failures.push({slot:index+1,reason:'no_goal_solution_confirmed_with_active_defense'});
+      failures.push({slot:index+1,reason:'no_goal_solution_confirmed_with_active_defense',targetPasses:passTargets[index]});
       break;
     }
     used.push(accepted._registry);
@@ -461,7 +533,12 @@ export async function generateDailyScenarios(options={}) {
   return {
     ok:true,status:'ready',date:options.date||null,scenarioCount:5,scenarios,
     provenance:{originalSynthetic:5,replayInspiredAdapted:0,originalShare:1,adaptedShare:0},
-    validation:{engine:HBR2_CHALLENGE_ENGINE_VERSION,allGoalsConfirmed:true,activeDefense:true,exactlyOneShotEach:true,uniqueFingerprints:new Set(scenarios.map(s=>s.fingerprint)).size===5}
+    validation:{
+      engine:HBR2_CHALLENGE_ENGINE_VERSION,allGoalsConfirmed:true,activeDefense:true,exactlyOneShotEach:true,
+      passCounts:scenarios.map(scenario=>scenario.solution.passCount),
+      movementCounts:scenarios.map(scenario=>scenario.solution.movementCount),
+      variableBuildUp:true,uniqueFingerprints:new Set(scenarios.map(scenario=>scenario.fingerprint)).size===5
+    }
   };
 }
 export async function generateInfiniteScenarioForAccount(options={}) {
@@ -476,7 +553,9 @@ export async function generateInfiniteScenarioForAccount(options={}) {
     knowledge:options.knowledge||{},
     technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
     diagnostics,
-    minimumPasses:Math.max(HBR2_MINIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||0))
+    minimumPasses:Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.minimumPasses??HBR2_MINIMUM_BUILD_UP_PASSES)||HBR2_MINIMUM_BUILD_UP_PASSES))),
+    maximumPasses:Math.max(1,Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES,Math.floor(Number(options.maximumPasses??HBR2_MAXIMUM_BUILD_UP_PASSES)||HBR2_MAXIMUM_BUILD_UP_PASSES))),
+    targetPasses:Number.isInteger(Number(options.targetPasses))?Number(options.targetPasses):undefined
   });
   if(!result) return {ok:false,status:'rejected',reason:'no_goal_solution_confirmed_with_active_defense',diagnostics};
   const {_registry,...scenario}=result;
@@ -577,17 +656,29 @@ function ballFlightFrames(from,to,passer){
 }
 function passFutureTarget(S0,o,receiver){
  const player=S0.a[receiver],movement=o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
- const approachFrames=S0.own===o.k.i?0:Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
- let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(S0.b,player)/HAXBALL_KICK_IMPULSE)));
+ const carrierMovement=o.mv&&o.mv[o.k.i]||null;
+ const approachesWithBall=S0.own===o.k.i&&Boolean(carrierMovement);
+ const approachFrames=S0.own===o.k.i
+   ?(carrierMovement?Math.ceil(playerReachFrames(passer,carrierMovement)):0)
+   :Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
+ const kickAngle=approachesWithBall
+   ?Math.atan2(carrierMovement.y-passer.y,carrierMovement.x-passer.x)
+   :(S0.ang||0);
+ const kickBall=approachesWithBall?{
+   x:carrierMovement.x+Math.cos(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
+   y:carrierMovement.y+Math.sin(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
+   vx:0,vy:0
+  }:{...S0.b};
+ let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(kickBall,player)/HAXBALL_KICK_IMPULSE)));
  let projected={...player};
  for(let i=0;i<4;i++){
   projected=projectPlayer(player,movement,frames,HAXBALL_PHYSICS.player.acceleration);
-  const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
-  const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
+  const aimAngle=Math.atan2(projected.y-kickBall.y,projected.x-kickBall.x);
+  const turnAngle=Math.atan2(Math.sin(aimAngle-kickAngle),Math.cos(aimAngle-kickAngle));
   const turnFrames=Math.ceil(Math.abs(turnAngle)/0.16)+(o.k.h||0);
-  frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer);
+  frames=approachFrames+turnFrames+ballFlightFrames(kickBall,projected,passer);
  }
- return{x:projected.x,y:projected.y,frames};
+ return{x:projected.x,y:projected.y,frames,approachFrames};
 }
 function collideDiscSegment(disc,segment,radius,restitution){
  const ax=segment.a[0],ay=segment.a[1],dx=segment.b[0]-ax,dy=segment.b[1]-ay;
