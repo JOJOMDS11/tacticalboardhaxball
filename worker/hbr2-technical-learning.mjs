@@ -285,6 +285,7 @@ export function trainTechnicalLearning(rows){
   const modelReady=train.length>=30&&validation.length>=10&&new Set(train.map(e=>e.label)).size>=2;
   const trained=modelReady?trainMlp(train,validation):null;
   const metrics=trained?.metrics||{examples:validation.length,accuracy:null,balancedAccuracy:null,confusion:null};
+  const classification=trained?evaluateTechnicalModelOnHoldout(rows,trained.model):{status:'not_available',playJudgment:{accuracy:null,balancedAccuracy:null,examples:0,matches:0},playerPerformance:{status:'not_yet_measurable',accuracy:null,balancedAccuracy:null,players:0,matches:0,minimumActionsPerPlayer:3}};
   const holdoutMatches=validationGroups.size;
   const acceptedMatches=groups.length;
   const enoughEvidence=acceptedMatches>=50&&holdoutMatches>=10&&events.length>=1000&&
@@ -309,7 +310,7 @@ export function trainTechnicalLearning(rows){
       eventCount:events.length,unknownOrRejected:extracted.rejected,
       distinctMatches:acceptedMatches,trainingMatches:groups.length-holdoutMatches,validationMatches:holdoutMatches,
       classCounts:Object.fromEntries(TECHNIQUE_CLASSES.map(label=>[label,events.filter(e=>e.judgment===label).length])),
-      validation:metrics,targetAccuracy:0.8,targetBalancedAccuracy:0.8,
+      validation:metrics,classification,targetAccuracy:0.8,targetBalancedAccuracy:0.8,
       evidenceRequirements:{minimumDistinctMatches:50,minimumValidationMatches:10,minimumLabeledEvents:1000,minimumValidationEvents:100},
       enoughEvidence,achieved80,readiness:achieved80?'achieved':'in_progress',
       firstTouch:aggregate(firstTouch),afterControl:aggregate(controlled),firstTouchControlComparison,
