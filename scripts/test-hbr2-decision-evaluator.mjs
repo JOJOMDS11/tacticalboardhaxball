@@ -41,6 +41,13 @@ const weak = scoreVerifiedUnderstanding(annotations.slice(0, 20), predictions.sl
 assert.equal(weak.status, 'not_yet_measurable');
 assert.equal(weak.verifiedUnderstandingPercent, null);
 
+const unheldOut = scoreVerifiedUnderstanding(
+  annotations,
+  predictions.map(({ evaluationSplit, ...item }) => item)
+);
+assert.equal(unheldOut.status, 'not_yet_measurable');
+assert.equal(unheldOut.verifiedUnderstandingPercent, null, 'training-set predictions must never count as verified understanding');
+
 console.log(JSON.stringify({
   ok: true,
   emptyAuditDoesNotInventUnderstanding: true,
