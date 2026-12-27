@@ -52,6 +52,14 @@ const html = buildDailyCandidateHtml(template, candidate, 1, 'https://18.116.232
 
 const futureShotWait = 'const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
 assert.ok(html.includes(futureShotWait), 'generated HBR2 candidates must shoot only after the carrier reaches its future movement point');
+
+assert.ok(html.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'generated THOR challenges must make the goalkeeper rush from its line when the carrier advances');
+assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p)'), 'the live carrier and current goalkeeper position must drive goalkeeper movement');
+assert.ok(html.includes('function beginActionEndpointDrag(p)'), 'generated challenges must allow grabbing the endpoint of an action line directly');
+assert.ok(html.includes('if(!mode&&beginActionEndpointDrag(p))return;'), 'a mouse drag starting at the line endpoint must edit that action');
+assert.ok(html.includes("k.kind==='passe'?'#35d9ff':'#ff48c4'"), 'pass and shot trajectories must use stable action colors');
+assert.ok(html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)"), 'movement lines must use the movement color');
+
 assert.match(html, /Desafio HBR2 V1/);
 assert.match(html, /HBR2 · V1 EXPERIMENTAL · PLAYTEST/);
 assert.match(html, /não cria conta, não registra pontuação e não participa do ranking/);
@@ -82,6 +90,11 @@ assert.match(html, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_
 assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma jogada HBR2:/, 'replay must restore the same scenario without ranking activity');
 const latest = await fs.readFile(new URL('../public/hbr2-desafio/latest.html', import.meta.url), 'utf8');
 assert.ok(latest.includes(futureShotWait), 'latest HBR2 playtest must use the same future-point shot origin');
+
+assert.ok(latest.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'latest THOR playtest must include the goalkeeper rush behavior');
+assert.ok(latest.includes('function beginActionEndpointDrag(p)'), 'latest THOR playtest must let the mouse grab line endpoints');
+assert.ok(latest.includes("k.kind==='passe'?'#35d9ff':'#ff48c4'"), 'latest THOR playtest must keep pass/shot colors distinct');
+
 assert.match(latest, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the latest secret playtest must retain same-scenario replay');
 assert.match(latest, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the latest playtest replay must stay protected by its candidate flag');
 const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
