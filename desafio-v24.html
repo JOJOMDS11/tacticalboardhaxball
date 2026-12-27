@@ -908,7 +908,7 @@ if(pv){
  // mira reta: só a direção escolhida, sem rebote nem defesa
  pv.ev.kicks.forEach((k,n)=>{const chosen=selectedOrder?.type==='shot'&&(selectedOrder.slot==='k'?n===0:selectedOrder.slot==='f'&&n===1);drawBallTrajectory(k,chosen?'#ff48c4':n?'#ff9a2e':'#6c9bff')});
  
- o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;line([s.a[i].x,s.a[i].y],[m.x,m.y],chosen?'#ffe14a':'#fff',1);x.globalAlpha=chosen?.95:.4;circ(m.x,m.y,chosen?19:15,chosen?'#ffe14a':'#e53935',chosen?'#fff':'#111');x.globalAlpha=1}});
+ o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;line([s.a[i].x,s.a[i].y],[m.x,m.y],chosen?'#ffe14a':'#fff',1);x.globalAlpha=chosen ? .95 : .4;circ(m.x,m.y,chosen?19:15,chosen?'#ffe14a':'#e53935',chosen?'#fff':'#111');x.globalAlpha=1}});
 }
 etiquetas=[...s.a,...s.d].map(p=>[600+p.x,270+p.y,32,32]);
 if(pv&&!f){
