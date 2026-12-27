@@ -119,11 +119,27 @@ jobs:
           fi
           changed_files="$(git diff --name-only "$diff_base" "$GITHUB_SHA" | grep -v '^.github/workflows/' || true)"
           printf '%s\n' "$changed_files"
-          if [[ "$changed_files" == *replay* || "$changed_files" == *Replay* || "$changed_files" == *index.html* || "$changed_files" == *.css* ]]; then
+          # Only Replay application code, shared HTML entry points and CSS require
+          # the Replay layout browser test. In particular, robo-replays/desafio-v13.html
+          # is the THOR challenge reference copy, not the Replay UI.
+          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)(main\.js|index\.html|[^/]+\.css|test-replay[^/]*\.mjs)
+      - name: Verify Replay layout at 80% and 100% zoom equivalents
+        if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
+        run: node scripts/test-replay-layout-browser.mjs
+      - name: Upload Replay layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replay-layout-screenshots
+          path: artifacts/replay-layout/
+          if-no-files-found: ignore
+ || true)"
+          if [[ -n "$replay_scope_files" ]]; then
+            printf 'Replay layout inputs changed:\n%s\n' "$replay_scope_files"
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping Replay layout browser check: this PR does not touch Replay, shared HTML entry points, or CSS."
+            echo "Skipping Replay layout browser check: no Replay application code, shared HTML entry point, or CSS changed."
           fi
       - name: Verify Replay layout at 80% and 100% zoom equivalents
         if: ${{ always() && steps.preview.outcome == 'success' && steps.replay_scope.outputs.changed == 'true' }}
