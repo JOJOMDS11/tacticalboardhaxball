@@ -121,7 +121,7 @@ jobs:
           printf '%s\n' "$changed_files"
           # Match Replay application paths, shared HTML entry points and CSS only.
           # robo-replays/desafio-v13.html is a THOR Challenge reference, not Replay UI.
-          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html)|(^|/)(main\.js|index\.html)|\.css' || true)"
+          replay_scope_files="$(printf '%s\n' "$changed_files" | grep -E '(^|/)(src/)?replay/|(^|/)replay[^/]*\.(js|mjs|html)|(^|/)(main\.js|index\.html)|(^|/)test-replay[^/]*\.mjs|\.css' || true)"
           if [[ -n "$replay_scope_files" ]]; then
             printf 'Replay layout inputs changed:\n%s\n' "$replay_scope_files"
             echo "changed=true" >> "$GITHUB_OUTPUT"
