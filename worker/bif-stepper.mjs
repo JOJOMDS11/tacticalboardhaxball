@@ -228,7 +228,7 @@ export function runBifBranch(initialState, decideFrame, { maxFrames=480, stopOnO
       if(stopOnOpponentPossession&&result.event.team&&result.event.team!==attackTeam&&["possession_change","possession_gained"].includes(result.event.type))break;}
   }
   return {state,runtime,frames,events,terminationReason:events.some(event=>event.type==="goal")?"goal":
-    events.some(event=>event.type==="possession_change")?"opponent_possession":"timeout"};
+    events.some(event=>["possession_change","possession_gained"].includes(event.type))?"opponent_possession":"timeout"};
 }
 export async function runBifBranchAsync(initialState, decideFrame, options={}) {
   if(typeof decideFrame!=="function")throw new TypeError("thor_decision_provider_required");
