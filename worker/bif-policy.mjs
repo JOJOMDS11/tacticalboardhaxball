@@ -32,8 +32,13 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
         if (!result.decision || typeof result.decision !== "object" || Array.isArray(result.decision)) {
           throw new Error("thor_policy_returned_invalid_decision_for_" + player.id);
         }
+        const alternatives = Array.isArray(result.alternatives) ? result.alternatives.slice(0, 2).map(item => {
+          if (!item || !item.decision || typeof item.decision !== "object" || Array.isArray(item.decision)) throw new Error("thor_policy_returned_invalid_fork_alternative_for_" + player.id);
+          return { decision:item.decision, score:Number.isFinite(Number(item.score)) ? Number(item.score) : null };
+        }) : [];
         decisions.push({ playerId:player.id, team:player.team, playerIndex, role:player.role || null,
-          autonomous:true, policySource:"thor", decision:result.decision,
+          autonomous:true, policySource:"thor", decision:result.decision, alternatives,
+          uncertainty:Number.isFinite(Number(result.uncertainty)) ? Number(result.uncertainty) : null,
           policyVersion:String(result.policyVersion || "unknown") });
       }
       if (teamCounts.size !== 2 || [...teamCounts.values()].some(count => count !== 3) || new Set(Object.values(teamObjectives).map(value => JSON.stringify(value))).size !== 2) {
@@ -41,5 +46,21 @@ export function createSixPlayerThorController({ decidePlayer } = {}) {
       }
       return { autonomous:true, policySource:"thor", playerCount:decisions.length, decisions };
     }
+  };
+}
+
+/** Extract two alternatives emitted by THOR itself; never synthesize a counterfactual. */
+export function getThorForkOptions(controllerResult, playerId) {
+  const player = controllerResult?.decisions?.find(item => item.playerId === playerId);
+  if (!player || player.autonomous !== true || player.policySource !== "thor" || !Array.isArray(player.alternatives) || player.alternatives.length < 2) {
+    throw new Error("thor_did_not_supply_two_fork_alternatives");
+  }
+  const version = String(player.policyVersion || "unknown");
+  return {
+    alternatives: {
+      A:{ autonomous:true, policySource:"thor", policyVersion:version, decision:player.alternatives[0].decision },
+      B:{ autonomous:true, policySource:"thor", policyVersion:version, decision:player.alternatives[1].decision }
+    },
+    uncertainty: player.uncertainty
   };
 }
