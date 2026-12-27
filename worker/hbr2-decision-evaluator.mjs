@@ -192,7 +192,8 @@ export function scoreVerifiedUnderstanding(annotations = [], predictions = []) {
     pair.a.executionQuality === pair.b.executionQuality
   );
   const predictionMap = new Map((Array.isArray(predictions) ? predictions : [])
-    .filter(item => item?.eventId).map(item => [String(item.eventId), item]));
+    .filter(item => item?.eventId && (item.evaluationSplit === 'holdout' || item.heldOut === true))
+    .map(item => [String(item.eventId), item]));
   const evaluated = consensus.map(pair => ({ pair, prediction: predictionMap.get(pair.eventId) }))
     .filter(item => item.prediction &&
       validLabels.has(item.prediction.decisionQuality) &&
