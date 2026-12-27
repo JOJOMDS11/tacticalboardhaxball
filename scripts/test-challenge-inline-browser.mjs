@@ -5,8 +5,61 @@ import { chromium } from 'playwright';
 const baseUrl=process.env.PLAYWRIGHT_BASE_URL||'http://127.0.0.1:4173';
 fs.mkdirSync('artifacts/challenge',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+async function installChallengeApiMock(page){
+  let profile={
+    id:'e2e-guest-profile',
+    displayName:'Jogador-E2E',
+    nicknameSet:true,
+    provider:'guest',
+    createdAt:Date.now(),
+    stats:{matchesPlayed:0,totalWins:0,totalPoints:0,hardMatches:0,fixedChallengesWon:0,infiniteSessions:0,infiniteWins:0,bestScore:0,lastPlayedAt:0},
+    bests:{}
+  };
+  let nextRun=0;
+  const respond=(route,data,status=200)=>route.fulfill({
+    status,contentType:'application/json',
+    headers:{'cache-control':'no-store'},
+    body:JSON.stringify(data)
+  });
+  await page.route('**/api/challenge/**',async route=>{
+    const request=route.request(),url=new URL(request.url()),method=request.method(),path=url.pathname;
+    if(path==='/api/challenge/config'&&method==='GET'){
+      return respond(route,{guestEnabled:true,googleEnabled:false,googleClientId:''});
+    }
+    if(path==='/api/challenge/guest'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      profile={...profile,displayName:String(body.nickname||'Jogador-E2E'),nicknameSet:true};
+      return respond(route,{profile,token:'e2e-guest-token',reused:false},201);
+    }
+    if(path==='/api/challenge/me'&&method==='GET'){
+      return respond(route,{profile});
+    }
+    if(path==='/api/challenge/profile'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      profile={...profile,displayName:String(body.nickname||profile.displayName),nicknameSet:true};
+      return respond(route,{profile});
+    }
+    if(path==='/api/challenge/history'&&method==='GET'){
+      return respond(route,{stats:profile.stats,entries:[]});
+    }
+    if(path==='/api/challenge/leaderboard'&&method==='GET'){
+      const board=url.searchParams.get('board')||'infinite-global';
+      return respond(route,{board,week:null,date:null,entries:[],selfRank:null,selfScore:null});
+    }
+    if(path==='/api/challenge/runs'&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      return respond(route,{runId:'e2e-run-'+(++nextRun),board:String(body.board||''),startedAt:Date.now()},201);
+    }
+    if(/^\/api\/challenge\/runs\/[^/]+\/finish$/.test(path)&&method==='POST'){
+      const body=request.postDataJSON()||{};
+      return respond(route,{accepted:true,duplicate:false,score:Number(body.score)||0,board:'e2e'});
+    }
+    return respond(route,{error:'Rota da API simulada não mapeada: '+method+' '+path},404);
+  });
+}
 try{
   const page=await browser.newPage({viewport:{width:1600,height:1100},deviceScaleFactor:1});
+  await installChallengeApiMock(page);
   const errors=[];
   const consoleErrors=[];
   page.on('pageerror',error=>errors.push(error.stack||error.message));
@@ -167,6 +220,7 @@ try{
   const mobilePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
   const mobileErrors=[];
   mobilePage.on('pageerror',error=>mobileErrors.push(error.stack||error.message));
+  await installChallengeApiMock(mobilePage);
   await mobilePage.goto(baseUrl+'?challengeE2E=1',{waitUntil:'domcontentloaded',timeout:30000});
   await mobilePage.locator('#replayWhatsNewDialog').evaluate(node=>node.remove()).catch(()=>{});
   assert.equal(await mobilePage.locator('#mobileExperienceNotice').isVisible(),true,'mobile visitors must see the experience notice on the initial screen');
