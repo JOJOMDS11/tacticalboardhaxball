@@ -810,8 +810,10 @@ function enforceActionColors(html) {
     "if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')");
   html = html.replace(/if\(!busy&&o\.f&&o\.k\)point\(o\.f,'#ff9a2e'\)/g,
     "if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')");
+  const hasMovementLine = html.includes("line(de,[m.x,m.y],'#ffe14a',1)") ||
+    html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)");
   if (!html.includes(coloredTrajectory) ||
-      !html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)") ||
+      !hasMovementLine ||
       !html.includes("o.k.t==='passe'?'#35d9ff':'#ff48c4'")) {
     throw new Error('Template HBR2: validação das cores por tipo de ação falhou.');
   }
