@@ -55,51 +55,54 @@ export async function simulateBifCandidate({
   if(!Number.isFinite(Number(uncertainty))||Number(uncertainty)<0)throw new TypeError("invalid_uncertainty");
   if(!["red","blue"].includes(attackTeam))throw new TypeError("invalid_attack_team");
 
-  const firstDecisions=await controller.decide({state:clone(initialState),roster,teamObjectives,context:{seed,tick:0,phase:"bifurcation-fork"}});
-  const forkIndex=roster.filter(item=>item.team===roster.find(player=>player.id===playerId).team).findIndex(item=>item.id===playerId);
-  const forkTeam=roster.find(player=>player.id===playerId).team;
-  const modelVersions=new Set(firstDecisions.decisions.map(item=>item.policyVersion));
-  const actualModelVersion=String(modelVersion||[...modelVersions].sort().join("+")||"unknown");
-  const firstA=clone(firstDecisions.decisions),firstB=clone(firstDecisions.decisions);
-  const indexA=firstA.findIndex(item=>item.playerId===playerId),indexB=firstB.findIndex(item=>item.playerId===playerId);
-  if(indexA<0||indexB<0)throw new Error("fork_decision_missing_from_thor_roster");
-  firstA[indexA].decision=clone(alternatives.A.decision);
-  firstB[indexB].decision=clone(alternatives.B.decision);
-  firstA[indexA].policyVersion=String(alternatives.A.policyVersion||firstA[indexA].policyVersion);
-  firstB[indexB].policyVersion=String(alternatives.B.policyVersion||firstB[indexB].policyVersion);
-
+  const forkPlayer=roster.find(player=>player.id===playerId);
+  const forkTeam=forkPlayer.team;
+  const forkIndex=roster.filter(item=>item.team===forkTeam).findIndex(item=>item.id===playerId);
   const branches={};
+  let actualModelVersion=String(modelVersion||"");
   for(const label of ["A","B"]){
-    const runs=[];
+    const runs=[],frameSets=[];
+    let firstBranchDecisions=null;
     for(let repetition=0;repetition<repetitions;repetition++){
       const runSeed=String(seed)+":"+repetition;
+      const firstDecisions=await controller.decide({state:clone(initialState),roster,teamObjectives,context:{seed:runSeed,tick:0,phase:"bifurcation-fork"}});
+      if(!Array.isArray(firstDecisions?.decisions)||firstDecisions.decisions.length!==6)throw new Error("thor_controller_did_not_return_six_decisions");
+      const base=clone(firstDecisions.decisions);
+      const modelVersions=new Set(base.map(item=>item.policyVersion));
+      const detectedVersion=[...modelVersions].sort().join("+")||"unknown";
+      if(!actualModelVersion)actualModelVersion=detectedVersion;
+      else if(actualModelVersion!==detectedVersion)throw new Error("thor_policy_version_changed_during_bifurcation");
+      const firstA=clone(base),firstB=clone(base);
+      const indexA=firstA.findIndex(item=>item.playerId===playerId),indexB=firstB.findIndex(item=>item.playerId===playerId);
+      if(indexA<0||indexB<0)throw new Error("fork_decision_missing_from_thor_roster");
+      firstA[indexA].decision=clone(alternatives.A.decision);
+      firstB[indexB].decision=clone(alternatives.B.decision);
+      firstA[indexA].policyVersion=String(alternatives.A.policyVersion||firstA[indexA].policyVersion);
+      firstB[indexB].policyVersion=String(alternatives.B.policyVersion||firstB[indexB].policyVersion);
       const first=label==="A"?firstA:firstB;
+      if(repetition===0)firstBranchDecisions=clone(first);
       const result=await runBifBranchAsync(initialState,async({state,runtime,tick})=>{
         if(tick===0)return clone(first);
         const decision=await controller.decide({state,roster,teamObjectives,context:{seed:runSeed,tick,phase:"bifurcation-self-play",runtime}});
         return decision.decisions;
       },{maxFrames,attackTeam,stopOnOpponentPossession:true});
-      runs.push({
+      const row={
         repetition,seed:runSeed,outcome:outcome(result,attackTeam),terminationReason:reason(result),
         frameCount:result.frames.length,finalPossession:result.runtime.possession?clone(result.runtime.possession):null,
         finalState:clone(result.state),events:clone(result.events)
-      });
-      // Keep VPS scheduling responsive between paired simulations.
+      };
+      runs.push(row);frameSets.push(result.frames);
       await new Promise(resolve=>setImmediate(resolve));
     }
     const summary=summarize(runs);
-    const representativeResult=await runBifBranchAsync(initialState,async({state,runtime,tick})=>{
-      if(tick===0)return clone(label==="A"?firstA:firstB);
-      const decision=await controller.decide({state,roster,teamObjectives,context:{seed:String(seed)+":representative",tick,phase:"bifurcation-representative",runtime}});
-      return decision.decisions;
-    },{maxFrames,attackTeam,stopOnOpponentPossession:true});
+    const representative=summary.representative;
     branches[label]={
       initialState:clone(initialState),seed:String(seed),engineVersion,modelVersion:actualModelVersion,
-      decisions:clone(label==="A"?firstA:firstB),commands:(label==="A"?firstA:firstB).map(item=>({playerId:item.playerId,team:item.team,playerIndex:item.playerIndex,decision:clone(item.decision)})),
+      decisions:firstBranchDecisions,commands:firstBranchDecisions.map(item=>({playerId:item.playerId,team:item.team,playerIndex:item.playerIndex,decision:clone(item.decision)})),
       repetitions,runs,outcomeCounts:summary.outcomeCounts,representativeOutcome:summary.representativeOutcome,
-      representative:{frames:representativeResult.frames,events:representativeResult.events,
-        terminationReason:reason(representativeResult),frameCount:representativeResult.frames.length},
-      representativeTerminationReason:reason(representativeResult)
+      representative:{frames:frameSets[representative.repetition],events:representative.events,
+        terminationReason:representative.terminationReason,frameCount:representative.frameCount},
+      representativeTerminationReason:representative.terminationReason
     };
   }
   const changed=firstA.filter((item,index)=>stable(item.decision)!==stable(firstB[index].decision));
