@@ -69,8 +69,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { date, scenarios: candidates.map(({ state, commands, proof, ...publicRow }) => ({ ...publicRow, state, commands, proof, voted: voted.has(publicRow.id) })) });
     }
     if (req.method === "GET" && pathname === "/api/history") {
-      const votes = await store.listVotes();
-      return json(res, 200, { votes: votes.map(({ evaluatorId, ...vote }) => vote) });
+      const [votes, pending] = await Promise.all([store.listVotes(), store.listUnsyncedVotes()]);
+      return json(res, 200, { votes: votes.map(({ evaluatorId, ...vote }) => vote), sync:{ confirmed:votes.length, pendingArchive:pending.length, archived:votes.length-pending.length } });
     }
     if (req.method === "POST" && pathname === "/api/vote") {
       const input = JSON.parse(body || "{}");
