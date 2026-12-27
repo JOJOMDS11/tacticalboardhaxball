@@ -82,7 +82,7 @@ async function loadLatestTechnicalModel(maxDate) {
   let entries;
   try { entries = await fs.readdir(MODELS_DIR, { withFileTypes: true }); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-  const dates = entries.filter(entry => entry.isDirectory() && /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.name) && entry.name <= maxDate)
+  const dates = entries.filter(entry => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name) && entry.name <= maxDate)
     .map(entry => entry.name).sort().reverse();
   for (const modelDate of dates) {
     const file = path.join(MODELS_DIR, modelDate, 'technical', 'technical-model.json');
