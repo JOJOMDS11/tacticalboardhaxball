@@ -824,7 +824,7 @@ async function finishChallengeRankedRun(score,wins,hardMode){
     return null;
   }
 }
-let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf,selectedOrder=null;
+let n=0,s,o,lance,lives,passes,doms,movementActions=0,mode=null,drag=null,busy,pv,raf,selectedOrder=null;
 let challengeSeriesScore=0,challengeSeriesWins=0,challengeSeriesNext=0;
 let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;selectedOrder=null;draw();say('Desfeito.')}
 let hbr2Checkpoints=[],hbr2FailedCheckpoint=null,hbr2CheckpointSeq=0;
@@ -836,14 +836,14 @@ function hbr2PublishDebugState(message=''){
 function hbr2ResetCheckpoints(){hbr2Checkpoints=[];hbr2FailedCheckpoint=null;hbr2CheckpointSeq=0;hbr2PublishDebugState('Novo cenário carregado. Ainda não há etapas registradas.')}
 function hbr2CaptureCheckpoint(drawing){
  if(!window.HBR2_DAILY_CANDIDATE)return null;
- const checkpoint={id:++hbr2CheckpointSeq,step:Number(lance)||1,state:copia(s),drawing:copia(drawing),lives,passes,doms,plans:copia(plans),real:copia(real),undo:copia(hs),infiniteScore,infiniteWins,streak};
+ const checkpoint={id:++hbr2CheckpointSeq,step:Number(lance)||1,state:copia(s),drawing:copia(drawing),lives,passes,doms,movementActions,plans:copia(plans),real:copia(real),undo:copia(hs),infiniteScore,infiniteWins,streak};
  hbr2Checkpoints.push(checkpoint);if(hbr2Checkpoints.length>60)hbr2Checkpoints.shift();
  hbr2PublishDebugState('Etapa '+checkpoint.step+' registrada antes da execução.');return checkpoint;
 }
 function hbr2RestoreCheckpoint(checkpoint,clearDrawing=false){
  if(!window.HBR2_DAILY_CANDIDATE||!checkpoint)return false;
  cancelAnimationFrame(raf);s=copia(checkpoint.state);o=clearDrawing?empty():copia(checkpoint.drawing);lance=checkpoint.step;
- lives=Math.max(1,Number(checkpoint.lives)||3);passes=Number(checkpoint.passes)||0;doms=Number(checkpoint.doms)||0;
+ lives=Math.max(1,Number(checkpoint.lives)||3);passes=Number(checkpoint.passes)||0;doms=Number(checkpoint.doms)||0;movementActions=Number(checkpoint.movementActions)||0;
  plans=clearDrawing?[]:copia(checkpoint.plans||[]);real=clearDrawing?copia(checkpoint.state):copia(checkpoint.real||checkpoint.state);hs=clearDrawing?[]:copia(checkpoint.undo||[]);
  infiniteScore=Number(checkpoint.infiniteScore)||0;infiniteWins=Number(checkpoint.infiniteWins)||0;streak=Number(checkpoint.streak)||0;
  if(GEN)GEN.won=false;n=5;DIA=false;sel=null;drag=null;mode=null;moved=0;busy=0;last=null;
@@ -887,10 +887,10 @@ async function novo(){
   if(response?.source!=='HBR2'||!scenario?.id||!scenario.s||!Array.isArray(scenario.solution?.orders)||
      scenario.solution?.proof?.goalConfirmed!==true||scenario.solution?.proof?.defendersActive!==true||
      scenario.solution?.proof?.replayed!==true)throw new Error('A API não retornou um cenário HBR2 validado.');
-  GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),id:scenario.id,hbr2:true,won:false};
+  GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),id:scenario.id,hbr2:true,won:false,passCount:Number(scenario.solution.passCount)||scenario.solution.orders.filter(order=>order.k?.t==='passe').length,movementCount:Number(scenario.solution.movementCount)||scenario.solution.actions.filter(action=>action.type==='move').length};
   hbr2ResetCheckpoints();
   load();
-  say('HBR2 · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');
+  say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');
  }catch(error){
   GEN=null;busy=0;draw();say('HBR2 indisponível: '+error.message);
  }
@@ -903,7 +903,7 @@ const COR_J=['#ffb020','#22d3ee','#a3e635'];
 const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
 function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,to:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function drawBallTrajectory(k,color){
@@ -972,7 +972,7 @@ let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'
 if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
 if(o.c)tag('CARREGA - '+NM[o.c.i],'carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);
 if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),'secondary',{type:o.f.t==='passe'?'pass':'shot',slot:'f',player:o.f.i},()=>o.f=null);}
-const max=()=>s.regras?.mov??s.a.length;
+const max=()=>GEN?.hbr2?Math.max(0,GEN.movementCount-movementActions):(s.regras?.mov??s.a.length);
 const say=t=>$('msg').textContent=t;
 let actionEndpointMouseEnabled=true;
 const lineDragToggle=$('lineDragToggle');
@@ -1015,7 +1015,7 @@ $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null|
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
 function end(r,order){
  const completedPasses=Number(r.ev.pass)||0;
- passes+=completedPasses;doms+=r.ev.dom;s=r.s;
+ passes+=completedPasses;doms+=r.ev.dom;movementActions+=(order?.mv||[]).filter(Boolean).length+(order?.c?1:0);s=r.s;
  const shotCount=(r.ev.kicks||[]).filter(k=>k.kind==='chute').length;
  if(r.ev.end==='gol'){
   if(shotCount!==1){lives=Math.max(0,lives-1);popup('Gol rejeitado: cada desafio precisa terminar com exatamente um chute confirmado. Você perdeu uma vida.');return true}
@@ -1197,7 +1197,9 @@ fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.
 function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
 function posse(){const g=s.own!=null?s.own:pega();return g>=0?NM[g]+' está com a bola':'bola livre'}
 function chips(){const mv=o.mv.filter(Boolean).length+(o.c?1:0),chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
-stats.replaceChildren(chip('forte','Lance',n==5&&!DIA?String(lance):lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(mv>=max()?' cheio':''),'Movimentos',mv+'/'+max()),chip('','Passe',(o.k&&o.k.t=='passe'?1:0)+'/1'),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'))}
+const hbr2=GEN?.hbr2===true,passTarget=hbr2?GEN.passCount:1,moveTarget=hbr2?GEN.movementCount:max();
+const passProgress=passes+(o.k?.t==='passe'?1:0),moveProgress=movementActions+mv;
+stats.replaceChildren(chip('forte','Lance',n==5&&!DIA?String(lance):lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(moveProgress>=moveTarget?' cheio':''),'Movimentos',moveProgress+'/'+moveTarget),chip('','Passe',passProgress+'/'+passTarget),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?1:0)+'/1'))}
 ui=function(){uiBase();chips()};
 draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.f&&o.f.i==i?'chute':o.k&&o.k.i==i?o.k.t:mode;
 badge.textContent=NM[i];badge.style.background=COR_J[i];badge.style.borderColor='#fff';badge.style.color='#17151c';pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));b.style.setProperty('--cor',COR_J[j]);return b}),make_('button','bolaStatus','⚽ '+posse()));
