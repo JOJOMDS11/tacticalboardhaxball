@@ -146,14 +146,19 @@ export function createChallengeRankingStore(dataDir) {
     const legacyVersion = parsed.version === 1;
     for (const item of parsed.profiles.slice(-MAX_PROFILES)) {
       if (!item || typeof item.id !== 'string' || typeof item.tokenHash !== 'string') continue;
+      const provider = item.provider === 'google' ? 'google' : 'guest';
+      const storedName = cleanDisplayName(item.displayName);
+      const displayName = storedName || (provider === 'guest'
+        ? 'Jogador-' + randomBytes(2).toString('hex').toUpperCase()
+        : 'Jogador');
       const profile = {
         id: item.id,
-        displayName: cleanDisplayName(item.displayName) || 'Jogador',
-        provider: item.provider === 'google' ? 'google' : 'guest',
+        displayName,
+        provider,
         googleSub: typeof item.googleSub === 'string' ? item.googleSub : '',
         // Older visitor records already have a generated public alias such as Jogador-ABCD.
-        // Treat it as rankable after upgrade; Google profiles still need an explicit alias.
-        nicknameSet: item.provider === 'guest' ? true
+        // Treat every non-Google profile as rankable after upgrade; Google still needs an alias.
+        nicknameSet: provider === 'guest' ? true
           : typeof item.nicknameSet === 'boolean' ? item.nicknameSet : false,
         tokenHash: item.tokenHash,
         createdAt: Number(item.createdAt) || Date.now(),
