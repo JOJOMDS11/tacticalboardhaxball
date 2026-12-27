@@ -50,10 +50,11 @@ export function createBifStore(rootDirectory) {
   const votesDir = path.join(root, "votes");
   const modelsDir = path.join(root, "preference-candidates");
   const syncDir = path.join(root, "sync-markers");
+  const daysDir = path.join(root, "days");
 
   async function init() {
     await ensurePrivateDir(root);
-    await Promise.all([ensurePrivateDir(candidatesDir), ensurePrivateDir(votesDir), ensurePrivateDir(modelsDir), ensurePrivateDir(syncDir)]);
+    await Promise.all([ensurePrivateDir(candidatesDir), ensurePrivateDir(votesDir), ensurePrivateDir(modelsDir), ensurePrivateDir(syncDir), ensurePrivateDir(daysDir)]);
   }
 
   async function readJson(file) {
@@ -87,6 +88,19 @@ export function createBifStore(rootDirectory) {
       if (row) rows.push(row);
     }
     return rows;
+  }
+
+  async function putDailySet(date, scenarios) {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date)) || !Array.isArray(scenarios) || scenarios.length !== 5) throw Object.assign(new Error("invalid_daily_set"), { status: 400 });
+    const ids = new Set();
+    for (const scenario of scenarios) {
+      safeId(scenario?.id, "scenario_id");
+      if (ids.has(scenario.id) || scenario.date !== date || !PURPOSES.has(scenario.purpose)) throw Object.assign(new Error("invalid_daily_set_scenario"), { status: 400 });
+      ids.add(scenario.id);
+    }
+    const record = { schemaVersion:1, date, createdAt:new Date().toISOString(), scenarios };
+    const created = await atomicCreateOnly(path.join(daysDir, date + ".json"), json(record));
+    return { created, record };
   }
 
   async function confirmVote(input) {
@@ -162,5 +176,5 @@ export function createBifStore(rootDirectory) {
     };
   }
 
-  return { init, putCandidate, getDailyCandidates, confirmVote, listVotes, listUnsyncedVotes, markVoteSynced, putPreferenceCandidate, summary };
+  return { init, putCandidate, putDailySet, getDailyCandidates, confirmVote, listVotes, listUnsyncedVotes, markVoteSynced, putPreferenceCandidate, summary };
 }
