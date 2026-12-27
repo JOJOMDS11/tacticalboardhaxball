@@ -729,7 +729,7 @@
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
-          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · última versão: " + dateFmt(chosen));
+          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · última Beta: " + dateFmt(chosen) + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; }
       }
