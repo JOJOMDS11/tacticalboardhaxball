@@ -1,0 +1,114 @@
+import { randomUUID } from "node:crypto";
+import { BIF_PHYSICS_REFERENCE, runBifBranchAsync } from "./bif-stepper.mjs";
+
+function clone(value){return JSON.parse(JSON.stringify(value));}
+function stable(value){
+  if(Array.isArray(value))return "["+value.map(stable).join(",")+"]";
+  if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+stable(value[key])).join(",")+"}";
+  return JSON.stringify(value);
+}
+function outcome(result,attackTeam){
+  const goal=result.events.find(event=>event.type==="goal");
+  if(goal)return goal.scoringTeam===attackTeam?"goal_for":"goal_against";
+  if(result.terminationReason==="opponent_possession")return "opponent_possession";
+  return "timeout";
+}
+function reason(result){
+  const goal=result.events.find(event=>event.type==="goal");
+  if(goal)return "goal";
+  if(result.terminationReason==="opponent_possession")return "opponent_possession";
+  return "timeout";
+}
+function summarize(runs){
+  const counts={goal_for:0,goal_against:0,opponent_possession:0,timeout:0};
+  for(const run of runs)counts[run.outcome]=(counts[run.outcome]||0)+1;
+  const mostFrequent=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||"timeout";
+  const representative=runs.find(run=>run.outcome===mostFrequent);
+  return {outcomeCounts:counts,representativeOutcome:mostFrequent,representative};
+}
+function validateFork({controller,roster,playerId,alternatives}){
+  if(!controller||typeof controller.decide!=="function")throw new Error("real_thor_controller_required");
+  if(!Array.isArray(roster)||roster.length!==6)throw new Error("six_player_roster_required");
+  const player=roster.find(item=>item.id===playerId);
+  if(!player)throw new Error("fork_player_not_in_roster");
+  if(!alternatives||!["A","B"].every(key=>alternatives[key]?.autonomous===true&&alternatives[key]?.policySource==="thor"&&alternatives[key]?.decision&&typeof alternatives[key].decision==="object"))
+    throw new Error("two_thor_generated_autonomous_alternatives_required");
+  if(stable(alternatives.A.decision)===stable(alternatives.B.decision))throw new Error("fork_alternatives_must_differ");
+  return player;
+}
+
+/**
+ * Run paired A/B self-play with the same initial state and seed per pair.
+ * The only first-frame difference is the selected player's THOR-generated alternative.
+ * One representative (most frequent outcome) is retained per branch; all other runs
+ * retain compact outcome/final-state evidence, not video frames.
+ */
+export async function simulateBifCandidate({
+  controller,initialState,roster,teamObjectives,category,playerId,alternatives,
+  uncertainty,featureDelta={},seed=randomUUID(),repetitions=100,maxFrames=480,attackTeam="red",
+  engineVersion=BIF_PHYSICS_REFERENCE,modelVersion
+}){
+  validateFork({controller,roster,playerId,alternatives});
+  if(!["passing","off_ball","defense"].includes(category))throw new TypeError("invalid_bifurcation_category");
+  if(!Number.isInteger(repetitions)||repetitions<30||repetitions>100)throw new RangeError("repetitions_must_be_30_to_100");
+  if(!Number.isInteger(maxFrames)||maxFrames<1||maxFrames>480)throw new RangeError("max_frames_must_be_1_to_480");
+  if(!Number.isFinite(Number(uncertainty))||Number(uncertainty)<0)throw new TypeError("invalid_uncertainty");
+  if(!["red","blue"].includes(attackTeam))throw new TypeError("invalid_attack_team");
+
+  const firstDecisions=await controller.decide({state:clone(initialState),roster,teamObjectives,context:{seed,tick:0,phase:"bifurcation-fork"}});
+  const forkIndex=roster.filter(item=>item.team===roster.find(player=>player.id===playerId).team).findIndex(item=>item.id===playerId);
+  const forkTeam=roster.find(player=>player.id===playerId).team;
+  const modelVersions=new Set(firstDecisions.decisions.map(item=>item.policyVersion));
+  const actualModelVersion=String(modelVersion||[...modelVersions].sort().join("+")||"unknown");
+  const firstA=clone(firstDecisions.decisions),firstB=clone(firstDecisions.decisions);
+  const indexA=firstA.findIndex(item=>item.playerId===playerId),indexB=firstB.findIndex(item=>item.playerId===playerId);
+  if(indexA<0||indexB<0)throw new Error("fork_decision_missing_from_thor_roster");
+  firstA[indexA].decision=clone(alternatives.A.decision);
+  firstB[indexB].decision=clone(alternatives.B.decision);
+  firstA[indexA].policyVersion=String(alternatives.A.policyVersion||firstA[indexA].policyVersion);
+  firstB[indexB].policyVersion=String(alternatives.B.policyVersion||firstB[indexB].policyVersion);
+
+  const branches={};
+  for(const label of ["A","B"]){
+    const runs=[];
+    for(let repetition=0;repetition<repetitions;repetition++){
+      const runSeed=String(seed)+":"+repetition;
+      const first=label==="A"?firstA:firstB;
+      const result=await runBifBranchAsync(initialState,async({state,runtime,tick})=>{
+        if(tick===0)return clone(first);
+        const decision=await controller.decide({state,roster,teamObjectives,context:{seed:runSeed,tick,phase:"bifurcation-self-play",runtime}});
+        return decision.decisions;
+      },{maxFrames,attackTeam,stopOnOpponentPossession:true});
+      runs.push({
+        repetition,seed:runSeed,outcome:outcome(result,attackTeam),terminationReason:reason(result),
+        frameCount:result.frames.length,finalPossession:result.runtime.possession?clone(result.runtime.possession):null,
+        finalState:clone(result.state),events:clone(result.events)
+      });
+      // Keep VPS scheduling responsive between paired simulations.
+      await new Promise(resolve=>setImmediate(resolve));
+    }
+    const summary=summarize(runs);
+    const representativeResult=await runBifBranchAsync(initialState,async({state,runtime,tick})=>{
+      if(tick===0)return clone(label==="A"?firstA:firstB);
+      const decision=await controller.decide({state,roster,teamObjectives,context:{seed:String(seed)+":representative",tick,phase:"bifurcation-representative",runtime}});
+      return decision.decisions;
+    },{maxFrames,attackTeam,stopOnOpponentPossession:true});
+    branches[label]={
+      initialState:clone(initialState),seed:String(seed),engineVersion,modelVersion:actualModelVersion,
+      decisions:clone(label==="A"?firstA:firstB),commands:(label==="A"?firstA:firstB).map(item=>({playerId:item.playerId,team:item.team,playerIndex:item.playerIndex,decision:clone(item.decision)})),
+      repetitions,runs,outcomeCounts:summary.outcomeCounts,representativeOutcome:summary.representativeOutcome,
+      representative:{frames:representativeResult.frames,events:representativeResult.events,
+        terminationReason:reason(representativeResult),frameCount:representativeResult.frames.length},
+      representativeTerminationReason:reason(representativeResult)
+    };
+  }
+  const changed=firstA.filter((item,index)=>stable(item.decision)!==stable(firstB[index].decision));
+  if(changed.length!==1||changed[0].playerId!==playerId)throw new Error("fork_must_change_exactly_one_players_decision");
+  return {
+    id:"bif-"+randomUUID(),category,autonomous:true,policySource:"thor",scriptedFallback:false,
+    engineVersion,modelVersion:actualModelVersion,seed:String(seed),initialState:clone(initialState),
+    fork:{playerId,team:forkTeam,playerIndex:forkIndex,decisionA:clone(alternatives.A.decision),decisionB:clone(alternatives.B.decision)},
+    uncertainty:Number(uncertainty),featureDelta:clone(featureDelta),repetitions,frames:maxFrames,
+    terminationReason:branches.A.representativeTerminationReason,branches
+  };
+}
