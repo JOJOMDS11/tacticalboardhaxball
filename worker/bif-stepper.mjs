@@ -140,12 +140,12 @@ export function stepBifFrame(inputState, decisions, inputRuntime=createBifRuntim
     const team=index<3?"red":"blue",playerIndex=index<3?index:index-3;
     const control=controlByKey.get(team+":"+playerIndex);
     const isOwner=Boolean(possession&&possession.team===team&&possession.index===playerIndex);
-    const acceleration=isOwner&&kick&&runtime.kickCount===0?PHYSICS.player.kickingAcceleration:PHYSICS.player.acceleration;
+    const acceleration=isOwner&&kick?PHYSICS.player.kickingAcceleration:PHYSICS.player.acceleration;
     run(player,control?.moveTo,acceleration);
   });
   players.forEach((player,index)=>{
     player.x=clamp(player.x+player.vx,PLAYER_X);player.y=clamp(player.y+player.vy,PLAYER_Y);
-    const isKicker=Boolean(possession&&possession.team===(index<3?"red":"blue")&&possession.index===(index<3?index:index-3)&&kick&&runtime.kickCount===0);
+    const isKicker=Boolean(possession&&possession.team===(index<3?"red":"blue")&&possession.index===(index<3?index:index-3)&&kick);
     const damping=isKicker?PHYSICS.player.kickingDamping:PHYSICS.player.damping;
     player.vx*=damping;player.vy*=damping;
   });
@@ -155,7 +155,8 @@ export function stepBifFrame(inputState, decisions, inputRuntime=createBifRuntim
   let event=null;
   if(runtime.possession){
     const team=runtime.possession.team,index=runtime.possession.index,player=team==="red"?state.a[index]:state.d[index];
-    const desired=kick?Math.atan2(kick.target.y-state.b.y,kick.target.x-state.b.x):
+    const waitingForMove=Boolean(kick&&ownerControl?.moveTo&&distance(player,ownerControl.moveTo)>8);
+    const desired=kick&&!waitingForMove?Math.atan2(kick.target.y-state.b.y,kick.target.x-state.b.x):
       (ownerControl?.moveTo&&distance(player,ownerControl.moveTo)>8?Math.atan2(ownerControl.moveTo.y-player.y,ownerControl.moveTo.x-player.x):
       Math.hypot(player.vx,player.vy)>.18?Math.atan2(player.vy,player.vx):runtime.angle);
     const difference=Math.atan2(Math.sin(desired-runtime.angle),Math.cos(desired-runtime.angle));
@@ -165,7 +166,7 @@ export function stepBifFrame(inputState, decisions, inputRuntime=createBifRuntim
     state.b.y=clamp(player.y+Math.sin(runtime.angle)*CONTACT,PLAYER_Y);
     state.b.vx=player.vx-Math.sin(runtime.angle)*CONTACT*angleStep;
     state.b.vy=player.vy+Math.cos(runtime.angle)*CONTACT*angleStep;
-    if(kick&&runtime.kickCount===0){
+    if(kick&&!waitingForMove){
       if(Math.abs(difference)<=0.16){
         if(runtime.holdFrames++ >= Math.max(0,Math.min(120,Math.floor(Number(kick.holdFrames)||0)))){
           const direction=runtime.angle;
@@ -212,7 +213,7 @@ export function stepBifFrame(inputState, decisions, inputRuntime=createBifRuntim
   return {state,runtime,frame:frameSnapshot(state,runtime),event};
 }
 
-export function runBifBranch(initialState, decideFrame, { maxFrames=480, stopOnOpponentPossession=true } = {}) {
+export function runBifBranch(initialState, decideFrame, { maxFrames=480, stopOnOpponentPossession=true, attackTeam="red" } = {}) {
   if(typeof decideFrame!=="function")throw new TypeError("thor_decision_provider_required");
   if(!Number.isInteger(maxFrames)||maxFrames<1||maxFrames>480)throw new RangeError("branch_frame_limit_must_be_1_to_480");
   let state=clone(initialState),runtime=createBifRuntime(state);
@@ -224,7 +225,7 @@ export function runBifBranch(initialState, decideFrame, { maxFrames=480, stopOnO
     state=result.state;runtime=result.runtime;
     if(result.frame)frames.push(result.frame);
     if(result.event){events.push(result.event);if(result.event.type==="goal")break;
-      if(stopOnOpponentPossession&&result.event.type==="possession_change")break;}
+      if(stopOnOpponentPossession&&result.event.team&&result.event.team!==attackTeam&&["possession_change","possession_gained"].includes(result.event.type))break;}
   }
   return {state,runtime,frames,events,terminationReason:events.some(event=>event.type==="goal")?"goal":
     events.some(event=>event.type==="possession_change")?"opponent_possession":"timeout"};
@@ -241,7 +242,7 @@ export async function runBifBranchAsync(initialState, decideFrame, options={}) {
     state=result.state;runtime=result.runtime;
     if(result.frame)frames.push(result.frame);
     if(result.event){events.push(result.event);if(result.event.type==="goal")break;
-      if(options.stopOnOpponentPossession!==false&&result.event.type==="possession_change")break;}
+      if(options.stopOnOpponentPossession!==false&&result.event.team&&result.event.team!==(options.attackTeam||"red")&&["possession_change","possession_gained"].includes(result.event.type))break;}
   }
   return {state,runtime,frames,events,terminationReason:events.some(event=>event.type==="goal")?"goal":
     events.some(event=>event.type==="possession_change")?"opponent_possession":"timeout"};
