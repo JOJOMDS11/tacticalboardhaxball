@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914"><meta name="robots" content="noindex,nofollow">
+<title>HBR2 · Avaliação humana do THOR</title>
+<style>
+:root{color-scheme:dark;--bg:#090914;--panel:#11111f;--panel2:#171629;--line:#292641;--text:#f5f2ff;--muted:#a7a2bd;--purple:#9b7cff;--purple2:#6f4fe4;--green:#52d6a0;--yellow:#f2c66d;--red:#ff858f;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#211744 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,sans-serif}
+a{color:#c7b8ff}.wrap{width:min(1180px,calc(100% - 36px));margin:0 auto}
+header{padding:24px 0 18px;border-bottom:1px solid #25223a;background:#090914d9}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#9c7aff,#5737c7);font-weight:900}
+.brand small{display:block;color:var(--muted);font-size:12px}.back{border:1px solid var(--line);padding:9px 13px;border-radius:11px;color:var(--text);background:#211d37;cursor:pointer;font:inherit}
+main{padding:28px 0 70px}.eyebrow{text-transform:uppercase;letter-spacing:.16em;color:#bba9ff;font-size:11px;font-weight:800}
+h1{font-size:clamp(28px,4vw,42px);margin:8px 0}.intro{color:var(--muted);max-width:760px}
+.grid{display:grid;gap:14px}.split{grid-template-columns:1.05fr .95fr}.card{background:linear-gradient(180deg,#151426,#10101c);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+.section{margin-top:24px}.panel-title{font-size:14px;font-weight:800;margin:0 0 12px}
+button,select,input,textarea{font:inherit;color:var(--text);background:#211d37;border:1px solid #403663;border-radius:11px;padding:9px 12px}
+button{cursor:pointer}button:hover{border-color:var(--purple)}button.primary{background:linear-gradient(110deg,#8d12c9,#5420a8);border-color:#e9b7ff;font-weight:800}
+label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}textarea{width:100%;min-height:110px;background:#0d0c18}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.choice[aria-pressed="true"]{background:#3a2a72;border-color:var(--purple)}
+.stars button{font-size:24px;padding:2px 6px;background:none;border:0;color:#575073}.stars button.on{color:var(--yellow)}
+canvas{width:100%;background:#12351f;border:1px solid var(--line);border-radius:12px}
+.muted{color:var(--muted);font-size:13px}.pill{font-size:11px;border:1px solid #494064;border-radius:999px;padding:3px 8px;color:#c9baff}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:center}th{background:#18162a}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#d8d0f0}.error{color:var(--red)}.ok{color:var(--green)}
+@media(max-width:850px){.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
+<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+</div></header>
+<main class="wrap">
+<div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
+<p class="intro">Uma decisão pode ter sido boa mesmo sem gol. Avalia a jogada e cada jogador, com estrelas e texto livre explicando o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p>
+
+<section class="card section"><h2 class="panel-title">1 · Escolhe a jogada</h2>
+<div class="row"><select id="plays" style="flex:1;min-width:260px"></select><button id="reload">↻ Atualizar</button></div>
+<p class="muted" id="playMeta"></p>
+<canvas id="field" width="840" height="360" aria-label="Replay da jogada"></canvas>
+<div class="row" style="margin-top:10px"><button id="playBtn">▶ Reproduzir lance</button><span class="muted" id="frameInfo"></span></div>
+<p class="muted" id="thorBox"></p></section>
+
+<section class="grid split section">
+<div class="card"><h2 class="panel-title">2 · Avaliação da jogada</h2>
+<div class="row" id="playRating">
+<button class="choice" data-v="boa">Boa</button><button class="choice" data-v="mais_ou_menos">Mais ou menos</button><button class="choice" data-v="ruim">Ruim</button></div>
+<label>Estrelas da jogada</label><div class="stars" id="playStars"></div>
+<label>Aspectos (opcional)</label><div id="aspects"></div>
+<label for="comment">Ensina o THOR — explica livremente</label>
+<textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado…"></textarea>
+<p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
+<button class="primary" id="save">Salvar avaliação</button> <span id="saveMsg"></span></div>
+
+<div class="card"><h2 class="panel-title">3 · Avaliação dos jogadores</h2>
+<div id="players"><p class="muted">Escolhe uma jogada com jogadores cadastrados.</p></div></div>
+</section>
+
+<section class="card section"><h2 class="panel-title">Histórico, comparação e divergências</h2>
+<div id="history"><p class="muted">Sem jogada selecionada.</p></div>
+<button id="reportBtn">Ver relatório de aprendizado</button>
+<pre id="report"></pre></section>
+
+<section class="card section" id="ownerBox" hidden><h2 class="panel-title">Proprietário · cadastrar jogada</h2>
+<p class="muted">Cola o JSON da jogada (missionId, replayId, matchId, playId, frames, players com playerKey explícito, evidence, thor, samples opcionais). Nada é inventado: jogador sem cadastro não entra.</p>
+<textarea id="playJson" placeholder='{"missionId":"v14","replayId":"...","matchId":"1","playId":"lance-1","frameStart":0,"frameEnd":120,"players":[],"evidence":[],"thor":{"summary":"...","rating":null}}'></textarea>
+<button id="register">Cadastrar jogada</button> <span id="regMsg"></span></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let me=null,plays=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null;
+const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
+async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
+function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}}
+document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+starRow($('playStars'),()=>playStars,v=>playStars=v);
+$('aspects').innerHTML=ASPECTS.map(([k,label])=>'<label>'+label+'</label><select data-aspect="'+k+'"><option value="">—</option><option value="boa">Boa</option><option value="mais_ou_menos">Mais ou menos</option><option value="ruim">Ruim</option></select>').join('');
+function draw(sample){
+ const c=$('field'),x=c.getContext('2d');x.fillStyle='#14532d';x.fillRect(0,0,c.width,c.height);
+ x.strokeStyle='#ffffff88';x.strokeRect(20,20,c.width-40,c.height-40);x.beginPath();x.moveTo(c.width/2,20);x.lineTo(c.width/2,c.height-20);x.stroke();
+ x.beginPath();x.arc(c.width/2,c.height/2,55,0,7);x.stroke();
+ if(!sample){x.fillStyle='#fff';x.font='16px system-ui';x.fillText('Sem amostras de replay cadastradas para desenhar o lance.',40,60);return;}
+ const px=v=>20+(Number(v)||0)/840*(c.width-40),py=v=>20+(Number(v)||0)/360*(c.height-40);
+ for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#3b82f6':'#ef4444';x.beginPath();x.arc(px(p.x),py(p.y),11,0,7);x.fill();x.fillStyle='#fff';x.font='10px system-ui';x.fillText(String(p.id??p.playerId??''),px(p.x)-4,py(p.y)+3);}
+ if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),6,0,7);x.fill();}
+}
+async function loadPlays(){
+ const d=await api('/plays');plays=d.plays;
+ $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
+ if(plays.length)await selectPlay(plays[0].playKey);else draw(null);
+}
+async function selectPlay(key){
+ const d=await api('/plays/'+key);current=d.play;reviews=d.reviews;playerState={};
+ $('playMeta').textContent='Missão '+current.missionId+' · replay '+current.replayId+' · partida '+current.matchId+' · lance '+current.playId+' · frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados');
+ $('thorBox').textContent=current.thor?.summary?'Interpretação do THOR: '+current.thor.summary+(current.thor.rating?' · nota do THOR: '+current.thor.rating:''):'THOR ainda sem interpretação registrada para este lance.';
+ draw(current.samples?.[0]);
+ $('frameInfo').textContent=current.samples?.length?current.samples.length+' amostras cadastradas':'';
+ $('players').innerHTML=(current.players||[]).length?'':'<p class="muted">Jogadores não cadastrados nesta jogada — identidade não é inventada.</p>';
+ for(const p of current.players||[]){
+  playerState[p.playerKey]={rating:null,stars:0};
+  const div=document.createElement('div');div.style.borderTop='1px solid var(--line)';div.style.padding='12px 0';
+  div.innerHTML='<strong>'+(p.label||p.playerKey)+'</strong> <span class="pill">'+(p.team||'time sem dados')+'</span>'+(p.role?' <span class="pill">'+p.role+'</span>':'')+(p.jersey!=null?' <span class="pill">camisa '+p.jersey+'</span>':'');
+  const row=document.createElement('div');row.className='row';
+  for(const [v,label] of [['bom','Bom'],['neutro','Neutro'],['ruim','Ruim']]){const b=document.createElement('button');b.className='choice';b.textContent=label;b.onclick=()=>{playerState[p.playerKey].rating=v;row.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};row.append(b);}
+  const st=document.createElement('div');st.className='stars';
+  starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
+  div.append(row,st);$('players').append(div);
+ }
+ renderHistory();
+}
+function renderHistory(){
+ if(!reviews.length){$('history').innerHTML='<p class="muted">Ainda sem avaliações neste lance.</p>';return;}
+ $('history').innerHTML='<table><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Estrelas</th><th>Comentário original</th><th>Quando</th></tr>'+
+ reviews.map(r=>'<tr><td>'+r.reviewerId+'</td><td>'+r.revision+'</td><td>'+r.rating+'</td><td>'+'★'.repeat(r.stars)+'</td><td style="text-align:left"></td><td>'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</table>';
+ [...$('history').querySelectorAll('tbody tr,table tr')].slice(1).forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
+}
+$('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
+$('reload').onclick=()=>loadPlays().catch(err=>alert(err.message));
+$('playBtn').onclick=()=>{
+ if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
+ clearInterval(timer);let i=0;timer=setInterval(()=>{draw(current.samples[i]);$('frameInfo').textContent='amostra '+(i+1)+'/'+current.samples.length;if(++i>=current.samples.length)clearInterval(timer);},90);
+};
+$('save').onclick=async()=>{
+ try{
+  if(!current)throw new Error('Escolhe uma jogada.');
+  if(!rating||!playStars)throw new Error('Nota e estrelas da jogada são obrigatórias.');
+  const aspects={};document.querySelectorAll('[data-aspect]').forEach(s=>{if(s.value)aspects[s.dataset.aspect]=s.value;});
+  const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
+  const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
+  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects,playerRatings,comment:$('comment').value,expectedRevision:mine})});
+  $('saveMsg').innerHTML='<span class="ok">Salvo como nova revisão. Histórico preservado.</span>';
+  await selectPlay(current.playKey);
+ }catch(err){$('saveMsg').innerHTML='<span class="error">'+err.message+'</span>';}
+};
+$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2);}catch(err){$('report').textContent=err.message;}};
+$('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error">'+err.message+'</span>';}};
+$('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
+(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadPlays();})().catch(err=>{$('who').textContent=err.message;});
+</script>
+</body></html>
