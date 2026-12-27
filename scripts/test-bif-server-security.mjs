@@ -13,7 +13,7 @@ test("Bifurcacao API requires timestamp, nonce and body-bound HMAC", async () =>
 
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { createHmac, createHash, randomUUID } from "node:crypto";
+
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs/promises";
