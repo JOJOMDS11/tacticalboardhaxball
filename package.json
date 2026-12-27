@@ -33,7 +33,10 @@
     "test:hbr2-dashboard-auth": "node scripts/test-hbr2-dashboard-auth.mjs",
     "test:hbr2-decision-audit": "node scripts/test-hbr2-decision-evaluator.mjs",
     "audit:hbr2-understanding": "node scripts/run-hbr2-decision-audit.mjs",
-    "test:hbr2-bif-preference": "node scripts/test-bif-preference.mjs"
+    "test:hbr2-bif-preference": "node scripts/test-bif-preference.mjs",
+    "test:hbr2-bif-store": "node --test scripts/test-bif-store.mjs",
+    "test:hbr2-bif-security": "node --test scripts/test-bif-server-security.mjs",
+    "test:hbr2-bif": "npm run test:hbr2-bif-preference && npm run test:hbr2-bif-store && npm run test:hbr2-bif-security"
   },
   "repository": {
     "type": "git",
