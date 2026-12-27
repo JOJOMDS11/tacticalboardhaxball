@@ -1,0 +1,12 @@
+[Unit]
+Description=Retry private HBR2 Bifurcacao vote archive sync
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+RandomizedDelaySec=45s
+Persistent=true
+Unit=jojo-bif-sync.service
+
+[Install]
+WantedBy=timers.target
