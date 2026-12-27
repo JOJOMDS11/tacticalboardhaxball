@@ -25,7 +25,7 @@ assert.match(HBR2_CHALLENGE_ENGINE_VERSION, /^bazinga-inline-physics-v15-/);
 assert.equal(replayScenarioSolution(null).ok, false);
 assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 1);
 assert.equal(HBR2_MAXIMUM_BUILD_UP_PASSES, 3);
-assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 4);
+assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 5);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
 const contactInvariant = validateBazingaPlayerContactInvariant();
 assert.equal(contactInvariant.ok, true, 'players must collide and never overlap through each other, including coincident centers');
