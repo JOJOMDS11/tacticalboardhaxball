@@ -242,7 +242,24 @@ function tryPass(state, rng, context={}, deadline=Infinity, movementBudget=HBR2_
     if(result.ev.pass===1) break;
   }
   const receiver=order.to;
-  if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver) return null;
+  if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver){
+    const reason=result.ev.end==='perdeu'?'defensive_turnover':result.ev.pass!==1?'receiver_not_reached': 'different_red_player_received';
+    if(context.diagnostics){
+      context.diagnostics.passFailureReasons=context.diagnostics.passFailureReasons||{};
+      context.diagnostics.passFailureReasons[reason]=(Number(context.diagnostics.passFailureReasons[reason])||0)+1;
+      context.diagnostics.passFailureSamples=context.diagnostics.passFailureSamples||[];
+      if(context.diagnostics.passFailureSamples.length<3)context.diagnostics.passFailureSamples.push({
+        reason,owner:state.own,receiver,targetPasses:context.targetPasses,
+        startBall:{x:Number(state.b.x.toFixed(1)),y:Number(state.b.y.toFixed(1))},
+        startCarrier:{x:Number(state.a[state.own].x.toFixed(1)),y:Number(state.a[state.own].y.toFixed(1))},
+        receiverStart:{x:Number(state.a[receiver].x.toFixed(1)),y:Number(state.a[receiver].y.toFixed(1))},
+        carrierMove:order.mv[state.own],receiverMove:order.mv[receiver],aim:result.ev.aim,
+        end:result.ev.end,possessor:result.s.own,finalBall:{x:Number(result.s.b.x.toFixed(1)),y:Number(result.s.b.y.toFixed(1))},
+        frames:result.F.length,defender:result.ev.who??null
+      });
+    }
+    return null;
+  }
   const movements=order.mv.map((point,player)=>point?({
     type:'move',player,target:{x:Number(point.x.toFixed(2)),y:Number(point.y.toFixed(2))}
   }):null).filter(Boolean);
@@ -332,7 +349,7 @@ export function findGoalPath(initialState, options={}) {
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   const root={state:clone(initialState),actions:[],orders:[],assessments:[],score:positionScore(initialState)};
   let frontier=[root],attempts=0,passes=0;
-  const context={tactic:options.tactic,targetPasses,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary};
+  const context={tactic:options.tactic,targetPasses,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,diagnostics};
   while(Date.now()<deadline) {
     if(!frontier.length) break;
     attempts++;
@@ -435,9 +452,11 @@ export function generateSolvedScenario(options={}) {
     });
     if(diagnostics){
       for(const [key,value] of Object.entries(solverDiagnostics)){
-        if(key==='replayReasons'){
-          diagnostics.replayReasons=diagnostics.replayReasons||{};
-          for(const [reason,n] of Object.entries(value||{}))diagnostics.replayReasons[reason]=(Number(diagnostics.replayReasons[reason])||0)+Number(n||0);
+        if(key==='replayReasons'||key==='passFailureReasons'){
+          diagnostics[key]=diagnostics[key]||{};
+          for(const [reason,n] of Object.entries(value||{}))diagnostics[key][reason]=(Number(diagnostics[key][reason])||0)+Number(n||0);
+        }else if(key==='passFailureSamples'){
+          diagnostics.passFailureSamples=[...(diagnostics.passFailureSamples||[]),...(Array.isArray(value)?value:[])].slice(0,12);
         }else if(key!=='elapsedMs')diagnostics[key]=(Number(diagnostics[key])||0)+Number(value||0);
         else diagnostics.solverElapsedMs=(Number(diagnostics.solverElapsedMs)||0)+Number(value||0);
       }
