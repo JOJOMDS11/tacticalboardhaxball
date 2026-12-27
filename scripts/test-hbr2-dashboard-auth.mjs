@@ -4,6 +4,7 @@ import hbr2DashboardAuth, { config } from "../netlify/edge-functions/hbr2-dashbo
 const env = { HBR2_DASHBOARD_PASSWORD: "x".repeat(24), HBR2_DASHBOARD_SESSION_SECRET: "a".repeat(64) };
 globalThis.Netlify = { env: { get: name => env[name] || null } };
 assert.ok(config.path.includes("/hbr2-modelos.html"));
+assert.ok(config.path.includes("/hbr2-bifurcacao.html"));
 assert.ok(config.path.includes("/_hbr2/auth/login"));
 const context = { ip: "203.0.113.10", next: async () => new Response("private dashboard", { status: 200 }) };
 
@@ -20,6 +21,9 @@ const cookie = login.headers.get("set-cookie");
 assert.ok(cookie && cookie.includes("HttpOnly") && cookie.includes("Secure") && cookie.includes("SameSite=Strict"));
 const cookiePair = cookie.split(";")[0];
 
+assert.match(cookie, /Path=\\//);
+const bifAllowed = await hbr2DashboardAuth(new Request("https://haxballboard.netlify.app/hbr2-bifurcacao.html", { headers: { cookie: cookiePair } }), context);
+assert.equal(bifAllowed.status, 200);
 const allowed = await hbr2DashboardAuth(new Request("https://haxballboard.netlify.app/hbr2-modelos.html?utm_source=test", { headers: { cookie: cookiePair } }), context);
 assert.equal(allowed.status, 200);
 assert.equal(await allowed.text(), "private dashboard");
