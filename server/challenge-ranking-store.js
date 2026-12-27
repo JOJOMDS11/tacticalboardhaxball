@@ -52,11 +52,12 @@ function normalizeStats(value) {
 }
 function addRunStats(profile, run) {
   const stats = normalizeStats(profile.stats);
-  stats.matchesPlayed = safeAdd(stats.matchesPlayed, 1);
+  const matchesInRun = run.board === 'challenge-global' ? Number(run.wins) || 5 : 1;
+  stats.matchesPlayed = safeAdd(stats.matchesPlayed, matchesInRun);
   stats.totalWins = safeAdd(stats.totalWins, run.wins);
   stats.totalPoints = safeAdd(stats.totalPoints, run.score);
   stats.bestScore = Math.max(stats.bestScore, Number(run.score) || 0);
-  if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, 1);
+  if (run.hard) stats.hardMatches = safeAdd(stats.hardMatches, matchesInRun);
   if (run.board === 'challenge-global') {
     stats.fixedChallengesWon = safeAdd(stats.fixedChallengesWon, run.wins);
   } else if (String(run.board).startsWith('fixed-') && Number(run.wins) > 0) {
