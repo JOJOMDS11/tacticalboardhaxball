@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "version": "hbr2-understanding-audit-v1",
+  "generatedAt": "2026-12-27T08:23:28.864Z",
+  "status": "offline_audit_only",
+  "matches": {
+    "supplied": 35,
+    "valid": 35,
+    "distinct": 35
+  },
+  "observedDomainCoveragePercent": 100,
+  "verifiedUnderstandingPercent": null,
+  "verifiedUnderstandingStatus": "not_yet_measurable",
+  "domains": {
+    "possession": {
+      "observations": 40627,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "spatialStructure": {
+      "observations": 120925,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "pressureAndCover": {
+      "observations": 40224,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "passing": {
+      "observations": 6785,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "receiving": {
+      "observations": 6785,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "finishing": {
+      "observations": 1963,
+      "distinctMatches": 33,
+      "coverage": 1
+    },
+    "goalkeeper": {
+      "observations": 1963,
+      "distinctMatches": 33,
+      "coverage": 1
+    },
+    "offBallMovement": {
+      "observations": 78363,
+      "distinctMatches": 35,
+      "coverage": 1
+    },
+    "transitions": {
+      "observations": 3458,
+      "distinctMatches": 33,
+      "coverage": 1
+    }
+  },
+  "replayOutcomeProxy": {
+    "events": 8748,
+    "byAction": {
+      "pass": 6785,
+      "shot": 1963
+    },
+    "labels": {
+      "good": 2156,
+      "neutral": 3466,
+      "poor": 3126
+    },
+    "warning": "These are rule-derived replay-outcome proxies. They are not human ground truth, player intent, or a pure decision-quality score."
+  },
+  "decisionVsExecution": {
+    "decisionQuality": "not_inferable_from_replay_outcome_alone",
+    "executionQuality": "partially_observable; must be separated from tactical choice and validated against controlled/human-reviewed examples",
+    "nextRequiredEvidence": [
+      "two human reviewers label the same decision points using clips cut before the outcome",
+      "at least 200 reviewed decisions from at least 50 independent matches",
+      "counterfactual pass options tested in the unchanged Bazinga x3 physics",
+      "execution calibration data from controlled real-player passes"
+    ]
+  },
+  "validation": {
+    "status": "not_yet_measurable",
+    "verifiedUnderstandingPercent": null,
+    "decisionAccuracy": null,
+    "executionAccuracy": null,
+    "reviewedPairs": 0,
+    "consensusDecisions": 0,
+    "evaluatedDecisions": 0,
+    "distinctMatches": 0,
+    "reviewerAgreement": {
+      "decisionCohenKappa": null,
+      "executionCohenKappa": null,
+      "requiredMinimum": 0.6
+    },
+    "requirements": {
+      "observationsPerDomain": 30,
+      "matchesPerDomain": 5,
+      "humanReviewedDecisions": 200,
+      "independentMatches": 50,
+      "reviewersPerDecision": 2,
+      "minimumReviewerKappa": 0.6
+    },
+    "reason": "Need at least 200 predictions on consensus-reviewed decisions from 50 independent matches, with two-reviewer Cohen kappa >= 0.60 for both decision and execution."
+  },
+  "safety": {
+    "trainsModel": false,
+    "changesActiveModel": false,
+    "changesChallengeGenerator": false,
+    "changesPhysics": false,
+    "mutatesReplayInput": false
+  },
+  "date": "2026-12-27"
+}
