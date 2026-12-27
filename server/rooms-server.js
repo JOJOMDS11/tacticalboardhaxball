@@ -1411,7 +1411,10 @@ const server = http.createServer(async (req, res) => {
       if (!validCandidate) return sendJson(res, 409, { error: 'O modelo solicitado não é uma versão candidata HBR2 válida.' });
 
       const statsDir = path.join(DATA_DIR, 'hbr2-playtest');
-      const statsFile = path.join(statsDir, date + '.json');
+      // Cada modelo candidato mantém seu próprio histórico; evita 409 quando uma nova
+      // versão é publicada na mesma data e o arquivo antigo pertence ao modelId anterior.
+      const modelStatsKey = createHash('sha256').update(String(candidate.modelId)).digest('hex').slice(0, 16);
+      const statsFile = path.join(statsDir, date + '-' + modelStatsKey + '.json');
       await fs.promises.mkdir(statsDir, { recursive: true, mode: 0o750 });
       let stats = { schemaVersion: 1, date, modelId: candidate.modelId, generatedCount: 0, uniqueCount: 0, fingerprints: [], scenarios: [] };
       try {
