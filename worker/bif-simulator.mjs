@@ -105,6 +105,7 @@ export async function simulateBifCandidate({
       representativeTerminationReason:representative.terminationReason
     };
   }
+  const firstA=branches.A.decisions,firstB=branches.B.decisions;
   const changed=firstA.filter((item,index)=>stable(item.decision)!==stable(firstB[index].decision));
   if(changed.length!==1||changed[0].playerId!==playerId)throw new Error("fork_must_change_exactly_one_players_decision");
   return {
