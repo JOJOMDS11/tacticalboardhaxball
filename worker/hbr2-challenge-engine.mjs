@@ -2,10 +2,10 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v15-variable-build-up-1to3-passes-1to4-moves';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves';
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 1;
 export const HBR2_MAXIMUM_BUILD_UP_PASSES = 3;
-export const HBR2_MAXIMUM_MOVEMENT_ACTIONS = 4;
+export const HBR2_MAXIMUM_MOVEMENT_ACTIONS = 5;
 export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
 export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES, maximumPasses = HBR2_MAXIMUM_BUILD_UP_PASSES) {
   const required = Math.max(1, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || HBR2_MINIMUM_BUILD_UP_PASSES)));
