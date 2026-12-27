@@ -145,7 +145,7 @@ if(!seen)show();
   <div id="challengeHistoryStatus">Seu histórico aparece aqui quando você conclui partidas.</div>
 </section>
 <section id="challenge-ranking" aria-label="Classificação dos desafios">
-  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="daily-challenge">Desafio Diário — Hoje</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
+  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="challenge-global">Desafio — Geral (série de 5)</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
   <ol id="challengeRankingList"><li><span class="rank-pos">—</span><span class="rank-name">Carregando ranking...</span><span class="rank-score">—</span></li></ol>
   <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
 </section>
@@ -524,7 +524,7 @@ async function challengeApi(path,options={}){
   if(!challengeApiBase)throw new Error('O endereço do ranking não foi configurado nesta publicação.');
   const headers={'Accept':'application/json'};
   if(options.body!==undefined)headers['Content-Type']='application/json';
-  if(challengeIdentity?.token)headers.Authorization='Bearer '+challengeIdentity.token;
+  if(options.noAuth!==true&&challengeIdentity?.token)headers.Authorization='Bearer '+challengeIdentity.token;
   const response=await fetch(challengeApiBase+path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'omit',cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Falha HTTP '+response.status));
@@ -603,7 +603,7 @@ async function refreshChallengeRanking(){
       const score=document.createElement('span');score.className='rank-score';score.textContent=Number(entry.score).toLocaleString('pt-BR');
       item.append(position,nickname,score);list.append(item);
     });
-    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':result.board==='daily-challenge'?'Dia '+new Date(result.date+'T12:00:00-03:00').toLocaleDateString('pt-BR')+' · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
+    status.textContent=result.selfRank?'Sua posição: #'+result.selfRank+' · '+Number(result.selfScore).toLocaleString('pt-BR')+' pontos':(result.board==='infinite-weekly'?'Semana '+result.week+' · ':result.board==='challenge-global'?'Série completa dos cinco desafios · ':'')+'Top 50 · sua pontuação aparece quando superar zero pontos.';
   }catch(error){
     list.replaceChildren();const row=document.createElement('li');row.innerHTML='<span class="rank-pos">!</span><span class="rank-name">Não foi possível carregar o ranking.</span><span class="rank-score">—</span>';list.append(row);
     status.textContent=error.message==='Ranking desconhecido.'
@@ -669,17 +669,22 @@ async function saveChallengeNickname(event){
     challengeIdentity={...result.profile,token:challengeIdentity.token};
     saveChallengeIdentity();showChallengeIdentity();
     $('challengeAccountStatus').textContent='Nome público salvo. Seu histórico ficará vinculado a esta conta.';
-    if(!challengeRunId||challengeRunFinished){
-      const board=n===5?'infinite-global':'fixed-'+(n+1);
-      await startChallengeRankedRun(board);
-    }
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
   }catch(error){$('challengeAccountStatus').textContent=error.message}
 }
 async function onChallengeGoogleCredential(response){
   try{
     await ensureChallengeIdentity();
-    const linked=await challengeApi('/api/challenge/google',{method:'POST',body:{idToken:response.credential}});
+    let choice={keep:true,nickname:String(challengeIdentity?.displayName||'')};
+    if(challengeIdentity?.provider==='guest'&&challengeIdentity.nicknameSet===true){
+      choice=await askGuestStatsTransfer(String(challengeIdentity.displayName||'Jogador'));
+      if(!choice)return;
+    }
+    if(choice.keep){
+      const renamed=await challengeApi('/api/challenge/profile',{method:'POST',body:{nickname:choice.nickname}});
+      challengeIdentity={...renamed.profile,token:challengeIdentity.token};saveChallengeIdentity();showChallengeIdentity();
+    }
+    const linked=await challengeApi('/api/challenge/google',{method:'POST',noAuth:!choice.keep,body:{idToken:response.credential,keepGuestStats:choice.keep,nickname:choice.nickname}});
     challengeIdentity={...linked.profile,token:linked.token};
     challengeIdentityPromise=Promise.resolve(challengeIdentity);
     saveChallengeIdentity();showChallengeIdentity();
@@ -692,6 +697,33 @@ async function onChallengeGoogleCredential(response){
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
   }catch(error){$('challengeAccountStatus').textContent='Falha no login Google: '+error.message}
 }
+
+function askGuestStatsTransfer(currentName){
+ return new Promise(resolve=>{
+  document.getElementById('guestStatsTransferModal')?.remove();
+  if(!document.getElementById('guestStatsTransferStyles')){
+   const style=document.createElement('style');style.id='guestStatsTransferStyles';
+   style.textContent='#guestStatsTransferModal{position:fixed;inset:0;z-index:100100;display:grid;place-items:center;padding:16px;background:#05040de8;backdrop-filter:blur(7px)}#guestStatsTransferModal[hidden]{display:none}#guestStatsTransferModal .gst-card{width:min(100%,430px);padding:22px;border:1px solid #a855f7;border-radius:16px;background:linear-gradient(145deg,#251831,#14111b);color:#f8f4fc;box-shadow:0 20px 80px #000b}#guestStatsTransferModal h2{margin:0 0 9px;font-size:22px}#guestStatsTransferModal p{color:#d3c6dc;font-size:13px;line-height:1.55}#guestStatsTransferModal .gst-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#guestStatsTransferModal button{flex:1;padding:11px 12px;border:1px solid #6b4b7c;border-radius:9px;background:#30213d;color:#fff;font-weight:800}#guestStatsTransferModal button.primary{background:#8d12c9;border-color:#e9b7ff}#guestStatsTransferModal input{width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border:1px solid #765a89;border-radius:9px;background:#0f0c15;color:#fff;font:600 15px system-ui}#guestStatsTransferModal small{color:#bbaec6;font-size:11px}';
+   document.head.append(style);
+  }
+  const modal=document.createElement('div');modal.id='guestStatsTransferModal';
+  modal.innerHTML='<section class="gst-card" role="dialog" aria-modal="true" aria-labelledby="gstTitle"><h2 id="gstTitle">Criar conta Google</h2><p id="gstCopy"></p><div class="gst-actions" id="gstChoices"><button type="button" class="primary" id="gstKeep">Sim, manter meus stats</button><button type="button" id="gstFresh">Não, começar do zero</button></div><div id="gstNamePanel" hidden><label for="gstName"><b>Nome no ranking</b></label><input id="gstName" maxlength="20" minlength="3" autocomplete="nickname"><small>O nome atual já está preenchido. Você pode mantê-lo ou escolher outro.</small><div class="gst-actions"><button type="button" class="primary" id="gstConfirm">OK, manter stats e vincular</button></div></div><div class="gst-actions"><button type="button" id="gstCancel">Cancelar</button></div></section>';
+  document.body.append(modal);
+  const copy=modal.querySelector('#gstCopy'),choices=modal.querySelector('#gstChoices'),namePanel=modal.querySelector('#gstNamePanel'),nameInput=modal.querySelector('#gstName');
+  copy.textContent='Deseja manter os stats, recordes e histórico do visitante '+currentName+' nesta conta Google?';
+  nameInput.value=currentName;
+  let done=false;
+  const close=value=>{if(done)return;done=true;modal.remove();document.removeEventListener('keydown',escape);resolve(value)};
+  const escape=event=>{if(event.key==='Escape')close(null)};
+  modal.querySelector('#gstKeep').onclick=()=>{choices.hidden=true;namePanel.hidden=false;nameInput.focus();nameInput.select()};
+  modal.querySelector('#gstFresh').onclick=()=>close({keep:false,nickname:currentName});
+  modal.querySelector('#gstConfirm').onclick=()=>{const nickname=nameInput.value.trim().replace(/\s+/g,' ');if(nickname.length<3||nickname.length>20){nameInput.setCustomValidity('Use de 3 a 20 caracteres.');nameInput.reportValidity();return}close({keep:true,nickname})};
+  modal.querySelector('#gstCancel').onclick=()=>close(null);
+  modal.addEventListener('click',event=>{if(event.target===modal)close(null)});
+  document.addEventListener('keydown',escape);
+ });
+}
+
 function loadGoogleChallengeButton(){
   if(!challengeConfig?.googleEnabled||!challengeConfig.googleClientId||challengeIdentity?.provider==='google')return;
   const googleBox=$('challengeGoogleConnect'),container=$('googleSignIn');
@@ -715,7 +747,6 @@ async function initChallengeRanking(){
     if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
     else $('challengeAccountStatus').textContent='Modo visitante disponível. O login Google será ativado depois da configuração OAuth.';
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
-    startChallengeRankedRun('fixed-1');
   }catch(_){}
 }
 $('challengeNicknameForm')?.addEventListener('submit',saveChallengeNickname);
@@ -1042,7 +1073,7 @@ const tecla=(k,t)=>make_('span','',make_('kbd','',k),' '+t);$('dica').hidden=tru
 const wrap=make_('div','campo');$('c').before(wrap);wrap.append($('c'),$('lose'));wrap.after($('ord'));
 const modal=make_('div','modal'),box=make_('div','box'),fechar=make_('button','','✕ Fechar');modal.hidden=true;
 box.append(make_('div','topo',make_('b','','📊 Ranking Top 10'),fechar),$('challenge-ranking'));modal.append(box);document.body.append(modal);
-rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value=n<5?'fixed-'+(n+1):'infinite-global';refreshChallengeRanking()};
+rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value='challenge-global';refreshChallengeRanking()};
 fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.hidden=true};
 function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
 function posse(){const g=s.own!=null?s.own:pega();return g>=0?NM[g]+' está com a bola':'bola livre'}
@@ -1122,14 +1153,16 @@ function telaSeq(titulo,pontos,linhas,botao){$('lose').style.display='none';
  $('wt').replaceChildren(make_('div','wg',titulo),make_('div','wp',String(pontos)),make_('div','ws','pontos'),l);
  $('nx').textContent=botao;$('win').style.display='grid'}
 function fimSeq(){const total=SEQ.res.reduce((t,r)=>t+r.pts,0),ok=SEQ.res.filter(r=>r.ok).length,ap=ok/5;
- telaSeq('Sequência concluída',total,[['Acertos',ok+'/5'],['Máximo',String(SEQ.hard?750:500)],['Categoria',ap>=.8?'GOATS':ap>=.4?'MEDIANO':'BAGER'],['Agora teste o Modo Infinito!','∞']],'Voltar ao início')}
+ telaSeq('Sequência concluída',total,[['Acertos',ok+'/5'],['Máximo',String(SEQ.hard?750:500)],['Categoria',ap>=.8?'GOATS':ap>=.4?'MEDIANO':'BAGER'],['Agora teste o Modo Infinito!','∞']],'Voltar ao início');
+ if(challengeApiBase&&!SEQ.ranked&&!SEQ.rankPending){SEQ.rankPending=true;void finishChallengeRankedRun(total,ok,SEQ.hard).then(result=>{SEQ.rankPending=false;if(result?.accepted){SEQ.ranked=true;SEQ.rankError='';$('challengeAccountStatus').textContent='Série dos cinco desafios registrada no Ranking — Geral.'}else{SEQ.rankError=$('challengeAccountStatus').textContent||'Não foi possível registrar esta série.'}salvaSeq();pintaCasa()})}
+}
 function registra(ok,motivo){if(!SEQ||SEQ.fim||SEQ.res.length>SEQ.i)return;
  const resta=SEQ.resta??(SEQ.prazo?Math.max(0,SEQ.prazo-Date.now()):0),bonus=ok&&SEQ.hard?Math.round(SEQ_BONUS*resta/SEQ_TEMPO):0,pts=ok?SEQ_PTS+bonus:0;
  SEQ.res.push({ok,pts,orders:SEQ.ordens});SEQ.prazo=SEQ.resta=null;SEQ.ordens=[];SEQ.tentando=false;SEQ.fim=SEQ.res.length>=5;
- paraRelogio();busy=1;salvaSeq();sincroniza(SEQ);pintaSeq();
+ paraRelogio();busy=1;salvaSeq();pintaSeq();
  telaSeq(ok?'⚽ GOL!':'Errou',pts,[[ok?'Gol':motivo,ok?'+'+SEQ_PTS:'0'],...(bonus?[['Velocidade','+'+bonus]]:[])],SEQ.fim?'Ver resultado':'Próximo da sequência')}
 function mostraItem(){close0();if(SEQ.fim){busy=1;pintaSeq();return fimSeq()}
- SEQ.i=SEQ.res.length;DIA=true;n=5;lives=1;GEN={name:'Sequência',s:copia(SEQ.cenas[SEQ.i])};challengeRunId=null;challengeRunPromise=Promise.resolve(null);
+ SEQ.i=SEQ.res.length;DIA=true;n=5;lives=1;GEN={name:'Sequência',s:copia(SEQ.cenas[SEQ.i])};
  load();if(SEQ.tentando)return registra(false,'Página fechada no meio da tentativa.');
  if(SEQ.hard&&!SEQ.prazo)SEQ.prazo=Date.now()+SEQ_TEMPO;salvaSeq();pintaSeq();if(SEQ.hard)ligaRelogio();draw();
  say(SEQ.hard?'90 segundos. Um erro zera este desafio.':'Sem cronômetro. Um erro zera este desafio.')}
@@ -1139,6 +1172,7 @@ async function abreSeq(tipo){if(busy)return;busy=1;say('Carregando...');await re
   const c=REAIS?.dias?.[q.data],cenas=tipo=='treino'?[0,1,2,3,4].map(i=>make(i)):(c?.lista||c?.desafios||[]).slice(0,5).map(d=>d.s);
   if(cenas.length<5)cenas.splice(0,5,...[0,1,2,3,4].map(i=>make(i)));
   SEQ={...q,cenas,i:0,res:[],ordens:[],prazo:null,resta:null,tentando:false,fim:false}}
+ if(!SEQ.fim&&challengeApiBase)void startChallengeRankedRun('challenge-global');
  mostraItem()}
 const winBase=win,popupBase=popup,goBase=$('go').onclick,nxBase=$('nx').onclick,mdBase=$('md').onclick,rsBase=$('rs').onclick;
 win=function(){SEQ?registra(true):winBase()};
@@ -1337,7 +1371,8 @@ body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
  let pendingChallengeStart=null;
  function localChallengeNickname(){try{return String(localStorage.getItem('jojoNickV1')||'').trim()}catch(_){return ''}}
  function hasChallengePublicName(){
-  const profileName=challengeIdentity&&challengeIdentity.nicknameSet!==false?String(challengeIdentity.displayName||'').trim():'';
+  const profileName=challengeIdentity&&challengeIdentity.nicknameSet===true?String(challengeIdentity.displayName||'').trim():'';
+  if(challengeApiBase)return profileName.length>=3;
   return profileName.length>=3||localChallengeNickname().length>=3;
  }
  function restoreGoogleBox(){
@@ -1386,8 +1421,7 @@ body.dia .chip.vidas,body.dia #rs,body.dia #dica,#md{display:none!important}
   const accountInput=document.getElementById('challengeNickname');if(accountInput)accountInput.value=nickname;
   try{await saveChallengeNickname({preventDefault(){}})}catch(_){}
   if(hasChallengePublicName()){
-   if(challengeIdentity?.nicknameSet===true)gateStatus.textContent='Nome público confirmado.';
-   else{const status=document.getElementById('challengeAccountStatus');if(status)status.textContent='Nome salvo neste navegador. O ranking será sincronizado quando a conexão estiver disponível.'}
+   gateStatus.textContent='Nome público confirmado no ranking.';
    completeChallengeNameGate();
   }else{
    const status=document.getElementById('challengeAccountStatus');gateStatus.textContent=status?.textContent||'Não foi possível salvar o nome. Tente novamente.';
@@ -1414,7 +1448,7 @@ const volta=v=>{({GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,challengeRu
  if(v.aviso){$('lt').textContent=v.aviso;$('lose').style.display='block';busy=1}else if(GEN.won)novo()};
 const inf=botao('∞ Modo Infinito',()=>runChallengeAfterName(()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}}));
 const rel=make_('div');rel.id='relogioDia';
-const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='infinite-global';void refreshChallengeRanking()},'rankCasa');
+const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking()},'rankCasa');
 [...$('challengeRankingBoard').options].filter(p=>p.value.startsWith('fixed')).forEach(p=>p.remove());
 $('top').replaceChildren(rank,make_('div','modos',fac,dif),ini,rel,inf);
 const voltar=botao('‹ Início',()=>{if(busy&&$('win').style.display=='none'&&$('lose').style.display!='block')return;inicio()},'voltar');$('cab').append(voltar);
@@ -1423,7 +1457,7 @@ function pintaCasa(){fac.classList.toggle('on',!hard);dif.classList.toggle('on',
  let q=null;try{q=JSON.parse(localStorage.getItem(chaveSeq({tipo:'dia',data:hojeBR(),hard})))}catch(_){}
  const falta=Math.floor((864e5-(Date.now()-108e5)%864e5)/1000),hms=[falta/3600,falta/60%60,falta%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
  ini.disabled=!!q?.fim;inf.textContent=q?.fim?'∞ Teste o Modo Infinito!':'∞ Modo Infinito';inf.classList.toggle('chama',!!q?.fim);ini.textContent=q?.fim?'Próximos desafios em '+hms:q?'Continuar desafios diários':'Iniciar desafios diários';
- rel.textContent=q?.fim?'Pontuação local deste navegador: '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos. Isso não confirma registro no ranking.':'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
+ rel.textContent=q?.fim?(q.ranked?'Pontuação registrada no Ranking — Desafio Geral: '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos.':'Pontuação local deste navegador: '+q.res.reduce((t,r)=>t+r.pts,0)+' pontos. Isso não confirma registro no ranking.'):'5 desafios. Trocam em '+hms+' (00h de Brasília).'}
 window.inicio=()=>{guarda();paraRelogio();SEQ=null;pintaSeq();close0();cancelAnimationFrame(raf);busy=1;$('nx').textContent='Próximo desafio';document.body.classList.add('casa');pintaCasa()};
 const uiAntes=ui;ui=function(){document.body.classList.toggle('dia',DIA);uiAntes()};
 setInterval(()=>{if(document.body.classList.contains('casa'))pintaCasa()},1000);inicio()}
