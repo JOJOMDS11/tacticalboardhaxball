@@ -71,7 +71,7 @@ function knowledgeWeightedOrder(values,knowledge,rng) {
   }
   return ordered;
 }
-function makeInitialState(template, rng) {
+function makeInitialState(template, rng, targetPasses = 2) {
   const mirrorY = rng() < 0.5 ? -1 : 1;
   const points = template.points.map(([x,y]) => ({
     x: clampRange(x + randomBetween(rng,-34,34), -485, 485),
@@ -81,11 +81,14 @@ function makeInitialState(template, rng) {
   // Nenhum atacante começa na metade ofensiva: deslocar a formação inteira
   // preserva as distâncias relativas e mantém a bola a pelo menos 650 unidades do gol.
   const rightmostAttackerX = Math.max(...points.slice(0,3).map(player => player.x));
-  const startOffset = -150 - rightmostAttackerX;
+  const targetRightmostAttackerX = targetPasses === 1 ? -119 : -150;
+  const startOffset = targetRightmostAttackerX - rightmostAttackerX;
   for (const player of points) player.x = clampRange(player.x + startOffset, -485, 485);
   const attackers = points.slice(0,3);
   const defenders = [{x:505,y:0,vx:0,vy:0},...points.slice(3,5)];
-  const owner = randomInt(rng,0,2);
+  const owner = targetPasses === 1
+    ? attackers.reduce((best,index,playerIndex)=>index.x>attackers[best].x?playerIndex:best,0)
+    : randomInt(rng,0,2);
   const carrier = attackers[owner];
   const ball = {
     x: clampRange(carrier.x + 19,-535,535),
@@ -178,11 +181,15 @@ function technicalQualityScore(model, library, state, owner, target, kind, goalk
 }
 // Busca dirigida ao gol: a saída é no campo de defesa, então cada passe precisa
 // ganhar terreno e achar espaço. A simulação (física) é a única juíza.
-function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMUM_MOVEMENT_ACTIONS) {
+function contextSinglePass(tactic, normalReach) {
+  return normalReach;
+}
+function buildPassOrder(state, rng, tactic, motifs, movementBudget = HBR2_MAXIMUM_MOVEMENT_ACTIONS, targetPasses = 2) {
   const owner=state.own,ball=state.b;
   const receiver=shuffle([0,1,2].filter(i=>i!==owner),rng)[0];
   const from=state.a[receiver];
-  const reach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
+  const normalReach={counterattack:[140,330],box_combination:[60,230],press_escape:[70,260],switch_play:[110,300]}[tactic]||[80,290];
+  const reach=targetPasses===1?[280,430]:normalReach;
   let targetY=from.y+randomBetween(rng,-140,140);
   if(rng()<0.45) {
     if(tactic==='switch_play') targetY=(ball.y>=0?-1:1)*randomBetween(rng,70,200);
@@ -216,7 +223,7 @@ function positionScore(state) {
 }
 function tryPass(state, rng, context={}, deadline=Infinity, movementBudget=HBR2_MAXIMUM_MOVEMENT_ACTIONS) {
   if(!Number.isInteger(state.own)) return null;
-  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge),movementBudget);
+  const order=buildPassOrder(state,rng,context.tactic||'',motifCounts(context.knowledge),movementBudget,context.targetPasses||2);
   let result=null;
   for(const hold of [0,12,30]) {
     if(Date.now()>=deadline) return null;
@@ -315,7 +322,7 @@ export function findGoalPath(initialState, options={}) {
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   const root={state:clone(initialState),actions:[],orders:[],assessments:[],score:positionScore(initialState)};
   let frontier=[root],attempts=0,passes=0;
-  const context={tactic:options.tactic,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary};
+  const context={tactic:options.tactic,targetPasses,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary};
   while(Date.now()<deadline) {
     if(!frontier.length) break;
     attempts++;
@@ -402,12 +409,12 @@ export function generateSolvedScenario(options={}) {
     const category=diagnostics?(diagnostics.byTactic[template.id]||(diagnostics.byTactic[template.id]={candidates:0,duplicates:0,unsolved:0,validated:0})):null;
     if(category)category.candidates++;
     count('candidatesEvaluated');
-    const state=makeInitialState(template,rng);
-    if(nearDuplicate(state,template.id,used)) { count('nearDuplicateRejected');if(category)category.duplicates++;continue; }
-    const solverDiagnostics={};
     const targetPasses=Number.isInteger(Number(options.targetPasses))
       ?Math.max(minimumPasses,Math.min(maximumPasses,Number(options.targetPasses)))
       :randomInt(rng,minimumPasses,maximumPasses);
+    const state=makeInitialState(template,rng,targetPasses);
+    if(nearDuplicate(state,template.id,used)) { count('nearDuplicateRejected');if(category)category.duplicates++;continue; }
+    const solverDiagnostics={};
     const solution=findGoalPath(state,{
       seed:seed+':solver:'+candidate+':'+template.id+':passes-'+targetPasses,
       budgetMs:Math.max(50,Math.min(budgetMs,remaining)),
