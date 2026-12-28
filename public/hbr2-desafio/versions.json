@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "latest": {
-    "version": 3,
+    "version": 4,
     "date": "2026-12-27",
-    "modelId": "hbr2-2026-12-27-e039fea93b",
-    "path": "public/hbr2-desafio/2026-12-27-v3.html",
+    "modelId": "hbr2-2026-12-27-31eebdb9ee",
+    "path": "public/hbr2-desafio/2026-12-27-v4.html",
     "summary": {
       "date": "2026-12-27",
-      "modelId": "hbr2-2026-12-27-e039fea93b",
-      "acceptedMatchCount": 42,
-      "sourceReplayCount": 14,
+      "modelId": "hbr2-2026-12-27-31eebdb9ee",
+      "acceptedMatchCount": 43,
+      "sourceReplayCount": 15,
       "confidence": "amostra_ainda_pequena",
       "minimumSuggestedMatches": 50,
       "technical": {
@@ -25,7 +25,7 @@
         {
           "category": "passes",
           "label": "tabelinha / devolução",
-          "count": 20,
+          "count": 21,
           "observed": true
         },
         {
@@ -115,19 +115,19 @@
         {
           "category": "movement",
           "label": "corrida sem bola",
-          "count": 356,
+          "count": 364,
           "observed": true
         },
         {
           "category": "movement",
           "label": "apoio",
-          "count": 12721,
+          "count": 13142,
           "observed": true
         },
         {
           "category": "movement",
           "label": "atração de pressão",
-          "count": 528,
+          "count": 562,
           "observed": true
         },
         {
@@ -137,13 +137,13 @@
           "observed": false
         }
       ],
-      "selfAssessment": "## Diário de reflexão do THOR\n\n**O que percebi de novo**\n- passes.terceiro homem: 0 → 4 (+4).\n- movement.apoio: 2292 → 12721 (+10429).\n- movement.atração de pressão: 62 → 528 (+466).\n- movement.corrida sem bola: 58 → 356 (+298).\n- passes.passe sob pressão: 2 → 8 (+6).\n- passes.tabelinha / devolução: 4 → 20 (+16).\n\n**O que melhorei no gerador**\n- A quantidade média de movimentações subiu de 4.833 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.\n- O uso de orientação técnica subiu de 0.0% para 100.0%.\n\n**O que considero crítico ou ruim**\n- A base tem 42 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.\n- A repetição de jogadas é crítica neste teste: 4/6 cenários comparáveis repetiram o fingerprint anterior.\n- O modelo técnico ainda não comprovou a meta de 80% de validação.\n- Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.\n\n**Minha opinião sobre a movimentação**\n- Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.\n- Veredito atual: `promissora_mas_nao_comprovada`.\n- Registros observados: corrida sem bola (356); apoio (12721); atração de pressão (528).\n\n**Opiniões que revisei desde a avaliação anterior**\n- originality: antes eu classificava como `originalidade_nao_comprovada`; agora classifico como `repeticao_acima_do_aceitavel`. Motivo: 4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.\n\n**Próxima coisa que preciso provar**\n- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
+      "selfAssessment": "## Diário de reflexão do THOR\n\n**O que percebi de novo**\n- passes.terceiro homem: 0 → 4 (+4).\n- movement.apoio: 2292 → 13142 (+10850).\n- movement.atração de pressão: 62 → 562 (+500).\n- movement.corrida sem bola: 58 → 364 (+306).\n- passes.passe sob pressão: 2 → 8 (+6).\n- passes.tabelinha / devolução: 4 → 21 (+17).\n\n**O que melhorei no gerador**\n- O gerador validou 1 solução(ões) a mais que a referência.\n- A média de passes subiu de 2.800 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.\n- A quantidade média de movimentações subiu de 4.800 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.\n- A diversidade de categorias subiu de 3 para 5.\n- O uso de orientação técnica subiu de 0.0% para 100.0%.\n\n**O que considero crítico ou ruim**\n- A base tem 43 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.\n- O modelo técnico ainda não comprovou a meta de 80% de validação.\n- Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.\n\n**Minha opinião sobre a movimentação**\n- Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.\n- Veredito atual: `promissora_mas_nao_comprovada`.\n- Registros observados: corrida sem bola (364); apoio (13142); atração de pressão (562).\n\n**Opiniões que revisei desde a avaliação anterior**\n- originality: antes eu classificava como `repeticao_acima_do_aceitavel`; agora classifico como `originalidade_nao_comprovada`. Motivo: 2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.\n\n**Próxima coisa que preciso provar**\n- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
       "reflection": {
         "schemaVersion": 1,
         "date": "2026-12-27",
-        "modelId": "hbr2-2026-12-27-e039fea93b",
+        "modelId": "hbr2-2026-12-27-31eebdb9ee",
         "comparedTo": "baseline-2026-12-26",
-        "previousReflectionDate": "2026-12-26",
+        "previousReflectionDate": "2026-12-27",
         "newDiscoveries": [
           {
             "feature": "passes.terceiro homem",
@@ -154,20 +154,20 @@
           {
             "feature": "movement.apoio",
             "previous": 2292,
-            "current": 12721,
-            "delta": 10429
+            "current": 13142,
+            "delta": 10850
           },
           {
             "feature": "movement.atração de pressão",
             "previous": 62,
-            "current": 528,
-            "delta": 466
+            "current": 562,
+            "delta": 500
           },
           {
             "feature": "movement.corrida sem bola",
             "previous": 58,
-            "current": 356,
-            "delta": 298
+            "current": 364,
+            "delta": 306
           },
           {
             "feature": "passes.passe sob pressão",
@@ -178,33 +178,35 @@
           {
             "feature": "passes.tabelinha / devolução",
             "previous": 4,
-            "current": 20,
-            "delta": 16
+            "current": 21,
+            "delta": 17
           }
         ],
         "improvements": [
-          "A quantidade média de movimentações subiu de 4.833 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+          "O gerador validou 1 solução(ões) a mais que a referência.",
+          "A média de passes subiu de 2.800 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.",
+          "A quantidade média de movimentações subiu de 4.800 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+          "A diversidade de categorias subiu de 3 para 5.",
           "O uso de orientação técnica subiu de 0.0% para 100.0%."
         ],
         "problems": [
-          "A base tem 42 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
-          "A repetição de jogadas é crítica neste teste: 4/6 cenários comparáveis repetiram o fingerprint anterior.",
+          "A base tem 43 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
           "O modelo técnico ainda não comprovou a meta de 80% de validação.",
           "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
         ],
         "deltas": {
-          "validSolutions": 0,
-          "averagePasses": 0,
-          "averageMovements": 0.16699999999999982,
-          "categoryDiversity": 0,
+          "validSolutions": 1,
+          "averagePasses": 0.03300000000000036,
+          "averageMovements": 0.20000000000000018,
+          "categoryDiversity": 2,
           "technicalGuidanceShare": 1,
           "threePlayerShare": 0
         },
         "movementSnapshot": {
           "counts": {
-            "corrida sem bola": 356,
-            "apoio": 12721,
-            "atração de pressão": 528,
+            "corrida sem bola": 364,
+            "apoio": 13142,
+            "atração de pressão": 562,
             "cobertura": 0
           },
           "verdict": "promissora_mas_nao_comprovada",
@@ -215,12 +217,12 @@
             "verdict": "promissora_mas_nao_comprovada",
             "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.",
             "evidenceCount": 3,
-            "acceptedMatches": 42
+            "acceptedMatches": 43
           },
           "originality": {
-            "verdict": "repeticao_acima_do_aceitavel",
-            "reason": "4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
-            "repeatedShare": 0.6666666666666666
+            "verdict": "originalidade_nao_comprovada",
+            "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+            "repeatedShare": 0.3333333333333333
           },
           "technicalModel": {
             "verdict": "abaixo_da_meta_tecnica",
@@ -238,9 +240,9 @@
         "revisions": [
           {
             "topic": "originality",
-            "previous": "originalidade_nao_comprovada",
-            "current": "repeticao_acima_do_aceitavel",
-            "reason": "4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."
+            "previous": "repeticao_acima_do_aceitavel",
+            "current": "originalidade_nao_comprovada",
+            "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."
           }
         ],
         "confidence": "baixa",
@@ -264,20 +266,20 @@
           {
             "feature": "movement.apoio",
             "previous": 2292,
-            "current": 12721,
-            "delta": 10429
+            "current": 13142,
+            "delta": 10850
           },
           {
             "feature": "movement.atração de pressão",
             "previous": 62,
-            "current": 528,
-            "delta": 466
+            "current": 562,
+            "delta": 500
           },
           {
             "feature": "movement.corrida sem bola",
             "previous": 58,
-            "current": 356,
-            "delta": 298
+            "current": 364,
+            "delta": 306
           },
           {
             "feature": "passes.passe sob pressão",
@@ -288,27 +290,27 @@
           {
             "feature": "passes.tabelinha / devolução",
             "previous": 4,
-            "current": 20,
-            "delta": 16
+            "current": 21,
+            "delta": 17
           }
         ],
         "decreasedItems": []
       },
       "benchmark": {
-        "status": "sem_melhora_comprovada",
-        "reason": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer.",
-        "improved": false,
+        "status": "melhora_detectada",
+        "reason": "O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas.",
+        "improved": true,
         "baseline": {
           "attempts": 6,
-          "generated": 6,
-          "successRate": 1,
-          "uniqueFingerprints": 6,
+          "generated": 5,
+          "successRate": 0.8333333333333334,
+          "uniqueFingerprints": 5,
           "uniqueFingerprintShare": 1,
-          "averagePasses": 2.833,
-          "averageMovements": 4.833,
+          "averagePasses": 2.8,
+          "averageMovements": 4.8,
           "multiPassShare": 1,
           "threePlayerShare": 1,
-          "categoryDiversity": 5,
+          "categoryDiversity": 3,
           "exactlyOneShotShare": 1,
           "technicalGuidanceShare": 0
         },
@@ -328,10 +330,10 @@
         }
       },
       "assessment": {
-        "status": "sem_melhora_comprovada",
-        "improved": false,
-        "approvalEligible": false,
-        "summary": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
+        "status": "melhora_detectada",
+        "improved": true,
+        "approvalEligible": true,
+        "summary": "O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas."
       }
     }
   },
@@ -1235,6 +1237,343 @@
           "improved": false,
           "approvalEligible": false,
           "summary": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
+        }
+      }
+    },
+    {
+      "version": 4,
+      "date": "2026-12-27",
+      "modelId": "hbr2-2026-12-27-31eebdb9ee",
+      "path": "public/hbr2-desafio/2026-12-27-v4.html",
+      "summary": {
+        "date": "2026-12-27",
+        "modelId": "hbr2-2026-12-27-31eebdb9ee",
+        "acceptedMatchCount": 43,
+        "sourceReplayCount": 15,
+        "confidence": "amostra_ainda_pequena",
+        "minimumSuggestedMatches": 50,
+        "technical": {
+          "status": "ready",
+          "eventCount": 11528,
+          "distinctMatches": 44,
+          "validationMatches": 8,
+          "validationAccuracy": 0.7298123090353558,
+          "validationBalancedAccuracy": 0.7140628654727251,
+          "achieved80": false
+        },
+        "features": [
+          {
+            "category": "passes",
+            "label": "tabelinha / devolução",
+            "count": 21,
+            "observed": true
+          },
+          {
+            "category": "passes",
+            "label": "terceiro homem",
+            "count": 4,
+            "observed": true
+          },
+          {
+            "category": "passes",
+            "label": "passe em profundidade",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "passes",
+            "label": "virada de jogo",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "passes",
+            "label": "passe sob pressão",
+            "count": 8,
+            "observed": true
+          },
+          {
+            "category": "finishing",
+            "label": "finalização de primeira",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização forte",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização colocada",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização cruzada",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização após domínio",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "posicionamento",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "antecipação",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "deslocamento lateral",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "defesa / bloqueio",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "saída do gol",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "movement",
+            "label": "corrida sem bola",
+            "count": 364,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "apoio",
+            "count": 13142,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "atração de pressão",
+            "count": 562,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "cobertura",
+            "count": 0,
+            "observed": false
+          }
+        ],
+        "selfAssessment": "## Diário de reflexão do THOR\n\n**O que percebi de novo**\n- passes.terceiro homem: 0 → 4 (+4).\n- movement.apoio: 2292 → 13142 (+10850).\n- movement.atração de pressão: 62 → 562 (+500).\n- movement.corrida sem bola: 58 → 364 (+306).\n- passes.passe sob pressão: 2 → 8 (+6).\n- passes.tabelinha / devolução: 4 → 21 (+17).\n\n**O que melhorei no gerador**\n- O gerador validou 1 solução(ões) a mais que a referência.\n- A média de passes subiu de 2.800 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.\n- A quantidade média de movimentações subiu de 4.800 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.\n- A diversidade de categorias subiu de 3 para 5.\n- O uso de orientação técnica subiu de 0.0% para 100.0%.\n\n**O que considero crítico ou ruim**\n- A base tem 43 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.\n- O modelo técnico ainda não comprovou a meta de 80% de validação.\n- Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.\n\n**Minha opinião sobre a movimentação**\n- Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.\n- Veredito atual: `promissora_mas_nao_comprovada`.\n- Registros observados: corrida sem bola (364); apoio (13142); atração de pressão (562).\n\n**Opiniões que revisei desde a avaliação anterior**\n- originality: antes eu classificava como `repeticao_acima_do_aceitavel`; agora classifico como `originalidade_nao_comprovada`. Motivo: 2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.\n\n**Próxima coisa que preciso provar**\n- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
+        "reflection": {
+          "schemaVersion": 1,
+          "date": "2026-12-27",
+          "modelId": "hbr2-2026-12-27-31eebdb9ee",
+          "comparedTo": "baseline-2026-12-26",
+          "previousReflectionDate": "2026-12-27",
+          "newDiscoveries": [
+            {
+              "feature": "passes.terceiro homem",
+              "previous": 0,
+              "current": 4,
+              "delta": 4
+            },
+            {
+              "feature": "movement.apoio",
+              "previous": 2292,
+              "current": 13142,
+              "delta": 10850
+            },
+            {
+              "feature": "movement.atração de pressão",
+              "previous": 62,
+              "current": 562,
+              "delta": 500
+            },
+            {
+              "feature": "movement.corrida sem bola",
+              "previous": 58,
+              "current": 364,
+              "delta": 306
+            },
+            {
+              "feature": "passes.passe sob pressão",
+              "previous": 2,
+              "current": 8,
+              "delta": 6
+            },
+            {
+              "feature": "passes.tabelinha / devolução",
+              "previous": 4,
+              "current": 21,
+              "delta": 17
+            }
+          ],
+          "improvements": [
+            "O gerador validou 1 solução(ões) a mais que a referência.",
+            "A média de passes subiu de 2.800 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.",
+            "A quantidade média de movimentações subiu de 4.800 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+            "A diversidade de categorias subiu de 3 para 5.",
+            "O uso de orientação técnica subiu de 0.0% para 100.0%."
+          ],
+          "problems": [
+            "A base tem 43 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
+            "O modelo técnico ainda não comprovou a meta de 80% de validação.",
+            "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
+          ],
+          "deltas": {
+            "validSolutions": 1,
+            "averagePasses": 0.03300000000000036,
+            "averageMovements": 0.20000000000000018,
+            "categoryDiversity": 2,
+            "technicalGuidanceShare": 1,
+            "threePlayerShare": 0
+          },
+          "movementSnapshot": {
+            "counts": {
+              "corrida sem bola": 364,
+              "apoio": 13142,
+              "atração de pressão": 562,
+              "cobertura": 0
+            },
+            "verdict": "promissora_mas_nao_comprovada",
+            "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido."
+          },
+          "opinions": {
+            "movement": {
+              "verdict": "promissora_mas_nao_comprovada",
+              "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.",
+              "evidenceCount": 3,
+              "acceptedMatches": 43
+            },
+            "originality": {
+              "verdict": "originalidade_nao_comprovada",
+              "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+              "repeatedShare": 0.3333333333333333
+            },
+            "technicalModel": {
+              "verdict": "abaixo_da_meta_tecnica",
+              "reason": "Acurácia 73.0%, balanceada 71.4%, em 8 partidas de validação."
+            },
+            "tacticalEvidence": {
+              "verdict": "novas_evidencias_encontradas",
+              "reason": "A comparação registrou evidências táticas novas ou aumentadas."
+            },
+            "finishingAndGoalkeeper": {
+              "verdict": "nao_avaliavel_com_os_dados_atuais",
+              "reason": "Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."
+            }
+          },
+          "revisions": [
+            {
+              "topic": "originality",
+              "previous": "repeticao_acima_do_aceitavel",
+              "current": "originalidade_nao_comprovada",
+              "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."
+            }
+          ],
+          "confidence": "baixa",
+          "note": "Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."
+        },
+        "comparison": {
+          "hasNewEvidence": true,
+          "newEvidence": 1,
+          "increased": 5,
+          "decreased": 0,
+          "unchanged": 13,
+          "newEvidenceItems": [
+            {
+              "feature": "passes.terceiro homem",
+              "previous": 0,
+              "current": 4,
+              "delta": 4
+            }
+          ],
+          "increasedItems": [
+            {
+              "feature": "movement.apoio",
+              "previous": 2292,
+              "current": 13142,
+              "delta": 10850
+            },
+            {
+              "feature": "movement.atração de pressão",
+              "previous": 62,
+              "current": 562,
+              "delta": 500
+            },
+            {
+              "feature": "movement.corrida sem bola",
+              "previous": 58,
+              "current": 364,
+              "delta": 306
+            },
+            {
+              "feature": "passes.passe sob pressão",
+              "previous": 2,
+              "current": 8,
+              "delta": 6
+            },
+            {
+              "feature": "passes.tabelinha / devolução",
+              "previous": 4,
+              "current": 21,
+              "delta": 17
+            }
+          ],
+          "decreasedItems": []
+        },
+        "benchmark": {
+          "status": "melhora_detectada",
+          "reason": "O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas.",
+          "improved": true,
+          "baseline": {
+            "attempts": 6,
+            "generated": 5,
+            "successRate": 0.8333333333333334,
+            "uniqueFingerprints": 5,
+            "uniqueFingerprintShare": 1,
+            "averagePasses": 2.8,
+            "averageMovements": 4.8,
+            "multiPassShare": 1,
+            "threePlayerShare": 1,
+            "categoryDiversity": 3,
+            "exactlyOneShotShare": 1,
+            "technicalGuidanceShare": 0
+          },
+          "candidate": {
+            "attempts": 6,
+            "generated": 6,
+            "successRate": 1,
+            "uniqueFingerprints": 6,
+            "uniqueFingerprintShare": 1,
+            "averagePasses": 2.833,
+            "averageMovements": 5,
+            "multiPassShare": 1,
+            "threePlayerShare": 1,
+            "categoryDiversity": 5,
+            "exactlyOneShotShare": 1,
+            "technicalGuidanceShare": 1
+          }
+        },
+        "assessment": {
+          "status": "melhora_detectada",
+          "improved": true,
+          "approvalEligible": true,
+          "summary": "O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas."
         }
       }
     }
