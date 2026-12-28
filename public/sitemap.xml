@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://haxballboard.netlify.app/</loc></url>
+<url><loc>https://haxballboard.netlify.app/desafios</loc></url>
+<url><loc>https://haxballboard.netlify.app/replay</loc></url>
 <url><loc>https://haxballboard.netlify.app/desafio-v13.html</loc></url>
 <url><loc>https://haxballboard.netlify.app/sobre.html</loc></url>
 <url><loc>https://haxballboard.netlify.app/como-jogar.html</loc></url>

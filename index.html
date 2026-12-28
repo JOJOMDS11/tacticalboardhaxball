@@ -3657,7 +3657,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
         <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
-        <button class="tab" data-tab="challenge" id="challengeTabButton">🧠 Desafio<small class="mobile-tab-note">Aperfeiçoado para celular</small></button>
+        <button class="tab" id="challengeTabButton" onclick="location.href='/desafios'">🧠 Desafio<small class="mobile-tab-note">Aperfeiçoado para celular</small></button>
         <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab" data-tab="videos" data-replay-i18n="videosTab">YouTube</button>
       </div>
@@ -4896,11 +4896,11 @@
 })();
 </script>
 <script>
-/* Codigo secreto do adm: Ctrl+Shift+M, digitar "thor" fora de campo de texto,
-   ou tocar 5x no ano do rodape. Abre a pagina de Modelos. Nada visivel na tela. */
+/* Codigo secreto do adm: Ctrl+K, Ctrl+Shift+M, digitar "thor" fora de
+   campo de texto, ou tocar 5x no ano do rodape. Abre Modelos. Nada visivel. */
 (()=>{const abrir=()=>{location.href="/hbr2-modelos.html"};
 addEventListener("keydown",e=>{
-  if(e.ctrlKey&&e.shiftKey&&(e.key==="M"||e.key==="m")){e.preventDefault();abrir();return}
+  if(e.ctrlKey&&!e.altKey&&!e.metaKey&&((e.key==="k"||e.key==="K")||(e.shiftKey&&(e.key==="M"||e.key==="m")))){e.preventDefault();abrir();return}
   const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
   window.__thorSeq=((window.__thorSeq||"")+e.key.toLowerCase()).slice(-4);
@@ -4911,6 +4911,12 @@ document.getElementById("siteYear")?.addEventListener("click",()=>{
   const agora=Date.now();toques=agora-ultimo<1500?toques+1:1;ultimo=agora;
   if(toques>=5)abrir();
 });})();
+</script>
+<script>
+/* /replay cai aqui com ?tab=replay: abre direto a aba de replays. */
+(()=>{const tab=new URLSearchParams(location.search).get("tab");
+if(tab==="replay"||tab==="replays")
+  document.getElementById("replaysTabButton")?.click();})();
 </script>
 </body>
 

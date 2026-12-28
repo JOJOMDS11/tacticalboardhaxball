@@ -15,7 +15,7 @@ if (job === 'mostrar') {
   console.log(JSON.stringify({ schedule: THOR_SCHEDULE }, null, 1));
   process.exit(0);
 }
-if (job === 'preparar' || job === 'postar') {
+if (job === 'preparar' || job === 'postar' || job === 'refazer') {
   // Desafios REAIS do dia + solução do THOR gerada JUNTO ao postar.
   // 22:30 preparar = gera/postar amanhã (público só vê quando o dia
   // chega); 00:00 postar = hoje. Dia já postado nunca regenera.
@@ -31,19 +31,32 @@ if (job === 'preparar' || job === 'postar') {
       date = d.toISOString().slice(0, 10);
     }
     const atual = await thorApi('/thor-desafios?date=' + date);
-    if (atual.postado) {
+    if (atual.postado && job !== 'refazer') {
       console.log(job, 'ok: desafios de', date, 'já postados, sem regenerar.');
       process.exit(0);
     }
+    if (job === 'refazer' && !atual.postado) {
+      console.error('FALHOU refazer: ' + date + ' ainda não postado; usa postar.');
+      process.exit(1);
+    }
     const { generateDailyScenarios, findGoalPath } =
       await import('../worker/hbr2-challenge-engine.mjs');
-    console.log(job + ': gerando os 5 desafios reais de ' + date + '…');
-    const dia = await generateDailyScenarios({
-      seed: 'desafio-do-dia:' + date, date,
-      totalBudgetMs: 240000, scenarioBudgetMs: 45000, budgetMs: 1500 });
-    if (!dia.ok || dia.scenarios.length !== 5)
-      throw new Error('Gerador não fechou os 5 desafios de ' + date +
-        ' (' + (dia.scenarios?.length || 0) + '/5). Nada postado.');
+    let cenarios;
+    if (job === 'refazer') {
+      // Refaz SÓ a tentativa dele nas mesmas cenas já postadas:
+      // desafio público não muda, feedback de ninguém se perde.
+      cenarios = atual.desafios.map(d => ({ name: d.name, s: d.s }));
+      console.log('refazer: THOR tentando de novo nos 5 de ' + date + '…');
+    } else {
+      console.log(job + ': gerando os 5 desafios reais de ' + date + '…');
+      const dia = await generateDailyScenarios({
+        seed: 'desafio-do-dia:' + date, date,
+        totalBudgetMs: 240000, scenarioBudgetMs: 45000, budgetMs: 1500 });
+      if (!dia.ok || dia.scenarios.length !== 5)
+        throw new Error('Gerador não fechou os 5 desafios de ' + date +
+          ' (' + (dia.scenarios?.length || 0) + '/5). Nada postado.');
+      cenarios = dia.scenarios;
+    }
     const NM = ['GK', 'VL', 'PV'];
     const ordensTexto = orders => {
       const out = []; let c = 0;
@@ -67,26 +80,51 @@ if (job === 'preparar' || job === 'postar') {
       });
       return out;
     };
-    const desafios = dia.scenarios.map((sc, i) => {
-      // Tentativa DELE, uma só, semeada pelo dia: pode errar de verdade.
-      const sol = findGoalPath(sc.s, {
-        seed: 'thor-solucao:' + date + ':' + (i + 1),
-        budgetMs: 4000, minimumPasses: 1, maximumPasses: 4 });
-      const orders = sol ? sol.orders : [];
-      const passes = sol ? sol.passCount : 0;
-      const movimentos = sol ? sol.movementCount : 0;
+    const desafios = cenarios.map((sc, i) => {
+      // Tentativa DELE com retry de verdade: ele tenta várias vezes
+      // (sementes e números de passes diferentes) até achar gol ou
+      // estourar o orçamento honesto. Pode errar — mas tenta, e a
+      // melhor tentativa parcial nunca é jogada fora.
+      let sol = null, parcial = null, tentativas = 0;
+      const prazo = Date.now() + 30000;
+      const alvos = [1, 2, 3, 2, 3, 1, 3, 2];
+      while (!sol && tentativas < 40 && Date.now() < prazo) {
+        tentativas++;
+        const diagnostics = {};
+        sol = findGoalPath(sc.s, {
+          seed: 'thor-solucao:' + date + ':' + (i + 1) + ':t' + tentativas +
+            (job === 'refazer' ? ':refeito' : ''),
+          budgetMs: 4000, minimumPasses: 1, maximumPasses: 3,
+          targetPasses: alvos[(tentativas - 1) % alvos.length],
+          diagnostics });
+        const bp = diagnostics.bestPartial;
+        if (!sol && bp && (!parcial ||
+            bp.orders.length > parcial.orders.length ||
+            (bp.orders.length === parcial.orders.length &&
+             bp.score > parcial.score))) parcial = bp;
+      }
+      const fonte = sol || parcial;
+      const orders = fonte ? fonte.orders : [];
+      const passes = fonte ? fonte.passCount : 0;
+      const movimentos = fonte ? fonte.movementCount : 0;
+      // Sem gol, nota pelo que ele REALMENTE montou (nunca 120 fixo
+      // inventado, nunca lances 0 se ele tentou). Teto 900: sem gol
+      // não passa de 1000.
       const nota = sol
         ? Math.min(2000, 1200 + Math.max(0,
             560 - passes * 90 - movimentos * 45 - (orders.length - 1) * 160))
-        : 120;
+        : Math.min(900, 200 + passes * 200 + movimentos * 30 +
+            orders.length * 40);
       console.log(' desafio', i + 1, sc.name, sol
-        ? 'THOR achou gol, nota ' + nota : 'THOR NÃO achou gol, nota ' + nota);
+        ? 'THOR achou gol em ' + tentativas + ' tentativa(s), nota ' + nota
+        : 'THOR tentou ' + tentativas + 'x, sem gol; melhor parcial ' +
+          orders.length + ' lance(s), nota ' + nota);
       return { n: i + 1, name: sc.name, s: sc.s,
-        solucao: { gol: !!sol, nota, passes, movimentos,
-          orders, ordens: ordensTexto(orders) } };
+        solucao: { gol: !!sol, nota, passes, movimentos, tentativas,
+          parcial: !sol, orders, ordens: ordensTexto(orders) } };
     });
     const posted = await thorApi('/thor-desafios/postar',
-      { method: 'POST', body: { date, desafios } });
+      { method: 'POST', body: { date, desafios, refazer: job === 'refazer' } });
     console.log(job, 'ok:', date, posted.created
       ? 'postado com a solução dele junto.' : 'já estava postado.');
   } catch (error) {

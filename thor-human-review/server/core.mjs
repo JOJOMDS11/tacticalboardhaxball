@@ -289,6 +289,26 @@ export function createHandler({ store, env }) {
     if (record && record.active === false) return null; // desativado perde a sessão
     return me;
   }
+  // Dia postado versionado: flat = v1; refazer grava -vNNNN e a
+  // versão maior manda (histórico preservado, feedback intacto).
+  async function diaDesafiosPostado(date) {
+    let best = null, bestV = 0;
+    for (const k of await store.list('desafios-do-dia/')) {
+      const m = k.match(/^desafios-do-dia\/(\d{4}-\d{2}-\d{2})(?:-v(\d+))?\.json$/);
+      if (!m || m[1] !== date) continue;
+      const v = m[2] ? Number(m[2]) : 1;
+      if (v > bestV) { bestV = v; best = k; }
+    }
+    return best ? { ...(await store.get(best)), _versao: bestV } : null;
+  }
+  async function diasDesafiosPostados() {
+    const dias = new Set();
+    for (const k of await store.list('desafios-do-dia/')) {
+      const m = k.match(/^desafios-do-dia\/(\d{4}-\d{2}-\d{2})(?:-v\d+)?\.json$/);
+      if (m) dias.add(m[1]);
+    }
+    return [...dias].sort();
+  }
   async function playKeyOf(play) { return sha(JSON.stringify([play.missionId, play.replayId, play.matchId, play.playId])); }
   async function latestPlay(key) {
     const keys = await store.list('plays/' + key + '/');
@@ -394,7 +414,7 @@ export function createHandler({ store, env }) {
           ? url.searchParams.get('date') : todaySaoPaulo();
         if (date > todaySaoPaulo())
           return json({ ok: true, date, postado: false, lista: [] });
-        const dia = await store.get('desafios-do-dia/' + date + '.json');
+        const dia = await diaDesafiosPostado(date);
         if (!dia) return json({ ok: true, date, postado: false, lista: [] });
         return json({ ok: true, date, postado: true,
           lista: (dia.desafios || []).map(d => ({ n: d.n, name: d.name, s: d.s })) });
@@ -1707,12 +1727,17 @@ export function createHandler({ store, env }) {
         const previous = await absorptionRecords();
         const absorbed = new Set(previous.flatMap(r =>
           r.absorbedThorDesafioKeys || []));
-        const diaPostado = await store.get('desafios-do-dia/' + date + '.json');
-        const diasPostados = (await store.list('desafios-do-dia/'))
-          .map(k => k.replace('desafios-do-dia/', '').replace('.json', ''))
-          .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+        const diaPostado = await diaDesafiosPostado(date);
+        const diasPostados = await diasDesafiosPostados();
+        // Estado de cada dia postado pro calendário colorido:
+        // verde = em aberto (falta responder), vermelho = já fiz (5/5).
+        const dias = diasPostados.map(d => {
+          const respondidos = latest.filter(r => r.date === d).length;
+          return { date: d, respondidos, total: 5,
+            estado: respondidos >= 5 ? 'feito' : 'aberto' };
+        });
         return json({ ok: true, date, hoje: todaySaoPaulo(),
-          postado: !!diaPostado, diasPostados,
+          postado: !!diaPostado, diasPostados, dias,
           desafios: diaPostado ? diaPostado.desafios : [],
           postedAt: diaPostado?.postedAt || null,
           feedbacks: latest.filter(r => r.date === date)
@@ -1735,9 +1760,8 @@ export function createHandler({ store, env }) {
         limite.setUTCDate(limite.getUTCDate() + 2);
         if (!date || date > limite.toISOString().slice(0, 10))
           return json({ error: 'Data inválida.' }, 400);
-        const key = 'desafios-do-dia/' + date + '.json';
-        const existing = await store.get(key);
-        if (existing)
+        const existing = await diaDesafiosPostado(date);
+        if (existing && body.refazer !== true)
           return json({ ok: true, created: false, date,
             desafios: existing.desafios.map(d => ({ n: d.n, name: d.name,
               gol: d.solucao?.gol === true, nota: d.solucao?.nota ?? null })) });
@@ -1758,6 +1782,9 @@ export function createHandler({ store, env }) {
             passes: Number.isInteger(d.solucao.passes) ? d.solucao.passes : null,
             movimentos: Number.isInteger(d.solucao.movimentos)
               ? d.solucao.movimentos : null,
+            tentativas: Number.isInteger(d.solucao.tentativas)
+              ? Math.min(999, Math.max(0, d.solucao.tentativas)) : null,
+            parcial: d.solucao.parcial === true,
             orders: d.solucao.orders.slice(0, 9),
             ordens: (Array.isArray(d.solucao.ordens) ? d.solucao.ordens : [])
               .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean) } }));
@@ -1765,9 +1792,16 @@ export function createHandler({ store, env }) {
           postedAt: new Date().toISOString(),
           note: 'Cenas reais do dia + solução do THOR gerada ao postar. ' +
             'Público só vê as cenas; solução/nota só adm.' };
+        const versao = existing ? (existing._versao || 1) + 1 : 1;
+        record.versao = versao;
+        record.refeito = !!existing;
+        const key = versao === 1 ? 'desafios-do-dia/' + date + '.json'
+          : 'desafios-do-dia/' + date + '-v' +
+            String(versao).padStart(4, '0') + '.json';
         const ok = await store.setNew(key, record);
         if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
-        return json({ ok: true, created: true, date,
+        return json({ ok: true, created: true, refeito: !!existing,
+          versao, date,
           desafios: desafios.map(d => ({ n: d.n, name: d.name,
             gol: d.solucao.gol, nota: d.solucao.nota })) }, 201);
       }
@@ -1783,7 +1817,7 @@ export function createHandler({ store, env }) {
         if (!date || date > todaySaoPaulo())
           return json({ error: 'Data inválida.' }, 400);
         if (!desafio) return json({ error: 'Desafio: 1 a 5.' }, 400);
-        if (!(await store.get('desafios-do-dia/' + date + '.json')))
+        if (!(await diaDesafiosPostado(date)))
           return json({ error: 'Desafio desse dia ainda não foi postado.' }, 409);
         if (!PLAY_RATINGS.has(body.rating))
           return json({ error: 'Nota inválida (boa, mais_ou_menos ou ruim).' }, 400);
@@ -1794,6 +1828,24 @@ export function createHandler({ store, env }) {
           ? body.retrucada.trim() : '';
         if (retrucada.length > 8000)
           return json({ error: 'Retrucada longa demais.' }, 400);
+        // Estrela 1-5 + comentário POR LANCE (resumo embaixo de cada
+        // lance): opcional, mas se vier tem que ser válido.
+        const lancesFb = [];
+        if (body.lances !== undefined) {
+          if (!Array.isArray(body.lances) || body.lances.length > 9)
+            return json({ error: 'Lances inválidos.' }, 400);
+          for (const l of body.lances) {
+            const lance = Number.isInteger(l?.lance) && l.lance >= 1 &&
+              l.lance <= 9 ? l.lance : null;
+            const st = l?.stars === null || l?.stars === undefined
+              ? null : stars(l.stars);
+            const comment = typeof l?.comment === 'string'
+              ? l.comment.trim() : '';
+            if (!lance || (l.stars != null && !st) || comment.length > 2000)
+              return json({ error: 'Lance inválido (estrela 1 a 5).' }, 400);
+            if (st || comment) lancesFb.push({ lance, stars: st, comment });
+          }
+        }
         const sol = body.solucao && typeof body.solucao === 'object'
           ? body.solucao : {};
         const solucao = {
@@ -1810,7 +1862,7 @@ export function createHandler({ store, env }) {
         const revision = existing.length + 1;
         const record = { kind: 'thor-desafio', date, desafio,
           reviewerId: me.reviewerId, rating: body.rating,
-          stars: playStars, retrucada, solucao, revision,
+          stars: playStars, retrucada, lances: lancesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
@@ -2040,7 +2092,8 @@ export function createHandler({ store, env }) {
         // o que os comentários ensinaram — sem fingir aprendizado medido.
         const commentText = [...newReviews, ...newVotes, ...newReplies,
           ...newThorDesafios]
-          .map(x => String(x.comment || x.text || x.retrucada || ''))
+          .map(x => String(x.comment || x.text || x.retrucada || '') +
+            ' ' + (x.lances || []).map(l => l.comment || '').join(' '))
           .join(' \n').toLowerCase();
         const mechThemes = [
           [/fake|finta|engano/, 'fake shot/finta'],
@@ -2086,6 +2139,19 @@ export function createHandler({ store, env }) {
               ' (' + r.stars + '/5): o jojos retrucou — “' +
               r.retrucada.trim().slice(0, 280) + '”. Guardo pra ' +
               'refletir, não vira verdade sozinho.');
+          // Lance a lance: estrela e comentário do jojos em cada lance
+          // da minha solução — falo disso no nome dele, sem inventar.
+          for (const r of newThorDesafios) {
+            for (const l of (r.lances || []).slice(0, 9)) {
+              if (!l.stars && !l.comment) continue;
+              lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
+                ', lance ' + l.lance + ': o jojos me deu ' +
+                (l.stars ? l.stars + '/5' : 'sem estrela') +
+                (l.comment ? ' e escreveu — “' +
+                  l.comment.trim().slice(0, 280) + '”' : '') +
+                '. Reflito sobre esse lance, não vira verdade sozinho.');
+            }
+          }
         }
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
           ' retrucada(s) de vocês depois do voto — texto entra na minha ' +
@@ -2504,6 +2570,36 @@ export function createHandler({ store, env }) {
             resumo: resumoLance(r.text) ||
               'tu retrucaste nesse lance' }))
         ];
+        // Inbox dos desafios: SÓ se ele tiver o que falar (retrucada,
+        // comentário por lance ou nota baixa) — 1 mensagem agregada
+        // por absorção, nunca uma por desafio. Sem comentário e sem
+        // nota baixa, silêncio (sem recibo spam).
+        if (newThorDesafios.length) {
+          const comTexto = newThorDesafios.filter(r =>
+            r.retrucada?.trim() ||
+            (r.lances || []).some(l => l.comment?.trim()));
+          const mediaDes = newThorDesafios.reduce((t, r) =>
+            t + (r.stars || 0), 0) / newThorDesafios.length;
+          if (comTexto.length || mediaDes <= 3) {
+            const sourceKey = 'thor-desafios:' +
+              newThorDesafios.map(thorDesafioKey).sort().join(',');
+            receiptSources.push({ sourceType: 'thor-desafios', sourceKey,
+              reviewerId: OWNER_REVIEWER_ID,
+              date: newThorDesafios.at(-1).date,
+              stars: Math.round(mediaDes),
+              minha: { comment: comTexto.map(r => r.retrucada || '')
+                .filter(Boolean).join(' ') },
+              lance: { kind: 'thor-desafios',
+                date: newThorDesafios.at(-1).date,
+                label: '🧠 Solução do THOR · desafios de ' +
+                  lanceDataBR(newThorDesafios.at(-1).date),
+                href: '/hbr2-thor-desafios.html?date=' +
+                  encodeURIComponent(newThorDesafios.at(-1).date) },
+              resumo: 'tu avaliaste minha solução em ' +
+                newThorDesafios.length + ' desafio(s), média ' +
+                mediaDes.toFixed(1) + '/5, e eu li lance a lance' });
+          }
+        }
         let inboxCreated = 0;
         for (const src of receiptSources) {
           if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;

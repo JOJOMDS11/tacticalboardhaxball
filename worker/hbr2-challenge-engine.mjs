@@ -390,12 +390,13 @@ export function findGoalPath(initialState, options={}) {
   const diagnostics=options.diagnostics&&typeof options.diagnostics==='object'?options.diagnostics:null;
   const count=(key,amount=1)=>{if(diagnostics)diagnostics[key]=(Number(diagnostics[key])||0)+amount};
   const root={state:clone(initialState),actions:[],orders:[],assessments:[],score:positionScore(initialState)};
-  let frontier=[root],attempts=0,passes=0;
+  let frontier=[root],attempts=0,passes=0,bestPartial=null;
+  const notePartial=node=>{if(!node.orders.length)return;const cand={orders:node.orders,passCount:node.actions.filter(a=>a.type==='pass').length,movementCount:node.actions.filter(a=>a.type==='move').length,score:node.score};if(!bestPartial||cand.orders.length>bestPartial.orders.length||(cand.orders.length===bestPartial.orders.length&&cand.score>bestPartial.score))bestPartial=cand};
   const context={tactic:options.tactic,targetPasses,knowledge:options.knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,diagnostics};
   while(Date.now()<deadline) {
     if(!frontier.length) break;
     attempts++;
-    const node=frontier.shift();
+    const node=frontier.shift();notePartial(node);
     const currentMovementCount=node.actions.filter(action=>action.type==='move').length;
     if(node.orders.length===targetPasses&&node.state.b.x>=60) {
       const finish=tryShot(node.state,rng,deadline,options.technicalModel,options.techniqueLibrary,HBR2_MAXIMUM_MOVEMENT_ACTIONS-currentMovementCount);
@@ -449,6 +450,7 @@ export function findGoalPath(initialState, options={}) {
   count('solverAttempts',attempts);
   count('passesFound',passes);
   count('solverBudgetExpired');
+  if(diagnostics&&bestPartial)diagnostics.bestPartial=bestPartial;
   if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
   return null;
 }

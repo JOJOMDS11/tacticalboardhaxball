@@ -35,6 +35,33 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#3f
 textarea{width:100%;min-height:110px;background:#0c0b1a;resize:vertical;font-size:16px;margin-top:8px}
 label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 4px}
 .error{color:var(--red)}.ok{color:var(--green)}
+.calwrap{position:relative}
+#dateBtn{font-weight:850;min-width:150px}
+#dateBtn .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:2px solid #55507a}
+#dateBtn .dot.aberto{background:#22c55e;border-color:#22c55e;box-shadow:0 0 10px #22c55e88}
+#dateBtn .dot.feito{background:#ef4444;border-color:#ef4444;box-shadow:0 0 10px #ef444488}
+#calPop{position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:min(340px,calc(100vw - 32px));background:#17142e;border:2px solid #4a4276;border-radius:16px;padding:14px;box-shadow:0 24px 60px #000c}
+#calPop[hidden]{display:none}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhead b{font-size:16px;text-transform:capitalize}
+.calhead button{padding:6px 13px;font-weight:900}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calgrid .dow{font-size:11px;font-weight:800;color:var(--muted);padding:2px 0}
+.cal-day{position:relative;aspect-ratio:1;padding:0;border-radius:50%;background:transparent;border:2px solid transparent;font-weight:750;font-size:14px;display:grid;place-items:center}
+.cal-day small{position:absolute;bottom:1px;font-size:8.5px;line-height:1;font-weight:800}
+.cal-day.sem{color:#6f6a92}
+.cal-day.aberto{border-color:#22c55e;color:#bbf7d0;background:#22c55e1f}
+.cal-day.aberto small{color:#4ade80}
+.cal-day.feito{background:#ef4444;border-color:#ef4444;color:#fff}
+.cal-day.feito small{color:#fecaca}
+.cal-day.sel{outline:3px solid #a855f7;outline-offset:1px}
+.cal-day.hoje{box-shadow:inset 0 0 0 2px #ffc95c}
+.cal-day:disabled{opacity:.3;cursor:not-allowed}
+.calleg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.calleg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.calleg .g{background:#22c55e}.calleg .r{background:#ef4444}.calleg .n{border:2px solid #55507a}
+#abertoChips{margin-top:10px}
+#abertoChips button{border-color:#22c55e;color:#bbf7d0;font-weight:800;padding:7px 13px}
 @media(max-width:640px){.tabs{grid-template-columns:repeat(5,1fr);gap:5px}.tabs button{font-size:13px;padding:10px 2px}}
 </style>
 </head>
@@ -43,14 +70,18 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 <h1>🧠 Solução do THOR — desafios de hoje</h1>
 <p class="muted">Ele só mexe o <b style="color:#ff8a8a">vermelho</b>. Só os desafios reais postados do dia, com a solução dele gerada ao postar. Vê lance a lance, dá a nota e retruca ele: entra no mental dele na absorção das 04:00, igual avaliação humana. Sem recibo de inbox.</p>
 <div class="row">
-  <button id="prevDay" type="button">‹</button>
-  <input type="date" id="dateInput">
-  <button id="nextDay" type="button">›</button>
+  <button id="prevDay" type="button" aria-label="Dia anterior">‹</button>
+  <span class="calwrap">
+    <button id="dateBtn" type="button" aria-haspopup="true" aria-expanded="false"></button>
+    <span id="calPop" hidden></span>
+  </span>
+  <button id="nextDay" type="button" aria-label="Dia seguinte">›</button>
   <span class="chip" id="pendChip"></span>
   <a href="/hbr2-modelos.html" style="background:#5b21b6;color:#fff;border:1px solid #a78bfa;border-radius:11px;padding:10px 16px;font-weight:900;text-decoration:none">📊 Modelos</a>
   <a href="/hbr2-avaliacao.html" style="color:#cdbdff">Avaliação humana</a>
   <a href="/hbr2-bifurcacao.html" style="color:#cdbdff">Bifurcação A/B</a>
 </div>
+<div class="row" id="abertoChips"></div>
 <div class="tabs" id="tabs"></div>
 <section class="card" id="panel"><p class="muted" id="status">Carregando…</p></section>
 </main></div>
@@ -559,13 +590,14 @@ function drawField(ctx,frame,order){
 }
 const frameOf=s=>({a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[s.b.x,s.b.y]});
 
-let diaPostado=null,diasPostados=[];
+let diaPostado=null,diasPostados=[],diasInfo=[];
 function solucaoDoDia(n){
   const d=(diaPostado?.desafios||[]).find(x=>x.n===n);
   if(!d)return null;
   const sol=d.solucao||{};
   return{gol:sol.gol===true,nota:sol.nota,passes:sol.passes,
-    movimentos:sol.movimentos,path:sol.orders||[],s0:d.s,
+    movimentos:sol.movimentos,tentativas:sol.tentativas||null,
+    parcial:sol.parcial===true,path:sol.orders||[],s0:d.s,
     name:d.name,ordens:sol.ordens||[]};
 }
 function renderTabs(){
@@ -580,7 +612,10 @@ function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null}
 
 async function render(){
   renderTabs();
-  $('dateInput').value=date;$('dateInput').max=hojeBR();
+  const estAtual=diasInfo.find(x=>x.date===date);
+  $('dateBtn').innerHTML='<span class="dot '+(estAtual?estAtual.estado:'')+'"></span>📅 '
+    +date.split('-').reverse().join('/')
+    +(estAtual?(estAtual.estado==='feito'?' · ✓ feito':' · '+estAtual.respondidos+'/5'):'');
   $('nextDay').disabled=date>=hojeBR();
   history.replaceState(null,'','?date='+date+'&desafio='+desafio);
   const panel=$('panel');
@@ -593,22 +628,27 @@ async function render(){
       +'postados às 00:00 (preparados às 22:30) já com a solução dele junto. '
       +'Sem postagem, sem cena fixa e sem solução inventada ao abrir.</p>'
       +(diasPostados.length
-        ?'<p class="muted">Dias já postados: '
-          +diasPostados.map(d=>d.split('-').reverse().join('/')).join(' · ')+'</p>'
+        ?'<p class="muted">Dias já postados (🟢 em aberto · 🔴 já fizeste):</p><div class="row">'
+          +diasInfo.map(x=>'<button type="button" data-goday="'+x.date+'" style="font-weight:850;border-color:'
+            +(x.estado==='feito'?'#ef4444':'#22c55e')+'">'
+            +(x.estado==='feito'?'🔴 ':'🟢 ')+x.date.split('-').reverse().join('/')
+            +' · '+x.respondidos+'/5</button>').join('')+'</div>'
         :'<p class="muted">Nenhum dia postado ainda — roda o postar na VPS.</p>');
+    panel.querySelectorAll('[data-goday]').forEach(b=>b.onclick=()=>{date=b.dataset.goday;loadDay()});
     return;
   }
   renderTabs();
   const fb=feedbacks[desafio];
   rating=fb?.rating||null;starsSel=fb?.stars||0;
-  const visao=sol.gol
+  const tentTxt=sol.tentativas?(' Tentei '+sol.tentativas+' vez(es) até '+(sol.gol?'achar o gol.':'desistir do gol e ficar com a melhor tentativa.')):'';
+  const visao=(sol.gol
     ?'Eu mexeria só o vermelho assim: '+sol.ordens.map(o=>o.replace(/^#\d+ Lance \d+ · /,'')).join('; ')
       +'. Na minha simulação isso termina em gol, com o azul pressionando de verdade. Se a escolha foi burra, retruca aí embaixo.'
     :(sol.path.length
       ?'Não achei gol nesse desafio. O melhor que eu consegui montar foi: '
         +sol.ordens.map(o=>o.replace(/^#\d+ Lance \d+ · /,'')).join('; ')
         +'. Sei que tá fraco — retruca e me ensina onde eu errei.'
-      :'Não achei nem uma jogada que sobrevivesse nesse desafio. Tô burro aqui mesmo — retruca e me ensina.');
+      :'Não achei nem uma jogada que sobrevivesse nesse desafio. Tô burro aqui mesmo — retruca e me ensina.'))+tentTxt;
   panel.innerHTML=
     '<div class="row" style="align-items:flex-end;gap:18px">'
     +'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
@@ -616,6 +656,7 @@ async function render(){
     +'<span class="chip">lances <b>'+sol.path.length+'</b></span>'
     +'<span class="chip">passes <b>'+sol.passes+'</b></span>'
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
+    +(sol.tentativas?'<span class="chip">tentativas <b>'+sol.tentativas+'</b></span>':'')
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
     +'</div>'
     +'<div class="visao"><b>🧠 Mente do THOR:</b> '+visao.replace(/[<>&]/g,'')+'</div>'
@@ -630,7 +671,12 @@ async function render(){
           +'<b>Lance '+(li+1)+'</b>'
           +'<button type="button" data-lance="'+li+'" style="padding:6px 14px;font-weight:900">▶ Ver só este lance</button></div>'
           +'<ol style="margin:2px 0 0;padding-left:22px">'
-          +linhas.map(o=>'<li>'+o.replace(/[<>&]/g,'')+'</li>').join('')+'</ol>';
+          +linhas.map(o=>'<li>'+o.replace(/[<>&]/g,'')+'</li>').join('')+'</ol>'
+          +'<div class="stars" data-lance-stars="'+(li+1)+'" style="margin:2px 0 0 22px">'
+          +'<span class="muted">Tua nota pra este lance:</span>'
+          +[1,2,3,4,5].map(i=>'<button type="button" data-ls="'+i+'" aria-label="Lance '+(li+1)+': '+i+' estrelas" style="font-size:30px">★</button>').join('')
+          +'<span class="muted" data-ls-num></span></div>'
+          +'<div style="margin:0 0 10px 22px"><textarea data-lance-comment="'+(li+1)+'" rows="2" style="min-height:44px" placeholder="Comenta este lance: o que ele fez certo/errado aqui…"></textarea></div>';
       }).join('')+'</div>'
     +'<label class="lab">Tua nota pra solução dele</label>'
     +'<div class="seg" id="seg">'
@@ -653,6 +699,24 @@ async function render(){
     b.classList.toggle('on',Number(b.dataset.s)<=starsSel));
     $('starsNum').textContent=starsSel?starsSel+'/5':''};
   paintSeg();paintStars();
+  const lanceStars={};
+  const paintLanceStars=()=>panel.querySelectorAll('[data-lance-stars]').forEach(box=>{
+    const lance=Number(box.dataset.lanceStars);
+    box.querySelectorAll('button').forEach(b=>
+      b.classList.toggle('on',Number(b.dataset.ls)<=(lanceStars[lance]||0)));
+    const num=box.querySelector('[data-ls-num]');
+    if(num)num.textContent=lanceStars[lance]?lanceStars[lance]+'/5':'';});
+  for(const l of (fb?.lances||[])){
+    if(l.stars)lanceStars[l.lance]=l.stars;
+    const ta=panel.querySelector('[data-lance-comment="'+l.lance+'"]');
+    if(ta&&l.comment)ta.value=l.comment;
+  }
+  paintLanceStars();
+  panel.querySelectorAll('[data-lance-stars]').forEach(box=>{
+    const lance=Number(box.dataset.lanceStars);
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const v=Number(b.dataset.ls);
+      lanceStars[lance]=lanceStars[lance]===v?0:v;paintLanceStars();});});
   if(fb)$('retrucada').value=fb.retrucada||'';
   panel.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{rating=b.dataset.v;paintSeg()});
   panel.querySelectorAll('#stars button').forEach(b=>b.onclick=()=>{starsSel=Number(b.dataset.s);paintStars()});
@@ -696,10 +760,13 @@ async function render(){
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
         date,desafio,rating,stars:starsSel,
         retrucada:$('retrucada').value,
+        lances:sol.path.map((_,li)=>({lance:li+1,
+          stars:lanceStars[li+1]||null,
+          comment:(panel.querySelector('[data-lance-comment="'+(li+1)+'"]')?.value||'').trim()})),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});
       feedbacks[desafio]=d.feedback;
-      st.innerHTML='<span class="ok">✓ Salvo. Entra na reflexão dele às 04:00, sem recibo.</span>';
+      st.innerHTML='<span class="ok">✓ Salvo. Às 04:00 ele lê lance a lance, fala de ti no diário e, se tiver o que falar, manda na tua inbox.</span>';
       renderTabs();loadPend();
     }catch(e){st.innerHTML='<span class="error">'+e.message+'</span>'}
     $('save').disabled=false;
@@ -709,7 +776,8 @@ async function loadPend(){
   try{const d=await api('/thor-desafios?date='+date);
     feedbacks=Object.fromEntries(d.feedbacks.map(f=>[f.desafio,f]));
     diaPostado=d.postado?{desafios:d.desafios||[],postedAt:d.postedAt}:null;
-    diasPostados=d.diasPostados||[];
+    diasPostados=d.diasPostados||[];diasInfo=d.dias||[];
+    renderAbertoChips();if(!$('calPop').hidden)renderCal();
     solucoes={};
     for(const n of [1,2,3,4,5]){const s=solucaoDoDia(n);if(s)solucoes[n]=s}
     $('pendChip').innerHTML=(d.postado
@@ -721,7 +789,62 @@ async function loadDay(){
   stopAnim();
   await loadPend();render();
 }
-$('dateInput').onchange=()=>{date=$('dateInput').value||hojeBR();loadDay()};
+/* Calendário próprio: o nativo não aceita cor por dia.
+   🟢 círculo verde = dia postado em aberto (falta responder)
+   🔴 círculo vermelho = já fiz (5/5 respondidos)
+   sem cor = nada postado naquele dia */
+let calMonth=date.slice(0,7);
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function renderAbertoChips(){
+  const abertos=diasInfo.filter(x=>x.estado==='aberto');
+  $('abertoChips').innerHTML=abertos.length
+    ?'<span class="muted"><b>Em aberto:</b></span>'+abertos.map(x=>
+      '<button type="button" data-goday="'+x.date+'">🟢 '+x.date.split('-').reverse().join('/')
+      +' · '+x.respondidos+'/5</button>').join('')
+    :(diasInfo.length?'<span class="muted">✓ Nenhum dia em aberto — tudo respondido.</span>':'');
+  $('abertoChips').querySelectorAll('[data-goday]').forEach(b=>
+    b.onclick=()=>{date=b.dataset.goday;loadDay()});
+}
+function renderCal(){
+  const [y,m]=calMonth.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1)),ndays=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const hoje=hojeBR();let cells='';
+  for(let i=0;i<first.getUTCDay();i++)cells+='<span></span>';
+  for(let d=1;d<=ndays;d++){
+    const ds=calMonth+'-'+String(d).padStart(2,'0');
+    const est=diasInfo.find(x=>x.date===ds);
+    const cls=est?est.estado:'sem';
+    const rotulo=est?(est.estado==='feito'?'já fizeste os 5':'em aberto, '+est.respondidos+' de 5 respondidos'):'nada postado';
+    cells+='<button type="button" class="cal-day '+cls+(ds===date?' sel':'')+(ds===hoje?' hoje':'')
+      +'" data-day="'+ds+'" '+(ds>hoje?'disabled':'')
+      +' title="'+ds.split('-').reverse().join('/')+' — '+rotulo+'" aria-label="'+ds+' '+rotulo+'">'
+      +d+(est?'<small>'+(est.estado==='feito'?'✓':est.respondidos+'/5')+'</small>':'')+'</button>';
+  }
+  $('calPop').innerHTML='<span class="calhead"><button type="button" id="calPrev">‹</button>'
+    +'<b>'+MESES[m-1]+' de '+y+'</b><button type="button" id="calNext">›</button></span>'
+    +'<span class="calgrid">'+['D','S','T','Q','Q','S','S'].map(d=>'<span class="dow">'+d+'</span>').join('')
+    +cells+'</span>'
+    +'<span class="calleg"><span><i class="g"></i>em aberto</span>'
+    +'<span><i class="r"></i>já fiz</span><span><i class="n"></i>nada postado</span></span>'
+    +'<span class="row" style="margin-top:12px"><button type="button" id="calHoje">Hoje</button>'
+    +'<button type="button" id="calFechar">Fechar</button></span>';
+  const shiftCal=delta=>{const d=new Date(Date.UTC(y,m-1+delta,1));
+    calMonth=d.toISOString().slice(0,7);renderCal()};
+  $('calPrev').onclick=()=>shiftCal(-1);
+  $('calNext').onclick=()=>shiftCal(1);
+  $('calHoje').onclick=()=>{date=hojeBR();calMonth=date.slice(0,7);closeCal();loadDay()};
+  $('calFechar').onclick=closeCal;
+  $('calPop').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+    date=b.dataset.day;closeCal();loadDay()});
+}
+function closeCal(){$('calPop').hidden=true;$('dateBtn').setAttribute('aria-expanded','false')}
+$('dateBtn').onclick=e=>{e.stopPropagation();
+  const pop=$('calPop');
+  if(pop.hidden){calMonth=date.slice(0,7);renderCal();pop.hidden=false;
+    $('dateBtn').setAttribute('aria-expanded','true')}else closeCal()};
+document.addEventListener('click',e=>{
+  if(!$('calPop').hidden&&!e.target.closest('.calwrap'))closeCal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCal()});
 const shiftDay=delta=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);
   const nd=d.toISOString().slice(0,10);if(nd>hojeBR())return;date=nd;loadDay()};
 $('prevDay').onclick=()=>shiftDay(-1);
