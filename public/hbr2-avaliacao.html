@@ -809,13 +809,23 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 #thorInboxDialog h2{margin:0;font-size:20px}
 .thor-inbox-item{border-top:1px solid #332b52;padding:12px 0}
 .thor-inbox-item textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;padding:10px;margin-top:8px;font:inherit}
-@media(max-width:560px){#thorInboxBtn{right:10px;top:64px;font-size:15px;padding:12px 15px}}
+#thorInboxConfirmModal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,4,12,.72);backdrop-filter:blur(3px)}
+#thorInboxConfirmModal.aberto{display:flex}
+#thorInboxConfirmDialog{width:min(440px,100%);box-sizing:border-box;background:linear-gradient(160deg,#211b40,#171529);border:2px solid #ffd34d;border-radius:18px;padding:20px;color:#f5f2ff;font-family:system-ui;box-shadow:0 24px 70px #000d}
+#thorInboxConfirmDialog h3{margin:0 0 10px;font-size:22px;line-height:1.2}
+#thorInboxConfirmResumo{background:#0d0c18;border:1px solid #4b4269;border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#thorInboxConfirmDialog .thor-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#thorInboxConfirmDialog button{flex:1 1 150px;min-height:48px;padding:12px 16px;border:0;border-radius:11px;font:inherit;font-weight:900;cursor:pointer}
+#thorInboxConfirmNao{background:#4b4269;color:#fff}
+#thorInboxConfirmSim{background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200}
+#thorInboxConfirmDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:560px){#thorInboxBtn{right:10px;top:64px;font-size:15px;padding:12px 15px}#thorInboxConfirmDialog{padding:17px}#thorInboxConfirmDialog button{flex-basis:100%}}
 </style>
 <button id="thorInboxBtn" type="button">📥 Inbox do THOR <span id="thorInboxBadge" style="display:none">0</span></button>
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo curto das 04:00: confirma se ele entendeu teu comentário daquele lance. Diário completo é só do adm.</div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
     <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
@@ -825,38 +835,79 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   <div id="thorInboxList"></div>
  </div>
 </div>
+<div id="thorInboxConfirmModal" role="alertdialog" aria-modal="true" aria-labelledby="thorInboxConfirmTitulo" aria-describedby="thorInboxConfirmResumo thorInboxConfirmNota">
+ <div id="thorInboxConfirmDialog">
+  <h3 id="thorInboxConfirmTitulo">Enviar isso para o THOR?</h3>
+  <div id="thorInboxConfirmResumo"></div>
+  <div id="thorInboxConfirmNota" style="color:#aaa4bc;font-size:13px;margin-top:10px">Confere antes de enviar. Se voltares, nada é enviado.</div>
+  <div class="thor-confirm-actions">
+   <button id="thorInboxConfirmNao" type="button">Não, voltar</button>
+   <button id="thorInboxConfirmSim" type="button">Sim, enviar</button>
+  </div>
+ </div>
+</div>
 <script>
 (function(){
   var esc=function(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
   var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
-  var inboxData=null,inboxDay=null;
+  var inboxData=null,inboxDay=null,confirmPendente=null,confirmFocoAnterior=null,enviandoInbox=false;
   btn.onclick=function(){modal.classList.add('aberto');load();};
+  var confirmModal=document.getElementById('thorInboxConfirmModal');
+  function fecharConfirmacao(){
+    confirmModal.classList.remove('aberto');confirmPendente=null;
+    if(confirmFocoAnterior&&confirmFocoAnterior.focus)confirmFocoAnterior.focus();
+    confirmFocoAnterior=null;
+  }
+  function abrirConfirmacao(resumo,acao,origem){
+    confirmPendente=acao;confirmFocoAnterior=origem||document.activeElement;
+    document.getElementById('thorInboxConfirmResumo').textContent=resumo;
+    confirmModal.classList.add('aberto');
+    document.getElementById('thorInboxConfirmNao').focus();
+  }
+  document.getElementById('thorInboxConfirmNao').onclick=fecharConfirmacao;
+  document.getElementById('thorInboxConfirmSim').onclick=function(){
+    var acao=confirmPendente;fecharConfirmacao();if(acao)acao();
+  };
+  confirmModal.addEventListener('click',function(e){if(e.target===confirmModal)fecharConfirmacao();});
   document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')modal.classList.remove('aberto');});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(confirmModal.classList.contains('aberto'))fecharConfirmacao();
+    else modal.classList.remove('aberto');
+  });
+  function resumoCurto(texto,limite){
+    var t=String(texto||'').replace(/\s+/g,' ').trim(),max=limite||180;
+    return t.length>max?t.slice(0,max-1).trim()+'…':t;
+  }
+  function statusTxt(r){
+    var st=String((r&&r.status)||'ainda não testado').toLowerCase();
+    return st.indexOf('ainda não testado')>=0?'Ainda não testei isso':String(r.status||'');
+  }
   var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
   function escolhaTxt(e){
     if(!e)return '—';
     if(e.choice)return 'Opção '+e.choice;
     if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'');
     if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
-    return 'ainda não sabe';
+    return '—';
   }
   function reverHtml(r){
     var minha=r.minhaResposta,thor=r.thorEscolheu;
     if(!minha&&!thor)return '';
     var selo=r.concordaram===true?'<span style="background:#14532d;color:#8fe3b0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✓ concordaram</span>'
       :r.concordaram===false?'<span style="background:#5b1a2a;color:#fda4af;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✗ divergiram</span>':'';
-    var cols='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
+    // Bifurcacao pos-voto: TU x THOR A/B faz sentido e fica.
+    // Avaliacao humana sem A/B: sem quadro THOR ESCOLHEU/ainda nao sabe.
+    var ehAB=!!(thor&&thor.choice&&(thor.tipo==='bifurcacao'||r.sourceType==='bifurcacao'||r.sourceType==='retrucada'));
+    var cols=ehAB?('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
       +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div>'
-      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div>'
-      +(thor&&thor.bestOption?'<div style="font-size:13px;color:#d8d2f5;margin-top:3px">Melhor opção pra ele: '+esc(thor.bestOption)+'</div>':'')
-      +(thor&&thor.message?'<div style="font-size:13px;color:#aaa4bc;margin-top:3px">'+esc(thor.message)+'</div>':'')
-      +'</div></div>'+(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':'');
+      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div></div></div>'
+      +(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':''))
+      :(minha?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div><div style="font-size:13px;color:#aaa4bc;margin-top:3px">'+esc(statusTxt(r))+'</div></div></div>'):'');
     var detalhes='';
     if(minha&&minha.comment)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
     if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(RATING_TXT[pr.rating]||pr.rating||'')+(pr.stars?(' · '+'★'.repeat(pr.stars)+' '+pr.stars+'/5'):'')+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
-    if(thor&&thor.reason)detalhes+='<div style="margin:6px 0"><b>Por que o THOR achou isso:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(thor.reason)+'</div></div>';
     if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
     return cols+'<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
   }
@@ -891,7 +942,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     btn.classList.toggle('tem-nova',pending>0);
     document.getElementById('thorInboxBadge').textContent=pending;
     document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
-    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' no histórico'+(pending?(' · '+pending+' pra confirmar'):' · tudo confirmado');
+    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' no histórico'+(pending?(' · '+pending+' leitura(s) pra conferir'):' · leitura conferida');
     var days=inboxDays();
     if(!inboxDay||days.indexOf(inboxDay)<0){
       inboxDay=days[0];
@@ -914,19 +965,26 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       else{var alvo=input.value,perto=days[0],diff=1e18;days.forEach(function(day){var dd=Math.abs(new Date(day)-new Date(alvo));if(dd<diff){diff=dd;perto=day;}});inboxDay=perto;}
       drawDay();
     };
-    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' recibo(s)'+(pendDia?(' · '+pendDia+' pra confirmar'):' · tudo confirmado');
+    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' recibo(s)'+(pendDia?(' · '+pendDia+' leitura(s) pra conferir'):' · leitura conferida');
     list.innerHTML=doDia.map(function(r){
       var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>'+reverHtml(r);
-      if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
-      return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Se não foi isso, escreve aqui o que tu quis dizer..."></textarea>'
-        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Sim, é isso</button>'
-        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Não, quis dizer outra coisa — enviar correção</button></div></div>';
+      var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
+        ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
+        :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':esc(r.text||'Quer completar algo?'));
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · '+esc(statusTxt(r))+'</div>'+lance+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div>'+reverHtml(r);
+      if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
+        return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
+      return head+'<div style="font-size:13px;color:#aaa4bc;margin:8px 0 4px">Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>'
+        +'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Correção da interpretação (obrigatória se corrigires)..."></textarea>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Entendi corretamente</button>'
+        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Corrigir minha interpretação</button></div></div>';
     }).join('');
     function confirm(id,answer,text){
+      if(enviandoInbox)return;enviandoInbox=true;
       fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
         .then(function(r){if(!r.ok)throw new Error('erro');return load();})
-        .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');});
+        .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');})
+        .then(function(){enviandoInbox=false;});
     }
     list.querySelectorAll('a[href*="date="]').forEach(function(a){
       a.onclick=function(ev){
@@ -941,8 +999,21 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
         }catch(e){}
       };
     });
-    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){confirm(b.getAttribute('data-inbox-sim'),'sim');};});
-    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve a correção aqui antes de enviar';return;}confirm(id,'nao',t?t.value:'');};});
+    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-sim');
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var base=(r.interpretacaoConfianca==='alta'&&r.interpretacao)?r.interpretacao:(r.comentarioOriginal||r.text||'');
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+'Confirmar que ele entendeu corretamente: “'+resumoCurto(base)+'”',function(){confirm(id,'sim');},b);
+    };});
+    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);
+      if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve a correção aqui antes de enviar';return;}
+      var texto=t?t.value:'';
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+'Enviar correção da interpretação: “'+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
+    };});
   }
   function load(){
     return fetch('/api/thor-review/inbox',{credentials:'same-origin'})

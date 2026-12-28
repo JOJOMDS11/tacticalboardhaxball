@@ -34,6 +34,38 @@ const canSeeReviewer = (me, reviewerId) =>
 const visibleTo = (me, records) => records.filter(r => canSeeReviewer(me, r.reviewerId));
 const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tatica', 'cobertura', 'oportunidades', 'decisao', 'resultado'];
 
+// Recibo do inbox (conserto 28/12/2026): curto, seco e neutro.
+// Parafrase so quando da pra fazer completa e sem inventar: comentario
+// curto, sem adjetivo opinativo forte e sem corte. Sem confianca, mostra
+// o comentario INTEIRO e pergunta se quer completar — nunca "....".
+// Confirmar = leitura conferida (entendimento), nunca voto novo, nunca
+// treino tatico, nunca prova de que a jogada estava certa/errada.
+const RECIBO_OPINATIVO = /\b(muito\s+)?(burr[oa]s?|idiotas?|horr[ií]ve(?:l|is)|p[eé]ssim[oa]s?|rid[ií]cul[oa]s?|vergonhos[oa]s?|merda|lixo|noj[oa])\b/i;
+export function reciboInbox(comentario) {
+  const original = String(comentario || '').trim();
+  const limpo = original.replace(/\s+/g, ' ').trim();
+  if (!limpo) return { interpretacao: '', comentarioOriginal: '',
+    interpretacaoConfianca: 'baixa', pergunta: 'Quer completar algo?' };
+  const frases = limpo.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const confiante = limpo.length <= 220 && frases.length <= 2 &&
+    !RECIBO_OPINATIVO.test(limpo) && !/\.\.\.|…/.test(limpo);
+  if (confiante) {
+    const frase = limpo.replace(/[.!?]+$/, '');
+    return { interpretacao: frase.charAt(0).toUpperCase() + frase.slice(1) + '.',
+      comentarioOriginal: original, interpretacaoConfianca: 'alta', pergunta: null };
+  }
+  return { interpretacao: '', comentarioOriginal: original,
+    interpretacaoConfianca: 'baixa', pergunta: 'Quer completar algo?' };
+}
+export function textoReciboInbox(recibo) {
+  if (recibo?.interpretacaoConfianca === 'alta' && recibo.interpretacao)
+    return 'Interpretação: “' + recibo.interpretacao + '”';
+  if (recibo?.comentarioOriginal)
+    return 'Teu comentário inteiro: “' + recibo.comentarioOriginal +
+      '” Quer completar algo?';
+  return 'Quer completar algo?';
+}
+
 
 export function dedupeDailyChallenges(challenges) {
   // Legado oficial-18h (= lance 1) + oficial-18h-1..5 no mesmo dia era 6/5
@@ -2372,9 +2404,14 @@ export function createHandler({ store, env }) {
             }
           }
         }
-        // Correção/confirmação do inbox: ele LÊ na absorção e reflete.
-        // Sim = entendeu a frase (não prova que a jogada é boa);
-        // Não+correção substitui a leitura errada. Não treina direto.
+        // Correção/confirmação do inbox: ele LÊ na absorção e reflete,
+        // comparando interpretação antiga x esclarecimento corrigido.
+        // Sim = leitura conferida apenas (entendimento): nunca voto
+        // novo, nunca treino tático, nunca prova sobre a jogada.
+        // Correção é esclarecimento posterior datado, separado: não
+        // sobrescreve comentário original nem nota. Avaliador é
+        // autoridade sobre o que quis dizer, não verdade tática:
+        // o THOR reflete e pode discordar. Silêncio nunca é sim.
         let absorbedInboxConfirmIds = [];
         {
           const absorbedConfirmIds = new Set(previous.flatMap(
@@ -2387,16 +2424,30 @@ export function createHandler({ store, env }) {
           }
           absorbedInboxConfirmIds = confirms.map(c => c._key);
           const nomes = await reviewerNames();
+          const reciboPorId = new Map();
+          for (const k of await store.list('inbox/')) {
+            try { const r0 = await store.get(k);
+              if (r0?.receiptId) reciboPorId.set(r0.receiptId, r0); } catch {}
+          }
           for (const c of confirms.slice(0, 20)) {
             const quem = nomes[c.reviewerId] || c.reviewerId;
+            const recibo = reciboPorId.get(c.receiptId) || {};
+            const antiga = recibo.interpretacao ||
+              recibo.comentarioOriginal || recibo.minha?.comment || '';
             lessons.push(c.answer === 'sim'
-              ? 'Inbox: o ' + quem + ' confirmou que eu li certo o ' +
-                'comentário dele. Isso prova leitura, não prova que a ' +
-                'jogada é boa — vou testar no replay.'
-              : 'Inbox: o ' + quem + ' corrigiu minha leitura — “' +
-                String(c.text || '').trim().slice(0, 280) +
-                '”. A leitura errada sai, essa entra na reflexão; ' +
-                'não vira verdade sozinha nem treina a rede direto.');
+              ? 'Inbox: o ' + quem + ' conferiu minha leitura' +
+                (antiga ? ' — “' + String(antiga).trim() + '”' : '') +
+                '. Leitura conferida apenas: não é voto novo, não ' +
+                'treina a rede e não prova que a jogada estava certa ' +
+                'ou errada.'
+              : 'Inbox: o ' + quem + ' corrigiu minha interpretação. ' +
+                'Interpretação antiga: “' + String(antiga).trim() + '”. ' +
+                'Esclarecimento posterior dele (' +
+                String(c.at || '').slice(0, 10) + '): “' +
+                String(c.text || '').trim() + '”. Original e nota ' +
+                'preservados, correção separada. Ele é autoridade ' +
+                'sobre o que quis dizer, não verdade tática: reflito ' +
+                'e posso discordar. Não treina a rede direto.');
           }
         }
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
@@ -2782,14 +2833,8 @@ export function createHandler({ store, env }) {
           const r0 = await store.get(k);
           if (r0?.sourceKey) existingReceiptKeys.add(r0.sourceKey);
         }
-        const resumoLance = texto => {
-          const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
-          if (!limpo) return '';
-          const frase = (limpo.split(/(?<=[.!?])\s/)[0] || limpo)
-            .replace(/[.!?]+$/, '');
-          const curto = frase.length > 180 ? frase.slice(0, 177).trim() + '…' : frase;
-          return curto.charAt(0).toLowerCase() + curto.slice(1);
-        };
+        // Recibo seco/neutro: parafrase completa ou comentario inteiro.
+        const resumoLance = texto => reciboInbox(texto);
         const inboxLanceMaps = await lanceMaps();
         const receiptSources = [
           ...newReviews.map(r => ({ sourceType: 'avaliacao',
@@ -2812,8 +2857,10 @@ export function createHandler({ store, env }) {
             lance: r.kind === 'avaliacao'
               ? lanceAvaliacao(r.playKey, r.playId, r.date, inboxLanceMaps)
               : lanceBifurcacao(r.date, r.itemId, r.category, inboxLanceMaps),
-            resumo: resumoLance(r.text) ||
-              'tu retrucaste nesse lance' }))
+            resumo: r.text?.trim() ? resumoLance(r.text)
+              : { interpretacao: 'Tu retrucaste nesse lance.',
+                  comentarioOriginal: '', interpretacaoConfianca: 'alta',
+                  pergunta: null } }))
         ];
         // Inbox dos desafios: SÓ se ele tiver o que falar (retrucada,
         // comentário por lance ou nota baixa) — 1 mensagem agregada
@@ -2840,16 +2887,21 @@ export function createHandler({ store, env }) {
                   lanceDataBR(newThorDesafios.at(-1).date),
                 href: '/hbr2-thor-desafios.html?date=' +
                   encodeURIComponent(newThorDesafios.at(-1).date) },
-              resumo: 'tu avaliaste minha solução em ' +
+              resumo: { interpretacao: 'Tu avaliaste minha solução em ' +
                 newThorDesafios.length + ' desafio(s), média ' +
-                mediaDes.toFixed(1) + '/5, e eu li lance a lance' });
+                mediaDes.toFixed(1) + '/5.',
+                comentarioOriginal: comTexto.map(r => r.retrucada || '')
+                  .filter(Boolean).join(' '),
+                interpretacaoConfianca: 'alta', pergunta: null } });
           }
         }
         let inboxCreated = 0;
         for (const src of receiptSources.filter(x =>
-            x.sourceType === 'thor-desafios' || x.resumo)) {
+            x.sourceType === 'thor-desafios' ||
+            x.resumo?.interpretacao || x.resumo?.comentarioOriginal)) {
           if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;
           const name = inboxNames[src.reviewerId] || src.reviewerId;
+          const recibo = src.resumo || reciboInbox('');
           const receipt = {
             receiptId: 'recibo-' + (await sha(src.sourceKey)).slice(0, 16),
             reviewerId: src.reviewerId, name, sourceType: src.sourceType,
@@ -2857,14 +2909,15 @@ export function createHandler({ store, env }) {
             stars: src.stars ?? null, choice: src.choice ?? null,
             thorChoice: src.thorChoice ?? null, minha: src.minha || null,
             lance: src.lance || null,
+            interpretacao: recibo.interpretacao || '',
+            comentarioOriginal: recibo.comentarioOriginal || '',
+            interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
+            pergunta: recibo.pergunta || null,
             absorptionId: record.absorptionId,
             createdAt: new Date().toISOString(),
             schedule: '04:00 America/Sao_Paulo',
             status: 'ainda não testado',
-            text: name + ', li teu comentário. Entendi assim: nesse ' +
-              'lance, ' + src.resumo + '. É isso? ' +
-              'Confirmar só corrige minha leitura, não quer dizer que ' +
-              'aprendi. Status: ainda não testado.' };
+            text: textoReciboInbox(recibo) };
           if (await store.setNew('inbox/' + receipt.receiptId + '.json', receipt)) {
             inboxCreated++;
             existingReceiptKeys.add(src.sourceKey);
@@ -2949,20 +3002,16 @@ export function createHandler({ store, env }) {
                 playerRatings: (rev.playerRatings || []).map(pr => ({
                   ...pr, label: labelOf(pr.playerKey) })),
                 recordedAt: rev.recordedAt, revision: rev.revision };
-              r.thorEscolheu = { tipo: 'avaliacao', rating: thor.rating,
-                status: thor.status, bestOption: thor.bestOption,
-                reason: thor.reason || thor.summary || null,
-                message: thor.status === 'known' ? null : thor.message };
-              r.concordaram = thor.rating ? thor.rating === rev.rating : null;
+              // Avaliacao humana: SEM quadro THOR ESCOLHEU (nao ha A/B;
+              // 'ainda nao sabe' nao faz sentido no recibo).
+              r.thorEscolheu = null;
+              r.concordaram = null;
             } else if (reply?.kind === 'avaliacao') {
               r.minhaResposta = { tipo: 'retrucada-avaliacao',
                 rating: reply.rating || null, stars: reply.stars ?? null,
                 comment: reply.text || '', recordedAt: reply.recordedAt };
-              r.thorEscolheu = { tipo: 'avaliacao',
-                rating: reply.thorRating || null,
-                status: reply.thorRating ? 'known' : 'unknown' };
-              r.concordaram = reply.rating && reply.thorRating
-                ? reply.rating === reply.thorRating : null;
+              r.thorEscolheu = null; // retrucada de avaliacao: sem A/B
+              r.concordaram = null;
             } else if (vote || reply) {
               const src = vote || reply;
               r.minhaResposta = { tipo: vote ? 'bifurcacao' : 'retrucada',
@@ -2978,9 +3027,12 @@ export function createHandler({ store, env }) {
               r.minhaResposta = { tipo: r.sourceType, ...(r.minha || {}),
                 choice: r.minha?.choice || r.choice || null,
                 stars: r.minha?.stars ?? r.stars ?? null };
-              r.thorEscolheu = r.thorChoice
+              const ehBifurcacao = r.sourceType === 'bifurcacao' ||
+                r.sourceType === 'retrucada';
+              r.thorEscolheu = ehBifurcacao && r.thorChoice
                 ? { tipo: 'bifurcacao', choice: r.thorChoice } : null;
-              r.concordaram = r.minhaResposta.choice && r.thorChoice
+              r.concordaram = ehBifurcacao && r.minhaResposta.choice &&
+                r.thorChoice
                 ? r.minhaResposta.choice === r.thorChoice : null;
             }
           }
@@ -2989,11 +3041,28 @@ export function createHandler({ store, env }) {
           // com o snapshot guardado. Mensagem nunca some por isso.
           console.error('inbox enriquecer falhou:', e?.message || e);
         }
+        for (const r of receipts) {
+          if (!r.interpretacao && !r.comentarioOriginal) {
+            const derivado = reciboInbox(r.minhaResposta?.comment ||
+              r.minha?.comment || '');
+            r.interpretacao = derivado.interpretacao;
+            r.comentarioOriginal = derivado.comentarioOriginal;
+            r.interpretacaoConfianca = derivado.interpretacaoConfianca;
+            r.pergunta = derivado.pergunta;
+            if (r.interpretacao || r.comentarioOriginal)
+              r.text = textoReciboInbox(r);
+          }
+          // Avaliacao antiga tambem perde o quadro sem A/B na leitura.
+          if (r.sourceType === 'avaliacao') {
+            r.thorEscolheu = null; r.concordaram = null;
+          }
+        }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
         return json({ ok: true, schedule: '04:00 America/Sao_Paulo',
-          note: 'Recibo curto do THOR: ele confirma se entendeu teu ' +
-            'comentário daquele lance. Diário completo é só do adm.',
+          note: 'Esta confirmação serve apenas para verificar se ' +
+            'entendi teu comentário. Ela não altera tua nota nem ' +
+            'determina se a decisão foi correta.',
           receipts: receipts.map(r => ({ ...r,
             confirmed: confirmedIds.has(r.receiptId),
             confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
@@ -3023,14 +3092,27 @@ export function createHandler({ store, env }) {
         if (!receipt) return json({ error: 'Recibo não encontrado.' }, 404);
         if (receipt.reviewerId !== me.reviewerId)
           return json({ error: 'Esse recibo é de outro avaliador.' }, 403);
+        const textoCorrecao = typeof body.text === 'string'
+          ? body.text.trim().slice(0, 2000) : '';
+        if (answer === 'nao' && !textoCorrecao)
+          return json({ error: 'Escreve a correção antes de enviar.' }, 400);
+        // Registro separado e datado; original/nota nunca sobrescritos.
+        // Sim = leitura conferida apenas: nunca voto novo nem treino.
         const confirmation = { receiptId, reviewerId: me.reviewerId, answer,
-          text: typeof body.text === 'string' ? body.text.slice(0, 2000) : '',
+          text: answer === 'nao' ? textoCorrecao : '',
+          tipo: answer === 'sim' ? 'leitura-conferida'
+            : 'correcao-de-interpretacao',
+          significado: 'confirmacao-de-entendimento',
+          esclarecimentoPosterior: answer === 'nao',
+          originalPreservado: true, votoNovo: false, treinaRede: false,
           at: new Date().toISOString() };
         const key = 'inbox-confirm/' + receiptId + '-' +
           confirmation.at.replace(/[:.]/g, '-') + '.json';
         if (!await store.setNew(key, confirmation))
           return json({ error: 'Conflito, tente de novo.' }, 409);
-        return json({ ok: true, confirmation }, 201);
+        // Sem conversa nova: retorno e so 'anotado'.
+        return json({ ok: true, anotado: true, message: 'Anotado.',
+          confirmation }, 201);
       }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();
