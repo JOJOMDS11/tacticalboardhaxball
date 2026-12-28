@@ -527,7 +527,7 @@ function openThorSummary(){
  const items=thorSummaryItems();
  const answered=items.filter(c=>c.evaluatedByMe);
  $('thorSummarySub').textContent=(selectedDate?fmtDate(selectedDate)+' · ':'')+
-  answered.length+' de '+items.length+' respondidos. A opinião do THOR só aparece nos lances que já avaliaste — sem spoiler nos pendentes.';
+  answered.length+' de '+items.length+' respondidos · sem spoiler nos pendentes.';
  const body=$('thorSummaryBody');body.innerHTML='';
  if(!items.length){body.innerHTML='<div class="empty">Nenhum lance neste dia ainda.</div>';}
  items.forEach((c,i)=>{
@@ -540,26 +540,30 @@ function openThorSummary(){
   const h=document.createElement('h3');
   h.innerHTML=(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||i+1)+' de 5')+' — '+badge;
   h.append(document.createTextNode(' '+(c.title||c.playId||'').split(' · ')[0]));
-  const vs=document.createElement('div');vs.className='thor-vs';
-  const left=document.createElement('div'),right=document.createElement('div');
-  const lh=document.createElement('h4');lh.textContent='🙋 Tu respondeste';left.append(lh);
-  const lp=document.createElement('p');
-  if(mine){
+  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
+  if(!mine)lines.textContent='🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até responderes.';
+  else{
    const aspects=Object.entries(mine.aspects||{}).map(([k,v])=>{
     const label=(ASPECTS.find(a=>a[0]===k)||[])[1]||k;
     return label+': '+(RATING_LABEL[v]||v);}).join(' · ');
-   lp.textContent=(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
-    (aspects?'\n'+aspects:'')+(mine.comment?'\n“'+mine.comment+'”':'\n(sem comentário)');
-  }else lp.textContent='Ainda não respondeste este lance.';
-  lp.style.whiteSpace='pre-wrap';left.append(lp);
-  const rh=document.createElement('h4');rh.textContent='🤖 O THOR achou';right.append(rh);
-  const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';
-  if(!mine)rp.textContent='Escondido até responderes — sem spoiler.';
-  else if(thor.status==='known')rp.textContent='Ele achou a jogada '+(RATING_LABEL[thor.rating]||thor.rating)+'.'+
-   (thor.bestOption?'\nMelhor opção pra ele: '+thor.bestOption+'.':'')+
-   '\nPor quê: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.');
-  else rp.textContent=thor.message||'THOR ainda não sabe: não há opinião registrada dele para este lance.';
-  right.append(rp);vs.append(left,right);card.append(h,vs);body.append(card);
+   const why=String(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
+    .split(/(?<=[.!?])\s+/)[0];
+   lines.textContent='🙋 Tu: '+(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
+    (aspects?' · '+aspects:'')+(mine.comment?' “'+mine.comment+'”':'')+'\n'+
+    (thor.status==='known'
+     ?'🤖 THOR: '+(RATING_LABEL[thor.rating]||thor.rating)+
+      (thor.bestOption?' · melhor opção: '+thor.bestOption:'')+'\nPor quê: '+why
+     :'🤖 THOR: ainda não sabe — sem opinião registrada neste lance.');
+  }
+  card.append(h,lines);
+  if(mine&&thor.status==='known'){const d=document.createElement('details');
+   const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
+   const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
+   mp.textContent='Nota dele: '+(RATING_LABEL[thor.rating]||thor.rating)+
+    (thor.bestOption?'\nMelhor opção pra ele: '+thor.bestOption:'')+
+    '\nJustificativa completa: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.');
+   d.append(sm,mp);card.append(d);}
+  body.append(card);
  });
  $('thorSummaryModal').hidden=false;
 }

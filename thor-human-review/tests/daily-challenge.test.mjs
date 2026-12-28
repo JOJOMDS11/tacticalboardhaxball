@@ -440,6 +440,14 @@ test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele,
   assert.match(bif, /summaryModal'\)\.hidden=true;openThorSummary\(\)/, 'confirmar abre o Resumo do THOR direto');
   const av = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
   assert.match(av, /pronto ✓<\/span>';openThorSummary\(\)/, 'dia completo abre o Resumo do THOR direto');
+  // Sem enrolação: explicação simples primeiro, matemática recolhível, sem repetir melhor opção.
+  for (const page of [bif, av]) {
+    assert.match(page, /Detalhe matemático/, 'detalhe recolhível');
+    assert.doesNotMatch(page, /Melhor opção pelo controlador heurístico/, 'sem repetição enrolada');
+  }
+  assert.match(bif, /KIND_WHY/, 'porquê simples por tipo de decisão');
+  assert.match(bif, /Probabilidade de A:/, 'matemática no detalhe');
+  assert.match(bif, /Fórmula heurística atual/, 'fórmula declarada no detalhe');
 
   // API: myReview é só meu; thor escondido antes do voto, revelado depois.
   const store = memoryStore();

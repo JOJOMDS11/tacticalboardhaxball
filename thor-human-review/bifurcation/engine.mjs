@@ -867,17 +867,11 @@ function branchExplanation(item, simulation) {
   const stats = branch => simulation.branches[branch];
   const pct = branch => Math.round(stats(branch).frequentShare * 100);
   const outcome = branch => stats(branch).frequentOutcome.replaceAll('_', ' ');
-  const reasonFor = branch => label(branch) + ': desfecho mais frequente “' +
-    outcome(branch) + '” em ' + pct(branch) + '% de ' + simulation.repetitions +
-    ' repetições pareadas.';
+  const reasonFor = branch => branch + ': ' + outcome(branch) + ' em ' +
+    pct(branch) + '% das ' + simulation.repetitions + ' repetições.';
   return {
     bestOption: preferred,
-    summary: 'Melhor opção pelo controlador heurístico: ' + preferred + ' — ' +
-      label(preferred) + '. Ele preferiu ' + preferred + ' porque a nota dela ' +
-      'ficou acima da de ' + other + ' (probabilidade de A: ' +
-      Math.round(item.thorPreference.probabilityA * 100) + '%, dúvida ' +
-      Math.round(item.thorPreference.doubt * 100) + '%). ' +
-      'Não é a rede neural nem verdade comprovada: é a fórmula atual, revelada só depois do voto.',
+    summary: 'Na fórmula atual ' + preferred + ' pontuou acima de ' + other + '.',
     branchReasons: { A: reasonFor('A'), B: reasonFor('B') }
   };
 }

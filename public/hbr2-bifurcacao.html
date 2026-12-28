@@ -371,7 +371,7 @@ function syncThorSummaryBtn(){
 function openThorSummary(){
  const answered=items.filter(item=>item.myVote);
  $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
-  answered.length+' de '+items.length+' respondidas. A preferência do THOR só aparece nas que já confirmaste — sem spoiler nas pendentes.';
+  answered.length+' de '+items.length+' respondidas · sem spoiler nas pendentes.';
  const body=$('thorSummaryBody');body.innerHTML='';
  if(!items.length){body.innerHTML='<div class="empty">Nenhuma bifurcação neste dia ainda.</div>';}
  items.forEach(item=>{
@@ -384,19 +384,16 @@ function openThorSummary(){
   const h=document.createElement('h3');
   h.innerHTML='Bifurcação '+item.slot+' · '+CATEGORY_LABEL[item.category]+' · '+badge;
   h.append(document.createTextNode(' '+item.focalLabel));
-  const vs=document.createElement('div');vs.className='thor-vs';
-  const left=document.createElement('div'),right=document.createElement('div');
-  const lh=document.createElement('h4');lh.textContent='🙋 Tu respondeste';left.append(lh);
-  const lp=document.createElement('p');lp.style.whiteSpace='pre-wrap';
-  lp.textContent=mine?mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
-   (mine.comment?'\n“'+mine.comment+'”':'\n(sem comentário)')
-   :'Ainda não respondeste esta bifurcação.';
-  left.append(lp);
-  const rh=document.createElement('h4');rh.textContent='🤖 O THOR achou';right.append(rh);
-  const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';
-  rp.textContent=mine?revealText(item)+'\n'+branchRevealText(item,'A')+'\n'+branchRevealText(item,'B')
-   :'Escondido até confirmares o voto — sem spoiler.';
-  right.append(rp);vs.append(left,right);card.append(h,vs);body.append(card);
+  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
+  lines.textContent=!mine?'🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até votares.'
+   :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
+    (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
+  card.append(h,lines);
+  if(mine){const d=document.createElement('details');
+   const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
+   const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
+   mp.textContent=mathDetailText(item);d.append(sm,mp);card.append(d);}
+  body.append(card);
  });
  $('thorSummaryModal').hidden=false;
 }
@@ -406,20 +403,31 @@ $('thorSummaryClose').onclick=closeThorSummary;
 $('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
 function branchRevealText(item,branch){
  if(!item.myVote)return '';
- const exp=item.thorPreference.explanation||{};
- const best=exp.bestOption||item.thorPreference.preferred;
- return (best===branch?'★ Melhor opção pelo controlador heurístico: '+branch+'. ':'Melhor opção pelo controlador heurístico era '+best+', não '+branch+'. ')+
-  (exp.branchReasons?.[branch]||'')+' '+(exp.summary||'');
+ const st=item.simulation.branches[branch];
+ return (item.thorPreference.preferred===branch?'★ ':'')+branch+': '+
+  st.frequentOutcome.replaceAll('_',' ')+' em '+Math.round(st.frequentShare*100)+
+  '% das '+item.simulation.repetitions+' repetições.';
 }
+const KIND_WHY={pass:'a linha de passe tá mais livre e o companheiro tem espaço',
+ shoot:'o ângulo pro gol tá melhor',dribble:'tem mais espaço pra conduzir',
+ run:'ataca o espaço livre e dá opção',press:'chega mais perto de quem tá com a bola',
+ cover:'fecha melhor a linha pro gol',hold:'mantém a posição com espaço ao redor'};
 function revealText(item){
  if(!item.myVote)return '';
- const stats=item.simulation.branches;
- return 'THOR preferia '+item.thorPreference.preferred+' (probabilidade de A: '+
-  Math.round(item.thorPreference.probabilityA*100)+'%, dúvida '+Math.round(item.thorPreference.doubt*100)+'%). '+
-  (item.selectionMode==='sorteada'?'Esta era a sorteada: mede evolução, nunca treina. ':'Esta veio da maior dúvida e entra no treino de preferência. ')+
-  'Desfecho mais frequente em '+item.simulation.repetitions+' repetições — A: '+
-  stats.A.frequentOutcome.replaceAll('_',' ')+' ('+Math.round(stats.A.frequentShare*100)+'%), B: '+
-  stats.B.frequentOutcome.replaceAll('_',' ')+' ('+Math.round(stats.B.frequentShare*100)+'%).';
+ const pref=item.thorPreference.preferred;
+ const opt=item.options.find(o=>o.id===pref);
+ return '🤖 THOR: '+pref+' — '+opt.label+
+  '\nPor quê: '+ (KIND_WHY[opt.kind]||'na leitura dele, essa opção deixa o time melhor posicionado') +'.';
+}
+function mathDetailText(item){
+ const pref=item.thorPreference.preferred,other=pref==='A'?'B':'A';
+ const st=b=>item.simulation.branches[b];
+ const out=b=>st(b).frequentOutcome.replaceAll('_',' ')+' '+Math.round(st(b).frequentShare*100)+'%';
+ return 'Probabilidade de A: '+Math.round(item.thorPreference.probabilityA*100)+
+  '% · dúvida: '+Math.round(item.thorPreference.doubt*100)+'%\n'+
+  'Desfecho mais frequente em '+item.simulation.repetitions+' repetições: A '+out('A')+' × B '+out('B')+'\n'+
+  (item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Veio da maior dúvida: entra no treino de preferência.')+'\n'+
+  'Fórmula heurística atual: '+pref+' pontuou acima de '+other+' (progresso, espaço e linha livre). Não é rede neural nem verdade comprovada.';
 }
 function selectItem(item){
  current=item;
