@@ -4,6 +4,7 @@
 // Histórico append-only: nenhuma rota apaga ou sobrescreve avaliação.
 // Nada aqui toca modelo ativo, missão, física ou tactical-knowledge.json.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
+import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
   CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex,
   isNearDuplicateExperience } from '../challenge/from-memory.mjs';
@@ -554,7 +555,15 @@ export function createHandler({ store, env }) {
         const eligibility = set ? voteEligibility(set, item)
           : { testOnly: !!item.testOnly, measuredOnly: !!item.measuredOnly,
               trainingEligible: !!item.trainingEligible };
-        if (myVote) return { ...item, ...eligibility, myVote };
+        if (myVote) {
+          // Resumo regenerado do estado guardado: conjunto antigo ganha o
+          // porquê com números do lance, sem mudar voto nem preferência.
+          const specific = bifurcationChoiceExplanation(item);
+          return { ...item, ...eligibility, myVote,
+            thorPreference: specific ? { ...item.thorPreference,
+              explanation: { ...(item.thorPreference.explanation || {}), ...specific } }
+              : item.thorPreference };
+        }
         const { thorPreference, selectionMode, measuredOnly, trainingEligible,
           doubt, score, ...rest } = item;
         return { ...rest, ...eligibility,

@@ -412,26 +412,103 @@ function branchRevealText(item,branch){
   st.frequentOutcome.replaceAll('_',' ')+' em '+Math.round(st.frequentShare*100)+
   '% das '+item.simulation.repetitions+' repetições.';
 }
-const KIND_WHY={pass:'a linha de passe tá mais livre e o companheiro tem espaço',
- shoot:'o ângulo pro gol tá melhor',dribble:'tem mais espaço pra conduzir',
- run:'ataca o espaço livre e dá opção',press:'chega mais perto de quem tá com a bola',
- cover:'fecha melhor a linha pro gol',hold:'mantém a posição com espaço ao redor'};
 function revealText(item){
  if(!item.myVote)return '';
  const pref=item.thorPreference.preferred;
  const opt=item.options.find(o=>o.id===pref);
- return '🤖 THOR: '+pref+' — '+opt.label+
-  '\nPor quê: '+ (KIND_WHY[opt.kind]||'na leitura dele, essa opção deixa o time melhor posicionado') +'.';
+ const why=item.thorPreference.explanation?.summary||
+  'sem medidas do lance guardadas neste conjunto antigo.';
+ return '🤖 THOR: '+pref+' — '+opt.label+'\nPor quê: '+why;
 }
+const OUTCOME_LABEL={gol_do_time_com_a_bola:'gol do time que tinha a bola',
+ gol_contra:'gol contra',posse_controlada_adversario:'posse controlada do adversário',
+ tempo_esgotado:'tempo esgotado (8s, sem desfecho)'};
+function wilson(count,n){if(!n)return[0,0];const z=1.96,ph=count/n,d=1+z*z/n;
+ const c=(ph+z*z/(2*n))/d,h=z*Math.sqrt(ph*(1-ph)/n+z*z/(4*n*n))/d;
+ return[Math.max(0,c-h),Math.min(1,c+h)];}
+function pctCI(count,n){const[lo,hi]=wilson(count,n);
+ return Math.round(count/n*100)+'% ('+count+'/'+n+', IC95% '+
+  Math.round(lo*100)+'–'+Math.round(hi*100)+'%)';}
 function mathDetailText(item){
- const pref=item.thorPreference.preferred,other=pref==='A'?'B':'A';
- const st=b=>item.simulation.branches[b];
- const out=b=>st(b).frequentOutcome.replaceAll('_',' ')+' '+Math.round(st(b).frequentShare*100)+'%';
- return 'Probabilidade de A: '+Math.round(item.thorPreference.probabilityA*100)+
-  '% · dúvida: '+Math.round(item.thorPreference.doubt*100)+'%\n'+
-  'Desfecho mais frequente em '+item.simulation.repetitions+' repetições: A '+out('A')+' × B '+out('B')+'\n'+
-  (item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Veio da maior dúvida: entra no treino de preferência.')+'\n'+
-  'Fórmula heurística atual: '+pref+' pontuou acima de '+other+' (progresso, espaço e linha livre). Não é rede neural nem verdade comprovada.';
+ const ex=item.thorPreference.explanation||{};
+ const reps=item.simulation.repetitions;
+ const lines=[];
+ if(ex.positions)lines.push('Posições na largada (x,y; campo 1100×480): '+ex.positions);
+ if(ex.focalPressure)lines.push('Pressão na largada: '+ex.focalPressure.label+' a '+
+  ex.focalPressure.distance+' un. do focal'+(ex.ballPressure?
+  '; adversário mais perto da bola: '+ex.ballPressure.label+' a '+ex.ballPressure.distance+' un.':''));
+ for(const branch of['A','B']){
+  const m=ex.metrics?.[branch];
+  if(m){lines.push(branch+' — nota '+m.score+' = '+m.components.map(c=>
+    c.name+' '+c.raw+' × '+c.weight+' = '+c.contribution).join(' + '));
+   lines.push('   destino ('+m.target.x+','+m.target.y+') · progresso '+m.progress+
+    ' un. · deslocamento lateral '+m.lateralShift+' · trajeto '+m.moveDistance+
+    ' · folga da linha '+m.laneClearance+' · espaço no destino '+m.targetSpace+
+    ' · marcador mais perto '+(m.pressureLabel||'—')+' a '+m.pressureDistance+
+    ' un. · destino→bola '+m.targetBallDistance+' · destino→gol próprio '+
+    m.targetOwnGoalDistance+' · destino→gol de ataque '+m.targetAttackGoalDistance+
+    ' · destino→linha bola/gol próprio '+m.goalLaneDistance+
+    (m.receiverLabel?' · recebedor '+m.receiverLabel+' a '+m.receiverDistance+
+     ' un. do focal, '+m.receiverAttackGoalDistance+' do gol de ataque':''));
+  }
+ }
+ if(ex.scoreA!==null&&ex.scoreA!==undefined){
+  const diff=ex.scoreDiff,prob=1/(1+Math.exp(-diff));
+  const ent=-(prob*Math.log2(prob||1e-9)+(1-prob)*Math.log2(1-prob||1e-9));
+  lines.push('Diferença nota A−B = '+diff+' · P(A)=1/(1+e^−'+diff+')='+
+   Math.round(prob*100)+'% · dúvida=entropia binária H(P(A))='+
+   Math.round(ent*100)+'% (100% = moeda, 0% = certeza da fórmula)');
+ }
+ // Desfechos e eventos por ramo nas repetições pareadas.
+ const countOf=(branch,key)=>item.simulation.branches[branch].outcomeCounts?.[key]||0;
+ const hasCounts=!!item.simulation.branches.A.outcomeCounts;
+ lines.push('Repetições pareadas: '+reps+' por ramo (mesmas sementes; jitter de alvo e atraso de reação variam, física não).');
+ if(hasCounts)for(const key of Object.keys(OUTCOME_LABEL)){
+  const a=countOf('A',key),b=countOf('B',key);
+  lines.push(OUTCOME_LABEL[key]+': A '+pctCI(a,reps)+' × B '+pctCI(b,reps)+
+   ' · diferença A−B '+Math.round((a-b)/reps*100)+' p.p.');
+ }
+ const evA=item.simulation.branches.A.eventStats,evB=item.simulation.branches.B.eventStats;
+ if(evA&&evB){
+  const bin=(label,key)=>lines.push(label+': A '+pctCI(evA[key],reps)+' × B '+
+   pctCI(evB[key],reps)+' · diferença A−B '+Math.round((evA[key]-evB[key])/reps*100)+' p.p.');
+  bin('Recuperou a posse (time do focal, depois do adversário ter a bola)','recoveredPossessionCount');
+  bin('Time do focal teve a posse em algum momento','focalPossessionEverCount');
+  bin('Adversário teve a posse em algum momento','opponentPossessionEverCount');
+  bin('Contra-ataque (recuperou e chutou/gol em até 3s)','counterattackCount');
+  bin('Terminou com a posse do time do focal','finalFocalPossessionCount');
+  const rate=(done,att)=>att?Math.round(done/att*100)+'% ('+done+'/'+att+')':'sem tentativas';
+  lines.push('Passe do time do focal certo: A '+rate(evA.passCompletedFocalTeam,evA.passAttemptsFocalTeam)+
+   ' × B '+rate(evB.passCompletedFocalTeam,evB.passAttemptsFocalTeam)+
+   ' · interceptado: A '+rate(evA.passInterceptedFocalTeam,evA.passAttemptsFocalTeam)+
+   ' × B '+rate(evB.passInterceptedFocalTeam,evB.passAttemptsFocalTeam));
+  lines.push('Passe do adversário certo: A '+rate(evA.passCompletedOpponent,evA.passAttemptsOpponent)+
+   ' × B '+rate(evB.passCompletedOpponent,evB.passAttemptsOpponent)+
+   ' · interceptado pelo time do focal: A '+rate(evA.passInterceptedOpponent,evA.passAttemptsOpponent)+
+   ' × B '+rate(evB.passInterceptedOpponent,evB.passAttemptsOpponent));
+  lines.push('Chutes (total nas repetições): time do focal A '+evA.shotsFocalTeam+' × B '+evB.shotsFocalTeam+
+   ' · adversário A '+evA.shotsOpponent+' × B '+evB.shotsOpponent+
+   ' · roubadas: focal A '+evA.stealsFocalTeam+' × B '+evB.stealsFocalTeam+
+   ', adversário A '+evA.stealsOpponent+' × B '+evB.stealsOpponent);
+  const mean=(label,key,unit,scale=1)=>lines.push(label+' (média): A '+
+   Math.round(evA[key]*scale)+' '+unit+' × B '+Math.round(evB[key]*scale)+' '+unit+
+   ' · diferença '+Math.round((evA[key]-evB[key])*scale)+' '+unit);
+  mean('Tempo com posse do time do focal','focalPossessionShareMean','%',100);
+  mean('Tempo com posse do adversário','opponentPossessionShareMean','%',100);
+  mean('Tempo de bola solta','looseBallShareMean','%',100);
+  mean('Avanço máximo da bola rumo ao gol de ataque','ballAdvanceMean','un.');
+  mean('Progresso final da bola','finalBallProgressMean','un.');
+  mean('Menor distância da bola ao gol de ataque','minAttackGoalDistanceMean','un.');
+  mean('Menor distância da bola ao gol próprio','minOwnGoalDistanceMean','un.');
+  mean('Distância percorrida pela bola','ballDistanceTravelledMean','un.');
+  mean('Distância percorrida pelo focal','focalDistanceTravelledMean','un.');
+  mean('Duração do ramo','durationSecondsMean','s');
+  lines.push('Tempo até recuperar (média de quem recuperou): A '+
+   (evA.recoverySecondsMean??'sem dados')+'s × B '+(evB.recoverySecondsMean??'sem dados')+'s');
+ }else lines.push('Recuperação/passe/chute/contra-ataque/avanço: sem dados neste conjunto antigo (não foram medidos nas repetições guardadas; entram nos próximos conjuntos).');
+ lines.push(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Veio da maior dúvida: entra no treino de preferência.');
+ lines.push('Fórmula heurística atual, não rede neural nem verdade comprovada. IC95% = intervalo de Wilson da proporção nas repetições; p.p. = pontos percentuais.');
+ return lines.join('\n');
 }
 function selectItem(item){
  current=item;

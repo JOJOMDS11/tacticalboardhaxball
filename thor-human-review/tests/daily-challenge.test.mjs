@@ -451,8 +451,12 @@ test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele,
     assert.match(page, /Detalhe matemático/, 'detalhe recolhível');
     assert.doesNotMatch(page, /Melhor opção pelo controlador heurístico/, 'sem repetição enrolada');
   }
-  assert.match(bif, /KIND_WHY/, 'porquê simples por tipo de decisão');
-  assert.match(bif, /Probabilidade de A:/, 'matemática no detalhe');
+  assert.doesNotMatch(bif, /KIND_WHY|ataca o espaço livre e dá opção|linha de passe tá mais livre/, 'sem tautologia por tipo');
+  assert.match(bif, /explanation\?\.summary/, 'porquê específico do lance');
+  assert.match(bif, /IC95%/, 'intervalo nos desfechos');
+  assert.match(bif, /Recuperou a posse/, 'eventos por ramo');
+  assert.match(bif, /entropia binária/, 'dúvida explicada');
+  assert.match(bif, /P\(A\)=1\/\(1\+e/, 'probabilidade com fórmula no detalhe');
   assert.match(bif, /Fórmula heurística atual/, 'fórmula declarada no detalhe');
 
   // API: myReview é só meu; thor escondido antes do voto, revelado depois.

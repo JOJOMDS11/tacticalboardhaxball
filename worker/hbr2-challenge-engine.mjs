@@ -2,7 +2,9 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v17-thor-stage-budgets-3to5-moves-1to4-passes';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v18-fila-passes-chute-mesmo-lance';
+// Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/3º passe e chute no mesmo lance).
+export const chainOfOrder=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
 export const HBR2_STAGE_MOVEMENT_LIMIT_RANGE = Object.freeze({ minimum: 3, maximum: 5 });
 export const HBR2_STAGE_PASS_LIMIT_RANGE = Object.freeze({ minimum: 1, maximum: 4 });
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 1;
@@ -50,7 +52,7 @@ export function deriveThorStageBudgets(orders, seed = 'thor-stage-budgets') {
   const rng = seededRandom(String(seed) + ':stage-budgets:' + JSON.stringify(orders || []));
   return (Array.isArray(orders) ? orders : []).map((order, index) => {
     const actualMovements = (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0) + (order?.c ? 1 : 0);
-    const actualPasses = (order?.k?.t === 'passe' ? 1 : 0) + (order?.f?.t === 'passe' ? 1 : 0);
+    const actualPasses = chainOfOrder(order).filter(a=>a.t==='passe').length;
     // THOR chooses each lance's allowance inside João's ranges. The proved
     // solution is the floor, so a budget can never make its own play illegal.
     const movementLimit = Math.max(HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum, actualMovements, randomInt(rng, HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum, HBR2_STAGE_MOVEMENT_LIMIT_RANGE.maximum));
@@ -68,7 +70,7 @@ export function validateThorStageBudgets(orders, stageBudgets) {
   return orders.every((order, index) => {
     const budget = stageBudgets[index];
     const actualMovements = (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0) + (order?.c ? 1 : 0);
-    const actualPasses = (order?.k?.t === 'passe' ? 1 : 0) + (order?.f?.t === 'passe' ? 1 : 0);
+    const actualPasses = chainOfOrder(order).filter(a=>a.t==='passe').length;
     return budget?.decidedBy === 'THOR' &&
       Number.isInteger(budget.movementLimit) && budget.movementLimit >= HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum && budget.movementLimit <= HBR2_STAGE_MOVEMENT_LIMIT_RANGE.maximum && budget.movementLimit >= actualMovements &&
       Number.isInteger(budget.passLimit) && budget.passLimit >= HBR2_STAGE_PASS_LIMIT_RANGE.minimum && budget.passLimit <= HBR2_STAGE_PASS_LIMIT_RANGE.maximum && budget.passLimit >= actualPasses;
@@ -807,6 +809,7 @@ function sim(S0,o,def){
  const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null};
  let cd=0,kicked=0,last=null,turn=0,hold=0;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
+ const chain=chainOfOrder(o);
  const kickOrder=o.k?{...o.k}:null;
  if(passReceiver>=0){
   const future=passFutureTarget(S0,o,passReceiver);
@@ -814,7 +817,7 @@ function sim(S0,o,def){
   ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames};
  }
  if(!def)s.d=[];
- for(let t=0;t<460&&!ev.end;t++){
+ for(let t=0;t<900&&!ev.end;t++){
   s.a.forEach((p,i)=>{
    let target=o.mv[i]||null;
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
@@ -848,7 +851,7 @@ function sim(S0,o,def){
   players.forEach(p=>HAXBALL_FIELD.goalPosts.forEach(post=>resolvePlayerPost(p,post)));
   if(cd)cd--;
   if(s.own!=null){
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=!!(kickOrder&&kickOrder.i===s.own&&movement&&dist(p,movement)>8),action=waitingForMove?null:kicked===0?kickOrder:kicked===1?o.f:null;
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=!!(kicked===0&&kickOrder&&kickOrder.i===s.own&&movement&&dist(p,movement)>8),action=waitingForMove?null:kicked===0?kickOrder:chain[kicked]||null;
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -891,7 +894,7 @@ function sim(S0,o,def){
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
     if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;}
     else if(first?.team==='red'){
-     if(kicked===1&&o.k&&o.k.t==='passe'&&(passReceiver<0||first.i===passReceiver))ev.pass=1;
+     if(kicked>=1&&chain[kicked-1]?.t==='passe'&&(kicked>1||passReceiver<0||first.i===passReceiver))ev.pass++;
      if(!kicked)ev.dom=1;
      s.own=first.i;ev.got[first.i]=1;
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
@@ -900,7 +903,7 @@ function sim(S0,o,def){
    }
   }
   F.push({kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
-  if(t>100&&!turn&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
+  if(t>100&&!turn&&!(chain[kicked]&&s.own===chain[kicked].i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
  s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}

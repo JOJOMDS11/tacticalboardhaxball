@@ -8,7 +8,7 @@ import { auditMemory } from '../challenge/from-memory.mjs';
 import {
   bifurcationCandidates, selectDailyBifurcations, simulateBranch,
   simulateBifurcation, buildDailyBifurcationSet, pairedRandom, branchesAreDistinct, branchVisualDivergence,
-  createBifurcationCandidateCollector
+  createBifurcationCandidateCollector, bifurcationChoiceExplanation
 } from '../bifurcation/engine.mjs';
 import { createHandler, memoryStore } from '../server/core.mjs';
 import { cleanupCandidates, isProtectedVotePath } from '../../scripts/sync-thor-bifurcation-votes.mjs';
@@ -843,4 +843,30 @@ test('curados ingest-rar furam a fila da bifurcação nas 3 categorias', () => {
   for (const e of mixedAudit.experiences) collector.addExperience(e);
   const pool = collector.finish();
   assert.ok(pool.candidates.some(c => c.randomPool && c.provenance.curated === true));
+});
+
+
+test('porquê específico com números e matemática completa dos eventos', () => {
+  const set = dailySet();
+  for (const item of set.items) {
+    const ex = bifurcationChoiceExplanation(item);
+    assert.ok(ex, 'explicação do estado guardado');
+    assert.match(ex.summary, /\d+ un\./, 'número do lance na explicação normal');
+    assert.equal((ex.summary.match(/\./g) || []).length >= 2, true, 'duas frases');
+    assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre|chega mais perto de quem tá com a bola/);
+    for (const branch of ['A', 'B']) {
+      const m = ex.metrics[branch];
+      assert.ok(m.components.length >= 3, 'componentes da nota');
+      const sum = m.components.reduce((a, c) => a + c.contribution, 0);
+      assert.ok(Math.abs(sum - m.score) < 0.01, 'componentes somam a nota');
+      assert.ok(Number.isFinite(m.laneClearance) && Number.isFinite(m.pressureDistance));
+      const ev = item.simulation.branches[branch].eventStats;
+      assert.ok(ev, 'eventos medidos nas repetições');
+      assert.ok(ev.recoveredPossessionCount <= item.simulation.repetitions);
+      assert.ok(ev.passCompletedFocalTeam + ev.passInterceptedFocalTeam <= ev.passAttemptsFocalTeam);
+      assert.ok(ev.focalPossessionShareMean >= 0 && ev.focalPossessionShareMean <= 1);
+    }
+    assert.ok(Math.abs(ex.probabilityA - 1 / (1 + Math.exp(-ex.scoreDiff))) < 0.002);
+    assert.ok(ex.doubt >= 0 && ex.doubt <= 1);
+  }
 });

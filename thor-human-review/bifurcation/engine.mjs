@@ -614,6 +614,22 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     : (attackDir(attackingTeam) > 0 ? 0 : Math.PI);
   let pendingKick = null; // {playerId, target, kind} aguardando o giro
   let outcome = 'tempo_esgotado', endTick = maxTicks;
+  // Métricas de evento medidas na simulação (nada inferido depois):
+  // posse/recuperação, passe certo/interceptado, chute, contra-ataque
+  // (recuperar e chutar em até 3s), avanço da bola e distâncias.
+  const focalDir = attackDir(focal.team);
+  const ev = { initialCarrierTeam: carrierTeam, focalPossessionTicks: 0,
+    opponentPossessionTicks: 0, looseBallTicks: 0, focalPossessionEver: carrierTeam === focal.team,
+    opponentPossessionEver: carrierTeam !== null && carrierTeam !== focal.team,
+    recoveredPossession: false, recoveryTick: null, counterattack: false,
+    passAttemptsFocalTeam: 0, passCompletedFocalTeam: 0, passInterceptedFocalTeam: 0,
+    passAttemptsOpponent: 0, passCompletedOpponent: 0, passInterceptedOpponent: 0,
+    shotsFocalTeam: 0, shotsOpponent: 0, stealsFocalTeam: 0, stealsOpponent: 0,
+    maxBallProgress: focalDir * state.ball.x, minAttackGoalDistance: dist(state.ball, goalOf(focal.team)),
+    minOwnGoalDistance: dist(state.ball, ownGoalOf(focal.team)),
+    ballDistanceTravelled: 0, focalDistanceTravelled: 0, finalCarrierTeam: carrierTeam };
+  let opponentHadBall = ev.opponentPossessionEver, pendingPass = null, currentTick = 0;
+  let prevBallPos = { ...state.ball }, prevFocalPos = { x: focal.x, y: focal.y };
   const frames = [];
   const snapshot = tick => ({
     tick,
@@ -624,6 +640,18 @@ export function simulateBranch(initialState, focalPlayerId, option, {
   if (collectFrames) frames.push(snapshot(0));
 
   const kick = player => {
+    const kind = pendingKick?.kind;
+    if (kind === 'pass') {
+      pendingPass = { team: player.team };
+      if (player.team === focal.team) ev.passAttemptsFocalTeam++;
+      else ev.passAttemptsOpponent++;
+    } else if (kind === 'shoot') {
+      if (player.team === focal.team) {
+        ev.shotsFocalTeam++;
+        if (ev.recoveryTick !== null && currentTick - ev.recoveryTick <= 180)
+          ev.counterattack = true;
+      } else ev.shotsOpponent++;
+    }
     // Impulso fixo do motor, na direção do ângulo atual do portador.
     state.ball.x = player.x + Math.cos(carrierAngle) * CONTACT;
     state.ball.y = player.y + Math.sin(carrierAngle) * CONTACT;
@@ -647,7 +675,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     return Math.abs(diff) <= PHYS.kickAngleStep;
   };
 
-  for (let tick = 1; tick <= maxTicks; tick++) {
+  for (let tick = 1; tick <= maxTicks; tick++) { currentTick = tick;
     const carrier = state.players.find(p => p.id === carrierId) || null;
     // Decisão forçada (única diferença A/B) e decisões autônomas do portador.
     // Chute/passe não é instantâneo: agenda e gira até a direção, como o motor.
@@ -707,6 +735,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
           .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
         if (thief && dist(thief, state.ball) <= CONTACT + 4 &&
             pairedRandom(seed, tick, thief.id, 'roubo') > 0.988) {
+          if (thief.team === focal.team) ev.stealsFocalTeam++; else ev.stealsOpponent++;
           carrierId = thief.id; carrierTeam = thief.team; decisionAt = tick + 20;
           pendingKick = null;
           carrierAngle = Math.atan2(state.ball.y - thief.y, state.ball.x - thief.x);
@@ -748,6 +777,14 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         if (hit) {
           state.ball.x = hit.cx; state.ball.y = hit.cy;
           carrierId = hit.p.id; carrierTeam = hit.p.team;
+          if (pendingPass) {
+            const completed = pendingPass.team === carrierTeam;
+            if (pendingPass.team === focal.team) {
+              if (completed) ev.passCompletedFocalTeam++; else ev.passInterceptedFocalTeam++;
+            } else if (completed) ev.passCompletedOpponent++;
+            else ev.passInterceptedOpponent++;
+            pendingPass = null;
+          }
           decisionAt = tick + 22; pendingKick = null;
           carrierAngle = Math.atan2(state.ball.y - hit.p.y, state.ball.x - hit.p.x);
         }
@@ -762,13 +799,38 @@ export function simulateBranch(initialState, focalPlayerId, option, {
       }
     } else { controlledTeam = null; controlledTicks = 0; }
 
+    if (carrierTeam === focal.team) {
+      ev.focalPossessionTicks++; ev.focalPossessionEver = true;
+      if (opponentHadBall && !ev.recoveredPossession) {
+        ev.recoveredPossession = true; ev.recoveryTick = tick;
+      }
+    } else if (carrierTeam) {
+      ev.opponentPossessionTicks++; ev.opponentPossessionEver = true; opponentHadBall = true;
+    } else ev.looseBallTicks++;
+    ev.finalCarrierTeam = carrierTeam;
+    ev.maxBallProgress = Math.max(ev.maxBallProgress, focalDir * state.ball.x);
+    ev.minAttackGoalDistance = Math.min(ev.minAttackGoalDistance, dist(state.ball, goalOf(focal.team)));
+    ev.minOwnGoalDistance = Math.min(ev.minOwnGoalDistance, dist(state.ball, ownGoalOf(focal.team)));
+    ev.ballDistanceTravelled += dist(state.ball, prevBallPos); prevBallPos = { ...state.ball };
+    ev.focalDistanceTravelled += Math.hypot(focal.x - prevFocalPos.x, focal.y - prevFocalPos.y);
+    prevFocalPos = { x: focal.x, y: focal.y };
+    if (outcome === 'gol_do_time_com_a_bola' && attackingTeam === focal.team &&
+        ev.recoveryTick !== null && tick - ev.recoveryTick <= 180) ev.counterattack = true;
     if (collectFrames && (tick % 6 === 0 || outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
     if (outcome !== 'tempo_esgotado') break;
     if (tick === maxTicks) endTick = tick;
   }
+  const ticks = Math.max(1, endTick);
   return {
     outcome, endTick, durationSeconds: Math.round(endTick / 60 * 10) / 10,
     finalBall: { x: round1(state.ball.x), y: round1(state.ball.y) },
+    eventStats: { ...ev,
+      focalPossessionShare: ev.focalPossessionTicks / ticks,
+      opponentPossessionShare: ev.opponentPossessionTicks / ticks,
+      looseBallShare: ev.looseBallTicks / ticks,
+      ballAdvance: ev.maxBallProgress - focalDir * initialState.ball.x,
+      finalBallProgress: focalDir * state.ball.x,
+      recoverySeconds: ev.recoveryTick === null ? null : ev.recoveryTick / 60 },
     frames
   };
 }
@@ -794,7 +856,7 @@ export function simulateBifurcation(item, {
       const result = simulateBranch(item.initialState, item.focalPlayerId,
         item.options[branch === 'A' ? 0 : 1],
         { seed, jitter, reactionDelay, collectFrames: false });
-      return { outcome: result.outcome, endTick: result.endTick };
+      return { outcome: result.outcome, endTick: result.endTick, eventStats: result.eventStats };
     };
     return { rep, seed, A: meta('A'), B: meta('B') };
   };
@@ -831,8 +893,43 @@ export function simulateBifurcation(item, {
     const { seed, jitter, reactionDelay } = paramsOf(representativeMeta.rep);
     const representative = simulateBranch(item.initialState, item.focalPlayerId,
       item.options[branch === 'A' ? 0 : 1], { seed, jitter, reactionDelay });
+    const evs = pairs.map(pair => pair[branch].eventStats).filter(Boolean);
+    const mean = key => evs.length
+      ? Math.round(evs.reduce((sum, e) => sum + (e[key] || 0), 0) / evs.length * 1000) / 1000 : null;
+    const count = key => evs.filter(e => e[key]).length;
+    const total = key => evs.reduce((sum, e) => sum + (e[key] || 0), 0);
+    const recoveryTimes = evs.map(e => e.recoverySeconds).filter(v => v !== null);
     return {
       outcomeCounts: counts,
+      eventStats: evs.length ? {
+        repetitions: evs.length,
+        recoveredPossessionCount: count('recoveredPossession'),
+        focalPossessionEverCount: count('focalPossessionEver'),
+        opponentPossessionEverCount: count('opponentPossessionEver'),
+        counterattackCount: count('counterattack'),
+        finalFocalPossessionCount: evs.filter(e => e.finalCarrierTeam === item.focalTeam).length,
+        passAttemptsFocalTeam: total('passAttemptsFocalTeam'),
+        passCompletedFocalTeam: total('passCompletedFocalTeam'),
+        passInterceptedFocalTeam: total('passInterceptedFocalTeam'),
+        passAttemptsOpponent: total('passAttemptsOpponent'),
+        passCompletedOpponent: total('passCompletedOpponent'),
+        passInterceptedOpponent: total('passInterceptedOpponent'),
+        shotsFocalTeam: total('shotsFocalTeam'), shotsOpponent: total('shotsOpponent'),
+        stealsFocalTeam: total('stealsFocalTeam'), stealsOpponent: total('stealsOpponent'),
+        focalPossessionShareMean: mean('focalPossessionShare'),
+        opponentPossessionShareMean: mean('opponentPossessionShare'),
+        looseBallShareMean: mean('looseBallShare'),
+        ballAdvanceMean: mean('ballAdvance'),
+        finalBallProgressMean: mean('finalBallProgress'),
+        minAttackGoalDistanceMean: mean('minAttackGoalDistance'),
+        minOwnGoalDistanceMean: mean('minOwnGoalDistance'),
+        ballDistanceTravelledMean: mean('ballDistanceTravelled'),
+        focalDistanceTravelledMean: mean('focalDistanceTravelled'),
+        durationSecondsMean: Math.round(pairs.reduce((sum, pair) =>
+          sum + pair[branch].endTick / 60, 0) / pairs.length * 100) / 100,
+        recoverySecondsMean: recoveryTimes.length
+          ? Math.round(recoveryTimes.reduce((a, b) => a + b, 0) / recoveryTimes.length * 100) / 100 : null
+      } : null,
       frequentOutcome,
       frequentShare: Math.round(counts[frequentOutcome] / pairs.length * 1000) / 1000,
       representative: {
@@ -860,18 +957,204 @@ export function simulateBifurcation(item, {
   };
 }
 
+// Explicação específica do lance: mede o estado inicial guardado no item
+// (vale também pra conjunto antigo, sem regenerar nem mudar voto). Nada de
+// frase por tipo de jogada: cada número abaixo sai das posições reais de
+// focal, bola, companheiros, adversários e gols naquele estado.
+const segmentDistance = (point, from, to) => {
+  const dx = to.x - from.x, dy = to.y - from.y, len2 = dx * dx + dy * dy || 1;
+  const t = clamp(((point.x - from.x) * dx + (point.y - from.y) * dy) / len2, 0, 1);
+  return Math.hypot(point.x - (from.x + dx * t), point.y - (from.y + dy * t));
+};
+const nearestOpponent = (state, point, team) => state.players
+  .filter(p => p.team !== team)
+  .map(p => ({ player: p, label: roleLabel(p), distance: dist(p, point) }))
+  .sort((a, b) => a.distance - b.distance)[0] || null;
+const r0 = v => Math.round(v);
+const r2 = v => Math.round(v * 100) / 100;
+const r3 = v => Math.round(v * 1000) / 1000;
+
+// Decompõe scoreOption nos termos exatos da fórmula (mesmos pesos e tetos),
+// pra matemática mostrar de onde saiu cada nota, sem conta paralela.
+function scoreComponents(state, focal, option) {
+  const dir = attackDir(focal.team), target = option.target;
+  const progress = dir * (target.x - focal.x);
+  const lane = laneOpenness(state, focal, target, focal.team);
+  const space = spaceAround(state, target, focal.team);
+  const c = (name, raw, weight, contribution) =>
+    ({ name, raw: r2(raw), weight, contribution: r3(contribution) });
+  switch (option.kind) {
+    case 'pass': return [
+      c('progresso do destino', progress, 0.012, progress * 0.012),
+      c('folga da linha (teto 120)', Math.min(lane, 120), 0.02, Math.min(lane, 120) * 0.02),
+      c('espaço no destino (teto 150)', Math.min(space, 150), 0.012, Math.min(space, 150) * 0.012),
+      c('distância do passe', dist(focal, target), -0.004, -dist(focal, target) * 0.004)];
+    case 'shoot': {
+      const goal = goalOf(focal.team);
+      const angle = Math.abs(Math.atan2(target.y - focal.y, dir * (goal.x - focal.x)));
+      const focalSpace = spaceAround(state, focal, focal.team);
+      return [
+        c('base do chute', 1, 2.2, 2.2),
+        c('distância focal→gol de ataque', dist(focal, goal), -0.006, -dist(focal, goal) * 0.006),
+        c('ângulo pro canto (rad)', angle, -1.4, -angle * 1.4),
+        c('espaço no focal (teto 100)', Math.min(focalSpace, 100), 0.01, Math.min(focalSpace, 100) * 0.01)];
+    }
+    case 'dribble': return [
+      c('progresso do destino', progress, 0.014, progress * 0.014),
+      c('espaço no destino (teto 150)', Math.min(space, 150), 0.014, Math.min(space, 150) * 0.014),
+      c('aperto da linha abaixo de 60', Math.max(0, 60 - lane), -0.02, -Math.max(0, 60 - lane) * 0.02)];
+    case 'run': return [
+      c('progresso do destino', progress, 0.010, progress * 0.010),
+      c('espaço no destino (teto 160)', Math.min(space, 160), 0.016, Math.min(space, 160) * 0.016),
+      c('distância do destino ao centro |y|', Math.abs(target.y), -0.002, -Math.abs(target.y) * 0.002)];
+    case 'press': return [
+      c('base da pressão', 1, 2.4, 2.4),
+      c('distância focal→bola', dist(focal, state.ball), -0.008, -dist(focal, state.ball) * 0.008),
+      c('folga da linha até a bola (teto 100)', Math.min(lane, 100), 0.004, Math.min(lane, 100) * 0.004)];
+    case 'cover': {
+      const goal = ownGoalOf(focal.team);
+      const laneToGoal = laneOpenness(state, state.ball, goal, otherTeam(focal.team));
+      return [
+        c('base da cobertura', 1, 1.2, 1.2),
+        c('fecho da linha bola→gol próprio (90 − folga, piso 0)',
+          Math.max(0, 90 - laneToGoal), 0.012, Math.max(0, 90 - laneToGoal) * 0.012),
+        c('distância até o ponto de cobertura', dist(focal, target), -0.003, -dist(focal, target) * 0.003)];
+    }
+    case 'hold': return [
+      c('base de manter posição', 1, 0.8, 0.8),
+      c('espaço no focal (teto 120)', Math.min(space, 120), 0.006, Math.min(space, 120) * 0.006)];
+    default: return [];
+  }
+}
+
+export function bifurcationChoiceExplanation(item) {
+  const state = item?.initialState;
+  const focal = state?.players?.find(p => p.id === item.focalPlayerId);
+  if (!state?.ball || !focal || item.options?.length !== 2) return null;
+  const dir = attackDir(focal.team);
+  const ownGoal = ownGoalOf(focal.team), attackGoal = goalOf(focal.team);
+  const metricsOf = option => {
+    const target = option.target;
+    const receiver = option.targetPlayerId
+      ? state.players.find(p => p.id === option.targetPlayerId) : null;
+    const pressureTarget = nearestOpponent(state, receiver || target, focal.team);
+    const laneFrom = ['pass', 'shoot'].includes(option.kind) ? state.ball : focal;
+    const components = scoreComponents(state, focal, option);
+    return {
+      id: option.id, kind: option.kind, label: option.label,
+      receiverLabel: receiver ? roleLabel(receiver) : null,
+      target: { x: r0(target.x), y: r0(target.y) },
+      progress: r0(dir * (target.x - focal.x)),
+      lateralShift: r0(Math.abs(target.y - focal.y)),
+      moveDistance: r0(dist(focal, target)),
+      laneClearance: r0(laneOpenness(state, laneFrom, target, focal.team)),
+      targetSpace: r0(spaceAround(state, target, focal.team)),
+      pressureLabel: pressureTarget?.label || null,
+      pressureDistance: pressureTarget ? r0(pressureTarget.distance) : null,
+      focalBallDistance: r0(dist(focal, state.ball)),
+      targetBallDistance: r0(dist(target, state.ball)),
+      targetOwnGoalDistance: r0(dist(target, ownGoal)),
+      targetAttackGoalDistance: r0(dist(target, attackGoal)),
+      goalLaneDistance: r0(segmentDistance(target, state.ball, ownGoal)),
+      receiverDistance: receiver ? r0(dist(focal, receiver)) : null,
+      receiverOwnGoalDistance: receiver ? r0(dist(receiver, ownGoal)) : null,
+      receiverAttackGoalDistance: receiver ? r0(dist(receiver, attackGoal)) : null,
+      score: r3(components.reduce((sum, part) => sum + part.contribution, 0)),
+      components
+    };
+  };
+  const metrics = { A: metricsOf(item.options[0]), B: metricsOf(item.options[1]) };
+  const preferred = metrics.A.score >= metrics.B.score ? 'A' : 'B';
+  const other = preferred === 'A' ? 'B' : 'A';
+  const p = metrics[preferred], o = metrics[other];
+  const focalPressure = nearestOpponent(state, focal, focal.team);
+  const ballPressure = nearestOpponent(state, state.ball, focal.team);
+  const positions = state.players.map(pl => roleLabel(pl) + ' (' + r0(pl.x) + ',' + r0(pl.y) + ')').join(' · ');
+
+  // Fatos comparáveis A×B, só entra quem favorece de verdade (diferença
+  // mínima pra não vender ruído como leitura), ordenados pelo tamanho.
+  const factsFor = (m, n, branch, rival) => {
+    const facts = [];
+    const add = (gain, text) => { if (gain > 0) facts.push({ gain, text }); };
+    if (m.laneClearance - n.laneClearance >= 8) add((m.laneClearance - n.laneClearance) / 40,
+      'o adversário mais perto da linha de ' + branch + ' fica a ' + m.laneClearance +
+      ' un. dela, contra ' + n.laneClearance + ' un. em ' + rival);
+    if (m.pressureDistance !== null && n.pressureDistance !== null &&
+        m.pressureDistance - n.pressureDistance >= 8)
+      add((m.pressureDistance - n.pressureDistance) / 40,
+        (m.receiverLabel ? 'quem recebe em ' + branch + ' (' + m.receiverLabel + ')' : 'o destino de ' + branch) +
+        ' tem o marcador mais perto (' + m.pressureLabel + ') a ' + m.pressureDistance +
+        ' un., contra ' + n.pressureDistance + ' un. em ' + rival);
+    if (['pass','run','dribble','shoot'].includes(m.kind) && m.progress - n.progress >= 15) add((m.progress - n.progress) / 60,
+      'o destino de ' + branch + ' fica ' + (m.progress - n.progress) +
+      ' un. mais à frente que o de ' + rival + ' (progresso ' + m.progress + ' contra ' + n.progress + ' un. desde o ' + roleLabel(focal) + ')');
+    if (['press','cover','run'].includes(m.kind) && n.targetBallDistance - m.targetBallDistance >= 15) add((n.targetBallDistance - m.targetBallDistance) / 60,
+      'o destino de ' + branch + ' termina a ' + m.targetBallDistance + ' un. da bola, contra ' +
+      n.targetBallDistance + ' un. em ' + rival);
+    if (['press','cover'].includes(m.kind) && n.goalLaneDistance - m.goalLaneDistance >= 8) add((n.goalLaneDistance - m.goalLaneDistance) / 40,
+      'o destino de ' + branch + ' fica a ' + m.goalLaneDistance +
+      ' un. da linha bola→gol próprio, contra ' + n.goalLaneDistance + ' un. em ' + rival);
+    if (['run','dribble','shoot'].includes(m.kind) && n.targetAttackGoalDistance - m.targetAttackGoalDistance >= 15)
+      add((n.targetAttackGoalDistance - m.targetAttackGoalDistance) / 60,
+        'o destino de ' + branch + ' fica a ' + m.targetAttackGoalDistance +
+        ' un. do gol de ataque, contra ' + n.targetAttackGoalDistance + ' un. em ' + rival);
+    if (n.moveDistance - m.moveDistance >= 20) add((n.moveDistance - m.moveDistance) / 80,
+      'o trajeto de ' + branch + ' é ' + m.moveDistance + ' un., ' +
+      (n.moveDistance - m.moveDistance) + ' un. mais curto que o de ' + rival);
+    return facts.sort((a, b) => b.gain - a.gain);
+  };
+  const gains = factsFor(p, o, preferred, other);
+  const costs = factsFor(o, p, other, preferred);
+  const start = roleLabel(focal) + ' parte a ' + r0(dist(focal, state.ball)) +
+    ' un. da bola e ' + r0(dist(focal, ownGoal)) + ' un. do próprio gol' +
+    (focalPressure ? ', com ' + focalPressure.label + ' a ' + r0(focalPressure.distance) + ' un. dele' : '');
+  const sentence1 = gains.length
+    ? start + '; em ' + preferred + ', ' + gains.slice(0, 2).map(f => f.text).join(' e ') + '.'
+    : start + '; as medidas de ' + preferred + ' e ' + other +
+      ' ficam próximas (notas ' + p.score + ' contra ' + o.score + '), então a preferência é fraca.';
+  const sentence2 = costs.length
+    ? 'O custo é que em ' + other + ', ' + costs[0].text + '.'
+    : 'Em ' + other + ' nenhuma medida comparável supera ' + preferred +
+      ' além da margem mínima; a nota fecha ' + p.score + ' contra ' + o.score + '.';
+  const scoreDiff = r3(metrics.A.score - metrics.B.score);
+  const probabilityA = 1 / (1 + Math.exp(-scoreDiff));
+  const entropy = -(probabilityA * Math.log2(probabilityA || 1e-9) +
+    (1 - probabilityA) * Math.log2(1 - probabilityA || 1e-9));
+  return {
+    bestOption: preferred,
+    summary: sentence1 + ' ' + sentence2,
+    metrics,
+    positions,
+    focalLabel: roleLabel(focal),
+    focalBallDistance: r0(dist(focal, state.ball)),
+    focalOwnGoalDistance: r0(dist(focal, ownGoal)),
+    focalAttackGoalDistance: r0(dist(focal, attackGoal)),
+    focalPressure: focalPressure
+      ? { label: focalPressure.label, distance: r0(focalPressure.distance) } : null,
+    ballPressure: ballPressure
+      ? { label: ballPressure.label, distance: r0(ballPressure.distance) } : null,
+    scoreA: metrics.A.score, scoreB: metrics.B.score, scoreDiff,
+    probabilityA: r3(probabilityA), doubt: r3(clamp(entropy, 0, 1))
+  };
+}
+
 function branchExplanation(item, simulation) {
   const preferred = item.thorPreference.preferred;
   const other = preferred === 'A' ? 'B' : 'A';
-  const label = branch => item.options[branch === 'A' ? 0 : 1].label;
   const stats = branch => simulation.branches[branch];
   const pct = branch => Math.round(stats(branch).frequentShare * 100);
   const outcome = branch => stats(branch).frequentOutcome.replaceAll('_', ' ');
   const reasonFor = branch => branch + ': ' + outcome(branch) + ' em ' +
     pct(branch) + '% das ' + simulation.repetitions + ' repetições.';
+  const specific = bifurcationChoiceExplanation(item);
   return {
     bestOption: preferred,
-    summary: 'Na fórmula atual ' + preferred + ' pontuou acima de ' + other + '.',
+    summary: specific?.summary ||
+      'Na fórmula atual ' + preferred + ' pontuou acima de ' + other + '.',
+    metrics: specific?.metrics || null,
+    positions: specific?.positions || null,
+    scoreA: specific?.scoreA ?? null, scoreB: specific?.scoreB ?? null,
+    scoreDiff: specific?.scoreDiff ?? null,
     branchReasons: { A: reasonFor('A'), B: reasonFor('B') }
   };
 }

@@ -497,7 +497,10 @@ assert.match(originalChallenge,/stageBudgets:copia\(scenario\.solution\.stageBud
 assert.match(originalChallenge,/const max=\(\)=>stageBudget\(\)\.movementLimit/,'movement capacity must be the current lance budget decided by THOR');
 assert.match(originalChallenge,/const passMax=\(\)=>stageBudget\(\)\.passLimit/,'pass capacity must be the current lance budget decided by THOR');
 assert.match(originalChallenge,/passTarget=budget\.passLimit,moveTarget=budget\.movementLimit/,'UI targets must come from the current THOR lance budget');
-assert.match(originalChallenge,/const passProgress=\(o\.k\?\.t==='passe'\?1:0\)\+\(o\.f\?\.t==='passe'\?1:0\),moveProgress=mv;/,'movement and pass counters must reset every lance instead of accumulating');
+assert.match(originalChallenge,/const passProgress=plannedPasses\(o\),moveProgress=mv;/,'movement and pass counters must reset every lance instead of accumulating');
+assert.match(originalChallenge,/appendAction\(o,\{i,t:'chute'/,'shot after passes must join the action queue instead of overwriting the second pass');
+assert.match(originalChallenge,/completedPasses<plannedPasses\(order\)/,'two completed passes without a shot must not cost a life');
+assert.doesNotMatch(originalChallenge,/o\.f=\{i,t:'chute'/,'shot must never overwrite the planned second pass');
 assert.doesNotMatch(originalChallenge,/moveProgress=movementActions\+mv|passProgress=passes\+/,'counters must never show accumulated totals such as 6/3 on lance two');
 assert.match(originalChallenge,/movementLimit:Math\.min\(5,Math\.max\(3,/,'fallback budgets must stay inside the 3-5 movement range');
 assert.match(originalChallenge,/passLimit:Math\.min\(4,Math\.max\(1,/,'fallback budgets must stay inside the 1-4 pass range');
