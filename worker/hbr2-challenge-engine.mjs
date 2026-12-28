@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v18-fila-passes-chute-mesmo-lance';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v19-sim-unificada-azul-vivo';
 // Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/3º passe e chute no mesmo lance).
 export const chainOfOrder=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
 export const HBR2_STAGE_MOVEMENT_LIMIT_RANGE = Object.freeze({ minimum: 3, maximum: 5 });
@@ -14,7 +14,7 @@ export const HBR2_MINIMUM_START_GOAL_DISTANCE = 650;
 export function validateBuildUpDepth(orders, minimumPasses = HBR2_MINIMUM_BUILD_UP_PASSES, maximumPasses = HBR2_MAXIMUM_BUILD_UP_PASSES) {
   const required = Math.max(1, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(minimumPasses) || HBR2_MINIMUM_BUILD_UP_PASSES)));
   const maximum = Math.max(required, Math.min(HBR2_MAXIMUM_BUILD_UP_PASSES, Math.floor(Number(maximumPasses) || HBR2_MAXIMUM_BUILD_UP_PASSES)));
-  const passCount = Array.isArray(orders) ? orders.filter(order => order?.k?.t === 'passe').length : 0;
+  const passCount = Array.isArray(orders) ? orders.flatMap(order => chainOfOrder(order)).filter(a => a.t === 'passe').length : 0;
   const movementCount = Array.isArray(orders) ? orders.reduce((total, order) => total + (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0), 0) : 0;
   const passValid = passCount >= required && passCount <= maximum;
   const movementValid = movementCount >= 1 && movementCount <= HBR2_MAXIMUM_MOVEMENT_ACTIONS;
@@ -285,6 +285,9 @@ function tryPass(state, rng, context={}, deadline=Infinity, movementBudget=HBR2_
   }
   const receiver=order.to;
   if(result.ev.pass!==1||result.ev.end==='perdeu'||result.s.own!==receiver){
+    if(context.diagnostics&&!context.diagnostics.failedAttempt)
+      context.diagnostics.failedAttempt={orders:[clone(order)],passCount:1,
+        movementCount:order.mv.filter(Boolean).length,score:-9999,end:result.ev.end||null};
     const reason=result.ev.end==='perdeu'?'defensive_turnover':result.ev.pass!==1?'receiver_not_reached': 'different_red_player_received';
     if(context.diagnostics){
       context.diagnostics.passFailureReasons=context.diagnostics.passFailureReasons||{};
@@ -357,14 +360,12 @@ function replayOrders(initialState,orders,minimumPasses=HBR2_MINIMUM_BUILD_UP_PA
     if(!order||!Array.isArray(order.mv)||order.mv.length!==3||!order.k) return {ok:false,reason:'invalid_order'};
     const result=sim(state,order,true);
     totalFrames+=result.F.length;
+    const chain=chainOfOrder(order);
+    passes+=chain.filter(a=>a.t==='passe').length;
+    shots+=chain.filter(a=>a.t==='chute').length;
     if(result.ev.end==='perdeu') return {ok:false,reason:'defensive_turnover',index};
-    if(order.k.t==='passe') {
-      passes++;
-      if(result.ev.pass!==1) return {ok:false,reason:'pass_not_completed',index};
-    } else if(order.k.t==='chute') {
-      shots++;
-      if(result.ev.end!=='gol'||index!==orders.length-1) return {ok:false,reason:'goal_not_confirmed',index};
-    } else return {ok:false,reason:'unknown_action',index};
+    if(index<orders.length-1 && result.ev.end==='gol') return {ok:false,reason:'goal_before_last_order',index};
+    if(index===orders.length-1 && result.ev.end!=='gol') return {ok:false,reason:'goal_not_confirmed',index};
     state=result.s;
   }
   const buildUp = validateBuildUpDepth(orders, minimumPasses, maximumPasses);
@@ -450,7 +451,7 @@ export function findGoalPath(initialState, options={}) {
   count('solverAttempts',attempts);
   count('passesFound',passes);
   count('solverBudgetExpired');
-  if(diagnostics&&bestPartial)diagnostics.bestPartial=bestPartial;
+  if(diagnostics)diagnostics.bestPartial=bestPartial||diagnostics.failedAttempt||null;
   if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
   return null;
 }
@@ -657,6 +658,17 @@ const HAXBALL_FIELD=Object.freeze({
 });
 const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS.ball.radius;
 const HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS.player.kickStrength*HAXBALL_PHYSICS.ball.invMass;
+const PASS_FORCE_MIN=.55,PASS_FORCE_MAX=1.25,BLUE_PERCEPTION_DELAY_FRAMES=12,RED_CONTROL_MAX_SPEED=7.2;
+const passForceOf=action=>action?.t==='passe'?Math.max(PASS_FORCE_MIN,Math.min(PASS_FORCE_MAX,Number(action.force)||1)):1;
+// Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/3º passe e chute).
+// o.f continua sendo seq[0] pra compatibilidade com desenhos antigos.
+const chainOf=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
+const plannedPasses=o=>chainOf(o).filter(a=>a.t==='passe').length;
+const plannedShot=o=>chainOf(o).some(a=>a.t==='chute');
+// Tabela: a bola volta pra quem deu o 1º passe. Ele toca primeiro e corre depois (não leva a bola junto).
+const isTabela=o=>o?.k?.t==='passe'&&chainOf(o).slice(1).some(a=>a.t==='passe'&&a.to===o.k.i);
+const setSeq=(o,seq)=>{o.seq=seq;o.f=seq[0]||null;return o};
+const appendAction=(o,action)=>setSeq(o,[...(Array.isArray(o.seq)?o.seq:o.f?[o.f]:[]),action]);
 const PLAYER_MAX_SPEED=HAXBALL_PHYSICS.player.acceleration/(1-HAXBALL_PHYSICS.player.damping);
 const PLAYER_LIMIT_X=HAXBALL_FIELD.playerHalfWidth-HAXBALL_PHYSICS.player.radius;
 const PLAYER_LIMIT_Y=HAXBALL_FIELD.playerHalfHeight-HAXBALL_PHYSICS.player.radius;
@@ -682,39 +694,27 @@ function projectPlayer(p,target,frames,acc=HAXBALL_PHYSICS.player.acceleration){
  }
  return q;
 }
-function ballFlightFrames(from,to,passer){
+function ballFlightFrames(from,to,passer,force=1){
  const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
  if(d<1)return 1;
- const speed=Math.max(2,HAXBALL_KICK_IMPULSE+(passer.vx*dx+passer.vy*dy)/d);
+ const speed=Math.max(2,HAXBALL_KICK_IMPULSE*force+(passer.vx*dx+passer.vy*dy)/d);
  const ratio=1-d*(1-HAXBALL_PHYSICS.ball.damping)/speed;
  if(ratio<=0)return 120;
  return Math.max(1,Math.min(120,Math.ceil(Math.log(ratio)/Math.log(HAXBALL_PHYSICS.ball.damping))));
 }
 function passFutureTarget(S0,o,receiver){
- const player=S0.a[receiver],movement=o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
- const carrierMovement=o.mv&&o.mv[o.k.i]||null;
- const approachesWithBall=S0.own===o.k.i&&Boolean(carrierMovement);
- const approachFrames=S0.own===o.k.i
-   ?(carrierMovement?Math.ceil(playerReachFrames(passer,carrierMovement)):0)
-   :Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
- const kickAngle=approachesWithBall
-   ?Math.atan2(carrierMovement.y-passer.y,carrierMovement.x-passer.x)
-   :(S0.ang||0);
- const kickBall=approachesWithBall?{
-   x:carrierMovement.x+Math.cos(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
-   y:carrierMovement.y+Math.sin(kickAngle)*PLAYER_BALL_CONTACT_DISTANCE,
-   vx:0,vy:0
-  }:{...S0.b};
- let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(kickBall,player)/HAXBALL_KICK_IMPULSE)));
+ const player=S0.a[receiver],movement=!o.dep?.[receiver]&&o.mv&&o.mv[receiver]||null,passer=S0.a[o.k.i];
+ const approachFrames=S0.own===o.k.i?0:Math.min(90,Math.ceil(dist(passer,S0.b)/1.5));
+ let frames=Math.max(1,Math.min(120,approachFrames+Math.ceil(dist(S0.b,player)/HAXBALL_KICK_IMPULSE)));
  let projected={...player};
  for(let i=0;i<4;i++){
   projected=projectPlayer(player,movement,frames,HAXBALL_PHYSICS.player.acceleration);
-  const aimAngle=Math.atan2(projected.y-kickBall.y,projected.x-kickBall.x);
-  const turnAngle=Math.atan2(Math.sin(aimAngle-kickAngle),Math.cos(aimAngle-kickAngle));
-  const turnFrames=Math.ceil(Math.abs(turnAngle)/0.16)+(o.k.h||0);
-  frames=approachFrames+turnFrames+ballFlightFrames(kickBall,projected,passer);
+  const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
+  const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
+  const turnFrames=Math.ceil(Math.abs(turnAngle)/0.4)+(o.k.h||0);
+  frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer,passForceOf(o.k));
  }
- return{x:projected.x,y:projected.y,frames,approachFrames};
+ return{x:projected.x,y:projected.y,frames};
 }
 function collideDiscSegment(disc,segment,radius,restitution){
  const ax=segment.a[0],ay=segment.a[1],dx=segment.b[0]-ax,dy=segment.b[1]-ay;
@@ -738,7 +738,6 @@ function collideDiscPost(disc,post,radius,restitution){
 }
 function resolveBallField(b){
  const ball=HAXBALL_PHYSICS.ball,r=ball.radius;
- if(b.x>-530&&b.x<530&&b.y>-225&&b.y<225)return false;
  for(const wall of HAXBALL_FIELD.ballWallSegments)collideDiscSegment(b,wall,r,ball.bCoef*wall.bCoef);
  for(const wall of HAXBALL_FIELD.goalPocketSegments)collideDiscSegment(b,wall,r,ball.bCoef*wall.bCoef);
  for(const post of HAXBALL_FIELD.goalPosts)collideDiscPost(b,post,r,ball.bCoef*post.bCoef);
@@ -746,10 +745,8 @@ function resolveBallField(b){
 }
 function resolvePlayerPair(a,b){
  const minimum=HAXBALL_PHYSICS.player.radius*2,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
- if(d>=minimum)return;
- // If centers coincide exactly, choose a deterministic normal so the players
- // are separated instead of silently occupying the same point.
- const nx=d>1e-7?dx/d:1,ny=d>1e-7?dy/d:0,overlap=minimum-d;
+ if(!d||d>=minimum)return;
+ const nx=dx/d,ny=dy/d,overlap=minimum-d;
  const invA=HAXBALL_PHYSICS.player.invMass,invB=HAXBALL_PHYSICS.player.invMass,total=invA+invB;
  a.x-=nx*overlap*(invA/total);a.y-=ny*overlap*(invA/total);
  b.x+=nx*overlap*(invB/total);b.y+=ny*overlap*(invB/total);
@@ -768,16 +765,31 @@ function resolvePlayerPost(p,post){
  const vn=p.vx*nx+p.vy*ny;
  if(vn<0){p.vx-=vn*nx;p.vy-=vn*ny}
 }
-function predictBallPath(b,maxFrames=90){
- const path=[{x:b.x,y:b.y}],q={...b},damping=HAXBALL_PHYSICS.ball.damping;
+function predictBallTrajectory(b,maxFrames=90,padGoal=false){
+ const path=[{x:b.x,y:b.y}],bounces=[],q={...b},damping=HAXBALL_PHYSICS.ball.damping;
  for(let i=1;i<=maxFrames;i++){
   q.x+=q.vx;q.y+=q.vy;
-  const goal=resolveBallField(q);
+  const beforeVx=q.vx,beforeVy=q.vy,goal=resolveBallField(q);
+  if(Math.hypot(q.vx-beforeVx,q.vy-beforeVy)>.05)bounces.push({x:q.x,y:q.y});
   path.push({x:q.x,y:q.y});
-  if(goal){while(path.length<=maxFrames)path.push({x:q.x,y:q.y});break}
+  if(goal){
+   if(padGoal)while(path.length<=maxFrames)path.push({x:q.x,y:q.y});
+   return{path,bounces,goal:true};
+  }
   q.vx*=damping;q.vy*=damping;
  }
- return path;
+ return{path,bounces,goal:false};
+}
+function predictBallPath(b,maxFrames=90){
+ return predictBallTrajectory(b,maxFrames,true).path;
+}
+function predictKickTrajectory(k,maxFrames=170){
+ const impulse=k.impulse||HAXBALL_KICK_IMPULSE;
+ return predictBallTrajectory({
+  x:k.x,y:k.y,
+  vx:(k.vx||0)+Math.cos(k.a)*impulse,
+  vy:(k.vy||0)+Math.sin(k.a)*impulse
+ },maxFrames,false);
 }
 function ballAtFuture(path,frames){
  return path[Math.max(0,Math.min(path.length-1,Math.round(frames)))]||path[path.length-1];
@@ -798,48 +810,121 @@ function blueInterceptTarget(player,path,offset=0){
  }
  return best;
 }
-function goalkeeperTarget(b,path){
- let y=b.y;
- if(b.vx>0&&b.x<520){
-  const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(path(),Math.min(90,frames)).y;
+// IA AZUL (mesma no desafio, na solucao e no motor da VPS — se divergir,
+// o gol vira falso): GK fecha angulo e sai no chute; azul mais perto
+// pressiona quem tem a bola pelo lado do gol; o outro cobre a linha de
+// passe pro recebedor mais perigoso. Sem fantasma: nao ve passe planejado,
+// e depois que a bola sai tem atraso de percepcao (continua no ultimo alvo).
+function blueTargetFor(s,p,i,ballPath){
+ const b=s.b;
+ if(i===0){
+  if(s.own==null&&b.vx>1.5){
+   const hit=blueInterceptTarget(p,ballPath,0);
+   if(hit.x>330)return{x:Math.max(400,Math.min(512,hit.x-12)),y:cl(hit.y,70)};
+  }
+  const cx=s.own!=null?s.a[s.own].x:b.x;
+  const x=Math.max(425,Math.min(505,505-Math.max(0,cx-140)*0.24));
+  const y=cl(b.y*95/(Math.max(60,550-b.x)+95),68);
+  return{x,y};
  }
- return{x:505,y:cl(y,67)};
+ const perto=[1,2].sort((u,v)=>dist(s.d[u],b)-dist(s.d[v],b))[0];
+ if(s.own!=null){
+  const carrier=s.a[s.own];
+  if(i===perto)return{x:cl(carrier.x+carrier.vx*7+15,590),y:cl(carrier.y+carrier.vy*7,245)};
+  const recv=s.a.filter((_,j)=>j!==s.own).sort((u,v)=>v.x-u.x)[0];
+  return recv?{x:cl(b.x+(recv.x-b.x)*0.58+18,590),y:cl(b.y+(recv.y-b.y)*0.58,245)}
+             :{x:cl(b.x+70,590),y:cl(b.y,245)};
+ }
+ if(i===perto)return blueInterceptTarget(p,ballPath,0);
+ const fut=ballAtFuture(ballPath,20);
+ return{x:cl(fut.x+95,545),y:cl(fut.y*0.55,205)};
+}
+// primeiro azul que a bola encosta no trajeto deste frame
+function blueContact(px,py,b,blues){
+ const dx=b.x-px,dy=b.y-py,A=dx*dx+dy*dy,R=PLAYER_BALL_CONTACT_DISTANCE;let best=null;
+ if(!A)return best;
+ blues.forEach((q,i)=>{
+  const fx=px-q.x,fy=py-q.y,B=fx*dx+fy*dy,C=fx*fx+fy*fy-R*R;
+  if(B>=0)return;
+  let t=0;
+  if(C>0){const D=B*B-A*C;if(D<0)return;t=(-B-Math.sqrt(D))/A;if(t>1)return}
+  if(!best||t<best.t)best={i,t};
+ });
+ return best;
+}
+// Devolução da tabela: segura só o necessário pra bola chegar junto com quem correu.
+function esperaTabela(s,o,passe){
+ const i=o.k.i,destino=o.mv[i];
+ if(!isTabela(o)||passe?.t!=='passe'||passe.to!==i||!destino)return false;
+ const falta=dist(s.a[i],destino);
+ return falta>8&&falta/(PLAYER_MAX_SPEED*HAXBALL_PHYSICS.player.damping)>ballFlightFrames(s.b,passe,s.a[s.own],passForceOf(passe));
 }
 function sim(S0,o,def){
+ const esperarMovimento=o.k?.t==='passe'&&(o.k.h||0)>0;
+ let cur=esperarMovimento?{...o,dep:[false,false,false]}:o,r=simBase(S0,cur,def);
+ if(o.k?.t!=='passe'||r.ev.end==='gol')return r;
+ const sozinho=(base,i,fica)=>simBase(S0,{...base,k:{...o.k},mv:base.mv.map((q,j)=>j===i?null:q),...fica},def).ev.rec[i];
+ if(!esperarMovimento&&!r.ev.rec.some(Boolean)){
+  const dep=[false,false,false];
+  o.mv.forEach((m,i)=>{if(m&&!(isTabela(o)&&i===o.k.i))dep[i]=!!sozinho(o,i,{f:null,c:null})});
+  if(dep.some(Boolean)){cur={...o,dep};r=simBase(S0,cur,def)}
+ }
+ const j=o.f?.t==='passe'?o.f.to:null;
+ if(!esperarMovimento&&Number.isInteger(j)&&!(isTabela(o)&&j===o.k.i)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
+  const dep=[...(cur.dep||[false,false,false])];dep[j]=true;
+  r=simBase(S0,{...cur,dep},def);
+ }
+ return r;
+}
+function simBase(S0,o,def){
+ if(o.k&&S0.own==null){
+  const g=sim(S0,{...o,k:null,f:null,c:null},def).ev.got.findIndex(Boolean);
+  if(g>=0&&g!==o.k.i&&g!==o.to)o.k.i=g;
+ }
  const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[];
- const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null};
- let cd=0,kicked=0,last=null,turn=0,hold=0;
+ const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null,rec:[],dep:o.dep||[]};
+ let cd=0,kicked=0,last=null,turn=0,hold=0,lastKickFrame=-9999;
+ const blueHome=s.d.map(p=>({x:p.x,y:p.y}));
+ const blueLastTarget=s.d.map(p=>({x:p.x,y:p.y}));
+ ev.bluePerceptionDelay=BLUE_PERCEPTION_DELAY_FRAMES;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
- const chain=chainOfOrder(o);
+ const chain=chainOf(o);
  const kickOrder=o.k?{...o.k}:null;
  if(passReceiver>=0){
-  const future=passFutureTarget(S0,o,passReceiver);
+  const future=o.k?.manualTarget&&Number.isFinite(o.k.x)&&Number.isFinite(o.k.y)
+    ?{x:o.k.x,y:o.k.y,frames:0}
+    :passFutureTarget(S0,o,passReceiver);
   kickOrder.x=future.x;kickOrder.y=future.y;
-  ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames};
+  ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames,manual:Boolean(o.k?.manualTarget)};
  }
  if(!def)s.d=[];
+ let alvo=null,levou=0;
  for(let t=0;t<900&&!ev.end;t++){
+  const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
-   let target=o.mv[i]||null;
+   const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
+   if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
+   let target=alvo&&(o.c?.i===i||o.pm?.i===i)?alvo:mv||p.go||null;
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
    if(target)run(p,target,acc);
   });
-  // Calculada sob demanda: era o maior custo por frame e quase nunca usada.
-  let cachedPath=null;const ballPath=()=>cachedPath||(cachedPath=predictBallPath(b,90));
+  const ballPath=predictBallPath(b,90);
   s.d.forEach((p,i)=>{
-   let target;
-   if(i===0)target=goalkeeperTarget(b,ballPath);
-   else if(s.own!=null){
-    if(i===1)target={x:cl(b.x+18,590),y:cl(b.y,245)};
-    else{
-     const cover=s.a.filter((_,j)=>j!==s.own).sort((a,b)=>dist(a,s.d[1])-dist(b,s.d[1]))[0];
-     target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
-    }
-   }else target=blueInterceptTarget(p,ballPath(),i===1?0:6);
-   if(t>0)run(p,target,HAXBALL_PHYSICS.player.acceleration);
+    if(p.fix||(s.passador===i&&t<40))return;
+   // Azul não vê o passe PLANEJADO (sem fantasma), mas enxerga o jogo:
+   // desde o 1º frame pressiona quem tem a bola, cobre a opção e o GK
+   // acompanha — inclusive durante carregada e espera do passe. Depois que
+   // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
+   // ele continua correndo pro último alvo, nunca congela.
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.9:.88);
+   if(s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
+    run(p,blueLastTarget[i],acc);return;
+   }
+   let target=blueTargetFor(s,p,i,ballPath);
+   blueLastTarget[i]={x:target.x,y:target.y};
+   run(p,target,acc);
   });
   const players=[...s.a,...s.d];
   players.forEach((p,index)=>{
@@ -853,29 +938,29 @@ function sim(S0,o,def){
   players.forEach(p=>HAXBALL_FIELD.goalPosts.forEach(post=>resolvePlayerPost(p,post)));
   if(cd)cd--;
   if(s.own!=null){
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=!!(kicked===0&&kickOrder&&kickOrder.i===s.own&&movement&&dist(p,movement)>8),action=waitingForMove?null:kicked===0?kickOrder:chain[kicked]||null;
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8)||(kicked>=1&&!!chain[kicked]&&o.pm?.i===s.own&&dist(p,o.pm)>8),leva=!!alvo&&!levou&&(s.own===o.c?.i||s.own===o.pm?.i)&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
-    const angleStep=cl(difference,0.16);
+    const angleStep=cl(difference,0.4);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
     b.y=cl(p.y+Math.sin(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_Y);
     b.vx=p.vx-Math.sin(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
-    if(Math.abs(difference)<=0.16){
+    if(Math.abs(difference)<=0.4){
      if(hold++>=(action.h||0)){
-      const direction=s.ang,record={x:b.x,y:b.y,a:direction,player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
+      const direction=s.ang,force=passForceOf(action),impulse=HAXBALL_KICK_IMPULSE*force,record={x:b.x,y:b.y,a:direction,vx:p.vx,vy:p.vy,player:s.own,playerX:p.x,playerY:p.y,kind:action.t,frame:t,hold:action.h||0,force,impulse,redAtRelease:s.a.map(q=>[q.x,q.y])};
       ev.kicks.push(record);ev.kick??=record;
       hold=0;b.vx=p.vx;b.vy=p.vy;
-      b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
-      b.vy+=Math.sin(direction)*HAXBALL_KICK_IMPULSE;
-      s.own=null;kicked++;turn=0;cd=2;last=action.i;
+      b.vx+=Math.cos(direction)*impulse;
+      b.vy+=Math.sin(direction)*impulse;
+      s.own=null;kicked++;turn=0;cd=2;last=action.i;lastKickFrame=t;
      }else turn=1;
     }else{hold=0;turn=1;}
    }else{
-    const movement=o.mv[s.own],desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
-    const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.16);
+    const movement=leva?alvo:(o.pm&&o.pm.i===s.own&&kicked>=1?o.pm:o.mv[s.own]),desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
+    const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.4);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
     b.y=cl(p.y+Math.sin(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_Y);
@@ -883,31 +968,63 @@ function sim(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
    }
   }else{
-   b.x+=b.vx;b.y+=b.vy;
-   if(resolveBallField(b))ev.end='gol';
+   const px=b.x,py=b.y;b.x+=b.vx;b.y+=b.vy;
+   const hit=blueContact(px,py,b,s.d);
+   if(hit){
+    const q=s.d[hit.i];b.x=px+(b.x-px)*hit.t;b.y=py+(b.y-py)*hit.t;
+    if(Math.hypot(b.vx,b.vy)>3.5){collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);last=null;ev.rebote??={x:b.x,y:b.y}}
+    else{ev.end='perdeu';ev.who=hit.i}
+   }
+   if(!ev.end&&resolveBallField(b))ev.end='gol';
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
   }
   if(!ev.end){
-   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE&&!(cd&&q.i===last));
+   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+8&&!(cd&&q.i===last));
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
     if(blueHits.length){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
-    if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;}
+    if(first?.team==='blue'&&Math.hypot(b.vx,b.vy)<=3.5){ev.end='perdeu';ev.who=first.i;}
+    else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx,b.vy)>RED_CONTROL_MAX_SPEED){
+     const q=s.a[first.i];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
+     ev.rebote??={x:b.x,y:b.y};ev.strongPassBounce=first.i;last=first.i;cd=8;
+     }
     else if(first?.team==='red'){
      if(kicked>=1&&chain[kicked-1]?.t==='passe'&&(kicked>1||passReceiver<0||first.i===passReceiver))ev.pass++;
      if(!kicked)ev.dom=1;
      s.own=first.i;ev.got[first.i]=1;
+     if(kicked)ev.rec[first.i]=1;
+     if(o.c&&!alvo&&kicked>=1&&o.c.i===first.i){const q=s.a[first.i],dx=o.c.x-q.x,dy=o.c.y-q.y,k=Math.min(1,80/(Math.hypot(dx,dy)||1));alvo={x:q.x+dx*k,y:q.y+dy*k}}
+     if(o.pm&&!alvo&&kicked>=1&&o.pm.i===first.i)alvo={x:o.pm.x,y:o.pm.y}; // dominou -> MOVER mesmo, sem teto de carregar
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
      hold=0;
     }
    }
   }
-  F.push({kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
-  if(t>100&&!turn&&!(chain[kicked]&&s.own===chain[kicked].i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
+  F.push({own:s.own,kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
+  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(o.dep?.[i]&&!ev.rec[i])&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&(s.own===o.c?.i||s.own===o.pm?.i))&&!(chain[kicked]&&s.own===chain[kicked].i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
- s.d=def?s.d:S0.d;
+ delete s.passador;s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
  return{s,F,ev}
+}
+
+// Verificacao independente: re-simula na MESMA fisica/azul do navegador.
+// Gol so se terminar em gol; perdeu a bola, acabou (corta os lances
+// seguintes) e gol=false. Nunca gol falso.
+export function verificarTentativa(initialState, orders) {
+  if (!validateState(initialState) || !Array.isArray(orders) || !orders.length)
+    return { gol:false, perdeu:false, end:null, orders:[], passes:0, movimentos:0 };
+  let state=clone(initialState), end=null, perdeu=false; const usados=[];
+  for (const order of orders) {
+    const r=sim(state, clone(order), true);
+    state=r.s; end=r.ev.end; usados.push(order);
+    if (end==='perdeu') { perdeu=true; break; }
+    if (end==='gol') break;
+  }
+  const chain=usados.flatMap(o=>chainOfOrder(o));
+  return { gol:end==='gol'&&!perdeu, perdeu, end, orders:usados,
+    passes:chain.filter(a=>a.t==='passe').length,
+    movimentos:usados.reduce((t,o)=>t+(o.mv||[]).filter(Boolean).length,0) };
 }

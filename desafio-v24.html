@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio diário de Haxball 3x3 | JOJO Haxball</title><meta name="description" content="Desafio diário de Haxball 3x3: monte a jogada com passes, tabelas e chute contra a defesa que pressiona. Novas situações todo dia, grátis e no navegador."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://haxballboard.netlify.app/desafio-v13.html"><link rel="icon" href="/favicon.svg"><meta property="og:type" content="website"><meta property="og:site_name" content="JOJO Haxball"><meta property="og:title" content="Desafio diário | JOJO Haxball"><meta property="og:description" content="Monte a jogada, tabele, carregue e chute: novas situações de Haxball 3x3 todo dia."><meta property="og:url" content="https://haxballboard.netlify.app/desafio-v13.html"><meta property="og:image" content="https://haxballboard.netlify.app/og-image.svg"><meta name="twitter:card" content="summary_large_image">
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v24 · JOJO Haxball</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -353,22 +353,34 @@ function blueInterceptTarget(player,path,offset=0){
  }
  return best;
 }
-function goalkeeperTarget(b,path,carrier=null,keeper=null){
- let y=b.y;
- if(b.vx>0&&b.x<520){
-  const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(path,Math.min(90,frames)).y;
+// IA AZUL (mesma no desafio, na solucao e no motor da VPS — se divergir,
+// o gol vira falso): GK fecha angulo e sai no chute; azul mais perto
+// pressiona quem tem a bola pelo lado do gol; o outro cobre a linha de
+// passe pro recebedor mais perigoso. Sem fantasma: nao ve passe planejado,
+// e depois que a bola sai tem atraso de percepcao (continua no ultimo alvo).
+function blueTargetFor(s,p,i,ballPath){
+ const b=s.b;
+ if(i===0){
+  if(s.own==null&&b.vx>1.5){
+   const hit=blueInterceptTarget(p,ballPath,0);
+   if(hit.x>330)return{x:Math.max(400,Math.min(512,hit.x-12)),y:cl(hit.y,70)};
+  }
+  const cx=s.own!=null?s.a[s.own].x:b.x;
+  const x=Math.max(425,Math.min(505,505-Math.max(0,cx-140)*0.24));
+  const y=cl(b.y*95/(Math.max(60,550-b.x)+95),68);
+  return{x,y};
  }
- let x=505;
- if(carrier){
-  const progress=Math.max(0,Math.min(1,(carrier.x+150)/150));
-  x=505-140*progress;
- }else if(keeper&&b.vx>0){
-  const intercept=blueInterceptTarget(keeper,path,0);
-  x=Math.max(385,Math.min(505,intercept.x-18));
-  y=intercept.y;
+ const perto=[1,2].sort((u,v)=>dist(s.d[u],b)-dist(s.d[v],b))[0];
+ if(s.own!=null){
+  const carrier=s.a[s.own];
+  if(i===perto)return{x:cl(carrier.x+carrier.vx*7+15,590),y:cl(carrier.y+carrier.vy*7,245)};
+  const recv=s.a.filter((_,j)=>j!==s.own).sort((u,v)=>v.x-u.x)[0];
+  return recv?{x:cl(b.x+(recv.x-b.x)*0.58+18,590),y:cl(b.y+(recv.y-b.y)*0.58,245)}
+             :{x:cl(b.x+70,590),y:cl(b.y,245)};
  }
- return{x,y:cl(y,67)};
+ if(i===perto)return blueInterceptTarget(p,ballPath,0);
+ const fut=ballAtFuture(ballPath,20);
+ return{x:cl(fut.x+95,545),y:cl(fut.y*0.55,205)};
 }
 // primeiro azul que a bola encosta no trajeto deste frame
 function blueContact(px,py,b,blues){
@@ -435,7 +447,7 @@ function simBase(S0,o,def){
   s.a.forEach((p,i)=>{
    const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
-   let target=alvo&&o.c.i===i?alvo:mv||p.go||null;
+   let target=alvo&&(o.c?.i===i||o.pm?.i===i)?alvo:mv||p.go||null;
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
@@ -449,19 +461,11 @@ function simBase(S0,o,def){
    // acompanha — inclusive durante carregada e espera do passe. Depois que
    // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
    // ele continua correndo pro último alvo, nunca congela.
-   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65);
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.9:.88);
    if(s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
     run(p,blueLastTarget[i],acc);return;
    }
-   let target;
-   if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
-   else if(s.own!=null){
-    if(i===1)target={x:cl(b.x+18,590),y:cl(b.y,245)};
-    else{
-     const cover=s.a.filter((_,j)=>j!==s.own).sort((a,b)=>dist(a,s.d[1])-dist(b,s.d[1]))[0];
-     target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
-    }
-   }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
+   let target=blueTargetFor(s,p,i,ballPath);
    target=window.azulDoCriador?.(p,i,target,ballPath)??target;
    blueLastTarget[i]={x:target.x,y:target.y};
    run(p,target,acc);
@@ -478,7 +482,7 @@ function simBase(S0,o,def){
   players.forEach(p=>HAXBALL_FIELD.goalPosts.forEach(post=>resolvePlayerPost(p,post)));
   if(cd)cd--;
   if(s.own!=null){
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8)||(kicked>=1&&!!chain[kicked]&&o.pm?.i===s.own&&dist(p,o.pm)>8),leva=!!alvo&&!levou&&(s.own===o.c?.i||s.own===o.pm?.i)&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -499,7 +503,7 @@ function simBase(S0,o,def){
      }else turn=1;
     }else{hold=0;turn=1;}
    }else{
-    const movement=leva?alvo:o.mv[s.own],desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
+    const movement=leva?alvo:(o.pm&&o.pm.i===s.own&&kicked>=1?o.pm:o.mv[s.own]),desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
     const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.4);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
@@ -536,13 +540,14 @@ function simBase(S0,o,def){
      s.own=first.i;ev.got[first.i]=1;
      if(kicked)ev.rec[first.i]=1;
      if(o.c&&!alvo&&kicked>=1&&o.c.i===first.i){const q=s.a[first.i],dx=o.c.x-q.x,dy=o.c.y-q.y,k=Math.min(1,80/(Math.hypot(dx,dy)||1));alvo={x:q.x+dx*k,y:q.y+dy*k}}
+     if(o.pm&&!alvo&&kicked>=1&&o.pm.i===first.i)alvo={x:o.pm.x,y:o.pm.y}; // dominou -> MOVER mesmo, sem teto de carregar
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
      hold=0;
     }
    }
   }
   F.push({own:s.own,kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
-  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(o.dep?.[i]&&!ev.rec[i])&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&s.own===o.c.i)&&!(chain[kicked]&&s.own===chain[kicked].i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
+  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(o.dep?.[i]&&!ev.rec[i])&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&(s.own===o.c?.i||s.own===o.pm?.i))&&!(chain[kicked]&&s.own===chain[kicked].i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
  delete s.passador;s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
@@ -567,16 +572,9 @@ const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois co
 let GEN=null,streak=0,best=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let REAIS=null,DIA=false;
-// Desafios REAIS do dia: cenas postadas às 00:00 (preparadas 22:30),
-// as mesmas que o THOR resolveu ao postar. Só cenas aqui — solução e
-// nota dele nunca vêm pro público. Sem postagem, sem cena fixa no lugar.
-const reaisProntos=(async()=>{try{
- const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
- const r=await fetch('/api/thor-review/desafios-do-dia?date='+data,{cache:'no-store'});
- const d=await r.json().catch(()=>null);
- if(d&&d.postado&&Array.isArray(d.lista)&&d.lista.length)
-  REAIS={dias:{[data]:{lista:d.lista}},lista:d.lista};
-}catch(_){}})();
+// The old "dados" branch no longer exists. Keep this legacy optional-data
+// hook resolved without issuing a guaranteed 404 on every game load.
+const reaisProntos=Promise.resolve();
 const copia=c=>JSON.parse(JSON.stringify(c));
 function scene(){if(REAIS&&REAIS.lista&&REAIS.lista.length)return{name:'Lance real',s:copia(REAIS.lista[Math.random()*REAIS.lista.length|0].s)};const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
 return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
@@ -1040,14 +1038,19 @@ if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
  if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
  point(target,color,o.k.t==='passe'?'1':'🎯');
- if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
-  const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
-  const ghost=release.redAtRelease[receiver];
-  if(ghost){x.save();x.globalAlpha=.45;circ(ghost[0],ghost[1],HAXBALL_PHYSICS.player.radius,'#e53935',COR_J[receiver]);x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText(NM[receiver],600+ghost[0],274+ghost[1]);x.restore();}
+ if(o.k.t==='passe'){
+  const receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
+  const ghost=pv?.ev?.kicks?.[0]?.redAtRelease?.[receiver];
+  circ(s.a[receiver].x,s.a[receiver].y,23,0,'#42d9ff');
+  if(ghost){x.save();x.globalAlpha=.5;circ(ghost[0],ghost[1],HAXBALL_PHYSICS.player.radius,'#e53935',COR_J[receiver]);x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText(NM[receiver],600+ghost[0],274+ghost[1]);x.restore();
+   line([s.a[receiver].x,s.a[receiver].y],ghost,'#42d9ff',1);}
+  const rot=NM[receiver]+' RECEBE AQUI';x.font='bold 14px Arial';x.textAlign='center';
+  const w=x.measureText(rot).width+16,tx=Math.max(60+w/2,Math.min(1140-w/2,600+target.x)),ty=vaga(tx,Math.max(52,Math.min(486,270+target.y-38)),w,22);
+  x.fillStyle='#06384a';x.fillRect(tx-w/2,ty-11,w,22);x.strokeStyle='#42d9ff';x.lineWidth=2;x.strokeRect(tx-w/2,ty-11,w,22);
+  x.fillStyle='#bdf3ff';x.fillText(rot,tx,ty+5);
  }
- if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
-if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>point(a,a.t==='passe'?'#35d9ff':'#ff48c4',String(idx+2)))
+if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>point(a,a.t==='passe'?'#35d9ff':'#ff48c4',a.t==='passe'&&Number.isInteger(a.to)?(idx+2)+' '+NM[a.to]+' recebe':String(idx+2)))
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function passEditTarget(){const ch=chainOf(o);if(selectedOrder?.type==='pass'&&ch[selectedOrder.slot]?.t==='passe')return{action:ch[selectedOrder.slot],slot:selectedOrder.slot};const slot=ch.findIndex(a=>a.t==='passe');return slot>=0?{action:ch[slot],slot}:null}
@@ -1072,9 +1075,9 @@ $('ord').textContent='';const tag=(t,key,details,del)=>{
  nome.style.cursor='pointer';nome.title='Clica pra editar';nome.onclick=()=>select.onclick();wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
 let c=0;const num=()=> '#'+(++c)+' ';o.mv.forEach((m,i)=>m&&tag(num()+NM[i]+' corre','move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
-let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=num()+(a.t==='passe'?((idx>0&&a.to===chainOf(o)[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+' · espera '+((a.h||0)>0?(a.h/60).toFixed(1).replace('.',',')+'s':'0s')+' · força '+Math.round(passForceOf(a)*100)+'%'):'chute '+NM[a.i]);
+let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=num()+(a.t==='passe'?((a.tabela?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+' · espera '+((a.h||0)>0?(a.h/60).toFixed(1).replace('.',',')+'s':'0s')+' · força '+Math.round(passForceOf(a)*100)+'%'):'chute '+NM[a.i]);
 tag(rotulo,idx===0?'primary':'secondary'+idx,{type:a.t==='passe'?'pass':'shot',slot:idx,player:a.i},()=>{if(idx===0){o.k=o.c=null;o.to=null;setSeq(o,[])}else setSeq(o,(o.seq||[]).slice(0,idx-1))})});
-if(o.c)tag(num()+NM[o.c.i]+' carrega','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
+if(o.c)tag(num()+NM[o.c.i]+' carrega','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);if(o.pm)tag(num()+NM[o.pm.i]+' move depois de dominar','move-'+o.pm.i,{type:'move',player:o.pm.i},()=>o.pm=null);}
 const stageBudgetHash=text=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const deriveStageBudgets=orders=>(Array.isArray(orders)&&orders.length?orders:[{}]).map((order,index)=>{const actualMoves=(order.mv||[]).filter(Boolean).length+(order.c?1:0),actualPasses=chainOf(order).filter(a=>a.t==='passe').length,h=stageBudgetHash(JSON.stringify(order)+':'+index);return{stage:index+1,movementLimit:Math.min(5,Math.max(3,actualMoves,3+h%3)),passLimit:Math.min(4,Math.max(1,actualPasses,1+(h>>>3)%4)),decidedBy:'THOR'}});
 const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!Array.isArray(GEN.stageBudgets)||!GEN.stageBudgets.length)GEN.stageBudgets=deriveStageBudgets(GEN.sol);return GEN.stageBudgets[Math.min(Math.max(0,(lance||1)-1),GEN.stageBudgets.length-1)]};
@@ -1351,15 +1354,22 @@ draw=function(f){drawBarra(f);if(busy||f)return;bMover.classList.toggle('on',mod
  x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);
  const q=o.mv[i]||s.a[i],t='MOVENDO '+NM[i];x.strokeStyle=COR_J[i];x.lineWidth=6;x.beginPath();x.arc(q.x,q.y,30,0,7);x.stroke();
  x.font='bold 17px Arial';x.textAlign='center';const w=x.measureText(t).width+18,ty=q.y<-200?q.y+52:q.y-52;x.fillStyle=COR_J[i];x.fillRect(q.x-w/2,ty-14,w,26);x.fillStyle='#062a30';x.fillText(t,q.x,ty+5);x.restore()};
-const limite=()=>o.mv.filter(Boolean).length+(o.c?1:0)>=max();
-bMover.onclick=()=>{if(busy)return;mode='mover';draw();say('Mover '+NM[actor()]+': clique no lugar do campo. Para trocar de jogador, use 1, 2 ou 3.')};
+const limite=()=>o.mv.filter(Boolean).length+(o.c?1:0)+(o.pm?1:0)>=max();
+bMover.onclick=()=>{if(busy)return;const d=domina();if(d&&(sel==null||sel===d.i)){sel=d.i;mode='moverDominou';draw();return say(NM[d.i]+' dominou: clique pra onde ele se move depois de dominar.')}mode='mover';draw();say('Mover '+NM[actor()]+': clique no lugar do campo. Para trocar de jogador, use 1, 2 ou 3.')};
 bCarregar.onclick=()=>{if(busy)return;if(!domina()){mode=null;draw();return say('Carregar só funciona depois de um passe: marque o PASSE e quem receber pode levar a bola um pouco.')}mode='carregar';draw();say('Carregar: clique para onde quem recebe vai levar a bola.')};
 const passeOriginal=$('pa').onclick;
 $('pa').onclick=()=>{if(busy)return;if(plannedPasses(o)>=passMax()){mode=null;draw();return say('Você já planejou os '+passMax()+' passes que o THOR liberou neste lance. Agora CHUTE pra finalizar ou Jogar lance.')}const ja=plannedPasses(o)>0;passeOriginal();if(ja)say(passMax()<2?'Neste lance o THOR liberou só 1 passe: escolher outro destino troca o passe marcado. Jogue o lance para resetar.':'Neste lance o THOR liberou '+passMax()+' passes ('+plannedPasses(o)+' planejado(s)). PASSE de novo = tabela/próximo passe; CHUTE finaliza sem apagar os passes.')};
 $('c').addEventListener('pointerdown',e=>{
  if(e.button>0){e.stopImmediatePropagation();toque=null;return}
- if(busy||!lives||(mode!='mover'&&mode!='carregar'))return;
+ if(busy||!lives||(mode!='mover'&&mode!='carregar'&&mode!='moverDominou'))return;
  const p=pt(e);
+ if(mode=='moverDominou'){
+  const d=domina();e.stopImmediatePropagation();toque=null;
+  if(!d){mode=null;return draw()}
+  if(trava('move-'+d.i))return;
+  if(!o.pm&&limite())return say('Sem movimento sobrando neste lance.');
+  save();sel=d.i;o.pm={i:d.i,x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};mode=null;draw();return say(NM[d.i]+' se move pra aí depois de dominar. Agora PASSE ou CHUTE.');
+ }
  if(mode=='mover'){
   if(s.a.some(q=>dist(q,p)<30)){mode=null;return}
   const i=actor();e.stopImmediatePropagation();toque=null;
@@ -1396,7 +1406,7 @@ $('c').addEventListener('pointerdown',e=>{
  e.stopImmediatePropagation();toque=null;
  const r=segundo();if(r==null){mode=null;return draw()}
  const p=pt(e),onde=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==r);
- const clicado=outros.find(i=>dist(s.a[i],p)<30||dist(onde(i),p)<30);
+ const clicado=outros.filter(i=>dist(s.a[i],p)<30||dist(onde(i),p)<30).sort((a,b)=>Math.min(dist(s.a[a],p),dist(onde(a),p))-Math.min(dist(s.a[b],p),dist(onde(b),p)))[0];
  const to=clicado??outros.sort((a,b)=>dist(onde(a),p)-dist(onde(b),p))[0],alvo=clicado==null?p:onde(to);
  save();appendAction(o,{i:r,t:'passe',to,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say(plannedPasses(o)+'º passe marcado: '+NM[r]+' → '+NM[to]+'. PASSE de novo ou CHUTE.');
 },true);
@@ -1433,14 +1443,14 @@ $('pa').onclick=()=>{if(busy)return;const d=recebedor();if(!d)return passeUnico(
 $('c').addEventListener('pointerdown',e=>{if(mode!='passe2'||busy||!lives||e.button>0)return;e.stopImmediatePropagation();toque=null;
  const d=recebedor(),p=pt(e);if(!d){mode=null;return draw()}
  const pos=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==d.i);
- const tocado=outros.find(i=>dist(s.a[i],p)<45||dist(pos(i),p)<45),j=tocado??outros.sort((a,b)=>dist(pos(a),p)-dist(pos(b),p))[0];
+ const tocado=outros.filter(i=>dist(s.a[i],p)<45||dist(pos(i),p)<45).sort((a,b)=>Math.min(dist(s.a[a],p),dist(pos(a),p))-Math.min(dist(s.a[b],p),dist(pos(b),p)))[0],j=tocado??outros.sort((a,b)=>dist(pos(a),p)-dist(pos(b),p))[0];
  const alvo=tocado!=null?pos(j):p;
- save();appendAction(o,{i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say(plannedPasses(o)+' · '+NM[d.i]+' → '+NM[j]+'. Agora passe, tabela ou chute.')},true);
+ save();appendAction(o,{i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say('Passe marcado: '+NM[d.i]+' → '+NM[j]+' (não é tabela). Agora PASSE de novo ou CHUTE.')},true);
 // Botão TABELA: um clique, quem recebeu devolve pra quem passou (sem precisar PASSE + clicar no jogador).
 const botaoTabela=$('tb');
 const estadoTabela=()=>{const d=recebedor(),ultimo=chainOf(o).filter(a=>a.t==='passe').at(-1);return(!busy&&d&&ultimo&&ultimo.i!==d.i)?{d,para:ultimo.i}:null};
 const atualizaBotaoTabela=()=>{const e=estadoTabela();botaoTabela.disabled=!e;botaoTabela.textContent=e?'⇄ TABELA '+NM[e.d.i]+'→'+NM[e.para]:'⇄ TABELA';const kt=document.createElement('kbd');kt.textContent=(window.__teclaTabela||'T');botaoTabela.append(kt)};
-botaoTabela.onclick=()=>{const e=estadoTabela();if(!e)return say('Tabela só depois de um passe dominado, com passe sobrando no lance.');if(trava('secondary'))return;const alvo=o.mv[e.para]||s.a[e.para];save();appendAction(o,{i:e.d.i,t:'passe',to:e.para,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;sel=e.para;draw();say('Tabela feita: '+NM[e.d.i]+' → '+NM[e.para]+'. Agora passe, tabela ou chute.')};
+botaoTabela.onclick=()=>{const e=estadoTabela();if(!e)return say('Tabela só depois de um passe dominado, com passe sobrando no lance.');if(trava('secondary'))return;const alvo=o.mv[e.para]||s.a[e.para];save();appendAction(o,{i:e.d.i,t:'passe',tabela:true,to:e.para,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;sel=e.para;draw();say('Tabela feita: '+NM[e.d.i]+' → '+NM[e.para]+'. Agora PASSE ou CHUTE.')};
 const botaoMoverPassou=$('mp');
 const quemPassou=()=>{const ultimo=chainOf(o).filter(a=>a.t==='passe').at(-1);return(!busy&&ultimo)?ultimo.i:null};
 const atualizaBotaoMover=()=>{const i=quemPassou();botaoMoverPassou.disabled=i==null;botaoMoverPassou.textContent=i==null?'🏃 MOVER QUEM PASSOU':'🏃 MOVER '+NM[i]+' (passou)';const km=document.createElement('kbd');km.textContent=(window.__teclaMoverPassou||'R');botaoMoverPassou.append(km);botaoMoverPassou.classList.toggle('on',mode==='moverPassou')};
@@ -1485,7 +1495,7 @@ async function abreSeq(tipo){if(busy)return;busy=1;say('Carregando...');await re
  const q={tipo,data:hojeBR(),hard:!!hard};let salvo=null;try{salvo=JSON.parse(localStorage.getItem(chaveSeq(q)))}catch(_){}
  if(salvo&&!(tipo=='treino'&&salvo.fim))SEQ=salvo;else{
   const c=REAIS?.dias?.[q.data],cenas=tipo=='treino'?[0,1,2,3,4].map(i=>make(i)):(c?.lista||c?.desafios||[]).slice(0,5).map(d=>d.s);
-  if(tipo!='treino'&&cenas.length<5){busy=0;return say('O desafio de hoje ainda não saiu. Volta depois da meia-noite.')}
+  if(cenas.length<5)cenas.splice(0,5,...[0,1,2,3,4].map(i=>make(i)));
   SEQ={...q,cenas,i:0,res:[],ordens:[],prazo:null,resta:null,tentando:false,fim:false}}
  mostraItem()}
 const winBase=win,popupBase=popup,goBase=$('go').onclick,nxBase=$('nx').onclick,mdBase=$('md').onclick,rsBase=$('rs').onclick;
@@ -1631,7 +1641,6 @@ cab.after($('top'),stats,barraSeq,$('msg'),campo);campo.after(zoom,bar);bar.afte
  window.jojoSetChallengeLanguage=applyLanguage;
 })();
 </script>
-<footer style="margin:18px 0 8px;padding-top:12px;border-top:1px solid #443a50;font-size:13px;color:#aaa;text-align:center"><a href="/" style="color:#d69aff">Quadro tático</a> · <a href="/como-jogar.html" style="color:#d69aff">Como jogar</a> · <a href="/guias-taticos.html" style="color:#d69aff">Guias táticos</a> · <a href="/sobre.html" style="color:#d69aff">Sobre</a> · <a href="/faq.html" style="color:#d69aff">Perguntas frequentes</a> · <a href="/privacy.html" style="color:#d69aff">Privacidade</a> · <a href="/terms.html" style="color:#d69aff">Termos</a></footer>
 </html>
 <style>
 #st{display:grid;grid-auto-flow:column;gap:6px}.chip,.chip.forte{font-size:18px;text-align:center;padding:10px 6px}.chip.vidas b{font-size:20px}

@@ -286,22 +286,34 @@ function blueInterceptTarget(player,path,offset=0){
  }
  return best;
 }
-function goalkeeperTarget(b,path,carrier=null,keeper=null){
- let y=b.y;
- if(b.vx>0&&b.x<520){
-  const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(path,Math.min(90,frames)).y;
+// IA AZUL (mesma no desafio, na solucao e no motor da VPS — se divergir,
+// o gol vira falso): GK fecha angulo e sai no chute; azul mais perto
+// pressiona quem tem a bola pelo lado do gol; o outro cobre a linha de
+// passe pro recebedor mais perigoso. Sem fantasma: nao ve passe planejado,
+// e depois que a bola sai tem atraso de percepcao (continua no ultimo alvo).
+function blueTargetFor(s,p,i,ballPath){
+ const b=s.b;
+ if(i===0){
+  if(s.own==null&&b.vx>1.5){
+   const hit=blueInterceptTarget(p,ballPath,0);
+   if(hit.x>330)return{x:Math.max(400,Math.min(512,hit.x-12)),y:cl(hit.y,70)};
+  }
+  const cx=s.own!=null?s.a[s.own].x:b.x;
+  const x=Math.max(425,Math.min(505,505-Math.max(0,cx-140)*0.24));
+  const y=cl(b.y*95/(Math.max(60,550-b.x)+95),68);
+  return{x,y};
  }
- let x=505;
- if(carrier){
-  const progress=Math.max(0,Math.min(1,(carrier.x+150)/150));
-  x=505-140*progress;
- }else if(keeper&&b.vx>0){
-  const intercept=blueInterceptTarget(keeper,path,0);
-  x=Math.max(385,Math.min(505,intercept.x-18));
-  y=intercept.y;
+ const perto=[1,2].sort((u,v)=>dist(s.d[u],b)-dist(s.d[v],b))[0];
+ if(s.own!=null){
+  const carrier=s.a[s.own];
+  if(i===perto)return{x:cl(carrier.x+carrier.vx*7+15,590),y:cl(carrier.y+carrier.vy*7,245)};
+  const recv=s.a.filter((_,j)=>j!==s.own).sort((u,v)=>v.x-u.x)[0];
+  return recv?{x:cl(b.x+(recv.x-b.x)*0.58+18,590),y:cl(b.y+(recv.y-b.y)*0.58,245)}
+             :{x:cl(b.x+70,590),y:cl(b.y,245)};
  }
- return{x,y:cl(y,67)};
+ if(i===perto)return blueInterceptTarget(p,ballPath,0);
+ const fut=ballAtFuture(ballPath,20);
+ return{x:cl(fut.x+95,545),y:cl(fut.y*0.55,205)};
 }
 // primeiro azul que a bola encosta no trajeto deste frame
 function blueContact(px,py,b,blues){
@@ -382,19 +394,11 @@ function simBase(S0,o,def){
    // acompanha — inclusive durante carregada e espera do passe. Depois que
    // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
    // ele continua correndo pro último alvo, nunca congela.
-   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65);
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.9:.88);
    if(s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
     run(p,blueLastTarget[i],acc);return;
    }
-   let target;
-   if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
-   else if(s.own!=null){
-    if(i===1)target={x:cl(b.x+18,590),y:cl(b.y,245)};
-    else{
-     const cover=s.a.filter((_,j)=>j!==s.own).sort((a,b)=>dist(a,s.d[1])-dist(b,s.d[1]))[0];
-     target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
-    }
-   }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
+   let target=blueTargetFor(s,p,i,ballPath);
    target=window.azulDoCriador?.(p,i,target,ballPath)??target;
    blueLastTarget[i]={x:target.x,y:target.y};
    run(p,target,acc);
@@ -520,7 +524,7 @@ const hojeBR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'})
 const params=new URLSearchParams(location.search);
 let date=/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')||'')?params.get('date'):hojeBR();
 let desafio=Math.min(5,Math.max(1,Number(params.get('desafio'))||1));
-let feedbacks={},solucoes={},anim=null,me=null;
+let feedbacks={},solucoes={},anim=null,me=null,animPausado=false,animToggle=null;
 let rating=null,starsSel=0;
 
 async function api(path,opts={}){
@@ -606,17 +610,20 @@ function solucaoDoDia(n){
   return{gol:sol.gol===true,nota:sol.nota,passes:sol.passes,
     movimentos:sol.movimentos,tentativas:sol.tentativas||null,
     parcial:sol.parcial===true,path:sol.orders||[],s0:d.s,
+    resultadoEscondido:sol.resultadoEscondido===true,
+    previsao:sol.previsao||null,provaSelada:d.provaSelada||null,
+    provaAberta:d.provaAberta||null,
     name:d.name,ordens:sol.ordens||[]};
 }
 function renderTabs(){
   $('tabs').innerHTML=[1,2,3,4,5].map(n=>{
     const fb=feedbacks[n],sol=solucoes[n];
-    const sub=fb?'✓ tu deste '+fb.stars+'/5':(sol?'nota dele '+sol.nota:'sem responder');
+    const sub=fb?'✓ tu deste '+fb.stars+'/5':(sol?'🔒 estrela antes do resultado':'sem responder');
     return '<button type="button" data-n="'+n+'" aria-pressed="'+(n===desafio)+'">Desafio '+n+'<small>'+sub+'</small></button>';
   }).join('');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{desafio=Number(b.dataset.n);stopAnim();render()});
 }
-function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null}
+function stopAnim(){if(anim)cancelAnimationFrame(anim);anim=null;animPausado=false;animToggle=null}
 
 async function render(){
   renderTabs();
@@ -648,23 +655,37 @@ async function render(){
   renderTabs();
   const fb=feedbacks[desafio];
   rating=fb?.rating||null;starsSel=fb?.stars||0;
-  const tentTxt=sol.tentativas===1?' Foi uma tentativa só, do jeito que eu pensei — se errei, o erro tá aí pra tu ver.':(sol.tentativas?(' Tentei '+sol.tentativas+' vez(es).'):'');
-  const visao=(sol.gol
-    ?'Eu mexeria só o vermelho assim: '+sol.ordens.map(o=>o.replace(/^#\d+ Lance \d+ · /,'')).join('; ')
-      +'. Na minha simulação isso termina em gol, com o azul pressionando de verdade. Se a escolha foi burra, retruca aí embaixo.'
-    :(sol.path.length
-      ?'Não achei gol nesse desafio. O melhor que eu consegui montar foi: '
-        +sol.ordens.map(o=>o.replace(/^#\d+ Lance \d+ · /,'')).join('; ')
-        +'. Sei que tá fraco — retruca e me ensina onde eu errei.'
-      :'Não achei nem uma jogada que sobrevivesse nesse desafio. Tô burro aqui mesmo — retruca e me ensina.'))+tentTxt;
+  /* Mente simples, termos bem simples: o que ele ACHOU que ia dar
+     certo em cada acao. Nada de "tentei X vezes", nada de lista
+     tecnica com espera/forca. So a ideia, curta. */
+  const menteSimples=()=>{
+    const frases=[];
+    for(const o of sol.ordens){
+      const t=o.replace(/^#\d+ Lance \d+ · /,'');
+      let m;
+      if((m=t.match(/^(GK|VL|PV) corre$/))) frases.push('Achei que o '+m[1]+' correndo ia abrir espaço.');
+      else if((m=t.match(/^tabela (GK|VL|PV) → (GK|VL|PV)/))) frases.push('Achei que a tabela do '+m[1]+' pro '+m[2]+' ia dar certo.');
+      else if((m=t.match(/^(GK|VL|PV) → (GK|VL|PV)/))) frases.push('Achei que o passe do '+m[1]+' pro '+m[2]+' ia dar certo.');
+      else if((m=t.match(/^chute (GK|VL|PV)/))) frases.push('Achei que o chute do '+m[1]+' ia entrar.');
+    }
+    if(!frases.length) return 'Não achei nenhuma jogada boa aqui. Travei mesmo — me ensina onde eu errei.';
+    let fim='';
+    if(!sol.resultadoEscondido) fim=sol.gol?' E deu gol.':' Mas não deu gol — se a ideia foi burra, retruca aí embaixo.';
+    return frases.join(' ')+fim;
+  };
+  const visao=sol.resultadoEscondido
+    ?'Dá tua estrela em cada # antes de saber se deu gol — julga a ideia, não o resultado.'
+    :menteSimples();
   panel.innerHTML=
     '<div class="row" style="align-items:flex-end;gap:18px">'
-    +'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
-    +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>'
+    +(sol.resultadoEscondido
+      ?'<div><div class="muted">🔒 RESULTADO ESCONDIDO</div><div style="font-size:22px;font-weight:900">estrela primeiro, gol depois</div></div>'
+      :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
+       +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>')
+    +(sol.provaSelada?.selada?'<span class="chip">🔐 prova selada <b>'+String(sol.provaSelada.hash||'').slice(0,8)+'</b>'+(sol.provaSelada.aberta?' · aberta':'')+'</span>':'<span class="chip">sem prova selada (dia antigo)</span>')
     +'<span class="chip">lances <b>'+sol.path.length+'</b></span>'
     +'<span class="chip">passes <b>'+sol.passes+'</b></span>'
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
-    +(sol.tentativas?'<span class="chip">tentativas <b>'+sol.tentativas+'</b></span>':'')
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
     +'</div>'
     +'<div class="visao"><b>🧠 Mente do THOR:</b> '+visao.replace(/[<>&]/g,'')+'</div>'
@@ -696,6 +717,9 @@ async function render(){
     +'<button type="button" data-v="ruim">🔴 Ruim</button></div>'
     +'<div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-s="'+i+'" aria-label="'+i+' estrelas">★</button>').join('')
     +'<span class="muted" id="starsNum"></span></div>'
+    +(sol.provaAberta?'<div class="visao" style="margin-top:12px"><b>🔐 Prova selada aberta</b> (hash '+String(sol.provaAberta.hash||'').slice(0,8)+', guardada antes da tentativa dele):<br>'+sol.provaAberta.ordens.map(o=>o.replace(/[<>&]/g,'')).join('<br>')+'</div>':'')
+    +'<label class="lab">O que tu farias? (opcional — vira par adm &gt; THOR guardado, não treina direto)</label>'
+    +'<textarea id="alternativa" placeholder="Se a ação foi ruim, diz o que seria melhor…"></textarea>'
     +'<label class="lab">💬 Retrucar o THOR</label>'
     +'<textarea id="retrucada" placeholder="Ensina ele: onde a escolha foi certa, onde foi burra, o que tu farias…"></textarea>'
     +'<div class="row" style="margin-top:14px"><button type="button" class="primary" id="save">Salvar e mandar pro mental dele</button>'
@@ -737,31 +761,44 @@ async function render(){
     if(!order){then&&then(state);return}
     const r=sim(state,copia(order),true);
     const frames=r.F;let i=0,pos=0,t0=null;
-    $('animStatus').textContent='Lance '+(idx+1)+' de '+sol.path.length+'…';
+    $('animStatus').textContent='Lance '+(idx+1)+' de '+sol.path.length+'… (espaço pausa)';
     const step=now=>{
+      if(animPausado){t0=null;anim=requestAnimationFrame(step);return}
       if(now){pos+=(now-(t0??now))*0.06;t0=now}
       i=Math.min(frames.length-1,pos|0);
       drawField(ctx,frames[i],i<3?order:null);
       if(i<frames.length-1){anim=requestAnimationFrame(step)}
-      else{anim=null;then&&then(r.s,r)}
+      else{anim=null;animToggle=null;then&&then(r.s,r)}
     };
-    stopAnim();anim=requestAnimationFrame(step);
+    stopAnim();animPausado=false;
+    animToggle=()=>{animPausado=!animPausado;
+      $('animStatus').textContent=animPausado?'⏸ Pausado — espaço continua':'Lance '+(idx+1)+' de '+sol.path.length+'… (espaço pausa)'};
+    anim=requestAnimationFrame(step);
   };
   $('playAll').onclick=()=>{
     drawField(ctx,frameOf(sol.s0),sol.path[0]||null);
-    const run=(idx,state)=>{
-      if(idx>=sol.path.length){$('animStatus').textContent=sol.gol?'⚽ Gol na simulação dele.':'Fim da tentativa dele.';return}
-      playLance(idx,state,next=>setTimeout(()=>run(idx+1,next),350));
+    const run=(idx,state,ultimo)=>{
+      if(idx>=sol.path.length){
+        const fim=ultimo?.ev?.end;
+        $('animStatus').textContent=fim==='gol'?'⚽ Gol confirmado no replay.'
+          :fim==='perdeu'?'❌ Perdeu a bola — acabou, NÃO foi gol.'
+          :'Fim da tentativa dele (sem gol no replay).';
+        return}
+      playLance(idx,state,(next,r)=>{
+        // Perdeu a bola, acabou: nao segue pros proximos lances.
+        if(r?.ev?.end==='perdeu'){$('animStatus').textContent='❌ Perdeu a bola no lance '+(idx+1)+' — acabou, NÃO foi gol.';return}
+        setTimeout(()=>run(idx+1,next,r),350)});
     };
     setTimeout(()=>run(0,copia(sol.s0)),250);
   };
   panel.querySelectorAll('[data-lance]').forEach(b=>b.onclick=()=>{
     const idx=Number(b.dataset.lance);
+    $('field').scrollIntoView({behavior:'smooth',block:'center'});
     // estado no começo do lance: re-simula os anteriores sem animar
     let state=copia(sol.s0);
     for(let i=0;i<idx;i++)state=sim(state,copia(sol.path[i]),true).s;
     drawField(ctx,frameOf(state),sol.path[idx]);
-    setTimeout(()=>playLance(idx,state,()=>{$('animStatus').textContent='Lance '+(idx+1)+' pronto.'}),250);
+    setTimeout(()=>playLance(idx,state,(next,r)=>{$('animStatus').textContent='Lance '+(idx+1)+' pronto.'+(r?.ev?.end==='perdeu'?' ❌ Perdeu a bola aqui — acabou.':r?.ev?.end==='gol'?' ⚽ Gol aqui.':'')}),350);
   });
   $('save').onclick=async()=>{
     const st=$('saveStatus');
@@ -770,15 +807,15 @@ async function render(){
     try{
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
         date,desafio,rating,stars:starsSel,
-        retrucada:$('retrucada').value,
+        retrucada:$('retrucada').value,alternativa:$('alternativa')?.value||'',
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
           return{acao:num,ordem:o,stars:acaoStars[num]||null,
           comment:(panel.querySelector('[data-acao-comment="'+num+'"]')?.value||'').trim()};}),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});
       feedbacks[desafio]=d.feedback;
-      st.innerHTML='<span class="ok">✓ Salvo. Às 04:00 ele lê ação a ação (#1, #2…), fala de ti no diário e, se tiver o que falar, manda na tua inbox.</span>';
-      renderTabs();loadPend();
+      st.innerHTML='<span class="ok">✓ Salvo — agora o resultado e a prova selada abrem. Às 04:00 ele lê ação a ação.</span>';
+      await loadDay();
     }catch(e){st.innerHTML='<span class="error">'+e.message+'</span>'}
     $('save').disabled=false;
   };
@@ -791,7 +828,10 @@ async function loadPend(){
     renderAbertoChips();if(!$('calPop').hidden)renderCal();
     solucoes={};
     for(const n of [1,2,3,4,5]){const s=solucaoDoDia(n);if(s)solucoes[n]=s}
-    $('pendChip').innerHTML=(d.postado
+    if(d.exameExterno)$('pendChip').title=d.exameExterno.note;
+    window._exame=d.exameExterno||null;
+    $('pendChip').innerHTML=(d.exameExterno?('🎓 exame externo (sorteada replay real): <b>'+(d.exameExterno.concordancia===null?'sem dados':Math.round(d.exameExterno.concordancia*100)+'%')+'</b> em '+d.exameExterno.votos+' voto(s) · '):'')
+      +(d.postado
       ?'✓ postado · solução gerada ao postar · ':'ainda não postado · ')
       +'pendente pra absorção das 04:00: <b>'+d.pendenteAbsorcao+'</b>';
   }catch(e){$('pendChip').textContent=e.message}
@@ -855,7 +895,11 @@ $('dateBtn').onclick=e=>{e.stopPropagation();
     $('dateBtn').setAttribute('aria-expanded','true')}else closeCal()};
 document.addEventListener('click',e=>{
   if(!$('calPop').hidden&&!e.target.closest('.calwrap'))closeCal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCal()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeCal();
+  if((e.key===' '||e.code==='Space')&&animToggle&&!/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')){
+    e.preventDefault();animToggle();}
+});
 const shiftDay=delta=>{const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);
   const nd=d.toISOString().slice(0,10);if(nd>hojeBR())return;date=nd;loadDay()};
 $('prevDay').onclick=()=>shiftDay(-1);

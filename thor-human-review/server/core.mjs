@@ -309,6 +309,17 @@ export function createHandler({ store, env }) {
     }
     return [...dias].sort();
   }
+  // Prova selada: ordens do gerador guardadas SEPARADAS do dia postado.
+  // So abre pro adm depois que ele deu estrela (feedback salvo).
+  async function provaSeladaDe(date, n) {
+    let best = null, bestV = 0;
+    for (const k of await store.list('desafios-prova-selada/')) {
+      const m = k.match(/^desafios-prova-selada\/(\d{4}-\d{2}-\d{2})-(\d)-v(\d+)\.json$/);
+      if (!m || m[1] !== date || Number(m[2]) !== n) continue;
+      if (Number(m[3]) > bestV) { bestV = Number(m[3]); best = k; }
+    }
+    return best ? await store.get(best) : null;
+  }
   async function playKeyOf(play) { return sha(JSON.stringify([play.missionId, play.replayId, play.matchId, play.playId])); }
   async function latestPlay(key) {
     const keys = await store.list('plays/' + key + '/');
@@ -712,9 +723,19 @@ export function createHandler({ store, env }) {
       const thorDesafioKey = r =>
         r.date + '/' + r.desafio + '/' + r.revision;
       const thorDesafioLatest = async () => {
+        // Feedback de versao substituida (refazer) sai da leitura e da
+        // absorcao: estrela antiga nao abre resultado novo nem entra
+        // no mental. Historico fica no store, memoria nao e tocada.
         const latest = new Map();
-        for (const r of await thorDesafioFeedbacks())
+        const apagadoAte = new Map();
+        for (const r of await thorDesafioFeedbacks()) {
+          if (!apagadoAte.has(r.date)) {
+            const dia = await diaDesafiosPostado(r.date);
+            apagadoAte.set(r.date, dia?.feedbackApagadoAteVersao || 0);
+          }
+          if ((r.desafioVersao || 1) <= apagadoAte.get(r.date)) continue;
           latest.set(r.date + '/' + r.desafio, r);
+        }
         return [...latest.values()];
       };
       // Cofre: 200 jogadas curtas em números, 1 registro por entrada.
@@ -1704,7 +1725,7 @@ export function createHandler({ store, env }) {
       // de qualquer rerun/absorção (falha alto, nunca finge sucesso).
       if (route === '/memoria' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (estudo do THOR) posta a memória.' }, 403);
-        const b = await readJson(request);
+        const b = await request.json().catch(() => ({}));
         const memoria = { records: Math.max(0, Number(b.records) || 0),
           distinctMatches: Math.max(0, Number(b.distinctMatches) || 0),
           curated: b.curated || null, stateSamples: Math.max(0, Number(b.stateSamples) || 0),
@@ -1736,12 +1757,41 @@ export function createHandler({ store, env }) {
           return { date: d, respondidos, total: 5,
             estado: respondidos >= 5 ? 'feito' : 'aberto' };
         });
+        const fbsDia = latest.filter(r => r.date === date)
+          .sort((a, b) => a.desafio - b.desafio);
+        const respondidos = new Set(fbsDia.map(r => r.desafio));
+        // ESTRELA ANTES DO RESULTADO: sem feedback salvo, a API nao manda
+        // gol/nota/parcial nem a prova. So as acoes # pra ele julgar a
+        // decisao, nao o gol nem a labia. Depois de salvar, abre tudo.
+        const desafiosVisiveis = [];
+        for (const d of (diaPostado?.desafios || [])) {
+          const aberto = respondidos.has(d.n);
+          const prova = aberto ? await provaSeladaDe(date, d.n) : null;
+          desafiosVisiveis.push({ ...d,
+            solucao: aberto ? d.solucao : { ...d.solucao, gol: null,
+              nota: null, parcial: null, resultadoEscondido: true },
+            provaSelada: { hash: d.provaSelada?.hash || prova?.hash || null,
+              selada: !!(d.provaSelada?.hash || prova), aberta: aberto },
+            provaAberta: aberto && prova
+              ? { hash: prova.hash, ordens: prova.ordens || [] } : null });
+        }
+        // EXAME EXTERNO: evolucao so conta na sorteada de replay real
+        // (nunca treina, ele nao gera). Nota nos desafios proprios NAO
+        // e prova de evolucao.
+        const sorteadas = (await bifurcationVotes())
+          .filter(v => v.measuredOnly && !v.testOnly);
+        const exameExterno = { fonte: 'bifurcacao sorteada de replay real',
+          votos: sorteadas.length,
+          concordancia: sorteadas.length
+            ? sorteadas.filter(v => v.choice === v.thorPreferred).length
+              / sorteadas.length : null,
+          note: 'Exame externo: so isto mede evolucao. Desafio proprio ' +
+            'treina e expoe erro, nao prova que ele ficou mais esperto.' };
         return json({ ok: true, date, hoje: todaySaoPaulo(),
-          postado: !!diaPostado, diasPostados, dias,
-          desafios: diaPostado ? diaPostado.desafios : [],
-          postedAt: diaPostado?.postedAt || null,
-          feedbacks: latest.filter(r => r.date === date)
-            .sort((a, b) => a.desafio - b.desafio),
+          postado: !!diaPostado, diasPostados, dias, exameExterno,
+          desafios: desafiosVisiveis,
+          postedAt: diaPostado?.postedAt || null, versao: diaPostado?._versao || null,
+          feedbacks: fbsDia,
           pendenteAbsorcao: latest.filter(r =>
             !absorbed.has(thorDesafioKey(r))).length,
           note: 'Só adm. Resposta é retrucada, sem recibo de inbox; ' +
@@ -1784,12 +1834,23 @@ export function createHandler({ store, env }) {
               ? d.solucao.movimentos : null,
             tentativas: Number.isInteger(d.solucao.tentativas)
               ? Math.min(999, Math.max(0, d.solucao.tentativas)) : null,
-            parcial: d.solucao.parcial === true,
+            parcial: d.solucao.parcial === true, perdeu: d.solucao.perdeu === true,
             orders: d.solucao.orders.slice(0, 9),
             ordens: (Array.isArray(d.solucao.ordens) ? d.solucao.ordens : [])
-              .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean) } }));
+              .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean),
+            previsao: typeof d.solucao.previsao === 'string'
+              ? text(d.solucao.previsao, 500) : null },
+          // No dia postado vai SO o hash. As ordens da prova ficam em
+          // store separado (desafios-prova-selada/), fora do alcance do
+          // resolvedor e da pagina ate a estrela ser salva.
+          provaSelada: d.prova?.hash
+            ? { hash: text(String(d.prova.hash), 64), selada: true }
+            : (existing?.desafios?.[i]?.provaSelada || null) }));
         const record = { kind: 'desafios-do-dia', date, desafios,
           postedAt: new Date().toISOString(),
+          feedbackApagadoAteVersao: body.apagarFeedback === true && existing
+            ? (existing._versao || 1)
+            : (existing?.feedbackApagadoAteVersao || 0),
           note: 'Cenas reais do dia + solução do THOR gerada ao postar. ' +
             'Público só vê as cenas; solução/nota só adm.' };
         const versao = existing ? (existing._versao || 1) + 1 : 1;
@@ -1800,6 +1861,20 @@ export function createHandler({ store, env }) {
             String(versao).padStart(4, '0') + '.json';
         const ok = await store.setNew(key, record);
         if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        // Sela a prova de cada desafio em store separado, versionado.
+        for (const [i, d] of lista.entries()) {
+          if (!d.prova?.hash || !Array.isArray(d.prova.orders)) continue;
+          await store.setNew('desafios-prova-selada/' + date + '-' +
+            (i + 1) + '-v' + versao + '.json',
+            { kind: 'prova-selada', date, desafio: i + 1, versao,
+              hash: text(String(d.prova.hash), 64),
+              orders: d.prova.orders.slice(0, 9),
+              ordens: (Array.isArray(d.prova.ordens) ? d.prova.ordens : [])
+                .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean),
+              seladaEm: new Date().toISOString(),
+              note: 'Prova do gerador selada antes da tentativa dele. ' +
+                'Abre so depois da estrela do adm. Nunca treina.' });
+        }
         return json({ ok: true, created: true, refeito: !!existing,
           versao, date,
           desafios: desafios.map(d => ({ n: d.n, name: d.name,
@@ -1817,7 +1892,8 @@ export function createHandler({ store, env }) {
         if (!date || date > todaySaoPaulo())
           return json({ error: 'Data inválida.' }, 400);
         if (!desafio) return json({ error: 'Desafio: 1 a 5.' }, 400);
-        if (!(await diaDesafiosPostado(date)))
+        const diaAtual = await diaDesafiosPostado(date);
+        if (!diaAtual)
           return json({ error: 'Desafio desse dia ainda não foi postado.' }, 409);
         if (!PLAY_RATINGS.has(body.rating))
           return json({ error: 'Nota inválida (boa, mais_ou_menos ou ruim).' }, 400);
@@ -1862,7 +1938,14 @@ export function createHandler({ store, env }) {
         const existing = (await thorDesafioFeedbacks())
           .filter(r => r.date === date && r.desafio === desafio);
         const revision = existing.length + 1;
+        const alternativa = typeof body.alternativa === 'string'
+          ? body.alternativa.trim().slice(0, 2000) : '';
         const record = { kind: 'thor-desafio', date, desafio,
+          desafioVersao: diaAtual._versao || 1,
+          avaliadoAntesDoResultado: revision === 1,
+          alternativa: alternativa || null,
+          parTreino: alternativa
+            ? 'adm>thor guardado pra reflexao; nao treina direto' : null,
           reviewerId: me.reviewerId, rating: body.rating,
           stars: playStars, retrucada, acoes: acoesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
