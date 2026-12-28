@@ -84,6 +84,12 @@ if (entriesPost.length || excluirPost.length) {
       ', drena na próxima rodada): ' + postError);
   }
 }
+// Publica os totais reais da memória da VPS pra página Modelos não
+// mostrar o candidato velho do GitHub (43/15). Todo ciclo, mesmo sem marca.
+try { await thorApi('/memoria', { method: 'POST', body: {
+  records: audit.records, distinctMatches: audit.distinctMatches,
+  curated: audit.curated, stateSamples: audit.stateSamples } }); }
+catch (e) { console.error('Memória não postou: ' + (e?.message || e)); }
 console.log(JSON.stringify({ estudo: 'replay-24h', date, vistas,
   marcadas: novas.length, criterios: novas.map(e => e.criterio),
   jaParecida, excluidasSozinho: excluir.length, posted,

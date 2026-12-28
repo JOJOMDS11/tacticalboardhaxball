@@ -248,8 +248,9 @@ export function createHandler({ store, env }) {
   // Avaliadores criados pelo adm na página de modelos (limite 5 no total).
   // Registro versionado append-only; senha só como hash, nunca devolvida.
   async function evaluatorRecord(id) {
-    // Registro do adm é opcional: se o store falhar/registro vier quebrado,
-    // login e /me NÃO podem cair — cai pro avaliador do env (jojos/kun/...).
+    // Registro do adm é opcional: se o store falhar/registro vier quebrado
+    // (ex.: token do Netlify Blobs expirado), login e /me NÃO podem cair —
+    // cai pro avaliador do env (jojos/kun/...).
     try {
       const keys = await store.list('evaluators/' + id + '/');
       const record = keys.length ? await store.get(keys[keys.length - 1]) : null;
@@ -1538,6 +1539,20 @@ export function createHandler({ store, env }) {
       // (avaliação/bifurcação/retrucada) estão chegando ao THOR e quantas
       // esperam a próxima 04:00. Só adm; script da VPS chama isto antes
       // de qualquer rerun/absorção (falha alto, nunca finge sucesso).
+      if (route === '/memoria' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (estudo do THOR) posta a memória.' }, 403);
+        const b = await readJson(request);
+        const memoria = { records: Math.max(0, Number(b.records) || 0),
+          distinctMatches: Math.max(0, Number(b.distinctMatches) || 0),
+          curated: b.curated || null, stateSamples: Math.max(0, Number(b.stateSamples) || 0),
+          updatedAt: new Date().toISOString(), source: 'vps-replay-study' };
+        await store.setNew('thor-memoria/' + memoria.updatedAt.replace(/[:.]/g,'-') + '.json', memoria);
+        return json({ ok: true, memoria });
+      }
+      if (route === '/memoria' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê a memória.' }, 403);
+        const ks = (await store.list('thor-memoria/')).sort(); return json({ ok: true, memoria: ks.length ? await store.get(ks.at(-1)) : null });
+      }
       if (route === '/conexao' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê a conexão.' }, 403);
         const previous = await absorptionRecords();

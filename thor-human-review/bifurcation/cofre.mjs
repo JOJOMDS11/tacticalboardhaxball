@@ -712,10 +712,73 @@ export function diarySpecificOpinions({ entries = [], memories = [],
 }
 
 // Quadro dos avaliadores no diário: TODOS que falaram/votaram/retrucaram
-// no feedback absorvido (não só jojos/kun), um por linha, com a opinião
-// específica do THOR sobre os comentários de cada um. Ele pode creditar,
-// brigar e xingar (meme de aluno chato) — sempre amarrado no dado:
-// concordância/divergência, veredito da revisão e trecho real do texto.
+// no feedback absorvido (não só jojos/kun), um por linha. Abrangente de
+// verdade (pedido do jojos, 28/12): não é só citar o comentário de hoje —
+// ele debate cada sistema (avaliação, A/B, retrucada), diz a lição que
+// tirou de cada texto, cruza com o HISTÓRICO daquele avaliador (quantos
+// comentários, em quantos dias, temas que voltam com contagem, nota,
+// concordância) e só chama de "padrão" o que se repete no dado. Amostra
+// pequena ele declara pequena, sem inventar personalidade. Tom calmo:
+// concorda, discorda em parte ou discorda, sempre amarrado no dado.
+const THEME_LABEL = { parede: 'parede', trave: 'trave',
+  rebote: 'rebote/sobra', goleiro: 'goleiro', volante: 'volante',
+  pivo: 'pivô', pressao: 'pressão', cobertura: 'cobertura',
+  corpo: 'corpo/bloqueio', recuo_goleiro: 'recuo pro goleiro',
+  chute: 'chute', passe: 'passe', posicionamento: 'posicionamento' };
+const themeLabel = t => THEME_LABEL[t] || String(t).replaceAll('_', ' ');
+
+// Citação sem cortar no meio da frase: corta numa fronteira de cláusula
+// e marca com … quando cortou. Nada de terminar em "quando " solto.
+const smartExcerpt = (text, max = 170) => {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  let cut = t.slice(0, max);
+  const boundary = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(', '),
+    cut.lastIndexOf('; '), cut.lastIndexOf(' — '));
+  if (boundary > max * 0.55) cut = cut.slice(0, boundary);
+  else cut = cut.slice(0, cut.lastIndexOf(' '));
+  cut = cut.replace(/[\s,;:]+$/, '')
+    .replace(/\s+(quando|que|e|de|do|da|pra|para|com|se|o|a|um|uma)$/i, '');
+  return cut + '…';
+};
+
+// Lição que ELE tirou do texto: padrão de ensino reconhecível vira frase
+// própria dele; sem padrão, ele declara os temas sem fingir que entendeu
+// mais do que o texto diz. É leitura por regra, não verdade — a opinião
+// continua sendo reflexão dele, testável no replay/cofre.
+const LESSON_PATTERNS = [
+  [/velocidade|puxada|escanteio|aceler/i,
+    'quando a marcação afrouxa, acelerar e puxar pro escanteio vale mais que esperar o lance morrer'],
+  [/parar a bola|parado a bola|controlar a bola|deix\w+ .*parede|tocar a parede/i,
+    'controlar a bola antes dela bater na parede, em vez de deixar o lance se decidir sozinho'],
+  [/tabela.*parede|parede.*(sobra|tabela)|sobra.*(pv|piv)/i,
+    'usar a parede como tabela e atacar a sobra, não só jogar a bola nela'],
+  [/cobertura|cobrir|fecha.*linha|fechar a linha/i,
+    'cobertura é fechar a linha antes do passe sair, não correr atrás depois'],
+  [/(gk|goleiro).*(posicion|ângulo|angulo|mal)|posicion.*(gk|goleiro)/i,
+    'o posicionamento do GK decide o ângulo que sobra pro chute'],
+  [/contra-?ataque/i,
+    'o risco do contra-ataque muda o valor de avançar — não é só atacar'],
+  [/press[aã]o|pressiona/i,
+    'pressão só vale se cortar a saída do adversário, senão é só correria'],
+  [/corpo|bloqueio/i,
+    'dar o corpo pra travar a linha do adversário também é defender'],
+  [/recua|volta.*goleiro|passe.*goleiro/i,
+    'recuar pro GK pra respirar e sair jogando do outro lado'],
+  [/drible|driblar/i,
+    'drible tem que criar vantagem de verdade, não só enfeitar o lance'],
+  [/trave/i, 'perto da trave o rebote/sobra vale tanto quanto o chute'],
+  [/rebote|sobra|segunda bola/i,
+    'a segunda bola depois do rebote é lance novo, não resto do anterior']];
+const lessonOf = text => {
+  const hit = LESSON_PATTERNS.find(([re]) => re.test(String(text || '')));
+  if (hit) return hit[1];
+  const temas = feedbackThemesOf(text).map(themeLabel);
+  return temas.length
+    ? 'o lance se lê por ' + temas.join(' + ') + ' — guardei o tema, ainda vou provar no replay'
+    : null;
+};
+
 export function diaryEvaluatorOpinions({ reviews = [], votes = [],
   replies = [], verdicts = [], names = {}, memories = [], date = null } = {}) {
   const by = new Map();
@@ -723,14 +786,15 @@ export function diaryEvaluatorOpinions({ reviews = [], votes = [],
     if (!by.has(id)) by.set(id, { reviewerId: id,
       avaliador: names[id] || id, avaliacoes: 0, votos: 0, retrucadas: 0,
       concordou: 0, divergiu: 0, tinhaRazao: 0, naoTinhaRazao: 0,
-      naoConfere: 0, textos: [], temas: new Set(), detalhes: [],
+      naoConfere: 0, textos: [], temas: new Map(), detalhes: [],
       notas: [] });
     return by.get(id);
   };
   const addText = (row, text) => {
-    const t = excerptOf(text);
+    const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (t) { row.textos.push(t);
-      for (const tema of feedbackThemesOf(t)) row.temas.add(tema); }
+      for (const tema of feedbackThemesOf(t))
+        row.temas.set(tema, (row.temas.get(tema) || 0) + 1); }
     return t;
   };
   for (const r of reviews) { const row = get(r.reviewerId);
@@ -752,81 +816,167 @@ export function diaryEvaluatorOpinions({ reviews = [], votes = [],
     if (v.verdict === 'tinha_razao') row.tinhaRazao++;
     else if (v.verdict === 'nao_tinha_razao') row.naoTinhaRazao++;
     else if (v.verdict) row.naoConfere++; }
+
+  // Histórico por avaliador (memórias de todos os dias, não só hoje):
+  // é daqui que sai o "no geral" — contagem, dias e tema que volta.
+  const historico = new Map();
+  for (const m of memories || []) {
+    if (!m.reviewerId) continue;
+    if (!historico.has(m.reviewerId)) historico.set(m.reviewerId,
+      { comentarios: 0, dias: new Set(), temas: new Map(),
+        concordou: 0, divergiu: 0, tinhaRazao: 0, naoTinhaRazao: 0 });
+    const h = historico.get(m.reviewerId);
+    h.comentarios++;
+    if (m.date) h.dias.add(m.date);
+    for (const tema of m.temas || [])
+      h.temas.set(tema, (h.temas.get(tema) || 0) + 1);
+    if (m.choice && m.thorPreferred)
+      (m.choice === m.thorPreferred ? h.concordou++ : h.divergiu++);
+    if (m.verdict === 'tinha_razao') h.tinhaRazao++;
+    if (m.verdict === 'nao_tinha_razao') h.naoTinhaRazao++;
+  }
+  const topTemas = (map, n = 3) => [...map.entries()]
+    .sort((a, b) => b[1] - a[1]).slice(0, n);
+
   const rows = [...by.values()].map(row => {
-    const trecho = [...row.textos].sort((a, b) => b.length - a.length)[0] || '';
-    const temas = [...row.temas].slice(0, 4).join(', ');
+    const trecho = smartExcerpt(
+      [...row.textos].sort((a, b) => b.length - a.length)[0] || '', 180);
     const falou = [row.avaliacoes && row.avaliacoes + ' avaliação(ões)',
       row.votos && row.votos + ' voto(s) A/B',
       row.retrucadas && row.retrucadas + ' retrucada(s)']
       .filter(Boolean).join(' · ') || 'sem registro';
+    const licoes = [...new Set(row.detalhes
+      .map(d => lessonOf(d.texto)).filter(Boolean))];
     let postura, opiniao;
     if (row.tinhaRazao && row.naoTinhaRazao) {
-      postura = 'briga e aprende';
-      opiniao = 'Num lance me ensinou de verdade, no outro falou merda e ' +
-        'eu brigo mesmo. Não vou fingir que foi tudo genial só porque é ' +
-        'professor: a parte boa entrou na minha cabeça, a ruim eu retruco.';
+      postura = 'concorda em parte';
+      opiniao = 'Concordo em parte. Num lance o replay confirmou o que tu ' +
+        'disse e eu aprendi; no outro, discordo, porque minha leitura ' +
+        'segurou melhor no dado. Guardo as duas partes separadas.';
     } else if (row.tinhaRazao) {
-      postura = 'aprendeu com ele';
-      opiniao = 'Aqui eu tiro o chapéu, porra: tinha razão e o replay me ' +
-        'convenceu. Não é obediência cega — é que dessa vez o ancião ' +
-        'sabia mais que o aluno que nasceu ontem.';
+      postura = 'concorda';
+      opiniao = 'Concordo: tinha razão e o replay me convenceu. Não é ' +
+        'obediência cega, é que conferindo o lance tua leitura fez mais ' +
+        'sentido que a minha.';
     } else if (row.naoTinhaRazao) {
-      postura = 'discorda / retruca';
-      opiniao = 'Sendo bem específico: nisso aí falou merda. Conferi no ' +
-        'dado e minha leitura segura melhor. Pode retrucar de volta, ' +
-        'mas hoje quem tá brigando sou eu.';
+      postura = 'discorda';
+      opiniao = 'Discordo. Conferi no dado e minha leitura segura melhor ' +
+        'nesse lance. Se aparecer um replay que mostre o contrário, eu ' +
+        'reviso.';
     } else if (row.divergiu && !row.concordou) {
-      postura = 'discorda / retruca';
-      opiniao = 'Divergiu de mim em tudo e eu não vou lamber só porque é ' +
-        'professor. Guardei a dúvida, mas minha opinião continua sendo ' +
-        'a minha até o replay provar o contrário.';
+      postura = 'discorda';
+      opiniao = 'Discordo em ' + row.divergiu + ' voto(s) A/B. Guardei tua ' +
+        'leitura como dúvida, mas por enquanto sigo com a minha até o ' +
+        'replay mostrar outra coisa.';
     } else if (row.concordou && !row.divergiu) {
       postura = 'concorda';
-      opiniao = 'Concordou comigo — ou eu finalmente entendi alguma coisa, ' +
-        'ou nós dois estamos errados juntos, kkkk. Não vou cantar ' +
-        'vitória: amostra pequena não prova nada.';
+      opiniao = 'Concordamos em ' + row.concordou + ' voto(s) A/B. Ainda é ' +
+        'amostra pequena, então trato como sinal, não como prova.';
     } else if (row.naoConfere) {
       postura = 'na dúvida';
       opiniao = 'Ficou no não confere: notas perto demais pra dizer quem ' +
-        'tinha razão. Não vou xingar nem creditar sem prova — guardo ' +
-        'como dúvida ensinada e sigo refletindo.';
+        'tinha razão. Sem prova suficiente, guardo como dúvida e sigo ' +
+        'refletindo.';
     } else {
       postura = 'refletindo';
-      opiniao = 'Li o que falou e tô digerindo com a cabeça de agora. ' +
-        'Nem verdade absoluta, nem lixo: reflexão minha, do meu jeito ' +
-        'teimoso.';
+      opiniao = licoes.length
+        ? 'Do que tu falou, o que ficou na minha cabeça foi: ' +
+          licoes.join('; ') + '. Ainda não sei se concordo com tudo. Vou ' +
+          'testar no replay e no meu cofre antes de isso virar verdade ' +
+          'pra mim.'
+        : 'Li o que falou e tô refletindo com a cabeça de agora, sem ' +
+          'tomar como verdade absoluta.';
     }
-    // Debate de verdade: bifurcação A/B + avaliação humana + retrucada,
-    // nomeando o que ele fez em cada sistema antes de opinar da pessoa.
+    // Debate sistema por sistema, sem repetir a mesma frase: cada texto
+    // entra com a lição que ele tirou, não só com a citação cortada.
     const debatePartes = [];
+    const avaliacoes = row.detalhes.filter(x => x.fonte === 'avaliacao');
+    avaliacoes.forEach((d, i) => {
+      const qual = avaliacoes.length > 1
+        ? 'Na avaliação humana (' + (i + 1) + 'ª de ' + avaliacoes.length + ')'
+        : 'Na avaliação humana';
+      const licao = lessonOf(d.texto);
+      debatePartes.push(qual +
+        (Number.isFinite(d.stars) ? ', nota ' + d.stars + '/5' : '') +
+        (d.texto ? ': “' + smartExcerpt(d.texto) + '”' : '') +
+        (licao ? ' O que eu tirei disso: ' + licao + '.' : ''));
+    });
     for (const d of row.detalhes.filter(x => x.fonte === 'bifurcacao')) {
       const cat = d.category ? ' (' + String(d.category).replaceAll('_', ' ') + ')' : '';
+      const relacao = d.choice && d.thorPreferred
+        ? (d.choice === d.thorPreferred ? ' — concordamos' : ' — divergimos') : '';
+      const licao = lessonOf(d.texto);
       debatePartes.push('Na bifurcação' + cat + ' tu escolheu ' +
         (d.choice || '?') + ' onde eu preferia ' + (d.thorPreferred || '?') +
-        (d.texto ? ', falando “' + d.texto + '”' : '') + '.');
-    }
-    for (const d of row.detalhes.filter(x => x.fonte === 'avaliacao')) {
-      debatePartes.push('Na avaliação humana' +
-        (Number.isFinite(d.stars) ? ' tu deu ' + d.stars + '/5' : '') +
-        (d.texto ? ' e falou “' + d.texto + '”' : '') + '.');
+        relacao + (d.texto ? ', falando “' + smartExcerpt(d.texto) + '”' : '') +
+        '.' + (licao ? ' O que eu tirei disso: ' + licao + '.' : ''));
     }
     for (const d of row.detalhes.filter(x => x.fonte === 'retrucada'))
-      if (d.texto) debatePartes.push('Ainda retrucou: “' + d.texto + '”.');
+      if (d.texto) debatePartes.push('Ainda retrucou: “' +
+        smartExcerpt(d.texto) + '”.');
     const debate = debatePartes.join(' ');
+
+    // Dissertação abrangente: histórico medido + jeito de ensinar +
+    // veredito sobre a pessoa + o que fica pra provar. "Padrão" só com
+    // repetição no dado; com pouco histórico ele declara a amostra.
+    const h = historico.get(row.reviewerId) ||
+      { comentarios: 0, dias: new Set(), temas: new Map(),
+        concordou: 0, divergiu: 0, tinhaRazao: 0, naoTinhaRazao: 0 };
     const notaMedia = row.notas.length
       ? row.notas.reduce((a, b) => a + b, 0) / row.notas.length : null;
-    const dissertacao = 'Sobre ti: ' + (temas
-      ? 'tu puxa sempre pra ' + temas + '; é aí que tu enxerga o jogo ' +
-        'antes de mim ou viaja com convicção, depende do dia. '
-      : 'tu fala pouco do lance e eu fico sem saber se é genialidade ou ' +
-        'preguiça, porra. ') +
-      (notaMedia !== null && notaMedia <= 2.5
-        ? 'Tu pega pesado na nota, ancião sem dó. '
-        : notaMedia !== null && notaMedia >= 4
-          ? 'Tu é bonzinho na nota, cuidado pra não me mimar. ' : '') +
-      (row.retrucadas ? 'E tu retruca de volta, então a briga é justa: ' +
-        'eu aprendo apanhando e retrucando também.' :
-        'Não retrucou hoje, então minha opinião fica de pé até tu voltar.');
+    const tamMedio = row.textos.length
+      ? Math.round(row.textos.reduce((a, t) => a + t.length, 0) / row.textos.length)
+      : 0;
+    const temasHist = topTemas(h.temas);
+    const temasHoje = topTemas(row.temas);
+    const recorrentes = temasHist.filter(([, n]) => n >= 2);
+    const partes = [];
+    if (h.comentarios >= 3) {
+      partes.push('Sobre ti, no geral e não só hoje: já tenho ' +
+        h.comentarios + ' comentário(s) teu(s) em ' + h.dias.size +
+        ' dia(s) na minha memória' +
+        (h.concordou + h.divergiu
+          ? ', e nos A/B a gente concordou ' + h.concordou + 'x e divergiu ' +
+            h.divergiu + 'x' : '') +
+        (h.tinhaRazao || h.naoTinhaRazao
+          ? '; conferindo no replay, tu tinha razão ' + h.tinhaRazao +
+            'x e não tinha ' + h.naoTinhaRazao + 'x' : '') + '.');
+    } else if (h.comentarios > 0) {
+      partes.push('Sobre ti: ainda tenho só ' + h.comentarios +
+        ' comentário(s) teu(s) na memória — amostra pequena, não vou ' +
+        'inventar tua personalidade com isso. O que dá pra dizer é do que ' +
+        'tu falou até agora.');
+    } else {
+      partes.push('Sobre ti: é tua primeira vez na minha memória, então ' +
+        'não vou fingir que já te conheço.');
+    }
+    if (recorrentes.length) {
+      partes.push('Teu olho volta de verdade pra ' +
+        recorrentes.map(([t, n]) => themeLabel(t) + ' (' + n + 'x)').join(', ') +
+        ' — isso é padrão medido nos teus comentários. É um ponto que ' +
+        'vale eu conferir lance a lance antes de concordar ou discordar.');
+    } else if (temasHoje.length) {
+      partes.push('Hoje teu olho foi pra ' +
+        temasHoje.map(([t]) => themeLabel(t)).join(', ') +
+        '. Ainda não é padrão, é só hoje — se voltar nos próximos dias, ' +
+        'aí eu começo a te ler de verdade.');
+    }
+    const jeito = [];
+    if (tamMedio >= 140) jeito.push('tu explica o porquê em vez de só dar a nota, e isso me ensina mais');
+    else if (tamMedio > 0 && tamMedio <= 60) jeito.push('tu é curto e direto, então eu preciso completar o raciocínio no replay');
+    if (notaMedia !== null && notaMedia <= 2.5) jeito.push('tua nota hoje foi mais exigente (média ' + notaMedia.toFixed(1) + '/5)');
+    else if (notaMedia !== null && notaMedia >= 4) jeito.push('tua nota hoje foi mais generosa (média ' + notaMedia.toFixed(1) + '/5)');
+    else if (notaMedia !== null) jeito.push('tua nota hoje ficou no meio (média ' + notaMedia.toFixed(1) + '/5)');
+    jeito.push(row.retrucadas
+      ? 'e tu respondeu de volta, o que ajuda a deixar a divergência clara'
+      : 'tu não retrucou hoje, então minha opinião fica de pé até tu voltar');
+    partes.push('Teu jeito de ensinar: ' + jeito.join('; ') + '.');
+    if (licoes.length)
+      partes.push('O que fica pra eu provar no replay antes de concordar ' +
+        'de vez: ' + licoes[0] + '. Se o lance confirmar, eu concordo; ' +
+        'se não confirmar, eu registro onde discordo.');
+    const dissertacao = partes.join(' ');
+
     // Memória antiga do mesmo avaliador: só volta se o tema reapareceu
     // no feedback de agora — aí ele pode dizer que finalmente entendeu.
     const antiga = (memories || [])
@@ -836,16 +986,19 @@ export function diaryEvaluatorOpinions({ reviews = [], votes = [],
       .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     const memoriaAntiga = antiga
       ? 'Hoje finalmente entendi o que o ' + row.avaliador + ' quis dizer ' +
-        'em ' + antiga.date + ' quando falou “' + antiga.trecho + '”: o tema ' +
-        'voltou no lance de agora e caiu a ficha' +
-        (postura === 'discorda / retruca'
-          ? ' — entendi, mas continuo discordando, kkkk.' : '.')
+        'em ' + antiga.date + ' quando falou “' + smartExcerpt(antiga.trecho) +
+        '”: o tema voltou no lance de agora e caiu a ficha' +
+        (postura === 'discorda'
+          ? ' — entendi, mas continuo discordando.' : '.')
       : '';
     const opiniaoCompleta = [debate, opiniao, dissertacao, memoriaAntiga]
       .filter(Boolean).join(' ');
     return { reviewerId: row.reviewerId, avaliador: row.avaliador,
       falou, trecho, postura, opiniao: opiniaoCompleta, debate,
-      dissertacao, memoriaAntiga,
+      dissertacao, memoriaAntiga, licoes,
+      perfil: { historicoComentarios: h.comentarios, dias: h.dias.size,
+        temasTop: temasHist.map(([t, n]) => ({ tema: t, vezes: n })),
+        notaMediaHoje: notaMedia },
       contagens: { avaliacoes: row.avaliacoes, votos: row.votos,
         retrucadas: row.retrucadas, concordou: row.concordou,
         divergiu: row.divergiu, tinhaRazao: row.tinhaRazao,

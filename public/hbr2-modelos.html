@@ -1190,6 +1190,12 @@
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
           await loadFocus(); await renderDiary(); await loadAdmin();
+          try { const mr = await fetch("/api/thor-review/memoria?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+            const md = mr.ok ? await mr.json() : null; const mem = md && md.memoria;
+            if (mem && mem.records) { setText("matches", fmt(mem.distinctMatches));
+              setText("matchesSub", "Memória da VPS · " + fmt(mem.records) + " registros");
+              setText("replays", fmt(mem.records));
+              setText("confidenceSub", mem.distinctMatches >= 50 ? "Amostra mínima inicial atingida (VPS)" : "Faltam " + fmt(Math.max(0, 50 - mem.distinctMatches)) + " partidas (VPS)"); } } catch {}
           setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; }

@@ -150,7 +150,7 @@ if(!seen)show();
   <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
-<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
+<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="tb" disabled title="Quem recebeu devolve pra quem passou">⇄ TABELA</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
 <div class="r" id="passWaitRow" hidden style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, mas pressiona sem fantasma</small></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
@@ -1023,26 +1023,26 @@ if(pv){
 etiquetas=[...s.a,...s.d].map(p=>[600+p.x,270+p.y,32,32]);
 if(pv&&!f){
  const selo=(px,py,t,cor)=>{x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+10,cy=vaga(600+px,270+py-32.5,w,19);x.fillStyle=cor;x.fillRect(600+px-w/2,cy-9.5,w,19);x.fillStyle='#111';x.fillText(t,600+px,cy+4.5)};
- let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,pv.ev.dep[i]?'DOMINA E CORRE '+NM[i]:(o.junto?'':++n+'º ')+'CORRE '+NM[i],COR_J[i])});
+ let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,pv.ev.dep[i]?NM[i]+' recebe e corre':NM[i]+' corre',COR_J[i])});
  
  if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k],carryColor=selectedOrder?.type==='carry'?'#ffe14a':'#4cff7a';line(q.b,f,carryColor,true);selo(f[0],f[1]+60,'CARREGA '+NM[o.c.i],carryColor)}}
- let dono=s.own,ultima=null;pv.F.forEach(q=>{if(q.own!=null&&q.own!==dono&&q.kn>0)ultima=q;dono=q.own});if(ultima){circ(...ultima.b,22,0,'#4cff7a');selo(ultima.b[0],ultima.b[1]+78,NM[ultima.own]+' DOMINA AQUI','#4cff7a')}
+ let dono=s.own,ultima=null;pv.F.forEach(q=>{if(q.own!=null&&q.own!==dono&&q.kn>0)ultima=q;dono=q.own});if(ultima){circ(...ultima.b,22,0,'#4cff7a');selo(ultima.b[0],ultima.b[1]+78,NM[ultima.own]+' recebe aqui','#4cff7a')}
 }
 const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
-const point=(target,color)=>{circ(target.x,target.y,10,'rgba(255,184,103,.16)',color);x.font='bold 10px Arial';x.textAlign='center';const label='PONTO FUTURO',width=x.measureText(label).width+14,tx=Math.max(50+width/2,Math.min(1150-width/2,600+target.x)),ty=vaga(tx,Math.max(48,Math.min(490,270+target.y-25)),width,18);x.fillStyle='#17151c';x.fillRect(tx-width/2,ty-10,width,18);x.fillStyle=color;x.fillText(label,tx,ty+3)};
+const point=(target,color,rotulo='alvo')=>{circ(target.x,target.y,10,'rgba(255,184,103,.16)',color);x.font='bold 10px Arial';x.textAlign='center';const label=rotulo,width=x.measureText(label).width+14,tx=Math.max(50+width/2,Math.min(1150-width/2,600+target.x)),ty=vaga(tx,Math.max(48,Math.min(490,270+target.y-25)),width,18);x.fillStyle='#17151c';x.fillRect(tx-width/2,ty-10,width,18);x.fillStyle=color;x.fillText(label,tx,ty+3)};
 if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
  if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
- point(target,color);
+ point(target,color,(o.k.t==='passe'?'1 · ':'')+'alvo');
  if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
   const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
   const ghost=release.redAtRelease[receiver];
   if(ghost){x.save();x.globalAlpha=.45;circ(ghost[0],ghost[1],HAXBALL_PHYSICS.player.radius,'#e53935',COR_J[receiver]);x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText(NM[receiver],600+ghost[0],274+ghost[1]);x.restore();
-   const label=NM[receiver]+' QUANDO SOLTAR',w=x.measureText(label).width+14,tx=Math.max(50+w/2,Math.min(1150-w/2,600+ghost[0])),ty=vaga(tx,Math.max(48,Math.min(490,270+ghost[1]-34)),w,18);x.fillStyle='#17151c';x.fillRect(tx-w/2,ty-10,w,18);x.fillStyle=COR_J[receiver];x.fillText(label,tx,ty+3)}
+   const label=NM[receiver],w=x.measureText(label).width+14,tx=Math.max(50+w/2,Math.min(1150-w/2,600+ghost[0])),ty=vaga(tx,Math.max(48,Math.min(490,270+ghost[1]-34)),w,18);x.fillStyle='#17151c';x.fillRect(tx-w/2,ty-10,w,18);x.fillStyle=COR_J[receiver];x.fillText(label,tx,ty+3)}
  }
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
-if(!busy&&o.k)chainOf(o).slice(1).forEach(a=>point(a,a.t==='passe'?'#35d9ff':'#ff48c4'))
+if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>point(a,a.t==='passe'?'#35d9ff':'#ff48c4',(idx+2)+' · alvo'))
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
@@ -1065,10 +1065,10 @@ $('ord').textContent='';const tag=(t,key,details,del)=>{
  const remove=botao('order-delete','×','Apagar',()=>{if(busy)return;save();del();if(o.z){delete o.z[key];if(key==='primary'){delete o.z.secondary;delete o.z.carry}}if(selectedOrder?.key===key)selectedOrder=null;draw()});
  wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
-let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
-let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=a.t==='passe'?((idx>0&&a.to===chainOf(o)[idx-1].i?'TABELA':'PASSE '+(++passN))+' - '+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):'CHUTE - '+NM[a.i]+(idx>0?' (depois dos passes)':'');
+let c=0;o.mv.forEach((m,i)=>m&&tag(NM[i]+' corre','move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
+let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=a.t==='passe'?((idx+1)+' '+(idx>0&&a.to===chainOf(o)[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):(idx+1)+' chute '+NM[a.i];
 tag(rotulo,idx===0?'primary':'secondary'+idx,{type:a.t==='passe'?'pass':'shot',slot:idx,player:a.i},()=>{if(idx===0){o.k=o.c=null;o.to=null;setSeq(o,[])}else setSeq(o,(o.seq||[]).slice(0,idx-1))})});
-if(o.c)tag('CARREGA - '+NM[o.c.i],'carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
+if(o.c)tag(NM[o.c.i]+' carrega','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
 const stageBudgetHash=text=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 const deriveStageBudgets=orders=>(Array.isArray(orders)&&orders.length?orders:[{}]).map((order,index)=>{const actualMoves=(order.mv||[]).filter(Boolean).length+(order.c?1:0),actualPasses=chainOf(order).filter(a=>a.t==='passe').length,h=stageBudgetHash(JSON.stringify(order)+':'+index);return{stage:index+1,movementLimit:Math.min(5,Math.max(3,actualMoves,3+h%3)),passLimit:Math.min(4,Math.max(1,actualPasses,1+(h>>>3)%4)),decidedBy:'THOR'}});
 const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!Array.isArray(GEN.stageBudgets)||!GEN.stageBudgets.length)GEN.stageBudgets=deriveStageBudgets(GEN.sol);return GEN.stageBudgets[Math.min(Math.max(0,(lance||1)-1),GEN.stageBudgets.length-1)]};
@@ -1113,8 +1113,8 @@ if(trava('move-'+i))return;
 if(!o.mv[i]&&o.mv.filter(Boolean).length+(o.c?1:0)>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
 $('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(typeof drag=='string'&&drag.startsWith('seq')){const a=chainOf(o)[Number(drag.slice(3))];if(a){a.x=p.x;a.y=p.y;if(drag==='seq0')a.manualTarget=a.t==='passe'?true:a.manualTarget}}else if(drag==='c'&&o.c){o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y)}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
 $('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
-$('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)&&plannedPasses(o)<2){o.k.t=mode;setSeq(o,[]);o.to=null}draw();say('Passe ativo: clique em um companheiro para passar diretamente ou no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
-$('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
+$('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)&&plannedPasses(o)<2){o.k.t=mode;setSeq(o,[]);o.to=null}draw();say('Passe: clique em quem recebe ou no alvo.')};
+$('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute: clique no alvo.')};
 function end(r,order){
  const completedPasses=Number(r.ev.pass)||0;
  passes+=completedPasses;doms+=r.ev.dom;movementActions+=(order?.mv||[]).filter(Boolean).length+(order?.c?1:0);s=r.s;
@@ -1334,11 +1334,11 @@ draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),ultima=chainOf(o)
 badge.textContent=NM[i];badge.style.background=COR_J[i];badge.style.borderColor='#fff';badge.style.color='#17151c';pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));b.style.setProperty('--cor',COR_J[j]);return b}),make_('button','bolaStatus','⚽ '+posse()));
 $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
 const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
-const ey=vaga(cx,cy,w,20);x.fillStyle=COR_J[i];x.fillRect(cx-w/2,ey-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,ey+4);const j=s.own??g;if(j>=0&&j!=i){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);const vy=vaga(ux,uy,l,20);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,vy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,vy+4)}};
+const ey=vaga(cx,cy,w,20);x.fillStyle=COR_J[i];x.fillRect(cx-w/2,ey-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,ey+4);const j=s.own??g;if(false){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);const vy=vaga(ux,uy,l,20);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,vy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,vy+4)}};
 const bMover=make_('button','big','✥ MOVER',make_('kbd','','M')),bCarregar=make_('button','big','➜ CARREGAR',make_('kbd','','V'));
 bMover.id='mv';bCarregar.id='cg';acoes.prepend(bMover);acoes.insertBefore(bCarregar,$('go'));acoes.insertBefore($('un'),$('go'));
 $('un').className='big';$('un').replaceChildren('↶ DESFAZER',make_('kbd','','Z'));
-document.head.append(make_('style','','#bar .jogar{flex-wrap:wrap;width:100%}#bar .jogar .big{flex:1 1 0;min-width:110px;padding:11px 6px;font-size:15px;white-space:nowrap}#mv{background:#475569}#cg{background:#15803d}#un{background:#3f3f46}#bar #go{flex-basis:100%}#c.pega{cursor:grab}#c.movendo{cursor:grabbing}#pick .bolaStatus{font-size:21px;font-weight:bold;padding:12px 22px;background:#9b10e0;border:3px solid #fff;color:#fff;box-shadow:0 0 18px #b917ff}@media(max-width:600px){#bar .jogar{flex-wrap:wrap!important}#bar .jogar .big{flex:1 1 30%!important}#bar .jogar #go{flex:1 1 100%!important}}'));
+document.head.append(make_('style','','#bar .jogar{flex-wrap:wrap;width:100%}#bar .jogar .big{flex:1 1 0;min-width:110px;padding:11px 6px;font-size:15px;white-space:nowrap}#tb:not(:disabled){background:#7c3aed;color:#fff;box-shadow:0 0 0 3px #fff inset}#mv{background:#475569}#cg{background:#15803d}#un{background:#3f3f46}#bar #go{flex-basis:100%}#c.pega{cursor:grab}#c.movendo{cursor:grabbing}#pick .bolaStatus{font-size:21px;font-weight:bold;padding:12px 22px;background:#9b10e0;border:3px solid #fff;color:#fff;box-shadow:0 0 18px #b917ff}@media(max-width:600px){#bar .jogar{flex-wrap:wrap!important}#bar .jogar .big{flex:1 1 30%!important}#bar .jogar #go{flex:1 1 100%!important}}'));
 const drawBarra=draw;
 draw=function(f){drawBarra(f);if(busy||f)return;bMover.classList.toggle('on',mode=='mover');bCarregar.classList.toggle('on',mode=='carregar');
  const i=typeof drag=='number'?drag:mode=='mover'?actor():null;if(i==null)return;
@@ -1402,8 +1402,8 @@ draw=function(f){desenhaSemFinal(f);if(busy||f||!pv)return;$('pa').classList.tog
  x.globalAlpha=.5;circ(p.x,p.y,HAXBALL_PHYSICS.player.radius,'#e53935','#fff');x.globalAlpha=1;
  x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[r],600+p.x,275+p.y);
  circ(b.x,b.y,HAXBALL_PHYSICS.ball.radius+3,'#9b10e0','#fff');
- x.font='bold 12px Arial';const t='BOLA VAI FICAR AQUI',w=x.measureText(t).width+10,ty=vaga(600+b.x,270+b.y+34,w,18);
- x.fillStyle='#fff';x.fillRect(600+b.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(t,600+b.x,ty+4);
+ x.font='bold 12px Arial';const t='',w=x.measureText(t).width+10,ty=vaga(600+b.x,270+b.y+34,w,18);
+ if(t){x.fillStyle='#fff';x.fillRect(600+b.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(t,600+b.x,ty+4)}
  x.restore()};
 const recebedor=()=>plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?domina():null;
 const desenhaSemFantasma=draw;
@@ -1414,7 +1414,7 @@ draw=function(f){desenhaSemFantasma(f);const second=mode=='passe2';$('pa').class
  x.globalAlpha=.55;x.beginPath();x.arc(p.x,p.y,HAXBALL_PHYSICS.player.radius,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
  x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[d.i],p.x,p.y+5);
  x.beginPath();x.arc(b.x,b.y,r,0,7);x.fillStyle='#9b10e0';x.fill();x.strokeStyle='#fff';x.stroke();
- const txt=second?'CLIQUE PARA ONDE PASSAR':'BOLA FICA AQUI';x.font='bold 12px Arial';const w=x.measureText(txt).width+10,ty=vaga(600+p.x,270+p.y-52,w,18)-270;
+ const txt=second?'clique no destino':NM[d.i]+' recebe aqui';x.font='bold 12px Arial';const w=x.measureText(txt).width+10,ty=vaga(600+p.x,270+p.y-52,w,18)-270;
  x.fillStyle='#fff';x.fillRect(p.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(txt,p.x,ty+4);x.restore()};
 const desenhaSemPonto=draw;
 draw=function(f){desenhaSemPonto(f);if(busy||f||!pv)return;
@@ -1423,13 +1423,19 @@ draw=function(f){desenhaSemPonto(f);if(busy||f||!pv)return;
  for(const q of pontos){const lado=s.a.some(j=>dist(j,q)<20)?PLAYER_BALL_CONTACT_DISTANCE:0;x.beginPath();x.arc(q.x+lado,q.y,HAXBALL_PHYSICS.ball.radius+3,0,7);x.fillStyle='#9b10e0';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()}
  x.restore()};
 const passeUnico=$('pa').onclick;
-$('pa').onclick=()=>{if(busy)return;const d=recebedor();if(!d)return passeUnico();if(trava('secondary'))return;mode='passe2';sel=d.i;selectedOrder=null;draw();say('2º passe: '+NM[d.i]+' toca. Clique em um companheiro ou no campo.')};
+$('pa').onclick=()=>{if(busy)return;const d=recebedor();if(!d)return passeUnico();if(trava('secondary'))return;mode='passe2';sel=d.i;selectedOrder=null;draw();say(NM[d.i]+' toca: clique no destino.')};
 $('c').addEventListener('pointerdown',e=>{if(mode!='passe2'||busy||!lives||e.button>0)return;e.stopImmediatePropagation();toque=null;
  const d=recebedor(),p=pt(e);if(!d){mode=null;return draw()}
  const pos=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==d.i);
  const tocado=outros.find(i=>dist(s.a[i],p)<45||dist(pos(i),p)<45),j=tocado??outros.sort((a,b)=>dist(pos(a),p)-dist(pos(b),p))[0];
  const alvo=tocado!=null?pos(j):p;
- save();appendAction(o,{i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say(plannedPasses(o)+'º passe marcado: '+NM[d.i]+' para '+NM[j]+'. PASSE de novo ou CHUTE.')},true);
+ save();appendAction(o,{i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say(plannedPasses(o)+' · '+NM[d.i]+' → '+NM[j]+'. Agora passe, tabela ou chute.')},true);
+// Botão TABELA: um clique, quem recebeu devolve pra quem passou (sem precisar PASSE + clicar no jogador).
+const botaoTabela=$('tb');
+const estadoTabela=()=>{const d=recebedor(),ultimo=chainOf(o).filter(a=>a.t==='passe').at(-1);return(!busy&&d&&ultimo&&ultimo.i!==d.i)?{d,para:ultimo.i}:null};
+const atualizaBotaoTabela=()=>{const e=estadoTabela();botaoTabela.disabled=!e;botaoTabela.textContent=e?'⇄ TABELA '+NM[e.d.i]+'→'+NM[e.para]:'⇄ TABELA'};
+botaoTabela.onclick=()=>{const e=estadoTabela();if(!e)return say('Tabela só depois de um passe dominado, com passe sobrando no lance.');if(trava('secondary'))return;const alvo=o.mv[e.para]||s.a[e.para];save();appendAction(o,{i:e.d.i,t:'passe',to:e.para,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;sel=e.para;draw();say('Tabela feita: '+NM[e.d.i]+' → '+NM[e.para]+'. Agora passe, tabela ou chute.')};
+const desenhaSemBotaoTabela=draw;draw=function(f){desenhaSemBotaoTabela(f);atualizaBotaoTabela()};
 draw();
 </script>
 <script>
