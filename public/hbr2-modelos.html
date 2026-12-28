@@ -48,6 +48,28 @@
     details{margin-top:6px;color:var(--muted);font-size:11px}summary{cursor:pointer;color:#bdb4db}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
     @media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.bench-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:580px){.wrap{width:min(100% - 24px,1180px)}.top{align-items:flex-start}.back{font-size:11px;padding:8px}.stats,.categories{grid-template-columns:1fr}.bench-grid{grid-template-columns:1fr 1fr}.tech-metrics{grid-template-columns:1fr 1fr}.card{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.history-item{align-items:flex-start}.history-item button{flex-shrink:0}}
+
+    .comments-sheet{margin-top:12px;border:2px solid #4a4468;border-radius:12px;overflow:hidden;background:#100f1c}
+    .comments-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-bottom:2px solid #4a4468;background:#171629}
+    .comments-tools input,.comments-tools select{font:inherit;color:var(--text);background:#211d37;border:1px solid #403663;border-radius:9px;padding:7px 9px;font-size:12px}
+    .comments-tools input{flex:1 1 180px;min-width:0}
+    .comments-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .comments-scroll{overflow:auto;max-height:520px}
+    .comments-table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
+    .comments-table th{position:sticky;top:0;z-index:1;background:#241f42;color:#e9e2ff;text-align:left;padding:9px 10px;border-right:1px solid #4a4468;border-bottom:2px solid #4a4468;white-space:nowrap}
+    .comments-table td{padding:9px 10px;border-right:1px solid #37324f;border-bottom:1px solid #37324f;vertical-align:middle}
+    .comments-table td:last-child,.comments-table th:last-child{border-right:0}
+    .comments-table tbody tr:nth-child(even){background:#151326}
+    .comments-table tbody tr:hover{background:#1d1936}
+    .comments-table .num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .comments-table .who{font-weight:800;white-space:nowrap}
+    .comments-table .play{color:#cfc5eb;min-width:170px}
+    .comments-table .comment{min-width:280px;line-height:1.45;color:#e7e1f7}
+    .comments-table .muted{color:var(--muted)}
+    .comments-pager{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;border-top:2px solid #4a4468;background:#171629}
+    .comments-pager .pages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .comments-pager button{padding:6px 10px;font-size:12px}
+    .comments-pager button[aria-current="page"]{background:#6f4fe4;border-color:#b39cff;color:#fff;font-weight:800}
   </style>
 </head>
 <body>
@@ -767,7 +789,84 @@
         }
       }
 
-      let adminCommentsOpen = false;
+      let adminCommentsOpen = false, adminCommentsRows = [], adminCommentsPage = 1, adminCommentsPerPage = 5, adminCommentsQuery = "", adminCommentsType = "todos";
+      function adminCommentRows(rev) {
+        const rows = [
+          ...(rev.humanReviews || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Avaliação",
+            play: x.title || x.playId || "—", verdict: (x.rating || "—") + " · " + (x.stars ?? "—") + "/5",
+            comment: x.comment || "(sem texto)", at: x.recordedAt || "" })),
+          ...(rev.bifurcationVotes || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Bifurcação",
+            play: (x.date || "") + " · " + (x.category || ""), verdict: "Escolheu " + (x.choice || "—"),
+            comment: x.comment || "(sem texto)", at: x.recordedAt || "" }))];
+        return rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      }
+      function renderAdminComments() {
+        const root = $("adminReviews");
+        const q = adminCommentsQuery.trim().toLowerCase();
+        const rows = adminCommentsRows.filter(r =>
+          (adminCommentsType === "todos" || r.type === adminCommentsType) &&
+          (!q || (r.who + " " + r.type + " " + r.play + " " + r.verdict + " " + r.comment).toLowerCase().includes(q)));
+        const pages = Math.max(1, Math.ceil(rows.length / adminCommentsPerPage));
+        adminCommentsPage = Math.min(Math.max(1, adminCommentsPage), pages);
+        const start = (adminCommentsPage - 1) * adminCommentsPerPage;
+        const pageRows = rows.slice(start, start + adminCommentsPerPage);
+        root.replaceChildren();
+        if (!adminCommentsRows.length) { root.append(node("div", "empty", "Nenhum comentário dos outros avaliadores ainda.")); return; }
+        const sheet = node("div", "comments-sheet");
+        const tools = node("div", "comments-tools");
+        const search = document.createElement("input");
+        search.type = "search"; search.placeholder = "🔎 Buscar avaliador, lance ou comentário…"; search.value = adminCommentsQuery;
+        search.setAttribute("aria-label", "Buscar comentários");
+        search.addEventListener("input", () => { adminCommentsQuery = search.value; adminCommentsPage = 1; renderAdminComments();
+          const again = root.querySelector("input[type=search]"); again.focus(); again.setSelectionRange(again.value.length, again.value.length); });
+        const typeSel = document.createElement("select");
+        for (const t of ["todos", "Avaliação", "Bifurcação"]) { const o = document.createElement("option"); o.value = t; o.textContent = t === "todos" ? "Todos os tipos" : t; typeSel.append(o); }
+        typeSel.value = adminCommentsType;
+        typeSel.addEventListener("change", () => { adminCommentsType = typeSel.value; adminCommentsPage = 1; renderAdminComments(); });
+        const perSel = document.createElement("select");
+        for (const n of [5, 10, 20]) { const o = document.createElement("option"); o.value = n; o.textContent = n + " por página"; perSel.append(o); }
+        perSel.value = String(adminCommentsPerPage);
+        perSel.addEventListener("change", () => { adminCommentsPerPage = Number(perSel.value); adminCommentsPage = 1; renderAdminComments(); });
+        tools.append(search, typeSel, perSel,
+          node("span", "comments-count", rows.length + " comentário(s) · página " + adminCommentsPage + " de " + pages));
+        const scroll = node("div", "comments-scroll");
+        const table = node("table", "comments-table");
+        const thead = document.createElement("thead"), htr = document.createElement("tr");
+        for (const h of ["Avaliador", "Tipo", "Lance", "Nota / escolha", "Data", "Comentário"]) htr.append(node("th", "", h));
+        thead.append(htr); table.append(thead);
+        const tbody = document.createElement("tbody");
+        if (!pageRows.length) {
+          const tr = document.createElement("tr"), td = node("td", "muted", "Nada encontrado com esse filtro.");
+          td.colSpan = 6; tr.append(td); tbody.append(tr);
+        }
+        for (const r of pageRows) {
+          const tr = document.createElement("tr");
+          const when = r.at ? new Date(r.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+          tr.append(node("td", "who", r.who), node("td", "num", r.type), node("td", "play", r.play),
+            node("td", "num", r.verdict), node("td", "num muted", when), node("td", "comment", r.comment));
+          tbody.append(tr);
+        }
+        table.append(tbody); scroll.append(table);
+        const pager = node("div", "comments-pager");
+        const info = node("span", "comments-count", rows.length
+          ? "Mostrando " + (start + 1) + "–" + Math.min(start + adminCommentsPerPage, rows.length) + " de " + rows.length
+          : "Mostrando 0 de 0");
+        const nav = node("div", "pages");
+        const mkBtn = (label, page, disabled, current) => {
+          const b = node("button", "", label); b.type = "button"; b.disabled = !!disabled;
+          if (current) b.setAttribute("aria-current", "page");
+          b.addEventListener("click", () => { adminCommentsPage = page; renderAdminComments(); });
+          return b;
+        };
+        nav.append(mkBtn("← Anterior", adminCommentsPage - 1, adminCommentsPage <= 1));
+        const from = Math.max(1, Math.min(adminCommentsPage - 2, pages - 4));
+        for (let pg = from; pg <= Math.min(pages, from + 4); pg++)
+          nav.append(mkBtn(String(pg), pg, false, pg === adminCommentsPage));
+        nav.append(mkBtn("Próxima →", adminCommentsPage + 1, adminCommentsPage >= pages));
+        pager.append(info, nav);
+        sheet.append(tools, scroll, pager);
+        root.append(sheet);
+      }
       $("adminCommentsBtn").addEventListener("click", async () => {
         const root = $("adminReviews"), btn = $("adminCommentsBtn");
         adminCommentsOpen = !adminCommentsOpen;
@@ -778,13 +877,9 @@
         try {
           const r = await fetch("/api/thor-review/admin/comments?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
           if (!r.ok) throw new Error("sem sessão adm");
-          const rev = await r.json();
-          const lines = [
-            ...(rev.humanReviews || []).map(x => (x.reviewerName || x.reviewerId) + " · avaliação · " + (x.title || x.playId) + " · " + x.rating + " " + x.stars + "/5" + (x.comment ? " — " + x.comment : " (sem texto)")),
-            ...(rev.bifurcationVotes || []).map(x => (x.reviewerName || x.reviewerId) + " · bifurcação " + x.date + " " + x.category + " · escolheu " + x.choice + (x.comment ? " — " + x.comment : " (sem texto)"))];
-          root.replaceChildren();
-          if (!lines.length) root.append(node("div", "empty", "Nenhum comentário dos outros avaliadores ainda."));
-          else { const ul = node("ul", "beta-list"); for (const line of lines) ul.append(node("li", "", line)); root.append(ul); }
+          adminCommentsRows = adminCommentRows(await r.json());
+          adminCommentsPage = 1;
+          renderAdminComments();
         } catch {
           root.replaceChildren(node("div", "empty", "Entra como jojos (adm) pra ver os comentários dos avaliadores."));
         }

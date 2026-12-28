@@ -620,6 +620,11 @@ test('16: adm cria avaliador (hash, limite 5, ativar/desativar); kun fora do adm
   assert.match(modelos, /adminReviews/);
   assert.match(modelos, /adminCommentsBtn/);
   assert.match(modelos, /Ver comentários dos avaliadores/);
+  assert.match(modelos, /comments-sheet/, 'comentários em planilha, não lista gigante');
+  assert.match(modelos, /comments-table/);
+  assert.match(modelos, /adminCommentsPerPage = 5/, 'paginação padrão de 5');
+  assert.match(modelos, /Próxima →/);
+  assert.match(modelos, /Buscar avaliador, lance ou comentário/);
   assert.ok(!modelos.includes('"Cache-Control"'), 'sem header que força preflight CORS');
   assert.match(modelos, /fallbackUrls/);
   assert.match(modelos, /api\.github\.com/);
