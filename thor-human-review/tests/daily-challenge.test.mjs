@@ -465,3 +465,14 @@ test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele,
   assert.ok(!JSON.stringify(guestList).includes('Resposta secreta do jojos'),
     'kun nunca vê resposta/opinião do jojos no resumo');
 });
+
+test('sessão expirada: login na página, timeout e rota sem .html protegida', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const f of ['public/hbr2-avaliacao.html', 'public/hbr2-bifurcacao.html']) {
+    const s = await readFile(new URL('../../' + f, import.meta.url), 'utf8');
+    assert.match(s, /showLogin/); assert.match(s, /Sessão expirada/);
+    assert.match(s, /AbortSignal\.timeout\(10000\)/);
+  }
+  const edge = await readFile(new URL('../../netlify/edge-functions/thor-review-auth.js', import.meta.url), 'utf8');
+  assert.match(edge, /'\/hbr2-bifurcacao'/); assert.match(edge, /'\/hbr2-avaliacao'/);
+});

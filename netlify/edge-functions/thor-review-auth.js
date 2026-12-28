@@ -37,7 +37,7 @@ export default async function thorReviewAuth(request, context) {
   const path = new URL(request.url).pathname;
   // Página de modelos é só do adm (jojos = avaliador-1). Kun e demais
   // avaliadores não veem adm/modelos, mesmo logados na avaliação.
-  if (path === '/hbr2-modelos.html' && session && session.reviewerId !== 'avaliador-1')
+  if ((path === '/hbr2-modelos.html' || path === '/hbr2-modelos') && session && session.reviewerId !== 'avaliador-1')
     return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8">' +
       '<meta name="robots" content="noindex,nofollow"><title>Modelos · só adm</title>' +
       '<body style="font:16px system-ui;background:#090914;color:#f5f2ff;padding:40px">' +
@@ -50,4 +50,4 @@ export default async function thorReviewAuth(request, context) {
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private',
     'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY' } });
 }
-export const config = { path: ['/hbr2-avaliacao.html', '/hbr2-bifurcacao.html', '/hbr2-modelos.html'] };
+export const config = { path: ['/hbr2-avaliacao.html', '/hbr2-avaliacao', '/hbr2-bifurcacao.html', '/hbr2-bifurcacao', '/hbr2-modelos.html', '/hbr2-modelos'] };
