@@ -69,6 +69,32 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 #abertoChips button{border-color:#22c55e;color:#bbf7d0;font-weight:800;padding:7px 13px}
 @media(max-width:640px){.tabs{grid-template-columns:repeat(5,1fr);gap:5px}.tabs button{font-size:13px;padding:10px 2px}}
 .blue-real{border:1px solid #35507a;border-radius:12px;padding:12px;margin-top:14px;background:#101a2e}.blue-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.blue-row b{min-width:82px}.blue-chip[aria-pressed="true"]{background:#2563eb;color:white;border-color:#93c5fd}
+
+/* Estado selecionado OBVIO (28/12/2026): clicou, acende forte.
+   Vale nota, chip, objetivo, confianca, jogador, melhor e erro. */
+.seg button{transition:transform .08s,box-shadow .08s,background .08s}
+.seg button[aria-pressed="true"],.seg button.sel{transform:scale(1.045);outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 3px #000,0 10px 28px #000a;font-weight:950}
+.seg button[aria-pressed="true"]::before,.seg button.sel::before{content:"✓ "}
+.seg button[aria-pressed="true"][data-v="muito_boa"],.seg button[aria-pressed="true"][data-v="muito_bom"]{background:linear-gradient(135deg,#00c853,#007a33)!important;border-color:#69f0ae!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="boa"],.seg button[aria-pressed="true"][data-v="bom"]{background:linear-gradient(135deg,#2e9e5b,#146c3a)!important;border-color:#69f0ae!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="mais_ou_menos"],.seg button[aria-pressed="true"][data-v="neutro"]{background:linear-gradient(135deg,#ffb300,#c77400)!important;border-color:#ffe082!important;color:#1a1200!important}
+.seg button[aria-pressed="true"][data-v="ruim"]{background:linear-gradient(135deg,#e53935,#8e1414)!important;border-color:#ff8a80!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="muito_ruim"]{background:linear-gradient(135deg,#ff1744,#7f0000)!important;border-color:#ff8a80!important;color:#fff!important}
+.chip[aria-pressed="true"],.mini button[aria-pressed="true"],.aspect .mini button[aria-pressed="true"],.opt-chip[aria-pressed="true"],.blue-chip[aria-pressed="true"],.sem-nota[aria-pressed="true"],button[aria-pressed="true"].conf-chip{background:linear-gradient(135deg,#7c4dff,#4527a0)!important;border-color:#fff!important;color:#fff!important;outline:2px solid #b39ddb;box-shadow:0 6px 18px #0009;font-weight:950}
+.chip[aria-pressed="true"]::before,.opt-chip[aria-pressed="true"]::before,.blue-chip[aria-pressed="true"]::before,.sem-nota[aria-pressed="true"]::before{content:"✓ "}
+.aspect .mini button[aria-pressed="true"][data-value="boa"]{background:linear-gradient(135deg,#00c853,#007a33)!important;color:#fff!important}
+.aspect .mini button[aria-pressed="true"][data-value="mais_ou_menos"]{background:linear-gradient(135deg,#ffb300,#c77400)!important;color:#1a1200!important}
+.aspect .mini button[aria-pressed="true"][data-value="ruim"]{background:linear-gradient(135deg,#e53935,#8e1414)!important;color:#fff!important}
+.stars button.on{color:#ffd54f!important;text-shadow:0 0 22px #ffc95c,0 2px 0 #7a4d00;transform:scale(1.12)}
+.star-label{background:#2a214d;border:1px solid #6d5bd0;border-radius:999px;padding:3px 11px;color:#ffe082!important}
+@media(max-width:760px){.seg button[aria-pressed="true"]{transform:scale(1.02)}}
+
+.sol-blue{border:2px solid #2f6fd0;border-radius:14px;padding:14px;margin-top:16px;background:#0d1b33}
+.sol-blue h3{margin:0 0 6px;font-size:17px}.sol-blue .sol-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.opt-chip{padding:6px 11px;border-radius:999px;font-size:13px;font-weight:800;background:#17142e}
+.opt-chip.nota{min-width:38px;text-align:center}
+.sol-blue textarea{width:100%;min-height:76px;box-sizing:border-box}
+@media(max-width:640px){.opt-chip{padding:8px 12px}}
 </style>
 </head>
 <body><div class="wrap"><main>
@@ -790,7 +816,7 @@ async function render(){
     Object.values(st.acaoComments||{}).some(v=>String(v||'').trim())||
     Number(st.ratingValue)>0||String(st.alternativa||'').trim()||
     String(st.retrucada||'').trim()||String(st.blueComment||'').trim()||
-    Object.values(st.blueRealism||{}).some(Boolean));
+    Object.values(st.blueRealism||{}).some(Boolean)||Number(st.blueTotal?.stars)>0||st.blueTotal?.naoSei===true||String(st.blueTotal?.comment||'').trim());
   const normalizeDraft=raw=>{
     const d=raw&&typeof raw==='object'?raw:{};
     if(d.stage1||d.stage2)return{v:2,savedAt:d.savedAt||null,
@@ -907,13 +933,18 @@ async function render(){
     +'<button type="button" data-v="muito_ruim" data-value="1">🔴 Muito ruim</button></div>'
     +'<div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-s="'+i+'" aria-label="'+i+' de 5 — '+ESCALA_SOLUCAO[i]+'" title="'+i+'/5 · '+ESCALA_SOLUCAO[i]+'">★</button>').join('')
     +'<span class="star-label" id="starsNum">dá tua estrela</span></div>'
+    +'<section class="sol-blue" id="solBlue"><h3>🔵 Time azul (opcional)</h3>'
+    +'<div class="muted">Só uma nota total do azul e um espaço pra escrever sobre GK, VL e PV azul. Não é lance por lance nem jogador por jogador. Branco não bloqueia salvar e não ganha nota inventada.</div>'
+    +'<div class="sol-chips"><b>Nota total do azul:</b>'+[1,2,3,4,5].map(i=>'<button type="button" class="opt-chip nota" data-blue-total-nota="'+i+'" aria-pressed="false" title="Azul total: '+i+'/5 · '+ESCALA_ACAO[i]+'">'+i+'</button>').join('')
+    +'<button type="button" class="opt-chip" data-blue-total-naosei aria-pressed="false">Não sei</button></div>'
+    +'<textarea id="blueTotalComment" maxlength="2000" placeholder="Escreve sobre GK, VL e PV azul aqui… ex.: GK azul nunca ficaria parado aqui, VL cobriu bem, PV demorou pra fechar."></textarea></section>'
     +(sol.provaAberta?'<div class="visao" style="margin-top:12px"><b>🔐 Prova selada aberta</b> (hash '+String(sol.provaAberta.hash||'').slice(0,8)+', guardada antes da tentativa dele):<br>'+sol.provaAberta.ordens.map(o=>o.replace(/[<>&]/g,'')).join('<br>')+'</div>':'')
     +'<label class="lab">O que tu farias? (opcional — vira par adm &gt; THOR guardado, não treina direto)</label>'
     +'<textarea id="alternativa" placeholder="Se a ação foi ruim, diz o que seria melhor…"></textarea>'
     +(fb?'<section class="blue-real" id="blueRealism"><b>🔵 O azul foi real?</b><div class="muted">Opcional, sem estrela: isto não muda tua nota da solução, não treina a rede direto e não muda o azul sozinho. Vira marca de defesa/caso de teste pra reflexão das 04:00.</div>'
       +[['gk','GK azul'],['vl','VL azul'],['pv','PV azul']].map(([k,nome])=>'<div class="blue-row"><b>'+nome+'</b>'
         +[['realista','Realista'],['nao_faria_assim','Não faria assim'],['nao_sei','Não sei']].map(([v,rot])=>'<button type="button" class="blue-chip" data-blue-pos="'+k+'" data-blue-val="'+v+'" aria-pressed="false">'+rot+'</button>').join('')+'</div>').join('')
-      +'<input id="blueComment" style="width:100%;padding:9px 11px" maxlength="1000" placeholder="Comentário curto opcional: ex. GK azul nunca ficaria parado aqui…"></section>'
+      +'<div class="muted">O texto sobre GK/VL/PV azul fica no bloco azul acima — um espaço só, sem duplicar.</div></section>'
       +'<label class="lab">💬 Retrucar o THOR</label>'
       +'<textarea id="retrucada" placeholder="Agora que viste resultado e mente dele: onde a escolha foi certa, onde foi burra, o que tu farias…"></textarea>'
       :'')
@@ -923,8 +954,9 @@ async function render(){
     +'</span><span class="muted" id="draftStatus" aria-live="polite"></span></div>';
   const ctx=$('field').getContext('2d');
   drawField(ctx,frameOf(sol.s0),sol.path[0]||null);
-  const paintSeg=()=>{panel.querySelectorAll('#seg button').forEach(b=>
-    b.setAttribute('aria-pressed',String(Number(b.dataset.value)===ratingValue)))};
+  const paintSeg=()=>{panel.querySelectorAll('#seg button').forEach(b=>{
+    const on=Number(b.dataset.value)===ratingValue;
+    b.setAttribute('aria-pressed',String(on));b.classList.toggle('sel',on);})};
   const paintStars=(preview=null)=>{const v=preview||starsSel;
     panel.querySelectorAll('#stars button').forEach(b=>
     b.classList.toggle('on',Number(b.dataset.s)<=v));
@@ -943,6 +975,17 @@ async function render(){
     const chip=panel.querySelector('[data-acao-sem-nota="'+num+'"]');
     if(chip)chip.setAttribute('aria-pressed',String(!!acaoSemNota[num]));});
   const paintBlue=()=>panel.querySelectorAll('[data-blue-pos]').forEach(b=>b.setAttribute('aria-pressed',String(blueRealism[b.dataset.bluePos]===b.dataset.blueVal)));
+  const blueTotal={stars:null,naoSei:false};
+  const paintBlueTotal=()=>{
+    panel.querySelectorAll('[data-blue-total-nota]').forEach(b=>b.setAttribute('aria-pressed',String(!blueTotal.naoSei&&blueTotal.stars===Number(b.dataset.blueTotalNota))));
+    panel.querySelectorAll('[data-blue-total-naosei]').forEach(b=>b.setAttribute('aria-pressed',String(!!blueTotal.naoSei)));};
+  const collectBlueTotal=()=>{
+    const comment=$('blueTotalComment')?.value.trim()||'';
+    return (blueTotal.stars||blueTotal.naoSei||comment)
+      ?{stars:blueTotal.naoSei?null:(blueTotal.stars||null),naoSei:!!blueTotal.naoSei,comment,
+        scaleVersion:blueTotal.stars&&!blueTotal.naoSei?'escala-unificada-v1':null,
+        scaleLabel:blueTotal.stars&&!blueTotal.naoSei?ESCALA_ACAO[blueTotal.stars]:null}
+      :null;};
   const paintDraftStatus=(txt)=>{const el=$('draftStatus');if(el)el.textContent=txt||''};
   const collectDraft=()=>{
     const acaoComments={};
@@ -950,11 +993,11 @@ async function render(){
       acaoComments[inp.dataset.acaoComment]=inp.value;});
     return{v:2,savedAt:new Date().toISOString(),
       stage1:{acaoStars:{...acaoStars},acaoSemNota:{...acaoSemNota},acaoComments,
-        ratingValue:ratingValue||null,alternativa:$('alternativa')?.value||''},
+        ratingValue:ratingValue||null,alternativa:$('alternativa')?.value||'',blueTotal:collectBlueTotal()},
       /* Antes de revelar, retrucada/azul nao existem na tela:
          preserva a etapa 2 guardada em vez de apagar com vazio. */
       stage2:fb?{retrucada:$('retrucada')?.value||'',
-        blueComment:$('blueComment')?.value||'',blueRealism:{...blueRealism}}
+        blueRealism:{...blueRealism}}
         :(draft.stage2||{})};
   };
   const saveDraft=()=>{
@@ -1010,14 +1053,23 @@ async function render(){
     if(Object.prototype.hasOwnProperty.call(draft.stage2,'retrucada'))
       $('retrucada').value=String(draft.stage2.retrucada??'');
     else if(fb.retrucada)$('retrucada').value=fb.retrucada;
-    if(Object.prototype.hasOwnProperty.call(draft.stage2,'blueComment'))
-      $('blueComment').value=String(draft.stage2.blueComment??'');
-    else if(fb.blueRealism?.comment)$('blueComment').value=fb.blueRealism.comment;
     for(const k of ['gk','vl','pv'])
       if(Object.prototype.hasOwnProperty.call(draft.stage2.blueRealism||{},k))
         blueRealism[k]=draft.stage2.blueRealism[k]||null;
   }
-  paintSeg();paintStars();paintAcaoStars();paintBlue();
+  /* Azul simples: servidor primeiro, rascunho por cima. Texto
+     antigo do blueRealism/blueComment migra pro espaço único. */
+  if(fb?.blueTotal){blueTotal.stars=fb.blueTotal.stars||null;blueTotal.naoSei=!!fb.blueTotal.naoSei;
+    if(fb.blueTotal.comment)$('blueTotalComment').value=fb.blueTotal.comment;}
+  else if(fb?.blueRealism?.comment)$('blueTotalComment').value=fb.blueRealism.comment;
+  if(draft.stage1.blueTotal){
+    blueTotal.stars=Number(draft.stage1.blueTotal.stars)||null;
+    blueTotal.naoSei=!!draft.stage1.blueTotal.naoSei;
+    if(Object.prototype.hasOwnProperty.call(draft.stage1.blueTotal,'comment'))
+      $('blueTotalComment').value=String(draft.stage1.blueTotal.comment??'');}
+  else if(draft.stage2.blueComment&&!$('blueTotalComment').value)
+    $('blueTotalComment').value=String(draft.stage2.blueComment);
+  paintSeg();paintStars();paintAcaoStars();paintBlue();paintBlueTotal();
   if(draftRestored)paintDraftStatus('↺ Rascunho restaurado deste navegador.');
   panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
@@ -1037,7 +1089,14 @@ async function render(){
     const k=b.dataset.bluePos;
     blueRealism[k]=blueRealism[k]===b.dataset.blueVal?null:b.dataset.blueVal;
     paintBlue();saveDraft();});
-  ['alternativa','retrucada','blueComment'].forEach(id=>{
+  panel.querySelectorAll('[data-blue-total-nota]').forEach(b=>b.onclick=()=>{
+    const v=Number(b.dataset.blueTotalNota);
+    blueTotal.stars=blueTotal.stars===v&&!blueTotal.naoSei?null:v;blueTotal.naoSei=false;
+    paintBlueTotal();saveDraft();});
+  panel.querySelectorAll('[data-blue-total-naosei]').forEach(b=>b.onclick=()=>{
+    blueTotal.naoSei=!blueTotal.naoSei;if(blueTotal.naoSei)blueTotal.stars=null;
+    paintBlueTotal();saveDraft();});
+  ['alternativa','retrucada','blueTotalComment'].forEach(id=>{
     const el=$(id);if(el)el.addEventListener('input',saveDraft);});
   const setNotaSolucao=v=>{ratingValue=v;starsSel=v;rating=ratingBucket(v);paintSeg();paintStars();saveDraft();};
   panel.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>setNotaSolucao(Number(b.dataset.value)));
@@ -1153,7 +1212,8 @@ async function render(){
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
         date,desafio,rating,ratingValue,scaleVersion:'escala-unificada-v1',scaleLabel:ESCALA_SOLUCAO[ratingValue],stars:starsSel,
         retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',
-        blueRealism:fb?{...blueRealism,comment:$('blueComment')?.value.trim()||'',role:'defesa',caseTest:true,trainsNetwork:false,changesBlue:false}:null,
+        blueTotal:collectBlueTotal(),playerRatings:[],
+        blueRealism:fb?{...blueRealism,comment:'',role:'defesa',caseTest:true,trainsNetwork:false,changesBlue:false}:null,
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
           return{acao:num,ordem:o,stars:acaoSemNota[num]?null:(acaoStars[num]||null),
           semNota:!!acaoSemNota[num],naoEntendi:!!acaoSemNota[num],

@@ -79,6 +79,25 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
+
+/* Estado selecionado OBVIO (28/12/2026): clicou, acende forte.
+   Vale nota, chip, objetivo, confianca, jogador, melhor e erro. */
+.seg button{transition:transform .08s,box-shadow .08s,background .08s}
+.seg button[aria-pressed="true"],.seg button.sel{transform:scale(1.045);outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 3px #000,0 10px 28px #000a;font-weight:950}
+.seg button[aria-pressed="true"]::before,.seg button.sel::before{content:"✓ "}
+.seg button[aria-pressed="true"][data-v="muito_boa"],.seg button[aria-pressed="true"][data-v="muito_bom"]{background:linear-gradient(135deg,#00c853,#007a33)!important;border-color:#69f0ae!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="boa"],.seg button[aria-pressed="true"][data-v="bom"]{background:linear-gradient(135deg,#2e9e5b,#146c3a)!important;border-color:#69f0ae!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="mais_ou_menos"],.seg button[aria-pressed="true"][data-v="neutro"]{background:linear-gradient(135deg,#ffb300,#c77400)!important;border-color:#ffe082!important;color:#1a1200!important}
+.seg button[aria-pressed="true"][data-v="ruim"]{background:linear-gradient(135deg,#e53935,#8e1414)!important;border-color:#ff8a80!important;color:#fff!important}
+.seg button[aria-pressed="true"][data-v="muito_ruim"]{background:linear-gradient(135deg,#ff1744,#7f0000)!important;border-color:#ff8a80!important;color:#fff!important}
+.chip[aria-pressed="true"],.mini button[aria-pressed="true"],.aspect .mini button[aria-pressed="true"],.opt-chip[aria-pressed="true"],.blue-chip[aria-pressed="true"],.sem-nota[aria-pressed="true"],button[aria-pressed="true"].conf-chip{background:linear-gradient(135deg,#7c4dff,#4527a0)!important;border-color:#fff!important;color:#fff!important;outline:2px solid #b39ddb;box-shadow:0 6px 18px #0009;font-weight:950}
+.chip[aria-pressed="true"]::before,.opt-chip[aria-pressed="true"]::before,.blue-chip[aria-pressed="true"]::before,.sem-nota[aria-pressed="true"]::before{content:"✓ "}
+.aspect .mini button[aria-pressed="true"][data-value="boa"]{background:linear-gradient(135deg,#00c853,#007a33)!important;color:#fff!important}
+.aspect .mini button[aria-pressed="true"][data-value="mais_ou_menos"]{background:linear-gradient(135deg,#ffb300,#c77400)!important;color:#1a1200!important}
+.aspect .mini button[aria-pressed="true"][data-value="ruim"]{background:linear-gradient(135deg,#e53935,#8e1414)!important;color:#fff!important}
+.stars button.on{color:#ffd54f!important;text-shadow:0 0 22px #ffc95c,0 2px 0 #7a4d00;transform:scale(1.12)}
+.star-label{background:#2a214d;border:1px solid #6d5bd0;border-radius:999px;padding:3px 11px;color:#ffe082!important}
+@media(max-width:760px){.seg button[aria-pressed="true"]{transform:scale(1.02)}}
 </style>
 </head>
 <body>

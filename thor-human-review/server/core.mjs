@@ -2489,6 +2489,36 @@ export function createHandler({ store, env }) {
           if (!blueRealism.gk && !blueRealism.vl && !blueRealism.pv &&
               !blueRealism.comment) blueRealism = null;
         }
+        // Azul simples (opcional): UMA nota total 1-5/não sei + UM
+        // texto sobre GK/VL/PV azul. Nada lance por lance nem
+        // jogador por jogador. Branco = null, sem nota inventada.
+        let blueTotal = null;
+        if (body.blueTotal != null) {
+          const b = body.blueTotal;
+          if (typeof b !== 'object' || Array.isArray(b))
+            return json({ error: 'blueTotal inválido.' }, 400);
+          const btStars = b.stars === null || b.stars === undefined
+            ? null : stars(b.stars);
+          const btNaoSei = b.naoSei === true;
+          const btComment = typeof b.comment === 'string'
+            ? b.comment.trim() : '';
+          if ((b.stars != null && !btStars) ||
+              (b.naoSei !== undefined && typeof b.naoSei !== 'boolean') ||
+              (btNaoSei && btStars) || btComment.length > 2000)
+            return json({ error: 'blueTotal: nota total 1 a 5 OU não sei, nunca os dois.' }, 400);
+          if (btStars || btNaoSei || btComment)
+            blueTotal = { stars: btNaoSei ? null : btStars,
+              naoSei: btNaoSei, comment: btComment,
+              scaleVersion: btStars && !btNaoSei ? ESCALA_UNIFICADA : null,
+              scaleLabel: btStars && !btNaoSei ? escalaLabel(btStars) : null,
+              trainsNetwork: false };
+          // Texto único: não duplicar no blueRealism.
+          if (blueRealism) {
+            blueRealism.comment = '';
+            if (!blueRealism.gk && !blueRealism.vl && !blueRealism.pv)
+              blueRealism = null;
+          }
+        }
         // Estrela 1-5 OU "não entendi / sem nota" + comentário em
         // CADA ação #. Sem nota é dúvida/pergunta: nunca inventa
         // estrela, nunca treina direto. (lances = legado)
@@ -2537,6 +2567,18 @@ export function createHandler({ store, env }) {
         const alternativa = typeof body.alternativa === 'string'
           ? body.alternativa.trim().slice(0, 2000) : '';
         const previousFb = existing.at(-1) || null;
+        // Jogadores azul/vermelho (opcional, parcial): so o marcado
+        // entra; branco nunca vira nota. Reusa a limpeza da bifurcacao.
+        // Cliente novo manda blueTotal e playerRatings:[]: a
+        // avaliação complexa por jogador sai da solução. Cliente
+        // antigo sem blueTotal preserva o que já existia.
+        const playerRatings = body.blueTotal !== undefined
+          ? []
+          : body.playerRatings === undefined
+            ? (previousFb?.playerRatings || [])
+            : cleanBifurcationExtras({ playerRatings: body.playerRatings }).playerRatings;
+        if (body.blueTotal === undefined)
+          blueTotal = previousFb?.blueTotal || null;
         if (body.blueRealism === undefined)
           blueRealism = previousFb?.blueRealism || null;
         const retrucadaFinal = body.retrucada === undefined
@@ -2551,7 +2593,7 @@ export function createHandler({ store, env }) {
           ratingValue: ratingValue || playStars,
           scaleVersion: ratingValue ? ESCALA_UNIFICADA : ESCALA_ANTIGA,
           scaleLabel: ratingValue ? ESCALA_SOLUCAO_LABEL[ratingValue] : null,
-          stars: playStars, retrucada: retrucadaFinal, blueRealism, acoes: acoesFb, solucao, revision,
+          stars: playStars, retrucada: retrucadaFinal, blueRealism, blueTotal, playerRatings, acoes: acoesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
@@ -2877,6 +2919,27 @@ export function createHandler({ store, env }) {
                       a.comment.trim().slice(0, 280) + '”' : '') +
                     '. Reflito sobre essa ação, não vira verdade sozinho.'));
             }
+          }
+          for (const r of newThorDesafios.filter(x => x.blueTotal)) {
+            const b = r.blueTotal;
+            lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
+              ', time azul no total: ' +
+              (b.naoSei ? 'o jojos marcou não sei' : b.stars ? 'o jojos deu ' + b.stars + '/5 · ' + (b.scaleLabel || escalaLabel(b.stars)) : 'sem nota total') +
+              (b.comment ? '. Sobre GK/VL/PV azul ele escreveu — “' + b.comment.trim().slice(0, 500) + '”' : '') +
+              '. Reflito sobre como ler o azul como time, sem nota inventada e sem treinar a rede direto.');
+          }
+          for (const r of newThorDesafios.filter(x => !x.blueTotal && (x.playerRatings || []).length)) {
+            const rotBest = { 'cobriu-bem': 'cobriu bem', 'passe-certo': 'passe certo',
+              'pressionou': 'pressionou', 'posicionou-bem': 'posicionou bem',
+              'ganhou-corpo': 'ganhou o corpo', 'decidiu-rapido': 'decidiu rápido' };
+            const rotErro = { posicao: 'posição', tempo: 'tempo', execucao: 'execução', escolha: 'escolha' };
+            lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
+              ', jogadores que o jojos avaliou (só os marcados, branco é branco): ' +
+              r.playerRatings.map(pr => (pr.label || pr.playerKey) + ' ' +
+                (pr.naoSeiAvaliar ? 'não sei avaliar' : pr.stars ? pr.stars + '/5' : 'sem nota') +
+                ((pr.best || []).length ? ', melhor: ' + pr.best.map(v => rotBest[v] || v).join('/') : '') +
+                (pr.mainError ? ', erro principal: ' + (rotErro[pr.mainError] || pr.mainError) : '')).join('; ') +
+              '. Reflito sobre azul e vermelho sem inventar nota de quem ficou em branco e sem treinar a rede direto.');
           }
           for (const r of newThorDesafios.filter(x => x.blueRealism)) {
             const b = r.blueRealism;
@@ -3302,7 +3365,7 @@ export function createHandler({ store, env }) {
             ratingValue: r.ratingValue || r.stars,
             scaleVersion: r.scaleVersion || ESCALA_ANTIGA,
             scaleLabel: r.scaleLabel || null, stars: r.stars, acoes: r.acoes || [],
-            retrucada: r.retrucada, blueRealism: r.blueRealism || null,
+            retrucada: r.retrucada, blueRealism: r.blueRealism || null, blueTotal: r.blueTotal || null, playerRatings: r.playerRatings || [],
             alternativa: r.alternativa || null, solucao: r.solucao,
             revision: r.revision })),
           reviewedKeys: reviewEntries.map(e => e.key), verdicts,
