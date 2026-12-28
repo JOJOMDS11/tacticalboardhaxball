@@ -81,44 +81,32 @@ if (job === 'preparar' || job === 'postar' || job === 'refazer') {
       return out;
     };
     const desafios = cenarios.map((sc, i) => {
-      // Tentativa DELE com retry de verdade: ele tenta várias vezes
-      // (sementes e números de passes diferentes) até achar gol ou
-      // estourar o orçamento honesto. Pode errar — mas tenta, e a
-      // melhor tentativa parcial nunca é jogada fora.
-      let sol = null, parcial = null, tentativas = 0;
-      const prazo = Date.now() + 30000;
-      const alvos = [1, 2, 3, 2, 3, 1, 3, 2];
-      while (!sol && tentativas < 40 && Date.now() < prazo) {
-        tentativas++;
-        const diagnostics = {};
-        sol = findGoalPath(sc.s, {
-          seed: 'thor-solucao:' + date + ':' + (i + 1) + ':t' + tentativas +
-            (job === 'refazer' ? ':refeito' : ''),
-          budgetMs: 4000, minimumPasses: 1, maximumPasses: 3,
-          targetPasses: alvos[(tentativas - 1) % alvos.length],
-          diagnostics });
-        const bp = diagnostics.bestPartial;
-        if (!sol && bp && (!parcial ||
-            bp.orders.length > parcial.orders.length ||
-            (bp.orders.length === parcial.orders.length &&
-             bp.score > parcial.score))) parcial = bp;
-      }
+      // UMA tentativa dele, do jeito que ele pensou: se errar, o erro
+      // fica visivel pro adm ensinar. Nada de refazer ate acertar e
+      // esconder a burrice. A melhor parcial daquela tentativa entra.
+      const diagnostics = {};
+      const sol = findGoalPath(sc.s, {
+        seed: 'thor-solucao:' + date + ':' + (i + 1) + ':unica' +
+          (job === 'refazer' ? ':refeito' : ''),
+        budgetMs: 4000, minimumPasses: 1, maximumPasses: 3,
+        diagnostics });
+      const parcial = sol ? null : diagnostics.bestPartial || null;
       const fonte = sol || parcial;
       const orders = fonte ? fonte.orders : [];
       const passes = fonte ? fonte.passCount : 0;
       const movimentos = fonte ? fonte.movementCount : 0;
+      const tentativas = 1;
       // Sem gol, nota pelo que ele REALMENTE montou (nunca 120 fixo
-      // inventado, nunca lances 0 se ele tentou). Teto 900: sem gol
-      // não passa de 1000.
+      // inventado). Teto 900: sem gol nao passa de 1000.
       const nota = sol
         ? Math.min(2000, 1200 + Math.max(0,
             560 - passes * 90 - movimentos * 45 - (orders.length - 1) * 160))
         : Math.min(900, 200 + passes * 200 + movimentos * 30 +
             orders.length * 40);
       console.log(' desafio', i + 1, sc.name, sol
-        ? 'THOR achou gol em ' + tentativas + ' tentativa(s), nota ' + nota
-        : 'THOR tentou ' + tentativas + 'x, sem gol; melhor parcial ' +
-          orders.length + ' lance(s), nota ' + nota);
+        ? 'THOR achou gol na tentativa unica, nota ' + nota
+        : 'THOR errou na tentativa unica; parcial ' +
+          orders.length + ' lance(s), nota ' + nota + ' (erro visivel)');
       return { n: i + 1, name: sc.name, s: sc.s,
         solucao: { gol: !!sol, nota, passes, movimentos, tentativas,
           parcial: !sol, orders, ordens: ordensTexto(orders) } };

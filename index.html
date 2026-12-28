@@ -3657,7 +3657,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="tactical" data-replay-i18n="boardTab">Quadro Tático</button>
         <button class="tab tab-replays" data-tab="replays" id="replaysTabButton"><span data-replay-i18n="replaysTab">Replays</span><small data-replay-i18n="newOption">NOVA OPÇÃO</small></button>
-        <button class="tab" id="challengeTabButton" onclick="location.href='/desafios'">🧠 Desafio<small class="mobile-tab-note">Aperfeiçoado para celular</small></button>
+        <button class="tab" id="challengeTabButton" data-tab="challenge">🧠 Desafio<small class="mobile-tab-note">Aperfeiçoado para celular</small></button>
         <button class="tab" data-tab="stream" data-replay-i18n="streamTab">Twitch</button>
         <button class="tab" data-tab="videos" data-replay-i18n="videosTab">YouTube</button>
       </div>
@@ -4896,11 +4896,12 @@
 })();
 </script>
 <script>
-/* Codigo secreto do adm: Ctrl+K, Ctrl+Shift+M, digitar "thor" fora de
-   campo de texto, ou tocar 5x no ano do rodape. Abre Modelos. Nada visivel. */
+/* Codigo secreto do adm: Ctrl+Shift+K (mais dificil de cair sem querer),
+   digitar "thor" fora de campo de texto, ou tocar 5x no ano do rodape.
+   Abre Modelos. Nada visivel. */
 (()=>{const abrir=()=>{location.href="/hbr2-modelos.html"};
 addEventListener("keydown",e=>{
-  if(e.ctrlKey&&!e.altKey&&!e.metaKey&&((e.key==="k"||e.key==="K")||(e.shiftKey&&(e.key==="M"||e.key==="m")))){e.preventDefault();abrir();return}
+  if(e.ctrlKey&&e.shiftKey&&!e.altKey&&!e.metaKey&&(e.key==="K"||e.key==="k")){e.preventDefault();abrir();return}
   const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
   window.__thorSeq=((window.__thorSeq||"")+e.key.toLowerCase()).slice(-4);
@@ -4913,10 +4914,35 @@ document.getElementById("siteYear")?.addEventListener("click",()=>{
 });})();
 </script>
 <script>
-/* /replay cai aqui com ?tab=replay: abre direto a aba de replays. */
-(()=>{const tab=new URLSearchParams(location.search).get("tab");
-if(tab==="replay"||tab==="replays")
-  document.getElementById("replaysTabButton")?.click();})();
+/* Rotas dentro do index, menu sempre: /desafios /replay /twitch
+   /youtube /quadro abrem a aba certa SEM sair da pagina (rewrite no
+   _redirects). Clicar na aba troca a URL; voltar/avancar funciona. */
+(()=>{const ROTAS={"/desafios":"challenge","/desafio":"challenge",
+"/replay":"replays","/replays":"replays","/twitch":"stream",
+"/youtube":"videos","/quadro":"tactical","/":"tactical"};
+const URL_DA_ABA={challenge:"/desafios",replays:"/replay",
+stream:"/twitch",videos:"/youtube",tactical:"/"};
+const abaDaUrl=()=>ROTAS[location.pathname.replace(/\/+$/,"")||"/"]
+  ||({"desafios":"challenge","desafio":"challenge","replay":"replays",
+  "replays":"replays","twitch":"stream","youtube":"videos"}
+  [new URLSearchParams(location.search).get("tab")]);
+let abrindo=false;
+const abrirAba=tab=>{if(!tab)return;abrindo=true;
+  document.querySelector('.tab[data-tab="'+tab+'"]')?.click();
+  abrindo=false;};
+document.querySelectorAll(".tab[data-tab]").forEach(b=>
+  b.addEventListener("click",()=>{if(abrindo)return;
+    const url=URL_DA_ABA[b.dataset.tab];
+    if(url&&location.pathname!==url)history.pushState(null,"",url);}));
+addEventListener("popstate",()=>abrirAba(abaDaUrl()));
+const inicial=abaDaUrl();
+if(inicial&&inicial!=="tactical"){
+  /* main.js e modulo: espera o sistema de abas existir. */
+  let tentativas=0;const timer=setInterval(()=>{
+    abrirAba(inicial);
+    if(document.querySelector('.tab[data-tab="'+inicial+'"].active')
+      ||++tentativas>50)clearInterval(timer);},100);}
+})();
 </script>
 </body>
 

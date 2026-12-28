@@ -76,7 +76,7 @@
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" style="background:#7c2d12;color:#fff;border-color:#fdba74;font-weight:900" href="/hbr2-thor-desafios.html">🧠 Solução do THOR</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -1200,7 +1200,11 @@
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
-          await Promise.allSettled([loadFocus(), renderDiary(), loadAdmin(), memoriaPromise]);
+          await Promise.allSettled([loadFocus(), renderDiary(), loadAdmin()]);
+          /* Memória da VPS por ÚLTIMO: se aplicar antes, renderActive/
+             selectDate sobrescrevem com o candidato velho (43/15) e o
+             botão Atualizar parece quebrado. */
+          await memoriaPromise;
           setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }

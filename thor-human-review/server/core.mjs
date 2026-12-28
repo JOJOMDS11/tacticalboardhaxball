@@ -1828,23 +1828,25 @@ export function createHandler({ store, env }) {
           ? body.retrucada.trim() : '';
         if (retrucada.length > 8000)
           return json({ error: 'Retrucada longa demais.' }, 400);
-        // Estrela 1-5 + comentário POR LANCE (resumo embaixo de cada
-        // lance): opcional, mas se vier tem que ser válido.
-        const lancesFb = [];
-        if (body.lances !== undefined) {
-          if (!Array.isArray(body.lances) || body.lances.length > 9)
-            return json({ error: 'Lances inválidos.' }, 400);
-          for (const l of body.lances) {
-            const lance = Number.isInteger(l?.lance) && l.lance >= 1 &&
-              l.lance <= 9 ? l.lance : null;
-            const st = l?.stars === null || l?.stars === undefined
-              ? null : stars(l.stars);
-            const comment = typeof l?.comment === 'string'
-              ? l.comment.trim() : '';
-            if (!lance || (l.stars != null && !st) || comment.length > 2000)
-              return json({ error: 'Lance inválido (estrela 1 a 5).' }, 400);
-            if (st || comment) lancesFb.push({ lance, stars: st, comment });
-          }
+        // Estrela 1-5 + comentário em CADA ação # (#1, #2, #3...):
+        // opcional, mas se vier tem que ser válido. (lances = legado)
+        const acoesFb = [];
+        const entradaAcoes = body.acoes !== undefined ? body.acoes
+          : (body.lances || []).map(l => ({ acao: l?.lance,
+              stars: l?.stars, comment: l?.comment }));
+        if (!Array.isArray(entradaAcoes) || entradaAcoes.length > 40)
+          return json({ error: 'Ações inválidas.' }, 400);
+        for (const a of entradaAcoes) {
+          const acao = Number.isInteger(a?.acao) && a.acao >= 1 &&
+            a.acao <= 40 ? a.acao : null;
+          const st = a?.stars === null || a?.stars === undefined
+            ? null : stars(a.stars);
+          const comment = typeof a?.comment === 'string'
+            ? a.comment.trim() : '';
+          if (!acao || (a.stars != null && !st) || comment.length > 2000)
+            return json({ error: 'Ação inválida (estrela 1 a 5).' }, 400);
+          if (st || comment) acoesFb.push({ acao, stars: st, comment,
+            ordem: typeof a.ordem === 'string' ? text(a.ordem, 200) : null });
         }
         const sol = body.solucao && typeof body.solucao === 'object'
           ? body.solucao : {};
@@ -1862,7 +1864,7 @@ export function createHandler({ store, env }) {
         const revision = existing.length + 1;
         const record = { kind: 'thor-desafio', date, desafio,
           reviewerId: me.reviewerId, rating: body.rating,
-          stars: playStars, retrucada, lances: lancesFb, solucao, revision,
+          stars: playStars, retrucada, acoes: acoesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
@@ -2051,8 +2053,12 @@ export function createHandler({ store, env }) {
         // Opinião dele na fila da neural também acorda a absorção:
         // sem isso ela esperaria voto novo pra entrar na cabeça dele.
         const hasPendingOpinions = (await pendingNeuralOpinions()).length > 0;
+        const absorbedConfirmKeys0 = new Set(previous.flatMap(
+          r => r.absorbedInboxConfirmIds || []));
+        const hasPendingConfirms = (await store.list('inbox-confirm/'))
+          .some(k => !absorbedConfirmKeys0.has(k));
         if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
-            !newThorDesafios.length &&
+            !newThorDesafios.length && !hasPendingConfirms &&
             !hasUnreviewed && !hasPendingOpinions &&
             ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
           await releaseLock();
@@ -2139,18 +2145,49 @@ export function createHandler({ store, env }) {
               ' (' + r.stars + '/5): o jojos retrucou — “' +
               r.retrucada.trim().slice(0, 280) + '”. Guardo pra ' +
               'refletir, não vira verdade sozinho.');
-          // Lance a lance: estrela e comentário do jojos em cada lance
-          // da minha solução — falo disso no nome dele, sem inventar.
+          // Ação a ação (#1, #2...): estrela e comentário do jojos em
+          // cada ordem da minha solução — falo no nome dele.
           for (const r of newThorDesafios) {
-            for (const l of (r.lances || []).slice(0, 9)) {
-              if (!l.stars && !l.comment) continue;
+            const lista = r.acoes || (r.lances || []).map(l =>
+              ({ acao: l.lance, stars: l.stars, comment: l.comment }));
+            for (const a of lista.slice(0, 40)) {
+              if (!a.stars && !a.comment) continue;
               lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
-                ', lance ' + l.lance + ': o jojos me deu ' +
-                (l.stars ? l.stars + '/5' : 'sem estrela') +
-                (l.comment ? ' e escreveu — “' +
-                  l.comment.trim().slice(0, 280) + '”' : '') +
-                '. Reflito sobre esse lance, não vira verdade sozinho.');
+                ', ação #' + a.acao +
+                (a.ordem ? ' (' + a.ordem.replace(/^#\d+\s*/, '') + ')' : '') +
+                ': o jojos me deu ' +
+                (a.stars ? a.stars + '/5' : 'sem estrela') +
+                (a.comment ? ' e escreveu — “' +
+                  a.comment.trim().slice(0, 280) + '”' : '') +
+                '. Reflito sobre essa ação, não vira verdade sozinho.');
             }
+          }
+        }
+        // Correção/confirmação do inbox: ele LÊ na absorção e reflete.
+        // Sim = entendeu a frase (não prova que a jogada é boa);
+        // Não+correção substitui a leitura errada. Não treina direto.
+        let absorbedInboxConfirmIds = [];
+        {
+          const absorbedConfirmIds = new Set(previous.flatMap(
+            r => r.absorbedInboxConfirmIds || []));
+          const confirms = [];
+          for (const k of await store.list('inbox-confirm/')) {
+            const c = await store.get(k);
+            if (c && !absorbedConfirmIds.has(c.confirmId || k))
+              confirms.push({ ...c, _key: k });
+          }
+          absorbedInboxConfirmIds = confirms.map(c => c._key);
+          const nomes = await reviewerNames();
+          for (const c of confirms.slice(0, 20)) {
+            const quem = nomes[c.reviewerId] || c.reviewerId;
+            lessons.push(c.answer === 'sim'
+              ? 'Inbox: o ' + quem + ' confirmou que eu li certo o ' +
+                'comentário dele. Isso prova leitura, não prova que a ' +
+                'jogada é boa — vou testar no replay.'
+              : 'Inbox: o ' + quem + ' corrigiu minha leitura — “' +
+                String(c.text || '').trim().slice(0, 280) +
+                '”. A leitura errada sai, essa entra na reflexão; ' +
+                'não vira verdade sozinha nem treina a rede direto.');
           }
         }
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
@@ -2489,6 +2526,7 @@ export function createHandler({ store, env }) {
           absorbedVoteIds: newVotes.map(v => v.voteId),
           absorbedReplyIds: newReplies.map(r => r.replyId),
           absorbedThorDesafioKeys: newThorDesafios.map(thorDesafioKey),
+          absorbedInboxConfirmIds,
           thorDesafios: newThorDesafios.map(r => ({ date: r.date,
             desafio: r.desafio, rating: r.rating, stars: r.stars,
             retrucada: r.retrucada, solucao: r.solucao,
@@ -2551,15 +2589,13 @@ export function createHandler({ store, env }) {
             minha: { rating: r.rating, stars: r.stars, comment: r.comment || '',
               aspects: r.aspects || {}, playerRatings: r.playerRatings || [] },
             lance: lanceAvaliacao(r.playKey, r.playId, dateSaoPauloOf(r.recordedAt), inboxLanceMaps),
-            resumo: resumoLance(r.comment) ||
-              ('tu deste ' + (r.stars ?? '?') + '/5 nesse lance') })),
+            resumo: resumoLance(r.comment) })),
           ...newVotes.map(v => ({ sourceType: 'bifurcacao',
             sourceKey: 'vote:' + v.voteId, reviewerId: v.reviewerId,
             date: v.date, choice: v.choice, thorChoice: v.thorPreferred || null,
             minha: { choice: v.choice, comment: v.comment || '' },
             lance: lanceBifurcacao(v.date, v.itemId, v.category, inboxLanceMaps),
-            resumo: resumoLance(v.comment) ||
-              ('tu escolheste a opção ' + v.choice + ' nesse lance') })),
+            resumo: resumoLance(v.comment) })),
           ...newReplies.map(r => ({ sourceType: 'retrucada',
             sourceKey: 'reply:' + r.replyId, reviewerId: r.reviewerId,
             date: r.date, choice: r.choice || null, thorChoice: r.thorPreferred || null,
@@ -2577,7 +2613,7 @@ export function createHandler({ store, env }) {
         if (newThorDesafios.length) {
           const comTexto = newThorDesafios.filter(r =>
             r.retrucada?.trim() ||
-            (r.lances || []).some(l => l.comment?.trim()));
+            (r.acoes || r.lances || []).some(l => l.comment?.trim()));
           const mediaDes = newThorDesafios.reduce((t, r) =>
             t + (r.stars || 0), 0) / newThorDesafios.length;
           if (comTexto.length || mediaDes <= 3) {
@@ -2601,7 +2637,8 @@ export function createHandler({ store, env }) {
           }
         }
         let inboxCreated = 0;
-        for (const src of receiptSources) {
+        for (const src of receiptSources.filter(x =>
+            x.sourceType === 'thor-desafios' || x.resumo)) {
           if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;
           const name = inboxNames[src.reviewerId] || src.reviewerId;
           const receipt = {
@@ -2617,7 +2654,8 @@ export function createHandler({ store, env }) {
             status: 'ainda não testado',
             text: name + ', li teu comentário. Entendi assim: nesse ' +
               'lance, ' + src.resumo + '. É isso? ' +
-              'Status: ainda não testado.' };
+              'Confirmar só corrige minha leitura, não quer dizer que ' +
+              'aprendi. Status: ainda não testado.' };
           if (await store.setNew('inbox/' + receipt.receiptId + '.json', receipt)) {
             inboxCreated++;
             existingReceiptKeys.add(src.sourceKey);
@@ -2641,6 +2679,25 @@ export function createHandler({ store, env }) {
         for (const k of await store.list('inbox/')) {
           const r = await store.get(k);
           if (r && (all || r.reviewerId === me.reviewerId)) receipts.push(r);
+        }
+        if (!all) {
+          // Atraso de uma rodada: recibo do dia D só aparece depois
+          // que o avaliador votou numa rodada de dia posterior, pra
+          // não contaminar o voto seguinte. Desafios do adm: sem atraso.
+          const meusDias = new Set();
+          for (const r of await allReviews())
+            if (r.reviewerId === me.reviewerId)
+              meusDias.add(dateSaoPauloOf(r.recordedAt));
+          for (const v of await bifurcationVotes())
+            if (v.reviewerId === me.reviewerId && v.date)
+              meusDias.add(v.date);
+          const dias = [...meusDias].sort();
+          for (let i = receipts.length - 1; i >= 0; i--) {
+            const r = receipts[i];
+            if (r.sourceType === 'thor-desafios') continue;
+            if (!dias.some(d => d > (r.date || '')))
+              receipts.splice(i, 1);
+          }
         }
         const confirmations = [];
         for (const k of await store.list('inbox-confirm/')) {
