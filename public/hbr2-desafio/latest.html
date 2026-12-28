@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio HBR2 V2 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio HBR2 V3 · JOJO Haxball</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -120,10 +120,10 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 #challenge-account,#challenge-player-record,#challenge-ranking,#rankBtn,#contaBtn,#nomeCasa{display:none!important}
 @media(max-width:680px){#hbr2-candidate-banner #hbr2-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#hbr2-candidate-banner .hbr2-summary-panels{grid-template-columns:minmax(0,1fr)}}
 </style>
-<script>window.HBR2_DAILY_CANDIDATE={"version":2,"date":"2026-12-26","modelId":"hbr2-2026-12-26-a95b822f37","comparedTo":"baseline-2026-12-26","status":"candidate","approvalEligible":false,"rollbackSupport":{"schemaVersion":1,"checkpointPolicy":"before_each_move","restoresExactStep":true,"cleanRestore":true,"adminControls":true},"generatorKnowledge":{"schemaVersion":1,"sourceReplayCount":10,"acceptedMatchCount":20,"motifs":{"local_overload":5566,"pressure_attraction":208,"off_ball_run":127,"third_player_combination":2,"wall_pass":7,"switch_of_play":0,"press_escape":4}},"summary":{"date":"2026-12-26","modelId":"hbr2-2026-12-26-a95b822f37","acceptedMatchCount":20,"sourceReplayCount":10,"confidence":"amostra_ainda_pequena","minimumSuggestedMatches":50,"technical":{"status":"ready","eventCount":3431,"distinctMatches":16,"validationMatches":1,"validationAccuracy":0.6910569105691057,"validationBalancedAccuracy":0.6576819407008087,"achieved80":false},"features":[{"category":"passes","label":"tabelinha / devolução","count":7,"observed":true},{"category":"passes","label":"terceiro homem","count":2,"observed":true},{"category":"passes","label":"passe em profundidade","count":0,"observed":false},{"category":"passes","label":"virada de jogo","count":0,"observed":false},{"category":"passes","label":"passe sob pressão","count":4,"observed":true},{"category":"finishing","label":"finalização de primeira","count":0,"observed":false},{"category":"finishing","label":"finalização forte","count":0,"observed":false},{"category":"finishing","label":"finalização colocada","count":0,"observed":false},{"category":"finishing","label":"finalização cruzada","count":0,"observed":false},{"category":"finishing","label":"finalização após domínio","count":0,"observed":false},{"category":"goalkeeper","label":"posicionamento","count":0,"observed":false},{"category":"goalkeeper","label":"antecipação","count":0,"observed":false},{"category":"goalkeeper","label":"deslocamento lateral","count":0,"observed":false},{"category":"goalkeeper","label":"defesa / bloqueio","count":0,"observed":false},{"category":"goalkeeper","label":"saída do gol","count":0,"observed":false},{"category":"movement","label":"corrida sem bola","count":127,"observed":true},{"category":"movement","label":"apoio","count":5566,"observed":true},{"category":"movement","label":"atração de pressão","count":208,"observed":true},{"category":"movement","label":"cobertura","count":0,"observed":false}],"selfAssessment":"## Diário de reflexão do THOR\n\n**O que percebi de novo**\n- passes.terceiro homem: 0 → 2 (+2).\n- movement.apoio: 2292 → 5566 (+3274).\n- movement.atração de pressão: 62 → 208 (+146).\n- movement.corrida sem bola: 58 → 127 (+69).\n- passes.passe sob pressão: 2 → 4 (+2).\n- passes.tabelinha / devolução: 4 → 7 (+3).\n\n**O que melhorei no gerador**\n\n**O que considero crítico ou ruim**\n- A base tem 20 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.\n- O modelo técnico ainda não comprovou a meta de 80% de validação.\n- Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.\n\n**Minha opinião sobre a movimentação**\n- Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.\n- Veredito atual: `promissora_mas_nao_comprovada`.\n- Registros observados: corrida sem bola (127); apoio (5566); atração de pressão (208).\n\n**Opiniões que revisei desde a avaliação anterior**\n- originality: antes eu classificava como `repeticao_acima_do_aceitavel`; agora classifico como `originalidade_nao_comprovada`. Motivo: Não há pares comparáveis por fingerprint.\n- tacticalEvidence: antes eu classificava como `sem_novas_evidencias`; agora classifico como `novas_evidencias_encontradas`. Motivo: A comparação registrou evidências táticas novas ou aumentadas.\n\n**Próxima coisa que preciso provar**\n- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._","reflection":{"schemaVersion":1,"date":"2026-12-26","modelId":"hbr2-2026-12-26-a95b822f37","comparedTo":"baseline-2026-12-26","previousReflectionDate":"2026-12-26","newDiscoveries":[{"feature":"passes.terceiro homem","previous":0,"current":2,"delta":2},{"feature":"movement.apoio","previous":2292,"current":5566,"delta":3274},{"feature":"movement.atração de pressão","previous":62,"current":208,"delta":146},{"feature":"movement.corrida sem bola","previous":58,"current":127,"delta":69},{"feature":"passes.passe sob pressão","previous":2,"current":4,"delta":2},{"feature":"passes.tabelinha / devolução","previous":4,"current":7,"delta":3}],"improvements":[],"problems":["A base tem 20 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.","O modelo técnico ainda não comprovou a meta de 80% de validação.","Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."],"deltas":{"validSolutions":null,"averagePasses":null,"averageMovements":null,"categoryDiversity":null,"technicalGuidanceShare":null,"threePlayerShare":null},"movementSnapshot":{"counts":{"corrida sem bola":127,"apoio":5566,"atração de pressão":208,"cobertura":0},"verdict":"promissora_mas_nao_comprovada","reason":"Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido."},"opinions":{"movement":{"verdict":"promissora_mas_nao_comprovada","reason":"Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.","evidenceCount":3,"acceptedMatches":20},"originality":{"verdict":"originalidade_nao_comprovada","reason":"Não há pares comparáveis por fingerprint.","repeatedShare":null},"technicalModel":{"verdict":"abaixo_da_meta_tecnica","reason":"Acurácia 69.1%, balanceada 65.8%, em 1 partidas de validação."},"tacticalEvidence":{"verdict":"novas_evidencias_encontradas","reason":"A comparação registrou evidências táticas novas ou aumentadas."},"finishingAndGoalkeeper":{"verdict":"nao_avaliavel_com_os_dados_atuais","reason":"Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."}},"revisions":[{"topic":"originality","previous":"repeticao_acima_do_aceitavel","current":"originalidade_nao_comprovada","reason":"Não há pares comparáveis por fingerprint."},{"topic":"tacticalEvidence","previous":"sem_novas_evidencias","current":"novas_evidencias_encontradas","reason":"A comparação registrou evidências táticas novas ou aumentadas."}],"confidence":"baixa","note":"Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."},"comparison":{"hasNewEvidence":true,"newEvidence":1,"increased":5,"decreased":0,"unchanged":13,"newEvidenceItems":[{"feature":"passes.terceiro homem","previous":0,"current":2,"delta":2}],"increasedItems":[{"feature":"movement.apoio","previous":2292,"current":5566,"delta":3274},{"feature":"movement.atração de pressão","previous":62,"current":208,"delta":146},{"feature":"movement.corrida sem bola","previous":58,"current":127,"delta":69},{"feature":"passes.passe sob pressão","previous":2,"current":4,"delta":2},{"feature":"passes.tabelinha / devolução","previous":4,"current":7,"delta":3}],"decreasedItems":[]},"benchmark":{"status":"benchmark_pendente_apos_atualizacao_de_dados","reason":"A memória tática foi atualizada a partir do checkpoint mais recente. O benchmark comparativo desta nova candidata ainda não foi executado; ela não pode ser aprovada.","improved":false,"baseline":null,"candidate":null},"assessment":{"status":"benchmark_pendente_apos_atualizacao_de_dados","improved":false,"approvalEligible":false,"summary":"A memória tática foi atualizada a partir do checkpoint mais recente. O benchmark comparativo desta nova candidata ainda não foi executado; ela não pode ser aprovada."}}};window.HBR2_DAILY_API_BASE__="https://18.116.232.141.sslip.io";</script>
+<script>window.HBR2_DAILY_CANDIDATE={"version":3,"date":"2026-12-27","modelId":"hbr2-2026-12-27-e039fea93b","comparedTo":"baseline-2026-12-26","status":"candidate","approvalEligible":false,"rollbackSupport":{"schemaVersion":1,"checkpointPolicy":"before_each_move","restoresExactStep":true,"cleanRestore":true,"adminControls":true},"generatorKnowledge":{"schemaVersion":1,"sourceReplayCount":14,"acceptedMatchCount":42,"motifs":{"local_overload":12721,"pressure_attraction":528,"off_ball_run":356,"third_player_combination":4,"wall_pass":20,"switch_of_play":0,"press_escape":8}},"summary":{"date":"2026-12-27","modelId":"hbr2-2026-12-27-e039fea93b","acceptedMatchCount":42,"sourceReplayCount":14,"confidence":"amostra_ainda_pequena","minimumSuggestedMatches":50,"technical":{"status":"ready","eventCount":11528,"distinctMatches":44,"validationMatches":8,"validationAccuracy":0.7298123090353558,"validationBalancedAccuracy":0.7140628654727251,"achieved80":false},"features":[{"category":"passes","label":"tabelinha / devolução","count":20,"observed":true},{"category":"passes","label":"terceiro homem","count":4,"observed":true},{"category":"passes","label":"passe em profundidade","count":0,"observed":false},{"category":"passes","label":"virada de jogo","count":0,"observed":false},{"category":"passes","label":"passe sob pressão","count":8,"observed":true},{"category":"finishing","label":"finalização de primeira","count":0,"observed":false},{"category":"finishing","label":"finalização forte","count":0,"observed":false},{"category":"finishing","label":"finalização colocada","count":0,"observed":false},{"category":"finishing","label":"finalização cruzada","count":0,"observed":false},{"category":"finishing","label":"finalização após domínio","count":0,"observed":false},{"category":"goalkeeper","label":"posicionamento","count":0,"observed":false},{"category":"goalkeeper","label":"antecipação","count":0,"observed":false},{"category":"goalkeeper","label":"deslocamento lateral","count":0,"observed":false},{"category":"goalkeeper","label":"defesa / bloqueio","count":0,"observed":false},{"category":"goalkeeper","label":"saída do gol","count":0,"observed":false},{"category":"movement","label":"corrida sem bola","count":356,"observed":true},{"category":"movement","label":"apoio","count":12721,"observed":true},{"category":"movement","label":"atração de pressão","count":528,"observed":true},{"category":"movement","label":"cobertura","count":0,"observed":false}],"selfAssessment":"## Diário de reflexão do THOR\n\n**O que percebi de novo**\n- passes.terceiro homem: 0 → 4 (+4).\n- movement.apoio: 2292 → 12721 (+10429).\n- movement.atração de pressão: 62 → 528 (+466).\n- movement.corrida sem bola: 58 → 356 (+298).\n- passes.passe sob pressão: 2 → 8 (+6).\n- passes.tabelinha / devolução: 4 → 20 (+16).\n\n**O que melhorei no gerador**\n- A quantidade média de movimentações subiu de 4.833 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.\n- O uso de orientação técnica subiu de 0.0% para 100.0%.\n\n**O que considero crítico ou ruim**\n- A base tem 42 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.\n- A repetição de jogadas é crítica neste teste: 4/6 cenários comparáveis repetiram o fingerprint anterior.\n- O modelo técnico ainda não comprovou a meta de 80% de validação.\n- Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente.\n\n**Minha opinião sobre a movimentação**\n- Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.\n- Veredito atual: `promissora_mas_nao_comprovada`.\n- Registros observados: corrida sem bola (356); apoio (12721); atração de pressão (528).\n\n**Opiniões que revisei desde a avaliação anterior**\n- originality: antes eu classificava como `originalidade_nao_comprovada`; agora classifico como `repeticao_acima_do_aceitavel`. Motivo: 4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.\n\n**Próxima coisa que preciso provar**\n- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._","reflection":{"schemaVersion":1,"date":"2026-12-27","modelId":"hbr2-2026-12-27-e039fea93b","comparedTo":"baseline-2026-12-26","previousReflectionDate":"2026-12-26","newDiscoveries":[{"feature":"passes.terceiro homem","previous":0,"current":4,"delta":4},{"feature":"movement.apoio","previous":2292,"current":12721,"delta":10429},{"feature":"movement.atração de pressão","previous":62,"current":528,"delta":466},{"feature":"movement.corrida sem bola","previous":58,"current":356,"delta":298},{"feature":"passes.passe sob pressão","previous":2,"current":8,"delta":6},{"feature":"passes.tabelinha / devolução","previous":4,"current":20,"delta":16}],"improvements":["A quantidade média de movimentações subiu de 4.833 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.","O uso de orientação técnica subiu de 0.0% para 100.0%."],"problems":["A base tem 42 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.","A repetição de jogadas é crítica neste teste: 4/6 cenários comparáveis repetiram o fingerprint anterior.","O modelo técnico ainda não comprovou a meta de 80% de validação.","Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."],"deltas":{"validSolutions":0,"averagePasses":0,"averageMovements":0.16699999999999982,"categoryDiversity":0,"technicalGuidanceShare":1,"threePlayerShare":0},"movementSnapshot":{"counts":{"corrida sem bola":356,"apoio":12721,"atração de pressão":528,"cobertura":0},"verdict":"promissora_mas_nao_comprovada","reason":"Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido."},"opinions":{"movement":{"verdict":"promissora_mas_nao_comprovada","reason":"Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.","evidenceCount":3,"acceptedMatches":42},"originality":{"verdict":"repeticao_acima_do_aceitavel","reason":"4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.","repeatedShare":0.6666666666666666},"technicalModel":{"verdict":"abaixo_da_meta_tecnica","reason":"Acurácia 73.0%, balanceada 71.4%, em 8 partidas de validação."},"tacticalEvidence":{"verdict":"novas_evidencias_encontradas","reason":"A comparação registrou evidências táticas novas ou aumentadas."},"finishingAndGoalkeeper":{"verdict":"nao_avaliavel_com_os_dados_atuais","reason":"Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."}},"revisions":[{"topic":"originality","previous":"originalidade_nao_comprovada","current":"repeticao_acima_do_aceitavel","reason":"4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."}],"confidence":"baixa","note":"Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."},"comparison":{"hasNewEvidence":true,"newEvidence":1,"increased":5,"decreased":0,"unchanged":13,"newEvidenceItems":[{"feature":"passes.terceiro homem","previous":0,"current":4,"delta":4}],"increasedItems":[{"feature":"movement.apoio","previous":2292,"current":12721,"delta":10429},{"feature":"movement.atração de pressão","previous":62,"current":528,"delta":466},{"feature":"movement.corrida sem bola","previous":58,"current":356,"delta":298},{"feature":"passes.passe sob pressão","previous":2,"current":8,"delta":6},{"feature":"passes.tabelinha / devolução","previous":4,"current":20,"delta":16}],"decreasedItems":[]},"benchmark":{"status":"sem_melhora_comprovada","reason":"O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer.","improved":false,"baseline":{"attempts":6,"generated":6,"successRate":1,"uniqueFingerprints":6,"uniqueFingerprintShare":1,"averagePasses":2.833,"averageMovements":4.833,"multiPassShare":1,"threePlayerShare":1,"categoryDiversity":5,"exactlyOneShotShare":1,"technicalGuidanceShare":0},"candidate":{"attempts":6,"generated":6,"successRate":1,"uniqueFingerprints":6,"uniqueFingerprintShare":1,"averagePasses":2.833,"averageMovements":5,"multiPassShare":1,"threePlayerShare":1,"categoryDiversity":5,"exactlyOneShotShare":1,"technicalGuidanceShare":1}},"assessment":{"status":"sem_melhora_comprovada","improved":false,"approvalEligible":false,"summary":"O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."}}};window.HBR2_DAILY_API_BASE__="https://18.116.232.141.sslip.io";</script>
 <div id="hbr2-candidate-banner" role="region" aria-label="Resumo de aprendizado e playtest HBR2">
-  <div class="hbr2-head"><span class="hbr2-version">HBR2 · V2 EXPERIMENTAL · PLAYTEST</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>
-  <p><strong>Modelo:</strong> hbr2-2026-12-26-a95b822f37 · <strong>Data:</strong> 2026-12-26 · <strong>Comparado com:</strong> baseline-2026-12-26</p>
+  <div class="hbr2-head"><span class="hbr2-version">HBR2 · V3 EXPERIMENTAL · PLAYTEST</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>
+  <p><strong>Modelo:</strong> hbr2-2026-12-27-e039fea93b · <strong>Data:</strong> 2026-12-27 · <strong>Comparado com:</strong> baseline-2026-12-26</p>
   <div id="hbr2-summary-status" aria-live="polite">Carregando resumo atualizado...</div><div id="hbr2-summary-grid"></div>
   <div class="hbr2-summary-panels">
     <section class="hbr2-summary-panel"><h3>O que a HBR2 aprendeu</h3><div id="hbr2-summary-evidence">Carregando evidências...</div></section>
@@ -197,12 +197,12 @@ if(!seen)show();
   <div id="challengeHistoryStatus">Seu histórico aparece aqui quando você conclui partidas.</div>
 </section>
 <section id="challenge-ranking" aria-label="Classificação dos desafios">
-  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="daily-challenge">Desafio Diário — Hoje</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
+  <header><b>🏆 Ranking JOJO Haxball</b><div id="challenge-ranking-controls"><select id="challengeRankingBoard" aria-label="Escolher ranking"><option value="infinite-global">Infinito — Global</option><option value="infinite-weekly">Infinito — Semanal</option><option value="challenge-global">Desafio — Global (5 desafios)</option><option value="fixed-1">Desafio 1</option><option value="fixed-2">Desafio 2</option><option value="fixed-3">Desafio 3</option><option value="fixed-4">Desafio 4</option><option value="fixed-5">Desafio 5</option></select><button type="button" id="challengeRankingRefresh">Atualizar</button></div></header>
   <ol id="challengeRankingList"><li><span class="rank-pos">—</span><span class="rank-name">Carregando ranking...</span><span class="rank-score">—</span></li></ol>
   <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
-<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
+<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><span id="ord" class="r" style="margin:0"></span></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again" hidden>Jogar de novo</button><button id="nx">Próximo desafio</button></p></div>
@@ -434,9 +434,11 @@ function sim(S0,o,def){
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const kickOrder=o.k?{...o.k}:null;
  if(passReceiver>=0){
-  const future=passFutureTarget(S0,o,passReceiver);
+  const future=o.k?.manualTarget&&Number.isFinite(o.k.x)&&Number.isFinite(o.k.y)
+    ?{x:o.k.x,y:o.k.y,frames:0}
+    :passFutureTarget(S0,o,passReceiver);
   kickOrder.x=future.x;kickOrder.y=future.y;
-  ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames};
+  ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames,manual:Boolean(o.k?.manualTarget)};
  }
  if(!def)s.d=[];
  let alvo=null,levou=0;
@@ -534,7 +536,7 @@ function sim(S0,o,def){
    }
   }
   F.push({own:s.own,kn:kicked,a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[b.x,b.y],v:Math.hypot(b.vx,b.vy)});
-  if(t>100&&!turn&&!(alvo&&!levou&&s.own===o.c.i)&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
+  if(t>100&&!turn&&!(s.own==null&&kickOrder&&!kicked)&&!s.a.some((p,i)=>o.mv[i]&&!(alvo&&o.c.i===i)&&dist(p,o.mv[i])>8)&&!(alvo&&!levou&&s.own===o.c.i)&&!(o.f&&kicked===1&&s.own===o.f.i)&&(s.own!=null?kicked||!o.k:Math.hypot(b.vx,b.vy)<0.4))break;
  }
  s.d=def?s.d:S0.d;
  for(const p of[...s.a,...s.d]){p.vx=p.vy=0}
@@ -731,25 +733,80 @@ async function saveChallengeNickname(event){
     saveChallengeIdentity();showChallengeIdentity();
     $('challengeAccountStatus').textContent='Nome público salvo. Seu histórico ficará vinculado a esta conta.';
     if(!challengeRunId||challengeRunFinished){
-      const board=n===5?'infinite-global':'fixed-'+(n+1);
-      await startChallengeRankedRun(board);
+      if(!DIA){if(n===5)await startChallengeRankedRun('infinite-global');else await startChallengeSeriesRun();}
     }
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
   }catch(error){$('challengeAccountStatus').textContent=error.message}
 }
+function askGoogleStatsMigration(currentName){
+  return new Promise(resolve=>{
+    const dialog=document.createElement('dialog');
+    dialog.className='challenge-google-migration';
+    const card=document.createElement('div');card.className='migration-card';
+    const heading=document.createElement('h2');heading.textContent='Sua conta Google';
+    const question=document.createElement('section');
+    const prompt=document.createElement('p');prompt.textContent='Deseja manter as estatísticas e o histórico deste visitante na conta Google?';
+    const explanation=document.createElement('small');explanation.textContent='Se escolher não, os dados do visitante não serão misturados com os dados da conta Google.';
+    const questionActions=document.createElement('div');questionActions.className='migration-actions';
+    const yes=document.createElement('button');yes.type='button';yes.textContent='Sim, manter stats';
+    const no=document.createElement('button');no.type='button';no.textContent='Não, manter separado';no.className='secondary';
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';cancel.className='text-button';
+    questionActions.append(yes,no,cancel);question.append(prompt,explanation,questionActions);
+    const nameStep=document.createElement('section');nameStep.hidden=true;
+    const nameLabel=document.createElement('label');nameLabel.textContent='Nome que aparecerá no ranking';
+    const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=20;nameInput.minLength=3;nameInput.autocomplete='nickname';nameInput.value=String(currentName||'').slice(0,20);
+    nameLabel.append(nameInput);
+    const nameHelp=document.createElement('small');nameHelp.textContent='O nome atual já está preenchido. Edite se quiser ou apenas confirme.';
+    const nameActions=document.createElement('div');nameActions.className='migration-actions';
+    const back=document.createElement('button');back.type='button';back.textContent='Voltar';back.className='secondary';
+    const confirm=document.createElement('button');confirm.type='button';confirm.textContent='OK, continuar';
+    const cancelName=document.createElement('button');cancelName.type='button';cancelName.textContent='Cancelar';cancelName.className='text-button';
+    nameActions.append(back,confirm,cancelName);nameStep.append(nameLabel,nameHelp,nameActions);
+    card.append(heading,question,nameStep);dialog.append(card);
+    let settled=false,keepStats=true;
+    const finish=value=>{
+      if(settled)return;settled=true;
+      try{if(dialog.open)dialog.close()}catch(_){}
+      dialog.remove();resolve(value);
+    };
+    const showNameStep=keep=>{keepStats=keep;question.hidden=true;nameStep.hidden=false;nameHelp.textContent=keep
+      ?'O apelido atual já está preenchido. Edite se quiser ou apenas confirme.'
+      :'A conta Google ficará separada. O apelido pode ser mantido, mas as estatísticas e partidas do visitante não serão importadas.';
+      nameInput.focus();nameInput.select();};
+    yes.onclick=()=>showNameStep(true);
+    no.onclick=()=>showNameStep(false);
+    cancel.onclick=cancelName.onclick=()=>finish(null);
+    back.onclick=()=>{nameStep.hidden=true;question.hidden=false;yes.focus()};
+    const validate=()=>{confirm.disabled=nameInput.value.trim().length<3};
+    nameInput.addEventListener('input',validate);validate();
+    confirm.onclick=()=>{const nickname=nameInput.value.trim();if(nickname.length<3)return;finish({keepStats,nickname})};
+    dialog.addEventListener('cancel',event=>{event.preventDefault();finish(null)});
+    document.body.append(dialog);
+    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  });
+}
 async function onChallengeGoogleCredential(response){
   try{
     await ensureChallengeIdentity();
-    const linked=await challengeApi('/api/challenge/google',{method:'POST',body:{idToken:response.credential}});
+    const guestLink=challengeIdentity?.provider==='guest';
+    const choice=guestLink?await askGoogleStatsMigration(challengeIdentity.displayName):{keepStats:true,nickname:challengeIdentity?.displayName};
+    if(!choice){$('challengeAccountStatus').textContent='Vinculação Google cancelada. Seu perfil visitante continua ativo.';return}
+    const body={idToken:response.credential,keepStats:choice.keepStats};
+    if(choice.nickname)body.nickname=choice.nickname;
+    const linked=await challengeApi('/api/challenge/google',{method:'POST',body});
     challengeIdentity={...linked.profile,token:linked.token};
     challengeIdentityPromise=Promise.resolve(challengeIdentity);
     saveChallengeIdentity();showChallengeIdentity();
-    if(challengeIdentity.nicknameSet===false){
-      $('challengeAccountStatus').textContent='Conta Google salva. Agora escolha seu nome público; seu e-mail não aparece no ranking.';
-      $('challengeNickname')?.focus();
+    if(choice.keepStats){
+      $('challengeAccountStatus').textContent=linked.statsMerged
+        ?'Conta Google vinculada. Estatísticas, histórico e apelido foram mantidos.'
+        :'Conta Google conectada. O perfil da conta foi preservado.';
     }else{
-      $('challengeAccountStatus').textContent='Conta Google vinculada. Seu apelido, recordes e histórico foram sincronizados.';
+      $('challengeAccountStatus').textContent='Conta Google conectada sem importar as estatísticas do visitante.';
+      challengeRunId=null;challengeRunFinished=false;challengeRunPromise=Promise.resolve(null);
+      if(!DIA){if(n===5)await startChallengeRankedRun('infinite-global');else await startChallengeSeriesRun();}
     }
+    if(challengeIdentity.nicknameSet===false){$('challengeAccountStatus').textContent+=' Escolha um nome público para aparecer no ranking.';$('challengeNickname')?.focus()}
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
   }catch(error){$('challengeAccountStatus').textContent='Falha no login Google: '+error.message}
 }
@@ -777,13 +834,17 @@ async function initChallengeRanking(){
     if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
     else $('challengeAccountStatus').textContent='Modo visitante disponível. O login Google será ativado depois da configuração OAuth.';
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
-    startChallengeRankedRun('fixed-1');
+    await startChallengeSeriesRun();
   }catch(_){}
 }
 $('challengeNicknameForm')?.addEventListener('submit',saveChallengeNickname);
 $('challengeRankingRefresh')?.addEventListener('click',refreshChallengeRanking);
 $('challengeRankingBoard')?.addEventListener('change',refreshChallengeRanking);
 
+function startChallengeSeriesRun(){
+  challengeSeriesScore=0;challengeSeriesWins=0;challengeSeriesNext=0;
+  return startChallengeRankedRun('challenge-global');
+}
 function startChallengeRankedRun(board){
   if(window.HBR2_DAILY_CANDIDATE){challengeRunId=null;challengeRunFinished=true;challengeRunPromise=Promise.resolve(null);return challengeRunPromise;}
   challengeRunId=null;challengeRunFinished=false;
@@ -816,8 +877,9 @@ async function finishChallengeRankedRun(score,wins,hardMode){
     return null;
   }
 }
-let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf;
-let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;draw();say('Desfeito.')}
+let n=0,s,o,lance,lives,passes,doms,mode=null,drag=null,busy,pv,raf,selectedOrder=null;
+let challengeSeriesScore=0,challengeSeriesWins=0,challengeSeriesNext=0;
+let hard=0,plans=[],real=null;let hs=[];const save=()=>hs.push(JSON.stringify(o));function undo(){if(busy||!hs.length)return;o=JSON.parse(hs.pop());mode=null;selectedOrder=null;draw();say('Desfeito.')}
 let hbr2Checkpoints=[],hbr2FailedCheckpoint=null,hbr2CheckpointSeq=0;
 function hbr2PublishDebugState(message=''){
  if(!window.HBR2_DAILY_CANDIDATE)return;
@@ -889,7 +951,7 @@ let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPan
 function actor(){if(sel!=null)return sel;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,to:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=0;busy=0;mode=null;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function drawBallTrajectory(k,color){
@@ -914,14 +976,14 @@ if(pv){
  // mira reta: só a direção escolhida, sem rebote nem defesa
  pv.ev.kicks.forEach(k=>drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4'));
  
- o.mv.forEach((m,i)=>{if(m){line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1);x.globalAlpha=.7;circ(m.x,m.y,18,'#ffe14a','#fff');x.globalAlpha=1}});
+ o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1);x.globalAlpha=chosen ? .95 : .4;circ(m.x,m.y,18,'#ffe14a','#fff');x.globalAlpha=1}});
 }
 etiquetas=[...s.a,...s.d].map(p=>[600+p.x,270+p.y,32,32]);
 if(pv&&!f){
  const selo=(px,py,t,cor)=>{x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+10,cy=vaga(600+px,270+py-32.5,w,19);x.fillStyle=cor;x.fillRect(600+px-w/2,cy-9.5,w,19);x.fillStyle='#111';x.fillText(t,600+px,cy+4.5)};
  let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,(o.junto?'':++n+'º ')+'CORRE '+NM[i],'#ffe14a')});
  
- if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k];line(q.b,f,'#4cff7a',true);selo(f[0],f[1]+60,'CARREGA '+NM[o.c.i],'#4cff7a')}}
+ if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k],carryColor=selectedOrder?.type==='carry'?'#ffe14a':'#4cff7a';line(q.b,f,carryColor,true);selo(f[0],f[1]+60,'CARREGA '+NM[o.c.i],carryColor)}}
  let dono=s.own;pv.F.forEach(q=>{if(q.own!=null&&q.own!==dono&&q.kn>0){circ(...q.b,22,0,'#4cff7a');selo(q.b[0],q.b[1]+78,NM[q.own]+' DOMINA AQUI','#4cff7a')}dono=q.own});
 }
 const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
@@ -937,20 +999,29 @@ a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&a
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} nesta etapa · Passes concluídos ${passes} · ${o.k?.t==='chute'||o.f?'Finalização planejada':'1 chute obrigatório pendente'}`;
+$('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar').classList.toggle('pass-selected',selectedOrder?.type==='pass');$('bar').classList.toggle('move-selected',selectedOrder?.type==='move');$('bar').classList.toggle('carry-selected',selectedOrder?.type==='carry');
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
-$('ord').textContent='';const tag=(t,del)=>{const e=document.createElement('button');e.textContent=t+' ✖';e.onclick=()=>{save();del();draw()};$('ord').append(e)};
-let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],()=>o.mv[i]=null));if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),()=>{o.k=o.f=o.c=null;o.to=null});if(o.c)tag('CARREGA - '+NM[o.c.i],()=>o.c=null);if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),()=>o.f=null)}
+$('ord').textContent='';const tag=(t,key,details,del)=>{
+ const wrap=document.createElement('span');wrap.className='order-action';
+ const select=document.createElement('button');select.type='button';select.className='order-select';select.textContent=t;
+ select.dataset.orderKey=key;select.setAttribute('aria-pressed',String(selectedOrder?.key===key));
+ if(selectedOrder?.key===key)select.classList.add('selected');
+ select.onclick=()=>{selectedOrder=selectedOrder?.key===key?null:{key,...details};mode=null;if(details.player!=null)sel=details.player;draw();say(!selectedOrder?'Seleção removida.':details.type==='move'?'Movimento selecionado: clique ou arraste no campo para mudar o destino.':details.type==='carry'?'Carrega selecionado: clique ou arraste no campo para mudar o ponto de condução.':details.type==='pass'?'Passe selecionado: clique no campo para mudar o destino da bola.':'Chute selecionado: clique no campo para mudar o alvo.');};
+ const remove=document.createElement('button');remove.type='button';remove.className='order-delete';remove.textContent='×';remove.title='Apagar esta ação';remove.setAttribute('aria-label','Apagar '+t);
+ remove.onclick=()=>{save();del();if(selectedOrder?.key===key)selectedOrder=null;draw()};
+ wrap.append(select,remove);$('ord').append(wrap);
+};
+let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
+if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
+if(o.c)tag('CARREGA - '+NM[o.c.i],'carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);
+if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),'secondary',{type:o.f.t==='passe'?'pass':'shot',slot:'f',player:o.f.i},()=>o.f=null);}
 const max=()=>s.a.length;
 const say=t=>$('msg').textContent=t;
-let actionEndpointMouseEnabled=true;
-const lineDragToggle=$('lineDragToggle');
-if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;refreshLineDragToggle()});refreshLineDragToggle()}
 const pt=e=>{const r=$('c').getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*1200,sy=(e.clientY-r.top)/r.height*540;return{x:(sx-600-fieldPanX)/fieldZoom,y:(sy-270-fieldPanY)/fieldZoom}};
 function carrier(){if(s.own!=null)return s.own;const g=pv.ev.got.findIndex(Boolean);if(g>=0)return g;return[0,1,2].sort((i,j)=>dist(s.a[i],s.b)-dist(s.a[j],s.b))[0]}
 function beginActionEndpointDrag(p){
- if(!actionEndpointMouseEnabled)return false;
  if(typeof selectedOrder!=='undefined'&&selectedOrder)return false;
  let best=null,bestDistance=34;
  const consider=(kind,slot,player,point)=>{
@@ -969,12 +1040,16 @@ function beginActionEndpointDrag(p){
  say('Ponta da linha selecionada. Arraste para ajustar o destino.');
  return true;
 }
-$('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(!mode&&beginActionEndpointDrag(p))return;if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
+$('c').onpointerdown=e=>{if(e.pointerType==='touch'){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2){const points=[...fieldPointers.values()],center={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};fieldPinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX:center.x,centerY:center.y,zoom:fieldZoom,panX:fieldPanX,panY:fieldPanY};drag=null;$('c').setPointerCapture(e.pointerId);e.preventDefault();return}}if(busy||!lives)return;const p=pt(e);$('c').setPointerCapture(e.pointerId);if(!mode&&beginActionEndpointDrag(p))return;
+if(selectedOrder?.type==='move'&&Number.isInteger(selectedOrder.player)&&o.mv[selectedOrder.player]){const player=selectedOrder.player;save();o.mv[player]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};sel=player;drag=player;moved=1;draw();say('Destino do movimento atualizado. Arraste para ajustar a posição.');return}
+if(selectedOrder?.type==='carry'&&o.c){save();o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y);drag='c';moved=1;draw();say('Ponto de condução atualizado. Arraste para ajustar.');return}
+if((selectedOrder?.type==='pass'||selectedOrder?.type==='shot')&&(selectedOrder.slot==='k'||selectedOrder.slot==='f')){const action=selectedOrder.slot==='f'?o.f:o.k;if(action){save();action.x=cl(p.x,520);action.y=cl(p.y,210);if(selectedOrder.type==='pass'&&selectedOrder.slot==='k')action.manualTarget=true;drag=selectedOrder.slot;moved=1;draw();say(selectedOrder.type==='pass'?'Destino manual do passe atualizado.':'Alvo do chute atualizado.');return}}
+if(mode){const j=s.a.findIndex(q=>dist(q,p)<24);if(mode==='passe'&&j>=0&&j!==actor()){const i=actor();if(s.own!=null&&i!==s.own)return say(NM[i]+' está sem a bola: passe pra ele primeiro.');const receiver=s.a[j],travel=cl(dist(s.a[i],receiver)/HAXBALL_KICK_IMPULSE,8,28),target={x:cl(receiver.x+receiver.vx*travel,520),y:cl(receiver.y+receiver.vy*travel,210)};save();o.k={i,t:'passe',x:target.x,y:target.y};o.to=j;o.f=null;mode=null;drag=null;draw();say('Passe direcionado para '+NM[j]+'. O companheiro vai atacar a trajetória da bola.');return}/* Clicking the selected player during aiming sets a target point instead of cancelling aim mode. */const i=actor();
 if(mode=='chute'&&o.k&&o.k.t=='passe'&&i!=o.k.i){save();o.f={i,t:'chute',x:p.x,y:p.y};drag='f'}else if(s.own!=null&&i!=s.own){return say(NM[i]+' está sem a bola: passe pra ele primeiro.')}
 else{save();o.f=null;if(mode==='passe')o.to=null;o.k={i,t:mode,x:p.x,y:p.y};drag='k'}return draw()}
 const perto=s.a.map((q,j)=>[Math.min(dist(q,p)<30?dist(q,p):1e9,o.mv[j]&&dist(o.mv[j],p)<22?dist(o.mv[j],p):1e9),j]).sort((a,b)=>a[0]-b[0])[0],i=perto[0]<1e9?perto[1]:-1;if(i<0)return;sel=i;draw();
 if(!o.mv[i]&&o.mv.filter(Boolean).length+(o.c?1:0)>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
-$('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
+$('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(drag=='f'){o.f.x=p.x;o.f.y=p.y}else if(drag=='k'){o.k.x=p.x;o.k.y=p.y;o.k.manualTarget=o.k.t==='passe'?true:o.k.manualTarget}else if(drag==='c'&&o.c){o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y)}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
 $('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
 $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)){o.k.t=mode;o.f=null;o.to=null}draw();say('Passe ativo: clique em um companheiro para passar diretamente ou no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute ativo: clique ou arraste no campo para marcar o PONTO FUTURO. A movimentação definida será mantida.')};
@@ -1044,8 +1119,12 @@ $('go').onclick=()=>{
 function win(){
 const P=[['Gol',1000],['Lances sobrando',300*(3-lance)],['Passes completos',100*passes],['Domínios',50*doms],['Vidas perdidas',-200*(3-lives)]];
 const T=Math.round(P.reduce((t,p)=>t+p[1],0)*(hard?1.5:1));
-if(n==5&&!DIA&&GEN&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
-if(DIA){$('challengeRankingBoard').value='daily-challenge';void finishChallengeRankedRun(T,1,hard)}else if(n!=5){$('challengeRankingBoard').value='fixed-'+(n+1);void finishChallengeRankedRun(T,1,hard);}
+if(n==5&&!DIA&&!GEN.won){GEN.won=1;streak++;infiniteWins++;infiniteScore+=T;try{best=Math.max(streak,+localStorage.getItem('seq')||0);localStorage.setItem('seq',best)}catch(e){best=Math.max(streak,best)}}
+if(!DIA&&n!==5){
+ if(n===challengeSeriesNext){challengeSeriesScore+=T;challengeSeriesWins++;challengeSeriesNext++;}
+ else $('challengeAccountStatus').textContent='Para valer no Ranking Top 10, conclua os cinco desafios oficiais em sequência, começando pelo Desafio 1.';
+ if(challengeSeriesNext===S.length){$('challengeRankingBoard').value='challenge-global';void finishChallengeRankedRun(challengeSeriesScore,challengeSeriesWins,hard)}
+}
 let rec=T;try{rec=Math.max(n==5?infiniteScore:T,+localStorage.getItem('rec'+n)||0);localStorage.setItem('rec'+n,rec)}catch(e){}
 const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infiniteScore:'\nTotal: '+T;
 {const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
@@ -1055,11 +1134,11 @@ $('wt').replaceChildren(el('div','wg','⚽ GOL!'),el('div','wp',T.toLocaleString
 $('again').hidden=Boolean(window.HBR2_DAILY_CANDIDATE);
 $('win').style.display='grid';
 }
-S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;DIA=false;n=i;lives=3;load();void startChallengeRankedRun('fixed-'+(i+1))};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy||(n==5&&!DIA&&lives>0))return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
+S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;DIA=false;n=i;lives=3;void startChallengeSeriesRun();load()};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy||(n==5&&!DIA&&lives>0))return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
 {const e=document.createElement('button');e.textContent='📅 Desafio do dia';e.onclick=async()=>{if(busy)return;busy=1;say('Carregando o desafio do dia...');await reaisProntos;busy=0;
 const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date()),c=REAIS&&REAIS.dias&&REAIS.dias[data];
 if(!c)return say('O desafio de hoje ainda não saiu.');
-DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='daily-challenge';void startChallengeRankedRun('daily-challenge');void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/'))};$('top').append(e)}
+DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/')+' · pontuação local, fora do ranking oficial')};$('top').append(e)}
 let toque=null;
 $('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p};if(!busy&&!mode&&p.x>500&&Math.abs(p.y)<95&&s.own!=null)mode='chute'},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p;toque=null;if(Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
@@ -1073,7 +1152,7 @@ $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Arraste um vermelho pra correr. Toque num companheiro pra passar. Toque no gol pra chutar.';
 $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(!window.HBR2_DAILY_CANDIDATE||n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';hbr2ResetCheckpoints();close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(window.HBR2_DAILY_CANDIDATE){lives=3;streak=0;infiniteScore=0;infiniteWins=0;return void novo()}if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
-$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA){lives=3;void startChallengeRankedRun('daily-challenge');load();return}if(n!=5){lives=3;load();void startChallengeRankedRun('fixed-'+(n+1));return}void novo()};$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();void startChallengeRankedRun('fixed-'+(n+1))};lives=3;load();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}
+$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA){lives=3;load();return}if(n!=5){n=0;lives=3;void startChallengeSeriesRun();load();return}void novo()};$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();if(n===0)void startChallengeSeriesRun()};lives=3;load();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
@@ -1089,6 +1168,33 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
     simulateBlueInterceptionOfPass:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:-90,y:0,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h:0};order.to=1;const result=sim(source,order,true);return{end:result.ev.end,who:result.ev.who,pass:result.ev.pass}},
     simulateMoveThenShoot:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:100,y:50};order.k={i:0,t:'chute',x:550,y:0};order.junto=true;const result=sim(source,order,true);return{kick:result.ev.kick,final:result.s.a[0],target:order.mv[0],end:result.ev.end}},
     simulateCarryAndPassWhileMoving:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:-80,y:100};order.k={i:0,t:'passe',x:-20,y:0,h:10};order.to=1;const result=sim(source,order,true);return{kick:result.ev.kick,kickX:result.ev.kick?.playerX||source.a[0].x,startX:source.a[0].x}},
+    
+simulateMidfieldDribbleAndShot:()=>{
+ const source={
+  a:[{x:0,y:0,vx:0,vy:0},{x:-180,y:135,vx:0,vy:0},{x:-180,y:-135,vx:0,vy:0}],
+  d:[{x:505,y:0,vx:0,vy:0},{x:535,y:205,vx:0,vy:0},{x:535,y:-205,vx:0,vy:0}],
+  b:{x:21,y:0,vx:0,vy:0},own:0,ang:0
+ };
+ const order=empty();order.mv[0]={x:180,y:0};order.k={i:0,t:'chute',x:550,y:0,h:0};order.junto=true;
+ const result=sim(source,order,true);
+ const minimumGoalkeeperX=Math.min(...result.F.map(frame=>frame.d[0][0]));
+ return{startGoalkeeperX:source.d[0].x,minimumGoalkeeperX,finalGoalkeeperX:result.s.d[0].x,goalkeeperAdvanced:source.d[0].x-minimumGoalkeeperX,shotCount:result.ev.kicks.filter(k=>k.kind==='chute').length,end:result.ev.end};
+},
+testMovementEndpointDrag:()=>{
+ n=0;lives=3;load();
+ const start={x:cl(s.a[0].x+90,PLAYER_LIMIT_X),y:cl(s.a[0].y+45,PLAYER_LIMIT_Y)};
+ o.mv[0]={...start};draw();
+ const canvas=$('c');canvas.setPointerCapture=()=>{};
+ const rect=canvas.getBoundingClientRect();
+ const client=p=>({clientX:rect.left+(600+p.x*fieldZoom+fieldPanX)/1200*rect.width,clientY:rect.top+(270+p.y*fieldZoom+fieldPanY)/540*rect.height});
+ const from=client(start),to=client({x:cl(start.x+35,PLAYER_LIMIT_X),y:cl(start.y+30,PLAYER_LIMIT_Y)});
+ canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:501,pointerType:'mouse',...from}));
+ const dragStarted=drag===0;
+ canvas.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:501,pointerType:'mouse',...to}));
+ const after={x:o.mv[0].x,y:o.mv[0].y};
+ canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:501,pointerType:'mouse',...to}));
+ return{dragStarted,before:start,after};
+},
     simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
     startInfinite:()=>{n=5;lives=3;streak=0;novo();return true},
     prepareRollbackHistory:()=>{
@@ -1499,7 +1605,7 @@ const volta=v=>{({GEN,s,o,lance,lives,passes,doms,plans,real,hs,last,challengeRu
  if(v.aviso){$('lt').textContent=v.aviso;$('lose').style.display='block';busy=1}else if(GEN.won)novo()};
 const inf=botao('∞ Modo Infinito',()=>runChallengeAfterName(()=>{joga();SEQ=null;paraRelogio();pintaSeq();if(INF&&INF.hard==hard)volta(INF);else{INF=null;DIA=false;lives=0;infBase()}}));
 const rel=make_('div');rel.id='relogioDia';
-const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='infinite-global';void refreshChallengeRanking()},'rankCasa');
+const rank=botao('📊 Ranking Top 10',()=>{$('rankBtn').click();$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking()},'rankCasa');
 [...$('challengeRankingBoard').options].filter(p=>p.value.startsWith('fixed')).forEach(p=>p.remove());
 $('top').replaceChildren(rank,make_('div','modos',fac,dif),ini,rel,inf);
 const voltar=botao('‹ Início',()=>{if(busy&&$('win').style.display=='none'&&$('lose').style.display!='block')return;inicio()},'voltar');$('cab').append(voltar);
@@ -1535,7 +1641,33 @@ addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});pinta()}
 </script>
 <style>#nomeCasa{margin-top:6px;padding:14px;border:1px solid #443a50;border-radius:8px;background:#201b27;color:#e4d9ee;font-size:14px;line-height:1.4}
 #nomeCasa[hidden]{display:none}#nomeCasa form{display:flex;gap:8px;margin:10px 0 0}#top #nomeCasa input{flex:1;min-width:0;padding:11px;font-size:15px;border:1px solid #564663;border-radius:6px;background:#15121b;color:#fff}
-#top #nomeCasa button{width:auto;align-self:auto;font-size:14px;padding:11px 14px}#nomeAviso{display:block;margin-top:8px;color:#ffd28d}</style>
+#top #nomeCasa button{width:auto;align-self:auto;font-size:14px;padding:11px 14px}#nomeAviso{display:block;margin-top:8px;color:#ffd28d}
+#ord .order-action{display:inline-flex;align-items:center;gap:3px;margin:2px 3px 2px 0;padding:2px;border:1px solid #493553;border-radius:7px;background:#211a29}
+#ord .order-action button{padding:5px 7px;font-size:10px;line-height:1.3}
+#ord .order-select{background:#34243f;color:#eee;border:1px solid #59446a;border-radius:5px}
+#ord .order-select.selected{background:#694018;border-color:#ffe14a;color:#fff;box-shadow:0 0 0 2px #ffe14a66}
+#ord .order-delete{min-width:24px;background:#4b202b;border:1px solid #a74b60;color:#fff;border-radius:5px;font-weight:900}
+#bar.shot-selected{border-color:#ff48c4;background:#382036;box-shadow:0 0 18px #ff48c455}
+#bar.shot-selected #ch{background:#b52f8f;outline:2px solid #ffd5f2}
+#bar.pass-selected{border-color:#35d9ff;background:#172f39}
+#bar.pass-selected #pa{background:#087e9b;outline:2px solid #c4f6ff}
+#bar.move-selected{border-color:#ffe14a}
+dialog.challenge-google-migration{width:min(92vw,430px);padding:0;border:1px solid #b917ff;border-radius:14px;background:#1b1523;color:#f8f4fc;box-shadow:0 18px 70px #000b}
+dialog.challenge-google-migration::backdrop{background:#08050ddd}
+.challenge-google-migration .migration-card{padding:20px}
+.challenge-google-migration h2{margin:0 0 10px;color:#e9b7ff;font-size:21px}
+.challenge-google-migration p{line-height:1.5}
+.challenge-google-migration small{display:block;margin:8px 0 14px;color:#c7b8d0;line-height:1.4}
+.challenge-google-migration label{display:grid;gap:7px;color:#f0d8ff;font-weight:700}
+.challenge-google-migration input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #765b88;border-radius:7px;background:#100d14;color:#fff;font-size:16px}
+.challenge-google-migration .migration-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.challenge-google-migration .migration-actions button{flex:1;min-width:105px;padding:10px;border-radius:7px}
+.challenge-google-migration .migration-actions .secondary{background:#34303b;color:#eee;border:1px solid #6e6478}
+.challenge-google-migration .migration-actions .text-button{flex-basis:100%;background:transparent;border:0;color:#b9a9c5}
+
+#bar.carry-selected{border-color:#ffe14a;background:#243629;box-shadow:0 0 18px #ffe14a33}
+#bar.carry-selected #go{border-color:#ffe14a}
+</style>
 <script>
 {const form=$('challengeNicknameForm'),campo=$('challengeNickname'),aviso=make_('small','');aviso.id='nomeAviso';
 const box=make_('div','',make_('div','','Sem login com Google? O nome que você escolher aqui é o que aparece no ranking.'),form,aviso);box.id='nomeCasa';$('top').append(box);
@@ -1608,3 +1740,4 @@ document.body.append(footerLanguages);
 if(window.jojoSetChallengeLanguage)window.jojoSetChallengeLanguage(document.documentElement.lang.slice(0,2),false);
 
 </script>
+<script src="/community-challenges.js"></script>
