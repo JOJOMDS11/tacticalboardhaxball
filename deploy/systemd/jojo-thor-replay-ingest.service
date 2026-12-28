@@ -1,0 +1,21 @@
+[Unit]
+Description=JOJO THOR replay ingest overnight (103 replays, low RAM, checkpoint)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=hbr2-agent
+Group=hbr2-agent
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=THOR_DATA_DIR=/var/lib/jojo-hbr2-agent
+ExecStart=/usr/bin/node --max-old-space-size=128 /opt/jojo-hbr2-agent/scripts/ingest-thor-replays.mjs
+Nice=19
+CPUQuota=25%
+MemoryMax=320M
+MemoryHigh=256M
+TimeoutStartSec=5h30min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/jojo-hbr2-agent
