@@ -345,6 +345,8 @@ function loadReplay(){
 function framesOf(branch){return current?.simulation?.branches?.[branch]?.representative?.frames||[];}
 
 const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const fmtSecs=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v).toFixed(1).replace('.',',')+'s':'sem dados';
+const tempoBif=item=>'A '+fmtSecs(item.simulation?.branches?.A?.representative?.durationSeconds)+' · B '+fmtSecs(item.simulation?.branches?.B?.representative?.durationSeconds);
 function renderCalendar(){
  const pages=Math.max(1,Math.ceil(sets.length/DAYS_PER_PAGE));
  calendarPage=Math.max(0,Math.min(calendarPage,pages-1));
@@ -360,14 +362,14 @@ function renderCalendar(){
   drafts={};loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
 }
 function renderItems(){syncThorSummaryBtn();
- $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
+ $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>Tempo do lance</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
  items.map((item,i)=>{const draft=drafts[item.itemId];
-  return '<tr class="'+(current?.itemId===item.itemId?'current':'')+'"><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+'</td><td class="left"></td><td class="left"></td><td>'+
+  return '<tr class="'+(current?.itemId===item.itemId?'current':'')+'"><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+'</td><td style="white-space:nowrap">'+tempoBif(item)+'</td><td class="left"></td><td class="left"></td><td>'+
   (item.myVote?'<span class="check">✓</span> '+item.myVote.choice+' travado':draft?draft.choice+' (rascunho)':'<span class="muted">pendente</span>')+
   '</td><td><button type="button" data-open="'+i+'">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>'
  :'<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';
  items.forEach((item,i)=>{const tr=$('items').querySelectorAll('tbody tr')[i];
-  tr.children[3].textContent=item.options[0].label;tr.children[4].textContent=item.options[1].label;});
+  tr.children[4].textContent=item.options[0].label;tr.children[5].textContent=item.options[1].label;});
  $('items').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectItem(items[Number(b.dataset.open)]));
  const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]);
  $('summaryBtn').disabled=!ready;

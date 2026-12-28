@@ -478,6 +478,7 @@ function loadReplay(){
   ?current.samples.length+' amostras · play/pause e velocidade sem lag':'';
 }
 const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const fmtSecs=v=>Number.isFinite(Number(v))&&v!==null&&v!==undefined?Number(v).toFixed(1).replace('.',',')+'s':'sem dados';
 function dayChallenges(date){return challenges.filter(c=>c.date===date&&c.slot!=='teste')
  .sort((a,b)=>(a.itemIndex||0)-(b.itemIndex||0));}
 function renderCalendar(){
@@ -502,8 +503,8 @@ function renderDayChallenges(){syncThorSummaryBtn();
  const all=[...list,...teste];
  if(!all.length){$('challenges').innerHTML='<div class="empty">'+(selectedDate?'Nenhum lance neste dia ainda.':'Clica num dia acima pra começar.')+'</div>';return;}
  const done=list.length>0&&list.every(c=>c.evaluatedByMe);
- $('challenges').innerHTML='<p class="muted" style="margin:4px 0 8px"><strong>'+fmtDate(selectedDate)+'</strong> · '+list.filter(c=>c.evaluatedByMe).length+'/'+list.length+' avaliados por ti'+(done?' · <span class="check">✓ Pronto</span>':'')+' · <kbd>Setas</kbd> troca de lance sem avaliar · <kbd>Espaço</kbd> play/pause</p><div class="table-wrap"><table><thead><tr><th>Lance</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
- all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ $('challenges').innerHTML='<p class="muted" style="margin:4px 0 8px"><strong>'+fmtDate(selectedDate)+'</strong> · '+list.filter(c=>c.evaluatedByMe).length+'/'+list.length+' avaliados por ti'+(done?' · <span class="check">✓ Pronto</span>':'')+' · <kbd>Setas</kbd> troca de lance sem avaliar · <kbd>Espaço</kbd> play/pause</p><div class="table-wrap"><table><thead><tr><th>Lance</th><th>Desafio</th><th>Origem na memória</th><th>Tempo do lance</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
+ all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td style="white-space:nowrap">'+fmtSecs(c.provenance?.windowSeconds)+'</td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  all.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
   tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
