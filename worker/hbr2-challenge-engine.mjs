@@ -818,13 +818,34 @@ function blueInterceptTarget(player,path,offset=0){
 function blueTargetFor(s,p,i,ballPath){
  const b=s.b;
  if(i===0){
-  if(s.own==null&&b.vx>1.5){
+  // GK ESPERTO: sai do gol, fecha o angulo e ataca a bola solta.
+  // Antes ele ficava plantado em x~470-505 com y pequeno: nao saia.
+  if(s.own==null){
+   // Bola solta vindo pro gol (chute/passe): vai no ponto de interceptacao,
+   // mesmo que seja antes da area. Se a bola esta perto e lenta, sai nela.
    const hit=blueInterceptTarget(p,ballPath,0);
-   if(hit.x>330)return{x:Math.max(400,Math.min(512,hit.x-12)),y:cl(hit.y,70)};
+   const vel=Math.hypot(b.vx,b.vy);
+   if(b.vx>0.5&&hit.x>90)return{x:Math.max(300,Math.min(515,hit.x-12)),y:cl(hit.y,120)};
+   if(dist(p,b)<260&&vel<5.5)return{x:cl(b.x+b.vx*5,540),y:cl(b.y+b.vy*5,160)}; // ABAFAR bola solta perto
   }
-  const cx=s.own!=null?s.a[s.own].x:b.x;
-  const x=Math.max(425,Math.min(505,505-Math.max(0,cx-140)*0.24));
-  const y=cl(b.y*95/(Math.max(60,550-b.x)+95),68);
+  const carrier=s.own!=null?s.a[s.own]:null;
+  const cx=carrier?carrier.x:b.x, cy=carrier?carrier.y:b.y;
+  // Quanto mais perto o vermelho esta do gol, mais o GK SAI pra fechar:
+  // cx=140 -> x~500 (fica), cx=300 -> x~428, cx=420 -> x~374 (saiu).
+  // ABAFAR: portador perto e de frente pro gol -> GK sai NA BOLA,
+  // nao fica plantado fechando angulo. Alvo colado entre portador e gol;
+  // quanto mais perto, mais em cima dele (cx=380 -> alvo ~415 na altura dele).
+  if(carrier&&cx>290&&Math.abs(cy)<165){
+   const t=Math.max(0,Math.min(1,(cx-290)/150));
+   return{x:Math.min(512,cx+58-38*t),y:cl(cy*(0.8+0.2*t),165)};
+  }
+  if(carrier&&cx>200&&Math.abs(cy)<130){
+   return{x:Math.max(390,Math.min(500,cx+120)),y:cl(cy*0.85,130)};
+  }
+  const sai=Math.max(0,cx-120);
+  const x=Math.max(365,Math.min(505,505-sai*0.45));
+  // Acompanha a altura da bola/portador de verdade (antes y era ~metade).
+  const y=cl(cy*150/(Math.max(50,550-cx)+150),74);
   return{x,y};
  }
  const perto=[1,2].sort((u,v)=>dist(s.d[u],b)-dist(s.d[v],b))[0];
@@ -898,7 +919,7 @@ function simBase(S0,o,def){
   ev.aim={x:future.x,y:future.y,receiver:passReceiver,frames:future.frames,manual:Boolean(o.k?.manualTarget)};
  }
  if(!def)s.d=[];
- let alvo=null,levou=0;
+ let alvo=null,levou=0,ballPrev=null;
  for(let t=0;t<900&&!ev.end;t++){
   const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
@@ -918,8 +939,8 @@ function simBase(S0,o,def){
    // acompanha — inclusive durante carregada e espera do passe. Depois que
    // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
    // ele continua correndo pro último alvo, nunca congela.
-   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.9:.88);
-   if(s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?1.12:.88);
+   if(i!==0&&s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
     run(p,blueLastTarget[i],acc);return;
    }
    let target=blueTargetFor(s,p,i,ballPath);
@@ -968,7 +989,7 @@ function simBase(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
    }
   }else{
-   const px=b.x,py=b.y;b.x+=b.vx;b.y+=b.vy;
+   const px=b.x,py=b.y;ballPrev={x:px,y:py};b.x+=b.vx;b.y+=b.vy;
    const hit=blueContact(px,py,b,s.d);
    if(hit){
     const q=s.d[hit.i];b.x=px+(b.x-px)*hit.t;b.y=py+(b.y-py)*hit.t;
@@ -979,14 +1000,17 @@ function simBase(S0,o,def){
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
   }
   if(!ev.end){
-   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+8&&!(cd&&q.i===last));
+   // Dominio na curvinha: vale o trajeto da bola neste frame (segmento),
+   // nao so a posicao final — passou na linha dele, dominou.
+   const segDist=p=>{if(!ballPrev)return dist(p,b);const dx=b.x-ballPrev.x,dy=b.y-ballPrev.y,L=dx*dx+dy*dy;const u=L?Math.max(0,Math.min(1,((p.x-ballPrev.x)*dx+(p.y-ballPrev.y)*dy)/L)):0;return Math.hypot(p.x-(ballPrev.x+dx*u),p.y-(ballPrev.y+dy*u))};
+   const redHits=s.a.map((p,i)=>({team:'red',i,d:Math.min(dist(p,b),segDist(p))})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+10&&!(cd&&q.i===last));
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
     if(blueHits.length){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
     if(first?.team==='blue'&&Math.hypot(b.vx,b.vy)<=3.5){ev.end='perdeu';ev.who=first.i;}
-    else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx,b.vy)>RED_CONTROL_MAX_SPEED){
+    else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx-s.a[first.i].vx,b.vy-s.a[first.i].vy)>RED_CONTROL_MAX_SPEED){ // velocidade RELATIVA: correndo junto na curva, domina
      const q=s.a[first.i];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
      ev.rebote??={x:b.x,y:b.y};ev.strongPassBounce=first.i;last=first.i;cd=8;
      }
