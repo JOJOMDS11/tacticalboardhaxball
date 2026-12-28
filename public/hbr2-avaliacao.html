@@ -196,7 +196,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 </section>
 
 <section class="layout section">
-<div class="card"><h2 class="panel-title"><span class="num">2</span>Avaliação da jogada</h2>
+<div class="card"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="panel-title" id="evalTitle" style="margin:0">Avaliação da jogada</h2><button type="button" id="nextPlayBtn" style="font-weight:900">Próxima jogada →</button></div>
 <label class="lab">A jogada foi…</label>
 <div class="seg" id="playRating">
 <button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
@@ -766,6 +766,10 @@ function updateNav(){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
  $('navPos').textContent=i>=0?((selectedDate?fmtDate(selectedDate)+' · ':'')+'Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
  $('prevBtn').disabled=i<=0;$('nextBtn').disabled=i<0||i>=list.length-1;
+ const rotulo=i>=0?'Avaliação da jogada — Lance '+(i+1)+' de '+list.length:'Avaliação da jogada';
+ $('evalTitle').textContent=rotulo;$('voteTitle').textContent=rotulo;
+ $('nextPlayBtn').disabled=i<0||i>=list.length-1;
+ $('nextPlayBtn').textContent=i>=0&&i>=list.length-1?'Última jogada ✓':'Próxima jogada →';
 }
 async function goNav(delta){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
@@ -774,6 +778,7 @@ async function goNav(delta){
 }
 $('prevBtn').onclick=()=>goNav(-1).catch(e=>alert(e.message));
 $('nextBtn').onclick=()=>goNav(1).catch(e=>alert(e.message));
+$('nextPlayBtn').onclick=()=>goNav(1).catch(e=>alert(e.message)); // rascunho fica guardado, nao perde nada ao trocar
 document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
  if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
