@@ -1,0 +1,9 @@
+[Unit]
+Description=THOR estudo de replay 24h (marca/exclui cofre sozinho)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jojo-hbr2-agent
+EnvironmentFile=-/opt/jojo-hbr2-agent/thor-schedule.env
+ExecStart=/usr/bin/node --max-old-space-size=160 scripts/thor-replay-study.mjs
+Nice=15

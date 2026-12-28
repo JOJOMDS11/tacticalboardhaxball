@@ -179,7 +179,7 @@ test('8: teste e oficial-18h no mesmo dia, distintos, sem sobrescrever', async (
   const teste = buildDailyChallenge({ rows, date:'2026-12-27', slot:'teste' });
   const oficial = buildDailyChallenge({ rows, date:'2026-12-27', slot:'oficial-18h', usedPlayIds:[teste.challenge.playId] });
   assert.equal(teste.challenge.label,'Desafio de teste #00');
-  assert.equal(oficial.challenge.scheduledTime,'18:00');
+  assert.equal(oficial.challenge.scheduledTime,'18:00'); // avaliação é 18h; 22:30/00:00 é desafio público
   assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
   let r=await handler(req('/challenges',owner,{date:teste.date,slot:'teste',play:teste.play})); assert.equal(r.status,201);
   r=await handler(req('/challenges',owner,{date:oficial.date,slot:'oficial-18h',play:oficial.play})); assert.equal(r.status,201);

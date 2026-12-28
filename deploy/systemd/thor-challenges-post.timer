@@ -1,0 +1,10 @@
+[Unit]
+Description=THOR postar desafio publico meia-noite (America/Sao_Paulo)
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 America/Sao_Paulo
+Persistent=true
+Unit=thor-challenges-post.service
+
+[Install]
+WantedBy=timers.target

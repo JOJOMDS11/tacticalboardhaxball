@@ -1,0 +1,11 @@
+[Unit]
+Description=THOR estudo de replay (lote leve a cada 20min, 24h)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=20min
+Persistent=true
+Unit=thor-replay-study.service
+
+[Install]
+WantedBy=timers.target

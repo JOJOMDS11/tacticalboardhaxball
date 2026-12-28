@@ -116,10 +116,10 @@
 
     <section class="card section" aria-label="Adm do THOR">
       <h2 class="panel-title">🔐 Adm (só jojos)</h2>
-      <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): todo voto novo de avaliação e bifurcação entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com tua aprovação. Kun não vê esta página.</p>
+      <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <h3>Modelo de preferência (candidato aprovado influencia a decisão)</h3>
+      <h3>THOR neural (rede treinada no teu feedback; candidato aprovado influencia a decisão)</h3>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
@@ -141,12 +141,12 @@
       <article class="card">
         <h2 class="panel-title">Rotinas HBR2</h2>
         <div class="schedule-item">
-          <strong>18:00 · Novo desafio diário</strong>
-          <p>Gera o relatório de aprendizado e publica um novo HTML Beta HBR2 jogável para inspeção. É uma entrega diária, separada da preparação semanal.</p>
+          <strong>18:00 · Diário + bifurcação + avaliação</strong>
+          <p>Às 18:00 ele escreve o diário e manda bifurcação (3) e avaliação humana (5) pros professores (America/Sao_Paulo). Lance não repete dentro de 1 ano.</p>
         </div>
         <div class="schedule-item">
-          <strong>22:00 · Preparação das jogadas da semana</strong>
-          <p>Rotina separada para preparar o conjunto de jogadas da semana. Não substitui o desafio diário das 18h nem aprova automaticamente um modelo.</p>
+          <strong>04:00 absorção · 22:30 prepara desafio público · 00:00 posta</strong>
+          <p>Às 04:00 ele absorve o feedback, retruca e revisa o cofre (200 jogadas curtas em números) — a opinião dele entra na rede neural antes de apagar do cofre, certo ou errado. O desafio público do site é preparado às 22:30 e postado à meia-noite. Às 04:00 ele transcende sozinho, sem aprovação.</p>
         </div>
         <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
         <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir o último desafio jogável atualizado ↗</a>
@@ -198,7 +198,7 @@
         <h2 class="panel-title">Modelo atualmente ativo</h2>
         <div class="row"><span class="status"><span class="dot"></span><span id="activeStatus">Carregando</span></span><span class="stat-sub" id="activeDate">—</span></div>
         <p class="model-id" id="activeId">—</p>
-        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Um candidato novo não substitui esta versão sem aprovação.</p>
+        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Às 04:00 a transcendência substitui esta versão sozinha; rollback manual volta.</p>
         <div class="links"><a id="activeJson" href="#" target="_blank" rel="noopener">Abrir JSON ativo ↗</a></div>
       </article>
       <article class="card">
@@ -206,7 +206,7 @@
         <div class="row"><strong id="decisionTitle">Carregando</strong><span id="decisionPill" class="pill">—</span></div>
         <p id="decisionText" class="stat-sub">—</p>
         <div id="decisionNotice" class="notice neutral">Os dados serão carregados automaticamente.</div>
-        <p class="footer-note">A página é de consulta. A aprovação continua protegida no VPS; nenhum token ou segredo fica exposto no navegador.</p>
+        <p class="footer-note">A página é de consulta. Transcendência 04:00 é automática; rollback continua protegido no VPS.</p>
       </article>
     </section>
 
@@ -267,7 +267,7 @@
       </article>
     </section>
 
-    <p class="footer-note">Rotinas separadas: às 18:00 (horário de Brasília), publicação do novo desafio diário jogável e do relatório; às 22:00, preparação das jogadas da semana. O modelo ativo só muda com evidência suficiente e aprovação. Campo e física Bazinga x3 permanecem fora deste processo.</p>
+    <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 18:00 diário + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
 
   <script>
@@ -897,7 +897,10 @@
           const active = d.activeModel;
           root.append(node("p", "stat-sub", active
             ? "Versão ativa: " + active.versionLabel + " (candidato " + active.candidateId +
-              ", " + (active.votesUsed || 0) + " votos de treino). Influencia a decisão dos próximos conjuntos."
+              ", " + (active.votesUsed || 0) + " votos de treino" +
+              (active.neural ? ", rede neural " + active.neural.version +
+                " com teto ±" + active.neural.influenceCap : ", sem rede neural") +
+              "). Influencia a decisão dos próximos conjuntos."
             : "Versão ativa: base (nenhum candidato aprovado ainda)."));
           const ba = d.sorteadaBeforeAfter;
           if (ba) root.append(node("p", "stat-sub",
@@ -907,9 +910,19 @@
             (ba.after.accuracy === null ? "sem dados" : Math.round(ba.after.accuracy * 100) + "% (" + ba.after.thorMatch + "/" + ba.after.votes + ")") +
             ". Amostra pequena não prova melhora."));
           for (const c of [...(d.candidates || [])].reverse()) {
+            const pct = v => v === null || v === undefined ? "sem dados" : Math.round(v * 100) + "%";
+            const neuralText = c.neural?.weights
+              ? " · rede neural treinada em " + c.neural.training.votesUsed +
+                " votos (acerto no treino " + pct(c.neural.training.heuristicAccuracy) +
+                " heurística → " + pct(c.neural.training.combinedAccuracyAfter) +
+                " com a rede) · sorteadas (só medem): base " +
+                pct(c.neural.sorteada.baseHeuristicAccuracy) + " → candidato " +
+                pct(c.neural.sorteada.candidateCombinedAccuracy) + " (" +
+                c.neural.sorteada.votes + " votos; amostra pequena não prova)"
+              : (c.neural?.reason ? " · rede neural: " + c.neural.reason : "");
             const row = node("div", "stat-sub",
               c.candidateId + " · " + (c.preferenceWeights?.votesUsed ?? c.trainingVotes ?? 0) +
-              " votos · " + (c.approval ? "aprovado como " + (c.approval.modelVersion || "") : "aguardando aprovação"));
+              " votos" + neuralText + " · " + (c.approval ? "ativo como " + (c.approval.modelVersion || "") : "sem transcendência (0%)"));
             if (!c.approval) {
               const btn = node("button", "", "Aprovar e virar versão nova");
               btn.type = "button";

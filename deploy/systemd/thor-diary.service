@@ -1,0 +1,9 @@
+[Unit]
+Description=THOR diario
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jojo-hbr2-agent
+EnvironmentFile=-/opt/jojo-hbr2-agent/thor-schedule.env
+ExecStart=/usr/bin/node --max-old-space-size=160 scripts/thor-schedule.mjs diario
+Nice=10

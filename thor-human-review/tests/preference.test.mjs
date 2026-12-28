@@ -75,7 +75,7 @@ test('duas notas <1000 são ruins e gol contra truncado é declarado', () => {
   assert.deepEqual(truncatedShare(item), { A: 0.17, B: 0.01, horizonSeconds: 8 });
 });
 
-test('retrucar só depois do voto; absorção pega texto; aprovado vira versão e influencia; rollback volta', async () => {
+test('retrucar só depois do voto; absorção pega texto; transcende sozinho e influencia; rollback volta', async () => {
   const handler = createHandler({ store: memoryStore(), env });
   const owner = await login(handler, 1), guest = await login(handler, 2);
   let r = await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
@@ -108,19 +108,26 @@ test('retrucar só depois do voto; absorção pega texto; aprovado vira versão 
   assert.equal(absorption.verdicts[0].verdictLabel, 'não tinha razão');
   assert.match(absorption.diary.lessons.join(' '), /Conferi os comentários/);
   assert.match(absorption.diary.lessons.join(' '), /retrucada/);
+  // Rede neural treinou na absorção com os votos de treino (4) e mediu
+  // nas sorteadas (2) sem treinar nelas.
+  assert.ok(absorption.candidate.neural.weights.W1.length > 0);
+  assert.equal(absorption.candidate.neural.training.votesUsed, 4);
+  assert.equal(absorption.candidate.neural.sorteada.votes, 2);
+  assert.match(absorption.diary.lessons.join(' '), /rede neural/);
   assert.ok(absorption.candidate.preferenceWeights.weights.shoot > 0);
   assert.ok(absorption.candidate.preferenceWeights.weights.pass < 0);
 
-  // Aprovar = versão nova ativa que influencia a decisão do próximo conjunto.
+  // Transcendência 04:00: versão ativa SOZINHA, sem aprovação.
+  assert.equal(absorption.candidate.status, 'transcendeu_sozinho_04h');
+  assert.equal(absorption.candidate.appliedToModel, true);
+  assert.equal(absorption.candidate.modelVersion, 'v1');
+  assert.equal(absorption.transcendence.semAprovacao, true);
   r = await handler(req('/bifurcation/candidates/approve', guest,
     { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 403);
   r = await handler(req('/bifurcation/candidates/approve', owner,
     { candidateId: absorption.candidate.candidateId }));
-  assert.equal(r.status, 201);
-  const approved = await r.json();
-  assert.equal(approved.approval.appliedToModel, true);
-  assert.equal(approved.model.versionLabel, 'v1');
+  assert.equal(r.status, 409, 'já transcendeu; aprovar de novo conflita');
 
   r = await handler(req('/bifurcation', owner, minimalSet('2026-12-29')));
   assert.equal(r.status, 201);

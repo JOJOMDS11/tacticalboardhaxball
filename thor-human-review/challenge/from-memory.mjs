@@ -736,10 +736,13 @@ function challengeOf(selected, { date, slot, generatedAt, focus }) {
   const itemIndex = reviewItemIndex(slot);
   return {
     date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT,
+    // Avaliação humana é do bloco das 18:00 (diário + bifurcação +
+    // avaliação); 22:30/00:00 é só o desafio público do site.
     scheduledTime: isOfficialReviewSlot(slot) ? '18:00' : null,
+    preparedTime: null,
     timezone: 'America/Sao_Paulo',
     label: slot === 'teste' ? 'Desafio de teste #00'
-      : 'Avaliação humana · lance ' + itemIndex + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18h',
+      : 'Avaliação humana · lance ' + itemIndex + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18:00 (diário + bifurcação + avaliação)',
     playId: selected.playId, kind: selected.kind,
     provenance: selected.provenance,
     generatedAt: generatedAt || new Date().toISOString(),

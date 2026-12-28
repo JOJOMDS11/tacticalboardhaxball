@@ -2,12 +2,18 @@
 // Identidade vem só da sessão assinada; o navegador nunca prova quem é.
 // Registros guardam apenas IDs internos (avaliador-1/2), nunca nome/e-mail.
 // Histórico append-only: nenhuma rota apaga ou sobrescreve avaliação.
-// Modelo de preferência só muda com aprovação do João (versão nova +
-// rollback); missão, física e tactical-knowledge.json intactos.
+// Às 04:00 o THOR transcende sozinho: neural+preferência viram versão
+// ativa sem aprovação (rollback manual do João preservado pra intervir);
+// missão, física e tactical-knowledge.json intactos.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
+import { buildNeuralCandidate } from '../bifurcation/neural.mjs';
+import { COFRE_CAP, cofreEntryFromItem, mergeCofre, reviewCofre,
+  cofreStats, usedWithinYear, reflectAlone, diaryQuality, feedbackMemories,
+  diarySpecificOpinions, cofreOpinionExamples, THOR_SCHEDULE }
+  from '../bifurcation/cofre.mjs';
 import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
   CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex,
   isNearDuplicateExperience } from '../challenge/from-memory.mjs';
@@ -78,6 +84,8 @@ export function challengeCalendar(challenges, today, expectedReviewers = 2) {
   }
   return out;
 }
+function dateSaoPauloOf(iso){const d=new Date(iso);if(Number.isNaN(d.getTime()))return null;const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const v=t=>p.find(x=>x.type===t)?.value;return v('year')+'-'+v('month')+'-'+v('day');}
+function yesterdaySaoPaulo(){const t=todaySaoPaulo();const d=new Date(t+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);}
 function todaySaoPaulo(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>p.find(x=>x.type===t)?.value;return v('year')+'-'+v('month')+'-'+v('day');}
 
 export function memoryStore() {
@@ -304,7 +312,7 @@ export function createHandler({ store, env }) {
     }
     return out.sort((a,b)=>String(a.absorbedAt).localeCompare(String(b.absorbedAt)));
   }
-  const ABSORPTION_NOTE = 'Absorção diária às 04:00 America/Sao_Paulo: todo voto novo entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com aprovação do João.';
+  const ABSORPTION_NOTE = 'Transcendência diária às 04:00 America/Sao_Paulo: ele senta com o diarinho, lê feedback, revisa o cofre (200 jogadas curtas em números) com ou sem feedback novo, retruca e atualiza a neural SOZINHO, sem aprovação — pode ser 0%, 1%, 2% no dia. Sorteada só mede, nunca treina. Rollback manual do João continua pra intervir.';
 
   // Revelação da opinião do THOR: só depois do voto do próprio avaliador.
   // Sem rating registrado, é “ainda não sabe” — nunca inventar porquê.
@@ -510,9 +518,11 @@ export function createHandler({ store, env }) {
         const playKey = await playKeyOf(play);
         const allChallenges = [];
         for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c) allChallenges.push(c); }
-        if (allChallenges.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio; lance nunca repete.' },409);
-        if (allChallenges.some(c=>isNearDuplicateExperience({provenance:play.origin}, c)))
-          return json({ error:'Lance vizinho da mesma partida já usado (parece a mesma jogada); escolha experiência distinta.' },409);
+        // Sem repetir lance dentro de 1 ano (avaliação e bifurcação).
+        const usedYear = usedWithinYear(allChallenges, date);
+        if (usedYear.playIds.has(play.playId)) return json({ error:'Experiência já usada em outro desafio dentro de 1 ano; lance não repete no ano.' },409);
+        if (usedYear.experiences.some(e=>isNearDuplicateExperience({provenance:play.origin}, e)))
+          return json({ error:'Lance vizinho da mesma partida já usado dentro de 1 ano (parece a mesma jogada); escolha experiência distinta.' },409);
         const versions = await store.list('plays/' + playKey + '/');
         if (!versions.length) {
           const record = { ...play, playKey, version: 1,
@@ -521,7 +531,7 @@ export function createHandler({ store, env }) {
           if (!okPlay) return json({ error: 'Conflito ao registrar a jogada do desafio.' }, 409);
         }
         const itemIndex = reviewItemIndex(slot);
-        const challenge = { date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT, scheduledTime: isOfficialReviewSlot(slot)?'18:00':null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste #00':'Avaliação humana · lance '+itemIndex+' de '+DAILY_REVIEW_COUNT+' · oficial 18h', playKey, playId: play.playId, title: play.title,
+        const challenge = { date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT, scheduledTime: isOfficialReviewSlot(slot)?THOR_SCHEDULE.bifurcacaoAvaliacao:null, preparedTime: null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste #00':'Avaliação humana · lance '+itemIndex+' de '+DAILY_REVIEW_COUNT+' · oficial 18:00 (diário + bifurcação + avaliação)', playKey, playId: play.playId, title: play.title,
           provenance: play.origin, generatedAt: new Date().toISOString(),
           generator: text(body.generator, 80) || 'thor-daily-challenge-v1' };
         const ok = await store.setNew(challengeKey, challenge);
@@ -579,6 +589,43 @@ export function createHandler({ store, env }) {
         }
         return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
       };
+      // Cofre: 200 jogadas curtas em números, 1 registro por entrada.
+      // É memória de trabalho (não voto): entrada removida na revisão
+      // sai do store; o diário da absorção guarda o resumo do porquê.
+      const cofreEntries = async () => {
+        const out = [];
+        for (const k of await store.list('thor-cofre/entries/')) {
+          const e = await store.get(k); if (e) out.push(e);
+        }
+        return out;
+      };
+      const saveCofre = async (kept, removed) => {
+        for (const e of removed || [])
+          await store.delete('thor-cofre/entries/' + e.entryId + '.json');
+        for (const e of kept || []) {
+          const key = 'thor-cofre/entries/' + e.entryId + '.json';
+          await store.delete(key);
+          await store.setNew(key, e);
+        }
+      };
+      // Opinião dele que saiu do cofre fora da absorção (estudo excluiu,
+      // teto de 200): capturada ANTES do delete e treinada na neural na
+      // absorção das 04:00. Apagar do cofre nunca apaga a opinião dele.
+      const NEURAL_OPINIONS_KEY = 'thor-neural-opinions/pending.json';
+      const pendingNeuralOpinions = async () =>
+        (await store.get(NEURAL_OPINIONS_KEY))?.examples || [];
+      const queueNeuralOpinions = async examples => {
+        const byId = new Map((await pendingNeuralOpinions())
+          .map(e => [e.id, e]));
+        for (const e of examples || []) if (e?.id) byId.set(e.id, e);
+        const all = [...byId.values()].slice(-400);
+        await store.delete(NEURAL_OPINIONS_KEY);
+        await store.setNew(NEURAL_OPINIONS_KEY,
+          { examples: all, updatedAt: new Date().toISOString() });
+        return all.length;
+      };
+      const clearNeuralOpinions = async () =>
+        store.delete(NEURAL_OPINIONS_KEY);
       const isLegacyBifurcationSet = set => !!set &&
         (set.items?.length !== 3 || set.bifurcationVersion === 'thor-bifurcation-v1' ||
          set.testOnly === true);
@@ -652,15 +699,25 @@ export function createHandler({ store, env }) {
           bifurcationVersion: set.bifurcationVersion || null,
           items: await (async () => {
             const lessons = await thorLessons();
+            const cofreByItem = new Map((await cofreEntries())
+              .filter(e => e.date === date && e.itemId)
+              .map(e => [e.itemId, e]));
             return set.items.map(item => {
               const myVote = mine.find(v => v.date === date && v.itemId === item.itemId) || null;
               const pub = publicBifurcationItem(item, myVote, set);
               if (!myVote) return pub; // lição só pós-voto, sem spoiler
               const similar = lessons.filter(l => l.category === item.category &&
                 !(l.date === date && l.itemId === item.itemId)).slice(-2);
-              return similar.length ? { ...pub, similarLessons: similar.map(l => ({
+              // Cofre só pós-voto: se ele ainda defende o lance contra
+              // os professores, a retrucada aparece junto da revelação.
+              const cofreEntry = cofreByItem.get(item.itemId);
+              const withCofre = cofreEntry?.postura === 'defende'
+                ? { ...pub, cofre: { marca: cofreEntry.marca,
+                    postura: cofreEntry.postura,
+                    textoRetrucada: cofreEntry.textoRetrucada } } : pub;
+              return similar.length ? { ...withCofre, similarLessons: similar.map(l => ({
                 date: l.date, verdict: l.verdict, lesson: l.lesson,
-                citation: 'Lição de lance parecido (' + l.date + '): ' + l.lesson })) } : pub;
+                citation: 'Lição de lance parecido (' + l.date + '): ' + l.lesson })) } : withCofre;
             });
           })() });
       }
@@ -674,12 +731,15 @@ export function createHandler({ store, env }) {
         let randomCount = 0;
         const itemIds = new Set(), candidateIds = new Set(), playIds = new Set();
         // Experiência já usada em outro dia nunca volta, em nenhuma categoria.
-        const usedPlayIds = new Set();
+        // Sem repetir lance dentro de 1 ano: conjunto usado há menos de
+        // 365 dias bloqueia a jogada; depois de 1 ano ela pode voltar.
+        const otherSets = [];
         for (const k of await store.list('bifurcations/')) {
           const other = await store.get(k);
           if (!other || (other.date === date && !includeExistingAsUsed)) continue;
-          for (const i of other.items || []) if (i.playId) usedPlayIds.add(i.playId);
+          otherSets.push(other);
         }
+        const usedPlayIds = usedWithinYear(otherSets, date).playIds;
         for (const item of body.items) {
           if (!quota.hasOwnProperty(item?.category)) return { error: 'Categoria inválida.', status: 400 };
           quota[item.category]++;
@@ -1127,12 +1187,17 @@ export function createHandler({ store, env }) {
           derivePreferenceWeights(await bifurcationVotes());
         const versions = await modelVersions();
         const version = versions.length + 1;
+        const neural = candidate.neural?.weights ? candidate.neural : null;
         const model = { version, versionLabel: 'v' + version,
           candidateId: candidate.candidateId, weights: weights.weights,
+          neural,
+          kind: neural ? 'neural-mlp+preference' : 'preference',
           votesUsed: weights.votesUsed, status: 'active',
           previousVersion: versions.at(-1)?.versionLabel || 'base',
           approvedBy: me.reviewerId, approvedAt: new Date().toISOString(),
-          note: 'Versão nova aprovada pelo João: influencia a decisão dos próximos conjuntos. Rollback volta sem apagar histórico.' };
+          note: 'Versão nova aprovada pelo João: ' +
+            (neural ? 'rede neural treinada no feedback + viés ' : 'viés ') +
+            'influencia a decisão dos próximos conjuntos (teto declarado). Rollback volta sem apagar histórico.' };
         const approval = { candidateId: candidate.candidateId, approvedBy: me.reviewerId,
           approvedAt: model.approvedAt, appliedToModel: true,
           modelVersion: model.versionLabel,
@@ -1161,7 +1226,10 @@ export function createHandler({ store, env }) {
         const version = versions.length + 1;
         const model = { version, versionLabel: 'v' + version,
           candidateId: target?.candidateId || null,
-          weights: target?.weights || {}, votesUsed: target?.votesUsed || 0,
+          weights: target?.weights || {},
+          neural: target?.neural || null,
+          kind: target?.kind || 'preference',
+          votesUsed: target?.votesUsed || 0,
           status: 'active', rollbackOf: versions.at(-1).versionLabel,
           rollbackTo: target?.versionLabel || 'base',
           previousVersion: versions.at(-1).versionLabel,
@@ -1323,6 +1391,177 @@ export function createHandler({ store, env }) {
       // rota como adm): todo voto novo de avaliação + bifurcação entra no
       // diário de aprendizado e no candidato, sem esperar 50. Sorteada
       // nunca treina; legado de teste fora; modelo ativo intacto.
+      if (route === '/schedule' && request.method === 'GET') {
+        return json({ schedule: THOR_SCHEDULE,
+          note: 'Replay 24h: ele marca/exclui cofre sozinho (opinião dele ' +
+            'entra na neural antes de apagar, certo ou errado). 04:00 absorve ' +
+            'feedback (reflexão, não verdade), retruca e revisa o cofre; ' +
+            '18:00 diário + bifurcação (3) + avaliação humana (5); desafio ' +
+            'PÚBLICO do site preparado 22:30 e postado à meia-noite. ' +
+            'America/Sao_Paulo.' });
+      }
+      // Diário das 18:00 (junto de bifurcação + avaliação humana):
+      // reflexão 100% cabeça dele + opinião específica/emocional.
+      // Idempotente por dia; só adm roda/vê.
+      // Monta o diário de uma data com a cabeça/memória ATUAIS (rerun de
+      // ontem relê o feedback daquele dia e reescreve sem resetar nada:
+      // versão anterior fica preservada, rerun é registro novo).
+      const buildDiary = async (date, extra = {}) => {
+        const entries = await cofreEntries();
+        const reflexaoBase = reflectAlone(entries, { date });
+        const lastAbsorption = (await absorptionRecords()).at(-1) || null;
+        const [y, m, d] = date.split('-');
+        const prevDiaries = [];
+        for (const k of await store.list('thor-diary/')) {
+          const d0 = await store.get(k); if (d0 && d0.date !== date) prevDiaries.push(d0);
+        }
+        // Opinião específica + memória de feedback: ele puxa o que jojos/
+        // kun falaram semanas atrás SÓ quando o tema (parede/trave/rebote
+        // etc.) volta no cofre dele. Pode xingar/creditar pelo nome;
+        // diário é só do adm, nada vaza pro kun. Reflexão base continua
+        // 100% cabeça dele; isto é a parte opinativa por cima.
+        const memories = feedbackMemories({
+          votes: await bifurcationVotes(), replies: await bifurcationReplies(),
+          reviews: await allReviews(), lessons: await thorLessons(),
+          names: await reviewerNames() });
+        const especificas = diarySpecificOpinions({ entries, memories,
+          date, previousDiaries: prevDiaries });
+        const reflexao = { ...reflexaoBase,
+          opinioesEspecificas: especificas.opinioes,
+          memoriasPuxadas: especificas.memoriasPuxadas,
+          regraOpiniao: especificas.regra,
+          diaryLines: [...reflexaoBase.diaryLines, ...especificas.diaryLines] };
+        const qualidade = diaryQuality(reflexao, prevDiaries);
+        const diary = { date, qualidade, schedule: THOR_SCHEDULE.diarioReflexao +
+            ' America/Sao_Paulo',
+          title: d + '/' + m + '/' + y + ' — diário das 18:00',
+          fonte: reflexao.fonte, reflexao,
+          cofre: cofreStats(entries),
+          ultimaAbsorcao: lastAbsorption ? { date: lastAbsorption.date,
+            lessons: lastAbsorption.diary?.lessons || [] } : null,
+          lines: reflexao.diaryLines,
+          opinioesEspecificas: especificas.opinioes,
+          memoriasPuxadas: especificas.memoriasPuxadas,
+          writtenAt: new Date().toISOString(), ...extra };
+        return diary;
+      };
+      if (route === '/diary/run' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm roda o diário das 18:00.' }, 403);
+        const date = todaySaoPaulo();
+        const existing = await store.get('thor-diary/' + date + '.json');
+        if (existing) return json({ ok: true, created: false, diary: existing });
+        const diary = await buildDiary(date);
+        const ok = await store.setNew('thor-diary/' + date + '.json', diary);
+        if (!ok) return json({ ok: true, created: false,
+          diary: await store.get('thor-diary/' + date + '.json') });
+        return json({ ok: true, created: true, diary }, 201);
+      }
+      if (route === '/diary' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê o diário do THOR.' }, 403);
+        const byDate = new Map();
+        for (const k of await store.list('thor-diary/')) {
+          const d = await store.get(k); if (!d?.date) continue;
+          const prev = byDate.get(d.date);
+          // Rerun refeito manda na tela; original continua no store.
+          if (!prev || String(d.writtenAt).localeCompare(String(prev.writtenAt)) > 0)
+            byDate.set(d.date, { ...d,
+              versoesPreservadas: (prev?.versoesPreservadas || 0) + (prev ? 1 : 0) });
+          else prev.versoesPreservadas = (prev.versoesPreservadas || 0) + 1;
+        }
+        return json({ schedule: THOR_SCHEDULE,
+          diary: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)) });
+      }
+      if (route === '/cofre' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o cofre do THOR.' }, 403);
+        const entries = await cofreEntries();
+        return json({ cap: COFRE_CAP, stats: cofreStats(entries),
+          schedule: 'revisão 04:00 America/Sao_Paulo, com ou sem feedback',
+          entries: entries.map(({ numbers, ...rest }) => ({
+            ...rest, numeros: { heuristicA: numbers?.heuristicA,
+              heuristicB: numbers?.heuristicB, opcoes: numbers?.opcoes } })) });
+      }
+
+      // Estudo de replay 24h (script na VPS, adm): ele marca jogada curta
+      // no cofre por critério dele e exclui sozinho o que já resolveu,
+      // mesmo sem feedback de ninguém. Tudo vira reflexão: entrada sem
+      // numbers curtos ou sem playId é rejeitada, teto de 200 continua.
+      if (route === '/cofre/estudo' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (estudo do THOR) marca no cofre.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const novas = (Array.isArray(body?.entries) ? body.entries : [])
+          .slice(0, 60)
+          .filter(e => e?.playId && e?.entryId && e?.numbers?.a?.length === 29 &&
+            e?.numbers?.b?.length === 29 && e?.opiniao)
+          .map(e => ({ ...e, origem: 'estudo-replay',
+            feedback: { votos: 0, concordam: 0, divergem: 0,
+              retrucadas: 0, veredito: null } }));
+        const excluir = (Array.isArray(body?.excluir) ? body.excluir : [])
+          .slice(0, 60).filter(x => x?.playId);
+        const before = await cofreEntries();
+        const merged = mergeCofre(before, novas, { date: todaySaoPaulo() });
+        const excluirIds = new Set(excluir.map(x => x.playId));
+        const kept = merged.entries.filter(e => !excluirIds.has(e.playId));
+        const removedByStudy = merged.entries
+          .filter(e => excluirIds.has(e.playId))
+          .map(e => ({ ...e, motivo: excluir.find(x => x.playId === e.playId)?.motivo ||
+            'excluiu_sozinho_estudando' }));
+        // ANTES de apagar: opinião dele (excluídas + teto de 200) vai
+        // pra fila da neural; treina na absorção das 04:00, certo ou
+        // errado. Apagar do cofre não apaga a opinião dele.
+        const opinioes = cofreOpinionExamples(
+          [...merged.evicted, ...removedByStudy],
+          { date: todaySaoPaulo() });
+        const naFila = opinioes.examples.length
+          ? await queueNeuralOpinions(opinioes.examples)
+          : (await pendingNeuralOpinions()).length;
+        await saveCofre(kept, [...merged.evicted, ...removedByStudy]);
+        return json({ ok: true, marcadas: merged.added,
+          atualizadas: merged.updated,
+          excluidasSozinho: removedByStudy.map(e => e.playId),
+          opinioesNaFilaNeural: opinioes.examples.length,
+          filaNeuralTotal: naFila,
+          stats: cofreStats(kept),
+          note: 'Critério dele, sem feedback: marca excepcional/dúvida/ruim ' +
+            'e exclui o resolvido. Opinião dele capturada pra neural antes ' +
+            'de apagar do cofre (treina 04:00). Tudo reflexão.' });
+      }
+      // Conexão site->respostas: prova viva de que as respostas do site
+      // (avaliação/bifurcação/retrucada) estão chegando ao THOR e quantas
+      // esperam a próxima 04:00. Só adm; script da VPS chama isto antes
+      // de qualquer rerun/absorção (falha alto, nunca finge sucesso).
+      if (route === '/conexao' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê a conexão.' }, 403);
+        const previous = await absorptionRecords();
+        const absorbedReviewKeys = new Set(previous.flatMap(r => r.absorbedReviewKeys || []));
+        const absorbedVoteIds = new Set(previous.flatMap(r => r.absorbedVoteIds || []));
+        const absorbedReplyIds = new Set(previous.flatMap(r => r.absorbedReplyIds || []));
+        const latest = new Map();
+        for (const r of await allReviews()) latest.set(r.playKey + '/' + r.reviewerId, r);
+        const pendReviews = [...latest.values()].filter(r =>
+          !absorbedReviewKeys.has(r.playKey + '/' + r.reviewerId + '/' + r.revision));
+        const pendVotes = (await bifurcationVotes()).filter(v =>
+          v.trainingEligible && !v.testOnly && !v.measuredOnly &&
+          !absorbedVoteIds.has(v.voteId));
+        const pendReplies = (await bifurcationReplies()).filter(r =>
+          !r.testOnly && !absorbedReplyIds.has(r.replyId));
+        const dias = [...new Set([...pendReviews.map(r => dateSaoPauloOf(r.recordedAt)),
+          ...pendVotes.map(v => v.date), ...pendReplies.map(r => r.date)]
+          .filter(Boolean))].sort();
+        const diaryKeys = await store.list('thor-diary/');
+        return json({ ok: true, conectado: true, schedule: THOR_SCHEDULE,
+          pendenteProximaAbsorcao: { reviews: pendReviews.length,
+            bifurcationVotes: pendVotes.length, replies: pendReplies.length,
+            dias, diaMaisAntigo: dias[0] || null },
+          ultimaAbsorcao: previous.at(-1) ? { date: previous.at(-1).date,
+            absorbedAt: previous.at(-1).absorbedAt,
+            counts: previous.at(-1).counts } : null,
+          cofre: cofreStats(await cofreEntries()),
+          opinioesNaFilaNeural: (await pendingNeuralOpinions()).length,
+          modeloAtivo: (await activeModel())?.versionLabel || 'base',
+          diarios: diaryKeys.length,
+          note: 'Resposta do site entra aqui e espera a absorção das ' +
+            '04:00 (backlog inteiro, sem expirar).' });
+      }
       if (route === '/absorption' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o diário de aprendizado.' }, 403);
         const records = await absorptionRecords();
@@ -1332,6 +1571,31 @@ export function createHandler({ store, env }) {
       }
       if (route === '/absorption/run' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) roda a absorção.' }, 403);
+        // Lock: timer 04:00 + rerun manual ao mesmo tempo não podem
+        // treinar/apagar cofre em paralelo (opinião se perdia no conflito).
+        const LOCK_KEY = 'thor-locks/absorption.json';
+        const lockAtual = await store.get(LOCK_KEY);
+        if (lockAtual && Date.now() - Date.parse(lockAtual.at || 0) < 600000)
+          return json({ error: 'Absorção já rodando; espera terminar.' }, 409);
+        if (lockAtual) await store.delete(LOCK_KEY);
+        if (!await store.setNew(LOCK_KEY, { at: new Date().toISOString(), by: me.reviewerId }))
+          return json({ error: 'Absorção já rodando; espera terminar.' }, 409);
+        const releaseLock = async () => { await store.delete(LOCK_KEY); };
+        // Rerun (ex.: hoje 13:00 reler ontem): força releitura do feedback
+        // da data + refaz o diário dela, SEM recriar avaliação/bifurcação
+        // e SEM reset (warm start, histórico append-only). Sem rerunDate
+        // é a absorção normal das 04:00 — que lê TODO o backlog pendente:
+        // dia sem resposta não expira; se responderem tudo de uma vez,
+        // entra tudo na próxima 04:00, nada fica pra trás.
+        const absBody = await request.json().catch(() => ({}));
+        const rerunDate = absBody.rerun === true ? yesterdaySaoPaulo()
+          : (typeof absBody.rerunDate === 'string' &&
+             /^\d{4}-\d{2}-\d{2}$/.test(absBody.rerunDate)
+             ? absBody.rerunDate : null);
+        if (rerunDate && rerunDate > todaySaoPaulo())
+          return json({ error: 'Rerun não lê o futuro.' }, 400);
+        const setsAntes = { bifurcacoes: (await store.list('bifurcations/')).length,
+          avaliacoes: (await store.list('plays/')).length };
         const previous = await absorptionRecords();
         const absorbedReviewKeys = new Set(previous.flatMap(r => r.absorbedReviewKeys || []));
         const absorbedVoteIds = new Set(previous.flatMap(r => r.absorbedVoteIds || []));
@@ -1340,20 +1604,72 @@ export function createHandler({ store, env }) {
         const latestByPlayReviewer = new Map();
         for (const r of reviews) latestByPlayReviewer.set(r.playKey + '/' + r.reviewerId, r);
         const reviewKey = r => r.playKey + '/' + r.reviewerId + '/' + r.revision;
-        const newReviews = [...latestByPlayReviewer.values()]
+        const backlogReviews = [...latestByPlayReviewer.values()]
           .filter(r => !absorbedReviewKeys.has(reviewKey(r)));
         const votes = await bifurcationVotes();
-        const newVotes = votes.filter(v => v.trainingEligible && !v.testOnly &&
+        const backlogVotes = votes.filter(v => v.trainingEligible && !v.testOnly &&
           !v.measuredOnly && !absorbedVoteIds.has(v.voteId));
-        const newReplies = (await bifurcationReplies())
+        const allReplies0 = await bifurcationReplies();
+        const backlogReplies = allReplies0
           .filter(r => !r.testOnly && !absorbedReplyIds.has(r.replyId));
+        // Backlog pendente das 04:00: tudo que nunca foi absorvido, de
+        // qualquer dia (sem corte de data). Rerun soma a releitura da
+        // data pedida mesmo se já absorvida, sem duplicar contagem.
+        const backlogDays = [...new Set([
+          ...backlogReviews.map(r => dateSaoPauloOf(r.recordedAt)),
+          ...backlogVotes.map(v => v.date),
+          ...backlogReplies.map(r => r.date)].filter(Boolean))].sort();
+        const backlog = { reviews: backlogReviews.length,
+          bifurcationVotes: backlogVotes.length, replies: backlogReplies.length,
+          dias: backlogDays, diaMaisAntigo: backlogDays[0] || null,
+          note: 'Às 04:00 lê TODO o backlog pendente, sem corte de data: ' +
+            'dia sem resposta não expira e quem responde tudo de uma vez ' +
+            'entra tudo na próxima absorção.' };
+        const unionBy = (a, b, key) => [...new Map(
+          [...a, ...b].map(x => [key(x), x])).values()];
+        const newReviews = rerunDate ? unionBy(backlogReviews,
+          [...latestByPlayReviewer.values()].filter(r =>
+            dateSaoPauloOf(r.recordedAt) === rerunDate), reviewKey)
+          : backlogReviews;
+        const newVotes = rerunDate ? unionBy(backlogVotes,
+          votes.filter(v => v.trainingEligible && !v.testOnly &&
+            !v.measuredOnly && v.date === rerunDate), v => v.voteId)
+          : backlogVotes;
+        const newReplies = rerunDate ? unionBy(backlogReplies,
+          allReplies0.filter(r => !r.testOnly && r.date === rerunDate),
+          r => r.replyId) : backlogReplies;
         const reviewedKeys0 = new Set(previous.flatMap(r => r.reviewedKeys || []));
         const hasUnreviewed = votes.some(v => v.comment?.trim() &&
           !reviewedKeys0.has('vote:' + v.voteId));
-        if (!newReviews.length && !newVotes.length && !newReplies.length && !hasUnreviewed)
+        // Cofre revisa às 04:00 com ou sem feedback novo (1x/dia): sem
+        // voto novo ele relê as jogadas guardadas com a cabeça atual.
+        const cofreBefore = await cofreEntries();
+        const today0 = todaySaoPaulo();
+        const cofreReviewedToday = previous.some(r =>
+          r.date === today0 && r.cofre?.reviewed === true);
+        // Cofre vazio mas com lance marcado pra semear: roda mesmo sem
+        // feedback, senão o cofre nunca nasce.
+        let hasSeedable = false;
+        if (!cofreBefore.length) {
+          for (const k of await store.list('bifurcations/')) {
+            const set = await store.get(k);
+            if (set && !isLegacyBifurcationSet(set) &&
+                (set.items || []).some(i => i.selectionMode === 'duvida'))
+              { hasSeedable = true; break; }
+          }
+        }
+        // Opinião dele na fila da neural também acorda a absorção:
+        // sem isso ela esperaria voto novo pra entrar na cabeça dele.
+        const hasPendingOpinions = (await pendingNeuralOpinions()).length > 0;
+        if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
+            !hasUnreviewed && !hasPendingOpinions &&
+            ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
+          await releaseLock();
           return json({ ok: true, created: false,
-            message: 'Nada novo pra absorver; diário sem duplicar.',
-            latestCandidate: previous.at(-1)?.candidate || null });
+            message: 'Nada novo pra absorver e cofre já revisto hoje; transcendência de hoje já feita ou 0%, diário sem duplicar.',
+            transcendence: { transcended: false, percent: 0, semAprovacao: true },
+            cofre: cofreStats(cofreBefore),
+            latestCandidate: previous.at(-1)?.candidate || null }); }
         const themeCounts = {}, aspectCounts = {}, ratingCounts = {};
         let starsSum = 0;
         for (const r of newReviews) {
@@ -1372,8 +1688,11 @@ export function createHandler({ store, env }) {
           byCategory[v.category].votes++;
           if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
         }
-        const totalReviews = previous.reduce((n, r) => n + (r.counts?.reviews || 0), 0) + newReviews.length;
-        const totalVotes = previous.reduce((n, r) => n + (r.counts?.bifurcationVotes || 0), 0) + newVotes.length;
+        // Totais por chave única: reler no rerun não conta duas vezes.
+        const totalReviews = new Set([...absorbedReviewKeys,
+          ...newReviews.map(reviewKey)]).size;
+        const totalVotes = new Set([...absorbedVoteIds,
+          ...newVotes.map(v => v.voteId)]).size;
         const date = todaySaoPaulo();
         const [y, m, d] = date.split('-');
         const topThemes = Object.entries(themeCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -1412,21 +1731,31 @@ export function createHandler({ store, env }) {
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
           ' retrucada(s) de vocês depois do voto — texto entra no candidato, ' +
           'não vira verdade sozinho.');
-        lessons.push('Minha visão nova ficou no candidato, esperando aprovação do João. ' +
-          'Modelo ativo não mudou sozinho.');
+        lessons.push('Hoje eu transcendo sozinho às 04:00: sem esperar ' +
+          'aprovação de ninguém.');
+        if (backlogDays.length > 1 || (backlogDays[0] && backlogDays[0] < todaySaoPaulo()))
+          lessons.push('Li todo o backlog pendente: ' + backlog.reviews +
+            ' avaliação(ões), ' + backlog.bifurcationVotes + ' voto(s) e ' +
+            backlog.replies + ' retrucada(s) de ' + backlogDays.length +
+            ' dia(s) (desde ' + backlog.diaMaisAntigo + '). Dia sem ' +
+            'resposta não expira: responder tudo de uma vez entra tudo.');
+        if (rerunDate) lessons.push('Rerun de ' + rerunDate + ': reli o ' +
+          'feedback daquele dia e refiz o diário dele com a cabeça de ' +
+          'agora — sem recriar avaliação/bifurcação e sem resetar nada.');
         // Revisão junto da absorção 04:00 (sem horário separado): confere
         // comentário/retrucada, veredito e lição guardada pra citar depois.
         const reviewedKeys = new Set(previous.flatMap(r => r.reviewedKeys || []));
+        const allReplies = await bifurcationReplies();
         const reviewEntries = [
           ...votes.filter(v => v.comment?.trim()).map(v => ({
             key: 'vote:' + v.voteId, date: v.date, itemId: v.itemId,
             category: v.category, reviewerId: v.reviewerId, choice: v.choice,
             thorPreferred: v.thorPreferred, text: v.comment })),
-          ...(await bifurcationReplies()).map(r => ({
+          ...allReplies.map(r => ({
             key: 'reply:' + r.replyId, date: r.date, itemId: r.itemId,
             category: r.category, reviewerId: r.reviewerId, choice: r.choice,
             thorPreferred: r.thorPreferred, text: r.text }))
-        ].filter(e => !reviewedKeys.has(e.key));
+        ].filter(e => !reviewedKeys.has(e.key) || (rerunDate && e.date === rerunDate));
         const verdicts = [];
         for (const entry of reviewEntries) {
           const set = await bifurcationSetOf(entry.date);
@@ -1446,10 +1775,232 @@ export function createHandler({ store, env }) {
         if (verdicts.length) lessons.push('Conferi os comentários: ' +
           verdicts.map(v => v.itemId + ' — ' + v.verdictLabel + '. ' + v.reason).join(' '));
         const preferenceWeights = derivePreferenceWeights(votes);
-        const candidate = { candidateId: 'absorcao-' + date + '-' + (previous.length + 1),
-          status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
-          preferenceWeights,
-          trainingStarted: false, modelTouched: false,
+        // Rede neural absorve o feedback: voto de treino rotula o exemplo;
+        // comentário/retrucada vira peso (ênfase), veredito da revisão
+        // ajusta o peso — texto nunca vira verdade sozinho. Sorteada só
+        // mede o candidato pronto, nunca treina.
+        const feedbackWeights = new Map();
+        const allVerdicts = [...verdicts, ...(await thorLessons())];
+        for (const v of votes) {
+          if (!v.trainingEligible || v.measuredOnly || v.testOnly) continue;
+          let w = 1 + (v.comment?.trim() ? 0.5 : 0);
+          const replies = allReplies.filter(r => r.date === v.date &&
+            r.itemId === v.itemId && r.reviewerId === v.reviewerId);
+          w += Math.min(replies.length, 2) * 0.5;
+          const verdict = allVerdicts.find(x => x.date === v.date &&
+            x.itemId === v.itemId && x.reviewerId === v.reviewerId);
+          if (verdict?.verdict === 'tinha_razao' && v.choice !== v.thorPreferred)
+            w *= 1.5;
+          else if (verdict?.verdict === 'nao_tinha_razao') w *= 0.5;
+          feedbackWeights.set(v.voteId, Math.round(w * 100) / 100);
+        }
+        // Rede preliminar (só votos) relê o cofre na revisão; a rede
+        // FINAL treina depois, já com a opinião dele dos lances que
+        // vão sair do cofre — antes de apagar qualquer entrada.
+        const activeBefore = await activeModel();
+        // Warm start treina SÓ o novo (voto novo + voto cuja retrucada
+        // chegou agora); rerun/backlog relido não retreina o mesmo voto.
+        const trainVoteIds = activeBefore?.neural?.weights ? new Set([
+          ...backlogVotes.map(v => v.voteId),
+          ...votes.filter(v => backlogReplies.some(r => r.date === v.date &&
+            r.itemId === v.itemId && r.reviewerId === v.reviewerId))
+            .map(v => v.voteId)]) : null;
+        const neuralPreliminar = buildNeuralCandidate(votes,
+          { feedbackWeights, trainVoteIds,
+            initialWeights: activeBefore?.neural?.weights || null });
+        // --- Cofre: semeia com os lances que ele marcou (dúvida/votados),
+        // funde no teto de 200 e revisa com a cabeça nova, com ou sem
+        // feedback. Feedback entra como contagem; texto de avaliador
+        // nunca vai pro cofre (privacidade do adm intacta).
+        const allSets = [];
+        for (const k of await store.list('bifurcations/')) {
+          const set = await store.get(k); if (set) allSets.push(set);
+        }
+        const itemByKey = new Map();
+        for (const set of allSets)
+          for (const item of set.items || [])
+            itemByKey.set(set.date + '/' + item.itemId, { set, item });
+        const feedbackByPlayId = new Map();
+        const fbOf = playId => {
+          if (!feedbackByPlayId.has(playId)) feedbackByPlayId.set(playId,
+            { votos: 0, concordam: 0, divergem: 0, retrucadas: 0, veredito: null });
+          return feedbackByPlayId.get(playId);
+        };
+        for (const v of votes) {
+          if (v.testOnly) continue;
+          const hit = itemByKey.get(v.date + '/' + v.itemId);
+          if (!hit?.item.playId) continue;
+          const fb = fbOf(hit.item.playId);
+          fb.votos++;
+          if (v.choice === v.thorPreferred) fb.concordam++; else fb.divergem++;
+        }
+        for (const r of allReplies) {
+          if (r.testOnly) continue;
+          const hit = itemByKey.get(r.date + '/' + r.itemId);
+          if (hit?.item.playId) fbOf(hit.item.playId).retrucadas++;
+        }
+        for (const verdict of allVerdicts) {
+          const hit = itemByKey.get(verdict.date + '/' + verdict.itemId);
+          if (hit?.item.playId && verdict.verdict)
+            fbOf(hit.item.playId).veredito = verdict.verdict;
+        }
+        const votedKeys = new Set(votes.filter(v => !v.testOnly)
+          .map(v => v.date + '/' + v.itemId));
+        const seedEntries = [];
+        for (const set of allSets) {
+          if (isLegacyBifurcationSet(set)) continue;
+          for (const item of set.items || []) {
+            if (item.selectionMode !== 'duvida' &&
+                !votedKeys.has(set.date + '/' + item.itemId)) continue;
+            const entry = cofreEntryFromItem(item, { date: set.date,
+              feedback: feedbackByPlayId.get(item.playId) || null });
+            if (entry) seedEntries.push(entry);
+          }
+        }
+        const merged = mergeCofre(cofreBefore, seedEntries,
+          { cap: COFRE_CAP, date });
+        const activeNeuralWeights = neuralPreliminar.weights ||
+          activeBefore?.neural?.weights || null;
+        const cofreReview = reviewCofre(merged.entries, { date,
+          neuralWeights: activeNeuralWeights, feedbackByPlayId });
+        // REGRA: opinião dele entra na neural ANTES de apagar do cofre,
+        // certo ou errado — removidas da revisão + teto de 200 + fila
+        // do estudo. Só depois do treino (ou da fila) o delete acontece.
+        const opinioesEvicted = cofreOpinionExamples(merged.evicted,
+          { date }).examples;
+        const opinioesPendentes = await pendingNeuralOpinions();
+        const opinioesDele = [...opinioesPendentes,
+          ...cofreReview.neuralOpinions.examples, ...opinioesEvicted];
+        const semTreinoNovo = !!trainVoteIds && trainVoteIds.size === 0 &&
+          !opinioesDele.length;
+        const neuralBruta = buildNeuralCandidate(votes,
+          { feedbackWeights, cofreExamples: opinioesDele, trainVoteIds,
+            initialWeights: activeBefore?.neural?.weights || null });
+        const neural = semTreinoNovo
+          ? { ...activeBefore.neural, semRetreino: true,
+              training: { ...(activeBefore.neural.training || {}),
+                warmStart: true, votesUsed: 0, cofreOpinionsUsed: 0,
+                semRetreino: true } }
+          : neuralBruta;
+        let opinioesNaFila = 0;
+        // Fila só limpa DEPOIS do registro salvo (conflito não perde opinião).
+        if (!neural.weights && opinioesDele.length)
+          opinioesNaFila = await queueNeuralOpinions(opinioesDele);
+        if (semTreinoNovo) lessons.push('Sem feedback novo pra treinar: ' +
+          'não retreinei o mesmo voto no rerun, minha cabeça continua a ' +
+          'mesma (transcendência 0% hoje, sem versão inventada).');
+        else if (neural.weights) lessons.push('Treinei minha rede neural em ' +
+          neural.training.votesUsed + ' voto(s) de treino e em ' +
+          neural.training.cofreOpinionsUsed + ' opinião(ões) minha(s) de ' +
+          'lance que saiu do cofre (certo ou errado, antes de apagar — ' +
+          'minha visão fica na minha cabeça). Nas sorteadas, que nunca ' +
+          'treinaram, a base acerta ' +
+          (neural.sorteada.baseHeuristicAccuracy === null ? 'sem dados'
+            : Math.round(neural.sorteada.baseHeuristicAccuracy * 100) + '%') +
+          ' e o candidato com a rede ' +
+          (neural.sorteada.candidateCombinedAccuracy === null ? 'sem dados'
+            : Math.round(neural.sorteada.candidateCombinedAccuracy * 100) + '%') +
+          ' (' + neural.sorteada.votes + ' voto(s); amostra pequena não ' +
+          'prova melhora). Já virei a cabeça ativa sozinho, sem ' +
+          'aprovação — rollback manual continua se eu fizer bosta.');
+        else lessons.push('Rede neural ainda não treinou: ' + neural.reason +
+          (opinioesNaFila ? ' Minha(s) opinião(ões) do cofre ficou(aram) ' +
+            'na fila da neural (' + opinioesNaFila + '), não se perdeu.' : ''));
+        await saveCofre(cofreReview.entries,
+          [...merged.evicted, ...cofreReview.removed]);
+        const cofre = { reviewed: true, cap: COFRE_CAP,
+          seeded: seedEntries.length, added: merged.added,
+          updated: merged.updated, evictedByCap: merged.evicted.length,
+          ...cofreReview.summary, stats: cofreStats(cofreReview.entries),
+          removed: cofreReview.removed.map(e => ({ entryId: e.entryId,
+            playId: e.playId, itemId: e.itemId, motivo: e.motivo })),
+          defending: cofreReview.entries
+            .filter(e => e.postura === 'defende')
+            .map(e => ({ entryId: e.entryId, itemId: e.itemId,
+              marca: e.marca, textoRetrucada: e.textoRetrucada })),
+          opinioesTreinadasNaNeural: neural.training?.cofreOpinionsUsed || 0,
+          opinioesNaFilaNeural: opinioesNaFila,
+          note: 'Cofre = 200 jogadas curtas em números (sem replay ' +
+            'inteiro). Revisão 04:00 com ou sem feedback; opinião dele ' +
+            'entra na neural antes de apagar (certo ou errado); às ' +
+            '04:00 a neural transcende sozinha pra ativa, sem aprovação.' };
+        // Diário: no máximo 3 falas do cofre + resumo, sem textão.
+        lessons.push(...cofreReview.diaryLines.slice(0, 3));
+        if (cofreReview.diaryLines.length > 3)
+          lessons.push(cofreReview.diaryLines.at(-1));
+        // TRANSCENDÊNCIA 04:00: neural treinada vira versão ATIVA
+        // sozinha, sem aprovação. Sem rede treinada = 0% hoje, declara
+        // e não inventa versão. Rollback manual segue disponível.
+        const candidateId = 'absorcao-' + date + '-' + (previous.length + 1);
+        let transcendedModel = null;
+        if (neural.weights && !semTreinoNovo) {
+          const versionsNow = await modelVersions();
+          const version = versionsNow.length + 1;
+          transcendedModel = { version, versionLabel: 'v' + version,
+            candidateId, weights: preferenceWeights.weights, neural,
+            kind: 'neural-mlp+preference',
+            votesUsed: preferenceWeights.votesUsed, status: 'active',
+            previousVersion: versionsNow.at(-1)?.versionLabel || 'base',
+            approvedBy: 'thor-transcendencia-04h', autoTranscended: true,
+            approvedAt: new Date().toISOString(),
+            transcendence: { date, schedule: '04:00 America/Sao_Paulo',
+              semAprovacao: true,
+              sorteadaDeltaPp: neural.sorteada?.transcendenceDeltaPp ?? null,
+              sorteadaVotes: neural.sorteada?.votes || 0,
+              votesUsed: neural.training?.votesUsed || 0,
+              cofreOpinionsUsed: neural.training?.cofreOpinionsUsed || 0,
+              feedbackNovo: { reviews: newReviews.length,
+                bifurcationVotes: newVotes.length, replies: newReplies.length },
+              note: 'Delta nas sorteadas é medição do dia (pode ser ' +
+                '0%, negativo ou positivo); amostra pequena não prova ' +
+                'melhora. Sorteada nunca treinou.' },
+            note: 'Transcendeu sozinho às 04:00 (feedback + cofre + ' +
+              'diário), sem aprovação. Rollback manual do João volta ' +
+              'sem apagar histórico.' };
+          const okModel = await store.setNew('thor-model-versions/' +
+            String(version).padStart(6, '0') + '.json', transcendedModel);
+          if (!okModel) { await releaseLock();
+            return json({ error: 'Conflito de versão na transcendência, tente de novo.' }, 409); }
+          await store.setNew('bifurcation-approvals/' + candidateId + '.json',
+            { candidateId, approvedBy: 'thor-transcendencia-04h',
+              autoTranscended: true, approvedAt: transcendedModel.approvedAt,
+              appliedToModel: true, modelVersion: transcendedModel.versionLabel,
+              note: 'Transcendência automática das 04:00, sem aprovação.' });
+          lessons.push('Transcendi: ' + transcendedModel.versionLabel +
+            ' já é minha cabeça ativa (antes: ' +
+            transcendedModel.previousVersion + '), sem aprovação. ' +
+            'Nas sorteadas o passo de hoje foi ' +
+            (transcendedModel.transcendence.sorteadaDeltaPp === null
+              ? 'sem medição (sem sorteada)'
+              : transcendedModel.transcendence.sorteadaDeltaPp + ' ponto(s) percentual(is)') +
+            ' — pode ser 0%, pode até regredir; amostra pequena não ' +
+            'prova melhora, é só o passo do dia.');
+        } else {
+          lessons.push('Transcendência de hoje: 0% — ' + (semTreinoNovo
+            ? 'rerun sem feedback novo, sem retreinar o mesmo voto.'
+            : (neural.reason || 'sem exemplo suficiente pra atualizar a neural')) +
+            ' Cabeça ativa continua ' +
+            (activeBefore?.versionLabel || 'base') + '.');
+        }
+        const transcendence = transcendedModel
+          ? { transcended: true, semAprovacao: true,
+              modelVersion: transcendedModel.versionLabel,
+              previousVersion: transcendedModel.previousVersion,
+              sorteadaDeltaPp: transcendedModel.transcendence.sorteadaDeltaPp,
+              sorteadaVotes: transcendedModel.transcendence.sorteadaVotes }
+          : { transcended: false, semAprovacao: true, percent: 0,
+              modelVersion: activeBefore?.versionLabel || 'base',
+              reason: semTreinoNovo ? 'sem feedback novo; rerun não retreina'
+                : (neural.reason || 'neural não treinou hoje') };
+        const candidate = { candidateId,
+          status: transcendedModel ? 'transcendeu_sozinho_04h'
+            : 'sem_transcendencia_hoje',
+          appliedToModel: !!transcendedModel,
+          modelVersion: transcendedModel?.versionLabel || null,
+          transcendence,
+          preferenceWeights, neural, cofre,
+          trainingStarted: !!neural.weights && !semTreinoNovo,
+          modelTouched: !!transcendedModel,
           totalAbsorbedReviews: totalReviews, totalAbsorbedBifurcationVotes: totalVotes,
           note: ABSORPTION_NOTE };
         const record = { absorptionId: candidate.candidateId, date,
@@ -1465,13 +2016,45 @@ export function createHandler({ store, env }) {
           replies: newReplies.map(r => ({ replyId: r.replyId, date: r.date,
             itemId: r.itemId, reviewerId: r.reviewerId, text: r.text })),
           diary: { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons },
-          candidate, trainingStarted: false, modelTouched: false };
+          backlog,
+          rerun: rerunDate ? { date: rerunDate, refeitoEm: new Date().toISOString(),
+            semReset: true, semRecriarAvaliacaoBifurcacao: true,
+            relidos: { reviews: newReviews.length,
+              bifurcationVotes: newVotes.length, replies: newReplies.length } }
+            : null,
+          semRecriar: { antes: setsAntes,
+            depois: { bifurcacoes: (await store.list('bifurcations/')).length,
+              avaliacoes: (await store.list('plays/')).length } },
+          cofre, candidate, transcendence, trainingStarted: !!neural.weights,
+          modelTouched: !!transcendedModel };
         const ok = await store.setNew('absorption/' + String(previous.length + 1).padStart(6, '0') +
           '-' + record.absorptionId + '.json', record);
-        if (!ok) return json({ error: 'Conflito de absorção, tente de novo.' }, 409);
+        if (!ok) { await releaseLock();
+          return json({ error: 'Conflito de absorção, tente de novo.' }, 409); }
+        if (neural.weights && !semTreinoNovo) await clearNeuralOpinions();
         await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json',
           { ...candidate, trainingVotes: totalVotes, createdAt: record.absorbedAt });
-        return json({ ok: true, created: true, absorption: record }, 201);
+        // Rerun refaz o diário da data relida (versão nova, original
+        // preservado no store; GET /diary mostra a refeita). Sem reset:
+        // cofre, versões do modelo e histórico continuam os mesmos.
+        let diaryRefeito = null;
+        if (rerunDate) {
+          const original = await store.get('thor-diary/' + rerunDate + '.json');
+          const seq = (await store.list('thor-diary/' + rerunDate + '-rerun-')).length + 1;
+          diaryRefeito = await buildDiary(rerunDate, {
+            rerun: { de: rerunDate, refeitoEm: new Date().toISOString(),
+              versao: seq, versaoAnteriorPreservada: !!original,
+              semReset: true, semRecriarAvaliacaoBifurcacao: true,
+              absorptionId: record.absorptionId,
+              motivo: 'releu o feedback de ' + rerunDate +
+                ' e reescreveu o diário com a memória de agora' } });
+          await store.setNew('thor-diary/' + rerunDate + '-rerun-' +
+            String(seq).padStart(3, '0') + '.json', diaryRefeito);
+        }
+        await releaseLock();
+        return json({ ok: true, created: true, absorption: record,
+          backlog, diaryRefeito,
+          semRecriar: record.semRecriar }, 201);
       }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();

@@ -69,6 +69,14 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
+
+.how-box h3{margin:0 0 4px;font-size:17px;color:#ffe08a}.how-box .how-sub{margin:0 0 10px;color:#ffdf9e}
+.how-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0;margin:0;padding:0;list-style:none;border:2px solid #ffb020}
+.how-steps li{padding:10px 12px;border:1px solid #8a6414;background:#1d1403;color:#fff3d6}
+.how-steps b{display:block;color:#ffe08a;margin-bottom:3px}.how-note{margin:10px 0 0;color:#ffdf9e}
+.human-pending{border:3px solid #ffb020;background:linear-gradient(135deg,#3a2d10,#241a05);color:#ffe9b0;border-radius:8px;padding:14px 16px;margin:10px 0 4px;font-size:16px;line-height:1.5}
+.human-pending[hidden]{display:none}.human-pending strong{color:#ffe08a}
+.human-pending a{display:inline-block;margin-top:8px;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;font-weight:900;text-decoration:none;border:2px solid #ffe08a;border-radius:999px;padding:9px 16px}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
 </style>
 </head>
@@ -108,7 +116,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <span class="muted" id="frameInfo"></span>
 <span class="muted">Escolhe direto no botão grande de cada ramo (abre o popout já marcado) ou usa o botão Avaliar. Rever não reabre o popout.</span>
 </div>
-<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> é o mesmo lance com duas decisões diferentes — ramo A e ramo B, só um jogador muda e os seis reagem. Assiste os dois (play em cada ramo, Espaço pausa), escolhe a melhor opção e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe qual o THOR prefere — a escolha dele, a melhor opção e o porquê de cada ramo só aparecem depois de confirmares o voto. Às 4h ele absorve o que foi ensinado.</div>
+<div class="how-box" id="howBox" hidden><h3>❓ Como funciona — da bifurcação até retrucar o THOR</h3><p class="how-sub">Bifurcação é o sistema <strong>secundário</strong> (3/dia, às 18:00): a avaliação humana, com 5 lances, é a principal. Aqui é o mesmo lance com duas decisões — e o THOR defendendo a dele.</p><ol class="how-steps"><li><b>1 · Assiste A e B</b>Mesmo lance, só um jogador muda a decisão e os seis reagem nos dois ramos. Play em cada ramo, Espaço pausa, setas trocam sem votar.</li><li><b>2 · Escolhe sem spoiler</b>Tu não sabe qual ramo o THOR prefere. Escolhe A ou B e escreve o porquê se quiser (GK/VL/PV + vermelho/azul).</li><li><b>3 · Confere o resumo das 3</b>Dá pra mudar qualquer escolha antes de confirmar. Confirmou, os votos travam e viram registro.</li><li><b>4 · Revela o Resumo do THOR</b>Só aí aparece a preferência dele, a nota de cada ramo e o porquê — inclusive quando as duas opções são ruins e uma é só a menos ruim. Se tu ainda não fez a avaliação humana do dia, o aviso aparece bem em cima do resumo.</li><li><b>5 · Retruca o THOR</b>Depois do voto, retruca quantas vezes quiser em cada bifurcação: explica onde ele errou ou por que tu concorda. A retrucada entra na absorção das 04:00.</li><li><b>6 · Às 04:00 ele reflete</b>Ele lê todo o backlog pendente (avaliação + bifurcação + retrucadas, sem expirar), pode concordar ou te retrucar, revisa o cofre e atualiza a cabeça sozinho. A bifurcação sorteada só mede evolução, nunca treina.</li></ol><p class="how-note">Feedback não é verdade absoluta pra ele: é material de reflexão. Ele pode mudar de ideia — ou achar que o professor falou merda e defender a dele no diário das 18:00.</p></div>
 <div class="reveal" id="revealBox" hidden></div>
 </section>
 
@@ -124,6 +132,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
 <div class="dialog" style="width:min(920px,100%)">
 <h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<div class="human-pending" id="humanPendingBanner" hidden></div>
 <p class="muted" id="thorSummarySub"></p>
 <div id="thorSummaryBody"></div>
 <div class="actions"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
@@ -377,8 +386,26 @@ function syncThorSummaryBtn(){
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
 }
-function openThorSummary(){
+async function checkHumanPendingBanner(bifAnswered){
+ const banner=$('humanPendingBanner');banner.hidden=true;banner.innerHTML='';
+ // Aviso só quando a bifurcação terminou (resumo completo).
+ if(!items.length||bifAnswered<items.length)return;
+ try{
+  const d=await api('/challenges');
+  const day=(d.challenges||[]).filter(c=>c.date===date&&c.slot!=='teste');
+  if(!day.length)return; // sem avaliação gerada neste dia: nada a cobrar
+  const done=day.filter(c=>c.evaluatedByMe).length;
+  if(done>=day.length)return; // já fez: ignora, sem aviso
+  banner.innerHTML='<strong>⚠️ Você ainda não fez a avaliação humana de hoje</strong> ('+done+'/'+day.length+' lances). Ela é a principal — a bifurcação é a secundária.<br><a href="/hbr2-avaliacao.html">⭐ Ir para a avaliação humana</a>';
+  banner.hidden=false;
+ }catch(e){
+  banner.innerHTML='<strong>⚠️ Não consegui conferir a avaliação humana de hoje.</strong> Se você já fez, ignora este aviso.<br><a href="/hbr2-avaliacao.html">⭐ Conferir a avaliação humana</a>';
+  banner.hidden=false;
+ }
+}
+async function openThorSummary(){
  const answered=items.filter(item=>item.myVote);
+ await checkHumanPendingBanner(answered.length);
  $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
   answered.length+' de '+items.length+' respondidas · sem spoiler nas pendentes.';
  const body=$('thorSummaryBody');body.innerHTML='';

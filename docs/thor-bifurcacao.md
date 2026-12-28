@@ -43,7 +43,7 @@ das 18h — os quatro coexistem sem se confundir.
   com senha própria). Registros guardam só ID interno, nunca nome/e-mail.
 - **Absorção diária às 04:00 America/Sao_Paulo, sem esperar 50 votos** (sorteada fora): módulo de
   preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda
-  com aprovação do João; aprovar aqui não aplica nada sozinho.
+  transcende sozinho às 04:00 sem aprovação; rollback manual continua.
 - **Métricas** na página: concordância entre avaliadores (pares, unânime,
   kappa), acerto do THOR contra os votos (geral/categoria/modo de seleção),
   evolução só pela sorteada, pendentes por avaliador e divergência
@@ -110,7 +110,7 @@ nota 1–5/GK-VL-PV/foco).
   de avaliação humana + bifurcação (sorteada fora, legado de teste fora)
   entra no **diário de aprendizado** e num candidato novo, **sem esperar
   50 votos**. Rodar sem voto novo não duplica diário. Modelo ativo só
-  muda com aprovação do João.
+  transcende sozinho às 04:00, sem aprovação.
 - **Página de modelos só adm (jojos)**: borda bloqueia kun/demais
   avaliadores em `/hbr2-modelos.html` (403) e as rotas `/admin/*` e
   `/absorption*` são 403 pra guest. Adm vê avaliações do kun só nos
@@ -178,7 +178,7 @@ sem peso, por partida inteira); a leitura da memória é em streaming.
   (carregada e espera inclusas); não vê o passe planejado, atraso de
   percepção só atrasa interceptação, nunca congela. Jogadas de teste:
   `desafio-v24.html?jogadaTeste=1|2|3` (fora do ranking).
-- Candidato da absorção traz pesos de preferência; aprovação do João
+- Absorção das 04:00 traz pesos de preferência + neural e transcende sozinha; rollback do João
   vira versão nova (v1, v2…) que influencia a decisão dos próximos
   conjuntos; rollback cria versão nova com pesos anteriores/base.
   Antes×depois medido só nas sorteadas.
@@ -187,3 +187,150 @@ sem peso, por partida inteira); a leitura da memória é em streaming.
 - Retrucar o THOR só depois do voto; texto entra na absorção 04:00.
 - Revisão junto da absorção 04:00 (sem horário separado) confere comentário/retrucada: tinha razão / não tinha /
   não confere; lição citada pós-voto em lance parecido.
+
+
+## THOR neural pequeno (28/12/2026)
+- Rede MLP (`thor-human-review/bifurcation/neural.mjs`, ~500 parâmetros,
+  sem dependência): a mesma rede avalia A e B pela geometria do lance
+  (progresso, linha livre, espaço, pressão, distâncias, tipo, categoria);
+  P(A) = sigmoid(rede(A) − rede(B)).
+- Absorção 04:00 treina o candidato com TODOS os votos de treino (SGD
+  online, exemplo a exemplo, streaming — VPS 1 GB). Comentário e
+  retrucada viram peso/ênfase no exemplo rotulado pelo voto (veredito
+  "tinha razão" reforça, "não tinha" reduz); texto não vira verdade.
+- Sorteada nunca treina: mede o candidato pronto (base × candidato) e
+  o resultado aparece na página Modelos já ativo. Amostra
+  pequena não prova melhora — declarado na tela e no diário.
+- Aprovação do João grava a rede na versão nova; ela influencia a
+  decisão com teto ±0,75 no score (vira lance apertado, pode discordar
+  quando a heurística vê muito diferente) e o porquê declara a
+  influência. Rollback volta a rede da versão anterior/base junto.
+- Treino offline em streaming: `node --max-old-space-size=160
+  scripts/train-thor-neural.mjs votos.jsonl candidato.json` (1 voto por
+  linha; relê o arquivo a cada época, sem reter o conjunto).
+- Prova de aprendizado: `thor-human-review/tests/neural.test.mjs` —
+  regra humana que a heurística erra, held-out separado do treino.
+- Limite honesto: com poucos votos a rede memoriza mais do que aprende;
+  quem mede é a sorteada ao longo dos dias; ativação é automática às 04:00.
+  Avaliação humana principal (5/dia, nota/comentário) continua no
+  diário/lição; a rede treina no A/B rotulado da bifurcação.
+
+## Cofre, reflexão própria e horários (28/12/2026)
+
+- **Cofre**: 200 jogadas curtas em números (features A/B da rede +
+  posição dos seis/bola arredondada, ~600 bytes cada; nunca replay
+  inteiro nem frame solto). Ele marca bom/dúvida/ruim; teto duro de
+  200, dúvida e divergência com os professores ficam, bom resolvido
+  sai. Semeia dos lances de dúvida/votados da bifurcação.
+- **Revisão 04:00 junto da absorção, com ou sem feedback**: relê o
+  cofre com a cabeça nova (rede candidata declarada; decisão ativa só
+  muda com aprovação do João). Se os professores tinham razão e a
+  rede já concorda, sai do cofre e vira lição; se ele ainda discorda,
+  fica com postura "defende" e retrucada com os números do lance
+  (aluno chato, mas o feedback continua pesando na rede). Sem
+  feedback ele revisa igual e declara se nada mudou.
+- **Reflexão 100% cabeça dele + diário 18:00**: `reflectAlone` ignora
+  voto/comentário/retrucada de propósito; conclui padrão dos números
+  das jogadas que ele marcou, se faz perguntas (GK, terceira opção) e
+  escreve o diário das 18:00 (`POST /diary/run`, idempotente/dia),
+  junto da bifurcação (3) e da avaliação humana (5).
+  Amostra pequena é declarada, padrão não é inventado.
+- **Horários (America/Sao_Paulo, corrigidos 28/12)**: 04:00 absorção
+  do feedback + retrucada + revisão do cofre; **18:00 diário +
+  bifurcação (3) + avaliação humana (5)**; **22:30 prepara o desafio
+  PÚBLICO do site; 00:00 posta o desafio público**. Avaliação/
+  bifurcação NÃO são o desafio público. `scheduledTime` da avaliação
+  é `18:00`. Timers em `deploy/systemd/` (instalador copia, habilitar
+  é decisão do João).
+- **Opinião dele na neural antes de apagar do cofre (28/12)**: toda
+  entrada que sai do cofre — aprendeu, reviu sozinho, dúvida
+  resolvida, bom sem novidade, teto de 200, estudo excluiu — vira
+  exemplo da rede com o rótulo da opinião FINAL dele, **certo ou
+  errado** (`cofreOpinionExamples` → `buildNeuralCandidate`
+  `cofreExamples`). Fora da absorção, a opinião é capturada na fila
+  `thor-neural-opinions/pending.json` ANTES do delete e treina às
+  04:00. Sorteada continua fora: só mede. É assim que ele lembra
+  semanas depois — na cabeça (neural), não no cofre.
+- **Sem repetir lance dentro de 1 ano**: avaliação e bifurcação
+  bloqueiam playId (e lance vizinho da mesma partida) usado há menos
+  de 365 dias; depois de 1 ano pode voltar.
+
+
+## Cofre + estudo de replay 24h (28/12/2026)
+- Ele estuda replay o dia todo em lote leve (timer 20min, streaming, heap
+  160MB, nice): marca no cofre (200 jogadas curtas em números) só o que o
+  critério DELE mandar — excepcional, dúvida ou ruim, e só se for novidade.
+  A maioria não entra.
+- Sem feedback por dias ele continua: revê e exclui sozinho quando a cabeça
+  dele muda de tanto ver replay. Aprendendo, mesmo que ainda não seja o
+  certo (primeira semana/mês).
+- Tudo vira reflexão: voto e texto dos professores são opinião pra ele
+  refletir, nunca verdade absoluta; opinião dele manda, ele pode retrucar.
+- Diário 18:00: intervir só se estiver fazendo muita bosta (flag
+  `qualidade.precisaIntervencao`); senão deixa — nasceu ontem.
+- Rota adm `POST /cofre/estudo`; script `scripts/thor-replay-study.mjs`
+  (sem THOR_API_BASE/THOR_OWNER_COOKIE grava outbox e declara, não finge).
+
+
+## Transcendência das 04:00 (sem aprovação)
+Todo dia às 04:00 America/Sao_Paulo ele pega o diarinho/padrões, lê o
+feedback (avaliação + bifurcação das 18:00, retrucadas), revisa o cofre
+com ou sem feedback novo, retruca e atualiza a neural SOZINHO — vira
+versão ativa sem aprovação de ninguém. Parte da cabeça ativa de ontem
+(warm start, não reseta; opinião do cofre já absorvida fica nos pesos).
+O passo do dia pode ser 0%, 1%, 2% ou até regredir: o delta nas
+sorteadas (que nunca treinam) é declarado no diário/modelo, amostra
+pequena não prova melhora. Sem exemplo suficiente = 0% declarado, sem
+versão inventada. Rollback manual do João continua pra intervir se o
+diário fizer muita bosta.
+
+
+## Backlog das 04:00 e rerun de ontem
+
+- Às 04:00 a absorção lê **todo o backlog pendente**, sem corte de data:
+  dia sem resposta não expira; se jojos/kun responderem vários dias de uma
+  vez, entra tudo na próxima absorção (avaliações, votos e retrucadas
+  nunca absorvidos), declarado no diário com o dia mais antigo.
+- Rerun (ex.: hoje às 13:00 reler ontem): `POST /absorption/run` com
+  `{"rerun":true}` (ontem) ou `{"rerunDate":"AAAA-MM-DD"}`, ou
+  `node scripts/thor-schedule.mjs rerun`. Relê o feedback da data mesmo
+  se já absorvido, transcende com warm start (sem reset) e **refaz o
+  diário daquela data** como versão nova — o original fica preservado e
+  a tela mostra o refeito. Não recria avaliação humana nem bifurcação
+  (contagem de conjuntos antes/depois vai no registro).
+
+## Fluxo completo: avaliação humana até o retrucar
+
+1. **18:00** saem 5 lances de avaliação humana + 3 de bifurcação A/B
+   (sistemas separados; desafio público é 22:30/00:00, outra coisa).
+2. **Avaliação:** cada avaliador vê o lance SEM a opinião do THOR
+   (sem spoiler), dá nota 1–5, boa/mais ou menos/ruim, aspectos,
+   GK/VL/PV e comentário livre integral. Kun nunca vê voto/comentário
+   do jojos; adm vê os outros só depois do próprio voto (botão adm de
+   comentários humanos não mostra opinião do THOR).
+3. Depois de confirmar, revela a opinião do THOR naquele lance.
+4. **Bifurcação:** escolhe A ou B + comentário, sem saber a preferência
+   dele; depois do voto, revela o resumo/nota dele.
+5. **Retrucar:** só depois do voto, o avaliador escreve a retrucada
+   discordando/concordando. Texto guardado integral, append-only.
+6. **Conexão:** respostas ficam no site (Netlify Blobs); a VPS loga com
+   senha do adm no `thor-schedule.env` (cookie fresco; cookie velho
+   expirava em 12h) e confere em `GET /conexao` quantas esperam.
+7. **04:00 absorção:** lê TODO o backlog pendente (dia sem resposta não
+   expira; responder vários dias de uma vez entra tudo). Avaliação vira
+   contagem/temas/diário/memória; voto de bifurcação de treino rotula a
+   neural; comentário/retrucada viram peso e veredito dele (tinha razão /
+   não tinha / não confere) — reflexão, não verdade. Sorteada só mede,
+   nunca treina. Rerun relê e refaz diário sem retreinar o mesmo voto.
+8. Cofre revisa, opinião dele entra na neural antes de apagar, e ele
+   transcende sozinho (pode ser 0%). Diário das 18:00 conta com a
+   cabeça nova, podendo creditar ou xingar pelo nome.
+
+9. **Aviso no resumo:** ao terminar a bifurcação e abrir o Resumo do
+   THOR, se a avaliação humana do mesmo dia estiver pendente pro
+   avaliador da sessão, aparece aviso bem em cima do resumo com link
+   pra avaliação. Se já fez (ou não há avaliação gerada no dia), nenhum
+   aviso. A checagem usa só `evaluatedByMe` de `GET /challenges` — sem
+   spoiler e sem ver resposta de outro avaliador. O "Como funciona" da
+   avaliação e da bifurcação explica o fluxo inteiro, bonito e em
+   passos, até o retrucar e a absorção das 04:00.

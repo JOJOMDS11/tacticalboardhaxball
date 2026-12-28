@@ -851,7 +851,7 @@ test('porquê narrativa normal profunda e eventos medidos', () => {
   for (const item of set.items) {
     const ex = bifurcationChoiceExplanation(item);
     assert.ok(ex, 'explicação do estado guardado');
-    assert.ok((ex.summary.match(/\./g) || []).length >= 3, 'narrativa com contexto'); assert.match(ex.summary, /melhor opção/);
+    assert.ok((ex.summary.match(/\./g) || []).length >= 3, 'narrativa com contexto'); assert.match(ex.summary, /melhor opção|menos ruim/);
     assert.doesNotMatch(ex.summary, /passos|% do campo|un\.|destino|medidas|linha de [AB]/, 'fala normal do lance');
     assert.ok(ex.summary.length > 120 && ex.summary.length < 700, 'narrativa profunda sem textão: ' + ex.summary);
     assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre/);

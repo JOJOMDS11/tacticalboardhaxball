@@ -1,8 +1,9 @@
 // Modelo de preferência do THOR: candidato da absorção vira versão nova
-// SÓ com aprovação do João, influencia a decisão (preferred) dos próximos
+// às 04:00 transcende sozinho e influencia a decisão (preferred) dos próximos
 // conjuntos, e rollback volta pra versão anterior sem apagar histórico.
 // Pesos pequenos e declarados: viés por tipo de opção (e categoria+tipo)
 // aprendido dos votos de treino — sorteada nunca entra aqui.
+import { pairFeatures, neuralInfluence } from './neural.mjs';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r3 = v => Math.round(v * 1000) / 1000;
 
@@ -78,23 +79,39 @@ export function applyPreferenceModel(item, model) {
   if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB)) return item;
   const biasA = preferenceBias(model, item.category, item.options[0]?.kind);
   const biasB = preferenceBias(model, item.category, item.options[1]?.kind);
-  const adjustedA = r3(scoreA + biasA), adjustedB = r3(scoreB + biasB);
+  // Rede neural aprovada: influência com teto somada em A e tirada de B.
+  const neural = model.neural?.weights
+    ? neuralInfluence(model.neural, pairFeatures(item))
+    : { logit: 0, influence: 0, probabilityA: 0.5 };
+  const adjustedA = r3(scoreA + biasA + neural.influence);
+  const adjustedB = r3(scoreB + biasB - neural.influence);
   const preferred = adjustedA >= adjustedB ? 'A' : 'B';
   const flipped = preferred !== item.thorPreference.preferred;
   const version = model.versionLabel || ('v' + model.version);
-  const influence = (biasA !== biasB)
+  const neuralText = neural.influence !== 0
+    ? ' A rede neural ' + (model.neural.version || '') + ' da versão ' +
+      version + ' leu o lance e empurrou pra ' +
+      (neural.influence > 0 ? 'A' : 'B') + ' (influência ' +
+      (neural.influence > 0 ? '+' : '') + neural.influence +
+      ', teto ±' + (model.neural.influenceCap ?? 0.75) + ').'
+    : '';
+  const influence = ((biasA !== biasB)
     ? ' A versão ' + version + ' (aprovada pelo João) pesou na decisão: ' +
       'viés A ' + (biasA >= 0 ? '+' : '') + biasA + ' × B ' +
-      (biasB >= 0 ? '+' : '') + biasB + (flipped
-        ? ' — sem ela eu escolheria ' + item.thorPreference.preferred + '.'
-        : '.')
-    : '';
+      (biasB >= 0 ? '+' : '') + biasB + '.'
+    : '') + neuralText + (flipped
+      ? ' Sem a versão aprovada eu escolheria ' +
+        item.thorPreference.preferred + '.'
+      : '');
   const summary = (explanation.summary || '')
     .replace(/Por isso [AB] foi a melhor opção\./,
       'Por isso ' + preferred + ' foi a melhor opção.') + influence;
   return { ...item, thorPreference: { ...item.thorPreference, preferred,
     modelVersion: version, basePreferred: item.thorPreference.preferred,
     preferenceBias: { A: biasA, B: biasB, flipped },
+    neural: model.neural?.weights ? { version: model.neural.version,
+      logit: neural.logit, influence: neural.influence,
+      probabilityA: neural.probabilityA } : null,
     explanation: { ...explanation, bestOption: preferred, summary,
       adjustedScoreA: adjustedA, adjustedScoreB: adjustedB } } };
 }
