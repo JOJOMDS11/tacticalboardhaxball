@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-27",
-  "modelId": "hbr2-2026-12-27-e039fea93b",
+  "modelId": "hbr2-2026-12-27-31eebdb9ee",
   "comparedTo": "baseline-2026-12-26",
-  "previousReflectionDate": "2026-12-26",
+  "previousReflectionDate": "2026-12-27",
   "newDiscoveries": [
     {
       "feature": "passes.terceiro homem",
@@ -14,20 +14,20 @@
     {
       "feature": "movement.apoio",
       "previous": 2292,
-      "current": 12721,
-      "delta": 10429
+      "current": 13142,
+      "delta": 10850
     },
     {
       "feature": "movement.atração de pressão",
       "previous": 62,
-      "current": 528,
-      "delta": 466
+      "current": 562,
+      "delta": 500
     },
     {
       "feature": "movement.corrida sem bola",
       "previous": 58,
-      "current": 356,
-      "delta": 298
+      "current": 364,
+      "delta": 306
     },
     {
       "feature": "passes.passe sob pressão",
@@ -38,33 +38,35 @@
     {
       "feature": "passes.tabelinha / devolução",
       "previous": 4,
-      "current": 20,
-      "delta": 16
+      "current": 21,
+      "delta": 17
     }
   ],
   "improvements": [
-    "A quantidade média de movimentações subiu de 4.833 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+    "O gerador validou 1 solução(ões) a mais que a referência.",
+    "A média de passes subiu de 2.800 para 2.833. Isso é um sinal de construção mais longa, não prova sozinho de qualidade.",
+    "A quantidade média de movimentações subiu de 4.800 para 5.000. Ainda preciso conferir se esses movimentos foram úteis, e não apenas mais deslocamentos.",
+    "A diversidade de categorias subiu de 3 para 5.",
     "O uso de orientação técnica subiu de 0.0% para 100.0%."
   ],
   "problems": [
-    "A base tem 42 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
-    "A repetição de jogadas é crítica neste teste: 4/6 cenários comparáveis repetiram o fingerprint anterior.",
+    "A base tem 43 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
     "O modelo técnico ainda não comprovou a meta de 80% de validação.",
     "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
   ],
   "deltas": {
-    "validSolutions": 0,
-    "averagePasses": 0,
-    "averageMovements": 0.16699999999999982,
-    "categoryDiversity": 0,
+    "validSolutions": 1,
+    "averagePasses": 0.03300000000000036,
+    "averageMovements": 0.20000000000000018,
+    "categoryDiversity": 2,
     "technicalGuidanceShare": 1,
     "threePlayerShare": 0
   },
   "movementSnapshot": {
     "counts": {
-      "corrida sem bola": 356,
-      "apoio": 12721,
-      "atração de pressão": 528,
+      "corrida sem bola": 364,
+      "apoio": 13142,
+      "atração de pressão": 562,
       "cobertura": 0
     },
     "verdict": "promissora_mas_nao_comprovada",
@@ -75,12 +77,12 @@
       "verdict": "promissora_mas_nao_comprovada",
       "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.",
       "evidenceCount": 3,
-      "acceptedMatches": 42
+      "acceptedMatches": 43
     },
     "originality": {
-      "verdict": "repeticao_acima_do_aceitavel",
-      "reason": "4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
-      "repeatedShare": 0.6666666666666666
+      "verdict": "originalidade_nao_comprovada",
+      "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+      "repeatedShare": 0.3333333333333333
     },
     "technicalModel": {
       "verdict": "abaixo_da_meta_tecnica",
@@ -98,9 +100,9 @@
   "revisions": [
     {
       "topic": "originality",
-      "previous": "originalidade_nao_comprovada",
-      "current": "repeticao_acima_do_aceitavel",
-      "reason": "4/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."
+      "previous": "repeticao_acima_do_aceitavel",
+      "current": "originalidade_nao_comprovada",
+      "reason": "2/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada."
     }
   ],
   "confidence": "baixa",
