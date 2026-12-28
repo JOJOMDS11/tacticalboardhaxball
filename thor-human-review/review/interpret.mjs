@@ -13,6 +13,9 @@ const rules = [
   { kind: 'off_ball_run', topic: 'movimentação sem bola', mention: /\b(?:corrida sem bola|movimento sem bola|movimentacao sem bola)\b/,
     positive: /\b(?:houve|teve|fez)\s+(?:uma?\s+)?(?:corrida|movimento|movimentacao) sem bola\b/,
     negative: /\b(?:nao\s+(?:houve|teve|fez)|sem)\s+(?:uma?\s+)?(?:corrida|movimento|movimentacao) sem bola\b/ },
+  { kind: 'off_ball_movement_general', topic: 'movimentação', mention: /\b(movimentacao|movimento|posicionamento)\b/,
+    positive: /\b(?:movimentacao|movimento|posicionamento)\s+(?:foi\s+|era\s+|tava\s+|estava\s+)?(?:boa|bom|correta|correto|certa|certo)\b/,
+    negative: /\b(?:movimentacao|movimento|posicionamento)\s+(?:foi\s+|era\s+|tava\s+|estava\s+)?(?:ruim|errada|errado|estranha|estranho|confusa|confuso)\b|\b(?:movimentacao|movimento|posicionamento)\b[^.]*\b(?:estranha|estranho|errada|errado|ruim)\b/ },
   { kind: 'goal_scored', topic: 'gol', mention: /\b(gol|marcou)\b/,
     positive: /\b(?:saiu|houve|marcou|fez)\s+(?:um\s+)?gol\b/,
     negative: /\b(?:nao\s+(?:saiu|houve|marcou|fez)|sem)\s+(?:um\s+)?gol\b/ },
@@ -23,6 +26,7 @@ const rules = [
     positive: /\bposse\s+(?:era\s+)?(?:do\s+)?(?:time\s+)?azul\b/,
     negative: /\bposse\s+nao\s+(?:era\s+)?(?:do\s+)?(?:time\s+)?azul\b/ }
 ];
+import { resolveMentions } from '../adapters/players.mjs';
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const labels = new Set(['boa', 'mais_ou_menos', 'ruim']);
 function requireText(value, field) {
@@ -45,7 +49,7 @@ export function interpretReview(review) {
       const value = negative === positive ? null : positive;
       const hypothesis = /\b(?:talvez|acho|parece|parecia|poderia|poderiam|se tivesse|se houvesse)\b/.test(clause);
       const negatedPraise = /\bnao\s+(?:(?:foi|era|pareceu)\s+)?(?:bom|boa|otimo|otima|correto|correta|eficiente)\b/;
-      const unfavorable = /\b(?:ruim|ruins|pessimo|falhou|errado|lento|tarde)\b/.test(clause) || negatedPraise.test(clause);
+      const unfavorable = /\b(?:ruim|ruins|pessimo|falhou|errado|errada|lento|tarde|estranha|estranho|confusa|confuso)\b/.test(clause) || negatedPraise.test(clause);
       const favorable = /\b(?:bom|boa|otimo|otima|correto|correta|eficiente)\b/.test(clause) && !negatedPraise.test(clause);
       const opinion = unfavorable === favorable ? 'unspecified' : unfavorable ? 'negative' : 'positive';
       observations.push({ topic: rule.topic, kind: rule.kind, quote,
@@ -54,10 +58,16 @@ export function interpretReview(review) {
     }
   }
   const statedReasons = [...text.matchAll(/\b(?:porque|pois|já que)\s+([^.!?;]+)/giu)].map(m => m[1].trim());
+  // Quem é o "fulano": resolve GK/VL/PV + vermelho/azul (e nome/camisa) contra
+  // os jogadores cadastrados da jogada. Sem função/time, fica unknown e pede
+  // esclarecimento — nunca chuta quem é.
+  const roster = (review.players || []).map(p => ({ key: p.key || p.playerKey, team: p.team,
+    role: p.role, jersey: p.jersey ?? null, name: p.name || null, label: p.label || null }));
+  const mentions = text && roster.length ? resolveMentions(text, roster) : [];
   return { reviewerId: review.reviewerId, revision: review.revision ?? null, statedReasons,
-    rating: review.rating, comment: text, clauses, observations,
+    rating: review.rating, comment: text, clauses, observations, mentions,
     references: review.references || {},
-    needsClarification: Boolean(text && !observations.length),
+    needsClarification: Boolean(text && (!observations.length || mentions.some(m => m.status === 'unknown'))),
     limitation: 'Extração por padrões locais; argumentos implícitos ou ambíguos podem exigir esclarecimento.' };
 }
 export function analyzePlay({ missionId, playId, decision, evidence = [], reviews = [] }) {
@@ -122,4 +132,42 @@ export function analyzePlay({ missionId, playId, decision, evidence = [], review
       futureStudy: analyses.flatMap(r => r.assessment.filter(a => a.conclusion === 'discorda da evidência' ||
         a.conclusion === 'dados insuficientes').map(a => ({ reviewerId: r.reviewerId, topic: a.topic, reason: a.conclusion })))
     }, trainingAuthorized: false };
+}
+
+// Divergência entre avaliadores numa bifurcação A/B: interpreta os comentários
+// (GK/VL/PV + vermelho/azul resolvidos), compara temas/opiniões e separa
+// contradição factual de opinião divergente. Nunca vira verdade comprovada.
+export function interpretDivergence({ itemId = null, votes = [], players = [] } = {}) {
+  const interpreted = votes.map(vote => {
+    const reading = interpretReview({ reviewerId: vote.reviewerId,
+      rating: 'mais_ou_menos', comment: vote.comment || '',
+      players, references: {} });
+    return { reviewerId: vote.reviewerId, choice: vote.choice,
+      comment: vote.comment || '', observations: reading.observations,
+      statedReasons: reading.statedReasons, mentions: reading.mentions,
+      needsClarification: reading.needsClarification };
+  });
+  const choices = { A: votes.filter(v => v.choice === 'A').length,
+    B: votes.filter(v => v.choice === 'B').length };
+  const comparisons = [];
+  for (let i = 0; i < interpreted.length; i++)
+    for (let j = i + 1; j < interpreted.length; j++) {
+      const a = interpreted[i], b = interpreted[j];
+      for (const oa of a.observations) for (const ob of b.observations) {
+        if (oa.kind !== ob.kind) continue;
+        const factual = oa.factualClaim !== null && ob.factualClaim !== null;
+        comparisons.push({ reviewers: [a.reviewerId, b.reviewerId], topic: oa.topic,
+          result: factual
+            ? (oa.factualClaim === ob.factualClaim
+              ? 'afirmações semelhantes' : 'possível contradição factual; conferir o lance')
+            : (oa.opinion !== 'unspecified' && ob.opinion !== 'unspecified'
+              ? (oa.opinion === ob.opinion ? 'opiniões semelhantes' : 'opiniões divergentes')
+              : 'comparação inconclusiva') });
+      }
+    }
+  return { itemId, choices,
+    unanimous: votes.length > 0 && (choices.A === 0 || choices.B === 0),
+    divergent: choices.A > 0 && choices.B > 0,
+    reviewers: interpreted, comparisons,
+    limitation: 'Interpretação por regras locais dos comentários; divergência de opinião não é erro factual de nenhum avaliador.' };
 }

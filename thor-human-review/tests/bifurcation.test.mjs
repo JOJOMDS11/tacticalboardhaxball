@@ -1,0 +1,384 @@
+// Testes da bifurcação A/B (14 itens: plano base + adendo GPT).
+// Fixtures imitam o schema da memória só pra testar código; nenhum lance
+// real é gerado nem publicado a partir delas.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { auditMemory } from '../challenge/from-memory.mjs';
+import {
+  bifurcationCandidates, selectDailyBifurcations, simulateBranch,
+  simulateBifurcation, buildDailyBifurcationSet, pairedRandom
+} from '../bifurcation/engine.mjs';
+import { createHandler, memoryStore } from '../server/core.mjs';
+import { cleanupCandidates, isProtectedVotePath } from '../../scripts/sync-thor-bifurcation-votes.mjs';
+
+function memoryRow(m) {
+  const samples = [];
+  for (let f = 0; f < 100; f++) {
+    const ball = f <= 20 ? [m * 7, 0] : f <= 30 ? [m * 7 + (f - 20) * 18, 10]
+      : f <= 55 ? [180 + m * 7, 10] : [180 + m * 7 + (f - 55) * 16, -5];
+    samples.push({ tick: 1000 + f * 3, ball, carrierTeam: 'red', players: [
+      { id: 'r1', team: 'red', x: m * 7, y: 0 },
+      { id: 'r2', team: 'red', x: 180 + m * 7, y: 10 },
+      { id: 'r3', team: 'red', x: 120, y: -140 + f },
+      { id: 'b1', team: 'blue', x: 505, y: 0 },
+      { id: 'b2', team: 'blue', x: 300, y: 90 },
+      { id: 'b3', team: 'blue', x: 260, y: -90 }
+    ] });
+  }
+  return { sourceReplayId: 'fixture-' + m, matchIndex: m,
+    stadium: { name: 'Bazinga', width: 620, height: 270 }, stateSamples: samples };
+}
+const rows = Array.from({ length: 10 }, (_, i) => memoryRow(i));
+const audit = auditMemory(rows);
+const env = {
+  THOR_REVIEW_PASSWORD_1: 'senha-jojos-teste-123',
+  THOR_REVIEW_PASSWORD_2: 'senha-kun-teste-456',
+  THOR_REVIEW_PASSWORD_3: 'senha-avaliador3-789',
+  THOR_REVIEW_PASSWORD_4: 'senha-avaliador4-abc',
+  THOR_REVIEW_PASSWORD_5: 'senha-avaliador5-def',
+  THOR_REVIEW_SESSION_SECRET: 'segredo-de-teste-com-mais-de-32-caracteres'
+};
+async function login(handler, slot) {
+  const r = await handler(new Request('http://x/api/thor-review/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot: String(slot), password: env['THOR_REVIEW_PASSWORD_' + slot] })
+  }));
+  assert.equal(r.status, 200, 'login slot ' + slot);
+  return (r.headers.get('set-cookie') || '').split(';')[0];
+}
+const req = (path, cookie, body, method) => new Request('http://x/api/thor-review' + path, {
+  method: method || (body ? 'POST' : 'GET'),
+  headers: { 'Content-Type': 'application/json', Cookie: cookie },
+  body: body ? JSON.stringify(body) : undefined
+});
+let cachedSet = null;
+function dailySet(date = '2026-12-28') {
+  if (!cachedSet || cachedSet.date !== date)
+    cachedSet = buildDailyBifurcationSet({ experiences: audit.experiences, date, repetitions: 30 });
+  return structuredClone(cachedSet);
+}
+function minimalSet(date) {
+  const item = (slot, category, mode) => ({
+    itemId: date + '-' + slot + '-' + category, slot,
+    candidateId: 'cand-' + date + '-' + slot, playId: 'play-' + date + '-' + slot,
+    category, kind: 'pass', selectionMode: mode,
+    measuredOnly: mode === 'sorteada', trainingEligible: mode !== 'sorteada',
+    focalPlayerId: 'r2', focalLabel: 'VL vermelho', focalTeam: 'red',
+    provenance: { source: 'replay-features.jsonl', sourceReplayId: 'fixture', sampleIndex: 20 },
+    initialState: { tick: 1000, ball: { x: 0, y: 0, vx: 0, vy: 0 }, carrierId: 'r2',
+      carrierTeam: 'red', players: [
+        { id: 'r1', team: 'red', role: 'GK', x: -500, y: 0 },
+        { id: 'r2', team: 'red', role: 'VL', x: 0, y: 0 },
+        { id: 'r3', team: 'red', role: 'PV', x: 150, y: 80 },
+        { id: 'b1', team: 'blue', role: 'GK', x: 505, y: 0 },
+        { id: 'b2', team: 'blue', role: 'VL', x: 220, y: 60 },
+        { id: 'b3', team: 'blue', role: 'PV', x: 180, y: -90 }] },
+    options: [
+      { id: 'A', kind: 'pass', label: 'Passar pro PV vermelho', target: { x: 180, y: 80 }, score: 1 },
+      { id: 'B', kind: 'pass', label: 'Passar pro GK vermelho', target: { x: -450, y: 0 }, score: 0.9 }],
+    thorPreference: { preferred: 'A', probabilityA: 0.55, doubt: 0.99 },
+    simulation: { controllerVersion: 'thor-controller-heuristic-v1', repetitions: 30,
+      seeds: ['s1'], branches: {
+        A: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado',
+          frequentShare: 1, representative: { durationSeconds: 8, frames: [
+            { tick: 0, ball: [0, 0], players: [] }, { tick: 480, ball: [10, 0], players: [] }] } },
+        B: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado',
+          frequentShare: 1, representative: { durationSeconds: 8, frames: [
+            { tick: 0, ball: [0, 0], players: [] }, { tick: 480, ball: [-10, 0], players: [] }] } } } }
+  });
+  return { ok: true, date, timezone: 'America/Sao_Paulo',
+    bifurcationVersion: 'thor-bifurcation-v1', controllerVersion: 'thor-controller-heuristic-v1',
+    quota: { com_bola: 3, sem_bola: 1, defensiva: 1 }, generatedAt: date + 'T21:05:00.000Z',
+    items: [item(1, 'com_bola', 'duvida'), item(2, 'com_bola', 'duvida'),
+      item(3, 'com_bola', 'sorteada'), item(4, 'sem_bola', 'duvida'),
+      item(5, 'defensiva', 'duvida')],
+    trainingStarted: false, modelTouched: false, memoryMutated: false };
+}
+
+test('1: cota diária 3 com bola, 1 sem bola, 1 defensiva; 4 por dúvida', () => {
+  const candidates = bifurcationCandidates(audit.experiences);
+  assert.ok(candidates.length >= 15);
+  const selection = selectDailyBifurcations(candidates, '2026-12-28');
+  assert.equal(selection.ok, true);
+  assert.equal(selection.items.length, 5);
+  const quota = {};
+  for (const item of selection.items) quota[item.category] = (quota[item.category] || 0) + 1;
+  assert.deepEqual(quota, { com_bola: 3, sem_bola: 1, defensiva: 1 });
+  assert.equal(selection.items.filter(i => i.selectionMode === 'duvida').length, 4);
+  // Por dúvida = maior dúvida da categoria (fora a sorteada).
+  for (const category of ['com_bola', 'sem_bola', 'defensiva']) {
+    const doubts = selection.items.filter(i => i.category === category && i.selectionMode === 'duvida')
+      .map(i => i.doubt);
+    const rest = candidates.filter(c => c.category === category &&
+      !selection.items.some(i => i.candidateId === c.candidateId || i.playId === c.playId)).map(c => c.doubt);
+    if (doubts.length && rest.length) assert.ok(Math.min(...doubts) >= Math.max(...rest) - 1e-9);
+  }
+});
+
+test('2: sorteada mede evolução, nunca treina; experiências distintas', () => {
+  const selection = selectDailyBifurcations(bifurcationCandidates(audit.experiences), '2026-12-29');
+  const random = selection.items.filter(i => i.selectionMode === 'sorteada');
+  assert.equal(random.length, 1);
+  assert.equal(random[0].measuredOnly, true);
+  assert.equal(random[0].trainingEligible, false);
+  assert.equal(new Set(selection.items.map(i => i.playId)).size, 5);
+  assert.equal(new Set(selection.items.map(i => i.candidateId)).size, 5);
+  const again = selectDailyBifurcations(bifurcationCandidates(audit.experiences), '2026-12-29',
+    selection.items.map(i => i.candidateId));
+  assert.ok(!again.items?.some(i => selection.items.some(s => s.candidateId === i.candidateId)));
+});
+
+test('3: um jogador muda, seis autônomos, mesma versão/sementes, fim em gol/posse/8s', () => {
+  const set = dailySet();
+  assert.equal(set.ok, true);
+  for (const item of set.items) {
+    assert.equal(item.initialState.players.length, 6);
+    assert.equal(item.simulation.controllerVersion, 'thor-controller-heuristic-v1');
+    for (const branch of ['A', 'B']) {
+      const rep = item.simulation.branches[branch].representative;
+      assert.ok(rep.endTick <= 480);
+      assert.ok(['gol_do_time_com_a_bola', 'gol_contra',
+        'posse_controlada_adversario', 'tempo_esgotado'].includes(rep.outcome));
+      assert.equal(rep.frames[0].players.length, 6);
+    }
+  }
+  // Aleatório pareado: mesma semente/tick/jogador/ação = mesmo número A e B.
+  assert.equal(pairedRandom('s', 10, 'r2', 'decide:pass'), pairedRandom('s', 10, 'r2', 'decide:pass'));
+  const item = set.items[0];
+  const a1 = simulateBranch(item.initialState, item.focalPlayerId, item.options[0], { seed: 'x' });
+  const a2 = simulateBranch(item.initialState, item.focalPlayerId, item.options[0], { seed: 'x' });
+  assert.deepEqual(a1.frames, a2.frames); // determinístico por semente
+  assert.throws(() => simulateBranch({ ...item.initialState, players: item.initialState.players.slice(0, 5) },
+    item.focalPlayerId, item.options[0]), /seis jogadores/);
+});
+
+test('4: repetições 30–100 medindo tempo, desfecho frequente mostrado', () => {
+  const item = dailySet().items[0];
+  const sim = simulateBifurcation(item, { budgetMs: 30000 });
+  assert.ok(sim.repetitions >= 30 && sim.repetitions <= 100);
+  assert.ok(sim.pilotMs >= 1);
+  assert.equal(sim.seeds.length, sim.repetitions);
+  for (const branch of ['A', 'B']) {
+    const total = Object.values(sim.branches[branch].outcomeCounts).reduce((s, n) => s + n, 0);
+    assert.equal(total, sim.repetitions);
+    assert.equal(sim.branches[branch].representative.outcome, sim.branches[branch].frequentOutcome);
+  }
+  assert.match(sim.commandVariation, /física idêntica/);
+});
+
+test('5: API valida cota e esconde preferência/sorteada/estatísticas antes do voto', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  const set = dailySet();
+  let r = await handler(req('/bifurcation', guest, set));
+  assert.equal(r.status, 403);
+  r = await handler(req('/bifurcation', owner, set));
+  assert.equal(r.status, 201);
+  r = await handler(req('/bifurcation', owner, set));
+  assert.equal(r.status, 200); // regerar não sobrescreve
+  const bad = minimalSet('2026-12-30');
+  bad.items[3].category = 'com_bola';
+  r = await handler(req('/bifurcation', owner, bad));
+  assert.equal(r.status, 400);
+  const view = await (await handler(req('/bifurcation?date=2026-12-28', guest))).json();
+  assert.equal(view.items.length, 5);
+  for (const item of view.items) {
+    assert.equal(item.thorPreference, undefined);
+    assert.equal(item.selectionMode, undefined);
+    assert.equal(item.simulation.branches.A.outcomeCounts, undefined);
+    assert.ok(item.simulation.branches.A.representative.frames.length >= 2);
+    assert.equal(item.options[0].score, undefined);
+  }
+});
+
+test('6: resumo das 5 antes de confirmar; confirmado é imutável e revela', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const choices = minimalSet('2026-12-28').items.map(item =>
+    ({ itemId: item.itemId, choice: 'A', comment: 'o VL vermelho tinha opção melhor' }));
+  let r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices: choices.slice(0, 4) }));
+  assert.equal(r.status, 400); // resumo incompleto não confirma
+  r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices }));
+  assert.equal(r.status, 201);
+  const body = await r.json();
+  assert.equal(body.summary.immutable, true);
+  assert.equal(body.reveal[0].thorPreference.preferred, 'A'); // revela só depois
+  const changed = choices.map((c, i) => i === 0 ? { ...c, choice: 'B' } : c);
+  r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices: changed }));
+  assert.equal(r.status, 409); // imutável
+  r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices }));
+  assert.equal(r.status, 200); // mesmo resumo é idempotente
+});
+
+test('7: voto individual troca em rascunho, confirma trava, resultado depois', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const itemId = minimalSet('2026-12-28').items[0].itemId;
+  let r = await handler(req('/bifurcation/votes', guest,
+    { date: '2026-12-28', itemId, choice: 'B', comment: 'cobertura do GK azul' }));
+  assert.equal(r.status, 201);
+  const body = await r.json();
+  assert.equal(body.vote.locked, true);
+  assert.equal(body.reveal.thorPreference.preferred, 'A');
+  assert.ok(body.vote.snapshot.initialState);
+  assert.ok(body.vote.snapshot.seeds.length >= 1);
+  r = await handler(req('/bifurcation/votes', guest,
+    { date: '2026-12-28', itemId, choice: 'A' }));
+  assert.equal(r.status, 409); // travado
+});
+
+test('8: até 5 avaliadores independentes, sem nome/e-mail nos registros', async () => {
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const cookies = [];
+  for (let slot = 1; slot <= 5; slot++) cookies.push(await login(handler, slot));
+  const me5 = await (await handler(req('/me', cookies[4]))).json();
+  assert.equal(me5.reviewerId, 'avaliador-5');
+  assert.equal(me5.activeReviewers.length, 5);
+  await handler(req('/bifurcation', cookies[0], minimalSet('2026-12-28')));
+  const itemId = minimalSet('2026-12-28').items[0].itemId;
+  for (const cookie of cookies) {
+    const r = await handler(req('/bifurcation/votes', cookie,
+      { date: '2026-12-28', itemId, choice: 'A' }));
+    assert.equal(r.status, 201);
+  }
+  const exported = await (await handler(req('/bifurcation/votes/export', cookies[0]))).json();
+  assert.equal(exported.votes.length, 5);
+  assert.equal(new Set(exported.votes.map(v => v.reviewerId)).size, 5);
+  assert.ok(!JSON.stringify(exported).includes('@'));
+  // Sem senha 3–5 configurada, slot extra não entra.
+  const handler2 = createHandler({ store: memoryStore(), env: {
+    THOR_REVIEW_PASSWORD_1: env.THOR_REVIEW_PASSWORD_1,
+    THOR_REVIEW_PASSWORD_2: env.THOR_REVIEW_PASSWORD_2,
+    THOR_REVIEW_SESSION_SECRET: env.THOR_REVIEW_SESSION_SECRET } });
+  const r = await handler2(new Request('http://x/api/thor-review/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot: '3', password: env.THOR_REVIEW_PASSWORD_3 }) }));
+  assert.equal(r.status, 401);
+});
+
+test('9: métricas concordância, acerto THOR, evolução e pendentes', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const items = minimalSet('2026-12-28').items;
+  const choices = items.map(item => ({ itemId: item.itemId, choice: 'A' }));
+  await handler(req('/bifurcation/summary-confirm', owner, { date: '2026-12-28', choices }));
+  await handler(req('/bifurcation/summary-confirm', guest,
+    { date: '2026-12-28', choices: choices.map((c, i) => i === 0 ? { ...c, choice: 'B' } : c) }));
+  const m = await (await handler(req('/bifurcation/metrics', owner))).json();
+  assert.equal(m.concordance.itemsWithMultipleVotes, 5);
+  assert.equal(m.concordance.agreementRate, 0.8);
+  assert.ok(m.concordance.kappaPairs.length >= 1);
+  assert.equal(m.thorAccuracy.overall.votes, 10);
+  assert.equal(m.thorAccuracy.overall.thorAccuracy, 0.9);
+  assert.equal(m.evolution.length, 1); // só a sorteada
+  assert.equal(m.evolution[0].votes, 2);
+  assert.equal(m.pending['avaliador-1'].pendingCount, 0);
+  assert.equal(m.pending['avaliador-3'].pendingCount, 5);
+});
+
+test('10: divergência interpretada com GK/VL/PV resolvidos', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const items = minimalSet('2026-12-28').items;
+  await handler(req('/bifurcation/summary-confirm', owner, { date: '2026-12-28',
+    choices: items.map(item => ({ itemId: item.itemId, choice: 'A',
+      comment: 'a movimentação do VL vermelho foi boa porque abriu espaço' })) }));
+  await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28',
+    choices: items.map(item => ({ itemId: item.itemId, choice: 'B',
+      comment: 'a movimentação do VL vermelho tava estranha e o GK azul sem cobertura' })) }));
+  const m = await (await handler(req('/bifurcation/metrics', owner))).json();
+  assert.ok(m.divergence.length >= 1);
+  const first = m.divergence[0];
+  assert.equal(first.divergent, true);
+  assert.deepEqual(first.choices, { A: 1, B: 1 });
+  assert.ok(JSON.stringify(first).includes('VL'));
+});
+
+test('11: candidato a cada 50 votos de treino, sorteada fora, aprovação do João', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  let candidate = null;
+  for (let day = 1; day <= 7 && !candidate; day++) {
+    const date = '2026-12-' + String(day).padStart(2, '0');
+    assert.equal((await handler(req('/bifurcation', owner, minimalSet(date)))).status, 201);
+    const choices = minimalSet(date).items.map(item => ({ itemId: item.itemId, choice: 'A' }));
+    const ownerResult = await handler(req('/bifurcation/summary-confirm', owner, { date, choices }));
+    assert.equal(ownerResult.status, 201);
+    candidate = (await ownerResult.json()).candidate || candidate;
+    const r = await handler(req('/bifurcation/summary-confirm', guest, { date, choices }));
+    candidate = (await r.json()).candidate || candidate;
+  }
+  assert.ok(candidate, 'candidato aos 50 votos de treino');
+  assert.equal(candidate.trainingVotes, 50);
+  assert.equal(candidate.status, 'aguardando_aprovacao_do_joao');
+  assert.equal(candidate.appliedToModel, false);
+  let r = await handler(req('/bifurcation/candidates/approve', guest,
+    { candidateId: candidate.candidateId }));
+  assert.equal(r.status, 403);
+  r = await handler(req('/bifurcation/candidates/approve', owner,
+    { candidateId: candidate.candidateId }));
+  assert.equal(r.status, 201);
+  assert.equal((await r.json()).approval.appliedToModel, false); // modelo ativo intacto
+});
+
+test('12: persistência VPS+repo privado sem sobrescrever conhecimento nem apagar voto', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const itemId = minimalSet('2026-12-28').items[0].itemId;
+  await handler(req('/bifurcation/votes', guest, { date: '2026-12-28', itemId, choice: 'A' }));
+  let r = await handler(req('/bifurcation/votes/export', guest));
+  assert.equal(r.status, 403);
+  const exported = await (await handler(req('/bifurcation/votes/export', owner))).json();
+  assert.equal(exported.votes[0].sync, null);
+  r = await handler(req('/bifurcation/votes/sync-ack', owner,
+    { voteId: exported.votes[0].voteId, repoCommit: 'abc123' }));
+  assert.equal(r.status, 201);
+  const after = await (await handler(req('/bifurcation/votes/export', owner))).json();
+  assert.equal(after.votes[0].sync.repoCommit, 'abc123');
+  assert.equal(after.votes[0].choice, 'A'); // voto em si nunca editado
+  r = await handler(req('/bifurcation/votes', owner, null, 'DELETE'));
+  assert.equal(r.status, 404); // não existe rota de apagar
+  assert.equal(isProtectedVotePath('/var/lib/jojo-hbr2-agent/thor-bifurcation-votes/x.json'), true);
+  assert.equal(isProtectedVotePath('/var/lib/jojo-hbr2-agent/tactical-knowledge.json'), true);
+  assert.deepEqual(cleanupCandidates([
+    '/var/lib/jojo-hbr2-agent/thor-bifurcation-votes/x.json',
+    '/var/lib/jojo-hbr2-agent/tactical-knowledge.json',
+    '/tmp/video-regeneravel.mp4']), ['/tmp/video-regeneravel.mp4']);
+});
+
+test('13: popout no fim do replay, rever não reabre, Avaliar sempre visível', () => {
+  for (const file of ['public/hbr2-bifurcacao.html', 'public/hbr2-avaliacao.html']) {
+    const html = fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    assert.match(html, /id="avaliarBtn"/, file);
+    assert.match(html, /autoOpened/, file);
+    assert.match(html, /rever nunca reabre|Rever lance/, file);
+    assert.match(html, /id="voteModal"/, file);
+  }
+  const page = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
+  assert.match(page, /Resumo das 5/);
+  assert.match(page, /summary-confirm/);
+  const central = fs.readFileSync(new URL('../../public/hbr2-modelos.html', import.meta.url), 'utf8');
+  assert.match(central, /hbr2-bifurcacao\.html/);
+  const edge = fs.readFileSync(new URL('../../netlify/edge-functions/thor-review-auth.js', import.meta.url), 'utf8');
+  assert.match(edge, /hbr2-bifurcacao\.html/);
+  assert.match(edge, /avaliador-5/);
+});
+
+test('14: mantém nota 1–5, GK/VL/PV e foco secundário', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1);
+  const focus = await (await handler(req('/focus', owner))).json();
+  assert.equal(focus.secondaryFocus, 'defesa-posicionamento-gk');
+  const page = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
+  assert.match(page, /Nota de 1 a 5/);
+  assert.match(page, /GK<\/strong> goleiro, <strong>VL<\/strong> volante, <strong>PV<\/strong> pivô/);
+  const set = dailySet();
+  assert.ok(set.items.every(item => /^(GK|VL|PV) (vermelho|azul)$/.test(item.focalLabel)));
+});

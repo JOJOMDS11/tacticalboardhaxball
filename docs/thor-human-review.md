@@ -1,7 +1,7 @@
 # Avaliação humana do THOR
 
 Página: `/hbr2-avaliacao.html` (link na Central HBR2, `/hbr2-modelos.html`),
-seguindo o design escuro/roxo existente da Central. Não é bifurcação A/B.
+seguindo o design escuro/roxo existente da Central. A bifurcação A/B é sistema separado, em `/hbr2-bifurcacao.html` (ver `docs/thor-bifurcacao.md`), com o mesmo login.
 
 ## O que faz
 
@@ -17,8 +17,9 @@ seguindo o design escuro/roxo existente da Central. Não é bifurcação A/B.
   protótipo do PR #75): observações, motivos, hipótese × fato × opinião e
   confronto com evidências do replay quando existem. Interpretação
   automática não é verdade comprovada.
-- Dois avaliadores independentes (`avaliador-1` proprietário,
-  `avaliador-2` convidado), sessões assinadas no servidor, histórico
+- Até 5 avaliadores independentes (`avaliador-1` jojos/proprietário,
+  `avaliador-2` kun, `avaliador-3/4/5` opcionais com senha própria),
+  sessões assinadas no servidor, histórico
   próprio, mesmo lance avaliável pelos dois sem sobrescrever, divergências
   preservadas. Nenhum nome/e-mail é gravado nos registros.
 - Histórico imutável por revisão (append-only): corrigir cria revisão
@@ -36,10 +37,11 @@ seguindo o design escuro/roxo existente da Central. Não é bifurcação A/B.
 Em Site settings → Environment variables, criar:
 
 - `THOR_REVIEW_PASSWORD_1` — senha do avaliador 1 (proprietário), 12+ caracteres.
-- `THOR_REVIEW_PASSWORD_2` — senha do avaliador 2 (convidado), diferente da 1.
+- `THOR_REVIEW_PASSWORD_2` — senha do avaliador 2 (kun), diferente da 1.
+- `THOR_REVIEW_PASSWORD_3/4/5` — opcionais, avaliadores 3–5 (12+ caracteres, todas distintas).
 - `THOR_REVIEW_SESSION_SECRET` — segredo aleatório de 32+ caracteres.
 
-Sem as três, a API responde 503 e nada abre. A senha compartilhada antiga
+Sem as obrigatórias (1, 2 e segredo), a API responde 503 e nada abre. A senha compartilhada antiga
 da Central (`HBR2_DASHBOARD_PASSWORD`) não identifica avaliadores e não é
 usada aqui.
 
@@ -57,6 +59,10 @@ replayId, matchId, playId, frames, players, evidence, thor e samples
 opcionais para reproduzir o lance no canvas). O THOR/fluxo de aprendizado
 consulta `GET /api/thor-review/report` autenticado, ou os registros no
 store privado. Candidatos viram conhecimento só após aprovação do dono.
+
+Ao terminar o replay pela primeira vez, abre popout pra preencher a
+resposta (nota 1–5, comentário GK/VL/PV); rever o lance não reabre o
+popout e o botão **Avaliar** fica sempre visível pra abrir manualmente.
 
 ## Testes
 

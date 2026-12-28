@@ -134,25 +134,63 @@ function possessionOf(sample, scheme, carrier) {
     carrier?.team || null;
 }
 
+// Função combinada com o GPT/João: GK (goleiro), VL (volante/meio) e PV
+// (pivô/atacante), por time. Mapeamento estável por identidade na partida
+// inteira: posição média em relação ao próprio gol (vermelho defende à
+// esquerda, azul à direita). Quem joga mais perto do próprio gol é GK, o do
+// meio é VL, o mais avançado é PV. É função derivada da posição real, nunca
+// nome inventado: sem nome registrado, o rótulo é "GK vermelho" etc.
+export const ROLE_LABEL = { GK: 'GK', VL: 'VL', PV: 'PV' };
+export const teamLabelPt = team => team === 'blue' ? 'azul' : 'vermelho';
+function assignRoles(parsed) {
+  const acc = new Map();
+  for (const sample of parsed) for (const p of sample.players) {
+    const key = p.team + ':' + p.id;
+    const a = acc.get(key) || { team: p.team, id: p.id, name: p.name, sumX: 0, n: 0 };
+    a.sumX += p.x; a.n++; if (!a.name && p.name) a.name = p.name;
+    acc.set(key, a);
+  }
+  const roles = new Map();
+  for (const team of ['red', 'blue']) {
+    // Profundidade: maior = mais perto do próprio gol.
+    const list = [...acc.values()].filter(a => a.team === team)
+      .map(a => ({ ...a, depth: (team === 'red' ? -1 : 1) * (a.sumX / a.n) }))
+      .sort((a, b) => b.depth - a.depth || String(a.id).localeCompare(String(b.id)));
+    const names = list.length >= 3 ? ['GK', 'VL', 'PV'] : list.length === 2 ? ['GK', 'PV'] : ['GK'];
+    list.forEach((a, i) => {
+      const role = names[Math.min(i, names.length - 1)];
+      roles.set(team + ':' + a.id, { role, label: role + ' ' + teamLabelPt(team), name: a.name });
+    });
+  }
+  return roles;
+}
 function parseSamples(row, scheme) {
-  return (Array.isArray(row?.stateSamples) ? row.stateSamples : []).map(sample => {
+  const parsed = (Array.isArray(row?.stateSamples) ? row.stateSamples : []).map(sample => {
     const ball = ballOf(sample);
     const players = playersOf(sample, scheme);
     const carrier = carrierOf(sample, players, scheme);
     const carrierTeam = possessionOf(sample, scheme, carrier);
     const tick = tickOf(sample);
     const valid = Boolean(ball) && players.length >= MIN_PLAYERS;
-    return {
-      tick, ball, players, carrier, carrierTeam, valid,
-      norm: valid ? {
-        frame: tick,
-        ball,
-        players: players.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y })),
-        carrierTeam,
-        carrierId: carrier ? String(carrier.id) : null
-      } : null
-    };
+    return { tick, ball, players, carrier, carrierTeam, valid, norm: null };
   });
+  const roles = assignRoles(parsed);
+  for (const sample of parsed) {
+    for (const p of sample.players) {
+      const r = roles.get(p.team + ':' + p.id);
+      p.role = r?.role || null;
+      p.label = p.name ? p.name + ' (' + (r?.label || teamLabelPt(p.team)) + ')' : (r?.label || teamLabelPt(p.team));
+    }
+    if (sample.valid) sample.norm = {
+      frame: sample.tick,
+      ball: sample.ball,
+      players: sample.players.map(p => ({ id: p.id, team: p.team, role: p.role, label: p.label, x: p.x, y: p.y })),
+      carrierTeam: sample.carrierTeam,
+      carrierId: sample.carrier ? String(sample.carrier.id) : null
+    };
+  }
+  parsed.roles = roles;
+  return parsed;
 }
 
 export function parseReplayFeatures(text) {
@@ -329,7 +367,7 @@ function decisionPoints(row, parsed, scheme) {
     if (!actor) continue;
     resolved.push({
       sampleIndex: point.sampleIndex, kind: point.kind, source: point.source,
-      actorTeam: actor.team, actorId: String(actor.id), tick: sample.tick
+      actorTeam: actor.team, actorId: String(actor.id), actorRole: actor.role || null, actorLabel: actor.label || null, tick: sample.tick
     });
   }
   resolved.sort((a, b) => a.sampleIndex - b.sampleIndex ||
@@ -388,7 +426,7 @@ export function extractExperiences(rows) {
       for (const sample of windowParsed) {
         for (const p of sample.players) {
           const key = JSON.stringify([matchKey, p.team, p.id]);
-          if (!byKey.has(key)) byKey.set(key, { key, team: p.team, name: p.name });
+          if (!byKey.has(key)) byKey.set(key, { key, team: p.team, name: p.name, role: p.role, label: p.label });
         }
       }
       const identityPlayers = [...byKey.values()];
@@ -414,6 +452,8 @@ export function extractExperiences(rows) {
           windowEndIndex: endIndex,
           actorTeam: point.actorTeam,
           actorId: point.actorId,
+          actorRole: point.actorRole,
+          actorLabel: point.actorLabel,
           stadium: typeof row.stadium?.name === 'string' ? row.stadium.name : null
         },
         play: {
@@ -428,7 +468,7 @@ export function extractExperiences(rows) {
             ' da memória do THOR · ' + matchKey + ' · amostra ' + point.sampleIndex,
           players: identityPlayers.map(p => ({
             playerKey: p.key, team: p.team,
-            label: p.name, jersey: null, role: null
+            label: p.label, jersey: null, role: p.role
           })),
           samples: window,
           evidence: [{
@@ -488,19 +528,45 @@ export function auditMemory(rows, invalidLines = 0) {
 // Seleção determinística do dia, sem repetir experiência já usada em desafio
 // anterior. Esgotou a memória elegível: retorna null, nunca recicla em silêncio.
 export const CHALLENGE_SLOTS = ['teste', 'oficial-18h'];
-export function selectDailyExperience(experiences, date, usedPlayIds = [], slot = 'oficial-18h') {
+// Foco principal fixo: chute/passe/física da bola. Foco secundário
+// configurável pelo João (padrão: defesa/posicionamento do GK) só PRIORIZA a
+// escolha do desafio/diário — não treina, não muda modelo ativo nem física.
+export const PRIMARY_FOCUS = 'chute-passe-fisica-bola';
+export const SECONDARY_FOCUSES = {
+  'defesa-posicionamento-gk': 'Defesa e posicionamento do GK',
+  'cobertura-vl': 'Cobertura e apoio do VL',
+  'movimentacao-sem-bola': 'Movimentação sem bola',
+  'finalizacao-pv': 'Finalização do PV',
+  'nenhum': 'Sem foco secundário'
+};
+export const DEFAULT_SECONDARY_FOCUS = 'defesa-posicionamento-gk';
+function focusTier(e, focus) {
+  const role = e.provenance?.actorRole;
+  switch (focus) {
+    case 'defesa-posicionamento-gk': return role === 'GK' ? 0 : e.kind === 'shot' ? 1 : 2;
+    case 'cobertura-vl': return role === 'VL' ? 0 : e.kind === 'pass' ? 1 : 2;
+    case 'finalizacao-pv': return role === 'PV' && e.kind === 'shot' ? 0 : e.kind === 'shot' ? 1 : 2;
+    case 'movimentacao-sem-bola': return e.kind === 'pass' ? 0 : 1;
+    default: return 0;
+  }
+}
+export function selectDailyExperience(experiences, date, usedPlayIds = [], slot = 'oficial-18h', secondaryFocus = DEFAULT_SECONDARY_FOCUS) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
+  const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const used = new Set(usedPlayIds);
   const fresh = (experiences || []).filter(e => !used.has(e.playId));
   if (!fresh.length) return null;
-  const index = parseInt(sha('thor-desafio:' + date + ':' + slot).slice(0, 8), 16) % fresh.length;
-  return fresh[index];
+  const best = Math.min(...fresh.map(e => focusTier(e, focus)));
+  const pool = fresh.filter(e => focusTier(e, focus) === best);
+  const index = parseInt(sha('thor-desafio:' + date + ':' + slot + ':' + focus).slice(0, 8), 16) % pool.length;
+  return pool[index];
 }
 
-export function buildDailyChallenge({ rows, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt }) {
+export function buildDailyChallenge({ rows, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS }) {
   if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h.');
   const audit = auditMemory(rows, invalidLines);
-  const selected = selectDailyExperience(audit.experiences, date, usedPlayIds, slot);
+  const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
+  const selected = selectDailyExperience(audit.experiences, date, usedPlayIds, slot, focus);
   if (!selected) {
     return {
       ok: false, date, slot,
@@ -519,7 +585,8 @@ export function buildDailyChallenge({ rows, invalidLines = 0, date, slot = 'ofic
       playId: selected.playId, kind: selected.kind,
       provenance: selected.provenance,
       generatedAt: generatedAt || new Date().toISOString(),
-      generator: 'thor-daily-challenge-v1',
+      generator: 'thor-daily-challenge-v1', primaryFocus: PRIMARY_FOCUS,
+      secondaryFocus: focus, secondaryFocusLabel: SECONDARY_FOCUSES[focus],
       trainingStarted: false, modelTouched: false, memoryMutated: false
     },
     play: selected.play,

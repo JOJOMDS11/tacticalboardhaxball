@@ -8,7 +8,8 @@ function teamOf(value) {
 function roleOf(value) {
   const s = normalize(value);
   if (['gk', 'goalkeeper', 'goleiro'].includes(s)) return 'GK';
-  if (['attacker', 'forward', 'atacante'].includes(s)) return 'attacker';
+  if (['vl', 'volante', 'meio', 'meia'].includes(s)) return 'VL';
+  if (['pv', 'pivo', 'attacker', 'forward', 'atacante'].includes(s)) return 'PV';
   if (['defender', 'defensor'].includes(s)) return 'defender';
   return null;
 }
@@ -56,8 +57,20 @@ export function resolveMentions(text, players) {
   }
   for (const m of s.matchAll(/\bcamisa\s+(\d+)\b/g))
     add(m[0], pool.filter(p => p.jersey === Number(m[1])));
-  for (const m of s.matchAll(/\b(gk|goleiro|atacante|defensor)\b/g))
-    add(m[0], pool.filter(p => p.role === roleOf(m[1])));
+  // Função GK/VL/PV (+ sinônimos), com time quando citado: "VL azul",
+  // "movimentação do pivô vermelho", "o goleiro" (sem time = ambíguo se houver 2).
+  for (const m of s.matchAll(/\b(gk|vl|pv|goleiro|volante|pivo|atacante|defensor)\b(?:\s+(?:do|da|de)\s+(?:time\s+)?(vermelho|vermelha|azul)|\s+(vermelho|vermelha|azul))?/g)) {
+    const hinted = m[2] || m[3];
+    const scoped = hinted ? players.filter(p => p.team === teamOf(hinted)) : pool;
+    const matches = scoped.filter(p => p.role === roleOf(m[1]));
+    mentions.push({ mention: m[0], role: roleOf(m[1]), team: hinted ? teamOf(hinted) : team,
+      status: matches.length === 1 ? 'resolved' : 'unknown',
+      playerKey: matches.length === 1 ? matches[0].key : null,
+      label: matches.length === 1 ? (matches[0].label || (matches[0].role + ' ' + (matches[0].team === 'blue' ? 'azul' : 'vermelho'))) : null });
+  }
+  // "fulano/cara/ele" sem função nem nome: não resolve, pede esclarecimento.
+  for (const m of s.matchAll(/\b(fulano|fulana)\b/g))
+    mentions.push({ mention: m[0], role: null, team, status: 'unknown', playerKey: null, label: null });
   for (const p of pool) {
     const name = p.name && normalize(p.name);
     if (name && (' ' + s.split(/[^a-z0-9]+/).join(' ') + ' ').includes(' ' + name + ' ') &&

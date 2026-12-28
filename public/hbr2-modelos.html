@@ -54,7 +54,7 @@
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -78,7 +78,17 @@
       <div class="row"><div><div class="beta-kicker" id="newBetaKicker">Autoavaliação do THOR</div><h2 id="newBetaTitle">AUTOAVALIAÇÃO DO THOR · V1</h2><p class="beta-meta" id="newBetaMeta">Aguardando uma nova versão publicada.</p></div><span class="status" id="newBetaStatus"><span class="dot"></span>Aguardando</span></div>
       <div class="notice neutral" id="newBetaAssessment">A avaliação será preenchida com os dados publicados.</div><div class="beta-self" id="newBetaSelfAssessment">Aguardando a autoavaliação gerada pelo THOR.</div>
       <div class="beta-grid"><article class="beta-panel"><h3>O que o THOR acredita ter melhorado</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
+      <div class="notice neutral" id="newBetaExplain">Antes de testar: o que mudou nesta versão aparece aqui.</div>
       <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir NOVA BETA DO THOR ↗</a>
+    </section>
+
+    <section class="card section" aria-label="Diário do THOR e foco de aprendizado">
+      <h2 class="panel-title">📓 Diário do THOR</h2>
+      <p class="stat-sub" id="focusLine">Foco principal: chute, passe e física da bola. Foco secundário: defesa e posicionamento do GK.</p>
+      <label class="stat-sub" for="focusSelect">Foco secundário (só o jojos muda; prioriza desafio e diário, sem treino automático)</label>
+      <select id="focusSelect" disabled><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select>
+      <span class="stat-sub" id="focusMsg"></span>
+      <div id="thorDiary"><div class="empty">Carregando o diário publicado…</div></div>
     </section>
 
     <section class="grid split section" aria-label="Rotinas e evolução técnica HBR2">
@@ -240,7 +250,7 @@
       };
       const setText = (id, value) => { $(id).textContent = value == null ? "—" : String(value); };
       async function getJson(url) {
-        const response = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store" });
+        const response = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store", headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } });
         if (!response.ok) throw new Error("HTTP " + response.status + " ao buscar " + url);
         return response.json();
       }
@@ -273,16 +283,29 @@
         $("reportModal").hidden = true;
         document.body.style.overflow = "";
       }
+      async function discoverPublishedDates() {
+        // Datas reais publicadas em modelos-desafio/, direto da API do GitHub
+        // com cache-bust: o Atualizar enxerga versão nova mesmo se o índice
+        // de desafios (versions.json) ainda não tiver a data.
+        try {
+          const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/modelos-desafio?ref=" + BRANCH + "&v=" + Date.now(),
+            { cache: "no-store", headers: { Accept: "application/vnd.github+json", "Cache-Control": "no-cache" } });
+          if (!r.ok) return [];
+          const items = await r.json();
+          return (Array.isArray(items) ? items : []).filter(i => i.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(i.name)).map(i => i.name);
+        } catch { return []; }
+      }
       async function loadDate(date) {
         if (state.cache.has(date)) return state.cache.get(date);
-        const [model, evaluation, technicalReport, technicalSummary, understandingSummary] = await Promise.all([
+        const [model, evaluation, reflexao, technicalReport, technicalSummary, understandingSummary] = await Promise.all([
           getJson(rawUrl(date, "modelo.json")),
           getJson(rawUrl(date, "avaliacao.json")).catch(() => null),
+          getJson(rawUrl(date, "reflexao.json")).catch(() => null),
           getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null),
           getJson(rawUrl(date, "tecnica/summary.json")).catch(() => null),
           Promise.resolve(state.latestUnderstanding)
         ]);
-        const data = { model, evaluation, technicalReport, technicalSummary, understandingSummary };
+        const data = { model, evaluation, reflexao, technicalReport, technicalSummary, understandingSummary };
         state.cache.set(date, data);
         return data;
       }
@@ -446,6 +469,9 @@
 
         $("newBetaLink").textContent = version >= 2 ? "Abrir NOVA BETA DO THOR ↗" : "Abrir desafio HBR2 V" + version + " ↗";
         const summary = latest.summary || {};
+        setText("newBetaExplain", "Antes de testar o desafio das 18h de " + dateFmt(latest.date) + ": " +
+          ((summary.assessment && summary.assessment.summary) || (summary.benchmark && summary.benchmark.reason) ||
+          "compare abaixo o que mudou em evidências e benchmark; melhora só vale se o benchmark comprovar, senão é candidata pra ti testar e julgar."));
         const comparison = summary.comparison || {};
         const benchmark = summary.benchmark || {};
         const assessment = summary.assessment || {};
@@ -681,6 +707,51 @@
         fileLinks.append(reportButton);
         document.querySelectorAll(".history-item").forEach(item => item.classList.toggle("active", item.dataset.date === date));
       }
+      const FOCUS_LABELS = { "defesa-posicionamento-gk": "Defesa e posicionamento do GK", "cobertura-vl": "Cobertura e apoio do VL", "movimentacao-sem-bola": "Movimentação sem bola", "finalizacao-pv": "Finalização do PV", nenhum: "Sem foco secundário" };
+      async function loadFocus() {
+        try {
+          const r = await fetch("/api/thor-review/focus?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+          if (!r.ok) throw new Error("sem sessão");
+          const f = await r.json();
+          state.focus = f.secondaryFocus;
+          $("focusSelect").value = f.secondaryFocus;
+          $("focusSelect").disabled = false;
+          setText("focusLine", "Foco principal: chute, passe e física da bola. Foco secundário: " + (f.secondaryFocusLabel || FOCUS_LABELS[f.secondaryFocus]) + (f.updatedAt ? " (configurado em " + new Date(f.updatedAt).toLocaleString("pt-BR") + ")" : " (padrão)") + ". Prioriza desafio e diário; não treina nem muda o modelo ativo.");
+        } catch {
+          state.focus = state.focus || "defesa-posicionamento-gk";
+          $("focusSelect").disabled = true;
+          setText("focusMsg", "Entra na avaliação humana como jojos pra mudar o foco.");
+        }
+      }
+      async function renderDiary() {
+        const root = $("thorDiary"); root.replaceChildren();
+        const dates = state.dates.slice(0, 14);
+        const entries = await Promise.all(dates.map(async date => {
+          const reflexao = await getJson(rawUrl(date, "reflexao.json")).catch(() => null);
+          return { date, reflexao };
+        }));
+        const focusWords = state.focus === "defesa-posicionamento-gk" ? /goleiro|gk|defesa|posicionamento/i
+          : state.focus === "cobertura-vl" ? /cobertura|apoio|volante|vl/i
+          : state.focus === "finalizacao-pv" ? /finaliza|chute|pv/i : /movimenta|corrida sem bola|apoio/i;
+        let any = false;
+        for (const { date, reflexao } of entries) {
+          if (!reflexao) continue;
+          any = true;
+          const box = node("article", "card");
+          const learned = [...(reflexao.newDiscoveries || []).map(d => String(d.feature || "").replace(/^[^.]+\./, "") + ": " + fmt(d.previous) + " → " + fmt(d.current)),
+            ...(reflexao.improvements || [])];
+          box.append(node("h3", "", dateFmt(date) + " — aprendi"));
+          const ul = node("ul", "beta-list");
+          if (!learned.length) ul.append(node("li", "", "Nada novo mensurável neste dia; sem inventar aprendizado."));
+          for (const item of learned.slice(0, 8))
+            ul.append(node("li", "", (focusWords.test(item) ? "⭐ foco secundário · " : "") + item));
+          box.append(ul);
+          const problems = reflexao.problems || [];
+          if (problems.length) box.append(node("p", "stat-sub", "Ainda crítico: " + problems.join(" ")));
+          root.append(box);
+        }
+        if (!any) root.append(node("div", "empty", "Nenhum diário (reflexao.json) publicado ainda nas datas encontradas."));
+      }
       function renderHistory() {
         const root = $("history"); root.replaceChildren();
         const select = $("dateSelect"); select.replaceChildren();
@@ -709,18 +780,19 @@
         $("refreshBtn").disabled = true;
         state.cache.clear();
         try {
-          const [versionIndex, active, latestUnderstanding] = await Promise.all([getJson(CHALLENGE_VERSIONS), getJson(BASE + "active.json"), loadLatestUnderstanding().catch(() => null)]);
+          const [versionIndex, active, latestUnderstanding, discoveredDates] = await Promise.all([getJson(CHALLENGE_VERSIONS), getJson(BASE + "active.json"), loadLatestUnderstanding().catch(() => null), discoverPublishedDates()]);
           state.active = active;
           state.latestUnderstanding = latestUnderstanding;
           const items = Array.isArray(versionIndex.items) ? versionIndex.items : [];
           const manifestDates = items.map(item => String(item.date || "")).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
           if (versionIndex.latest && /^\d{4}-\d{2}-\d{2}$/.test(String(versionIndex.latest.date || ""))) manifestDates.push(versionIndex.latest.date);
-          state.dates = [...new Set(manifestDates)].sort().reverse();
+          state.dates = [...new Set([...manifestDates, ...discoveredDates])].sort().reverse();
           if (!state.dates.length) throw new Error("O índice publicado não contém versões diárias.");
           renderDailyChallenge(versionIndex);
           renderActive(active);
           renderHistory();
-          const latestDate = versionIndex.latest && versionIndex.latest.date;
+          const betaDate = versionIndex.latest && versionIndex.latest.date;
+          const latestDate = state.dates[0];
           const currentSelection = state.selected && state.dates.includes(state.selected) ? state.selected : null;
           const chosen = preferLatest
             ? (latestDate && state.dates.includes(latestDate) ? latestDate : state.dates[0])
@@ -729,7 +801,8 @@
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
-          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · última Beta: " + dateFmt(chosen) + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+          await loadFocus(); await renderDiary();
+          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; }
       }
@@ -842,6 +915,18 @@
         if (event.key === "Escape" && !$("reportModal").hidden) closeReport();
       });
       $("dateSelect").addEventListener("change", event => selectDate(event.target.value).then(renderHistory).catch(showError));
+      $("focusSelect").addEventListener("change", async event => {
+        const value = event.target.value;
+        try {
+          const r = await fetch("/api/thor-review/focus", { method: "PUT", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secondaryFocus: value }) });
+          const body = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+          state.focus = value;
+          setText("focusMsg", "✓ Foco secundário salvo: " + (FOCUS_LABELS[value] || value) + ". Vale pros próximos desafios/diário, sem treino automático.");
+          await loadFocus(); await renderDiary();
+        } catch (error) { setText("focusMsg", "Não salvou: " + (error?.message || error)); }
+      });
       refresh({ preferLatest: true });
     })();
   </script>

@@ -1,0 +1,628 @@
+// Bifurcação A/B do THOR — plano base aprovado pelo João.
+//
+// Cinco bifurcações por dia: 3 decisões com a bola, 1 de movimentação sem
+// bola e 1 defensiva. Quatro vêm da maior dúvida do THOR e uma é sorteada
+// dentro da categoria da vaga sorteada; só a sorteada mede evolução e ela
+// NUNCA treina. Cada bifurcação muda a decisão de um único jogador: A e B
+// partem do mesmo estado real da memória, usam a mesma versão do controlador
+// e as mesmas sementes (números aleatórios comuns por tick/jogador/ação), os
+// seis jogadores decidem autonomamente a cada estado e o ramo termina em
+// gol, posse controlada do adversário ou 8 segundos.
+//
+// Honestidade sobre o controlador: o repo não tinha controlador pros seis
+// jogadores (o motor de desafios só roteiriza atacantes vermelhos contra
+// defensores azuis). Este é o controlador v1, heurístico e determinístico,
+// com as constantes de física do Bazinga x3 já usadas no motor de desafios
+// (jogador raio 15, aceleração 0,11, damping 0,96; bola raio 6,25, damping
+// 0,99, impulso de chute 7,5; campo 550x240, gol meia-altura 80). Ele não é
+// a rede neural, não treina nada e não toca modelo ativo/física oficial.
+// Se o estado não tiver os seis jogadores identificáveis, a geração para e
+// avisa — nada é fabricado.
+import { createHash } from 'node:crypto';
+
+export const BIFURCATION_VERSION = 'thor-bifurcation-v1';
+export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v1';
+export const BIFURCATION_CATEGORIES = ['com_bola', 'sem_bola', 'defensiva'];
+export const DAILY_QUOTA = Object.freeze({ com_bola: 3, sem_bola: 1, defensiva: 1 });
+export const BRANCH_MAX_TICKS = 480; // 8 segundos a 60 ticks/s
+export const MIN_REPETITIONS = 30;
+export const MAX_REPETITIONS = 100;
+
+const sha = text => createHash('sha256').update(String(text)).digest('hex');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const round1 = v => Math.round(v * 10) / 10;
+
+// Aleatório comum pareado: o mesmo (semente, tick, jogador, ação) devolve o
+// mesmo número nos ramos A e B, mesmo depois de os estados divergirem.
+export function pairedRandom(seed, tick, playerId, action) {
+  const h = sha([seed, tick, playerId, action].join(':'));
+  return parseInt(h.slice(0, 8), 16) / 0xffffffff;
+}
+function seededRng(seed) {
+  let state = parseInt(sha(seed).slice(0, 8), 16) || 0x9e3779b9;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const attackDir = team => team === 'red' ? 1 : -1;
+const goalOf = team => ({ x: attackDir(team) * 550, y: 0 });
+const ownGoalOf = team => ({ x: -attackDir(team) * 550, y: 0 });
+const otherTeam = team => team === 'red' ? 'blue' : 'red';
+const roleLabel = p => (p.role || 'VL') + ' ' + (p.team === 'blue' ? 'azul' : 'vermelho');
+
+// Estado inicial a partir da amostra da decisão da experiência real.
+// Velocidades estimadas das amostras vizinhas reais; sem vizinha, zero.
+function initialStateOf(experience) {
+  const samples = experience.play?.samples || [];
+  const start = experience.provenance?.windowStartIndex ?? 0;
+  const decisionIndex = (experience.provenance?.sampleIndex ?? start) - start;
+  const idx = clamp(decisionIndex, 0, samples.length - 1);
+  const sample = samples[idx];
+  if (!sample?.ball || !Array.isArray(sample.players) || sample.players.length < 6) return null;
+  const prev = samples[Math.max(0, idx - 1)], next = samples[Math.min(samples.length - 1, idx + 1)];
+  const dt = Math.max(1, (next?.frame ?? idx + 1) - (prev?.frame ?? idx - 1));
+  const velocityOf = (get) => {
+    const a = get(prev), b = get(next);
+    if (!a || !b) return { vx: 0, vy: 0 };
+    return { vx: clamp((b.x - a.x) / dt, -6, 6), vy: clamp((b.y - a.y) / dt, -6, 6) };
+  };
+  const players = sample.players.slice(0, 6).map(p => {
+    const id = String(p.id);
+    const v = velocityOf(s => (s?.players || []).find(q => String(q.id) === id && q.team === p.team));
+    return { id, team: p.team, role: p.role || null, label: p.label || null,
+      x: p.x, y: p.y, ...v };
+  });
+  const perTeam = { red: 0, blue: 0 };
+  for (const p of players) perTeam[p.team]++;
+  if (perTeam.red !== 3 || perTeam.blue !== 3) return null;
+  const ballV = velocityOf(s => s?.ball);
+  const carrier = players.find(p => String(p.id) === String(sample.carrierId)) ||
+    players.slice().sort((a, b) => dist(a, sample.ball) - dist(b, sample.ball))[0];
+  const carrierTeam = sample.carrierTeam || carrier?.team || null;
+  return {
+    tick: sample.frame ?? null,
+    ball: { x: sample.ball.x, y: sample.ball.y, ...ballV },
+    players,
+    carrierId: carrier && dist(carrier, sample.ball) <= 45 ? carrier.id : null,
+    carrierTeam
+  };
+}
+
+function laneOpenness(state, from, to, team) {
+  // Distância do defensor mais próximo ao segmento from->to (maior = livre).
+  let best = Infinity;
+  for (const p of state.players.filter(q => q.team !== team)) {
+    const dx = to.x - from.x, dy = to.y - from.y, len2 = dx * dx + dy * dy || 1;
+    const t = clamp(((p.x - from.x) * dx + (p.y - from.y) * dy) / len2, 0, 1);
+    best = Math.min(best, Math.hypot(p.x - (from.x + dx * t), p.y - (from.y + dy * t)));
+  }
+  return best;
+}
+function spaceAround(state, point, team) {
+  const ds = state.players.filter(q => q.team !== team).map(q => dist(q, point));
+  return ds.length ? Math.min(...ds) : 200;
+}
+
+// Nota heurística da opção (a "opinião" do controlador v1). Dúvida alta =
+// notas parecidas. Não é probabilidade calibrada da rede neural.
+export function scoreOption(state, focal, option) {
+  const dir = attackDir(focal.team);
+  const target = option.target;
+  const progress = dir * (target.x - focal.x);
+  const lane = laneOpenness(state, focal, target, focal.team);
+  const space = spaceAround(state, target, focal.team);
+  switch (option.kind) {
+    case 'pass': return progress * 0.012 + Math.min(lane, 120) * 0.02 +
+      Math.min(space, 150) * 0.012 - dist(focal, target) * 0.004;
+    case 'shoot': {
+      const goal = goalOf(focal.team);
+      const angle = Math.abs(Math.atan2(target.y - focal.y, dir * (goal.x - focal.x)));
+      return 2.2 - dist(focal, goal) * 0.006 - angle * 1.4 +
+        Math.min(spaceAround(state, focal, focal.team), 100) * 0.01;
+    }
+    case 'dribble': return progress * 0.014 + Math.min(space, 150) * 0.014 -
+      Math.max(0, 60 - lane) * 0.02;
+    case 'run': return progress * 0.010 + Math.min(space, 160) * 0.016 -
+      Math.abs(target.y) * 0.002;
+    case 'press': return 2.4 - dist(focal, state.ball) * 0.008 +
+      Math.min(lane, 100) * 0.004;
+    case 'cover': {
+      const goal = ownGoalOf(focal.team);
+      const laneToGoal = laneOpenness(state, state.ball, goal, otherTeam(focal.team));
+      return 1.2 + Math.max(0, 90 - laneToGoal) * 0.012 -
+        dist(focal, target) * 0.003;
+    }
+    case 'hold': return 0.8 + Math.min(spaceAround(state, focal, focal.team), 120) * 0.006;
+    default: return 0;
+  }
+}
+export function doubtOf(scoreA, scoreB) {
+  const pA = 1 / (1 + Math.exp(-(scoreA - scoreB)));
+  const entropy = -(pA * Math.log2(pA || 1e-9) + (1 - pA) * Math.log2(1 - pA || 1e-9));
+  return { pA, doubt: clamp(entropy, 0, 1) };
+}
+
+function optionsFor(state, focal, category, experience) {
+  const teammates = state.players.filter(p => p.team === focal.team && p.id !== focal.id);
+  const dir = attackDir(focal.team);
+  if (category === 'com_bola') {
+    const passes = teammates.map(p => ({
+      kind: 'pass', targetPlayerId: p.id,
+      label: 'Passar pro ' + roleLabel(p),
+      target: { x: clamp(p.x + dir * 35, -520, 520), y: clamp(p.y, -215, 215) }
+    }));
+    if (experience.kind === 'shot' || Math.abs(focal.x) > 300) {
+      const bestPass = passes.sort((a, b) =>
+        scoreOption(state, focal, b) - scoreOption(state, focal, a))[0];
+      return [
+        { kind: 'shoot', label: 'Chutar pro gol',
+          target: { x: dir * 550, y: focal.y >= 0 ? -42 : 42 } },
+        bestPass
+      ];
+    }
+    return passes.slice(0, 2);
+  }
+  if (category === 'sem_bola') {
+    const laneY = focal.y >= 0 ? -150 : 150;
+    return [
+      { kind: 'run', label: roleLabel(focal) + ' ataca o espaço livre',
+        target: { x: clamp(focal.x + dir * 190, -500, 500), y: clamp(focal.y * 0.45, -200, 200) } },
+      { kind: 'run', label: roleLabel(focal) + ' abre na outra faixa pra dar opção',
+        target: { x: clamp(focal.x + dir * 90, -500, 500), y: laneY } }
+    ];
+  }
+  // defensiva
+  if (focal.role === 'GK') {
+    const goal = ownGoalOf(focal.team);
+    return [
+      { kind: 'cover', label: roleLabel(focal) + ' fica na linha do gol',
+        target: { x: goal.x + dir * 28, y: clamp(state.ball.y * 0.55, -62, 62) } },
+      { kind: 'press', label: roleLabel(focal) + ' sai do gol pra fechar o ângulo',
+        target: { x: clamp((goal.x + state.ball.x) / 2, -520, 520),
+          y: clamp(state.ball.y * 0.8, -180, 180) } }
+    ];
+  }
+  const goal = ownGoalOf(focal.team);
+  return [
+    { kind: 'press', label: roleLabel(focal) + ' pressiona quem tá com a bola',
+      target: { x: state.ball.x, y: state.ball.y } },
+    { kind: 'cover', label: roleLabel(focal) + ' cobre a linha do gol',
+      target: { x: clamp((state.ball.x + goal.x) / 2, -520, 520),
+        y: clamp(state.ball.y * 0.6, -180, 180) } }
+  ];
+}
+
+function focalFor(state, category, experience) {
+  const actorTeam = experience.provenance?.actorTeam || state.carrierTeam;
+  const actor = state.players.find(p => p.id === String(experience.provenance?.actorId) &&
+    p.team === actorTeam) || state.players.find(p => p.id === state.carrierId);
+  if (!actor) return null;
+  if (category === 'com_bola') return actor;
+  if (category === 'sem_bola') {
+    const mates = state.players.filter(p => p.team === actor.team && p.id !== actor.id);
+    // Quem mais se mexeu na janela real é o movimento sem bola em questão.
+    const samples = experience.play?.samples || [];
+    const displacement = p => {
+      const pts = samples.map(s => (s.players || []).find(q => String(q.id) === p.id && q.team === p.team)).filter(Boolean);
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y);
+    };
+    return mates.sort((a, b) => displacement(b) - displacement(a))[0] || null;
+  }
+  const defenders = state.players.filter(p => p.team !== actor.team);
+  if (experience.kind === 'shot') {
+    return defenders.find(p => p.role === 'GK') ||
+      defenders.sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0] || null;
+  }
+  return defenders.filter(p => p.role !== 'GK')
+    .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0] ||
+    defenders[0] || null;
+}
+
+// Candidatos a partir das experiências reais elegíveis da memória. Um por
+// categoria por experiência; a seleção diária usa no máximo uma categoria
+// da mesma experiência.
+export function bifurcationCandidates(experiences) {
+  const out = [];
+  for (const experience of experiences || []) {
+    const state = initialStateOf(experience);
+    if (!state || !state.carrierTeam) continue;
+    for (const category of BIFURCATION_CATEGORIES) {
+      const focal = focalFor(state, category, experience);
+      if (!focal) continue;
+      if (category === 'com_bola' && state.carrierId !== focal.id &&
+          dist(focal, state.ball) > 60) continue;
+      const [a, b] = optionsFor(state, focal, category, experience);
+      if (!a || !b) continue;
+      const scoreA = scoreOption(state, focal, a);
+      const scoreB = scoreOption(state, focal, b);
+      const { pA, doubt } = doubtOf(scoreA, scoreB);
+      out.push({
+        candidateId: experience.playId + ':' + category,
+        playId: experience.playId,
+        category,
+        kind: experience.kind,
+        provenance: experience.provenance,
+        initialState: state,
+        focalPlayerId: focal.id,
+        focalLabel: roleLabel(focal),
+        focalTeam: focal.team,
+        options: [
+          { id: 'A', ...a, score: round1(scoreA * 100) / 100 },
+          { id: 'B', ...b, score: round1(scoreB * 100) / 100 }
+        ],
+        thorPreference: { preferred: pA >= 0.5 ? 'A' : 'B',
+          probabilityA: Math.round(pA * 1000) / 1000, doubt: Math.round(doubt * 1000) / 1000 },
+        doubt
+      });
+    }
+  }
+  return out;
+}
+
+// Seleção do dia: cota 3/1/1, uma vaga sorteada (categoria sorteada entre as
+// vagas; dentro dela, candidato ao acaso), as outras quatro por maior
+// dúvida. Determinística por data; nunca repete candidato nem experiência
+// no mesmo dia; sem candidato suficiente numa categoria, para e avisa.
+export function selectDailyBifurcations(candidates, date, usedCandidateIds = []) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
+  const used = new Set(usedCandidateIds);
+  const rng = seededRng('thor-bifurcacao:' + date);
+  const slots = ['com_bola', 'com_bola', 'com_bola', 'sem_bola', 'defensiva'];
+  const randomSlotIndex = Math.floor(rng() * slots.length);
+  const randomCategory = slots[randomSlotIndex];
+  const picked = [], usedPlayIds = new Set();
+  const poolOf = category => (candidates || []).filter(c =>
+    c.category === category && !used.has(c.candidateId) && !usedPlayIds.has(c.playId));
+  // A sorteada entra primeiro pra cota não brigar com o sorteio.
+  const randomPool = poolOf(randomCategory);
+  if (!randomPool.length)
+    return { ok: false, date, reason: 'Sem candidato válido na categoria sorteada (' +
+      randomCategory + '); nada foi fabricado nem reciclado.' };
+  const randomPick = randomPool[Math.floor(rng() * randomPool.length)];
+  picked.push({ ...randomPick, selectionMode: 'sorteada', measuredOnly: true, trainingEligible: false });
+  usedPlayIds.add(randomPick.playId);
+  for (const category of BIFURCATION_CATEGORIES) {
+    const needed = DAILY_QUOTA[category] - (category === randomCategory ? 1 : 0);
+    const pool = poolOf(category).sort((a, b) => b.doubt - a.doubt ||
+      a.candidateId.localeCompare(b.candidateId));
+    if (pool.length < needed)
+      return { ok: false, date, reason: 'Candidatos insuficientes em ' + category +
+        ' (' + pool.length + ' de ' + needed + ' por dúvida); nada foi fabricado nem reciclado.' };
+    for (const candidate of pool.slice(0, needed)) {
+      picked.push({ ...candidate, selectionMode: 'duvida', measuredOnly: false, trainingEligible: true });
+      usedPlayIds.add(candidate.playId);
+    }
+  }
+  const order = { com_bola: 0, sem_bola: 1, defensiva: 2 };
+  picked.sort((a, b) => order[a.category] - order[b.category] ||
+    (a.selectionMode === 'sorteada' ? 1 : 0) - (b.selectionMode === 'sorteada' ? 1 : 0) ||
+    b.doubt - a.doubt);
+  return { ok: true, date, randomCategory, items: picked.map((item, i) => ({
+    ...item, slot: i + 1, itemId: date + '-' + (i + 1) + '-' + item.category
+  })) };
+}
+
+// --- Simulação autônoma dos seis (controlador v1) ---
+const PHYS = { playerRadius: 15, playerAccel: 0.11, playerDamping: 0.96,
+  ballRadius: 6.25, ballDamping: 0.99, kickImpulse: 7.5,
+  halfWidth: 550, halfHeight: 240, goalHalfHeight: 80,
+  playerLimitX: 605, playerLimitY: 255 };
+const CONTACT = PHYS.playerRadius + PHYS.ballRadius;
+
+function runToward(p, target, accel = PHYS.playerAccel) {
+  const dx = target.x - p.x, dy = target.y - p.y, len = Math.hypot(dx, dy);
+  const maxSpeed = accel / (1 - PHYS.playerDamping);
+  const speed = Math.min(maxSpeed, Math.sqrt(Math.max(0, 2 * accel * len)));
+  let ax = (len > 0 ? dx / len * speed : 0) - p.vx;
+  let ay = (len > 0 ? dy / len * speed : 0) - p.vy;
+  const change = Math.hypot(ax, ay);
+  if (change > accel) { ax *= accel / change; ay *= accel / change; }
+  p.vx += ax; p.vy += ay;
+}
+function resolvePair(a, b) {
+  const min = PHYS.playerRadius * 2, dx = b.x - a.x, dy = b.y - a.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= min) return;
+  const nx = d > 1e-7 ? dx / d : 1, ny = d > 1e-7 ? dy / d : 0;
+  const overlap = (min - d) / 2;
+  a.x -= nx * overlap; a.y -= ny * overlap;
+  b.x += nx * overlap; b.y += ny * overlap;
+}
+
+// Decisão do controlador pra um jogador sem bola / defensor.
+function supportTarget(state, p, seed, tick) {
+  const dir = attackDir(p.team);
+  const ball = state.ball;
+  const mates = state.players.filter(q => q.team === p.team);
+  const carrierTeam = state.carrierTeam;
+  if (p.role === 'GK') {
+    const goal = ownGoalOf(p.team);
+    const comeOut = carrierTeam !== p.team && Math.abs(ball.x - goal.x) < 170 &&
+      pairedRandom(seed, tick, p.id, 'gk-sai') > 0.82;
+    return comeOut
+      ? { x: clamp((goal.x + ball.x) / 2, -530, 530), y: clamp(ball.y * 0.8, -170, 170) }
+      : { x: goal.x + dir * 30, y: clamp(ball.y * 0.55, -64, 64) };
+  }
+  if (carrierTeam === p.team) {
+    // Apoio: abre faixa e avança conforme a função.
+    const lane = p.role === 'PV' ? clamp(ball.y * 0.4, -120, 120)
+      : (p.y >= ball.y ? 150 : -150);
+    return { x: clamp(ball.x + dir * (p.role === 'PV' ? 170 : 60), -500, 500),
+      y: clamp(lane, -205, 205) };
+  }
+  if (carrierTeam && carrierTeam !== p.team) {
+    const defenders = mates.filter(q => q.role !== 'GK')
+      .sort((a, b) => dist(a, ball) - dist(b, ball));
+    if (defenders[0]?.id === p.id) return { x: ball.x, y: ball.y }; // pressão
+    const goal = ownGoalOf(p.team); // cobertura da linha do gol
+    return { x: clamp((ball.x + goal.x) / 2, -520, 520), y: clamp(ball.y * 0.6, -180, 180) };
+  }
+  // Bola solta: só o mais perto de cada time disputa; os outros apoiam/cobrem.
+  const nearest = mates.filter(q => q.role !== 'GK')
+    .sort((a, b) => dist(a, ball) - dist(b, ball))[0];
+  if (nearest?.id === p.id) return { x: ball.x, y: ball.y };
+  const goal = ownGoalOf(p.team);
+  return ball.x * dir > 0
+    ? { x: clamp(ball.x + dir * 90, -500, 500), y: clamp(p.y >= ball.y ? 150 : -150, -205, 205) }
+    : { x: clamp((ball.x + goal.x) / 2, -520, 520), y: clamp(ball.y * 0.6, -180, 180) };
+}
+
+// Decisão do portador: passe, chute ou condução, por nota + ruído pareado.
+function carrierDecision(state, carrier, seed, tick) {
+  const dir = attackDir(carrier.team);
+  const options = [];
+  for (const mate of state.players.filter(q => q.team === carrier.team && q.id !== carrier.id)) {
+    const option = { kind: 'pass', targetPlayerId: mate.id,
+      target: { x: clamp(mate.x + dir * 40, -520, 520), y: clamp(mate.y, -215, 215) } };
+    options.push({ ...option, score: scoreOption(state, carrier, option) });
+  }
+  const goal = goalOf(carrier.team);
+  if (dist(carrier, goal) < 430) {
+    const option = { kind: 'shoot', target: { x: goal.x, y: carrier.y >= 0 ? -42 : 42 } };
+    options.push({ ...option, score: scoreOption(state, carrier, option) - 0.4 });
+  }
+  const dribble = { kind: 'dribble',
+    target: { x: clamp(carrier.x + dir * 150, -510, 510),
+      y: clamp(carrier.y * 0.55, -190, 190) } };
+  options.push({ ...dribble, score: scoreOption(state, carrier, dribble) - 0.25 });
+  for (const option of options)
+    option.score += (pairedRandom(seed, tick, carrier.id, 'decide:' + option.kind +
+      ':' + (option.targetPlayerId || '')) - 0.5) * 0.9;
+  return options.sort((a, b) => b.score - a.score)[0];
+}
+
+// Um ramo: decisão forçada do jogador focal no tick 0 (só ele muda entre A
+// e B), depois os seis autônomos. Variação entre repetições é só no comando
+// (alvo com jitter e atraso de reação), nunca na física.
+export function simulateBranch(initialState, focalPlayerId, option, {
+  seed = 'seed', jitter = 0, reactionDelay = 0, maxTicks = BRANCH_MAX_TICKS
+} = {}) {
+  const state = structuredClone(initialState);
+  for (const p of state.players) { p.vx = p.vx || 0; p.vy = p.vy || 0; }
+  state.ball.vx = state.ball.vx || 0; state.ball.vy = state.ball.vy || 0;
+  const focal = state.players.find(p => p.id === focalPlayerId);
+  if (!focal || state.players.length !== 6)
+    throw new Error('Bifurcação exige os seis jogadores e o jogador focal; sem controlador pros seis, para e avisa.');
+  const attackingTeam = state.carrierTeam || focal.team;
+  const jitterOf = (id, axis) => jitter
+    ? (pairedRandom(seed, -1, id, 'jitter:' + axis) - 0.5) * 2 * jitter : 0;
+  const forcedTarget = { x: option.target.x + jitterOf(focal.id, 'x'),
+    y: option.target.y + jitterOf(focal.id, 'y') };
+  let carrierId = state.carrierId, carrierTeam = state.carrierTeam;
+  let kickCooldown = 0, decisionAt = 24, controlledTicks = 0, controlledTeam = null;
+  let outcome = 'tempo_esgotado', endTick = maxTicks;
+  const frames = [];
+  const snapshot = tick => ({
+    tick,
+    ball: [round1(state.ball.x), round1(state.ball.y)],
+    players: state.players.map(p => [p.id, p.team, p.role, round1(p.x), round1(p.y)]),
+    carrierId
+  });
+  frames.push(snapshot(0));
+
+  const kick = (player, target, power = 1) => {
+    const angle = Math.atan2(target.y - state.ball.y, target.x - state.ball.x);
+    state.ball.vx = player.vx + Math.cos(angle) * PHYS.kickImpulse * power;
+    state.ball.vy = player.vy + Math.sin(angle) * PHYS.kickImpulse * power;
+    carrierId = null; carrierTeam = null; kickCooldown = 14;
+    decisionAt = Infinity;
+  };
+
+  for (let tick = 1; tick <= maxTicks; tick++) {
+    const carrier = state.players.find(p => p.id === carrierId) || null;
+    // Decisão forçada (única diferença A/B) e decisões autônomas do portador.
+    const kickPower = (player, target, kind) => kind === 'shoot' ? 1.12
+      : clamp(dist(player, target) / 230, 0.5, 1.05);
+    if (tick === 1 + reactionDelay && (option.kind === 'pass' || option.kind === 'shoot') &&
+        carrier?.id === focal.id) {
+      kick(focal, forcedTarget, kickPower(focal, forcedTarget, option.kind));
+    } else if (carrier && tick >= decisionAt) {
+      const decision = carrierDecision({ ...state, carrierTeam }, carrier, seed, tick);
+      if (decision.kind === 'dribble') decisionAt = tick + 26;
+      else {
+        const target = { x: decision.target.x + jitterOf(carrier.id, 'x'),
+          y: decision.target.y + jitterOf(carrier.id, 'y') };
+        kick(carrier, target, kickPower(carrier, target, decision.kind));
+      }
+    }
+    for (const p of state.players) {
+      let target;
+      const forcedMove = p.id === focal.id && tick <= 50 &&
+        ['run', 'press', 'cover', 'dribble', 'hold'].includes(option.kind);
+      if (forcedMove) target = forcedTarget;
+      else if (p.id === carrierId) {
+        const dir = attackDir(p.team);
+        target = { x: clamp(p.x + dir * 130, -515, 515), y: clamp(p.y * 0.6, -195, 195) };
+      } else target = supportTarget({ ...state, carrierTeam }, p, seed, tick);
+      runToward(p, target);
+    }
+    for (const p of state.players) {
+      p.x = clamp(p.x + p.vx, -PHYS.playerLimitX, PHYS.playerLimitX);
+      p.y = clamp(p.y + p.vy, -PHYS.playerLimitY, PHYS.playerLimitY);
+      p.vx *= PHYS.playerDamping; p.vy *= PHYS.playerDamping;
+    }
+    for (let i = 0; i < state.players.length; i++)
+      for (let j = i + 1; j < state.players.length; j++)
+        resolvePair(state.players[i], state.players[j]);
+
+    const nowCarrier = state.players.find(p => p.id === carrierId) || null;
+    if (nowCarrier) {
+      const dir = attackDir(nowCarrier.team);
+      const angle = Math.atan2(state.ball.y - nowCarrier.y, state.ball.x - nowCarrier.x);
+      const facing = Number.isFinite(angle) && dist(nowCarrier, state.ball) > 1
+        ? angle : (dir > 0 ? 0 : Math.PI);
+      state.ball.x = nowCarrier.x + Math.cos(facing) * CONTACT;
+      state.ball.y = nowCarrier.y + Math.sin(facing) * CONTACT;
+      state.ball.vx = nowCarrier.vx; state.ball.vy = nowCarrier.vy;
+      // Roubo: defensor encostado por tempo suficiente (ruído pareado).
+      const thief = state.players.filter(p => p.team !== nowCarrier.team)
+        .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
+      if (thief && dist(thief, state.ball) <= CONTACT + 4 &&
+          pairedRandom(seed, tick, thief.id, 'roubo') > 0.988) {
+        carrierId = thief.id; carrierTeam = thief.team; decisionAt = tick + 20;
+      }
+    } else {
+      state.ball.x += state.ball.vx; state.ball.y += state.ball.vy;
+      state.ball.vx *= PHYS.ballDamping; state.ball.vy *= PHYS.ballDamping;
+      if (Math.abs(state.ball.y) > PHYS.halfHeight - PHYS.ballRadius &&
+          Math.abs(state.ball.x) < PHYS.halfWidth) {
+        state.ball.y = Math.sign(state.ball.y) * (PHYS.halfHeight - PHYS.ballRadius);
+        state.ball.vy *= -0.4;
+      }
+      if (Math.abs(state.ball.x) > PHYS.halfWidth + 7.5 &&
+          Math.abs(state.ball.y) < PHYS.goalHalfHeight) {
+        outcome = state.ball.x > 0 === (attackingTeam === 'red')
+          ? 'gol_do_time_com_a_bola' : 'gol_contra';
+        endTick = tick;
+      } else if (Math.abs(state.ball.x) > PHYS.halfWidth - PHYS.ballRadius &&
+          Math.abs(state.ball.y) >= PHYS.goalHalfHeight) {
+        state.ball.x = Math.sign(state.ball.x) * (PHYS.halfWidth - PHYS.ballRadius);
+        state.ball.vx *= -0.46;
+      }
+      if (kickCooldown > 0) kickCooldown--;
+      if (outcome === 'tempo_esgotado' && kickCooldown === 0) {
+        const nearest = state.players.slice()
+          .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
+        if (nearest && dist(nearest, state.ball) <= CONTACT + 2) {
+          carrierId = nearest.id; carrierTeam = nearest.team;
+          decisionAt = tick + 22;
+        }
+      }
+    }
+    // Posse controlada do adversário (time oposto ao que tinha a bola).
+    if (carrierTeam && carrierTeam !== attackingTeam) {
+      if (controlledTeam === carrierTeam) controlledTicks++;
+      else { controlledTeam = carrierTeam; controlledTicks = 1; }
+      if (controlledTicks >= 30 && outcome === 'tempo_esgotado') {
+        outcome = 'posse_controlada_adversario'; endTick = tick;
+      }
+    } else { controlledTeam = null; controlledTicks = 0; }
+
+    if (tick % 6 === 0 || outcome !== 'tempo_esgotado') frames.push(snapshot(tick));
+    if (outcome !== 'tempo_esgotado') break;
+    if (tick === maxTicks) endTick = tick;
+  }
+  return {
+    outcome, endTick, durationSeconds: Math.round(endTick / 60 * 10) / 10,
+    finalBall: { x: round1(state.ball.x), y: round1(state.ball.y) },
+    frames
+  };
+}
+
+// Repetições pareadas A/B: mede o tempo de um par piloto e escolhe entre
+// 30 e 100 repetições pelo orçamento; mostra a execução do desfecho mais
+// frequente de cada ramo (duração mediana entre as do desfecho modal).
+export function simulateBifurcation(item, {
+  seedBase = item.candidateId, budgetMs = 30000, repetitions = null
+} = {}) {
+  const runPair = rep => {
+    const seed = seedBase + ':rep:' + rep;
+    const jitter = rep === 0 ? 0 : 14;
+    const reactionDelay = rep === 0 ? 0 : Math.floor(pairedRandom(seed, -2, item.focalPlayerId, 'atraso') * 7);
+    return {
+      seed, jitter, reactionDelay,
+      A: simulateBranch(item.initialState, item.focalPlayerId, item.options[0],
+        { seed, jitter, reactionDelay }),
+      B: simulateBranch(item.initialState, item.focalPlayerId, item.options[1],
+        { seed, jitter, reactionDelay })
+    };
+  };
+  const started = Date.now();
+  const pairs = [runPair(0)];
+  const pilotMs = Math.max(1, Date.now() - started);
+  const reps = repetitions
+    ? clamp(Math.floor(repetitions), MIN_REPETITIONS, MAX_REPETITIONS)
+    : clamp(Math.floor(budgetMs / pilotMs), MIN_REPETITIONS, MAX_REPETITIONS);
+  for (let rep = 1; rep < reps; rep++) pairs.push(runPair(rep));
+  const summarize = branch => {
+    const counts = {};
+    for (const pair of pairs) counts[pair[branch].outcome] =
+      (counts[pair[branch].outcome] || 0) + 1;
+    const frequentOutcome = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+    const modal = pairs.filter(pair => pair[branch].outcome === frequentOutcome)
+      .sort((a, b) => a[branch].endTick - b[branch].endTick);
+    const representative = modal[Math.floor(modal.length / 2)];
+    return {
+      outcomeCounts: counts,
+      frequentOutcome,
+      frequentShare: Math.round(counts[frequentOutcome] / pairs.length * 1000) / 1000,
+      representative: {
+        seed: representative.seed, outcome: representative[branch].outcome,
+        endTick: representative[branch].endTick,
+        durationSeconds: representative[branch].durationSeconds,
+        frames: representative[branch].frames
+      }
+    };
+  };
+  return {
+    controllerVersion: THOR_CONTROLLER_VERSION,
+    bifurcationVersion: BIFURCATION_VERSION,
+    repetitions: reps,
+    pilotMs,
+    budgetMs,
+    elapsedMs: Date.now() - started,
+    seeds: pairs.map(pair => pair.seed),
+    commandVariation: 'jitter de alvo até 14 unidades e atraso de reação de 0 a 6 ticks; física idêntica em todas as repetições',
+    branches: { A: summarize('A'), B: summarize('B') }
+  };
+}
+
+export function buildDailyBifurcationSet({ experiences, date, usedCandidateIds = [],
+  budgetMs = 30000, repetitions = null, generatedAt } = {}) {
+  const candidates = bifurcationCandidates(experiences);
+  const selection = selectDailyBifurcations(candidates, date, usedCandidateIds);
+  if (!selection.ok) return { ...selection, candidates: candidates.length,
+    trainingStarted: false, modelTouched: false, memoryMutated: false };
+  const items = selection.items.map(item => {
+    const simulation = simulateBifurcation(item, { budgetMs, repetitions });
+    return {
+      itemId: item.itemId, slot: item.slot, candidateId: item.candidateId,
+      playId: item.playId, category: item.category, kind: item.kind,
+      selectionMode: item.selectionMode, measuredOnly: item.measuredOnly,
+      trainingEligible: item.trainingEligible,
+      focalPlayerId: item.focalPlayerId, focalLabel: item.focalLabel,
+      focalTeam: item.focalTeam, provenance: item.provenance,
+      initialState: item.initialState,
+      options: item.options,
+      thorPreference: item.thorPreference,
+      simulation
+    };
+  });
+  return {
+    ok: true, date, timezone: 'America/Sao_Paulo',
+    bifurcationVersion: BIFURCATION_VERSION,
+    controllerVersion: THOR_CONTROLLER_VERSION,
+    quota: DAILY_QUOTA, randomCategory: selection.randomCategory,
+    candidates: candidates.length,
+    generatedAt: generatedAt || new Date().toISOString(),
+    items,
+    trainingStarted: false, modelTouched: false, memoryMutated: false
+  };
+}

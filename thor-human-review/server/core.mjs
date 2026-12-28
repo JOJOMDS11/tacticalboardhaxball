@@ -3,17 +3,19 @@
 // Registros guardam apenas IDs internos (avaliador-1/2), nunca nome/e-mail.
 // Histórico append-only: nenhuma rota apaga ou sobrescreve avaliação.
 // Nada aqui toca modelo ativo, missão, física ou tactical-knowledge.json.
-import { interpretReview, analyzePlay } from '../review/interpret.mjs';
+import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
+import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS } from '../challenge/from-memory.mjs';
 
 const COOKIE = 'thor_review_session';
 const TTL = 12 * 60 * 60;
 const enc = new TextEncoder();
 const PLAY_RATINGS = new Set(['boa', 'mais_ou_menos', 'ruim']);
 const PLAYER_RATINGS = new Set(['bom', 'neutro', 'ruim']);
+export const REVIEWER_IDS = ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5'];
 const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tatica', 'cobertura', 'oportunidades', 'decisao', 'resultado'];
 
 
-export function challengeCalendar(challenges, today) {
+export function challengeCalendar(challenges, today, expectedReviewers = 2) {
   const official = challenges.filter(c => (c.slot || 'oficial-18h') === 'oficial-18h');
   const byDate = new Map(official.map(c => [c.date, c]));
   const start = official.length ? official.map(c=>c.date).sort()[0] : today;
@@ -22,7 +24,7 @@ export function challengeCalendar(challenges, today) {
   for (let d = new Date(start+'T12:00:00Z'); d.toISOString().slice(0,10) <= end; d.setUTCDate(d.getUTCDate()+1)) {
     const date = d.toISOString().slice(0,10), c = byDate.get(date);
     if (!c) { out.push({date, slot:'oficial-18h', state:'pendente', check:false}); continue; }
-    const both = (c.evaluatedBy||[]).length >= 2;
+    const both = (c.evaluatedBy||[]).length >= Math.max(1, expectedReviewers);
     out.push({date, slot:'oficial-18h', playKey:c.playKey, playId:c.playId,
       state: both ? 'concluido' : c.evaluatedByMe ? 'avaliado' : 'disponivel',
       check: !!(c.evaluatedByMe || both),
@@ -75,7 +77,7 @@ export async function readSession(token, secret) {
     if (!ok) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     const now = Math.floor(Date.now() / 1000);
-    if (!['avaliador-1', 'avaliador-2'].includes(data.reviewerId)) return null;
+    if (!REVIEWER_IDS.includes(data.reviewerId)) return null;
     if (data.expiresAt <= now || data.expiresAt - data.issuedAt !== TTL) return null;
     return data;
   } catch { return null; }
@@ -148,10 +150,17 @@ export function validateReview(input, play) {
 }
 
 export function createHandler({ store, env }) {
-  const passwords = { 'avaliador-1': env.THOR_REVIEW_PASSWORD_1 || '', 'avaliador-2': env.THOR_REVIEW_PASSWORD_2 || '' };
+  // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
+  // 3–5 opcionais, só entram com senha própria de 12+ caracteres, todas
+  // distintas. Registros guardam só o ID interno, nunca nome/e-mail.
+  const passwords = Object.fromEntries(REVIEWER_IDS.map((id, i) =>
+    [id, env['THOR_REVIEW_PASSWORD_' + (i + 1)] || '']));
+  const activeReviewers = REVIEWER_IDS.filter(id => passwords[id].length >= 12);
   const secret = env.THOR_REVIEW_SESSION_SECRET || '';
-  const configured = secret.length >= 32 && passwords['avaliador-1'].length >= 12 &&
-    passwords['avaliador-2'].length >= 12 && passwords['avaliador-1'] !== passwords['avaliador-2'];
+  const configured = secret.length >= 32 &&
+    passwords['avaliador-1'].length >= 12 && passwords['avaliador-2'].length >= 12 &&
+    REVIEWER_IDS.every(id => !passwords[id] || passwords[id].length >= 12) &&
+    new Set(activeReviewers.map(id => passwords[id])).size === activeReviewers.length;
   const attempts = new Map();
 
   async function session(request) { return configured ? readSession(cookieValue(request, COOKIE), secret) : null; }
@@ -184,9 +193,10 @@ export function createHandler({ store, env }) {
         const now = Date.now(), att = attempts.get(ip);
         if (att && att.resetAt > now && att.count >= 8) return json({ error: 'Muitas tentativas. Aguarde.' }, 429);
         const body = await request.json().catch(() => ({}));
-        const reviewerId = body.slot === '2' || body.slot === 2 ? 'avaliador-2' : body.slot === '1' || body.slot === 1 ? 'avaliador-1' : null;
+        const slot = Number(body.slot);
+        const reviewerId = Number.isInteger(slot) && slot >= 1 && slot <= 5 ? 'avaliador-' + slot : null;
         const supplied = typeof body.password === 'string' ? body.password : '';
-        if (!reviewerId || !supplied || !(await secretEqual(supplied, passwords[reviewerId]))) {
+        if (!reviewerId || !passwords[reviewerId] || !supplied || !(await secretEqual(supplied, passwords[reviewerId]))) {
           attempts.set(ip, { count: (att && att.resetAt > now ? att.count : 0) + 1, resetAt: now + 600000 });
           return json({ error: 'Acesso ou senha incorretos.' }, 401);
         }
@@ -201,7 +211,32 @@ export function createHandler({ store, env }) {
 
       const me = await session(request);
       if (!me) return json({ error: 'Sessão necessária.' }, 401);
-      if (route === '/me') return json({ reviewerId: me.reviewerId, role: me.role });
+      if (route === '/me') return json({ reviewerId: me.reviewerId, role: me.role, activeReviewers });
+      // Foco secundário configurável pelo João (owner). Persistido versionado,
+      // nunca sobrescreve histórico. Só prioriza desafio/diário: sem treino
+      // automático, sem tocar modelo ativo/física.
+      if (route === '/focus' && request.method === 'GET') {
+        const keys = await store.list('config/focus/');
+        const saved = keys.length ? await store.get(keys[keys.length - 1]) : null;
+        return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
+          secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,
+          secondaryFocusLabel: SECONDARY_FOCUSES[saved?.secondaryFocus] || SECONDARY_FOCUSES[DEFAULT_SECONDARY_FOCUS],
+          options: SECONDARY_FOCUSES, configuredBy: saved?.configuredBy || null,
+          updatedAt: saved?.updatedAt || null, trainingStarted: false, modelTouched: false });
+      }
+      if (route === '/focus' && request.method === 'PUT') {
+        if (me.role !== 'owner') return json({ error: 'Só o jojos configura o foco secundário.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        if (!SECONDARY_FOCUSES[body.secondaryFocus]) return json({ error: 'Foco secundário inválido.' }, 400);
+        const keys = await store.list('config/focus/');
+        const version = keys.length + 1;
+        const record = { secondaryFocus: body.secondaryFocus, configuredBy: me.reviewerId,
+          updatedAt: new Date().toISOString(), version, trainingStarted: false, modelTouched: false };
+        const ok = await store.setNew('config/focus/' + String(version).padStart(6, '0') + '.json', record);
+        if (!ok) return json({ error: 'Conflito de versão, tente de novo.' }, 409);
+        return json({ ok: true, ...record, primaryFocus: PRIMARY_FOCUS,
+          secondaryFocusLabel: SECONDARY_FOCUSES[body.secondaryFocus] });
+      }
 
       if (route === '/plays' && request.method === 'GET') {
         const plays = await allPlays();
@@ -211,9 +246,6 @@ export function createHandler({ store, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário cadastra jogadas.' }, 403);
         const play = validatePlay(await request.json().catch(() => ({})));
         const playKey = await playKeyOf(play);
-        const sameDay = [];
-        for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c?.date===date) sameDay.push(c); }
-        if (sameDay.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio deste dia; teste e oficial precisam ser distintos.' },409);
         const versions = await store.list('plays/' + playKey + '/');
         const record = { ...play, playKey, version: versions.length + 1, registeredAt: new Date().toISOString(), registeredBy: me.reviewerId };
         const ok = await store.setNew('plays/' + playKey + '/' + String(record.version).padStart(6, '0') + '.json', record);
@@ -236,7 +268,7 @@ export function createHandler({ store, env }) {
         const expected = Number.isInteger(body.expectedRevision) ? body.expectedRevision : mine.length;
         if (expected !== mine.length) return json({ error: 'Revisão desatualizada.', currentRevision: mine.length }, 409);
         const revision = mine.length + 1;
-        const interpretation = interpretReview({ reviewerId: me.reviewerId, rating: clean.rating, comment: clean.comment, references: clean.references, revision });
+        const interpretation = interpretReview({ reviewerId: me.reviewerId, rating: clean.rating, comment: clean.comment, references: clean.references, revision, players: play.players || [] });
         const record = { missionId: play.missionId, replayId: play.replayId, matchId: play.matchId, playId: play.playId,
           playKey: play.playKey, frameStart: play.frameStart, frameEnd: play.frameEnd,
           reviewerId: me.reviewerId, revision, recordedAt: new Date().toISOString(),
@@ -255,7 +287,7 @@ export function createHandler({ store, env }) {
           const challenge = await store.get(k);
           if (!challenge) continue;
           const history = await reviewsOf(challenge.playKey);
-          const latest = ['avaliador-1', 'avaliador-2']
+          const latest = REVIEWER_IDS
             .map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
           out.push({ ...challenge,
             evaluatedByMe: latest.some(r => r.reviewerId === me.reviewerId),
@@ -264,7 +296,7 @@ export function createHandler({ store, env }) {
               rating: r.rating, stars: r.stars, comment: r.comment, recordedAt: r.recordedAt })) });
         }
         out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
-        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo()) });
+        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo(), activeReviewers.length) });
       }
       if (route === '/challenges' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);
@@ -303,15 +335,428 @@ export function createHandler({ store, env }) {
         }
         return json({ ok: true, created: true, challenge }, 201);
       }
+      // --- Bifurcação A/B (plano base) ---
+      // 5/dia (3 com bola, 1 sem bola, 1 defensiva), 4 por dúvida + 1
+      // sorteada que só mede evolução e nunca treina. Preferência do THOR,
+      // estatísticas dos ramos e qual é a sorteada só aparecem depois do
+      // voto confirmado; voto confirmado trava e nunca é apagado/editado.
+      const bifurcationSetOf = async date => store.get('bifurcations/' + date + '.json');
+      const bifurcationVotes = async () => {
+        const out = [];
+        for (const k of await store.list('bifurcation-votes/')) {
+          const v = await store.get(k); if (v) out.push(v);
+        }
+        return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+      };
+      const publicBifurcationItem = (item, myVote) => {
+        if (myVote) return { ...item, myVote };
+        const { thorPreference, selectionMode, measuredOnly, trainingEligible, ...rest } = item;
+        return { ...rest,
+          options: item.options.map(({ score, ...o }) => o),
+          simulation: { controllerVersion: item.simulation.controllerVersion,
+            repetitions: item.simulation.repetitions,
+            branches: Object.fromEntries(['A', 'B'].map(branch => [branch, {
+              representative: { durationSeconds:
+                  item.simulation.branches[branch].representative.durationSeconds,
+                frames: item.simulation.branches[branch].representative.frames }
+            }])) },
+          myVote: null };
+      };
+      if (route === '/bifurcation' && request.method === 'GET') {
+        const date = url.searchParams.get('date');
+        const votes = await bifurcationVotes();
+        const mine = votes.filter(v => v.reviewerId === me.reviewerId);
+        // Evolução só pela sorteada já votada (nunca vaza preferência aberta).
+        const measured = mine.filter(v => v.measuredOnly);
+        const evolution = { measuredVotes: measured.length,
+          thorMatchRate: measured.length
+            ? measured.filter(v => v.choice === v.thorPreferred).length / measured.length
+            : null,
+          note: 'Só a bifurcação sorteada mede evolução; ela nunca treina.' };
+        if (!date) {
+          const sets = [];
+          for (const k of await store.list('bifurcations/')) {
+            const set = await store.get(k); if (!set) continue;
+            sets.push({ date: set.date, items: set.items.length,
+              votedByMe: mine.filter(v => v.date === set.date).length,
+              generatedAt: set.generatedAt });
+          }
+          return json({ sets: sets.sort((a, b) => b.date.localeCompare(a.date)), evolution,
+            trainingVotes: votes.filter(v => v.trainingEligible).length,
+            nextCandidateAt: (Math.floor(votes.filter(v => v.trainingEligible).length / 50) + 1) * 50 });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: 'Data inválida.' }, 400);
+        const set = await bifurcationSetOf(date);
+        if (!set) return json({ error: 'Sem bifurcações geradas neste dia.' }, 404);
+        return json({ date: set.date, timezone: set.timezone,
+          controllerVersion: set.controllerVersion, generatedAt: set.generatedAt,
+          quota: set.quota, evolution,
+          items: set.items.map(item => publicBifurcationItem(item,
+            mine.find(v => v.date === date && v.itemId === item.itemId) || null)) });
+      }
+      if (route === '/bifurcation' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o proprietário gera bifurcações.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        if (!date || !Array.isArray(body.items) || body.items.length !== 5)
+          return json({ error: 'Bifurcação diária exige date e exatamente 5 itens.' }, 400);
+        const existing = await bifurcationSetOf(date);
+        if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
+        const quota = { com_bola: 0, sem_bola: 0, defensiva: 0 };
+        let randomCount = 0;
+        const itemIds = new Set();
+        for (const item of body.items) {
+          if (!quota.hasOwnProperty(item?.category)) return json({ error: 'Categoria inválida.' }, 400);
+          quota[item.category]++;
+          if (item.selectionMode === 'sorteada') {
+            randomCount++;
+            if (!item.measuredOnly || item.trainingEligible)
+              return json({ error: 'A sorteada mede evolução e nunca treina.' }, 400);
+          } else if (item.selectionMode !== 'duvida' || !item.trainingEligible || item.measuredOnly)
+            return json({ error: 'Item por dúvida precisa ser elegível a treino.' }, 400);
+          if (!item.itemId || itemIds.has(item.itemId)) return json({ error: 'itemId inválido ou repetido.' }, 400);
+          itemIds.add(item.itemId);
+          const players = item.initialState?.players || [];
+          if (players.length !== 6 ||
+              players.filter(p => p.team === 'red').length !== 3 ||
+              players.filter(p => p.team === 'blue').length !== 3 ||
+              !players.some(p => p.id === item.focalPlayerId))
+            return json({ error: 'Estado inicial exige os seis jogadores e o focal.' }, 400);
+          if (!Array.isArray(item.options) || item.options.length !== 2 ||
+              item.options[0].id !== 'A' || item.options[1].id !== 'B' ||
+              !item.options.every(o => o.label && o.kind &&
+                Number.isFinite(o.target?.x) && Number.isFinite(o.target?.y)))
+            return json({ error: 'Opções A/B inválidas.' }, 400);
+          const reps = item.simulation?.repetitions;
+          if (!Number.isInteger(reps) || reps < 30 || reps > 100 ||
+              !['A', 'B'].every(branch =>
+                Array.isArray(item.simulation?.branches?.[branch]?.representative?.frames) &&
+                item.simulation.branches[branch].representative.frames.length >= 2 &&
+                item.simulation.branches[branch].representative.frames.length <= 121))
+            return json({ error: 'Simulação exige 30–100 repetições e execução representativa A/B.' }, 400);
+          if (!['A', 'B'].includes(item.thorPreference?.preferred))
+            return json({ error: 'Preferência do THOR ausente.' }, 400);
+          if (item.provenance?.source !== 'replay-features.jsonl')
+            return json({ error: 'Bifurcação exige origem na memória real do THOR.' }, 400);
+        }
+        if (quota.com_bola !== 3 || quota.sem_bola !== 1 || quota.defensiva !== 1 || randomCount !== 1)
+          return json({ error: 'Cota diária é 3 com bola, 1 sem bola, 1 defensiva, com exatamente 1 sorteada.' }, 400);
+        const record = { ...body, date, registeredAt: new Date().toISOString(),
+          registeredBy: me.reviewerId, trainingStarted: false, modelTouched: false };
+        const ok = await store.setNew('bifurcations/' + date + '.json', record);
+        if (!ok) return json({ ok: true, created: false, date, items: 5 });
+        return json({ ok: true, created: true, date, items: 5 }, 201);
+      }
+      if (route === '/bifurcation/votes' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' ? body.date : '';
+        const set = /^\d{4}-\d{2}-\d{2}$/.test(date) ? await bifurcationSetOf(date) : null;
+        const item = set?.items.find(i => i.itemId === body.itemId);
+        if (!item) return json({ error: 'Bifurcação não encontrada.' }, 404);
+        if (!['A', 'B'].includes(body.choice))
+          return json({ error: 'Escolhe A ou B antes de confirmar.' }, 400);
+        const comment = typeof body.comment === 'string' ? body.comment.slice(0, 4000) : '';
+        const voteId = await sha(JSON.stringify([date, item.itemId, me.reviewerId]));
+        // Snapshot completo do voto: estado inicial, comandos, sementes e
+        // versões guardados pra sempre, sem nome/e-mail (só ID interno).
+        const record = { voteId, date, itemId: item.itemId, candidateId: item.candidateId,
+          category: item.category, selectionMode: item.selectionMode,
+          measuredOnly: !!item.measuredOnly, trainingEligible: !!item.trainingEligible,
+          reviewerId: me.reviewerId, choice: body.choice, comment,
+          thorPreferred: item.thorPreference.preferred,
+          thorProbabilityA: item.thorPreference.probabilityA,
+          recordedAt: new Date().toISOString(), locked: true,
+          snapshot: { initialState: item.initialState, focalPlayerId: item.focalPlayerId,
+            options: item.options, provenance: item.provenance,
+            seeds: item.simulation.seeds || [],
+            controllerVersion: item.simulation.controllerVersion,
+            bifurcationVersion: set.bifurcationVersion || null,
+            branchStats: { A: { outcomeCounts: item.simulation.branches.A.outcomeCounts,
+                frequentOutcome: item.simulation.branches.A.frequentOutcome },
+              B: { outcomeCounts: item.simulation.branches.B.outcomeCounts,
+                frequentOutcome: item.simulation.branches.B.frequentOutcome } } } };
+        const ok = await store.setNew('bifurcation-votes/' + date + '/' + item.itemId +
+          '/' + me.reviewerId + '.json', record);
+        if (!ok) return json({ error: 'Voto já confirmado e travado nesta bifurcação.' }, 409);
+        // Candidato de preferência a cada 50 votos de treino (sorteada fora).
+        let candidate = null;
+        const votes = await bifurcationVotes();
+        const training = votes.filter(v => v.trainingEligible);
+        if (training.length > 0 && training.length % 50 === 0) {
+          const byCategory = {};
+          for (const v of training) {
+            byCategory[v.category] = byCategory[v.category] || { votes: 0, thorMatch: 0 };
+            byCategory[v.category].votes++;
+            if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
+          }
+          candidate = { candidateId: 'preferencia-' + training.length,
+            trainingVotes: training.length, byCategory,
+            thorMatchRate: training.filter(v => v.choice === v.thorPreferred).length / training.length,
+            status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
+            trainingStarted: false, modelTouched: false,
+            createdAt: new Date().toISOString(),
+            note: 'Módulo de preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda com aprovação do João.' };
+          await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json', candidate);
+        }
+        return json({ ok: true, vote: record,
+          reveal: publicBifurcationItem(item, record), candidate }, 201);
+      }
+      // Resumo das 5 antes de confirmar: escolhas em rascunho podem mudar;
+      // ao confirmar, o resumo vira registro imutável (hash das 5 escolhas)
+      // e cada voto trava. Confirmar de novo com escolhas diferentes: 409.
+      if (route === '/bifurcation/summary-confirm' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' ? body.date : '';
+        const set = /^\d{4}-\d{2}-\d{2}$/.test(date) ? await bifurcationSetOf(date) : null;
+        if (!set) return json({ error: 'Sem bifurcações neste dia.' }, 404);
+        const choices = Array.isArray(body.choices) ? body.choices : [];
+        if (choices.length !== 5 ||
+            !set.items.every(item => choices.some(c =>
+              c.itemId === item.itemId && ['A', 'B'].includes(c.choice))))
+          return json({ error: 'Resumo precisa das 5 escolhas (A ou B) antes de confirmar.' }, 400);
+        const ordered = set.items.map(item => {
+          const c = choices.find(x => x.itemId === item.itemId);
+          return { itemId: item.itemId, category: item.category, choice: c.choice,
+            comment: typeof c.comment === 'string' ? c.comment.slice(0, 4000) : '' };
+        });
+        const summaryHash = await sha(JSON.stringify([date, me.reviewerId,
+          ordered.map(c => [c.itemId, c.choice])]));
+        const summaryKey = 'bifurcation-summaries/' + date + '/' + me.reviewerId + '.json';
+        const existingSummary = await store.get(summaryKey);
+        if (existingSummary && existingSummary.summaryHash !== summaryHash)
+          return json({ error: 'Resumo já confirmado e imutável; escolhas não podem mudar.' }, 409);
+        const before = (await bifurcationVotes()).filter(v => v.trainingEligible).length;
+        const results = [];
+        for (const choice of ordered) {
+          const item = set.items.find(i => i.itemId === choice.itemId);
+          const voteId = await sha(JSON.stringify([date, item.itemId, me.reviewerId]));
+          const record = { voteId, date, itemId: item.itemId, candidateId: item.candidateId,
+            category: item.category, selectionMode: item.selectionMode,
+            measuredOnly: !!item.measuredOnly, trainingEligible: !!item.trainingEligible,
+            reviewerId: me.reviewerId, choice: choice.choice, comment: choice.comment,
+            thorPreferred: item.thorPreference.preferred,
+            thorProbabilityA: item.thorPreference.probabilityA,
+            recordedAt: new Date().toISOString(), locked: true, summaryHash,
+            snapshot: { initialState: item.initialState, focalPlayerId: item.focalPlayerId,
+              options: item.options, provenance: item.provenance,
+              seeds: item.simulation.seeds || [],
+              controllerVersion: item.simulation.controllerVersion,
+              bifurcationVersion: set.bifurcationVersion || null,
+              branchStats: { A: { outcomeCounts: item.simulation.branches.A.outcomeCounts,
+                  frequentOutcome: item.simulation.branches.A.frequentOutcome },
+                B: { outcomeCounts: item.simulation.branches.B.outcomeCounts,
+                  frequentOutcome: item.simulation.branches.B.frequentOutcome } } } };
+          const created = await store.setNew('bifurcation-votes/' + date + '/' +
+            item.itemId + '/' + me.reviewerId + '.json', record);
+          if (!created) {
+            const prior = await store.get('bifurcation-votes/' + date + '/' +
+              item.itemId + '/' + me.reviewerId + '.json');
+            if (prior && prior.choice !== choice.choice)
+              return json({ error: 'Voto já travado difere do resumo em ' + item.itemId + '.' }, 409);
+            results.push({ itemId: item.itemId, created: false, vote: prior });
+          } else results.push({ itemId: item.itemId, created: true, vote: record });
+        }
+        let summary = existingSummary;
+        if (!summary) {
+          summary = { date, reviewerId: me.reviewerId, choices: ordered, summaryHash,
+            confirmedAt: new Date().toISOString(), immutable: true };
+          const okSummary = await store.setNew(summaryKey, summary);
+          if (!okSummary) {
+            summary = await store.get(summaryKey);
+            if (summary.summaryHash !== summaryHash)
+              return json({ error: 'Resumo já confirmado e imutável.' }, 409);
+          }
+        }
+        // Candidato a cada 50 votos de treino, mesmo cruzando no lote.
+        let candidate = null;
+        const votesNow = await bifurcationVotes();
+        const training = votesNow.filter(v => v.trainingEligible);
+        const threshold = Math.floor(training.length / 50) * 50;
+        if (threshold >= 50 && before < threshold) {
+          const slice = training.slice(0, threshold);
+          const byCategory = {};
+          for (const v of slice) {
+            byCategory[v.category] = byCategory[v.category] || { votes: 0, thorMatch: 0 };
+            byCategory[v.category].votes++;
+            if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
+          }
+          candidate = { candidateId: 'preferencia-' + threshold, trainingVotes: threshold,
+            byCategory,
+            thorMatchRate: slice.filter(v => v.choice === v.thorPreferred).length / slice.length,
+            status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
+            trainingStarted: false, modelTouched: false, createdAt: new Date().toISOString(),
+            note: 'Módulo de preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda com aprovação do João.' };
+          await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json', candidate);
+        }
+        return json({ ok: true, summary, results,
+          reveal: set.items.map(item => publicBifurcationItem(item,
+            results.find(r => r.itemId === item.itemId)?.vote || null)),
+          candidate }, existingSummary ? 200 : 201);
+      }
+      // Métricas: concordância entre avaliadores, acerto do THOR contra os
+      // votos, evolução só pela sorteada, pendentes e divergência
+      // interpretada. Escopo anti-vazamento: itens que o solicitante já
+      // votou (pendentes são só contagens).
+      if (route === '/bifurcation/metrics' && request.method === 'GET') {
+        const votes = await bifurcationVotes();
+        const sets = [];
+        for (const k of await store.list('bifurcations/')) {
+          const set = await store.get(k); if (set) sets.push(set);
+        }
+        sets.sort((a, b) => a.date.localeCompare(b.date));
+        const myKeys = new Set(votes.filter(v => v.reviewerId === me.reviewerId)
+          .map(v => v.date + '/' + v.itemId));
+        const scoped = votes.filter(v => myKeys.has(v.date + '/' + v.itemId));
+        const byItem = new Map();
+        for (const v of scoped) {
+          const key = v.date + '/' + v.itemId;
+          byItem.set(key, [...(byItem.get(key) || []), v]);
+        }
+        let pairs = 0, agreeing = 0, unanimous = 0, multi = 0;
+        const kappaPairs = [];
+        for (const itemVotes of byItem.values()) {
+          if (itemVotes.length < 2) continue;
+          multi++;
+          if (new Set(itemVotes.map(v => v.choice)).size === 1) unanimous++;
+          for (let i = 0; i < itemVotes.length; i++)
+            for (let j = i + 1; j < itemVotes.length; j++) {
+              pairs++;
+              if (itemVotes[i].choice === itemVotes[j].choice) agreeing++;
+            }
+        }
+        for (let i = 0; i < REVIEWER_IDS.length; i++)
+          for (let j = i + 1; j < REVIEWER_IDS.length; j++) {
+            const common = [...byItem.values()].map(itemVotes => [
+              itemVotes.find(v => v.reviewerId === REVIEWER_IDS[i]),
+              itemVotes.find(v => v.reviewerId === REVIEWER_IDS[j])]).filter(([a, b]) => a && b);
+            if (common.length < 2) continue;
+            const po = common.filter(([a, b]) => a.choice === b.choice).length / common.length;
+            const pA1 = common.filter(([a]) => a.choice === 'A').length / common.length;
+            const pA2 = common.filter(([, b]) => b.choice === 'A').length / common.length;
+            const pe = pA1 * pA2 + (1 - pA1) * (1 - pA2);
+            kappaPairs.push({ reviewers: [REVIEWER_IDS[i], REVIEWER_IDS[j]],
+              items: common.length, agreement: po,
+              kappa: pe >= 1 ? null : (po - pe) / (1 - pe) });
+          }
+        const thorBy = keyOf => {
+          const groups = {};
+          for (const v of scoped) {
+            const key = keyOf(v);
+            groups[key] = groups[key] || { votes: 0, thorMatch: 0 };
+            groups[key].votes++;
+            if (v.choice === v.thorPreferred) groups[key].thorMatch++;
+          }
+          for (const g of Object.values(groups))
+            g.thorAccuracy = g.votes ? g.thorMatch / g.votes : null;
+          return groups;
+        };
+        const measuredByDate = {};
+        for (const v of scoped.filter(v => v.measuredOnly)) {
+          measuredByDate[v.date] = measuredByDate[v.date] || { votes: 0, thorMatch: 0 };
+          measuredByDate[v.date].votes++;
+          if (v.choice === v.thorPreferred) measuredByDate[v.date].thorMatch++;
+        }
+        let cumVotes = 0, cumMatch = 0;
+        const evolution = Object.entries(measuredByDate).sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, g]) => { cumVotes += g.votes; cumMatch += g.thorMatch;
+            return { date, ...g, thorAccuracy: g.thorMatch / g.votes,
+              cumulativeAccuracy: cumMatch / cumVotes }; });
+        const pending = {};
+        for (const id of activeReviewers) {
+          const done = new Set(votes.filter(v => v.reviewerId === id)
+            .map(v => v.date + '/' + v.itemId));
+          const missing = sets.flatMap(set => set.items
+            .filter(item => !done.has(set.date + '/' + item.itemId))
+            .map(item => ({ date: set.date, itemId: item.itemId, category: item.category })));
+          pending[id] = { pendingCount: missing.length, pending: missing.slice(0, 100) };
+        }
+        const divergence = [];
+        for (const set of sets) for (const item of set.items) {
+          const itemVotes = byItem.get(set.date + '/' + item.itemId) || [];
+          if (itemVotes.length < 2) continue;
+          const reading = interpretDivergence({ itemId: item.itemId, votes: itemVotes,
+            players: (item.initialState?.players || []).map(p => ({
+              key: p.id, team: p.team, role: p.role, label: p.label })) });
+          if (reading.divergent || reading.comparisons.length)
+            divergence.push({ date: set.date, category: item.category, ...reading });
+        }
+        const trainingVotes = votes.filter(v => v.trainingEligible).length;
+        return json({ scope: 'itens já votados pelo solicitante; pendentes são contagens',
+          activeReviewers,
+          concordance: { itemsWithMultipleVotes: multi, pairs, agreeing,
+            agreementRate: pairs ? agreeing / pairs : null,
+            unanimousRate: multi ? unanimous / multi : null, kappaPairs },
+          thorAccuracy: { overall: thorBy(() => 'geral').geral ||
+              { votes: 0, thorMatch: 0, thorAccuracy: null },
+            byCategory: thorBy(v => v.category),
+            bySelectionMode: thorBy(v => v.selectionMode),
+            note: 'Acerto contra o voto humano registrado, não verdade absoluta.' },
+          evolution, pending, divergence,
+          trainingVotes, nextCandidateAt: (Math.floor(trainingVotes / 50) + 1) * 50,
+          trainingStarted: false, modelTouched: false });
+      }
+      if (route === '/bifurcation/candidates' && request.method === 'GET') {
+        const out = [];
+        for (const k of await store.list('bifurcation-candidates/')) {
+          const c = await store.get(k); if (c) out.push(c);
+        }
+        const approvals = [];
+        for (const k of await store.list('bifurcation-approvals/')) {
+          const a = await store.get(k); if (a) approvals.push(a);
+        }
+        return json({ candidates: out.map(c => ({ ...c,
+          approval: approvals.find(a => a.candidateId === c.candidateId) || null })) });
+      }
+      if (route === '/bifurcation/candidates/approve' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o João aprova candidato.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const candidate = typeof body.candidateId === 'string'
+          ? await store.get('bifurcation-candidates/' + body.candidateId + '.json') : null;
+        if (!candidate) return json({ error: 'Candidato não encontrado.' }, 404);
+        const approval = { candidateId: candidate.candidateId, approvedBy: me.reviewerId,
+          approvedAt: new Date().toISOString(), appliedToModel: false,
+          note: 'Aprovado pelo João; aplicar ao modelo ativo é passo separado, nada foi alterado aqui.' };
+        const ok = await store.setNew('bifurcation-approvals/' + candidate.candidateId + '.json', approval);
+        if (!ok) return json({ error: 'Candidato já aprovado.' }, 409);
+        return json({ ok: true, approval }, 201);
+      }
+      // Sincronização VPS + repositório privado de dados: exportação só do
+      // proprietário; confirmação de publicação é registro append-only, o
+      // voto em si nunca é editado nem apagado.
+      if (route === '/bifurcation/votes/export' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o proprietário exporta votos.' }, 403);
+        const votes = await bifurcationVotes();
+        const synced = new Map();
+        for (const k of await store.list('bifurcation-sync/')) {
+          const ack = await store.get(k);
+          if (ack) synced.set(ack.voteId, ack);
+        }
+        return json({ votes: votes.map(v => ({ ...v, sync: synced.get(v.voteId) || null })) });
+      }
+      if (route === '/bifurcation/votes/sync-ack' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o proprietário confirma sincronização.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const voteId = text(body.voteId, 80), repoCommit = text(body.repoCommit, 80);
+        if (!voteId || !repoCommit) return json({ error: 'sync-ack exige voteId e repoCommit.' }, 400);
+        const votes = await bifurcationVotes();
+        if (!votes.some(v => v.voteId === voteId)) return json({ error: 'Voto não encontrado.' }, 404);
+        const ack = { voteId, repoCommit, verifiedAt: new Date().toISOString(),
+          verifiedBy: me.reviewerId };
+        const keys = await store.list('bifurcation-sync/' + voteId + '/');
+        const ok = await store.setNew('bifurcation-sync/' + voteId + '/' +
+          String(keys.length + 1).padStart(6, '0') + '.json', ack);
+        if (!ok) return json({ error: 'Conflito de sincronização, tente de novo.' }, 409);
+        return json({ ok: true, ack }, 201);
+      }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();
         const perPlay = [], themeCounts = {}, candidates = [];
         for (const play of plays) {
           const history = await reviewsOf(play.playKey);
-          const latest = ['avaliador-1', 'avaliador-2'].map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
+          const latest = REVIEWER_IDS.map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
           const analysis = latest.length ? analyzePlay({ missionId: play.missionId, playId: play.playId,
             decision: play.thor ? { summary: play.thor.summary, rating: play.thor.rating, expectedEvidence: play.thor.expectedEvidence } : null,
-            evidence: play.evidence || [], reviews: latest }) : null;
+            evidence: play.evidence || [], reviews: latest.map(r => ({ ...r, players: play.players || [] })) }) : null;
           const thorDivergence = play.thor?.rating ? latest.filter(r => r.rating !== play.thor.rating)
             .map(r => ({ reviewerId: r.reviewerId, human: r.rating, thor: play.thor.rating })) : [];
           for (const r of latest) for (const o of r.interpretation?.observations || []) {

@@ -111,12 +111,15 @@ button,select,textarea{border-radius:4px}.pill{border-radius:3px}
 th,td{border:1px solid #2d2950;text-align:center}
 .mark{border-radius:4px}.back{border-radius:4px}
 
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,12,.84)}
+.modal[hidden]{display:none}.dialog{width:min(620px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
+#avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
 </style>
 </head>
 <body>
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
-<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill">foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
@@ -135,7 +138,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 <div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
-<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><span class="muted" id="frameInfo"></span></div>
+<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="rewatchBtn">↺ Rever lance</button><span class="muted" id="frameInfo"></span></div>
 <p class="thor" id="thorBox"></p>
 </section>
 
@@ -147,7 +150,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 <label class="lab">Nota de 1 a 5 — é o número que ensina o THOR</label><div class="stars" id="playStars"></div>
 <label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="aspects"></div>
 <div class="teach">
-<label for="comment">💬 Ensina o THOR — explica livremente</label>
+<label for="comment">💬 Ensina o THOR — explica livremente</label><p class="muted">Chama o boneco pela função: <strong>GK</strong> goleiro, <strong>VL</strong> volante, <strong>PV</strong> pivô + <strong>vermelho/azul</strong> (ex.: “a movimentação do VL azul tá estranha”). Assim o THOR sabe de quem tu tá falando.</p>
 <p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
 <textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado porque havia opção melhor…"></textarea>
 </div>
@@ -172,9 +175,22 @@ th,td{border:1px solid #2d2950;text-align:center}
 <div class="save-row"><button id="register">Cadastrar jogada</button><span id="regMsg"></span></div>
 </div></details>
 </main>
+<button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
+<div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
+<div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
+<p class="muted">O replay terminou. Preenche aqui ou fecha e usa o botão Avaliar quando quiser — rever o lance não reabre este popout.</p>
+<label class="lab">A jogada foi…</label>
+<div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
+<label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
+<label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
+<textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
+<div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
+<button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar</button><span id="modalMsg"></span></div>
+</div></div>
 <script>
 const $=id=>document.getElementById(id);
 let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
+const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
 // Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
@@ -190,6 +206,26 @@ document.querySelectorAll('[data-aspect]').forEach(b=>b.onclick=()=>{
  if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
  document.querySelectorAll('[data-aspect="'+k+'"]').forEach(x=>x.setAttribute('aria-pressed',!was&&x===b));
 });
+// Função GK/VL/PV por posição média na janela (vermelho defende à esquerda,
+// azul à direita). Vale também pros desafios já publicados com slot-red/blue:
+// o rótulo muda na tela sem regenerar nem inventar nome.
+function roleLabels(play){
+ const acc=new Map();
+ for(const sm of play?.samples||[])for(const p of sm.players||[]){
+  const id=String(p.id??p.playerId??'');if(!id)continue;
+  const team=p.team==='blue'||p.team===1||p.team===2?'blue':'red';
+  const k=team+':'+id,a=acc.get(k)||{team,id,sum:0,n:0,role:p.role||null,label:p.label||null};
+  a.sum+=Number(p.x)||0;a.n++;if(p.role)a.role=p.role;if(p.label)a.label=p.label;acc.set(k,a);}
+ const out=new Map();
+ for(const team of['red','blue']){
+  const list=[...acc.values()].filter(a=>a.team===team)
+   .sort((a,b)=>((team==='red'?-1:1)*(b.sum/b.n))-((team==='red'?-1:1)*(a.sum/a.n))||a.id.localeCompare(b.id));
+  const names=list.length>=3?['GK','VL','PV']:list.length===2?['GK','PV']:['GK'];
+  list.forEach((a,i)=>{const role=a.role&&['GK','VL','PV'].includes(a.role)?a.role:names[Math.min(i,names.length-1)];
+   out.set(team+':'+a.id,{role,label:role+' '+(team==='blue'?'azul':'vermelho')});});}
+ return out;
+}
+let currentRoles=new Map();
 function draw(sample){
  // Campo oficial Bazinga/Desafio (BAZINGA.hbs bg hockey 550x240, gol 80, circulo 80;
  // render do Desafio: canvas 1200x540, fundo #585858, campo #6e6e6e, gol 35x160).
@@ -208,7 +244,7 @@ function draw(sample){
   x.fillText('Sem amostras de replay cadastradas para este lance.',600,277);x.textAlign='left';return;
  }
  const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
- for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#6666ff':'#ff6666';x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';x.fillText(String(p.id??p.playerId??''),px(p.x),py(p.y)+4);x.textAlign='left';}
+ for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#6666ff':'#ff6666';x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';const team=p.team==='blue'||p.team===1||p.team===2?'blue':'red';const rl=currentRoles.get(team+':'+String(p.id??p.playerId??''));x.font='bold 11px system-ui';x.fillText(rl?rl.role:String(p.id??p.playerId??''),px(p.x),py(p.y)+4);x.textAlign='left';}
  if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),10,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
 }
 async function loadChallenges(){
@@ -235,7 +271,7 @@ async function loadPlays(){
  if(plays.length){const latest=challenges.at(-1);await selectPlay(plays.some(p=>p.playKey===latest?.playKey)?latest.playKey:plays[0].playKey);}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
 }
 async function selectPlay(key){
- const d=await api('/plays/'+key);current=d.play;reviews=d.reviews;playerState={};
+ const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
  $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
  [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
  $('thorBox').textContent=current.thor?.summary?'🤖 Interpretação do THOR: '+current.thor.summary+(current.thor.rating?' · nota do THOR: '+current.thor.rating:''):'🤖 THOR ainda sem interpretação registrada para este lance.';
@@ -246,7 +282,7 @@ async function selectPlay(key){
   playerState[p.playerKey]={rating:null,stars:0};
   const div=document.createElement('div');div.className='player';
   const head=document.createElement('div');head.className='player-head';
-  const name=document.createElement('strong');name.textContent=p.label||p.playerKey;head.append(name);
+  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));head.append(name);
   for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
   const seg=document.createElement('div');seg.className='seg';
   for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
@@ -264,9 +300,33 @@ function renderHistory(){
 }
 $('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
 $('reload').onclick=()=>loadPlays().catch(err=>alert(err.message));
-$('playBtn').onclick=()=>{
+function playReplay(){
  if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
- clearInterval(timer);let i=0;timer=setInterval(()=>{draw(current.samples[i]);$('frameInfo').textContent='amostra '+(i+1)+'/'+current.samples.length;if(++i>=current.samples.length)clearInterval(timer);},90);
+ clearInterval(timer);let i=0;const playKey=current.playKey;
+ timer=setInterval(()=>{draw(current.samples[i]);$('frameInfo').textContent='amostra '+(i+1)+'/'+current.samples.length;
+  if(++i>=current.samples.length){clearInterval(timer);$('frameInfo').textContent='Replay terminou.';
+   if(!autoOpenedPlays.has(playKey)){autoOpenedPlays.add(playKey);openVote();}}},90);
+}
+$('playBtn').onclick=playReplay;
+$('rewatchBtn').onclick=playReplay; // rever nunca reabre o popout sozinho
+function openVote(){
+ $('modalComment').value=$('comment').value;
+ document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));
+ starRow($('modalStars'),()=>playStars,v=>{playStars=v;starRow($('playStars'),()=>playStars,x=>playStars=x);});
+ $('modalMsg').textContent='';$('voteModal').hidden=false;
+}
+$('avaliarBtn').onclick=openVote; // Avaliar fica sempre visível pra abrir manual
+$('modalClose').onclick=()=>{$('voteModal').hidden=true;};
+$('modalRewatch').onclick=()=>{$('voteModal').hidden=true;playReplay();};
+document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
+ rating=b.dataset.v;
+ document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));});
+$('modalSave').onclick=async()=>{
+ $('comment').value=$('modalComment').value;
+ await $('save').onclick();
+ if($('saveMsg').textContent.includes('Salvo'))$('voteModal').hidden=true;
+ else $('modalMsg').textContent=$('saveMsg').textContent;
 };
 $('save').onclick=async()=>{
  try{
@@ -282,6 +342,11 @@ $('save').onclick=async()=>{
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
 $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
-(async()=>{me=await api('/me');$('who').textContent=reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+(async()=>{me=await api('/me');$('who').textContent=reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
+ try{const f=await api('/focus');$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
+  if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
+   $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
+    $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}
+ await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
 </script>
 </body></html>
