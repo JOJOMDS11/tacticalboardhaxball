@@ -20,6 +20,16 @@ const INPUT = path.resolve(process.env.HBR2_REPLAY_FEATURES_FILE ||
   path.join(ROOT, 'replay-features.jsonl'));
 const OUTPUT_DIR = path.resolve(process.env.THOR_BIFURCATION_OUTPUT_DIR ||
   path.join(ROOT, 'thor-bifurcations'));
+// Regeneração adm (substituir conjunto do dia): gera em pasta temporária
+// lendo o histórico da pasta oficial, exclui as experiências do conjunto
+// velho e NÃO publica — quem troca é o endpoint replace-set validado.
+const cliArg = name => { const a = process.argv.slice(2).find(x => x.startsWith('--' + name + '='));
+  return a ? a.slice(name.length + 3) : ''; };
+const HISTORY_DIR = path.resolve(cliArg('history-dir') || OUTPUT_DIR);
+const NO_PUBLISH = process.argv.includes('--no-publish');
+const INCLUDE_OWN_DATE = process.argv.includes('--include-own-date-history');
+const EXCLUDE_PLAY_IDS = cliArg('exclude-play-ids').split(',').filter(Boolean);
+const EXCLUDE_CANDIDATE_IDS = cliArg('exclude-candidate-ids').split(',').filter(Boolean);
 const API_URL = (process.env.THOR_REVIEW_API_URL || '').replace(/\/$/, '');
 const OWNER_PASSWORD = process.env.THOR_REVIEW_PASSWORD_1 || '';
 const BUDGET_MS = Math.max(5000, Number(process.env.THOR_BIFURCATION_BUDGET_MS) || 30000);
@@ -35,13 +45,13 @@ function todayInSaoPaulo() {
 // próprio dia fica fora pra regeneração com --salt poder trocar o conjunto.
 async function usedHistory(exceptDate) {
   let names = [];
-  try { names = await fs.readdir(OUTPUT_DIR); }
+  try { names = await fs.readdir(HISTORY_DIR); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const candidateIds = [], playIds = [], experiences = [];
   for (const name of names.filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) &&
-      n !== exceptDate + '.json')) {
+      (INCLUDE_OWN_DATE || n !== exceptDate + '.json'))) {
     try {
-      const saved = JSON.parse(await fs.readFile(path.join(OUTPUT_DIR, name), 'utf8'));
+      const saved = JSON.parse(await fs.readFile(path.join(HISTORY_DIR, name), 'utf8'));
       for (const item of saved.items || []) {
         if (item.candidateId) candidateIds.push(item.candidateId);
         if (item.playId) playIds.push(item.playId);
@@ -93,6 +103,8 @@ async function main() {
     // inteiro, as 163 mil amostras ou milhares de experiências/candidatos
     // de uma vez (OOM com heap de ~256 MB na VPS).
     const used = await usedHistory(date);
+    used.playIds.push(...EXCLUDE_PLAY_IDS);
+    used.candidateIds.push(...EXCLUDE_CANDIDATE_IDS);
     const collector = createBifurcationCandidateCollector({ date, seedSalt,
       usedCandidateIds: used.candidateIds, usedPlayIds: used.playIds,
       usedExperiences: used.experiences });
@@ -132,7 +144,9 @@ async function main() {
       set = JSON.parse(await fs.readFile(file, 'utf8'));
     }
   }
-  const publication = await publishToApi(set);
+  const publication = NO_PUBLISH
+    ? { status: 'not_published', reason: '--no-publish: conjunto só local, troca via replace-set.' }
+    : await publishToApi(set);
   console.log(JSON.stringify({ ok: true, date, created, file, publication,
     quota: set.quota, candidates: set.candidates, candidatePool: set.candidatePool,
     seedSalt: set.seedSalt || null, playIds: set.items.map(i => i.playId),

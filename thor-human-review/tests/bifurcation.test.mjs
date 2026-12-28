@@ -706,3 +706,62 @@ test('18: A/B visualmente iguais são descartados mesmo com JSON diferente', asy
   assert.equal(r.status, 400);
   assert.match((await r.json()).error, /divergir visualmente/);
 });
+
+test('20: adm substitui conjunto do dia por 3 novas; velho arquivado, voto trava troca', async () => {
+  const store = memoryStore(); const handler = createHandler({ store, env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  assert.equal((await handler(req('/bifurcation', owner, minimalSet('2026-12-27')))).status, 201);
+  // Só adm, confirmação = data, checkOnly informa sem trocar.
+  const fresh = () => { const s = minimalSet('2026-12-27');
+    s.items.forEach((i, n) => { i.playId = 'play-novo-' + (n + 1); i.candidateId = 'cand-novo-' + (n + 1); });
+    return s; };
+  assert.equal((await handler(req('/bifurcation/replace-set', guest,
+    { date: '2026-12-27', confirm: '2026-12-27', set: fresh() }))).status, 403);
+  assert.equal((await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: 'errado', set: fresh() }))).status, 400);
+  const check = await (await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', checkOnly: true }))).json();
+  assert.equal(check.canReplace, true); assert.equal(check.votes, 0);
+  assert.deepEqual(check.playIds, ['play-2026-12-27-1', 'play-2026-12-27-2', 'play-2026-12-27-3']);
+  // Repetir experiência do conjunto trocado: recusado, velho continua.
+  const repeat = fresh(); repeat.items[0].playId = 'play-2026-12-27-1';
+  assert.equal((await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', set: repeat }))).status, 400);
+  // A/B visualmente iguais no conjunto novo: recusado.
+  const equal = fresh();
+  equal.items[0].simulation.branches.B.representative.frames =
+    structuredClone(equal.items[0].simulation.branches.A.representative.frames);
+  assert.equal((await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', set: equal }))).status, 400);
+  assert.equal((await store.get('bifurcations/2026-12-27.json')).items[0].playId,
+    'play-2026-12-27-1', 'recusa não mexe no conjunto atual');
+  // Troca válida: 3 novas no ar, velho arquivado (nunca apagado).
+  const done = await (await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', set: fresh() }))).json();
+  assert.equal(done.replaced, true);
+  assert.deepEqual(done.playIds, ['play-novo-1', 'play-novo-2', 'play-novo-3']);
+  const archived = await store.get(done.archiveKey);
+  assert.equal(archived.set.items[0].playId, 'play-2026-12-27-1');
+  const now = await (await handler(req('/bifurcation?date=2026-12-27', owner))).json();
+  assert.deepEqual(now.items.map(i => i.playId), done.playIds);
+  assert.equal(now.items[0].myVote, null, 'sem spoiler no conjunto novo');
+  // Com voto confirmado no dia, nova troca é recusada.
+  assert.equal((await handler(req('/bifurcation/votes', owner,
+    { date: '2026-12-27', itemId: now.items[0].itemId, choice: 'A' }))).status, 201);
+  const check2 = await (await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', checkOnly: true }))).json();
+  assert.equal(check2.canReplace, false); assert.equal(check2.votes, 1);
+  const again = fresh();
+  again.items.forEach((i, n) => { i.playId = 'play-outro-' + (n + 1); i.candidateId = 'cand-outro-' + (n + 1); });
+  assert.equal((await handler(req('/bifurcation/replace-set', owner,
+    { date: '2026-12-27', confirm: '2026-12-27', set: again }))).status, 409);
+  // Script de regeneração existe e gera antes de trocar.
+  const script = fs.readFileSync(new URL('../../scripts/thor-bifurcation-regenerate.mjs',
+    import.meta.url), 'utf8');
+  assert.match(script, /checkOnly: true/);
+  assert.match(script, /--no-publish/);
+  assert.match(script, /--include-own-date-history/);
+  assert.ok(script.indexOf('generate-thor-bifurcations') <
+    script.indexOf("api('/bifurcation/replace-set', { date, confirm, set })"),
+    'gera primeiro, troca depois');
+});

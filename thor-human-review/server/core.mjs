@@ -566,14 +566,12 @@ export function createHandler({ store, env }) {
           items: set.items.map(item => publicBifurcationItem(item,
             mine.find(v => v.date === date && v.itemId === item.itemId) || null, set)) });
       }
-      if (route === '/bifurcation' && request.method === 'POST') {
-        if (me.role !== 'owner') return json({ error: 'Só o proprietário gera bifurcações.' }, 403);
-        const body = await request.json().catch(() => ({}));
-        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
-        if (!date || !Array.isArray(body.items) || body.items.length !== 3)
-          return json({ error: 'Bifurcação diária exige date e exatamente 3 itens.' }, 400);
-        const existing = await bifurcationSetOf(date);
-        if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
+      // Validação completa de um conjunto novo de 3 (cota, distintas,
+      // A/B visualmente diferentes, física do motor, origem real).
+      // Reusada na publicação e na substituição adm do dia.
+      const validateBifurcationSet = async (body, date, includeExistingAsUsed = false) => {
+        if (!Array.isArray(body.items) || body.items.length !== 3)
+          return { error: 'Bifurcação diária exige date e exatamente 3 itens.', status: 400 };
         const quota = { com_bola: 0, sem_bola: 0, defensiva: 0 };
         let randomCount = 0;
         const itemIds = new Set(), candidateIds = new Set(), playIds = new Set();
@@ -581,52 +579,52 @@ export function createHandler({ store, env }) {
         const usedPlayIds = new Set();
         for (const k of await store.list('bifurcations/')) {
           const other = await store.get(k);
-          if (!other || other.date === date) continue;
+          if (!other || (other.date === date && !includeExistingAsUsed)) continue;
           for (const i of other.items || []) if (i.playId) usedPlayIds.add(i.playId);
         }
         for (const item of body.items) {
-          if (!quota.hasOwnProperty(item?.category)) return json({ error: 'Categoria inválida.' }, 400);
+          if (!quota.hasOwnProperty(item?.category)) return { error: 'Categoria inválida.', status: 400 };
           quota[item.category]++;
           if (item.selectionMode === 'sorteada') {
             randomCount++;
             if (!item.measuredOnly || item.trainingEligible)
-              return json({ error: 'A sorteada mede evolução e nunca treina.' }, 400);
+              return { error: 'A sorteada mede evolução e nunca treina.', status: 400 };
           } else if (item.selectionMode !== 'duvida' || !item.trainingEligible || item.measuredOnly)
-            return json({ error: 'Item por dúvida precisa ser elegível a treino.' }, 400);
-          if (!item.itemId || itemIds.has(item.itemId)) return json({ error: 'itemId inválido ou repetido.' }, 400);
+            return { error: 'Item por dúvida precisa ser elegível a treino.', status: 400 };
+          if (!item.itemId || itemIds.has(item.itemId)) return { error: 'itemId inválido ou repetido.', status: 400 };
           itemIds.add(item.itemId);
           if (!item.candidateId || candidateIds.has(item.candidateId) ||
               !item.playId || playIds.has(item.playId) || usedPlayIds.has(item.playId))
-            return json({ error: 'As 3 bifurcações precisam ser experiências distintas e novas.' }, 400);
+            return { error: 'As 3 bifurcações precisam ser experiências distintas e novas.', status: 400 };
           candidateIds.add(item.candidateId); playIds.add(item.playId);
           const near = body.items.some(other => other !== item &&
             other.provenance?.matchKey && other.provenance.matchKey === item.provenance?.matchKey &&
             Number.isFinite(other.provenance.sampleIndex) &&
             Number.isFinite(item.provenance?.sampleIndex) &&
             Math.abs(other.provenance.sampleIndex - item.provenance.sampleIndex) < 240);
-          if (near) return json({ error: 'Lances vizinhos da mesma partida parecem a mesma jogada.' }, 400);
+          if (near) return { error: 'Lances vizinhos da mesma partida parecem a mesma jogada.', status: 400 };
           const players = item.initialState?.players || [];
           if (players.length !== 6 ||
               players.filter(p => p.team === 'red').length !== 3 ||
               players.filter(p => p.team === 'blue').length !== 3 ||
               !players.some(p => p.id === item.focalPlayerId))
-            return json({ error: 'Estado inicial exige os seis jogadores e o focal.' }, 400);
+            return { error: 'Estado inicial exige os seis jogadores e o focal.', status: 400 };
           if (!Array.isArray(item.options) || item.options.length !== 2 ||
               item.options[0].id !== 'A' || item.options[1].id !== 'B' ||
               !item.options.every(o => o.label && o.kind &&
                 Number.isFinite(o.target?.x) && Number.isFinite(o.target?.y)))
-            return json({ error: 'Opções A/B inválidas.' }, 400);
+            return { error: 'Opções A/B inválidas.', status: 400 };
           const reps = item.simulation?.repetitions;
           if (!Number.isInteger(reps) || reps < 30 || reps > 100 ||
               !['A', 'B'].every(branch =>
                 Array.isArray(item.simulation?.branches?.[branch]?.representative?.frames) &&
                 item.simulation.branches[branch].representative.frames.length >= 2 &&
                 item.simulation.branches[branch].representative.frames.length <= 121))
-            return json({ error: 'Simulação exige 30–100 repetições e execução representativa A/B.' }, 400);
+            return { error: 'Simulação exige 30–100 repetições e execução representativa A/B.', status: 400 };
           if (!['A', 'B'].includes(item.thorPreference?.preferred) ||
               item.thorPreference?.explanation?.bestOption !== item.thorPreference.preferred ||
               !item.thorPreference?.explanation?.summary)
-            return json({ error: 'Preferência do THOR com melhor opção e porquê ausente.' }, 400);
+            return { error: 'Preferência do THOR com melhor opção e porquê ausente.', status: 400 };
           const [optA, optB] = item.options;
           const distinctOptions = optA.kind !== optB.kind ||
             Math.hypot(optA.target.x - optB.target.x, optA.target.y - optB.target.y) >= 40;
@@ -654,22 +652,83 @@ export function createHandler({ store, env }) {
             if (d >= 30) divergentFrames++;
           }
           if (!distinctOptions || maxDivergence < 60 || divergentFrames < 3)
-            return json({ error: 'Ramos A e B precisam divergir visualmente (bola/focal longe em vários quadros); candidato descartado.' }, 400);
+            return { error: 'Ramos A e B precisam divergir visualmente (bola/focal longe em vários quadros); candidato descartado.', status: 400 };
           if (item.simulation.physicsVersion !== 'bazinga-motor-kick-v1' ||
               item.simulation.physics?.kickImpulse !== 7.5 ||
               item.simulation.physics?.kickAngleStep !== 0.16)
-            return json({ error: 'Física da bifurcação precisa seguir o motor (impulso fixo 7,5 e giro 0,16).' }, 400);
+            return { error: 'Física da bifurcação precisa seguir o motor (impulso fixo 7,5 e giro 0,16).', status: 400 };
           if (item.provenance?.source !== 'replay-features.jsonl')
-            return json({ error: 'Bifurcação exige origem na memória real do THOR.' }, 400);
+            return { error: 'Bifurcação exige origem na memória real do THOR.', status: 400 };
         }
         if (quota.com_bola !== 1 || quota.sem_bola !== 1 || quota.defensiva !== 1 || randomCount !== 1)
-          return json({ error: 'Cota diária é 1 com bola, 1 sem bola, 1 defensiva, com exatamente 1 sorteada.' }, 400);
+          return { error: 'Cota diária é 1 com bola, 1 sem bola, 1 defensiva, com exatamente 1 sorteada.', status: 400 };
+        return { ok: true };
+      };
+      if (route === '/bifurcation' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o proprietário gera bifurcações.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        if (!date) return json({ error: 'Bifurcação diária exige date e exatamente 3 itens.' }, 400);
+        const existing = await bifurcationSetOf(date);
+        if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
+        const valid = await validateBifurcationSet(body, date);
+        if (!valid.ok) return json({ error: valid.error }, valid.status || 400);
         const record = { ...body, date, testOnly: false,
           registeredAt: new Date().toISOString(),
           registeredBy: me.reviewerId, trainingStarted: false, modelTouched: false };
         const ok = await store.setNew('bifurcations/' + date + '.json', record);
         if (!ok) return json({ ok: true, created: false, date, items: 3 });
         return json({ ok: true, created: true, date, items: 3 }, 201);
+      }
+      if (route === '/bifurcation/replace-set' && request.method === 'POST') {
+        // Adm substitui o conjunto do dia (ex.: A/B saíram iguais) por 3
+        // novas JÁ geradas e validadas aqui (A/B divergem de verdade,
+        // experiências novas, nem as do conjunto trocado voltam).
+        // Segurança: só owner, confirma digitando a data, conjunto velho
+        // arquivado (nunca apagado), e se já houver voto/resumo no dia a
+        // troca é recusada (voto confirmado nunca muda de lance).
+        if (me.role !== 'owner') return json({ error: 'Só o adm substitui o conjunto do dia.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        if (!date || body.confirm !== date)
+          return json({ error: 'Confirma digitando a data exata.' }, 400);
+        const existing = await bifurcationSetOf(date);
+        if (!existing) return json({ error: 'Sem conjunto nesse dia pra substituir; gera pelo fluxo normal.' }, 404);
+        const dayVotes = (await bifurcationVotes()).filter(v => v.date === date);
+        const daySummaries = await store.list('bifurcation-summaries/' + date + '/');
+        if (body.checkOnly === true)
+          return json({ ok: true, date, canReplace: !dayVotes.length && !daySummaries.length,
+            votes: dayVotes.length, summaries: daySummaries.length,
+            items: existing.items?.length || 0,
+            playIds: (existing.items || []).map(i => i.playId),
+            candidateIds: (existing.items || []).map(i => i.candidateId) });
+        if (dayVotes.length || daySummaries.length)
+          return json({ error: 'Já tem voto confirmado nesse dia; não troco o conjunto (voto nunca muda de lance).' }, 409);
+        const set = body.set;
+        if (!set || set.date !== date)
+          return json({ error: 'Conjunto novo precisa ter a mesma data.' }, 400);
+        const valid = await validateBifurcationSet(set, date, true);
+        if (!valid.ok) return json({ error: valid.error }, valid.status || 400);
+        const replacedAt = new Date().toISOString();
+        const archiveKey = 'bifurcations-replaced/' + date + '/' +
+          replacedAt.replaceAll(':', '-') + '-' +
+          (await sha(JSON.stringify(existing))).slice(0, 8) + '.json';
+        const archived = await store.setNew(archiveKey, { archivedAt: replacedAt,
+          replacedBy: me.reviewerId, reason: 'substituicao-adm', set: existing });
+        if (!archived) return json({ error: 'Conflito ao arquivar o conjunto velho; nada trocado.' }, 409);
+        const record = { ...set, date, testOnly: false,
+          registeredAt: replacedAt, registeredBy: me.reviewerId,
+          replacedAt, replacesPlayIds: (existing.items || []).map(i => i.playId),
+          trainingStarted: false, modelTouched: false };
+        await store.delete('bifurcations/' + date + '.json');
+        const ok = await store.setNew('bifurcations/' + date + '.json', record);
+        if (!ok) {
+          await store.setNew('bifurcations/' + date + '.json', existing);
+          return json({ error: 'Conflito na troca; conjunto velho restaurado.' }, 409);
+        }
+        return json({ ok: true, replaced: true, date, items: 3, archiveKey,
+          playIds: record.items.map(i => i.playId),
+          note: 'Conjunto velho arquivado, 3 novas distintas no ar.' });
       }
       if (route === '/bifurcation/delete-legacy' && request.method === 'POST') {
         // Adm apaga SÓ o conjunto legado de teste (5 itens/v1/testOnly),
