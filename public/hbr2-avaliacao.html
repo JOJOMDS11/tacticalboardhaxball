@@ -159,6 +159,27 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 .badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
 .badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
 .badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
+/* Resumo bonito em blocos: Tu x Mente do THOR x Retrucar */
+.ts-block{border:2px solid #3a3566;border-radius:8px;padding:11px 13px;margin:10px 0;background:#0c0b1a}
+.ts-block.tu{border-left:6px solid #38bdf8}.ts-block.mente{border-left:6px solid #a884ff;background:#171331}
+.ts-block.pendente{border-left:6px solid #4a4276;color:#aaa4c4}
+.ts-head{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:#bda9ff;margin:0 0 6px}
+.ts-block.tu .ts-head{color:#7dd3fc}.ts-choice{font-size:18px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+.ts-quote{margin:8px 0 0;padding:9px 11px;background:#11101f;border:1px solid #2d2950;border-radius:6px;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.ts-why{margin:9px 0 0;line-height:1.6;overflow-wrap:anywhere}.ts-why b{color:#ffe08a}
+.ts-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ts-chips span{border:1px solid #4a4276;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;color:#d8d2f5;background:#1a1733}
+.retrucar-wrap{margin-top:12px;border-top:2px dashed #3a3566;padding-top:12px}
+.retrucar-btn{display:block;width:100%;padding:14px;font-size:17px;font-weight:900;border-radius:10px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 8px 24px #ffb02044}
+.retrucar-btn:hover{filter:brightness(1.08)}
+.retrucar-box{margin-top:10px}.retrucar-box[hidden]{display:none}
+.retrucar-box textarea{width:100%;min-height:84px;box-sizing:border-box}
+.retrucar-send{margin-top:8px;padding:11px 18px;font-size:15px;font-weight:900;border-radius:8px;border:2px solid #8ff0c6;background:#0d3527;color:#8ff0c6;cursor:pointer}
+.retrucar-send:disabled{opacity:.55;cursor:default}
+.retrucar-msg{margin:8px 0 0;font-weight:800;color:#8ff0c6}.retrucar-msg.erro{color:#ffb3ba}
+.retrucar-list{margin-top:10px}.retrucar-list h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#ffe08a}
+.retrucar-item{border:1px solid #4a4276;border-left:5px solid #ff9f1a;border-radius:6px;background:#171331;padding:9px 11px;margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.retrucar-item small{display:block;color:#aaa4c4;margin-bottom:4px;font-weight:700}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 
@@ -547,6 +568,62 @@ function syncThorSummaryBtn(){
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+thorSummaryItems().length+')';
 }
+
+function tsBlock(cls,title){
+ const d=document.createElement('div');d.className='ts-block '+cls;
+ const h=document.createElement('p');h.className='ts-head';h.textContent=title;d.append(h);return d;
+}
+function tsChoice(block,text){const p=document.createElement('div');p.className='ts-choice';p.textContent=text;block.append(p);return p;}
+function tsQuote(block,text){if(!text)return;const q=document.createElement('blockquote');q.className='ts-quote';q.textContent='“'+text+'”';block.append(q);}
+function tsWhy(block,label,text){const p=document.createElement('p');p.className='ts-why';
+ const b=document.createElement('b');b.textContent=label+' ';p.append(b,document.createTextNode(text));block.append(p);return p;}
+function tsChips(block,items){const list=(items||[]).filter(Boolean);if(!list.length)return;
+ const w=document.createElement('div');w.className='ts-chips';
+ list.forEach(t=>{const s=document.createElement('span');s.textContent=t;w.append(s);});block.append(w);}
+// Retrucar o THOR direto no Resumo: botão chamativo, caixa de texto,
+// tuas retrucadas anteriores e envio append-only (absorção 04:00).
+function retrucarBlock(loadPath,postPath,payload){
+ const wrap=document.createElement('div');wrap.className='retrucar-wrap';
+ const btn=document.createElement('button');btn.type='button';btn.className='retrucar-btn';
+ btn.textContent='💬 Retrucar o THOR';btn.setAttribute('aria-expanded','false');
+ const box=document.createElement('div');box.className='retrucar-box';box.hidden=true;
+ const hint=document.createElement('p');hint.className='muted';hint.style.margin='0 0 8px';
+ hint.textContent='Discorda dele? Explica onde ele errou. Entra na absorção das 04:00 e ele reflete — pode retrucar quantas vezes quiser, o voto continua travado.';
+ const ta=document.createElement('textarea');
+ ta.placeholder='Ex.: tu escolheste errado porque o VL tava sem cobertura…';
+ const send=document.createElement('button');send.type='button';send.className='retrucar-send';
+ send.textContent='Enviar retrucada';
+ const msg=document.createElement('p');msg.className='retrucar-msg';
+ const list=document.createElement('div');list.className='retrucar-list';
+ box.append(hint,ta,send,msg);wrap.append(btn,box,list);
+ const draw=replies=>{
+  btn.textContent='💬 Retrucar o THOR'+(replies.length?' ('+replies.length+' já enviada'+(replies.length>1?'s':'')+')':'');
+  list.innerHTML='';
+  if(!replies.length)return;
+  const h=document.createElement('h4');h.textContent='Tuas retrucadas neste lance';list.append(h);
+  replies.forEach(r=>{const it=document.createElement('div');it.className='retrucar-item';
+   const sm=document.createElement('small');
+   sm.textContent=r.recordedAt?new Date(r.recordedAt).toLocaleString('pt-BR'):'';
+   it.append(sm,document.createTextNode(r.text||''));list.append(it);});
+ };
+ let mine=[];
+ api(loadPath).then(d=>{mine=d.replies||[];draw(mine);}).catch(()=>{});
+ btn.onclick=()=>{box.hidden=!box.hidden;
+  btn.setAttribute('aria-expanded',String(!box.hidden));
+  if(!box.hidden)ta.focus();};
+ send.onclick=async()=>{
+  const text=ta.value.trim();
+  if(!text){msg.className='retrucar-msg erro';msg.textContent='Escreve a retrucada antes de enviar.';ta.focus();return;}
+  send.disabled=true;msg.className='retrucar-msg';msg.textContent='Enviando…';
+  try{
+   const d=await api(postPath,{method:'POST',body:JSON.stringify({...payload,text})});
+   mine=[...mine,d.reply];draw(mine);ta.value='';
+   msg.textContent='✓ Retrucada enviada. Ele lê e reflete na absorção das 04:00.';
+  }catch(e){msg.className='retrucar-msg erro';msg.textContent=e.message;}
+  send.disabled=false;
+ };
+ return wrap;
+}
 function openThorSummary(){
  const items=thorSummaryItems();
  const answered=items.filter(c=>c.evaluatedByMe);
@@ -564,29 +641,34 @@ function openThorSummary(){
   const h=document.createElement('h3');
   h.innerHTML=(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||i+1)+' de 5')+' — '+badge;
   h.append(document.createTextNode(' '+(c.title||c.playId||'').split(' · ')[0]));
-  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
-  if(!mine)lines.textContent='🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até responderes.';
-  else{
-   const aspects=Object.entries(mine.aspects||{}).map(([k,v])=>{
+  card.append(h);
+  if(!mine){
+   const pend=tsBlock('pendente','🙋 Tu × 🧠 Mente do THOR');
+   tsChoice(pend,'Ainda não respondeste — a opinião dele fica escondida até responderes.');
+   card.append(pend);
+  }else{
+   const tu=tsBlock('tu','🙋 Tu avaliaste');
+   tsChoice(tu,(RATING_LABEL[mine.rating]||mine.rating)+' · '+
+    '★'.repeat(mine.stars)+' '+mine.stars+'/5');
+   tsChips(tu,Object.entries(mine.aspects||{}).map(([k,v])=>{
     const label=(ASPECTS.find(a=>a[0]===k)||[])[1]||k;
-    return label+': '+(RATING_LABEL[v]||v);}).join(' · ');
-   const why=String(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
-    .split(/(?<=[.!?])\s+/)[0];
-   lines.textContent='🙋 Tu: '+(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
-    (aspects?' · '+aspects:'')+(mine.comment?' “'+mine.comment+'”':'')+'\n'+
-    (thor.status==='known'
-     ?'🤖 THOR: '+(RATING_LABEL[thor.rating]||thor.rating)+
-      (thor.bestOption?' · melhor opção: '+thor.bestOption:'')+'\nPor quê: '+why
-     :'🤖 THOR: ainda não sabe — sem opinião registrada neste lance.');
+    return label+': '+(RATING_LABEL[v]||v);}));
+   tsQuote(tu,mine.comment);
+   const mente=tsBlock('mente','🧠 Mente do THOR');
+   if(thor.status==='known'){
+    tsChoice(mente,RATING_LABEL[thor.rating]||thor.rating);
+    tsChips(mente,[thor.bestOption?'Melhor opção pra ele: '+thor.bestOption:null]);
+    tsWhy(mente,'Por quê:',thor.reason||thor.summary||thor.message||
+     'sem justificativa registrada.');
+   }else{
+    tsChoice(mente,'Ainda não sabe');
+    tsWhy(mente,'Por quê:',thor.message||
+     'sem opinião registrada neste lance — ele não inventa.');
+   }
+   card.append(tu,mente,
+    retrucarBlock('/reviews/replies?playKey='+encodeURIComponent(c.playKey),
+     '/reviews/reply',{playKey:c.playKey,date:selectedDate}));
   }
-  card.append(h,lines);
-  if(mine&&thor.status==='known'){const d=document.createElement('details');
-   const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
-   const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
-   mp.textContent='Nota dele: '+(RATING_LABEL[thor.rating]||thor.rating)+
-    (thor.bestOption?'\nMelhor opção pra ele: '+thor.bestOption:'')+
-    '\nJustificativa completa: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.');
-   d.append(sm,mp);card.append(d);}
   body.append(card);
  });
  $('thorSummaryModal').hidden=false;
@@ -778,6 +860,19 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowRight'){e.preventDefault();goNav(1).catch(()=>{});}
  else if(e.key==='ArrowLeft'){e.preventDefault();goNav(-1).catch(()=>{});}
 });
+window.__thorGoToLance=async q=>{
+ const targetDate=q.get('date'),pk=q.get('playKey');
+ if(targetDate&&targetDate!==selectedDate){selectedDate=targetDate;await loadChallenges();}
+ if(pk){
+  if(!plays.some(p=>p.playKey===pk))await loadPlays();
+  if(plays.some(p=>p.playKey===pk)){$('plays').value=pk;await selectPlay(pk);renderDayChallenges();}
+ }
+ const anchor=$('plays');
+ window.scrollTo({top:anchor.getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});
+ const wrap=anchor.closest('.card')||anchor;
+ wrap.style.transition='box-shadow .3s';wrap.style.boxShadow='0 0 0 3px #ffd34d';
+ setTimeout(()=>{wrap.style.boxShadow='';},1600);
+};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
 (async()=>{me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
  try{const f=await api('/focus');$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
@@ -827,6 +922,32 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')modal.classList.remove('aberto');});
+  var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
+  function escolhaTxt(e){
+    if(!e)return '—';
+    if(e.choice)return 'Opção '+e.choice;
+    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'');
+    if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
+    return 'ainda não sabe';
+  }
+  function reverHtml(r){
+    var minha=r.minhaResposta,thor=r.thorEscolheu;
+    if(!minha&&!thor)return '';
+    var selo=r.concordaram===true?'<span style="background:#14532d;color:#8fe3b0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✓ concordaram</span>'
+      :r.concordaram===false?'<span style="background:#5b1a2a;color:#fda4af;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✗ divergiram</span>':'';
+    var cols='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
+      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div>'
+      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div>'
+      +(thor&&thor.bestOption?'<div style="font-size:13px;color:#d8d2f5;margin-top:3px">Melhor opção pra ele: '+esc(thor.bestOption)+'</div>':'')
+      +(thor&&thor.message?'<div style="font-size:13px;color:#aaa4bc;margin-top:3px">'+esc(thor.message)+'</div>':'')
+      +'</div></div>'+(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':'');
+    var detalhes='';
+    if(minha&&minha.comment)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
+    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(RATING_TXT[pr.rating]||pr.rating||'')+(pr.stars?(' · '+'★'.repeat(pr.stars)+' '+pr.stars+'/5'):'')+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
+    if(thor&&thor.reason)detalhes+='<div style="margin:6px 0"><b>Por que o THOR achou isso:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(thor.reason)+'</div></div>';
+    if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
+    return cols+'<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
+  }
   function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
   function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
   function render(d){
@@ -864,7 +985,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' recibo(s)'+(pendDia?(' · '+pendDia+' pra confirmar'):' · tudo confirmado');
     list.innerHTML=doDia.map(function(r){
       var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>';
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>'+reverHtml(r);
       if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
       return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Se não foi isso, escreve aqui o que tu quis dizer..."></textarea>'
         +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Sim, é isso</button>'
@@ -875,6 +996,19 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
         .then(function(r){if(!r.ok)throw new Error('erro');return load();})
         .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');});
     }
+    list.querySelectorAll('a[href*="date="]').forEach(function(a){
+      a.onclick=function(ev){
+        try{
+          var u=new URL(a.getAttribute('href'),location.href);
+          if(u.pathname===location.pathname&&window.__thorGoToLance){
+            ev.preventDefault();
+            modal.classList.remove('aberto');
+            history.replaceState(null,'',u.pathname+u.search);
+            window.__thorGoToLance(u.searchParams);
+          }
+        }catch(e){}
+      };
+    });
     list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){confirm(b.getAttribute('data-inbox-sim'),'sim');};});
     list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve a correção aqui antes de enviar';return;}confirm(id,'nao',t?t.value:'');};});
   }

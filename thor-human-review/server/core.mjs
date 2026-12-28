@@ -475,6 +475,65 @@ export function createHandler({ store, env }) {
       // Avaliação humana (principal): 5 lances oficiais por dia da memória
       // do THOR, nunca sobrescritos, dias anteriores sempre disponíveis.
       // Check verde = avaliador da sessão avaliou os 5; +Info mostra notas.
+      // Retrucar o THOR na avaliação humana: só DEPOIS da própria
+      // avaliação (sem spoiler), texto livre append-only, quantas vezes
+      // quiser; entra na absorção das 04:00 igual à da bifurcação.
+      if (route === '/reviews/reply' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const play = typeof body.playKey === 'string'
+          ? await latestPlay(body.playKey) : null;
+        if (!play) return json({ error: 'Jogada não encontrada.' }, 404);
+        const mine = (await reviewsOf(play.playKey))
+          .filter(r => r.reviewerId === me.reviewerId).at(-1);
+        if (!mine) return json(
+          { error: 'Retrucar só depois de avaliar (sem spoiler).' }, 403);
+        const replyText = typeof body.text === 'string'
+          ? body.text.trim().slice(0, 4000) : '';
+        if (!replyText) return json({ error: 'Escreve a retrucada.' }, 400);
+        let date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '')
+          ? body.date : null;
+        let testOnly = false;
+        if (!date) {
+          for (const k of await store.list('challenges/')) {
+            const c = await store.get(k);
+            if (c?.playKey === play.playKey) {
+              date = c.date; testOnly = c.slot === 'teste'; break;
+            }
+          }
+        }
+        date = date || todaySaoPaulo();
+        const thor = thorReveal(play);
+        const keys = await store.list('review-replies/' + date + '/' +
+          play.playKey + '/' + me.reviewerId + '/');
+        const record = { replyId: await sha(JSON.stringify(
+            ['avaliacao', date, play.playKey, me.reviewerId,
+             keys.length + 1, replyText])),
+          kind: 'avaliacao', date, itemId: play.playKey,
+          playKey: play.playKey, playId: play.playId,
+          category: 'avaliacao_humana', reviewerId: me.reviewerId,
+          choice: null, rating: mine.rating, stars: mine.stars,
+          thorPreferred: null, thorRating: thor.rating,
+          text: replyText, recordedAt: new Date().toISOString(),
+          trainingEligible: false, measuredOnly: false, testOnly };
+        const ok = await store.setNew('review-replies/' + date + '/' +
+          play.playKey + '/' + me.reviewerId + '/' +
+          String(keys.length + 1).padStart(6, '0') + '.json', record);
+        if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        return json({ ok: true, reply: record,
+          absorption: { nextRun: '04:00 America/Sao_Paulo',
+            note: 'Retrucada entra na absorção das 04:00.' } }, 201);
+      }
+      if (route === '/reviews/replies' && request.method === 'GET') {
+        const playKey = url.searchParams.get('playKey');
+        const mine = [];
+        for (const k of await store.list('review-replies/')) {
+          const r = await store.get(k);
+          if (r && r.reviewerId === me.reviewerId &&
+              (!playKey || r.playKey === playKey)) mine.push(r);
+        }
+        mine.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+        return json({ replies: mine });
+      }
       if (route === '/challenges' && request.method === 'GET') {
         const keys = await store.list('challenges/');
         const out = [];
@@ -592,10 +651,15 @@ export function createHandler({ store, env }) {
           date: l.date, verdict: l.verdict, lesson: l.lesson,
           citation: 'Lição de lance parecido (' + l.date + '): ' + l.lesson })) } : pub;
       };
+      // Retrucadas dos dois sistemas: bifurcação A/B e avaliação humana
+      // (kind:'avaliacao'). Mesma absorção das 04:00, diário e inbox;
+      // a da humana nunca treina a rede (sem par A/B), só vira reflexão.
       const bifurcationReplies = async () => {
         const out = [];
-        for (const k of await store.list('bifurcation-replies/')) {
-          const r = await store.get(k); if (r) out.push(r);
+        for (const prefix of ['bifurcation-replies/', 'review-replies/']) {
+          for (const k of await store.list(prefix)) {
+            const r = await store.get(k); if (r) out.push(r);
+          }
         }
         return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
       };
@@ -1110,7 +1174,7 @@ export function createHandler({ store, env }) {
       if (route === '/bifurcation/replies' && request.method === 'GET') {
         const date = url.searchParams.get('date'), itemId = url.searchParams.get('itemId');
         const mine = (await bifurcationReplies()).filter(r =>
-          r.reviewerId === me.reviewerId &&
+          r.kind !== 'avaliacao' && r.reviewerId === me.reviewerId &&
           (!date || r.date === date) && (!itemId || r.itemId === itemId));
         return json({ replies: mine });
       }
@@ -1851,7 +1915,7 @@ export function createHandler({ store, env }) {
             key: 'vote:' + v.voteId, date: v.date, itemId: v.itemId,
             category: v.category, reviewerId: v.reviewerId, choice: v.choice,
             thorPreferred: v.thorPreferred, text: v.comment })),
-          ...allReplies.map(r => ({
+          ...allReplies.filter(r => r.kind !== 'avaliacao').map(r => ({
             key: 'reply:' + r.replyId, date: r.date, itemId: r.itemId,
             category: r.category, reviewerId: r.reviewerId, choice: r.choice,
             thorPreferred: r.thorPreferred, text: r.text }))
@@ -2215,18 +2279,25 @@ export function createHandler({ store, env }) {
           ...newReviews.map(r => ({ sourceType: 'avaliacao',
             sourceKey: 'review:' + reviewKey(r), reviewerId: r.reviewerId,
             date: dateSaoPauloOf(r.recordedAt), stars: r.stars,
+            minha: { rating: r.rating, stars: r.stars, comment: r.comment || '',
+              aspects: r.aspects || {}, playerRatings: r.playerRatings || [] },
             lance: lanceAvaliacao(r.playKey, r.playId, dateSaoPauloOf(r.recordedAt), inboxLanceMaps),
             resumo: resumoLance(r.comment) ||
               ('tu deste ' + (r.stars ?? '?') + '/5 nesse lance') })),
           ...newVotes.map(v => ({ sourceType: 'bifurcacao',
             sourceKey: 'vote:' + v.voteId, reviewerId: v.reviewerId,
-            date: v.date, choice: v.choice,
+            date: v.date, choice: v.choice, thorChoice: v.thorPreferred || null,
+            minha: { choice: v.choice, comment: v.comment || '' },
             lance: lanceBifurcacao(v.date, v.itemId, v.category, inboxLanceMaps),
             resumo: resumoLance(v.comment) ||
               ('tu escolheste a opção ' + v.choice + ' nesse lance') })),
           ...newReplies.map(r => ({ sourceType: 'retrucada',
             sourceKey: 'reply:' + r.replyId, reviewerId: r.reviewerId,
-            date: r.date, lance: lanceBifurcacao(r.date, r.itemId, r.category, inboxLanceMaps),
+            date: r.date, choice: r.choice || null, thorChoice: r.thorPreferred || null,
+            minha: { choice: r.choice || null, comment: r.text || '' },
+            lance: r.kind === 'avaliacao'
+              ? lanceAvaliacao(r.playKey, r.playId, r.date, inboxLanceMaps)
+              : lanceBifurcacao(r.date, r.itemId, r.category, inboxLanceMaps),
             resumo: resumoLance(r.text) ||
               'tu retrucaste nesse lance' }))
         ];
@@ -2239,6 +2310,7 @@ export function createHandler({ store, env }) {
             reviewerId: src.reviewerId, name, sourceType: src.sourceType,
             sourceKey: src.sourceKey, date: src.date,
             stars: src.stars ?? null, choice: src.choice ?? null,
+            thorChoice: src.thorChoice ?? null, minha: src.minha || null,
             lance: src.lance || null,
             absorptionId: record.absorptionId,
             createdAt: new Date().toISOString(),
@@ -2276,7 +2348,11 @@ export function createHandler({ store, env }) {
           const c = await store.get(k);
           if (c && (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
         }
-        if (receipts.some(r => !r.lance)) {
+        // Rever minha resposta + Tu × THOR embaixo de cada recibo.
+        // Vale também pra recibo antigo (sem snapshot): resolve da fonte.
+        // Só o próprio avaliador (ou adm com all=1) chega aqui; recibo só
+        // existe depois do voto, então mostrar a escolha dele não é spoiler.
+        {
           const maps = await lanceMaps();
           const reviewByKey = new Map((await allReviews()).map(r =>
             ['review:' + r.playKey + '/' + r.reviewerId + '/' + r.revision, r]));
@@ -2284,15 +2360,67 @@ export function createHandler({ store, env }) {
             ['vote:' + v.voteId, v]));
           const replyById = new Map((await bifurcationReplies()).map(r =>
             ['reply:' + r.replyId, r]));
+          const playByKey = new Map((await allPlays()).map(pl => [pl.playKey, pl]));
           for (const r of receipts) {
-            if (r.lance) continue;
             const rev = reviewByKey.get(r.sourceKey);
             const vote = voteById.get(r.sourceKey);
             const reply = replyById.get(r.sourceKey);
-            r.lance = rev ? lanceAvaliacao(rev.playKey, rev.playId, r.date, maps)
-              : vote ? lanceBifurcacao(vote.date, vote.itemId, vote.category, maps)
-              : reply ? lanceBifurcacao(reply.date, reply.itemId, reply.category, maps)
-              : null;
+            if (!r.lance)
+              r.lance = rev ? lanceAvaliacao(rev.playKey, rev.playId, r.date, maps)
+                : vote ? lanceBifurcacao(vote.date, vote.itemId, vote.category, maps)
+                : reply?.kind === 'avaliacao'
+                  ? lanceAvaliacao(reply.playKey, reply.playId, reply.date, maps)
+                : reply ? lanceBifurcacao(reply.date, reply.itemId, reply.category, maps)
+                : null;
+            if (rev) {
+              const play = playByKey.get(rev.playKey);
+              const thor = thorReveal(play);
+              const labelOf = key => {
+                const pl = (play?.players || []).find(x => x.playerKey === key);
+                return pl ? [pl.label, pl.role, pl.team === 'red' ? 'vermelho'
+                  : pl.team === 'blue' ? 'azul' : null].filter(Boolean).join(' · ')
+                  || key : key;
+              };
+              r.minhaResposta = { tipo: 'avaliacao', rating: rev.rating,
+                stars: rev.stars, comment: rev.comment || '',
+                aspects: rev.aspects || {},
+                playerRatings: (rev.playerRatings || []).map(pr => ({
+                  ...pr, label: labelOf(pr.playerKey) })),
+                recordedAt: rev.recordedAt, revision: rev.revision };
+              r.thorEscolheu = { tipo: 'avaliacao', rating: thor.rating,
+                status: thor.status, bestOption: thor.bestOption,
+                reason: thor.reason || thor.summary || null,
+                message: thor.status === 'known' ? null : thor.message };
+              r.concordaram = thor.rating ? thor.rating === rev.rating : null;
+            } else if (reply?.kind === 'avaliacao') {
+              r.minhaResposta = { tipo: 'retrucada-avaliacao',
+                rating: reply.rating || null, stars: reply.stars ?? null,
+                comment: reply.text || '', recordedAt: reply.recordedAt };
+              r.thorEscolheu = { tipo: 'avaliacao',
+                rating: reply.thorRating || null,
+                status: reply.thorRating ? 'known' : 'unknown' };
+              r.concordaram = reply.rating && reply.thorRating
+                ? reply.rating === reply.thorRating : null;
+            } else if (vote || reply) {
+              const src = vote || reply;
+              r.minhaResposta = { tipo: vote ? 'bifurcacao' : 'retrucada',
+                choice: src.choice || r.choice || null,
+                comment: (vote ? vote.comment : reply.text) || '',
+                recordedAt: src.recordedAt };
+              r.thorEscolheu = { tipo: 'bifurcacao',
+                choice: src.thorPreferred || r.thorChoice || null };
+              r.concordaram = r.minhaResposta.choice && r.thorEscolheu.choice
+                ? r.minhaResposta.choice === r.thorEscolheu.choice : null;
+            } else if (r.minha || r.choice || r.stars) {
+              // Fonte sumiu: usa o snapshot guardado no recibo.
+              r.minhaResposta = { tipo: r.sourceType, ...(r.minha || {}),
+                choice: r.minha?.choice || r.choice || null,
+                stars: r.minha?.stars ?? r.stars ?? null };
+              r.thorEscolheu = r.thorChoice
+                ? { tipo: 'bifurcacao', choice: r.thorChoice } : null;
+              r.concordaram = r.minhaResposta.choice && r.thorChoice
+                ? r.minhaResposta.choice === r.thorChoice : null;
+            }
           }
         }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
