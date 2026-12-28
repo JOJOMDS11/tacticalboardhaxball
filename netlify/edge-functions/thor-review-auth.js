@@ -27,6 +27,7 @@ function loginPage() {
   '<form id="f"><label>Avaliador</label><select id="slot"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select>' +
   '<label>Senha</label><input id="pw" type="password" autocomplete="current-password" required maxlength="256">' +
   '<button type="submit">Entrar</button><p id="error" role="alert"></p></form></main><script>' +
+  'fetch("/api/thor-review/evaluators").then(r=>r.json()).then(d=>{const sel=document.getElementById("slot");if(sel&&d.evaluators&&d.evaluators.length){sel.replaceChildren(...d.evaluators.map(e=>{const o=document.createElement("option");o.value=e.slot;o.textContent=e.name;return o;}));}}).catch(()=>{});' +
   'document.getElementById("f").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/api/thor-review/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({slot:document.getElementById("slot").value,password:document.getElementById("pw").value})});if(r.ok)location.reload();else document.getElementById("error").textContent=(await r.json().catch(()=>({}))).error||"Não foi possível entrar.";});' +
   '</script></body></html>';
 }

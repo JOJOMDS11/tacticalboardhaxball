@@ -97,8 +97,10 @@
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): todo voto novo de avaliação e bifurcação entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com tua aprovação. Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <h3>Avaliações dos outros (só depois do teu voto)</h3>
-      <div id="adminReviews"><div class="empty">Carregando avaliações…</div></div>
+      <h3>Comentários dos avaliadores (só adm)</h3>
+      <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
+      <button type="button" id="adminCommentsBtn">👀 Ver comentários dos avaliadores</button>
+      <div id="adminReviews" hidden><div class="empty">Clica no botão pra ver.</div></div>
       <h3>Avaliadores (limite 5)</h3>
       <div id="evaluatorsList"><div class="empty">Carregando avaliadores…</div></div>
       <form id="evaluatorForm">
@@ -765,15 +767,36 @@
         }
       }
 
+      let adminCommentsOpen = false;
+      $("adminCommentsBtn").addEventListener("click", async () => {
+        const root = $("adminReviews"), btn = $("adminCommentsBtn");
+        adminCommentsOpen = !adminCommentsOpen;
+        root.hidden = !adminCommentsOpen;
+        btn.textContent = adminCommentsOpen ? "🙈 Esconder comentários dos avaliadores" : "👀 Ver comentários dos avaliadores";
+        if (!adminCommentsOpen) return;
+        root.replaceChildren(node("div", "empty", "Carregando comentários…"));
+        try {
+          const r = await fetch("/api/thor-review/admin/comments?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+          if (!r.ok) throw new Error("sem sessão adm");
+          const rev = await r.json();
+          const lines = [
+            ...(rev.humanReviews || []).map(x => (x.reviewerName || x.reviewerId) + " · avaliação · " + (x.title || x.playId) + " · " + x.rating + " " + x.stars + "/5" + (x.comment ? " — " + x.comment : " (sem texto)")),
+            ...(rev.bifurcationVotes || []).map(x => (x.reviewerName || x.reviewerId) + " · bifurcação " + x.date + " " + x.category + " · escolheu " + x.choice + (x.comment ? " — " + x.comment : " (sem texto)"))];
+          root.replaceChildren();
+          if (!lines.length) root.append(node("div", "empty", "Nenhum comentário dos outros avaliadores ainda."));
+          else { const ul = node("ul", "beta-list"); for (const line of lines) ul.append(node("li", "", line)); root.append(ul); }
+        } catch {
+          root.replaceChildren(node("div", "empty", "Entra como jojos (adm) pra ver os comentários dos avaliadores."));
+        }
+      });
       async function loadAdmin() {
         const diaryRoot = $("absorptionDiary"), reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
         try {
-          const [absR, revR, evR] = await Promise.all([
+          const [absR, evR] = await Promise.all([
             fetch("/api/thor-review/absorption?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
-            fetch("/api/thor-review/admin/reviews?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
             fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
-          if (!absR.ok || !revR.ok || !evR.ok) throw new Error("sem sessão adm");
-          const abs = await absR.json(), rev = await revR.json(), ev = await evR.json();
+          if (!absR.ok || !evR.ok) throw new Error("sem sessão adm");
+          const abs = await absR.json(), ev = await evR.json();
           diaryRoot.replaceChildren();
           if (!abs.diary.length) diaryRoot.append(node("div", "empty", "Nenhuma absorção ainda. A próxima roda às 04:00 e absorve tudo que foi votado, sem esperar 50."));
           for (const entry of [...abs.diary].reverse()) {
@@ -783,12 +806,6 @@
             for (const lesson of entry.lessons || []) ul.append(node("li", "", lesson));
             box.append(ul); diaryRoot.append(box);
           }
-          reviewsRoot.replaceChildren();
-          const lines = [
-            ...(rev.humanReviews || []).map(r => r.reviewerId + " · " + (r.title || r.playId) + " · " + r.rating + " " + r.stars + "/5" + (r.comment ? " — " + r.comment : "")),
-            ...(rev.bifurcationVotes || []).map(v => v.reviewerId + " · bifurcação " + v.date + " " + v.category + " · escolheu " + v.choice + (v.comment ? " — " + v.comment : ""))];
-          if (!lines.length) reviewsRoot.append(node("div", "empty", "Nada ainda: avaliação do kun só aparece aqui depois que tu votares no mesmo lance/item."));
-          else { const ul = node("ul", "beta-list"); for (const line of lines) ul.append(node("li", "", line)); reviewsRoot.append(ul); }
           listRoot.replaceChildren();
           const ul = node("ul", "beta-list");
           for (const e of ev.evaluators) {

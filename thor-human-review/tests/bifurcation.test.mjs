@@ -565,6 +565,8 @@ test('16: adm cria avaliador (hash, limite 5, ativar/desativar); kun fora do adm
   assert.equal((await handler(req('/admin/evaluators', guest,
     { name: 'x', password: 'senha-longa-123' }))).status, 403);
   assert.equal((await handler(req('/admin/reviews', guest))).status, 403);
+  assert.equal((await handler(req('/admin/comments', guest))).status, 403,
+    'kun/convidado nunca vê comentários pelo botão adm');
   const created = await handler(req('/admin/evaluators', owner,
     { name: 'amigo', password: 'senha-amigo-1234' }));
   assert.equal(created.status, 201);
@@ -582,7 +584,14 @@ test('16: adm cria avaliador (hash, limite 5, ativar/desativar); kun fora do adm
   const okLogin = await handler(loginBody('senha-amigo-1234'));
   assert.equal(okLogin.status, 200);
   const amigoCookie = (okLogin.headers.get('set-cookie') || '').split(';')[0];
-  assert.equal((await handler(req('/me', amigoCookie))).status, 200);
+  const amigoMe = await (await handler(req('/me', amigoCookie))).json();
+  assert.equal(amigoMe.name, 'amigo', 'nome criado aparece, não avaliador 3');
+  assert.equal(amigoMe.evaluators.find(e => e.slot === 3).name, 'amigo');
+  const publicNames = await (await handler(new Request(
+    'http://x/api/thor-review/evaluators'))).json();
+  assert.equal(publicNames.evaluators.find(e => e.slot === 3).name, 'amigo',
+    'login mostra o nome criado');
+  assert.ok(!JSON.stringify(publicNames).includes('passwordHash'));
   // Desativar derruba login e sessão; reativar volta.
   let r = await handler(req('/admin/evaluators/avaliador-3/active', owner, { active: false }));
   assert.equal(r.status, 200);
@@ -608,6 +617,8 @@ test('16: adm cria avaliador (hash, limite 5, ativar/desativar); kun fora do adm
   assert.match(modelos, /evaluatorForm/);
   assert.match(modelos, /absorptionDiary/);
   assert.match(modelos, /adminReviews/);
+  assert.match(modelos, /adminCommentsBtn/);
+  assert.match(modelos, /Ver comentários dos avaliadores/);
   assert.ok(!modelos.includes('"Cache-Control"'), 'sem header que força preflight CORS');
   assert.match(modelos, /fallbackUrls/);
   assert.match(modelos, /api\.github\.com/);
@@ -624,6 +635,15 @@ test('17: adm vê kun só depois do próprio voto; absorção inclui avaliação
     comment: 'o VL vermelho sem cobertura' }));
   let admin = await (await handler(req('/admin/reviews', owner))).json();
   assert.equal(admin.humanReviews.length, 0, 'antes do voto do jojos, kun escondido');
+  const comments = await (await handler(req('/admin/comments', owner))).json();
+  assert.equal(comments.humanReviews.length, 1,
+    'botão adm vê comentário humano mesmo antes do voto do jojos');
+  assert.equal(comments.humanReviews[0].reviewerName, 'kun');
+  assert.equal(comments.humanReviews[0].comment, 'o VL vermelho sem cobertura');
+  assert.ok(!('thor' in comments.humanReviews[0]) &&
+    !JSON.stringify(comments).includes('thorPreference'),
+    'sem spoiler/opinião do THOR no botão de comentários');
+  assert.equal((await handler(req('/admin/comments', guest))).status, 403);
   await handler(req('/reviews', owner, { playKey: created.playKey, rating: 'boa', stars: 4,
     comment: 'o VL vermelho abriu bem' }));
   admin = await (await handler(req('/admin/reviews', owner))).json();
@@ -770,4 +790,35 @@ test('20: adm substitui conjunto do dia por 3 novas; velho arquivado, voto trava
   assert.ok(script.indexOf('generate-thor-bifurcations') <
     script.indexOf("api('/bifurcation/replace-set', { date, confirm, set })"),
     'gera primeiro, troca depois');
+});
+
+test('privacidade: convidado nunca vê voto/opinião do adm, nem depois de votar; adm vê convidado', async () => {
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  const set = minimalSet('2026-12-28');
+  await store.setNew('bifurcations/2026-12-28.json', set);
+  // Adm vota primeiro com comentário; convidado vota depois no mesmo item.
+  assert.equal((await handler(req('/bifurcation/votes', owner,
+    { date: '2026-12-28', itemId: set.items[0].itemId, choice: 'A',
+      comment: 'segredo do adm VL vermelho' }))).status, 201);
+  assert.equal((await handler(req('/bifurcation/votes', guest,
+    { date: '2026-12-28', itemId: set.items[0].itemId, choice: 'B',
+      comment: 'opiniao do kun' }))).status, 201);
+  // Métricas do convidado: sem adm em concordância/divergência/pendentes/contagens.
+  const gm = await (await handler(req('/bifurcation/metrics', guest))).json();
+  assert.equal(gm.concordance.pairs, 0, 'sem par com o adm');
+  assert.equal(gm.divergence.length, 0);
+  assert.deepEqual(Object.keys(gm.pending), ['avaliador-2']);
+  assert.ok(!gm.activeReviewers.includes('avaliador-1'));
+  assert.equal(gm.trainingVotes, 1, 'só voto visível (o próprio)');
+  assert.ok(!JSON.stringify(gm).includes('segredo do adm'));
+  // Adm, já votado no item, vê o convidado nas métricas e no adm.
+  const om = await (await handler(req('/bifurcation/metrics', owner))).json();
+  assert.equal(om.concordance.pairs, 1);
+  const admin = await (await handler(req('/admin/reviews', owner))).json();
+  assert.equal(admin.bifurcationVotes.length, 1);
+  assert.equal(admin.bifurcationVotes[0].comment, 'opiniao do kun');
+  // Candidatos de aprendizado: só adm.
+  assert.equal((await handler(req('/bifurcation/candidates', guest))).status, 403);
 });

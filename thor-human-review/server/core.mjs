@@ -256,6 +256,9 @@ export function createHandler({ store, env }) {
   async function currentActiveReviewers() {
     return (await evaluatorRegistry()).filter(e => e.active).map(e => e.reviewerId);
   }
+  async function reviewerNames() {
+    return Object.fromEntries((await evaluatorRegistry()).map(e => [e.reviewerId, e.name]));
+  }
   async function session(request) {
     if (!configured) return null;
     const me = await readSession(cookieValue(request, COOKIE), secret);
@@ -329,6 +332,13 @@ export function createHandler({ store, env }) {
     const url = new URL(request.url);
     const route = url.pathname.replace(/^\/api\/thor-review/, '') || '/';
     try {
+      // Nomes de exibição pro login mostrar o nome criado (não 'avaliador 3').
+      // Só slot+nome de quem está ativo; nenhuma senha/hash/opinião aqui.
+      if (route === '/evaluators' && request.method === 'GET') {
+        const evaluators = (await evaluatorRegistry()).filter(e => e.active)
+          .map(e => ({ reviewerId: e.reviewerId, slot: e.slot, name: e.name }));
+        return json({ evaluators });
+      }
       if (route === '/login' && request.method === 'POST') {
         if (!configured) return json({ error: 'Avaliação ainda não configurada no servidor.' }, 503);
         const ip = request.headers.get('x-nf-client-connection-ip') || 'local';
@@ -349,7 +359,7 @@ export function createHandler({ store, env }) {
         attempts.delete(ip);
         const role = reviewerId === 'avaliador-1' ? 'owner' : 'guest';
         const token = await createSession(secret, reviewerId, role);
-        return json({ ok: true, reviewerId, role }, 200, {
+        return json({ ok: true, reviewerId, role, name: (await reviewerNames())[reviewerId] || reviewerId }, 200, {
           'Set-Cookie': COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + TTL });
       }
       if (route === '/logout' && request.method === 'POST')
@@ -357,7 +367,11 @@ export function createHandler({ store, env }) {
 
       const me = await session(request);
       if (!me) return json({ error: 'Sessão necessária.' }, 401);
-      if (route === '/me') return json({ reviewerId: me.reviewerId, role: me.role, activeReviewers: await currentActiveReviewers() });
+      if (route === '/me') { const registry = await evaluatorRegistry();
+        return json({ reviewerId: me.reviewerId, role: me.role,
+          name: registry.find(e => e.reviewerId === me.reviewerId)?.name || me.reviewerId,
+          evaluators: registry.filter(e => e.active).map(e => ({ reviewerId: e.reviewerId, slot: e.slot, name: e.name })),
+          activeReviewers: registry.filter(e => e.active).map(e => e.reviewerId) }); }
       // Foco secundário configurável pelo João (owner). Persistido versionado,
       // nunca sobrescreve histórico. Só prioriza desafio/diário: sem treino
       // automático, sem tocar modelo ativo/física.
@@ -1095,6 +1109,7 @@ export function createHandler({ store, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê as avaliações dos outros.' }, 403);
         const plays = await allPlays();
         const reviews = await allReviews();
+        const names = await reviewerNames();
         const myPlayKeys = new Set(reviews.filter(r => r.reviewerId === me.reviewerId).map(r => r.playKey));
         const playByKey = new Map(plays.map(p => [p.playKey, p]));
         const latestByPlayReviewer = new Map();
@@ -1103,7 +1118,7 @@ export function createHandler({ store, env }) {
           .filter(r => r.reviewerId !== me.reviewerId && myPlayKeys.has(r.playKey))
           .map(r => ({ playKey: r.playKey, playId: r.playId,
             title: playByKey.get(r.playKey)?.title || null,
-            reviewerId: r.reviewerId, rating: r.rating, stars: r.stars,
+            reviewerId: r.reviewerId, reviewerName: names[r.reviewerId] || r.reviewerId, rating: r.rating, stars: r.stars,
             aspects: r.aspects, playerRatings: r.playerRatings,
             comment: r.comment, recordedAt: r.recordedAt, revision: r.revision }));
         const votes = await bifurcationVotes();
@@ -1112,10 +1127,41 @@ export function createHandler({ store, env }) {
         const bifurcation = votes
           .filter(v => v.reviewerId !== me.reviewerId && myItems.has(v.date + '/' + v.itemId))
           .map(v => ({ date: v.date, itemId: v.itemId, category: v.category,
-            reviewerId: v.reviewerId, choice: v.choice, comment: v.comment,
+            reviewerId: v.reviewerId, reviewerName: names[v.reviewerId] || v.reviewerId, choice: v.choice, comment: v.comment,
             recordedAt: v.recordedAt, testOnly: !!v.testOnly }));
         return json({ humanReviews, bifurcationVotes: bifurcation,
           rule: 'Só aparece depois do voto do jojos no mesmo lance/item.' });
+      }
+      // Botão adm "Ver comentários dos avaliadores": só o jojos, só opinião
+      // HUMANA dos outros (avaliação + bifurcação), mesmo antes de ele votar.
+      // Nenhum campo do THOR entra aqui — sem spoiler da opinião dele.
+      // Convidado (kun e cia) recebe 403 e nunca vê comentário do adm.
+      if (route === '/admin/comments' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê os comentários dos avaliadores.' }, 403);
+        const names = await reviewerNames();
+        const plays = await allPlays();
+        const playByKey = new Map(plays.map(p => [p.playKey, p]));
+        const latest = new Map();
+        for (const r of await allReviews()) latest.set(r.playKey + '/' + r.reviewerId, r);
+        const humanReviews = [...latest.values()]
+          .filter(r => r.reviewerId !== me.reviewerId)
+          .map(r => ({ kind: 'avaliacao', playKey: r.playKey, playId: r.playId,
+            title: playByKey.get(r.playKey)?.title || null,
+            reviewerId: r.reviewerId, reviewerName: names[r.reviewerId] || r.reviewerId,
+            rating: r.rating, stars: r.stars, aspects: r.aspects,
+            playerRatings: r.playerRatings, comment: r.comment,
+            recordedAt: r.recordedAt, revision: r.revision }))
+          .sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
+        const bifVotes = (await bifurcationVotes())
+          .filter(v => v.reviewerId !== me.reviewerId)
+          .map(v => ({ kind: 'bifurcacao', date: v.date, itemId: v.itemId,
+            category: v.category, reviewerId: v.reviewerId,
+            reviewerName: names[v.reviewerId] || v.reviewerId,
+            choice: v.choice, comment: v.comment, recordedAt: v.recordedAt,
+            testOnly: !!v.testOnly }))
+          .sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
+        return json({ humanReviews, bifurcationVotes: bifVotes,
+          rule: 'Só adm. Só comentários humanos; opinião do THOR não entra aqui.' });
       }
       // Absorção diária 04:00 America/Sao_Paulo (timer na VPS chama esta
       // rota como adm): todo voto novo de avaliação + bifurcação entra no
