@@ -64,6 +64,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
+.cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -77,10 +78,13 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 
 <section class="card">
 <div class="row" style="justify-content:space-between"><h2 class="panel-title" style="margin:0">Bifurcações do dia</h2>
-<button id="summaryBtn" class="primary" disabled>Ver resumo das 3</button></div>
+<div class="row"><button id="calendarToggle" class="cal-toggle" type="button" aria-expanded="true" aria-controls="dayBlockBody">▾ Minimizar dias</button>
+<button id="summaryBtn" class="primary" disabled>Ver resumo das 3</button></div></div>
+<div id="dayBlockBody">
 <div id="calendar" style="margin-top:12px"><div class="empty">Carregando dias…</div></div>
 <div id="items" style="margin-top:12px"><div class="empty">Carregando…</div></div>
 <p class="muted" id="pendingLine"></p>
+</div>
 </section>
 
 <section class="card" id="stageCard" hidden>
@@ -591,4 +595,5 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
  await loadMetrics();
 })().catch(err=>{$('who').textContent=err.message;});
 </script>
+<script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
 </body></html>

@@ -380,6 +380,12 @@ test('calendário agrupado por dia nas duas páginas: paginação máx. 5 dias, 
     assert.match(page, /e\.code==='Space'/, file + ' espaço play/pause');
     assert.match(page, /ArrowRight/, file + ' setas');
     assert.match(page, /ArrowLeft/, file + ' setas');
+    assert.match(page, /id="calendarToggle"[^>]*aria-controls="dayBlockBody"/, file + ' setinha minimizar dias');
+    assert.match(page, /id="dayBlockBody"/, file + ' corpo do bloco do dia');
+    assert.match(page, /Minimizar dias/, file + ' minimizar');
+    assert.match(page, /Expandir dias/, file + ' expandir');
+    assert.match(page, /localStorage\.setItem\(KEY,c\?'1':'0'\)/, file + ' estado salvo');
+    assert.match(page, /aria-expanded/, file + ' aria-expanded');
   }
   const avaliacao = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
   assert.match(avaliacao, /async function openDay\(date\)/, 'clicar dia começa os lances');
