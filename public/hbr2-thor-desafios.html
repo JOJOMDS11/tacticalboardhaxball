@@ -24,11 +24,15 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#3f
 .chip{border:1px solid #4a4276;border-radius:999px;padding:4px 11px;font-size:13px;background:#1c1933}
 .chip b{color:#fff}.ordens{margin:10px 0 0;padding-left:22px}.ordens li{margin:3px 0}
 .visao{border-left:3px solid var(--purple);background:#1a1733;border-radius:0 11px 11px 0;padding:12px 15px;margin-top:14px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:8px}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:8px}
+@media(max-width:760px){.seg{grid-template-columns:repeat(2,1fr)}.seg button:last-child{grid-column:span 2}}
 .seg button{padding:14px 8px;font-size:16px;font-weight:800;background:#17142e;border-width:2px}
-.seg button[aria-pressed="true"][data-v="boa"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.seg button[aria-pressed="true"][data-v="muito_boa"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.seg button[aria-pressed="true"][data-v="boa"]{background:#123524;border-color:#35d99a;color:#8ff0c6}
 .seg button[aria-pressed="true"][data-v="mais_ou_menos"]{background:#3a2d10;border-color:var(--yellow);color:#ffe1a1}
 .seg button[aria-pressed="true"][data-v="ruim"]{background:#3d1620;border-color:var(--red);color:#ffb3ba}
+.seg button[aria-pressed="true"][data-v="muito_ruim"]{background:#4a1020;border-color:#ff4d6d;color:#ffc2cc}
+.star-label{min-width:118px;font-weight:800;color:var(--yellow);white-space:nowrap}
 .stars{display:flex;gap:4px;align-items:center;margin-top:6px}
 .stars button{font-size:44px;line-height:1;padding:2px 5px;background:none;border:0;color:#45406b}
 .stars button.on{color:var(--yellow);text-shadow:0 0 18px #ffc95c66}
@@ -551,7 +555,10 @@ const params=new URLSearchParams(location.search);
 let date=/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')||'')?params.get('date'):hojeBR();
 let desafio=Math.min(5,Math.max(1,Number(params.get('desafio'))||1));
 let feedbacks={},solucoes={},anim=null,me=null,animPausado=false,animToggle=null;
-let rating=null,starsSel=0;
+let rating=null,ratingValue=null,starsSel=0;
+const ESCALA_ACAO={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
+const ESCALA_SOLUCAO={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Boa',5:'Muito boa'};
+const ratingBucket=v=>v<=2?'ruim':v===3?'mais_ou_menos':'boa';
 
 async function api(path,opts={}){
   const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',
@@ -594,19 +601,25 @@ function drawField(ctx,frame,order){
   /* Campo BAZINGA igual ao desafio: cinza, circulo 80, sem area,
      gol 35x160 e traves. Fisica ja era Bazinga; agora o desenho tambem. */
   const X=v=>600+v,Y=v=>270+v;
-  ctx.clearRect(0,0,1200,540);
-  ctx.fillStyle='#585858';ctx.fillRect(0,0,1200,540);
-  ctx.fillStyle='#6e6e6e';ctx.fillRect(50,30,1100,480);
-  ctx.strokeStyle='#fff';ctx.lineWidth=3;
-  ctx.strokeRect(50,30,1100,480);
-  ctx.beginPath();ctx.moveTo(600,30);ctx.lineTo(600,510);ctx.stroke();
-  ctx.beginPath();ctx.arc(600,270,80,0,7);ctx.stroke();
-  for(const g of[-1,1]){
-    ctx.strokeRect(600+g*550-(g<0?35:0),190,35,160);
-    for(const y of[-80,80]){ctx.beginPath();
-      ctx.arc(X(g*550),Y(y),8,0,7);
-      ctx.fillStyle=g<0?'#e55':'#66f';ctx.fill();
-      ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();}}
+  /* Fundo estatico em cache: por frame so desenha linhas/jogadores/bola. */
+  if(!drawField._bg){
+    const bg=document.createElement('canvas');bg.width=1200;bg.height=540;
+    const c=bg.getContext('2d');
+    c.fillStyle='#585858';c.fillRect(0,0,1200,540);
+    c.fillStyle='#6e6e6e';c.fillRect(50,30,1100,480);
+    c.strokeStyle='#fff';c.lineWidth=3;
+    c.strokeRect(50,30,1100,480);
+    c.beginPath();c.moveTo(600,30);c.lineTo(600,510);c.stroke();
+    c.beginPath();c.arc(600,270,80,0,7);c.stroke();
+    for(const g of[-1,1]){
+      c.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+      for(const y of[-80,80]){c.beginPath();
+        c.arc(X(g*550),Y(y),8,0,7);
+        c.fillStyle=g<0?'#e55':'#66f';c.fill();
+        c.lineWidth=2;c.strokeStyle='#fff';c.stroke();}}
+    drawField._bg=bg;
+  }
+  ctx.drawImage(drawField._bg,0,0);
   if(order){
     ctx.lineWidth=4;ctx.setLineDash([9,7]);
     order.mv.forEach((m,i)=>{if(!m)return;ctx.strokeStyle='#ffd34d';
@@ -680,7 +693,8 @@ async function render(){
   }
   renderTabs();
   const fb=feedbacks[desafio];
-  rating=fb?.rating||null;starsSel=fb?.stars||0;
+  ratingValue=Number(fb?.ratingValue)||Number(fb?.stars)||({boa:4,mais_ou_menos:3,ruim:2}[fb?.rating]||null);
+  rating=ratingValue?ratingBucket(ratingValue):(fb?.rating||null);starsSel=ratingValue||0;
   /* Mente simples, termos bem simples: o que ele ACHOU que ia dar
      certo em cada acao. Nada de "tentei X vezes", nada de lista
      tecnica com espera/forca. So a ideia, curta. */
@@ -735,24 +749,22 @@ async function render(){
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
     +'</div>'
     +'<div class="visao"><b>🧠 Mente do THOR:</b> '+visao.replace(/[<>&]/g,'')+'</div>'
-    +'<canvas id="field" width="1200" height="540" style="margin-top:14px"></canvas>'
-    /* Playerzinho embaixo do campo: play/pause, voltar/avancar lance,
-       barra pra puxar, espaco tambem pausa/continua. */
+    +'<canvas id="field" width="1200" height="540" title="Clica no desenho pra pausar/continuar" style="margin-top:14px;cursor:pointer"></canvas>'
+    /* Abre PAUSADO NO DESENHO do lance 1 pra olhar o setup. Play
+       grande comeca; Ver replay todo fica sempre visivel ao lado e
+       roda os 3 lances emendados sem pausa. Lance 1/2/3 so seleciona
+       e congela no desenho inicial daquele lance, sem tocar direto. */
     +'<div class="row" id="playerBar" style="margin-top:10px;align-items:center;gap:8px;background:#171529;border:1px solid #4b4269;border-radius:12px;padding:10px 12px">'
-    +'<button type="button" id="plPrev" title="Lance anterior">⏮</button>'
-    +'<button type="button" class="play" id="plPlay" style="font-size:18px;padding:8px 22px">▶ Play — replay todo</button>'
-    +'<button type="button" id="plNext" title="Próximo lance">⏭</button>'
+    +'<button type="button" class="play" id="plPlay" style="font-size:20px;padding:13px 30px">▶ Play — lance 1</button>'
+    +'<button type="button" id="plAll" style="font-size:16px;padding:12px 20px;font-weight:900">▶ Ver replay todo (3 lances)</button>'
+    +sol.path.map((_,i)=>'<button type="button" data-lance="'+i+'" style="padding:10px 16px;font-weight:900">Lance '+(i+1)+'</button>').join('')
     +'<input type="range" id="plBar" min="0" max="1000" value="0" style="flex:1;min-width:120px">'
-    +'<span class="muted" id="animStatus">Desenho parado — Play (ou espaço) roda o replay todo, os 3 lances seguidos. Pra ver só um lance, clica no botão dele aqui embaixo.</span></div>'
-    +'<div class="row" style="margin-top:12px">'
-    +'<button type="button" class="play" id="playAll">▶ Ver o replay todo (3 lances)</button>'
-    +sol.path.map((_,i)=>'<button type="button" data-lance="'+i+'">Lance '+(i+1)+'</button>').join('')
-    +'</div>'
+    +'<span class="muted" id="animStatus">⏸ Pausado no desenho do lance 1 — olha o setup e aperta Play. Clicar no desenho ou espaço pausa/continua.</span></div>'
     +'<div class="ordens">'+sol.path.map((_,li)=>{
         const linhas=sol.ordens.filter(o=>o.includes(' Lance '+(li+1)+' · '));
         return '<div class="row" style="margin:10px 0 2px;align-items:center">'
           +'<b>Lance '+(li+1)+'</b>'
-          +'<button type="button" data-lance="'+li+'" style="padding:6px 14px;font-weight:900">▶ Ver só este lance</button>'
+          +'<button type="button" data-ver-lance="'+li+'" style="padding:6px 12px;font-weight:900">▶ Ver só este lance</button>'
           +chipResultado(li)+'</div>'
           /* Estrela do lado de CADA acao #: #1 tem nota, #2 tem nota... */
           +linhas.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
@@ -760,18 +772,20 @@ async function render(){
             +'<div class="row" style="align-items:center;gap:8px">'
             +'<span>'+o.replace(/[<>&]/g,'')+'</span>'
             +'<span class="stars" data-acao-stars="'+num+'" style="display:inline-flex;align-items:center">'
-            +[1,2,3,4,5].map(i=>'<button type="button" data-as="'+i+'" aria-label="Ação #'+num+': '+i+' estrelas" style="font-size:24px;padding:0 1px">★</button>').join('')
-            +'<span class="muted" data-as-num></span></span></div>'
+            +[1,2,3,4,5].map(i=>'<button type="button" data-as="'+i+'" aria-label="Ação #'+num+': '+i+' de 5 — '+ESCALA_ACAO[i]+'" title="'+i+'/5 · '+ESCALA_ACAO[i]+'" style="font-size:24px;padding:0 1px">★</button>').join('')
+            +'<span class="star-label" data-as-num>dá tua estrela</span></span></div>'
             +'<input data-acao-comment="'+num+'" style="width:100%;max-width:560px;margin:2px 0 6px;padding:7px 10px" placeholder="Comenta o #'+num+': certo/errado aqui…">'
             +'</div>';}).join('');
       }).join('')+'</div>'
     +'<label class="lab">Tua nota pra solução dele</label>'
     +'<div class="seg" id="seg">'
-    +'<button type="button" data-v="boa">🟢 Boa</button>'
-    +'<button type="button" data-v="mais_ou_menos">🟡 Mais ou menos</button>'
-    +'<button type="button" data-v="ruim">🔴 Ruim</button></div>'
-    +'<div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-s="'+i+'" aria-label="'+i+' estrelas">★</button>').join('')
-    +'<span class="muted" id="starsNum"></span></div>'
+    +'<button type="button" data-v="muito_boa" data-value="5">🟢 Muito boa</button>'
+    +'<button type="button" data-v="boa" data-value="4">🟢 Boa</button>'
+    +'<button type="button" data-v="mais_ou_menos" data-value="3">🟡 Mais ou menos</button>'
+    +'<button type="button" data-v="ruim" data-value="2">🔴 Ruim</button>'
+    +'<button type="button" data-v="muito_ruim" data-value="1">🔴 Muito ruim</button></div>'
+    +'<div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button type="button" data-s="'+i+'" aria-label="'+i+' de 5 — '+ESCALA_SOLUCAO[i]+'" title="'+i+'/5 · '+ESCALA_SOLUCAO[i]+'">★</button>').join('')
+    +'<span class="star-label" id="starsNum">dá tua estrela</span></div>'
     +(sol.provaAberta?'<div class="visao" style="margin-top:12px"><b>🔐 Prova selada aberta</b> (hash '+String(sol.provaAberta.hash||'').slice(0,8)+', guardada antes da tentativa dele):<br>'+sol.provaAberta.ordens.map(o=>o.replace(/[<>&]/g,'')).join('<br>')+'</div>':'')
     +'<label class="lab">O que tu farias? (opcional — vira par adm &gt; THOR guardado, não treina direto)</label>'
     +'<textarea id="alternativa" placeholder="Se a ação foi ruim, diz o que seria melhor…"></textarea>'
@@ -784,18 +798,20 @@ async function render(){
   const ctx=$('field').getContext('2d');
   drawField(ctx,frameOf(sol.s0),sol.path[0]||null);
   const paintSeg=()=>{panel.querySelectorAll('#seg button').forEach(b=>
-    b.setAttribute('aria-pressed',String(b.dataset.v===rating)))};
-  const paintStars=()=>{panel.querySelectorAll('#stars button').forEach(b=>
-    b.classList.toggle('on',Number(b.dataset.s)<=starsSel));
-    $('starsNum').textContent=starsSel?starsSel+'/5':''};
+    b.setAttribute('aria-pressed',String(Number(b.dataset.value)===ratingValue)))};
+  const paintStars=(preview=null)=>{const v=preview||starsSel;
+    panel.querySelectorAll('#stars button').forEach(b=>
+    b.classList.toggle('on',Number(b.dataset.s)<=v));
+    $('starsNum').textContent=v?v+'/5 · '+ESCALA_SOLUCAO[v]:'dá tua estrela'};
   paintSeg();paintStars();
   const acaoStars={};
-  const paintAcaoStars=()=>panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
+  const paintAcaoStars=(boxPreview=null,preview=null)=>panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
+    const v=box===boxPreview&&preview?preview:(acaoStars[num]||0);
     box.querySelectorAll('button').forEach(b=>
-      b.classList.toggle('on',Number(b.dataset.as)<=(acaoStars[num]||0)));
+      b.classList.toggle('on',Number(b.dataset.as)<=v));
     const rot=box.querySelector('[data-as-num]');
-    if(rot)rot.textContent=acaoStars[num]?acaoStars[num]+'/5':'';});
+    if(rot)rot.textContent=v?v+'/5 · '+ESCALA_ACAO[v]:'dá tua estrela';});
   for(const a of (fb?.acoes||[])){
     if(a.stars)acaoStars[a.acao]=a.stars;
     const inp=panel.querySelector('[data-acao-comment="'+a.acao+'"]');
@@ -804,90 +820,119 @@ async function render(){
   paintAcaoStars();
   panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
-    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    box.querySelectorAll('button').forEach(b=>{
       const v=Number(b.dataset.as);
-      acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();});});
+      b.onclick=()=>{acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();};
+      b.onmouseenter=b.onfocus=()=>paintAcaoStars(box,v);
+      b.onmouseleave=b.onblur=()=>paintAcaoStars();});});
   if(fb)$('retrucada').value=fb.retrucada||'';
-  panel.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{rating=b.dataset.v;paintSeg()});
-  panel.querySelectorAll('#stars button').forEach(b=>b.onclick=()=>{starsSel=Number(b.dataset.s);paintStars()});
+  const setNotaSolucao=v=>{ratingValue=v;starsSel=v;rating=ratingBucket(v);paintSeg();paintStars()};
+  panel.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>setNotaSolucao(Number(b.dataset.value)));
+  panel.querySelectorAll('#stars button').forEach(b=>{const v=Number(b.dataset.s);
+    b.onclick=()=>setNotaSolucao(v);
+    b.onmouseenter=b.onfocus=()=>paintStars(v);
+    b.onmouseleave=b.onblur=()=>paintStars();});
 
-  /* Player: clicar num lance mostra o DESENHO PARADO dele (inicio +
-     linhas do plano). Play ou espaco roda. Barra puxa pra frente/tras.
-     Ver tudo = lances em sequencia, parando se perder a bola. */
-  let pl={frames:[],orders:[],lance:0,pos:0,playing:false,all:false,raf:null,last:null};
+  /* Player de timeline UNICA precomputada: os 3 lances sao simulados
+     UMA vez aqui e emendados num array so. Apertar o botao verde roda
+     lance 1 -> 2 -> 3 direto, sem setTimeout, sem re-simular no meio,
+     sem pausa entre lances. Se perder a bola (ou der gol), a timeline
+     do replay todo para ali: uma tentativa, erro visivel. Botao
+     Lance 1/2/3 toca so aquele lance, tambem continuo. */
+  const timelines=[],startFrames=[],allFrames=[],allBounds=[];
+  {let state=copia(sol.s0),parou=false;
+   for(let li=0;li<sol.path.length;li++){
+     startFrames.push(frameOf(state));
+     const r=sim(state,copia(sol.path[li]),true);
+     timelines.push(r.F);
+     if(!parou&&r.F.length){
+       allBounds.push({lance:li,start:allFrames.length,end:allFrames.length+r.F.length-1});
+       for(const f of r.F)allFrames.push(f);
+       if(r.ev.end)parou=true;
+     }
+     state=r.s;
+   }}
+  let pl={mode:'single',lance:0,frames:timelines[0]||[],bounds:[{lance:0,start:0,end:Math.max(0,(timelines[0]||[]).length-1)}],pos:0,playing:false,raf:null,last:null,drawn:-1,statusLance:-1};
   const plStatus=txt=>{$('animStatus').textContent=txt};
-  const plBtn=()=>{$('plPlay').textContent=pl.playing?'⏸ Pausar':'▶ Play — replay todo'};
-  const plDraw=()=>{
+  const lanceAt=pos=>{for(const b of pl.bounds)if(pos<=b.end)return b.lance;return pl.bounds.length?pl.bounds[pl.bounds.length-1].lance:0};
+  const plBtn=()=>{$('plPlay').textContent=pl.playing?'⏸ Pausar':(pl.pos>0&&pl.pos<pl.frames.length-1?'▶ Continuar':(pl.mode==='all'?'▶ Play — replay todo':'▶ Play — lance '+(pl.lance+1)));
+    panel.querySelectorAll('[data-lance]').forEach(b=>b.setAttribute('aria-pressed',String(pl.mode==='single'&&Number(b.dataset.lance)===pl.lance)))};
+  const plDraw=force=>{
+    if(!pl.frames.length)return;
     const i=Math.max(0,Math.min(pl.frames.length-1,Math.floor(pl.pos)));
-    if(pl.frames[i])drawField(ctx,pl.frames[i],i<3?pl.orders[pl.lance]:null);
+    if(i===pl.drawn&&!force)return;
+    pl.drawn=i;pl.lance=lanceAt(i);
+    const bound=pl.bounds.find(b=>b.lance===pl.lance);
+    const local=bound?i-bound.start:i;
+    drawField(ctx,pl.frames[i],local<3?sol.path[pl.lance]:null);
     $('plBar').value=pl.frames.length>1?String(Math.round(i/(pl.frames.length-1)*1000)):'0';
-  };
-  const plStop=()=>{pl.playing=false;if(pl.raf)cancelAnimationFrame(pl.raf);pl.raf=null;pl.last=null;plBtn()};
-  const plFim=()=>{
-    plStop();
-    const res=sol.resultadoEscondido?'':(' — '+(resultadoLance[pl.lance]||''));
-    if(pl.all&&pl.lance<sol.path.length-1&&!/perdeu/.test(resultadoLance[pl.lance]||'')){
-      plStatus('Lance '+(pl.lance+1)+' acabou'+res+'. Próximo…');
-      setTimeout(()=>{selectLance(pl.lance+1,true)},400);return;
+    if(pl.playing&&pl.statusLance!==pl.lance){
+      pl.statusLance=pl.lance;
+      plStatus(pl.mode==='all'?'▶ Replay todo — lance '+(pl.lance+1)+' de '+sol.path.length+', sem parar… (espaço pausa)':'▶ Só o lance '+(pl.lance+1)+' — sem parar… (espaço pausa)');
     }
-    plStatus(pl.all?'Fim do replay todo'+res+'. Play de novo pra rever tudo, ou clica num lance aqui embaixo pra ver só ele.':'Fim do lance '+(pl.lance+1)+res+'. Play roda o replay todo; o botão do lance revê só este.');
+  };
+  const plStop=()=>{pl.playing=false;if(pl.raf)cancelAnimationFrame(pl.raf);pl.raf=null;anim=null;pl.last=null;plBtn()};
+  const plFim=()=>{
+    pl.pos=Math.max(0,pl.frames.length-1);plDraw(true);plStop();
+    const res=sol.resultadoEscondido?'':(' — '+(resultadoLance[pl.lance]||''));
+    plStatus(pl.mode==='all'?'Fim do replay todo'+res+'. Play revê tudo; Lance 1/2/3 congela no desenho de um lance.':'Fim do lance '+(pl.lance+1)+res+'. Play revê este lance; Ver replay todo roda os 3 seguidos.');
   };
   const plStep=now=>{
     if(!pl.playing)return;
-    if(pl.last!=null)pl.pos+=(now-pl.last)*0.06;
+    if(pl.last!=null)pl.pos+=Math.min(50,now-pl.last)*0.06; /* 60 frames/s, sem salto se a aba travar */
     pl.last=now;
-    if(pl.pos>=pl.frames.length-1){pl.pos=pl.frames.length-1;plDraw();plFim();return}
-    plDraw();pl.raf=requestAnimationFrame(plStep);
+    if(pl.pos>=pl.frames.length-1){plFim();return}
+    plDraw(false);
+    pl.raf=requestAnimationFrame(plStep);anim=pl.raf;
   };
-  const plPlayPause=(manterModo)=>{ /* manterModo=true: quem chamou ja decidiu todo x so este lance */
-    if(pl.playing){plStop();plStatus('⏸ Pausado no lance '+(pl.lance+1)+' — Play ou espaço continua o replay todo.');return}
-    /* Play principal e o replay TODO: roda este lance e segue pros
-       proximos sozinho (para se perder a bola: erro visivel, uma
-       tentativa). So um lance = botao "Ver so este lance" embaixo. */
-    if(pl.frames.length&&pl.pos>=pl.frames.length-1&&manterModo!==true){
-      pl.all=true;
-      if(pl.lance<sol.path.length-1&&!/perdeu/.test(resultadoLance[pl.lance]||'')){selectLance(pl.lance+1,true);return}
-      selectLance(0,true);return;
+  const plStart=()=>{
+    if(!pl.frames.length)return;
+    pl.playing=true;pl.last=null;pl.statusLance=-1;plBtn();
+    pl.raf=requestAnimationFrame(plStep);anim=pl.raf;
+  };
+  const playAll=()=>{
+    plStop();
+    pl={...pl,mode:'all',lance:0,frames:allFrames,bounds:allBounds,pos:0,drawn:-1,statusLance:-1};
+    plDraw(true);plStart();
+  };
+  const selectSingle=idx=>{
+    plStop();
+    pl={...pl,mode:'single',lance:idx,frames:timelines[idx]||[],bounds:[{lance:idx,start:0,end:Math.max(0,(timelines[idx]||[]).length-1)}],pos:0,drawn:-1,statusLance:-1};
+    drawField(ctx,startFrames[idx]||pl.frames[0]||frameOf(sol.s0),sol.path[idx]||null);
+    pl.drawn=0;$('plBar').value='0';plBtn();
+    plStatus('⏸ Pausado no desenho do lance '+(idx+1)+' — olha o setup e aperta Play. Ver replay todo roda os 3 seguidos.');
+  };
+  const plPlayPause=()=>{
+    if(pl.playing){plStop();plStatus('⏸ Pausado no lance '+(pl.lance+1)+' — clica no desenho, espaço ou Continuar segue daqui.');return}
+    if(pl.pos>=pl.frames.length-1&&pl.frames.length>1){
+      if(pl.mode==='all'){playAll();return}
+      const idx=pl.lance;selectSingle(idx);
     }
-    if(manterModo!==true)pl.all=true;
-    if(pl.pos>=pl.frames.length-1)pl.pos=0;
-    pl.playing=true;pl.last=null;plBtn();
-    plStatus(pl.all?'▶ Replay todo — lance '+(pl.lance+1)+' de '+sol.path.length+'… (espaço pausa)':'▶ Só o lance '+(pl.lance+1)+' — Play roda o replay todo.');
-    pl.raf=requestAnimationFrame(plStep);
+    plStart();
   };
   animToggle=plPlayPause;
-  function selectLance(idx,autoplay){
-    plStop();pl.all=pl.all&&autoplay;
-    let state=copia(sol.s0);
-    for(let i=0;i<idx;i++)state=sim(state,copia(sol.path[i]),true).s;
-    const r=sim(state,copia(sol.path[idx]),true);
-    pl.frames=r.F;pl.orders=sol.path;pl.lance=idx;pl.pos=0;
-    plDraw();plBtn();
-    const res=sol.resultadoEscondido?'':(' · '+(resultadoLance[idx]||''));
-    plStatus(autoplay?(pl.all?'▶ Replay todo — lance '+(idx+1)+' de '+sol.path.length+'… (espaço pausa)':'▶ Só o lance '+(idx+1)+' — Play roda o replay todo.'):'Lance '+(idx+1)+' parado (desenho do plano)'+res+' — Play roda o replay todo.');
-    if(autoplay)plPlayPause(true);
-  }
-  selectLance(0,false);
+  /* Desenho inicial PAUSADO no setup do lance 1, com linhas do plano.
+     Nada toca sozinho ao abrir o desafio. */
+  selectSingle(0);
   $('plPlay').onclick=plPlayPause;
-  $('plPrev').onclick=()=>{pl.all=false;selectLance(Math.max(0,pl.lance-1),false)};
-  $('plNext').onclick=()=>{pl.all=false;selectLance(Math.min(sol.path.length-1,pl.lance+1),false)};
-  $('plBar').oninput=e=>{plStop();pl.pos=Number(e.target.value)/1000*Math.max(0,pl.frames.length-1);plDraw()};
-  $('playAll').onclick=()=>{pl.all=true;$('field').scrollIntoView({behavior:'smooth',block:'center'});selectLance(0,true);pl.all=true};
-  panel.querySelectorAll('[data-lance]').forEach(b=>b.onclick=()=>{
-    pl.all=false; /* so este lance, do comeco ao fim dele */
+  $('plAll').onclick=playAll;
+  $('field').onclick=plPlayPause;
+  $('plBar').oninput=e=>{plStop();pl.pos=Number(e.target.value)/1000*Math.max(0,pl.frames.length-1);pl.statusLance=-1;plDraw(true);plBtn();
+    plStatus((pl.mode==='all'?'Replay todo':'Só o lance '+(pl.lance+1))+' — lance '+(pl.lance+1)+' de '+sol.path.length+'. Espaço continua.')};
+  panel.querySelectorAll('[data-lance],[data-ver-lance]').forEach(b=>b.onclick=()=>{
     $('field').scrollIntoView({behavior:'smooth',block:'center'});
-    selectLance(Number(b.dataset.lance),true);
+    selectSingle(Number(b.dataset.lance??b.dataset.verLance));
   });
   $('save').onclick=async()=>{
     const st=$('saveStatus');
-    if(!rating||!starsSel){st.innerHTML='<span class="error">Escolhe boa/mais ou menos/ruim e as estrelas primeiro.</span>';return}
+    if(!ratingValue||!starsSel){st.innerHTML='<span class="error">Escolhe a nota da solução: muito boa, boa, mais ou menos, ruim ou muito ruim.</span>';return}
     $('save').disabled=true;st.textContent='Salvando…';
     try{
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
-        date,desafio,rating,stars:starsSel,
+        date,desafio,rating,ratingValue,scaleVersion:'escala-unificada-v1',scaleLabel:ESCALA_SOLUCAO[ratingValue],stars:starsSel,
         retrucada:$('retrucada').value,alternativa:$('alternativa')?.value||'',
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
-          return{acao:num,ordem:o,stars:acaoStars[num]||null,
+          return{acao:num,ordem:o,stars:acaoStars[num]||null,scaleVersion:acaoStars[num]?'escala-unificada-v1':null,scaleLabel:acaoStars[num]?ESCALA_ACAO[acaoStars[num]]:null,
           comment:(panel.querySelector('[data-acao-comment="'+num+'"]')?.value||'').trim()};}),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});

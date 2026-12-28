@@ -172,7 +172,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <main class="wrap">
 <div class="hero">
 <div><div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
-<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — marca boa/mais ou menos/ruim, dá a nota de 1 a 5, avalia cada jogador (GK/VL/PV), marca os aspectos e explica o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
+<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — dá a nota na escala única de 1 Muito ruim a 5 Muito bom, avalia cada jogador (GK/VL/PV) na mesma escala ou marca Não sei avaliar, marca os aspectos e explica o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
 <div class="steps"><span class="step"><b>1</b> Escolhe o lance</span><span class="step"><b>2</b> Dá a nota</span><span class="step"><b>3</b> Ensina o THOR</span></div>
 </div>
 
@@ -191,16 +191,14 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
 <span class="muted" id="frameInfo"></span></div>
-<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), marca se a jogada foi boa, mais ou menos ou ruim, dá nota de 1 a 5, avalia GK/VL/PV e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), dá a nota de 1 Muito ruim a 5 Muito bom, avalia GK/VL/PV na mesma escala e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
 <p class="thor" id="thorBox"></p>
 </section>
 
 <section class="layout section">
 <div class="card"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="panel-title" id="evalTitle" style="margin:0">Avaliação da jogada</h2><button type="button" id="nextPlayBtn" style="font-weight:900">Próxima jogada →</button></div>
-<label class="lab">A jogada foi…</label>
-<div class="seg" id="playRating">
-<button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
-<label class="lab">Nota de 1 a 5 — é o número que ensina o THOR</label><div class="stars" id="playStars"></div>
+<label class="lab">Nota da jogada — escala única</label>
+<div class="seg" id="playRating"></div><div class="stars" id="playStars"></div>
 <label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="aspects"></div>
 <div class="teach">
 <label for="comment">💬 Ensina o THOR — explica livremente</label><p class="muted">Chama o boneco pela função: <strong>GK</strong> goleiro, <strong>VL</strong> volante, <strong>PV</strong> pivô + <strong>vermelho/azul</strong> (ex.: “a movimentação do VL azul tá estranha”). Assim o THOR sabe de quem tu tá falando.</p>
@@ -211,7 +209,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 </div>
 
 <div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
-<p class="muted" style="margin-top:0">Cada jogador envolvido: bom, neutro ou ruim, com nota de 1 a 5.</p>
+<p class="muted" style="margin-top:0">Cada jogador envolvido: mesma escala de 1 Muito ruim a 5 Muito bom, ou Não sei avaliar.</p>
 <div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></div>
 </section>
 
@@ -241,14 +239,13 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
 <p class="muted">Preenche aqui ou fecha (Esc) e usa o botão Avaliar — rever não reabre o popout.</p>
 <div class="dialog-grid"><div>
-<label class="lab">A jogada foi…</label>
-<div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
-<label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
+<label class="lab">Nota da jogada — escala única</label>
+<div class="seg" id="modalRating"></div><div class="stars" id="modalStars"></div>
 <label class="lab">Aspectos (opcional)</label><div class="aspects" id="modalAspects"></div>
 <label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
 <textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
 </div><div>
-<label class="lab">Jogadores — bom, neutro ou ruim, nota 1 a 5</label><div id="modalPlayers"></div>
+<label class="lab">Jogadores — escala única ou Não sei avaliar</label><div id="modalPlayers"></div>
 </div></div>
 <div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
 <button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar (Esc)</button><span id="modalMsg"></span></div>
@@ -265,7 +262,7 @@ function hasDraft(playKey){return !!loadDraft(playKey);}
 function saveDraft(){
  if(!current||!me)return;
  const comment=($('voteModal')&&!$('voteModal').hidden)?$('modalComment').value:$('comment').value;
- const empty=!rating&&!playStars&&!comment.trim()&&!Object.keys(aspectState).length&&!Object.values(playerState).some(v=>v.rating||v.stars);
+ const empty=!rating&&!playStars&&!comment.trim()&&!Object.keys(aspectState).length&&!Object.values(playerState).some(v=>v.rating||v.stars||v.naoSeiAvaliar);
  try{
   if(empty)localStorage.removeItem(draftKey(current.playKey));
   else localStorage.setItem(draftKey(current.playKey),JSON.stringify({rating,playStars,aspectState,playerState,comment,ts:Date.now()}));
@@ -279,6 +276,48 @@ const DAYS_PER_PAGE=5;let calendarPage=0,selectedDate=null;
 const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
+const ESCALA_UNIFICADA='escala-unificada-v1';
+const ESCALA_LABEL={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
+const ratingFromStars=n=>n<=2?'ruim':n===3?'mais_ou_menos':'boa';
+function escalaTxt(r){
+ if(!r)return '—';
+ if(r.naoSeiAvaliar||r.rating==='nao_sei')return 'Não sei avaliar';
+ if(r.scaleVersion===ESCALA_UNIFICADA&&r.stars)
+  return r.stars+'/5 · '+(ESCALA_LABEL[r.stars]||'');
+ // Voto antigo sem conversao: mostra como foi gravado e marca a escala.
+ return (RATING_LABEL[r.rating]||r.rating||'—')+(r.stars?(' · '+'★'.repeat(r.stars)+' '+r.stars+'/5'):'')+' (escala antiga)';
+}
+function buildScaleButtons(el){
+ el.innerHTML='';
+ for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';
+  b.className='choice';b.dataset.stars=String(i);
+  b.textContent=i+' · '+ESCALA_LABEL[i];
+  b.setAttribute('aria-pressed',String(playStars===i));
+  b.onclick=()=>{playStars=i;rating=ratingFromStars(i);syncScaleButtons();
+   starRow($('playStars'),()=>playStars,v=>{playStars=v;rating=ratingFromStars(v);syncScaleButtons();});
+   starRow($('modalStars'),()=>playStars,v=>{playStars=v;rating=ratingFromStars(v);syncScaleButtons();});};
+  el.append(b);}
+}
+function syncScaleButtons(){
+ document.querySelectorAll('#playRating .choice,#modalRating .choice')
+  .forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.stars)===playStars)));
+}
+function playerScaleControl(state){
+ const seg=document.createElement('div');seg.className='seg';
+ const sync=()=>seg.querySelectorAll('.choice').forEach(x=>{
+  const on=x.dataset.naoSei?!!state.naoSeiAvaliar:
+   (!state.naoSeiAvaliar&&Number(x.dataset.stars)===state.stars);
+  x.setAttribute('aria-pressed',String(on));});
+ for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';
+  b.className='choice';b.dataset.stars=String(i);b.textContent=i+' · '+ESCALA_LABEL[i];
+  b.onclick=()=>{state.stars=i;state.naoSeiAvaliar=false;
+   state.rating=i<=2?'ruim':i===3?'neutro':'bom';sync();};
+  seg.append(b);}
+ const ns=document.createElement('button');ns.type='button';ns.className='choice';
+ ns.dataset.naoSei='1';ns.textContent='Não sei avaliar';
+ ns.onclick=()=>{state.stars=0;state.naoSeiAvaliar=true;state.rating='nao_sei';sync();};
+ seg.append(ns);sync();return seg;
+}
 // Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
 let REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
 const reviewerLabel=id=>REVIEWER_LABEL[id]||String(id).replace('avaliador-','avaliador ');
@@ -409,9 +448,9 @@ function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
 
 function showLogin(msg){if(document.getElementById('loginOverlay'))return;const o=document.createElement('div');o.id='loginOverlay';o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:20px';o.innerHTML='<form id="loginForm" style="width:min(400px,100%);background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Sessão expirada</h2><p style="color:#aaa4bc;font-size:13px">'+(msg||'Entra de novo pra continuar.')+'</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';document.body.appendChild(o);fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{const sel=document.getElementById('loginSlot');if(sel&&d.evaluators?.length)sel.innerHTML=d.evaluators.map(e=>'<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>').join('');}).catch(()=>{});document.getElementById('loginPw').focus();document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Senha incorreta.');location.reload();}catch(err){document.getElementById('loginErr').textContent=err.message;}};}
 async function api(path,opts={}){let r;try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}catch(e){throw new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s). Confere a conexão e recarrega a página.':'Sem conexão com o servidor. Recarrega a página.');}const d=await r.json().catch(()=>({}));if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}if(!r.ok)throw new Error(d.error||('Erro '+r.status));return d;}
-function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?get()+' / 5':'sem nota';el.append(n);}
-document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
-starRow($('playStars'),()=>playStars,v=>playStars=v);
+function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?(get()+' / 5 · '+ESCALA_LABEL[get()]):'sem nota';el.append(n);}
+buildScaleButtons($('playRating'));buildScaleButtons($('modalRating'));
+starRow($('playStars'),()=>playStars,v=>{playStars=v;rating=ratingFromStars(v);syncScaleButtons();});
 $('aspects').innerHTML=ASPECTS.map(([k,label])=>'<div class="aspect"><span>'+label+'</span><div class="mini">'+[['boa','Boa'],['mais_ou_menos','Médio'],['ruim','Ruim']].map(([v,l])=>'<button type="button" data-aspect="'+k+'" data-value="'+v+'" aria-pressed="false">'+l+'</button>').join('')+'</div></div>').join('');
 document.querySelectorAll('[data-aspect]').forEach(b=>b.onclick=()=>{
  const k=b.dataset.aspect,was=aspectState[k]===b.dataset.value;
@@ -430,9 +469,9 @@ function applySavedReview(mine){
  $('modalMsg').textContent='';
  $('saveMsg').innerHTML=mine
   ?'<span class="ok">✓ Avaliação salva carregada — podes alterar e salvar de novo.</span>':'';
- document.querySelectorAll('#playRating .choice,#modalRating .choice')
-  .forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===rating)));
- starRow($('playStars'),()=>playStars,v=>playStars=v);
+ rating=playStars?ratingFromStars(playStars):rating;
+ syncScaleButtons();
+ starRow($('playStars'),()=>playStars,v=>{playStars=v;rating=ratingFromStars(v);syncScaleButtons();});
  document.querySelectorAll('[data-aspect]').forEach(x=>
   x.setAttribute('aria-pressed',String(aspectState[x.dataset.aspect]===x.dataset.value)));
 }
@@ -529,7 +568,7 @@ function renderDayChallenges(){syncThorSummaryBtn();
   tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
   tr.children[2].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
-  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas de outro convidado só aparecem depois da tua avaliação; as do adm nunca aparecem pra convidado — independência e privacidade, sem spoiler.');
+  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+escalaTxt(n)+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas de outro convidado só aparecem depois da tua avaliação; as do adm nunca aparecem pra convidado — independência e privacidade, sem spoiler.');
  });
  $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=all[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);renderDayChallenges();window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
  $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
@@ -569,7 +608,7 @@ function openThorSummary(){
     return label+': '+(RATING_LABEL[v]||v);}).join(' · ');
    const why=String(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
     .split(/(?<=[.!?])\s+/)[0];
-   lines.textContent='🙋 Tu: '+(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
+   lines.textContent='🙋 Tu: '+escalaTxt(mine)+
     (aspects?' · '+aspects:'')+(mine.comment?' “'+mine.comment+'”':'')+'\n'+
     (thor.status==='known'
      ?'🤖 THOR: '+(RATING_LABEL[thor.rating]||thor.rating)+
@@ -637,23 +676,21 @@ async function selectPlay(key){
  $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  for(const p of current.players||[]){
   const saved=savedPlayers.get(p.playerKey);
-  playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
+  playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0,
+   naoSeiAvaliar:!!(saved?.naoSeiAvaliar||saved?.rating==='nao_sei')};
   const div=document.createElement('div');div.className='player';
   const head=document.createElement('div');head.className='player-head';
   const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));head.append(name);
   for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
-  const seg=document.createElement('div');seg.className='seg';
-  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
-  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
-  starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
-  div.append(head,seg,st);$('players').append(div);
+  const seg=playerScaleControl(playerState[p.playerKey]);
+  div.append(head,seg);$('players').append(div);
  }
  renderHistory();updateNav();
 }
 function renderHistory(){
  if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
  $('history').innerHTML='<div class="table-wrap"><table><thead><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Nota</th><th>Comentário original</th><th>Quando</th></tr></thead><tbody>'+
- reviews.map(r=>'<tr><td>'+reviewerLabel(r.reviewerId)+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
+ reviews.map(r=>'<tr><td>'+reviewerLabel(r.reviewerId)+'</td><td>'+r.revision+'</td><td>'+escalaTxt(r)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars||0)+' <span class="muted">'+(r.stars?r.stars+'/5':'sem nota')+'</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
  [...$('history').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
 }
 $('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
@@ -688,7 +725,7 @@ function buildModalOptions(){
   box.innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  }
  for(const pl of current?.players||[]){
-  if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
+  if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0,naoSeiAvaliar:false};
   const state=playerState[pl.playerKey];
   const div=document.createElement('div');div.className='player';
   const head=document.createElement('div');head.className='player-head';
@@ -699,23 +736,15 @@ function buildModalOptions(){
   for(const t of [pl.team||'time sem dados',pl.role].filter(Boolean)){
    const sp=document.createElement('span');sp.className='pill';sp.textContent=t;head.append(sp);
   }
-  const seg=document.createElement('div');seg.className='seg';
-  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){
-   const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;
-   b.setAttribute('aria-pressed',String(state.rating===v));
-   b.onclick=()=>{state.rating=v;
-    seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};
-   seg.append(b);
-  }
-  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
-  starRow(st,()=>state.stars,v=>state.stars=v);
-  div.append(head,seg,st);box.append(div);
+  const seg=playerScaleControl(state);
+  div.append(head,seg);box.append(div);
  }
 }
 function openVote(){
  $('modalComment').value=$('comment').value;
- document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));
- starRow($('modalStars'),()=>playStars,v=>{playStars=v;starRow($('playStars'),()=>playStars,x=>playStars=x);});
+ syncScaleButtons();
+ starRow($('modalStars'),()=>playStars,v=>{playStars=v;rating=ratingFromStars(v);syncScaleButtons();
+  starRow($('playStars'),()=>playStars,x=>{playStars=x;rating=ratingFromStars(x);syncScaleButtons();});});
  buildModalOptions();
  $('modalMsg').textContent='';$('voteModal').hidden=false;
 }
@@ -725,10 +754,6 @@ $('modalClose').onclick=closeVote;
 $('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('thorSummaryModal').hidden)closeThorSummary();else if(!$('voteModal').hidden)closeVote();}});
 $('voteModal').addEventListener('click',e=>{if(e.target===$('voteModal'))closeVote();});
-document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
- rating=b.dataset.v;
- document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));
- document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));});
 $('modalSave').onclick=async()=>{
  $('comment').value=$('modalComment').value;
  await $('save').onclick();
@@ -738,10 +763,10 @@ $('modalSave').onclick=async()=>{
 $('save').onclick=async()=>{
  try{
   if(!current)throw new Error('Escolhe uma jogada.');
-  if(!rating||!playStars)throw new Error('Marca se foi boa, mais ou menos ou ruim — e dá a nota de 1 a 5.');
-  const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
+  if(!playStars)throw new Error('Dá a nota na escala única: 1 Muito ruim a 5 Muito bom.');
+  const playerRatings=Object.entries(playerState).filter(([,v])=>v.stars||v.naoSeiAvaliar).map(([playerKey,v])=>({playerKey,stars:v.naoSeiAvaliar?null:v.stars,naoSeiAvaliar:!!v.naoSeiAvaliar,rating:v.naoSeiAvaliar?'nao_sei':undefined}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
-  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
+  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating:ratingFromStars(playStars),stars:playStars,scaleVersion:ESCALA_UNIFICADA,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
   clearDraft(current.playKey); // salvou de verdade: rascunho cumpriu o papel
   await selectPlay(current.playKey);await loadChallenges();
   const day=selectedDate?dayChallenges(selectedDate):[];
@@ -820,6 +845,9 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 #thorInboxConfirmSim{background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200}
 #thorInboxConfirmDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:560px){#thorInboxBtn{right:10px;top:64px;font-size:15px;padding:12px 15px}#thorInboxConfirmDialog{padding:17px}#thorInboxConfirmDialog button{flex-basis:100%}}
+.thor-inbox-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 0 2px;background:#171529;border-top:1px solid #332b52}
+.thor-inbox-actions button{flex:1 1 150px;min-height:48px;padding:11px 14px;border:0;border-radius:10px;font:inherit;font-weight:900;cursor:pointer}
+@media(max-width:560px){.thor-inbox-actions button{flex-basis:100%}}
 </style>
 <button id="thorInboxBtn" type="button">📥 Inbox do THOR <span id="thorInboxBadge" style="display:none">0</span></button>
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
@@ -885,10 +913,15 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     return st.indexOf('ainda não testado')>=0?'Ainda não testei isso':String(r.status||'');
   }
   var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
+  var ESCALA_TXT={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
+  var OBJETIVO_TXT={cobrir:'cobrir',pressionar:'pressionar','contra-ataque':'contra-ataque','manutencao-posse':'manutenção de posse',outro:'outro'};
   function escolhaTxt(e){
     if(!e)return '—';
-    if(e.choice)return 'Opção '+e.choice;
-    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'');
+    if(e.choice==='nenhuma')return 'Não deu pra escolher'+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.choice)return 'Opção '+e.choice+(e.bothHaveError?' · as duas têm erro':'')+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.naoSeiAvaliar||e.rating==='nao_sei')return 'Não sei avaliar';
+    if(e.scaleVersion==='escala-unificada-v1'&&e.stars)return e.stars+'/5 · '+ESCALA_TXT[e.stars];
+    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'')+' (escala antiga)';
     if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
     return '—';
   }
@@ -904,12 +937,13 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div>'
       +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div></div></div>'
       +(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':''))
-      :(minha?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div><div style="font-size:13px;color:#aaa4bc;margin-top:3px">'+esc(statusTxt(r))+'</div></div></div>'):'');
+      :(minha?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div></div>'):'');
     var detalhes='';
-    if(minha&&minha.comment)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
-    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(RATING_TXT[pr.rating]||pr.rating||'')+(pr.stars?(' · '+'★'.repeat(pr.stars)+' '+pr.stars+'/5'):'')+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
+    var comentarioJaNoRecibo=!(r.interpretacaoConfianca==='alta'&&r.interpretacao)&&!!r.comentarioOriginal;
+    if(minha&&minha.comment&&!comentarioJaNoRecibo)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
+    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(escolhaTxt(pr))+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
     if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
-    return cols+'<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
+    return cols+'<details class="thor-rever-fechado" style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
   }
   function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
   function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
@@ -971,13 +1005,13 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
         ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
         :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':esc(r.text||'Quer completar algo?'));
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · '+esc(statusTxt(r))+'</div>'+lance+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div>'+reverHtml(r);
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+'</div>'+lance+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div><div style="font-size:13px;color:#aaa4bc">'+esc(statusTxt(r))+'</div>'+reverHtml(r);
       if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
         return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
-      return head+'<div style="font-size:13px;color:#aaa4bc;margin:8px 0 4px">Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>'
-        +'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Correção da interpretação (obrigatória se corrigires)..."></textarea>'
-        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Entendi corretamente</button>'
-        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Corrigir minha interpretação</button></div></div>';
+      var temParafrase=r.interpretacaoConfianca==='alta'&&r.interpretacao;
+      return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="'+(temParafrase?'Correção da interpretação (obrigatória se corrigires)...':'Complemento (obrigatório se enviares)...')+'"></textarea>'
+        +'<div class="thor-inbox-actions"><button data-inbox-sim="'+esc(r.receiptId)+'" style="background:#2e7d4f;color:#fff">'+(temParafrase?'Entendi corretamente':'Nada a completar')+'</button>'
+        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="background:#7655dd;color:#fff">'+(temParafrase?'Corrigir minha interpretação':'Enviar complemento')+'</button></div></div>';
     }).join('');
     function confirm(id,answer,text){
       if(enviandoInbox)return;enviandoInbox=true;
@@ -1004,15 +1038,15 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
       var base=(r.interpretacaoConfianca==='alta'&&r.interpretacao)?r.interpretacao:(r.comentarioOriginal||r.text||'');
       var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
-      abrirConfirmacao(lance+'Confirmar que ele entendeu corretamente: “'+resumoCurto(base)+'”',function(){confirm(id,'sim');},b);
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Confirmar que ele entendeu corretamente: “'+resumoCurto(base)+'”':'Confirmar: nada a completar neste comentário.'),function(){confirm(id,'sim');},b);
     };});
     list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){
       var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);
-      if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve a correção aqui antes de enviar';return;}
+      if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve aqui antes de enviar';return;}
       var texto=t?t.value:'';
       var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
       var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
-      abrirConfirmacao(lance+'Enviar correção da interpretação: “'+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Enviar correção da interpretação: “':'Enviar complemento: “')+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
     };});
   }
   function load(){
