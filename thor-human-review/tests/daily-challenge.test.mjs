@@ -320,7 +320,7 @@ test('11: jogadores por função GK/VL/PV e foco secundário prioriza sem treina
 
 test('11: avaliação humana gera 5 lances/dia e opinião conhecida só revela pós-voto', async () => {
   const { buildDailyReviewSet } = await import('../challenge/from-memory.mjs');
-  const set = buildDailyReviewSet({ rows, date: '2026-12-28' });
+  const set = buildDailyReviewSet({ rows: [0,1,2,3,4,5].map(memoryRow), date: '2026-12-28' });
   assert.equal(set.ok, true);
   assert.equal(set.items.length, 5);
   assert.equal(new Set(set.items.map(i => i.play.playId)).size, 5);
@@ -380,4 +380,36 @@ test('calendário agrupado por dia nas duas páginas: paginação máx. 5 dias, 
   const bifurcacao = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
   assert.doesNotMatch(bifurcacao, /dateSelect/, 'sem select de dia solto');
   assert.match(bifurcacao, /find\(item=>!item\.myVote\)/, 'começa na primeira não votada');
+});
+
+test('avaliação nunca repete lance vizinho da mesma partida, nem no dia nem vs dias anteriores', async () => {
+  const { selectDailyExperiences, isNearDuplicateExperience } =
+    await import('../challenge/from-memory.mjs');
+  const exp = (id, match, sample) => ({ playId: id, kind: 'pass',
+    provenance: { matchKey: match, sampleIndex: sample, actorRole: 'GK' } });
+  // 10 experiências vizinhas da mesma partida + 5 de partidas distintas
+  const pool = [...Array(10)].map((_, i) => exp('viz' + i, 'm1', 1000 + i * 10))
+    .concat([...Array(5)].map((_, i) => exp('ok' + i, 'm' + (i + 2), 500)));
+  const picked = selectDailyExperiences(pool, '2026-12-28', [], 'nenhum', 5, 1);
+  assert.equal(picked.length, 5);
+  for (let i = 0; i < picked.length; i++)
+    for (let j = i + 1; j < picked.length; j++)
+      assert.equal(isNearDuplicateExperience(picked[i], picked[j]), false,
+        'vizinhos no mesmo dia: ' + picked[i].playId + ' x ' + picked[j].playId);
+  // vizinho de lance já usado em dia anterior também fica fora
+  const used = [exp('usado', 'm2', 510)];
+  const picked2 = selectDailyExperiences(pool, '2026-12-29', ['usado'], 'nenhum', 5, 1, used);
+  assert.ok(!picked2.some(p => isNearDuplicateExperience(p, used[0])));
+});
+
+test('botão chamativo Como funciona ao lado do play nas duas páginas + título bifurcação', async () => {
+  const fs = await import('node:fs');
+  for (const file of ['public/hbr2-avaliacao.html', 'public/hbr2-bifurcacao.html']) {
+    const page = fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    assert.match(page, /id="howBtn" class="how-btn"[^>]*>❓ Como funciona/, file);
+    assert.match(page, /Sem spoiler/, file);
+    assert.match(page, /\$\('howBtn'\)\.onclick/, file);
+  }
+  const bif = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
+  assert.match(bif, /Escolha a melhor opção do lance: A ou B\?/);
 });

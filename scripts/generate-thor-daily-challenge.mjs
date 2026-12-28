@@ -47,18 +47,19 @@ async function readSaved(date, slot) {
   try { return JSON.parse(await fs.readFile(fileFor(date, slot), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
-async function usedPlayIds() {
+async function usedHistory() {
   let names = [];
   try { names = await fs.readdir(OUTPUT_DIR); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  const used = [];
+  const used = [], experiences = [];
   for (const name of names.filter(n => /^\d{4}-\d{2}-\d{2}(-(teste|oficial-18h(-\d)?))?\.json$/.test(n))) {
     try {
       const saved = JSON.parse(await fs.readFile(path.join(OUTPUT_DIR, name), 'utf8'));
-      if (saved?.challenge?.playId) used.push(saved.challenge.playId);
+      if (saved?.challenge?.playId) { used.push(saved.challenge.playId);
+        if (saved.challenge.provenance) experiences.push({ playId: saved.challenge.playId, provenance: saved.challenge.provenance }); }
     } catch { /* arquivo ilegível não apaga nem bloqueia os demais dias */ }
   }
-  return used;
+  return { usedPlayIds: used, usedExperiences: experiences };
 }
 let sessionCookie = null;
 async function apiSession() {
@@ -118,8 +119,8 @@ async function generateDay(date, slots) {
   const created = new Map();
   if (missing.length) {
     const focus = await secondaryFocus();
-    const used = await usedPlayIds();
-    const collector = createDailyReviewCollector({ date, usedPlayIds: used, secondaryFocus: focus });
+    const { usedPlayIds: used, usedExperiences } = await usedHistory();
+    const collector = createDailyReviewCollector({ date, usedPlayIds: used, usedExperiences, secondaryFocus: focus });
     try {
       audit = await streamMemoryAudit(INPUT, {
         onExperience: experience => collector.addExperience(experience)
@@ -134,7 +135,7 @@ async function generateDay(date, slots) {
     let items;
     if (missing.length === 1 && missing[0] === 'teste') {
       const single = buildDailyChallenge({ experiences: pool.experiences, audit,
-        date, slot: 'teste', usedPlayIds: used, secondaryFocus: focus });
+        date, slot: 'teste', usedPlayIds: used, usedExperiences, secondaryFocus: focus });
       if (!single.ok) return { ...single, source: INPUT };
       items = [{ slot: 'teste', challenge: single.challenge, play: single.play }];
     } else {

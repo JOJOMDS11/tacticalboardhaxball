@@ -5,7 +5,8 @@
 // Nada aqui toca modelo ativo, missão, física ou tactical-knowledge.json.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
 import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
-  CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex } from '../challenge/from-memory.mjs';
+  CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex,
+  isNearDuplicateExperience } from '../challenge/from-memory.mjs';
 
 const COOKIE = 'thor_review_session';
 const TTL = 12 * 60 * 60;
@@ -470,9 +471,11 @@ export function createHandler({ store, env }) {
         if (!Array.isArray(play.samples) || play.samples.length < 20)
           return json({ error: 'Desafio diário exige a janela de amostras reais da memória (mínimo 20).' }, 400);
         const playKey = await playKeyOf(play);
-        const sameDay = [];
-        for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c?.date===date) sameDay.push(c); }
-        if (sameDay.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio deste dia; teste e oficial precisam ser distintos.' },409);
+        const allChallenges = [];
+        for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c) allChallenges.push(c); }
+        if (allChallenges.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio; lance nunca repete.' },409);
+        if (allChallenges.some(c=>isNearDuplicateExperience({provenance:play.origin}, c)))
+          return json({ error:'Lance vizinho da mesma partida já usado (parece a mesma jogada); escolha experiência distinta.' },409);
         const versions = await store.list('plays/' + playKey + '/');
         if (!versions.length) {
           const record = { ...play, playKey, version: 1,

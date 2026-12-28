@@ -145,6 +145,7 @@ th{font-size:11px}td.comment{max-width:300px}
 .day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
 .day-row:hover td{background:#1d1838}.check{color:var(--green);font-weight:900}
 kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}
+.how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -170,10 +171,11 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <div id="navBar"><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
-<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="rewatchBtn">↺ Rever lance</button>
+<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="howBtn" class="how-btn" type="button">❓ Como funciona</button><button id="rewatchBtn">↺ Rever lance</button>
 <label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
 <span class="muted" id="frameInfo"></span></div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), marca se a jogada foi boa, mais ou menos ou ruim, dá nota de 1 a 5, avalia GK/VL/PV e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
 <p class="thor" id="thorBox"></p>
 </section>
 
@@ -530,6 +532,7 @@ function playReplay(){
  replayPlayer.toggle(); // play/pause no mesmo botão
 }
 $('playBtn').onclick=playReplay;
+$('howBtn').onclick=()=>{const b=$('howBox');b.hidden=!b.hidden;};
 $('rewatchBtn').onclick=()=>{ // rever do início, nunca reabre o popout sozinho
  if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
  replayPlayer.restart();

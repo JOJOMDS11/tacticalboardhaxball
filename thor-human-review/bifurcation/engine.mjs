@@ -463,9 +463,9 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
       items: picked.map((item, i) => ({ ...item, slot: i + 1,
         itemId: date + '-' + (i + 1) + '-' + item.category })) };
   };
-  // Estrito: nem experiência igual nem lance vizinho da mesma partida
-  // (parece a mesma jogada). Só relaxa o vizinho se não fechar 3 distintas.
-  return attempt(true) || attempt(false) || { ok: false, date,
+  // Estrito, sem relaxar: nem experiência igual nem lance vizinho da mesma
+  // partida (parece a mesma jogada). Sem 3 distintas, avisa — nunca repete.
+  return attempt(true) || { ok: false, date,
     reason: 'Sem 3 experiências distintas (1 por categoria) fora das já usadas; nada foi fabricado nem reciclado.' };
 }
 

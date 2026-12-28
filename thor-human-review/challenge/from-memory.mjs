@@ -622,11 +622,21 @@ function focusTier(e, focus) {
     default: return 0;
   }
 }
-export function selectDailyExperience(experiences, date, usedPlayIds = [], slot = 'oficial-18h', secondaryFocus = DEFAULT_SECONDARY_FOCUS) {
+// Lance vizinho da mesma partida (<240 amostras) parece a mesma jogada:
+// nunca entra no mesmo dia nem volta em dia posterior.
+export const NEAR_DUPLICATE_SAMPLE_GAP = 240;
+export function isNearDuplicateExperience(a, b) {
+  const pa = a?.provenance || a?.origin || a, pb = b?.provenance || b?.origin || b;
+  if (!pa?.matchKey || pa.matchKey !== pb?.matchKey) return false;
+  if (!Number.isFinite(pa.sampleIndex) || !Number.isFinite(pb.sampleIndex)) return false;
+  return Math.abs(pa.sampleIndex - pb.sampleIndex) < NEAR_DUPLICATE_SAMPLE_GAP;
+}
+export function selectDailyExperience(experiences, date, usedPlayIds = [], slot = 'oficial-18h', secondaryFocus = DEFAULT_SECONDARY_FOCUS, usedExperiences = []) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const used = new Set(usedPlayIds);
-  const fresh = (experiences || []).filter(e => !used.has(e.playId));
+  const fresh = (experiences || []).filter(e => !used.has(e.playId) &&
+    !usedExperiences.some(u => isNearDuplicateExperience(e, u)));
   if (!fresh.length) return null;
   const best = Math.min(...fresh.map(e => focusTier(e, focus)));
   const pool = fresh.filter(e => focusTier(e, focus) === best);
@@ -638,15 +648,18 @@ export function selectDailyExperience(experiences, date, usedPlayIds = [], slot 
 // data+índice, foco secundário prioriza mas nunca repete nem recicla.
 // Sem 5 elegíveis novas, devolve menos e quem chama avisa — nada inventado.
 export function selectDailyExperiences(experiences, date, usedPlayIds = [],
-  secondaryFocus = DEFAULT_SECONDARY_FOCUS, count = DAILY_REVIEW_COUNT, startIndex = 1) {
+  secondaryFocus = DEFAULT_SECONDARY_FOCUS, count = DAILY_REVIEW_COUNT, startIndex = 1,
+  usedExperiences = []) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const taken = new Set(usedPlayIds);
-  const fresh = (experiences || []).filter(e => !taken.has(e.playId));
+  const fresh = (experiences || []).filter(e => !taken.has(e.playId) &&
+    !usedExperiences.some(u => isNearDuplicateExperience(e, u)));
   const picked = [];
   for (let i = 0; i < count; i++) {
     const index = startIndex + i;
-    const pool = fresh.filter(e => !taken.has(e.playId))
+    const pool = fresh.filter(e => !taken.has(e.playId) &&
+      !picked.some(p => isNearDuplicateExperience(e, p)))
       .sort((a, b) => focusTier(a, focus) - focusTier(b, focus) ||
         sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + a.playId)
           .localeCompare(sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + b.playId)));
@@ -657,8 +670,8 @@ export function selectDailyExperiences(experiences, date, usedPlayIds = [],
 }
 // Coletor com teto pra geração em streaming na VPS (heap ~256 MB): retém só
 // os melhores por (foco, hash do dia); a memória inteira nunca é carregada.
-export function createDailyReviewCollector({ date, usedPlayIds = [],
-  secondaryFocus = DEFAULT_SECONDARY_FOCUS, cap = 120 } = {}) {
+export function createDailyReviewCollector({ date, usedPlayIds = [], usedExperiences = [],
+  secondaryFocus = DEFAULT_SECONDARY_FOCUS, cap = 300 } = {}) {
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const used = new Set(usedPlayIds);
   const kept = [];
@@ -668,6 +681,7 @@ export function createDailyReviewCollector({ date, usedPlayIds = [],
   return {
     addExperience(e) {
       if (used.has(e.playId)) return;
+      if (usedExperiences.some(u => isNearDuplicateExperience(e, u))) return;
       total++;
       kept.push(e);
       if (kept.length > cap * 2) {
@@ -677,8 +691,15 @@ export function createDailyReviewCollector({ date, usedPlayIds = [],
     },
     finish() {
       kept.sort((a, b) => rank(a).localeCompare(rank(b)));
-      return { experiences: kept.slice(0, cap), totalExperiences: total,
-        retainedExperiences: Math.min(kept.length, cap) };
+      // Diversidade: vizinhos da mesma partida não lotam o pool retido.
+      const diverse = [];
+      for (const e of kept) {
+        if (diverse.some(d => isNearDuplicateExperience(e, d))) continue;
+        diverse.push(e);
+        if (diverse.length >= cap) break;
+      }
+      return { experiences: diverse, totalExperiences: total,
+        retainedExperiences: diverse.length };
     }
   };
 }
@@ -700,12 +721,12 @@ function challengeOf(selected, { date, slot, generatedAt, focus }) {
 }
 // Conjunto oficial do dia: exatamente 5 lances distintos ou erro honesto.
 export function buildDailyReviewSet({ rows, experiences, audit, invalidLines = 0, date,
-  usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS,
+  usedPlayIds = [], usedExperiences = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS,
   count = DAILY_REVIEW_COUNT, startIndex = 1 } = {}) {
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const auditData = audit || auditMemory(rows, invalidLines);
   const pool = experiences || auditData.experiences || [];
-  const picked = selectDailyExperiences(pool, date, usedPlayIds, focus, count, startIndex);
+  const picked = selectDailyExperiences(pool, date, usedPlayIds, focus, count, startIndex, usedExperiences);
   if (picked.length < count) return { ok: false, date, expected: count, found: picked.length,
     reason: 'Memória sem ' + count + ' experiências elegíveis novas pra avaliação humana de ' +
       date + ' (achou ' + picked.length + '); nada foi reciclado nem fabricado.',
@@ -721,11 +742,11 @@ export function buildDailyReviewSet({ rows, experiences, audit, invalidLines = 0
     trainingStarted: false, modelTouched: false, memoryMutated: false };
 }
 
-export function buildDailyChallenge({ rows, experiences, audit, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS }) {
+export function buildDailyChallenge({ rows, experiences, audit, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], usedExperiences = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS }) {
   if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h-1..5.');
   const auditData = audit || auditMemory(rows, invalidLines);
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
-  const selected = selectDailyExperience(experiences || auditData.experiences, date, usedPlayIds, slot, focus);
+  const selected = selectDailyExperience(experiences || auditData.experiences, date, usedPlayIds, slot, focus, usedExperiences);
   if (!selected) {
     return {
       ok: false, date, slot,
