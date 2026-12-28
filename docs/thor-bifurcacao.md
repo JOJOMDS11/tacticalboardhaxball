@@ -135,3 +135,40 @@ array, equipes 1/2) agora é lido e entra com peso 2 no treino (validação
 sem peso, por partida inteira); a leitura da memória é em streaming.
 `scripts/thor-curated-priority.mjs` carimba a contagem em
 `thor-curated-priority.json` sem reprocessar replay.
+
+## Mecânicas: extrapolation 200, fake shot, OS, parede/trave (28/12/2026)
+
+- **Extrapolation**: quem joga geralmente usa **extra 200** (200 ms =
+  12 ticks): enxerga o jogo previsto à frente, reage antes no rebote de
+  parede/trave e no passe de primeira, mas pode ser enganado por fake
+  shot e mudança de direção. Não muda a física nem o estado real, e o
+  valor de cada jogador **não fica no replay** (200 é o típico, não medida).
+- **Na simulação** o extra entra como **percepção**: os agentes decidem
+  olhando o estado previsto 200 ms à frente (com rebote de parede/trave
+  na previsão, uma vez por tick pra não pesar na VPS); a física
+  autoritativa continua a mesma. Simulação declara
+  `perception.extrapolationMs=200`.
+- **Fake shot**: apertar o chute antes da bola chegar; na tela de quem
+  tem extra alto parece que chutou, no estado real a bola não saiu.
+  **Não confirmável pelo replay** (sem input e sem a tela de ninguém);
+  o detector só marca candidato indireto de confiança baixa (defensor
+  mordeu sem a bola sair), rotulado, nunca verdade nem treino.
+- **Uso de cliente/OS**: não observável no replay; não inferir, não
+  acusar, não treinar em cima.
+- **Parede/trave**: observáveis nas posições — rebote na parede lateral,
+  rebote na trave e drible usando a parede (mesmo jogador antes/depois)
+  são detectados nas amostras e entram na narrativa do resumo quando
+  acontecem de verdade. Sinais só aparecem depois do voto (sem spoiler).
+- Código: `thor-human-review/bifurcation/mechanics.mjs`
+  (`thor-mechanics-v1`), ligado em candidatos, simulação e explicação.
+
+## Desafio no celular + diário (28/12/2026)
+
+- Desafio (3 cópias idênticas): no celular o COMO JOGAR compacta, campo
+  primeiro, barra de ações fixa embaixo no dedão (sticky + safe-area),
+  alvos de toque ≥52px, input 16px sem zoom forçado, paisagem esconde o
+  tutorial e limita a altura do campo. Nenhuma regra/física mudou.
+- Diário do THOR: absorção das 04:00 escreve em fala normal (o que
+  entrou, concordância/divergência, temas dos comentários incluindo
+  fake shot/parede/trave/extra, com o limite do replay declarado) e a
+  página de modelos pagina o diário de 5 em 5 dias.

@@ -20,6 +20,12 @@
 // Se o estado não tiver os seis jogadores identificáveis, a geração para e
 // avisa — nada é fabricado.
 import { createHash } from 'node:crypto';
+import { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks,
+  perceivedState, detectMechanicsSignals, mechanicsSpeech,
+  mechanicsKnowledge, MECHANICS_VERSION } from './mechanics.mjs';
+export { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks, perceivedState,
+  detectMechanicsSignals, mechanicsSpeech, mechanicsKnowledge,
+  MECHANICS_VERSION };
 
 export const BIFURCATION_VERSION = 'thor-bifurcation-v2';
 export const BIFURCATION_PHYSICS_VERSION = 'bazinga-motor-kick-v1';
@@ -295,6 +301,7 @@ export function candidatesForExperience(experience) {
   const out = [];
   const state = initialStateOf(experience);
   if (!state || !state.carrierTeam) return out;
+  const mechanicsSignals = detectMechanicsSignals(experience.play?.samples);
   for (const category of BIFURCATION_CATEGORIES) {
     const focal = focalFor(state, category, experience);
     if (!focal) continue;
@@ -315,6 +322,7 @@ export function candidatesForExperience(experience) {
       curated: experience.provenance?.curated === true,
       provenance: experience.provenance,
       initialState: state,
+      mechanicsSignals,
       focalPlayerId: focal.id,
       focalLabel: roleLabel(focal),
       focalTeam: focal.team,
@@ -590,7 +598,7 @@ function carrierDecision(state, carrier, seed, tick) {
 // (alvo com jitter e atraso de reação), nunca na física.
 export function simulateBranch(initialState, focalPlayerId, option, {
   seed = 'seed', jitter = 0, reactionDelay = 0, maxTicks = BRANCH_MAX_TICKS,
-  collectFrames = true
+  collectFrames = true, extrapolationMs = EXTRAPOLATION_TYPICAL_MS
 } = {}) {
   const state = structuredClone(initialState);
   for (const p of state.players) { p.vx = p.vx || 0; p.vy = p.vy || 0; }
@@ -683,12 +691,18 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         carrier?.id === focal.id) {
       pendingKick = { playerId: focal.id, target: forcedTarget, kind: option.kind };
     } else if (carrier && !pendingKick && tick >= decisionAt) {
-      const decision = carrierDecision({ ...state, carrierTeam }, carrier, seed, tick);
+      // Extra 200 como percepção: decide olhando o previsto, física real.
+      const seen = perceivedState({ ...state, carrierTeam }, extrapolationMs);
+      const seenCarrier = seen.players.find(p => p.id === carrier.id) || carrier;
+      const decision = carrierDecision(seen, seenCarrier, seed, tick);
       if (decision.kind === 'dribble') decisionAt = tick + 26;
       else pendingKick = { playerId: carrier.id, kind: decision.kind,
         target: { x: decision.target.x + jitterOf(carrier.id, 'x'),
           y: decision.target.y + jitterOf(carrier.id, 'y') } };
     }
+    // Percepção extra 200 uma vez por tick (VPS fraca): todos decidem
+    // olhando o mesmo estado previsto; a física segue autoritativa.
+    const seenTick = perceivedState({ ...state, carrierTeam }, extrapolationMs);
     for (const p of state.players) {
       let target;
       const forcedMove = p.id === focal.id && tick <= 50 &&
@@ -697,7 +711,10 @@ export function simulateBranch(initialState, focalPlayerId, option, {
       else if (p.id === carrierId) {
         const dir = attackDir(p.team);
         target = { x: clamp(p.x + dir * 130, -515, 515), y: clamp(p.y * 0.6, -195, 195) };
-      } else target = supportTarget({ ...state, carrierTeam }, p, seed, tick);
+      } else {
+        const seenP = seenTick.players.find(q => q.id === p.id) || p;
+        target = supportTarget(seenTick, seenP, seed, tick);
+      }
       runToward(p, target, pendingKick?.playerId === p.id ? PHYS.kickingAccel : PHYS.playerAccel);
     }
     for (const p of state.players) {
@@ -952,6 +969,12 @@ export function simulateBifurcation(item, {
     elapsedMs: Date.now() - started,
     seeds: pairs.map(pair => pair.seed),
     commandVariation: 'jitter de alvo até 14 unidades e atraso de reação de 0 a 6 ticks; física idêntica em todas as repetições',
+    perception: { extrapolationMs: EXTRAPOLATION_TYPICAL_MS,
+      ticks: extrapolationTicks(), mechanicsVersion: MECHANICS_VERSION,
+      note: 'Extra 200 como percepção dos agentes (decidem olhando o ' +
+        'estado previsto 200 ms à frente, com rebote de parede/trave); ' +
+        'física autoritativa inalterada. Fake shot e uso de cliente/OS ' +
+        'não são observáveis no replay.' },
     representativeRep: representativeMeta.rep,
     branches: { A: summarize('A'), B: summarize('B') }
   };
@@ -1077,56 +1100,119 @@ export function bifurcationChoiceExplanation(item) {
   const ballPressure = nearestOpponent(state, state.ball, focal.team);
   const positions = state.players.map(pl => roleLabel(pl) + ': ' + zoneLabel(pl.x, pl.y)).join(' · ');
 
-  // Fatos comparáveis A×B, só entra quem favorece de verdade (diferença
-  // mínima pra não vender ruído como leitura), ordenados pelo tamanho.
+  // Porquê em fala normal do lance: 2 frases, sem distância nem jargão.
   const factsFor = (m, n, branch, rival) => {
     const facts = [];
     const add = (gain, text) => { if (gain > 0) facts.push({ gain, text }); };
     if (m.laneClearance - n.laneClearance >= 8) add((m.laneClearance - n.laneClearance) / 40,
-      'o adversário mais perto da linha de ' + branch + ' fica ' + humanDistance(m.laneClearance) + ' dela, contra ' + humanDistance(n.laneClearance) + ' em ' + rival);
+      ['pass','shoot'].includes(m.kind)
+        ? 'a linha de passe tá mais livre, com menos chance de corte'
+        : 'o caminho dele tá mais livre, longe do marcador');
+    if (['pass','run','dribble'].includes(m.kind) && m.progress >= 60 &&
+        m.progress - n.progress >= 30 && m.laneClearance >= 25)
+      add((m.progress - n.progress) / 50,
+        m.kind === 'pass' ? 'o passe quebra a linha e abre espaço na frente'
+          : 'ele quebra a linha e abre espaço na frente');
     if (m.pressureDistance !== null && n.pressureDistance !== null &&
         m.pressureDistance - n.pressureDistance >= 8)
       add((m.pressureDistance - n.pressureDistance) / 40,
-        (m.receiverLabel ? 'quem recebe em ' + branch + ' (' + m.receiverLabel + ')' : 'o destino de ' + branch) +
-        ' tem o marcador mais perto (' + m.pressureLabel + ') ' + humanDistance(m.pressureDistance) + ', contra ' + humanDistance(n.pressureDistance) + ' em ' + rival);
+        m.receiverLabel ? m.receiverLabel + ' recebe com mais espaço, longe do marcador'
+          : 'ele termina com mais espaço, longe do marcador');
     if (['pass','run','dribble','shoot'].includes(m.kind) && m.progress - n.progress >= 15) add((m.progress - n.progress) / 60,
-      'o destino de ' + branch + ' fica ' + humanDistance(m.progress - n.progress) +
-      ' mais à frente que o de ' + rival);
+      m.kind === 'pass' ? 'a bola avança mais' : 'ele avança mais');
     if (['press','cover','run'].includes(m.kind) && n.targetBallDistance - m.targetBallDistance >= 15) add((n.targetBallDistance - m.targetBallDistance) / 60,
-      'o destino de ' + branch + ' termina a ' + humanDistance(m.targetBallDistance) + ' da bola, contra ' +
-      humanDistance(n.targetBallDistance) + ' em ' + rival);
+      'ele chega mais perto de quem tá com a bola');
     if (['press','cover'].includes(m.kind) && n.goalLaneDistance - m.goalLaneDistance >= 8) add((n.goalLaneDistance - m.goalLaneDistance) / 40,
-      'o destino de ' + branch + ' fica ' + humanDistance(m.goalLaneDistance) +
-      ' da linha bola→gol próprio, contra ' + humanDistance(n.goalLaneDistance) + ' em ' + rival);
+      'ele fecha melhor o caminho pro gol');
     if (['run','dribble','shoot'].includes(m.kind) && n.targetAttackGoalDistance - m.targetAttackGoalDistance >= 15)
       add((n.targetAttackGoalDistance - m.targetAttackGoalDistance) / 60,
-        'o destino de ' + branch + ' fica ' + humanDistance(m.targetAttackGoalDistance) +
-        ' do gol de ataque, contra ' + humanDistance(n.targetAttackGoalDistance) + ' em ' + rival);
+        'ele termina mais perto do gol');
     if (n.moveDistance - m.moveDistance >= 20) add((n.moveDistance - m.moveDistance) / 80,
-      'o trajeto de ' + branch + ' é ' + humanDistance(m.moveDistance) + ', ' +
-      humanDistance((n.moveDistance - m.moveDistance)) + ' mais curto que o de ' + rival);
+      m.kind === 'pass' ? 'o passe é mais curto' : 'ele chega antes no ponto');
     return facts.sort((a, b) => b.gain - a.gain);
   };
   const gains = factsFor(p, o, preferred, other);
   const costs = factsFor(o, p, other, preferred);
-  const start = roleLabel(focal) + ' parte ' + humanDistance(dist(focal, state.ball)) +
-    ' da bola e ' + humanDistance(dist(focal, ownGoal)) + ' do próprio gol' +
-    (focalPressure ? ', com ' + focalPressure.label + ' ' + humanDistance(focalPressure.distance) + ' dele' : '');
-  const sentence1 = gains.length
-    ? start + '; em ' + preferred + ', ' + gains.slice(0, 2).map(f => f.text).join(' e ') + '.'
-    : start + '; as medidas de ' + preferred + ' e ' + other +
-      ' ficam próximas, então a preferência é fraca — quem decide é o desfecho nas repetições.';
-  const sentence2 = costs.length
-    ? 'O custo é que em ' + other + ', ' + costs[0].text + '.'
-    : 'Em ' + other + ' nenhuma medida comparável supera ' + preferred +
-      ' além da margem mínima.';
+  // Narrativa normal profunda: contexto do lance (pressão/prisão, marcador
+  // fechando a outra opção, passe abrindo), sem jargão nem distância crua.
+  const focalName = roleLabel(focal);
+  const parts = [];
+  if (focalPressure && focalPressure.distance < 90 && dist(focal, state.ball) < 60)
+    parts.push(focalName + ' tava pressionado, com ' + focalPressure.label +
+      ' em cima dele, e precisava sair da prisão sem entregar a bola');
+  else if (focalPressure && focalPressure.distance < 90)
+    parts.push(focalName + ' tava com ' + focalPressure.label +
+      ' colado nele, então qualquer movimento errado fechava a jogada');
+  else if (item.category === 'defensiva')
+    parts.push('O perigo vinha pelo meio e ' + focalName +
+      ' tinha que decidir entre sair na bola ou proteger o gol');
+  else if (item.category === 'sem_bola')
+    parts.push(focalName + ' tava sem a bola e o time precisava de uma opção de passe que não estivesse marcada');
+  else
+    parts.push(focalName + ' tinha a bola e precisava escolher a saída que o adversário não tinha fechado');
+  if (p.kind === 'pass' && p.receiverLabel) {
+    let t = 'Passando pro ' + p.receiverLabel + ', ele abre o passe';
+    if (o.receiverLabel && o.pressureLabel && o.pressureDistance !== null && o.pressureDistance < 90)
+      t += ' porque o ' + o.pressureLabel + ' marcou o ' + o.receiverLabel +
+        ' e fechou a opção ' + other;
+    if (p.pressureDistance !== null && p.pressureDistance >= 120)
+      t += ', e o ' + p.receiverLabel + ' recebe livre, longe do marcador, pro time respirar';
+    else if (p.laneClearance >= 40)
+      t += ', com a linha livre e pouca chance de corte no caminho';
+    parts.push(t);
+  } else if (gains.length) {
+    parts.push('Em ' + preferred + ', ' + gains[0].text +
+      (gains[1] ? ' e ' + gains[1].text : ''));
+  }
+  if (p.progress >= 60 && p.laneClearance >= 25 && p.kind !== 'pass')
+    parts.push('Isso quebra a linha do adversário e abre espaço na frente');
+  if (costs.length && !(p.kind === 'pass' && o.pressureDistance !== null && o.pressureDistance < 90))
+    parts.push('Em ' + other + ', ' + costs[0].text + ', mas não compensa o resto');
+  const mech = mechanicsSpeech(item.mechanicsSignals);
+  if (mech) parts.push(mech.replace(/\.$/, ''));
+  const sentence1 = parts.join('. ') + '.';
+  const sentence2 = 'Por isso ' + preferred + ' foi a melhor opção.';
+  // Stats na fala (só diferença >=5 pontos nas repetições guardadas):
+  // contra-ataque, passe cortado, bola nas costas, em linguagem de jogo.
+  let statsSpeech = '';
+  const sim = item.simulation;
+  if (sim?.branches?.A && sim?.branches?.B) {
+    const reps = sim.repetitions || 100;
+    const ev = b => sim.branches[b].eventStats;
+    const oc = b => sim.branches[b].outcomeCounts;
+    const pctEv = (b, k) => ev(b) ? Math.round((ev(b)[k] || 0) / reps * 100) : null;
+    const pctOc = (b, k) => oc(b) ? Math.round((oc(b)[k] || 0) / reps * 100) : null;
+    const passRate = (b, ok, att) => ev(b) && ev(b)[att]
+      ? Math.round(ev(b)[ok] / ev(b)[att] * 100) : null;
+    const facts = [];
+    const addStat = (label, a, b, lowerBetter) => {
+      if (a === null || b === null) return;
+      if ((lowerBetter ? a < b : a > b) && Math.abs(a - b) >= 5)
+        facts.push({ diff: Math.abs(a - b),
+          text: label + ' ' + a + '% em ' + preferred + ' contra ' + b + '% em ' + other });
+    };
+    addStat('gerou contra-ataque em', pctEv(preferred, 'counterattackCount'), pctEv(other, 'counterattackCount'));
+    addStat('recuperou a posse em', pctEv(preferred, 'recoveredPossessionCount'), pctEv(other, 'recoveredPossessionCount'));
+    addStat('terminou com a posse em', pctEv(preferred, 'finalFocalPossessionCount'), pctEv(other, 'finalFocalPossessionCount'));
+    addStat('o passe cortado foi só', passRate(preferred, 'passInterceptedFocalTeam', 'passAttemptsFocalTeam'),
+      passRate(other, 'passInterceptedFocalTeam', 'passAttemptsFocalTeam'), true);
+    addStat('o passe certo foi', passRate(preferred, 'passCompletedFocalTeam', 'passAttemptsFocalTeam'),
+      passRate(other, 'passCompletedFocalTeam', 'passAttemptsFocalTeam'));
+    addStat('saiu gol em', pctOc(preferred, 'gol_do_time_com_a_bola'), pctOc(other, 'gol_do_time_com_a_bola'));
+    addStat('tomou bola nas costas e o adversário ficou com a posse em',
+      pctOc(preferred, 'posse_controlada_adversario'), pctOc(other, 'posse_controlada_adversario'), true);
+    addStat('tomou gol em', pctOc(preferred, 'gol_contra'), pctOc(other, 'gol_contra'), true);
+    const top = facts.sort((x, y) => y.diff - x.diff).slice(0, 3);
+    if (top.length) statsSpeech = ' Nas ' + reps + ' repetições, ' +
+      top.map(f => f.text).join(', ') + '.';
+  }
   const scoreDiff = r3(metrics.A.score - metrics.B.score);
   const probabilityA = 1 / (1 + Math.exp(-scoreDiff));
   const entropy = -(probabilityA * Math.log2(probabilityA || 1e-9) +
     (1 - probabilityA) * Math.log2(1 - probabilityA || 1e-9));
   return {
     bestOption: preferred,
-    summary: sentence1 + ' ' + sentence2,
+    summary: sentence1.replace(/ Por isso [AB] foi a melhor opção\.$/, '') + statsSpeech + ' ' + sentence2,
     metrics,
     positions,
     focalLabel: roleLabel(focal),
@@ -1196,6 +1282,7 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
         focalPlayerId: item.focalPlayerId, focalLabel: item.focalLabel,
         focalTeam: item.focalTeam, provenance: item.provenance,
         initialState: item.initialState,
+        mechanicsSignals: item.mechanicsSignals || null,
         options: item.options,
         thorPreference: { ...item.thorPreference,
           explanation: branchExplanation(item, simulation) },

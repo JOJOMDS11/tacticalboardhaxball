@@ -564,8 +564,10 @@ export function createHandler({ store, env }) {
               explanation: { ...(item.thorPreference.explanation || {}), ...specific } }
               : item.thorPreference };
         }
+        // mechanicsSignals (parede/trave/fake candidato) só depois do voto:
+        // antes seria spoiler do que acontece no lance.
         const { thorPreference, selectionMode, measuredOnly, trainingEligible,
-          doubt, score, ...rest } = item;
+          doubt, score, mechanicsSignals, ...rest } = item;
         return { ...rest, ...eligibility,
           options: item.options.map(({ score, ...o }) => o),
           simulation: { controllerVersion: item.simulation.controllerVersion,
@@ -1225,14 +1227,39 @@ export function createHandler({ store, env }) {
         const [y, m, d] = date.split('-');
         const topThemes = Object.entries(themeCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
           .map(([topic, count]) => topic + ' (' + count + 'x)');
+        // Diário em fala normal: o que entrou, onde concordou/divergiu e
+        // o que os comentários ensinaram — sem fingir aprendizado medido.
+        const commentText = [...newReviews, ...newVotes]
+          .map(x => String(x.comment || '')).join(' \n').toLowerCase();
+        const mechThemes = [
+          [/fake|finta|engano/, 'fake shot/finta'],
+          [/parede|tabela na parede/, 'drible/tabela na parede'],
+          [/trave/, 'bola na trave'],
+          [/extra|extrapolat/, 'extrapolation (extra 200)'],
+          [/contra[- ]?ataque/, 'contra-ataque'],
+          [/cobertura|cobrir/, 'cobertura'],
+          [/press[aã]o|pressiona/, 'pressão'],
+          [/goleiro|\bgk\b/, 'posicionamento do GK'],
+          [/volante|\bvl\b/, 'função do VL'],
+          [/piv[oô]|\bpv\b/, 'função do PV']
+        ].filter(([re]) => re.test(commentText)).map(([, label]) => label);
         const lessons = [];
-        if (newReviews.length) lessons.push(newReviews.length + ' avaliação(ões) humana(s) absorvida(s), nota média ' +
+        if (newReviews.length) lessons.push('Absorvi ' + newReviews.length +
+          ' avaliação(ões) humana(s), nota média ' +
           (starsSum / newReviews.length).toFixed(1) + '/5' +
-          (topThemes.length ? '; temas mais ensinados: ' + topThemes.join(', ') : '') + '.');
-        if (newVotes.length) lessons.push(newVotes.length + ' voto(s) de bifurcação absorvido(s) (' +
-          Object.entries(byCategory).map(([c, g]) => c + ': concordou com o THOR em ' +
-            g.thorMatch + '/' + g.votes).join(', ') + ').');
-        lessons.push('Visão atualizada no candidato; modelo ativo só muda com aprovação do João.');
+          (topThemes.length ? '. O que mais me ensinaram: ' + topThemes.join(', ') : '') + '.');
+        if (newVotes.length) {
+          const match = newVotes.filter(v => v.choice === v.thorPreferred).length;
+          lessons.push('Nas bifurcações, concordaram comigo em ' + match + ' de ' +
+            newVotes.length + ' (' + Object.entries(byCategory)
+              .map(([c, g]) => c.replace('_', ' ') + ' ' + g.thorMatch + '/' + g.votes)
+              .join(', ') + '). Onde divergiram, o comentário de vocês pesa mais que minha nota.');
+        }
+        if (mechThemes.length) lessons.push('Nos comentários apareceu: ' +
+          mechThemes.join(', ') + '. Fake shot e uso de cliente/OS eu não consigo ' +
+          'confirmar pelo replay — guardo como ensino de vocês, não como fato medido.');
+        lessons.push('Minha visão nova ficou no candidato, esperando aprovação do João. ' +
+          'Modelo ativo não mudou sozinho.');
         const candidate = { candidateId: 'absorcao-' + date + '-' + (previous.length + 1),
           status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
           trainingStarted: false, modelTouched: false,

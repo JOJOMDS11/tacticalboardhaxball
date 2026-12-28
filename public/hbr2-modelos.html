@@ -892,15 +892,38 @@
             fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
           if (!absR.ok || !evR.ok) throw new Error("sem sessão adm");
           const abs = await absR.json(), ev = await evR.json();
-          diaryRoot.replaceChildren();
-          if (!abs.diary.length) diaryRoot.append(node("div", "empty", "Nenhuma absorção ainda. A próxima roda às 04:00 e absorve tudo que foi votado, sem esperar 50."));
-          for (const entry of [...abs.diary].reverse()) {
-            const box = node("article", "card");
-            box.append(node("h3", "", entry.title));
-            const ul = node("ul", "beta-list");
-            for (const lesson of entry.lessons || []) ul.append(node("li", "", lesson));
-            box.append(ul); diaryRoot.append(box);
-          }
+          // Diário paginado (5/página): recente primeiro, sem textão gigante.
+          const diaryEntries = [...abs.diary].reverse();
+          let diaryPage = 1;
+          const renderDiaryPage = () => {
+            diaryRoot.replaceChildren();
+            if (!diaryEntries.length) {
+              diaryRoot.append(node("div", "empty", "Nenhuma absorção ainda. A próxima roda às 04:00 e absorve tudo que foi votado, sem esperar 50."));
+              return;
+            }
+            const pages = Math.max(1, Math.ceil(diaryEntries.length / 5));
+            diaryPage = Math.min(Math.max(1, diaryPage), pages);
+            for (const entry of diaryEntries.slice((diaryPage - 1) * 5, diaryPage * 5)) {
+              const box = node("article", "card");
+              box.append(node("h3", "", "📓 " + entry.title));
+              const ul = node("ul", "beta-list");
+              for (const lesson of entry.lessons || []) ul.append(node("li", "", lesson));
+              box.append(ul); diaryRoot.append(box);
+            }
+            if (pages > 1) {
+              const nav = node("div", "stat-sub");
+              const prev = node("button", "", "← Anterior");
+              prev.type = "button"; prev.disabled = diaryPage <= 1;
+              prev.addEventListener("click", () => { diaryPage--; renderDiaryPage(); });
+              const next = node("button", "", "Próxima →");
+              next.type = "button"; next.disabled = diaryPage >= pages;
+              next.addEventListener("click", () => { diaryPage++; renderDiaryPage(); });
+              nav.append(prev, " Página " + diaryPage + " de " + pages +
+                " · " + diaryEntries.length + " dia(s) no diário ", next);
+              diaryRoot.append(nav);
+            }
+          };
+          renderDiaryPage();
           listRoot.replaceChildren();
           const ul = node("ul", "beta-list");
           for (const e of ev.evaluators) {

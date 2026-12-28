@@ -1828,3 +1828,38 @@ if(window.jojoSetChallengeLanguage)window.jojoSetChallengeLanguage(document.docu
 </script>
 <script src="/community-editor.js"></script>
 <script src="/community-challenges.js"></script>
+
+<style id="jojo-desafio-celular">
+/* Desafio no celular: campo primeiro, ação sempre alcançável com o dedão. */
+@media(max-width:600px){
+  html{-webkit-text-size-adjust:100%}
+  body{padding:6px 6px calc(10px + env(safe-area-inset-bottom));overflow-x:hidden}
+  #jojoLanguageBar{display:none!important}
+  #howToPlayButton{min-height:46px!important;padding:8px 12px!important;margin:6px 0!important;font-size:16px!important;border-radius:10px}
+  #howToPlayButton .how-icon{font-size:20px}
+  #howToPlayButton small{display:none}
+  #top{gap:5px;margin-bottom:5px}
+  #top button,#cab button{min-height:44px;padding:8px 10px}
+  .chip{font-size:12px!important;padding:5px 7px!important}
+  .chip.forte{font-size:14px!important;padding:6px 9px!important}
+  #c{width:100%;height:auto;border-radius:6px}
+  .field-zoom-tools{margin:4px 0 6px;padding:5px 8px}
+  .field-zoom-tools button{min-height:40px;min-width:56px}
+  #pick{gap:6px!important;width:100%}
+  #pick button:not(.bolaStatus){flex:1 1 0;min-height:52px;font-size:17px!important;padding:10px 6px!important}
+  #pick .bolaStatus{flex:1 1 100%;margin-left:0!important;min-height:52px;font-size:18px!important;padding:10px!important}
+  #bar{position:sticky;bottom:0;z-index:30;padding:8px!important;border-radius:12px 12px 0 0;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    box-shadow:0 -8px 24px #000a}
+  #bar .jogar{gap:6px!important}
+  #bar .jogar .big{min-height:52px;font-size:15px!important}
+  #bar #go{min-height:56px;font-size:19px!important}
+  #msg{font-size:14px;line-height:1.4;margin:8px 2px}
+  input,select{font-size:16px!important}
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+}
+@media(max-width:600px) and (orientation:landscape){
+  #howToPlayButton{display:none!important}
+  #c{max-height:62dvh;width:auto;max-width:100%;margin:0 auto}
+}
+</style>

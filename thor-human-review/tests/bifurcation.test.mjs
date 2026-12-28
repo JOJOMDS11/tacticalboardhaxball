@@ -846,14 +846,15 @@ test('curados ingest-rar furam a fila da bifurcação nas 3 categorias', () => {
 });
 
 
-test('porquê específico com números e matemática completa dos eventos', () => {
+test('porquê narrativa normal profunda e eventos medidos', () => {
   const set = dailySet();
   for (const item of set.items) {
     const ex = bifurcationChoiceExplanation(item);
     assert.ok(ex, 'explicação do estado guardado');
-    assert.match(ex.summary, /\d+ passos/, 'distância humana na explicação'); assert.doesNotMatch(ex.summary, /un\./, 'sem unidade crua');
-    assert.equal((ex.summary.match(/\./g) || []).length >= 2, true, 'duas frases');
-    assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre|chega mais perto de quem tá com a bola/);
+    assert.ok((ex.summary.match(/\./g) || []).length >= 3, 'narrativa com contexto'); assert.match(ex.summary, /melhor opção/);
+    assert.doesNotMatch(ex.summary, /passos|% do campo|un\.|destino|medidas|linha de [AB]/, 'fala normal do lance');
+    assert.ok(ex.summary.length > 120 && ex.summary.length < 700, 'narrativa profunda sem textão: ' + ex.summary);
+    assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre/);
     for (const branch of ['A', 'B']) {
       const m = ex.metrics[branch];
       assert.ok(m.components.length >= 3, 'componentes da nota');
@@ -869,4 +870,67 @@ test('porquê específico com números e matemática completa dos eventos', () =
     assert.ok(Math.abs(ex.probabilityA - 1 / (1 + Math.exp(-ex.scoreDiff))) < 0.002);
     assert.ok(ex.doubt >= 0 && ex.doubt <= 1);
   }
+});
+
+test('mecânicas: extra 200 percepção, parede/trave detectados, fake/OS não observáveis', async () => {
+  const { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks, perceivedState,
+    detectMechanicsSignals, mechanicsSpeech, mechanicsKnowledge } =
+    await import('../bifurcation/mechanics.mjs');
+  assert.equal(EXTRAPOLATION_TYPICAL_MS, 200);
+  assert.equal(extrapolationTicks(), 12);
+  // Percepção prevê rebote na parede sem tocar o estado autoritativo.
+  const state = { ball: { x: 0, y: 228, vx: 0, vy: 4 },
+    players: [{ id: 'r1', team: 'red', x: 0, y: 200, vx: 1, vy: 0 }] };
+  const seen = perceivedState(state, 200);
+  assert.ok(seen.ball.y < 234 && seen.ball.vy < 0, 'previsão rebate na parede');
+  assert.equal(state.ball.y, 228, 'estado real intacto');
+  assert.ok(seen.players[0].x > 0, 'jogador previsto à frente');
+  // Amostras sintéticas: bola bate na parede e volta pro mesmo jogador.
+  const samples = [];
+  for (let f = 0; f <= 20; f++) {
+    const y = f <= 10 ? 180 + f * 5.4 : 234 - (f - 10) * 4;
+    samples.push({ frame: f * 3, ball: { x: 100, y },
+      carrierId: f < 8 || f > 14 ? 'r1' : null,
+      players: [
+        { id: 'r1', team: 'red', x: 100, y: 205 },
+        { id: 'b1', team: 'blue', x: 300, y: 0 }] });
+  }
+  const signals = detectMechanicsSignals(samples);
+  assert.ok(signals.wallBounces.length >= 1, 'rebote na parede detectado');
+  assert.ok(signals.wallDribbleCandidates.length >= 1, 'drible na parede candidato');
+  assert.equal(signals.fakeShot.confirmed, false);
+  assert.equal(signals.fakeShot.status, 'nao_observavel_no_replay');
+  assert.equal(signals.osClient.observableInReplay, false);
+  assert.equal(signals.extrapolation.observableInReplay, false);
+  assert.match(mechanicsSpeech(signals), /parede/);
+  const knowledge = mechanicsKnowledge();
+  assert.match(knowledge.extrapolation.meaning, /200/);
+  assert.match(knowledge.fakeShot.replay, /Não confirmável/);
+  assert.match(knowledge.osClient.replay, /Não observável/);
+  // Simulação declara percepção extra 200 sem mudar a física.
+  const set = dailySet();
+  for (const item of set.items) {
+    assert.equal(item.simulation.perception.extrapolationMs, 200);
+    assert.equal(item.simulation.perception.ticks, 12);
+    assert.ok(item.mechanicsSignals, 'sinais anexados ao item');
+    assert.equal(item.mechanicsSignals.fakeShot.confirmed, false);
+  }
+});
+
+test('diário THOR fala normal e desafio celular otimizado', async () => {
+  const fs2 = await import('node:fs');
+  const core = fs2.readFileSync(new URL('../server/core.mjs', import.meta.url), 'utf8');
+  assert.match(core, /Absorvi /, 'diário em fala normal');
+  assert.match(core, /fake shot\/finta/, 'temas de mecânica nos comentários');
+  assert.match(core, /não consigo ' \+\s*'confirmar pelo replay|confirmar pelo replay/);
+  const modelos = fs2.readFileSync(new URL('../../public/hbr2-modelos.html', import.meta.url), 'utf8');
+  assert.match(modelos, /Diário paginado \(5\/página\)/);
+  const desafio = fs2.readFileSync(new URL('../../desafio-v24.html', import.meta.url), 'utf8');
+  assert.match(desafio, /jojo-desafio-celular/);
+  assert.match(desafio, /position:sticky;bottom:0/, 'ações fixas no dedão');
+  assert.match(desafio, /safe-area-inset-bottom/);
+  const pub = fs2.readFileSync(new URL('../../public/desafio-v13.html', import.meta.url), 'utf8');
+  const robo = fs2.readFileSync(new URL('../../robo-replays/desafio-v13.html', import.meta.url), 'utf8');
+  assert.equal(pub, desafio, 'cópias do desafio idênticas');
+  assert.equal(robo, desafio, 'cópias do desafio idênticas');
 });

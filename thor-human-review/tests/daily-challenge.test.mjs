@@ -447,30 +447,18 @@ test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele,
   const av = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
   assert.match(av, /pronto ✓<\/span>';openThorSummary\(\)/, 'dia completo abre o Resumo do THOR direto');
   // Sem enrolação: explicação simples primeiro, matemática recolhível, sem repetir melhor opção.
+  assert.match(av, /Detalhe matemático/, 'detalhe recolhível na avaliação');
   for (const page of [bif, av]) {
-    assert.match(page, /Detalhe matemático/, 'detalhe recolhível');
     assert.doesNotMatch(page, /Melhor opção pelo controlador heurístico/, 'sem repetição enrolada');
   }
   assert.doesNotMatch(bif, /KIND_WHY|ataca o espaço livre e dá opção|linha de passe tá mais livre/, 'sem tautologia por tipo');
   assert.match(bif, /explanation\?\.summary/, 'porquê específico do lance');
-  assert.match(bif, /faixa provável/, 'intervalo em português');
-  assert.doesNotMatch(bif, /un\.|IC95%|entropia/, 'sem unidade crua nem jargão');
-  assert.match(bif, /passos/, 'distância em passos');
-  assert.match(bif, /Onde cada um começa/, 'posições em zonas');
-  assert.match(bif, /Recuperou a posse/, 'eventos por ramo');
-  assert.match(bif, /O QUE ACONTECEU NAS REPETIÇÕES/, 'desfechos % são a matemática principal');
-  assert.match(bif, /POR QUE O % MUDA/, 'fatores medidos explicam o %');
-  assert.match(bif, /FÓRMULA ANTIGA \(só registro/, 'fórmula antiga recolhida e rotulada');
-  assert.match(bif, /Nota do THOR: A /, 'nota A na régua');
-  assert.match(bif, /\/2000/, 'nota com teto 2000');
-  assert.match(bif, /2000 é o teto \(gol em todas/, 'teto explicado');
-  assert.match(bif, /1000 é neutro/, 'neutro explicado');
-  assert.match(bif, /Leitura grossa:/, 'explicação mais grossa');
-  assert.match(bif, /NOTA DO THOR \(régua 0 a 2000\)/, 'nota no detalhe matemático');
-  assert.match(bif, /pesos não foram medidos/, 'peso inventado declarado');
-  assert.doesNotMatch(bif, /Chance da fórmula preferir|moeda no ar|— nota /, 'nota arbitrária fora do centro');
-  assert.ok(bif.indexOf('NOTA DO THOR') < bif.indexOf('O QUE ACONTECEU'), 'nota antes dos desfechos');
-  assert.ok(bif.indexOf('O QUE ACONTECEU') < bif.indexOf('FÓRMULA ANTIGA'), 'desfechos antes da fórmula antiga');
+  assert.match(bif, /Nota do THOR: A /, 'nota A');
+  assert.match(bif, /\/2000/, 'nota /2000');
+  assert.match(bif, /Estatísticas completas A × B/, 'tabela completa A/B');
+  for (const label of ['Espaço de quem recebe','Quebra de linha','Contra-ataque','Passe cortado do time','Recuperou a posse','Gol do time','Tempo com a posse','Avanço máximo da bola','Diferença A − B'])
+    assert.match(bif, new RegExp(label), 'estatística na tabela: ' + label);
+  assert.doesNotMatch(bif, /Escala grossa|2000 é o teto|1000 é neutro|Leitura grossa|FÓRMULA ANTIGA|Onde cada um começa|faixa provável|un\.|IC95%|entropia/, 'sem explicar nota nem repetir detalhe');
 
   // API: myReview é só meu; thor escondido antes do voto, revelado depois.
   const store = memoryStore();
