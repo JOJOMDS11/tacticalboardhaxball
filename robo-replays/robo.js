@@ -1,83 +1,276 @@
-// Robô: THEHAX Last replays -> baixa até 10 a cada 15 min -> guarda só Futsal x3 Bazinga 3x3
-const {chromium}=require("playwright");
-const fs=require("fs"),zlib=require("zlib"),crypto=require("crypto");
-const {extrair}=require("./extrair");
+// Coletor THEHAX: baixa HBR2, filtra Bazinga x3 no cabeçalho/início do
+// replay e só entrega à fila do HBR2 o que é Futsal x3 Bazinga (ou o que
+// o filtro não conseguiu julgar — fail-open, contado separado).
+// Não interpreta tática, não filtra 3x3 simultâneo (isso é o ingest) e
+// não treina o modelo.
+//
+// Melhorias 2026-12-28 (filtro-bazinga-cabecalho-v1):
+// 1. Filtro de mapa ANTES da fila: replay de outro mapa é descartado no
+//    coletor e marcado em vistos.json — não enche fila/quarentena e
+//    nunca é baixado de novo. Ver filtro-bazinga.js.
+// 2. Rodada mira ACEITOS (Bazinga enfileirado), não downloads: antes,
+//    baixar 10 e descartar 9 no ingest rendia ~1 útil por rodada.
+//    Agora baixa até ACEITOS_POR_RODADA úteis ou MAX_DOWNLOADS_RODADA
+//    downloads, o que vier primeiro. 403/429 continua parando a rodada.
+// 3. Listagem tenta fetch puro antes do Playwright (que quebrou na VPS);
+//    Playwright vira fallback, com --no-sandbox/--disable-dev-shm-usage
+//    (VPS pequena, /dev/shm curto). Download também é fetch puro.
+// 4. Duplicata por sha é detectada antes de parsear/enfileirar.
+'use strict';
 
-const BASE=process.env.BASE||"https://replay.thehax.pl";
-const LOTE=10,INTERVALO=15*60*1000,MAX_PAGINAS=50;
-const UUID=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
-const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { enqueueReplay, atomicWriteFile, writeReport, ensureQueue, acquireProcessLock, isReplayPending, COLLECTOR_VERSION } = require('./fila');
+const { avaliarCabecalho, FILTRO_VERSION } = require('./filtro-bazinga');
 
-fs.mkdirSync("dataset",{recursive:true});
-const vistos=fs.existsSync("vistos.json")?JSON.parse(fs.readFileSync("vistos.json")):{};
-const salvar=()=>{fs.writeFileSync("vistos.tmp",JSON.stringify(vistos,null,1));fs.renameSync("vistos.tmp","vistos.json")};
-const pendente=id=>!vistos[id]||(vistos[id].status==="erro"&&vistos[id].tentativas<3);
+const ROOT = __dirname;
+const BASE = process.env.BASE || 'https://replay.thehax.pl';
+const FILA = process.env.FILA_DIR || path.join(ROOT, 'fila');
+const ACEITOS_POR_RODADA = Number(process.env.ACEITOS_POR_RODADA) || 10;
+const MAX_DOWNLOADS_RODADA = Number(process.env.MAX_DOWNLOADS_RODADA) || 60;
+const INTERVALO = 15 * 60 * 1000;
+const MAX_PAGINAS = 50;
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const espera = ms => new Promise(resolve => setTimeout(resolve, ms));
+const VISTOS_PATH = path.join(ROOT, 'vistos.json');
+const HEADERS = { 'user-agent': 'Mozilla/5.0 (compatible; JOJO-HBR2-coletor/1.0)' };
 
-async function listar(page){
- const ids=new Set(),log=[],lendo=[];
- const catar=t=>(t.match(UUID)||[]).forEach(i=>ids.add(i.toLowerCase()));
- const ouvir=res=>{
-  if(!res.url().startsWith(BASE))return;
-  const tipo=res.headers()["content-type"]||"";
-  if(!/json|html/.test(tipo))return;
-  lendo.push(res.text().then(t=>{log.push({url:res.url(),status:res.status(),inicio:t.slice(0,1500)});catar(t)}).catch(()=>{}));
- };
- page.on("response",ouvir);
- await page.goto(BASE+"/lastReplays",{waitUntil:"networkidle",timeout:60000});
- for(let n=0;n<MAX_PAGINAS;n++){
-  await Promise.all(lendo);catar(await page.content());
-  if([...ids].filter(pendente).length>=LOTE)break;
-  const antes=ids.size;
-  await page.mouse.wheel(0,20000);
-  const prox=page.locator('.page-item.next:not(.disabled) a, li.next:not(.disabled) a, a[rel=next], .paginate_button.next:not(.disabled), [aria-label*="next" i]:not([disabled])').first();
-  if(await prox.isVisible().catch(()=>false))await prox.click().catch(()=>{});
-  await espera(2500);await Promise.all(lendo);catar(await page.content());
-  if(ids.size===antes)break;
- }
- page.off("response",ouvir);
- if(!ids.size){
-  fs.writeFileSync("diagnostico.json",JSON.stringify(log,null,1));
-  console.log("Não achei replays na lista. Me manda o diagnostico.json");
- }
- return [...ids].filter(pendente).slice(0,LOTE);
-}
-
-async function processar(ctx,id){
- const res=await ctx.request.get(`${BASE}/${id}/download`,{timeout:60000});
- if(res.status()===429||res.status()===403)throw Object.assign(new Error("site recusou: "+res.status()),{parar:true});
- if(!res.ok())throw new Error("HTTP "+res.status());
- const bytes=new Uint8Array(await res.body());
- if(Buffer.from(bytes.slice(0,4)).toString()!=="HBR2")throw new Error("não é .hbr2");
- const sha=crypto.createHash("sha256").update(bytes).digest("hex");
- if(Object.values(vistos).some(v=>v.sha===sha))return{status:"repetido",sha};
- const x=await extrair(bytes);
- if(!x.frames.length)return{status:"descartado",sha,estadios:x.estadios};
- fs.writeFileSync(`dataset/${id}.json.gz`,zlib.gzipSync(JSON.stringify({id,sha,...x})));
- return{status:"salvo",sha,estadios:x.estadios,frames:x.frames.length};
-}
-
-async function rodada(){
- const nav=await chromium.launch();
- try{
-  const ctx=await nav.newContext();
-  const ids=await listar(await ctx.newPage());
-  console.log(new Date().toLocaleString(),"-",ids.length,"para baixar");
-  for(const id of ids){
-   try{vistos[id]=await processar(ctx,id)}
-   catch(e){
-    if(e.parar){console.log(e.message,"- esperando a próxima rodada");break}
-    vistos[id]={status:"erro",erro:e.message,tentativas:(vistos[id]?.tentativas||0)+1};
-   }
-   salvar();console.log(id,vistos[id].status,vistos[id].frames||vistos[id].erro||"");
-   await espera(3000);
+function carregarVistos() {
+  if (!fs.existsSync(VISTOS_PATH)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(VISTOS_PATH, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('formato raiz inválido');
+    return parsed;
+  } catch (error) {
+    // Nunca sobrescrever silenciosamente um índice corrompido: isso poderia redownloadar tudo.
+    throw new Error(`vistos.json inválido; preservei o arquivo e interrompi o coletor: ${error.message}`);
   }
- }finally{await nav.close()}
- const t=Object.values(vistos);
- console.log("total vistos:",t.length,"| salvos:",t.filter(v=>v.status==="salvo").length);
 }
 
-(async()=>{for(;;){
- await rodada().catch(e=>console.log("falhou:",e.message));
- if(process.env.UMA_VEZ)process.exit(0);
- await espera(INTERVALO);
-}})();
+const vistos = carregarVistos();
+const releaseLock = acquireProcessLock(path.join(FILA, '.collector.lock'));
+process.once('exit', releaseLock);
+process.once('SIGINT', () => { releaseLock(); process.exit(130); });
+process.once('SIGTERM', () => { releaseLock(); process.exit(143); });
+
+// sha -> id, pra duplicata não custar parse nem fila.
+const shaConhecido = new Map();
+for (const [id, v] of Object.entries(vistos)) if (v?.sha) shaConhecido.set(v.sha, id);
+
+function salvarVistos() {
+  atomicWriteFile(VISTOS_PATH, Buffer.from(`${JSON.stringify(vistos, null, 1)}\n`, 'utf8'));
+}
+
+// Descartado pelo filtro nunca volta a ser pendente, mesmo que a regra
+// antiga da fila não conheça esse status.
+function pendente(id) {
+  return vistos[id]?.status !== 'descartado' && isReplayPending(vistos[id]);
+}
+
+function catarIds(texto, ids) {
+  (String(texto).match(UUID) || []).forEach(id => ids.add(id.toLowerCase()));
+}
+
+// Listagem sem navegador: se a página vier com UUIDs no HTML/JSON, o
+// Playwright nem abre. Se não vier nada (SPA), cai pro fallback abaixo.
+async function listarViaFetch() {
+  const ids = new Set();
+  const response = await fetch(`${BASE}/lastReplays`, { headers: HEADERS });
+  if (response.status === 429 || response.status === 403) {
+    throw Object.assign(new Error(`site recusou: HTTP ${response.status()}`), { parar: true, code: `HTTP_${response.status()}` });
+  }
+  if (!response.ok) throw new Error(`HTTP ${response.status()}`);
+  catarIds(await response.text(), ids);
+  return ids;
+}
+
+async function listarViaPlaywright() {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  });
+  try {
+    const page = await (await browser.newContext()).newPage();
+    const ids = new Set();
+    const log = [];
+    const lendo = [];
+    const ouvir = response => {
+      if (!response.url().startsWith(BASE)) return;
+      const tipo = response.headers()['content-type'] || '';
+      if (!/json|html/i.test(tipo)) return;
+      lendo.push(response.text().then(texto => {
+        log.push({ url: response.url(), status: response.status(), inicio: texto.slice(0, 1500) });
+        catarIds(texto, ids);
+      }).catch(() => {}));
+    };
+    page.on('response', ouvir);
+    await page.goto(`${BASE}/lastReplays`, { waitUntil: 'networkidle', timeout: 60000 });
+    for (let pageNumber = 0; pageNumber < MAX_PAGINAS; pageNumber++) {
+      await Promise.all(lendo);
+      catarIds(await page.content(), ids);
+      if ([...ids].filter(pendente).length >= MAX_DOWNLOADS_RODADA) break;
+      const before = ids.size;
+      await page.mouse.wheel(0, 20000);
+      const next = page.locator('.page-item.next:not(.disabled) a, li.next:not(.disabled) a, a[rel=next], .paginate_button.next:not(.disabled), [aria-label*="next" i]:not([disabled])').first();
+      if (await next.isVisible().catch(() => false)) await next.click().catch(() => {});
+      await espera(2500);
+      await Promise.all(lendo);
+      catarIds(await page.content(), ids);
+      if (ids.size === before) break;
+    }
+    page.off('response', ouvir);
+    if (!ids.size) {
+      atomicWriteFile(path.join(ROOT, 'diagnostico.json'), Buffer.from(`${JSON.stringify(log, null, 2)}\n`));
+      console.log('Não achei replays na lista; diagnóstico salvo em robo-replays/diagnostico.json.');
+    }
+    return ids;
+  } finally {
+    await browser.close();
+  }
+}
+
+async function listar() {
+  let ids = new Set();
+  try {
+    ids = await listarViaFetch();
+    if ([...ids].filter(pendente).length) {
+      console.log('listagem via fetch:', ids.size, 'ids (sem Playwright)');
+      return [...ids].filter(pendente).slice(0, MAX_DOWNLOADS_RODADA);
+    }
+    console.log('listagem via fetch sem pendentes; tentando Playwright');
+  } catch (error) {
+    if (error.parar) throw error;
+    console.log('listagem via fetch falhou (', error.message, '); tentando Playwright');
+  }
+  const viaBrowser = await listarViaPlaywright();
+  for (const id of viaBrowser) ids.add(id);
+  return [...ids].filter(pendente).slice(0, MAX_DOWNLOADS_RODADA);
+}
+
+async function baixar(replayId) {
+  const response = await fetch(`${BASE}/${replayId}/download`, { headers: HEADERS });
+  if (response.status === 429 || response.status === 403) {
+    throw Object.assign(new Error(`site recusou: HTTP ${response.status()}`), { parar: true, code: `HTTP_${response.status()}` });
+  }
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status()}`), { code: `HTTP_${response.status()}` });
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function processar(replayId) {
+  const bytes = await baixar(replayId);
+  const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+  const duplicateOf = shaConhecido.get(sha);
+  if (duplicateOf && duplicateOf !== replayId) {
+    return { status: 'repetido', sha, duplicateOf, fila: null, bytes: bytes.length, totalFrames: null };
+  }
+
+  // Filtro Bazinga no cabeçalho/início, antes de qualquer fila.
+  const filtro = await avaliarCabecalho(bytes);
+  if (filtro.bazinga === false) {
+    return {
+      status: 'descartado', sha, duplicateOf: null, fila: null,
+      bytes: bytes.length, totalFrames: null,
+      motivo: filtro.motivo, estadios: filtro.estadios, filtroVersion: FILTRO_VERSION,
+    };
+  }
+
+  const result = enqueueReplay({
+    root: FILA,
+    replayId,
+    bytes,
+    source: 'thehax',
+    sourceUrl: `${BASE}/${replayId}`,
+    collectorVersion: COLLECTOR_VERSION
+  });
+  return {
+    status: result.status === 'queued' ? 'enfileirado' : 'repetido',
+    sha: result.sha256,
+    duplicateOf: result.duplicateOf || null,
+    fila: result.existingState || 'entrada',
+    bytes: bytes.length,
+    totalFrames: result.manifest?.header?.totalFrames || null,
+    // Inconclusivo entra na fila (fail-open), mas fica registrado por quê.
+    ...(filtro.bazinga === null
+      ? { filtroInconclusivo: filtro.motivo, filtroVersion: FILTRO_VERSION }
+      : { estadios: filtro.estadios, filtroVersion: FILTRO_VERSION }),
+  };
+}
+
+async function rodada() {
+  const stats = {
+    discovered: 0, downloaded: 0, queued: 0, descartadosMapa: 0,
+    duplicateFiles: 0, inconclusivos: 0, errors: 0,
+  };
+  const ids = await listar();
+  stats.discovered = ids.length;
+  console.log(new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), '-',
+    ids.length, 'candidatos; meta', ACEITOS_POR_RODADA, 'Bazinga, teto', MAX_DOWNLOADS_RODADA, 'downloads');
+  for (const replayId of ids) {
+    if (stats.queued >= ACEITOS_POR_RODADA || stats.downloaded >= MAX_DOWNLOADS_RODADA) break;
+    try {
+      const result = await processar(replayId);
+      stats.downloaded++;
+      if (result.status === 'enfileirado') stats.queued++;
+      else if (result.status === 'descartado') stats.descartadosMapa++;
+      else stats.duplicateFiles++;
+      if (result.filtroInconclusivo) stats.inconclusivos++;
+      // Só marca como visto depois que a fila confirmou o replay (ou o
+      // filtro descartou com motivo, ou confirmou duplicata existente).
+      vistos[replayId] = { ...result, status: result.status, collectorVersion: COLLECTOR_VERSION, tentativas: 0, registradoEm: new Date().toISOString() };
+      if (result.sha) shaConhecido.set(result.sha, replayId);
+    } catch (error) {
+      if (error.parar) {
+        console.log(error.message, '- encerrando esta rodada sem marcar o replay como visto');
+        break;
+      }
+      stats.errors++;
+      const attempts = (Number(vistos[replayId]?.tentativas) || 0) + 1;
+      vistos[replayId] = {
+        status: 'erro',
+        collectorVersion: COLLECTOR_VERSION,
+        tentativas: attempts,
+        erroTerminal: attempts >= 3,
+        errorCode: error.code || 'COLLECTOR_ERROR',
+        erro: String(error.message || error).slice(0, 500),
+        ultimaTentativa: new Date().toISOString()
+      };
+    }
+    salvarVistos();
+    console.log(replayId, vistos[replayId].status,
+      vistos[replayId].estadios?.join('|') || vistos[replayId].motivo ||
+      vistos[replayId].bytes || vistos[replayId].erro || '');
+    await espera(1500);
+  }
+  const summary = writeReport({ root: FILA, collectorStats: stats });
+  const totals = Object.values(vistos);
+  console.log('funil:', JSON.stringify({
+    rodada: stats,
+    fila: summary.queue.byState,
+    vistos: totals.length,
+    enfileirados: totals.filter(item => item.collectorVersion === COLLECTOR_VERSION && item.status === 'enfileirado').length,
+    descartadosMapa: totals.filter(item => item.status === 'descartado').length,
+    repetidos: totals.filter(item => item.collectorVersion === COLLECTOR_VERSION && item.status === 'repetido').length,
+    legadoPendente: totals.filter(item => item.collectorVersion !== COLLECTOR_VERSION && isReplayPending(item)).length,
+    erros: totals.filter(item => item.status === 'erro').length
+  }));
+  console.log('RESUMO: rodada baixou', stats.downloaded,
+    '| Bazinga enfileirado', stats.queued,
+    '| descartado outro mapa', stats.descartadosMapa,
+    '| repetido', stats.duplicateFiles,
+    '| inconclusivo fail-open', stats.inconclusivos,
+    '| erro', stats.errors);
+}
+
+(async () => {
+  ensureQueue(FILA);
+  for (;;) {
+    let roundError = null;
+    await rodada().catch(error => { roundError = error; console.error('falhou:', error.stack || error); });
+    if (process.env.UMA_VEZ) process.exit(roundError ? 1 : 0);
+    await espera(INTERVALO);
+  }
+})().catch(error => {
+  console.error(error.stack || error);
+  process.exitCode = 1;
+});
