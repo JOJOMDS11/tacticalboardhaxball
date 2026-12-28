@@ -27,6 +27,11 @@ export const DAILY_QUOTA = Object.freeze({ com_bola: 3, sem_bola: 1, defensiva: 
 export const BRANCH_MAX_TICKS = 480; // 8 segundos a 60 ticks/s
 export const MIN_REPETITIONS = 30;
 export const MAX_REPETITIONS = 100;
+// Teto de candidatos retidos por categoria na geração em streaming: os de
+// maior dúvida (seleção exata) + reservatório uniforme (sorteada). A memória
+// real tem milhares de candidatos; reter todos estourava o heap da VPS.
+export const CANDIDATE_DOUBT_CAP_PER_CATEGORY = 60;
+export const CANDIDATE_RANDOM_CAP_PER_CATEGORY = 60;
 
 const sha = text => createHash('sha256').update(String(text)).digest('hex');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -224,45 +229,113 @@ function focalFor(state, category, experience) {
     defenders[0] || null;
 }
 
-// Candidatos a partir das experiências reais elegíveis da memória. Um por
-// categoria por experiência; a seleção diária usa no máximo uma categoria
-// da mesma experiência.
-export function bifurcationCandidates(experiences) {
+// Candidatos de UMA experiência real (no máximo um por categoria). Quem
+// chama em streaming consome e libera a experiência em seguida.
+export function candidatesForExperience(experience) {
   const out = [];
-  for (const experience of experiences || []) {
-    const state = initialStateOf(experience);
-    if (!state || !state.carrierTeam) continue;
-    for (const category of BIFURCATION_CATEGORIES) {
-      const focal = focalFor(state, category, experience);
-      if (!focal) continue;
-      if (category === 'com_bola' && state.carrierId !== focal.id &&
-          dist(focal, state.ball) > 60) continue;
-      const [a, b] = optionsFor(state, focal, category, experience);
-      if (!a || !b) continue;
-      const scoreA = scoreOption(state, focal, a);
-      const scoreB = scoreOption(state, focal, b);
-      const { pA, doubt } = doubtOf(scoreA, scoreB);
-      out.push({
-        candidateId: experience.playId + ':' + category,
-        playId: experience.playId,
-        category,
-        kind: experience.kind,
-        provenance: experience.provenance,
-        initialState: state,
-        focalPlayerId: focal.id,
-        focalLabel: roleLabel(focal),
-        focalTeam: focal.team,
-        options: [
-          { id: 'A', ...a, score: round1(scoreA * 100) / 100 },
-          { id: 'B', ...b, score: round1(scoreB * 100) / 100 }
-        ],
-        thorPreference: { preferred: pA >= 0.5 ? 'A' : 'B',
-          probabilityA: Math.round(pA * 1000) / 1000, doubt: Math.round(doubt * 1000) / 1000 },
-        doubt
-      });
-    }
+  const state = initialStateOf(experience);
+  if (!state || !state.carrierTeam) return out;
+  for (const category of BIFURCATION_CATEGORIES) {
+    const focal = focalFor(state, category, experience);
+    if (!focal) continue;
+    if (category === 'com_bola' && state.carrierId !== focal.id &&
+        dist(focal, state.ball) > 60) continue;
+    const [a, b] = optionsFor(state, focal, category, experience);
+    if (!a || !b) continue;
+    const scoreA = scoreOption(state, focal, a);
+    const scoreB = scoreOption(state, focal, b);
+    const { pA, doubt } = doubtOf(scoreA, scoreB);
+    out.push({
+      candidateId: experience.playId + ':' + category,
+      playId: experience.playId,
+      category,
+      kind: experience.kind,
+      provenance: experience.provenance,
+      initialState: state,
+      focalPlayerId: focal.id,
+      focalLabel: roleLabel(focal),
+      focalTeam: focal.team,
+      options: [
+        { id: 'A', ...a, score: round1(scoreA * 100) / 100 },
+        { id: 'B', ...b, score: round1(scoreB * 100) / 100 }
+      ],
+      thorPreference: { preferred: pA >= 0.5 ? 'A' : 'B',
+        probabilityA: Math.round(pA * 1000) / 1000, doubt: Math.round(doubt * 1000) / 1000 },
+      doubt
+    });
   }
   return out;
+}
+
+// Candidatos a partir das experiências reais elegíveis da memória. Um por
+// categoria por experiência; a seleção diária usa no máximo uma categoria
+// da mesma experiência. (Versão em lote, só pra listas pequenas/testes; a
+// geração na VPS usa o coletor com teto abaixo, em streaming.)
+export function bifurcationCandidates(experiences) {
+  const out = [];
+  for (const experience of experiences || []) out.push(...candidatesForExperience(experience));
+  return out;
+}
+
+// Coletor com teto de memória: por categoria retém só os candidatos de
+// maior dúvida (a seleção por dúvida continua exata) e um reservatório
+// uniforme determinístico pra sorteada continuar sorteio de verdade entre
+// todos os candidatos válidos, sem reter milhares deles. Candidatos já
+// usados em dias anteriores são descartados na entrada.
+export function createBifurcationCandidateCollector({
+  date, usedCandidateIds = [],
+  doubtCap = CANDIDATE_DOUBT_CAP_PER_CATEGORY,
+  randomCap = CANDIDATE_RANDOM_CAP_PER_CATEGORY
+} = {}) {
+  const used = new Set(usedCandidateIds);
+  const byCategory = new Map(BIFURCATION_CATEGORIES.map(category => [category, {
+    top: [], reservoir: [], seen: 0,
+    rng: seededRng('thor-bifurcacao-reservoir:' + date + ':' + category)
+  }]));
+  let totalCandidates = 0;
+  const better = (a, b) => a.doubt > b.doubt ||
+    (a.doubt === b.doubt && a.candidateId < b.candidateId);
+  function addCandidate(candidate) {
+    totalCandidates++;
+    if (used.has(candidate.candidateId)) return;
+    const bucket = byCategory.get(candidate.category);
+    if (!bucket) return;
+    // Maior dúvida: mantém os doubtCap melhores, ordenados.
+    if (bucket.top.length < doubtCap) {
+      bucket.top.push(candidate);
+      bucket.top.sort((a, b) => b.doubt - a.doubt || a.candidateId.localeCompare(b.candidateId));
+    } else if (doubtCap > 0 && better(candidate, bucket.top[bucket.top.length - 1])) {
+      bucket.top[bucket.top.length - 1] = candidate;
+      bucket.top.sort((a, b) => b.doubt - a.doubt || a.candidateId.localeCompare(b.candidateId));
+    }
+    // Reservatório uniforme (algoritmo R) pra vaga sorteada.
+    bucket.seen++;
+    if (bucket.reservoir.length < randomCap) bucket.reservoir.push(candidate);
+    else if (randomCap > 0) {
+      const j = Math.floor(bucket.rng() * bucket.seen);
+      if (j < randomCap) bucket.reservoir[j] = candidate;
+    }
+  }
+  return {
+    addCandidate,
+    addExperience(experience) {
+      for (const candidate of candidatesForExperience(experience)) addCandidate(candidate);
+    },
+    finish() {
+      const byId = new Map();
+      for (const bucket of byCategory.values()) {
+        const inReservoir = new Set(bucket.reservoir.map(c => c.candidateId));
+        for (const candidate of bucket.top)
+          byId.set(candidate.candidateId,
+            inReservoir.has(candidate.candidateId) ? { ...candidate, randomPool: true } : candidate);
+        for (const candidate of bucket.reservoir)
+          if (!byId.has(candidate.candidateId)) byId.set(candidate.candidateId, { ...candidate, randomPool: true });
+      }
+      const candidates = [...byId.values()];
+      return { candidates, totalCandidates, retainedCandidates: candidates.length,
+        doubtCapPerCategory: doubtCap, randomCapPerCategory: randomCap };
+    }
+  };
 }
 
 // Seleção do dia: cota 3/1/1, uma vaga sorteada (categoria sorteada entre as
@@ -280,7 +353,9 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [])
   const poolOf = category => (candidates || []).filter(c =>
     c.category === category && !used.has(c.candidateId) && !usedPlayIds.has(c.playId));
   // A sorteada entra primeiro pra cota não brigar com o sorteio.
-  const randomPool = poolOf(randomCategory);
+  const randomEligible = poolOf(randomCategory);
+  const reservoir = randomEligible.filter(c => c.randomPool);
+  const randomPool = reservoir.length ? reservoir : randomEligible;
   if (!randomPool.length)
     return { ok: false, date, reason: 'Sem candidato válido na categoria sorteada (' +
       randomCategory + '); nada foi fabricado nem reciclado.' };
@@ -401,7 +476,8 @@ function carrierDecision(state, carrier, seed, tick) {
 // e B), depois os seis autônomos. Variação entre repetições é só no comando
 // (alvo com jitter e atraso de reação), nunca na física.
 export function simulateBranch(initialState, focalPlayerId, option, {
-  seed = 'seed', jitter = 0, reactionDelay = 0, maxTicks = BRANCH_MAX_TICKS
+  seed = 'seed', jitter = 0, reactionDelay = 0, maxTicks = BRANCH_MAX_TICKS,
+  collectFrames = true
 } = {}) {
   const state = structuredClone(initialState);
   for (const p of state.players) { p.vx = p.vx || 0; p.vy = p.vy || 0; }
@@ -424,7 +500,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     players: state.players.map(p => [p.id, p.team, p.role, round1(p.x), round1(p.y)]),
     carrierId
   });
-  frames.push(snapshot(0));
+  if (collectFrames) frames.push(snapshot(0));
 
   const kick = (player, target, power = 1) => {
     const angle = Math.atan2(target.y - state.ball.y, target.x - state.ball.x);
@@ -524,7 +600,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
       }
     } else { controlledTeam = null; controlledTicks = 0; }
 
-    if (tick % 6 === 0 || outcome !== 'tempo_esgotado') frames.push(snapshot(tick));
+    if (collectFrames && (tick % 6 === 0 || outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
     if (outcome !== 'tempo_esgotado') break;
     if (tick === maxTicks) endTick = tick;
   }
@@ -541,25 +617,32 @@ export function simulateBranch(initialState, focalPlayerId, option, {
 export function simulateBifurcation(item, {
   seedBase = item.candidateId, budgetMs = 30000, repetitions = null
 } = {}) {
-  const runPair = rep => {
+  const paramsOf = rep => {
     const seed = seedBase + ':rep:' + rep;
-    const jitter = rep === 0 ? 0 : 14;
-    const reactionDelay = rep === 0 ? 0 : Math.floor(pairedRandom(seed, -2, item.focalPlayerId, 'atraso') * 7);
-    return {
-      seed, jitter, reactionDelay,
-      A: simulateBranch(item.initialState, item.focalPlayerId, item.options[0],
-        { seed, jitter, reactionDelay }),
-      B: simulateBranch(item.initialState, item.focalPlayerId, item.options[1],
-        { seed, jitter, reactionDelay })
+    return { rep, seed,
+      jitter: rep === 0 ? 0 : 14,
+      reactionDelay: rep === 0 ? 0
+        : Math.floor(pairedRandom(seed, -2, item.focalPlayerId, 'atraso') * 7) };
+  };
+  // Passada 1: só metadados (desfecho/duração), nenhum frame retido. Reter
+  // os frames de até 100 pares A/B por item ajudava a estourar o heap.
+  const runPairMeta = rep => {
+    const { seed, jitter, reactionDelay } = paramsOf(rep);
+    const meta = branch => {
+      const result = simulateBranch(item.initialState, item.focalPlayerId,
+        item.options[branch === 'A' ? 0 : 1],
+        { seed, jitter, reactionDelay, collectFrames: false });
+      return { outcome: result.outcome, endTick: result.endTick };
     };
+    return { rep, seed, A: meta('A'), B: meta('B') };
   };
   const started = Date.now();
-  const pairs = [runPair(0)];
+  const pairs = [runPairMeta(0)];
   const pilotMs = Math.max(1, Date.now() - started);
   const reps = repetitions
     ? clamp(Math.floor(repetitions), MIN_REPETITIONS, MAX_REPETITIONS)
     : clamp(Math.floor(budgetMs / pilotMs), MIN_REPETITIONS, MAX_REPETITIONS);
-  for (let rep = 1; rep < reps; rep++) pairs.push(runPair(rep));
+  for (let rep = 1; rep < reps; rep++) pairs.push(runPairMeta(rep));
   const summarize = branch => {
     const counts = {};
     for (const pair of pairs) counts[pair[branch].outcome] =
@@ -568,16 +651,21 @@ export function simulateBifurcation(item, {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
     const modal = pairs.filter(pair => pair[branch].outcome === frequentOutcome)
       .sort((a, b) => a[branch].endTick - b[branch].endTick);
-    const representative = modal[Math.floor(modal.length / 2)];
+    const representativeMeta = modal[Math.floor(modal.length / 2)];
+    // Passada 2: reexecuta só a repetição representativa (mesma semente =
+    // mesmo resultado determinístico) pra capturar os frames dela.
+    const { seed, jitter, reactionDelay } = paramsOf(representativeMeta.rep);
+    const representative = simulateBranch(item.initialState, item.focalPlayerId,
+      item.options[branch === 'A' ? 0 : 1], { seed, jitter, reactionDelay });
     return {
       outcomeCounts: counts,
       frequentOutcome,
       frequentShare: Math.round(counts[frequentOutcome] / pairs.length * 1000) / 1000,
       representative: {
-        seed: representative.seed, outcome: representative[branch].outcome,
-        endTick: representative[branch].endTick,
-        durationSeconds: representative[branch].durationSeconds,
-        frames: representative[branch].frames
+        seed, outcome: representative.outcome,
+        endTick: representative.endTick,
+        durationSeconds: representative.durationSeconds,
+        frames: representative.frames
       }
     };
   };
@@ -594,11 +682,14 @@ export function simulateBifurcation(item, {
   };
 }
 
-export function buildDailyBifurcationSet({ experiences, date, usedCandidateIds = [],
+export function buildDailyBifurcationSet({ experiences, candidates: pooledCandidates,
+  totalCandidates, retainedCandidates, date, usedCandidateIds = [],
   budgetMs = 30000, repetitions = null, generatedAt } = {}) {
-  const candidates = bifurcationCandidates(experiences);
+  const candidates = pooledCandidates || bifurcationCandidates(experiences);
   const selection = selectDailyBifurcations(candidates, date, usedCandidateIds);
-  if (!selection.ok) return { ...selection, candidates: candidates.length,
+  if (!selection.ok) return { ...selection,
+    candidates: totalCandidates ?? candidates.length,
+    candidatePool: retainedCandidates ?? candidates.length,
     trainingStarted: false, modelTouched: false, memoryMutated: false };
   const items = selection.items.map(item => {
     const simulation = simulateBifurcation(item, { budgetMs, repetitions });
@@ -620,7 +711,8 @@ export function buildDailyBifurcationSet({ experiences, date, usedCandidateIds =
     bifurcationVersion: BIFURCATION_VERSION,
     controllerVersion: THOR_CONTROLLER_VERSION,
     quota: DAILY_QUOTA, randomCategory: selection.randomCategory,
-    candidates: candidates.length,
+    candidates: totalCandidates ?? candidates.length,
+    candidatePool: retainedCandidates ?? candidates.length,
     generatedAt: generatedAt || new Date().toISOString(),
     items,
     trainingStarted: false, modelTouched: false, memoryMutated: false

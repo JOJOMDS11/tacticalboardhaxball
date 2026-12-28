@@ -24,6 +24,8 @@
 // valor 2 aparece no registro; sem ele, vale a convenção legada (0=red,
 // 1=blue) usada pelas fixtures antigas.
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { replayKey } from '../adapters/players.mjs';
 
 export const MEMORY_SOURCE = 'replay-features.jsonl';
@@ -172,7 +174,7 @@ function parseSamples(row, scheme) {
     const carrierTeam = possessionOf(sample, scheme, carrier);
     const tick = tickOf(sample);
     const valid = Boolean(ball) && players.length >= MIN_PLAYERS;
-    return { tick, ball, players, carrier, carrierTeam, valid, norm: null };
+    return { tick, ball, players, carrier, carrierTeam, valid };
   });
   const roles = assignRoles(parsed);
   for (const sample of parsed) {
@@ -181,16 +183,20 @@ function parseSamples(row, scheme) {
       p.role = r?.role || null;
       p.label = p.name ? p.name + ' (' + (r?.label || teamLabelPt(p.team)) + ')' : (r?.label || teamLabelPt(p.team));
     }
-    if (sample.valid) sample.norm = {
-      frame: sample.tick,
-      ball: sample.ball,
-      players: sample.players.map(p => ({ id: p.id, team: p.team, role: p.role, label: p.label, x: p.x, y: p.y })),
-      carrierTeam: sample.carrierTeam,
-      carrierId: sample.carrier ? String(sample.carrier.id) : null
-    };
   }
   parsed.roles = roles;
   return parsed;
+}
+// Normalizada só da janela do lance escolhido (61 amostras), nunca da
+// partida inteira: memória de 163 mil amostras não vira duas cópias.
+function normOf(sample) {
+  return {
+    frame: sample.tick,
+    ball: sample.ball,
+    players: sample.players.map(p => ({ id: p.id, team: p.team, role: p.role, label: p.label, x: p.x, y: p.y })),
+    carrierTeam: sample.carrierTeam,
+    carrierId: sample.carrier ? String(sample.carrier.id) : null
+  };
 }
 
 export function parseReplayFeatures(text) {
@@ -389,116 +395,168 @@ function decisionPoints(row, parsed, scheme) {
   return picked;
 }
 
-// Extrai experiências elegíveis. Rejeita sem inventar: sem origem, sem
-// amostras suficientes, sem jogadores identificáveis ou janela curta demais.
-export function extractExperiences(rows) {
-  const experiences = [];
-  const rejected = { semOrigem: 0, semAmostras: 0, semDecisao: 0, janelaCurta: 0, semJogadores: 0 };
-  const decisionSources = {};
-  const format = { samplesWithBall: 0, samplesWithSixPlayers: 0,
-    samplesWithCarrier: 0, samplesWithCarrierTeam: 0 };
-  for (const row of rows || []) {
-    const matchKey = replayKey(row);
-    if (!matchKey) { rejected.semOrigem++; continue; }
-    const scheme = teamSchemeOf(row);
-    const parsed = parseSamples(row, scheme);
-    for (const sample of parsed) {
-      if (sample.ball) format.samplesWithBall++;
-      if (sample.players.length >= MIN_PLAYERS) format.samplesWithSixPlayers++;
-      if (sample.carrier) format.samplesWithCarrier++;
-      if (sample.carrierTeam) format.samplesWithCarrierTeam++;
-    }
-    if (parsed.length < MIN_WINDOW_SAMPLES) { rejected.semAmostras++; continue; }
-    const points = decisionPoints(row, parsed, scheme);
-    if (!points.length) { rejected.semDecisao++; continue; }
-    for (const point of points) {
-      const startIndex = Math.max(0, point.sampleIndex - WINDOW_BEFORE);
-      const endIndex = Math.min(parsed.length - 1, point.sampleIndex + WINDOW_AFTER);
-      const windowParsed = parsed.slice(startIndex, endIndex + 1);
-      const window = windowParsed.filter(s => s.norm).map(s => s.norm);
-      // Janela real: amostras inválidas isoladas são descartadas, nunca
-      // completadas; a amostra da decisão precisa estar presente e válida.
-      if (!parsed[point.sampleIndex].norm || window.length < MIN_WINDOW_SAMPLES ||
-          window.length < windowParsed.length * 0.7) {
-        rejected.janelaCurta++; continue;
-      }
-      const byKey = new Map();
-      for (const sample of windowParsed) {
-        for (const p of sample.players) {
-          const key = JSON.stringify([matchKey, p.team, p.id]);
-          if (!byKey.has(key)) byKey.set(key, { key, team: p.team, name: p.name, role: p.role, label: p.label });
-        }
-      }
-      const identityPlayers = [...byKey.values()];
-      const perTeam = { red: 0, blue: 0 };
-      for (const p of identityPlayers) perTeam[p.team]++;
-      if (identityPlayers.length < MIN_PLAYERS || perTeam.red < 2 || perTeam.blue < 2) {
-        rejected.semJogadores++; continue;
-      }
-      decisionSources[point.source] = (decisionSources[point.source] || 0) + 1;
-      const playId = 'memoria-' + sha([matchKey, point.sampleIndex].join(':')).slice(0, 16);
-      experiences.push({
-        playId,
-        kind: point.kind,
-        provenance: {
-          source: MEMORY_SOURCE,
-          sourceReplayId: row.sourceReplayId,
-          matchIndex: row.matchIndex,
-          matchKey,
-          sampleIndex: point.sampleIndex,
-          tick: point.tick,
-          decisionSource: point.source,
-          windowStartIndex: startIndex,
-          windowEndIndex: endIndex,
-          actorTeam: point.actorTeam,
-          actorId: point.actorId,
-          actorRole: point.actorRole,
-          actorLabel: point.actorLabel,
-          stadium: typeof row.stadium?.name === 'string' ? row.stadium.name : null
-        },
-        play: {
-          missionId: typeof row.missionId === 'string' && row.missionId ? row.missionId : 'hbr2-memoria',
-          replayId: row.sourceReplayId,
-          matchId: matchKey,
-          playId,
-          // Tick/frame só quando a memória registrou; nunca inventado.
-          frameStart: window[0].frame,
-          frameEnd: window[window.length - 1].frame,
-          title: (point.kind === 'shot' ? 'Finalização' : 'Passe') +
-            ' da memória do THOR · ' + matchKey + ' · amostra ' + point.sampleIndex,
-          players: identityPlayers.map(p => ({
-            playerKey: p.key, team: p.team,
-            label: p.label, jersey: null, role: p.role
-          })),
-          samples: window,
-          evidence: [{
-            id: playId + ':origem', kind: 'memory_experience',
-            source: MEMORY_SOURCE, provenance: 'replay_features_persisted',
-            sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
-            sampleIndex: point.sampleIndex, tick: point.tick,
-            decisionSource: point.source,
-            windowStartIndex: startIndex, windowEndIndex: endIndex
-          }],
-          thor: {
-            summary: 'Lance recuperado da memória persistente do THOR (' + MEMORY_SOURCE +
-              '), decisão de ' + (point.kind === 'shot' ? 'finalização' : 'passe') +
-              ' na amostra ' + point.sampleIndex + ' da partida ' + matchKey +
-              '. Sem interpretação registrada do THOR para este lance: a avaliação humana é a referência.',
-            rating: null, expectedEvidence: null
-          },
-          origin: {
-            kind: 'thor_memory', source: MEMORY_SOURCE,
-            sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
-            matchKey, sampleIndex: point.sampleIndex, tick: point.tick,
-            decisionSource: point.source,
-            windowStartIndex: startIndex, windowEndIndex: endIndex
-          }
-        }
-      });
-    }
+// Extrai experiências elegíveis de UM registro e emite uma a uma. Quem
+// chama decide reter ou descartar: no streaming, cada experiência é
+// consumida e liberada antes da próxima linha ser lida.
+function createExtractStats() {
+  return {
+    eligibleExperiences: 0,
+    rejected: { semOrigem: 0, semAmostras: 0, semDecisao: 0, janelaCurta: 0, semJogadores: 0 },
+    decisionSources: {},
+    format: { samplesWithBall: 0, samplesWithSixPlayers: 0,
+      samplesWithCarrier: 0, samplesWithCarrierTeam: 0 }
+  };
+}
+function extractRowExperiences(row, stats, emit) {
+  const { rejected, decisionSources, format } = stats;
+  const matchKey = replayKey(row);
+  if (!matchKey) { rejected.semOrigem++; return; }
+  const scheme = teamSchemeOf(row);
+  const parsed = parseSamples(row, scheme);
+  for (const sample of parsed) {
+    if (sample.ball) format.samplesWithBall++;
+    if (sample.players.length >= MIN_PLAYERS) format.samplesWithSixPlayers++;
+    if (sample.carrier) format.samplesWithCarrier++;
+    if (sample.carrierTeam) format.samplesWithCarrierTeam++;
   }
+  if (parsed.length < MIN_WINDOW_SAMPLES) { rejected.semAmostras++; return; }
+  const points = decisionPoints(row, parsed, scheme);
+  if (!points.length) { rejected.semDecisao++; return; }
+  for (const point of points) {
+    const startIndex = Math.max(0, point.sampleIndex - WINDOW_BEFORE);
+    const endIndex = Math.min(parsed.length - 1, point.sampleIndex + WINDOW_AFTER);
+    const windowParsed = parsed.slice(startIndex, endIndex + 1);
+    const window = windowParsed.filter(s => s.valid).map(normOf);
+    // Janela real: amostras inválidas isoladas são descartadas, nunca
+    // completadas; a amostra da decisão precisa estar presente e válida.
+    if (!parsed[point.sampleIndex].valid || window.length < MIN_WINDOW_SAMPLES ||
+        window.length < windowParsed.length * 0.7) {
+      rejected.janelaCurta++; continue;
+    }
+    const byKey = new Map();
+    for (const sample of windowParsed) {
+      for (const p of sample.players) {
+        const key = JSON.stringify([matchKey, p.team, p.id]);
+        if (!byKey.has(key)) byKey.set(key, { key, team: p.team, name: p.name, role: p.role, label: p.label });
+      }
+    }
+    const identityPlayers = [...byKey.values()];
+    const perTeam = { red: 0, blue: 0 };
+    for (const p of identityPlayers) perTeam[p.team]++;
+    if (identityPlayers.length < MIN_PLAYERS || perTeam.red < 2 || perTeam.blue < 2) {
+      rejected.semJogadores++; continue;
+    }
+    decisionSources[point.source] = (decisionSources[point.source] || 0) + 1;
+    const playId = 'memoria-' + sha([matchKey, point.sampleIndex].join(':')).slice(0, 16);
+    stats.eligibleExperiences++;
+    emit({
+      playId,
+      kind: point.kind,
+      provenance: {
+        source: MEMORY_SOURCE,
+        sourceReplayId: row.sourceReplayId,
+        matchIndex: row.matchIndex,
+        matchKey,
+        sampleIndex: point.sampleIndex,
+        tick: point.tick,
+        decisionSource: point.source,
+        windowStartIndex: startIndex,
+        windowEndIndex: endIndex,
+        actorTeam: point.actorTeam,
+        actorId: point.actorId,
+        actorRole: point.actorRole,
+        actorLabel: point.actorLabel,
+        stadium: typeof row.stadium?.name === 'string' ? row.stadium.name : null
+      },
+      play: {
+        missionId: typeof row.missionId === 'string' && row.missionId ? row.missionId : 'hbr2-memoria',
+        replayId: row.sourceReplayId,
+        matchId: matchKey,
+        playId,
+        // Tick/frame só quando a memória registrou; nunca inventado.
+        frameStart: window[0].frame,
+        frameEnd: window[window.length - 1].frame,
+        title: (point.kind === 'shot' ? 'Finalização' : 'Passe') +
+          ' da memória do THOR · ' + matchKey + ' · amostra ' + point.sampleIndex,
+        players: identityPlayers.map(p => ({
+          playerKey: p.key, team: p.team,
+          label: p.label, jersey: null, role: p.role
+        })),
+        samples: window,
+        evidence: [{
+          id: playId + ':origem', kind: 'memory_experience',
+          source: MEMORY_SOURCE, provenance: 'replay_features_persisted',
+          sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
+          sampleIndex: point.sampleIndex, tick: point.tick,
+          decisionSource: point.source,
+          windowStartIndex: startIndex, windowEndIndex: endIndex
+        }],
+        thor: {
+          summary: 'Lance recuperado da memória persistente do THOR (' + MEMORY_SOURCE +
+            '), decisão de ' + (point.kind === 'shot' ? 'finalização' : 'passe') +
+            ' na amostra ' + point.sampleIndex + ' da partida ' + matchKey +
+            '. Sem interpretação registrada do THOR para este lance: a avaliação humana é a referência.',
+          rating: null, expectedEvidence: null
+        },
+        origin: {
+          kind: 'thor_memory', source: MEMORY_SOURCE,
+          sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
+          matchKey, sampleIndex: point.sampleIndex, tick: point.tick,
+          decisionSource: point.source,
+          windowStartIndex: startIndex, windowEndIndex: endIndex
+        }
+      }
+    });
+  }
+}
+
+// Rejeita sem inventar: sem origem, sem amostras suficientes, sem jogadores
+// identificáveis ou janela curta demais. Com onExperience, nada é retido.
+export function extractExperiences(rows, onExperience = null) {
+  const stats = createExtractStats();
+  const experiences = [];
+  const emit = onExperience || (experience => experiences.push(experience));
+  for (const row of rows || []) extractRowExperiences(row, stats, emit);
   experiences.sort((a, b) => a.playId.localeCompare(b.playId));
-  return { experiences, rejected, decisionSources, format };
+  return { experiences, rejected: stats.rejected,
+    decisionSources: stats.decisionSources, format: stats.format };
+}
+
+// Streaming linha a linha do replay-features.jsonl: lê uma partida, emite
+// as experiências dela e libera tudo antes da próxima. Nunca carrega o
+// arquivo inteiro nem as 163 mil amostras na memória (OOM na VPS com heap
+// de ~256 MB). Retorna só a auditoria agregada, sem a lista de experiências.
+export async function streamMemoryAudit(filePath, { onExperience = null } = {}) {
+  const stats = createExtractStats();
+  const matches = new Set();
+  let records = 0, invalidLines = 0, recordsWithOrigin = 0, stateSamples = 0;
+  const lines = createInterface({
+    input: createReadStream(filePath, { encoding: 'utf8', highWaterMark: 64 * 1024 }),
+    crlfDelay: Infinity
+  });
+  for await (const line of lines) {
+    if (!line.trim()) continue;
+    let row;
+    try { row = JSON.parse(line); } catch { invalidLines++; continue; }
+    records++;
+    const key = replayKey(row);
+    if (key) { matches.add(key); recordsWithOrigin++; }
+    if (Array.isArray(row?.stateSamples)) stateSamples += row.stateSamples.length;
+    extractRowExperiences(row, stats, onExperience || (() => {}));
+    row = null; // libera a partida antes de ler a próxima linha
+  }
+  return {
+    source: MEMORY_SOURCE,
+    records,
+    invalidLines,
+    recordsWithOrigin,
+    distinctMatches: matches.size,
+    stateSamples,
+    eligibleExperiences: stats.eligibleExperiences,
+    rejected: stats.rejected,
+    decisionSources: stats.decisionSources,
+    format: stats.format
+  };
 }
 
 export function auditMemory(rows, invalidLines = 0) {

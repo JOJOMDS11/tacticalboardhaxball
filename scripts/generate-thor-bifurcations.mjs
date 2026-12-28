@@ -9,8 +9,9 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { parseReplayFeatures, auditMemory } from '../thor-human-review/challenge/from-memory.mjs';
-import { buildDailyBifurcationSet } from '../thor-human-review/bifurcation/engine.mjs';
+import { streamMemoryAudit } from '../thor-human-review/challenge/from-memory.mjs';
+import { buildDailyBifurcationSet, createBifurcationCandidateCollector }
+  from '../thor-human-review/bifurcation/engine.mjs';
 
 try { os.setPriority(10); } catch { /* systemd Nice=10 cobre */ }
 
@@ -72,9 +73,17 @@ async function main() {
     set = JSON.parse(await fs.readFile(file, 'utf8'));
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
   if (!set) {
-    let raw;
-    try { raw = await fs.readFile(INPUT, 'utf8'); }
-    catch (error) {
+    // Streaming linha a linha + coletor com teto: nunca carregar o arquivo
+    // inteiro, as 163 mil amostras ou milhares de experiências/candidatos
+    // de uma vez (OOM com heap de ~256 MB na VPS).
+    const usedIds = await usedCandidateIds();
+    const collector = createBifurcationCandidateCollector({ date, usedCandidateIds: usedIds });
+    let audit;
+    try {
+      audit = await streamMemoryAudit(INPUT, {
+        onExperience: experience => collector.addExperience(experience)
+      });
+    } catch (error) {
       if (error.code === 'ENOENT') {
         console.log(JSON.stringify({ ok: false, date, source: INPUT,
           reason: 'Memória do THOR não encontrada neste ambiente; nenhuma bifurcação foi fabricada.',
@@ -84,13 +93,13 @@ async function main() {
       }
       throw error;
     }
-    const { rows, invalidLines } = parseReplayFeatures(raw);
-    const audit = auditMemory(rows, invalidLines);
-    set = buildDailyBifurcationSet({ experiences: audit.experiences, date,
-      usedCandidateIds: await usedCandidateIds(), budgetMs: BUDGET_MS });
+    const pool = collector.finish();
+    set = buildDailyBifurcationSet({ candidates: pool.candidates,
+      totalCandidates: pool.totalCandidates,
+      retainedCandidates: pool.retainedCandidates,
+      date, usedCandidateIds: usedIds, budgetMs: BUDGET_MS });
     if (!set.ok) {
-      console.log(JSON.stringify({ ...set, source: INPUT,
-        eligibleExperiences: audit.eligibleExperiences }, null, 2));
+      console.log(JSON.stringify({ ...set, source: INPUT, audit }, null, 2));
       process.exitCode = 2;
       return;
     }
@@ -105,7 +114,7 @@ async function main() {
   }
   const publication = await publishToApi(set);
   console.log(JSON.stringify({ ok: true, date, created, file, publication,
-    quota: set.quota, candidates: set.candidates,
+    quota: set.quota, candidates: set.candidates, candidatePool: set.candidatePool,
     items: set.items.map(item => ({ itemId: item.itemId, category: item.category,
       selectionMode: item.selectionMode, focal: item.focalLabel,
       doubt: item.thorPreference.doubt, repetitions: item.simulation.repetitions,

@@ -382,3 +382,90 @@ test('14: mantém nota 1–5, GK/VL/PV e foco secundário', async () => {
   const set = dailySet();
   assert.ok(set.items.every(item => /^(GK|VL|PV) (vermelho|azul)$/.test(item.focalLabel)));
 });
+
+test('15: streaming + teto de candidatos gera as 5 com heap limitado (OOM VPS)', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { streamMemoryAudit } = await import('../challenge/from-memory.mjs');
+  const { createBifurcationCandidateCollector } = await import('../bifurcation/engine.mjs');
+
+  // Coletor: retém só o teto, preserva a maior dúvida e o reservatório.
+  const all = bifurcationCandidates(audit.experiences);
+  const collector = createBifurcationCandidateCollector({
+    date: '2026-12-28', doubtCap: 5, randomCap: 5 });
+  for (const candidate of all) collector.addCandidate(candidate);
+  const pool = collector.finish();
+  assert.equal(pool.totalCandidates, all.length);
+  assert.ok(pool.retainedCandidates <= 30, 'pool retido ' + pool.retainedCandidates);
+  assert.ok(pool.candidates.some(c => c.randomPool), 'reservatório da sorteada');
+  for (const category of ['com_bola', 'sem_bola', 'defensiva']) {
+    const globalMax = Math.max(...all.filter(c => c.category === category).map(c => c.doubt));
+    const retainedMax = Math.max(...pool.candidates.filter(c => c.category === category).map(c => c.doubt));
+    assert.equal(retainedMax, globalMax, 'maior dúvida preservada em ' + category);
+  }
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thor-bifurcacao-oom-'));
+  try {
+    // Streaming confere com a auditoria em lote, sem reter experiências.
+    const smallFile = path.join(dir, 'small.jsonl');
+    fs.writeFileSync(smallFile, rows.map(r => JSON.stringify(r)).join('\n') + '\nlixo\n');
+    let emitted = 0;
+    const streamed = await streamMemoryAudit(smallFile, { onExperience: () => emitted++ });
+    assert.equal(streamed.records, 10);
+    assert.equal(streamed.invalidLines, 1);
+    assert.equal(streamed.stateSamples, 1000);
+    assert.equal(streamed.eligibleExperiences, audit.eligibleExperiences);
+    assert.equal(emitted, audit.eligibleExperiences);
+    assert.equal(streamed.experiences, undefined);
+
+    // Fixture grande no formato da VPS: 24 partidas x 3.700 amostras
+    // (88.800 amostras, ~1.440 experiências). O código antigo carregava
+    // arquivo + amostras + janelas e estourava o heap de ~256 MB; o novo
+    // tem que gerar as 5 num processo filho com heap de só 64 MB.
+    const bigFile = path.join(dir, 'replay-features.jsonl');
+    for (let m = 0; m < 24; m++) {
+      const samples = [];
+      for (let f = 0; f < 3700; f++) {
+        const phase = f % 100;
+        const ball = phase <= 20 ? [m * 3, 0]
+          : phase <= 30 ? [m * 3 + (phase - 20) * 18, 10]
+          : phase <= 55 ? [180 + m * 3, 10]
+          : [180 + m * 3 + (phase - 55) * 16, -5];
+        samples.push({ tick: 1000 + f * 3, ball, carrierTeam: 'red', players: [
+          { id: 'r1', team: 'red', x: m * 3, y: 0 },
+          { id: 'r2', team: 'red', x: 180 + m * 3, y: 10 },
+          { id: 'r3', team: 'red', x: 120, y: -140 + phase },
+          { id: 'b1', team: 'blue', x: 505, y: 0 },
+          { id: 'b2', team: 'blue', x: 300, y: 90 },
+          { id: 'b3', team: 'blue', x: 260, y: -90 }
+        ] });
+      }
+      fs.appendFileSync(bigFile, JSON.stringify({
+        sourceReplayId: 'fixture-grande-' + m, matchIndex: m,
+        stadium: { name: 'Futsal x3  by Bazinga from HaxMaps', width: 620, height: 270 },
+        stateSamples: samples }) + '\n');
+    }
+    const outDir = path.join(dir, 'saida');
+    const childEnv = { ...process.env,
+      HBR2_REPLAY_FEATURES_FILE: bigFile,
+      THOR_BIFURCATION_OUTPUT_DIR: outDir,
+      THOR_BIFURCATION_BUDGET_MS: '5000' };
+    delete childEnv.THOR_REVIEW_API_URL;
+    delete childEnv.THOR_REVIEW_PASSWORD_1;
+    const child = spawnSync(process.execPath,
+      ['--max-old-space-size=64',
+        new URL('../../scripts/generate-thor-bifurcations.mjs', import.meta.url).pathname,
+        '2026-12-28'],
+      { env: childEnv, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+    assert.equal(child.status, 0, 'filho heap64: ' + (child.stderr || child.stdout));
+    const report = JSON.parse(child.stdout);
+    assert.equal(report.ok, true);
+    assert.equal(report.items.length, 5);
+    assert.ok(report.candidates > 1000, 'candidatos totais ' + report.candidates);
+    assert.ok(report.candidatePool <= 360, 'pool retido ' + report.candidatePool);
+    assert.ok(fs.existsSync(path.join(outDir, '2026-12-28.json')));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
