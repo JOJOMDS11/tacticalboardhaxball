@@ -67,14 +67,14 @@
       {
         "feature": "movement.apoio",
         "previous": 2292,
-        "current": 12721,
-        "delta": 10429
+        "current": 13142,
+        "delta": 10850
       },
       {
         "feature": "movement.atração de pressão",
         "previous": 62,
-        "current": 528,
-        "delta": 466
+        "current": 562,
+        "delta": 500
       },
       {
         "feature": "movement.cobertura",
@@ -85,8 +85,8 @@
       {
         "feature": "movement.corrida sem bola",
         "previous": 58,
-        "current": 356,
-        "delta": 298
+        "current": 364,
+        "delta": 306
       },
       {
         "feature": "passes.passe em profundidade",
@@ -103,8 +103,8 @@
       {
         "feature": "passes.tabelinha / devolução",
         "previous": 4,
-        "current": 20,
-        "delta": 16
+        "current": 21,
+        "delta": 17
       },
       {
         "feature": "passes.terceiro homem",
@@ -131,20 +131,20 @@
       {
         "feature": "movement.apoio",
         "previous": 2292,
-        "current": 12721,
-        "delta": 10429
+        "current": 13142,
+        "delta": 10850
       },
       {
         "feature": "movement.atração de pressão",
         "previous": 62,
-        "current": 528,
-        "delta": 466
+        "current": 562,
+        "delta": 500
       },
       {
         "feature": "movement.corrida sem bola",
         "previous": 58,
-        "current": 356,
-        "delta": 298
+        "current": 364,
+        "delta": 306
       },
       {
         "feature": "passes.passe sob pressão",
@@ -155,8 +155,8 @@
       {
         "feature": "passes.tabelinha / devolução",
         "previous": 4,
-        "current": 20,
-        "delta": 16
+        "current": 21,
+        "delta": 17
       }
     ],
     "decreased": [],
@@ -165,14 +165,14 @@
       {
         "motif": "local_overload",
         "previous": 2292,
-        "current": 12721,
-        "delta": 10429
+        "current": 13142,
+        "delta": 10850
       },
       {
         "motif": "off_ball_run",
         "previous": 58,
-        "current": 356,
-        "delta": 298
+        "current": 364,
+        "delta": 306
       },
       {
         "motif": "press_escape",
@@ -183,8 +183,8 @@
       {
         "motif": "pressure_attraction",
         "previous": 62,
-        "current": 528,
-        "delta": 466
+        "current": 562,
+        "delta": 500
       },
       {
         "motif": "switch_of_play",
@@ -201,40 +201,33 @@
       {
         "motif": "wall_pass",
         "previous": 4,
-        "current": 20,
-        "delta": 16
+        "current": 21,
+        "delta": 17
       }
     ]
   },
   "evaluation": {
-    "status": "sem_melhora_comprovada",
-    "approvalEligible": false,
+    "status": "melhora_detectada",
+    "approvalEligible": true,
     "baseline": {
       "label": "modelo_ativo",
       "attempts": 6,
-      "generated": 6,
-      "successRate": 1,
-      "averagePasses": 2.833,
+      "generated": 5,
+      "successRate": 0.8333333333333334,
+      "averagePasses": 2.8,
       "multiPassShare": 1,
-      "averageMovements": 4.833,
+      "averageMovements": 4.8,
       "threePlayerShare": 1,
-      "categoryDiversity": 5,
+      "categoryDiversity": 3,
       "uniqueFingerprintShare": 1,
-      "uniqueFingerprints": 6,
+      "uniqueFingerprints": 5,
       "exactlyOneShotShare": 1,
       "technicalGuidanceShare": 0,
       "samples": [
         {
           "index": 0,
-          "valid": true,
-          "category": "defensive_wall",
-          "passCount": 3,
-          "movementCount": 5,
-          "playerParticipation": 3,
-          "fingerprint": "109cca87ef4b622d39fbf2b47aaf82a7e96c738b20745a96b5a00b4c36fa0d3c",
-          "shotCount": 1,
-          "technicalModelUsed": false,
-          "technicalDecisionSummary": null
+          "valid": false,
+          "reason": "no_solved_scenario"
         },
         {
           "index": 1,
@@ -251,11 +244,11 @@
         {
           "index": 2,
           "valid": true,
-          "category": "switch_play",
+          "category": "press_escape",
           "passCount": 3,
           "movementCount": 5,
           "playerParticipation": 3,
-          "fingerprint": "4597db066cb679cb7d86a390ccbcd61801e8d41df5dcb403a38e0ebe41bffa44",
+          "fingerprint": "20075e5d30c69c2d1b2150b279e84049bea2dc6334fb2f628a8bd35c6b592e09",
           "shotCount": 1,
           "technicalModelUsed": false,
           "technicalDecisionSummary": null
@@ -424,11 +417,14 @@
       ]
     },
     "qualityScore": {
-      "baseline": 0.9833,
+      "baseline": 0.8917,
       "proposed": 0.9833
     },
     "noRegression": true,
-    "improved": false,
-    "reason": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
-  }
+    "improved": true,
+    "reason": "O novo modelo melhorou as métricas do gerador sem reduzir a taxa de soluções válidas."
+  },
+  "previousModelId": "hbr2-2026-12-27-e039fea93b",
+  "previousEvaluationStatus": "sem_melhora_comprovada",
+  "synchronizedAt": "2026-12-28T02:55:22.034Z"
 }
