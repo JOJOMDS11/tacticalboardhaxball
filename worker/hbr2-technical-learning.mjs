@@ -13,11 +13,23 @@ const norm=(v,scale)=>clamp(Number(v||0)/scale,-1,1);
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Convenções reais da memória: legado 0=red/1=blue e Haxball 1=red/2=blue
+// (ingest curado). Sem o 2 no registro, vale a legada.
+const teamSchemeOfRow=row=>{
+  for(const sample of Array.isArray(row?.stateSamples)?row.stateSamples:[]){
+    if(String(sample?.carrierTeam)==='2')return 'haxball';
+    for(const p of Array.isArray(sample?.players)?sample.players:[])
+      if(String(Array.isArray(p)?p[2]:p?.team)==='2')return 'haxball';
+  }
+  return 'legacy';
+};
+let TEAM_SCHEME='legacy';
 const teamOf=v=>{
   const t=String(v??'').toLowerCase();
-  if(t==='red'||t==='r'||t==='0')return 'red';
-  if(t==='blue'||t==='b'||t==='1')return 'blue';
-  return '';
+  if(t==='red'||t==='r'||t==='vermelho')return 'red';
+  if(t==='blue'||t==='b'||t==='azul')return 'blue';
+  if(TEAM_SCHEME==='haxball')return t==='1'?'red':t==='2'?'blue':'';
+  return t==='0'?'red':t==='1'?'blue':'';
 };
 function ballOf(sample){
   const b=sample?.ball;
@@ -27,7 +39,9 @@ function ballOf(sample){
 }
 function playersOf(sample){
   return (Array.isArray(sample?.players)?sample.players:[])
-    .map((p,index)=>({index,team:teamOf(p?.team),id:p?.id??p?.playerId??index,x:+p?.x,y:+p?.y,raw:p}))
+    .map((p,index)=>Array.isArray(p)
+      ? {index,team:teamOf(p[2]),id:p[3]??index,x:+p[0],y:+p[1],raw:{}}
+      : {index,team:teamOf(p?.team),id:p?.id??p?.playerId??index,x:+p?.x,y:+p?.y,raw:p})
     .filter(p=>p.team&&Number.isFinite(p.x)&&Number.isFinite(p.y));
 }
 function possessionOf(sample){return teamOf(sample?.carrierTeam??sample?.possessionTeam??sample?.ballTeam)}
@@ -151,6 +165,8 @@ function wilson(success,total,z=1.96){
 export function extractTechniqueEvents(rows){
   const events=[],rejected={invalidMatch:0,missingPlayerOrBall:0,ambiguousContact:0,notKickLike:0};
   for(const row of rows||[]){
+    TEAM_SCHEME=teamSchemeOfRow(row);
+    const curated=row?.source==='ingest-rar';
     const samples=Array.isArray(row?.stateSamples)?row.stateSamples:[];
     const matchKey=String(row?.sourceReplayId||'unknown')+':'+String(row?.matchIndex??0);
     let lastEvent=-99;
@@ -214,6 +230,7 @@ export function extractTechniqueEvents(rows){
         clamp(aimError,0,1),norm(keeperVelocity.speed,12)
       ];
       const event={
+        curated, collectionSource:typeof row?.source==='string'?row.source:null,
         matchKey,actorKey:matchKey+':'+kicker.team+':'+String(kicker.id),actorTeam:kicker.team,kind,firstTime,contactZone,bodyAngleObserved:facing.observed,targetSide,
         incomingSpeed:Number(incoming.speed.toFixed(3)),outgoingSpeed:Number(outgoing.speed.toFixed(3)),
         incomingAngle:Number(incoming.angle.toFixed(4)),outgoingAngle:Number(outgoing.angle.toFixed(4)),
@@ -250,13 +267,14 @@ function trainMlp(train,validation,epochs=120){
   for(let epoch=0;epoch<epochs;epoch++){
     const ordered=train.slice().sort((a,b)=>hashText(a.matchKey+':'+epoch)-hashText(b.matchKey+':'+epoch));
     for(const row of ordered){
+      const step=lr*(Number(row.weight)||1);
       const f=forward(model,row.x),target=TECHNIQUE_CLASSES.indexOf(row.label),d2=f.p.slice();d2[target]-=1;
       const d1=Array(hidden).fill(0);
-      for(let i=0;i<hidden;i++)for(let j=0;j<classes;j++){d1[i]+=model.w[1][i][j]*d2[j];model.w[1][i][j]-=lr*f.hidden[i]*d2[j]}
-      for(let j=0;j<classes;j++)model.b[1][j]-=lr*d2[j];
+      for(let i=0;i<hidden;i++)for(let j=0;j<classes;j++){d1[i]+=model.w[1][i][j]*d2[j];model.w[1][i][j]-=step*f.hidden[i]*d2[j]}
+      for(let j=0;j<classes;j++)model.b[1][j]-=step*d2[j];
       for(let i=0;i<hidden;i++)d1[i]*=(1-f.hidden[i]*f.hidden[i]);
-      for(let i=0;i<input;i++)for(let j=0;j<hidden;j++)model.w[0][i][j]-=lr*row.x[i]*d1[j];
-      for(let j=0;j<hidden;j++)model.b[0][j]-=lr*d1[j];
+      for(let i=0;i<input;i++)for(let j=0;j<hidden;j++)model.w[0][i][j]-=step*row.x[i]*d1[j];
+      for(let j=0;j<hidden;j++)model.b[0][j]-=step*d1[j];
     }
   }
   const confusion=Array.from({length:classes},()=>Array(classes).fill(0));let correct=0;
@@ -265,12 +283,15 @@ function trainMlp(train,validation,epochs=120){
   return{model,metrics:{examples:validation.length,accuracy:validation.length?correct/validation.length:null,balancedAccuracy:recalls.length?recalls.reduce((a,b)=>a+b,0)/recalls.length:null,confusion}};
 }
 export function trainTechnicalLearning(rows){
-  const extracted=extractTechniqueEvents(rows);
+  return trainTechnicalLearningFromEvents(extractTechniqueEvents(rows));
+}
+export function trainTechnicalLearningFromEvents(extracted){
+  const rows=null;
   const events=extracted.events,groups=[...new Set(events.map(e=>e.matchKey))].sort();
   const validationGroups=new Set(groups.filter(key=>hashText(key)%5===0));
   if(groups.length>1&&validationGroups.size===0)validationGroups.add(groups.at(-1));
   if(groups.length>1&&validationGroups.size===groups.length)validationGroups.delete(groups[0]);
-  const examples=events.map(e=>({x:e.x,label:e.judgment,matchKey:e.matchKey}));
+  const examples=events.map(e=>({x:e.x,label:e.judgment,matchKey:e.matchKey,weight:e.curated?2:1,curated:e.curated===true}));
   const train=examples.filter(e=>!validationGroups.has(e.matchKey)),validation=examples.filter(e=>validationGroups.has(e.matchKey));
   const byFamily=new Map();
   for(const event of events){
@@ -308,6 +329,9 @@ export function trainTechnicalLearning(rows){
       schemaVersion:1,version:TECHNIQUE_VERSION,status:trained?'trained':'insufficient_data',
       source:'HBR2 replay trajectories; labels from independent rule-based execution judge; ambiguous events excluded',
       eventCount:events.length,unknownOrRejected:extracted.rejected,
+      curated:{events:events.filter(e=>e.curated).length,
+        matches:new Set(events.filter(e=>e.curated).map(e=>e.matchKey)).size,
+        trainingWeight:2,priority:'curated-ingest-first'},
       distinctMatches:acceptedMatches,trainingMatches:groups.length-holdoutMatches,validationMatches:holdoutMatches,
       classCounts:Object.fromEntries(TECHNIQUE_CLASSES.map(label=>[label,events.filter(e=>e.judgment===label).length])),
       validation:metrics,classification,targetAccuracy:0.8,targetBalancedAccuracy:0.8,

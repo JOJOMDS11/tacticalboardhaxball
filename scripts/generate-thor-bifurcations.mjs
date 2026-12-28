@@ -149,6 +149,7 @@ async function main() {
     : await publishToApi(set);
   console.log(JSON.stringify({ ok: true, date, created, file, publication,
     quota: set.quota, candidates: set.candidates, candidatePool: set.candidatePool,
+    curatedItems: set.items.filter(i => i.curated).length,
     seedSalt: set.seedSalt || null, playIds: set.items.map(i => i.playId),
     items: set.items.map(item => ({ itemId: item.itemId, category: item.category,
       selectionMode: item.selectionMode, focal: item.focalLabel,

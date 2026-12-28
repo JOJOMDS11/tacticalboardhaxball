@@ -122,3 +122,16 @@ nota 1–5/GK-VL-PV/foco).
   tela de login da avaliação. Adm (jojos) não pode ser desativado.
 - Modelos sem preflight CORS: fetch sem headers customizados pro
   raw/API do GitHub, fallback raw -> mesmo domínio -> API, erro claro.
+
+## Prioridade da coleção curada (28/12/2026)
+
+Os replays de time/seleção do ingest (`source: "ingest-rar"` na memória,
+49 arquivos / 122 partidas / 345.447 amostras) furam a fila: avaliação
+humana (5/dia) e bifurcação (3/dia, dúvida e sorteada) escolhem lances
+curados antes da memória antiga, enquanto houver curado elegível não usado.
+A sorteada continua só medindo, nunca treina. Dias já gerados e votos não
+mudam. No aprendizado técnico do modelo, o formato curado (players em
+array, equipes 1/2) agora é lido e entra com peso 2 no treino (validação
+sem peso, por partida inteira); a leitura da memória é em streaming.
+`scripts/thor-curated-priority.mjs` carimba a contagem em
+`thor-curated-priority.json` sem reprocessar replay.

@@ -81,7 +81,7 @@ function extractArchive(archive, dest) {
   if (!replays.length) throw new Error('Nenhum .hbr2 dentro do arquivo (' + entries.length + ' itens).');
   if (replays.length > MAX_FILES) throw new Error(replays.length + ' replays — acima do teto de ' + MAX_FILES + '.');
   for (const e of entries) if (unsafeEntry(e)) throw new Error('Caminho perigoso dentro do arquivo: ' + e);
-  const args = tool.bin === 'bsdtar' ? ['-xf', archive, '-C', dest, '--include', '*.hbr2', '--include', '*.HBR2']
+  const args = tool.bin === 'bsdtar' ? ['-xf', archive, '-C', dest, '--include', '*.[hH][bB][rR]2']
     : tool.bin === '7z' ? ['x', '-y', '-o' + dest, archive, '*.hbr2', '-r']
     : ['x', '-o+', '-inul', archive, '*.hbr2', dest + '/'];
   const r = spawnSync(tool.bin, args, { encoding: 'utf8', maxBuffer: 4 << 20 });

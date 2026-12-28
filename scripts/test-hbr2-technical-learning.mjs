@@ -55,4 +55,17 @@ assert.equal(classification.playJudgment.matches,result.report.validationMatches
 assert.ok(classification.playerPerformance.players>0,'player performance must aggregate multiple actions by match-scoped actor');
 assert.ok(classification.playerPerformance.accuracy!==null,'player classification accuracy must be computed from holdout player groups');
 assert.ok(result.report.note.includes('not human ground truth')||result.report.note.includes('proxies'));
+// Formato real do ingest curado: players em array [x,y,team,id], equipes
+// numéricas Haxball 1=red/2=blue, source ingest-rar. Antes: 0 eventos.
+const curatedRows=rows.slice(0,6).map((row,i)=>({...row,source:'ingest-rar',
+  sourceReplayId:'curado-'+i,
+  stateSamples:row.stateSamples.map(sample=>({...sample,
+    carrierTeam:sample.carrierTeam==='red'?1:2,
+    players:sample.players.map(p=>[p.x,p.y,p.team==='red'?1:2,p.id])}))}));
+const curatedExtracted=extractTechniqueEvents(curatedRows);
+assert.ok(curatedExtracted.events.length>0,'curated ingest format must produce technical events');
+assert.ok(curatedExtracted.events.every(e=>e.curated===true));
+const curatedResult=trainTechnicalLearning([...rows,...curatedRows]);
+assert.ok(curatedResult.report.curated.events>0);
+assert.equal(curatedResult.report.curated.trainingWeight,2);
 console.log(JSON.stringify({ok:true,events:extracted.events.length,distinctMatches:result.report.distinctMatches,validationMatches:result.report.validationMatches,status:result.report.status,achieved80:result.report.achieved80,classes:result.report.classCounts},null,2));

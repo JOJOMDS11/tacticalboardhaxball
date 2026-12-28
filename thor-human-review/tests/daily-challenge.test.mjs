@@ -5,7 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  parseReplayFeatures, auditMemory, extractExperiences, buildDailyChallenge
+  parseReplayFeatures, auditMemory, extractExperiences, buildDailyChallenge,
+  buildDailyReviewSet, createDailyReviewCollector
 } from '../challenge/from-memory.mjs';
 import { createHandler, memoryStore, challengeCalendar } from '../server/core.mjs';
 
@@ -522,4 +523,23 @@ test('voltar ao lance avaliado restaura tudo salvo; próximo limpa tudo', async 
   const ownerDetail = await (await handler(req('/plays/' + playKey, owner))).json();
   assert.equal(ownerDetail.reviews.filter(r => r.reviewerId === 'avaliador-1').length, 0,
     'adm sem voto próprio: formulário dele abre limpo, sem herdar o do kun');
+});
+
+test('curados ingest-rar furam a fila da avaliação sem reciclar usado', () => {
+  const curated = [10, 11, 12, 13, 14, 15].map(i =>
+    ({ ...memoryRow(i), source: 'ingest-rar', ingestedAt: '2026-12-28T03:15:00.000Z' }));
+  const mixed = [...rows, ...curated];
+  const audit = auditMemory(mixed);
+  assert.equal(audit.curated.records, 6);
+  assert.ok(audit.curated.eligibleExperiences > 0);
+  const set = buildDailyReviewSet({ rows: mixed, date: '2026-12-28' });
+  assert.equal(set.ok, true);
+  assert.equal(set.items.length, 5);
+  assert.ok(set.items.every(i => i.challenge.provenance.curated === true &&
+    i.challenge.priority === 'curated-ingest-first'), '5 lances curados primeiro');
+  const collector = createDailyReviewCollector({ date: '2026-12-28', cap: 5 });
+  for (const e of audit.experiences) collector.addExperience(e);
+  const pool = collector.finish();
+  assert.ok(pool.retainedCuratedExperiences > 0);
+  assert.ok(pool.experiences[0].provenance.curated === true);
 });

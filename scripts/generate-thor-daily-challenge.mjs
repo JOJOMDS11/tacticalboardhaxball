@@ -177,7 +177,8 @@ async function generateDay(date, slots) {
     recovered: date < todayInSaoPaulo(), items: out,
     audit: audit ? { records: audit.records, distinctMatches: audit.distinctMatches,
       stateSamples: audit.stateSamples, eligibleExperiences: audit.eligibleExperiences,
-      rejected: audit.rejected, decisionSources: audit.decisionSources } : null,
+      rejected: audit.rejected, decisionSources: audit.decisionSources,
+      curated: audit.curated || null } : null,
     trainingStarted: false, modelTouched: false, memoryMutated: false };
 }
 

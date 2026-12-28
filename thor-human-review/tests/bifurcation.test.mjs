@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import { auditMemory } from '../challenge/from-memory.mjs';
 import {
   bifurcationCandidates, selectDailyBifurcations, simulateBranch,
-  simulateBifurcation, buildDailyBifurcationSet, pairedRandom, branchesAreDistinct, branchVisualDivergence
+  simulateBifurcation, buildDailyBifurcationSet, pairedRandom, branchesAreDistinct, branchVisualDivergence,
+  createBifurcationCandidateCollector
 } from '../bifurcation/engine.mjs';
 import { createHandler, memoryStore } from '../server/core.mjs';
 import { cleanupCandidates, isProtectedVotePath } from '../../scripts/sync-thor-bifurcation-votes.mjs';
@@ -821,4 +822,20 @@ test('privacidade: convidado nunca vê voto/opinião do adm, nem depois de votar
   assert.equal(admin.bifurcationVotes[0].comment, 'opiniao do kun');
   // Candidatos de aprendizado: só adm.
   assert.equal((await handler(req('/bifurcation/candidates', guest))).status, 403);
+});
+
+test('curados ingest-rar furam a fila da bifurcação nas 3 categorias', () => {
+  const curatedRows = Array.from({ length: 10 }, (_, i) =>
+    ({ ...memoryRow(100 + i), source: 'ingest-rar' }));
+  const mixedAudit = auditMemory([...rows, ...curatedRows]);
+  const candidates = bifurcationCandidates(mixedAudit.experiences);
+  const selection = selectDailyBifurcations(candidates, '2026-12-28');
+  assert.equal(selection.ok, true);
+  assert.ok(selection.items.every(i => i.provenance.curated === true),
+    'dúvida e sorteada saem da coleção curada primeiro');
+  assert.equal(selection.items.find(i => i.selectionMode === 'sorteada').trainingEligible, false);
+  const collector = createBifurcationCandidateCollector({ date: '2026-12-28' });
+  for (const e of mixedAudit.experiences) collector.addExperience(e);
+  const pool = collector.finish();
+  assert.ok(pool.candidates.some(c => c.randomPool && c.provenance.curated === true));
 });

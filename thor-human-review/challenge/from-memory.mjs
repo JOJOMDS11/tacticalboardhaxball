@@ -29,6 +29,15 @@ import { createInterface } from 'node:readline';
 import { replayKey } from '../adapters/players.mjs';
 
 export const MEMORY_SOURCE = 'replay-features.jsonl';
+// Coleção curada de time/seleção ingerida do .rar: fura a fila da memória
+// antiga na seleção dos desafios, sem reprocessar replay nem apagar voto.
+export const CURATED_COLLECTION_SOURCE = 'ingest-rar';
+export const isCuratedRow = row => row?.source === CURATED_COLLECTION_SOURCE;
+export const isCuratedExperience = e =>
+  e?.provenance?.curated === true ||
+  e?.provenance?.collectionSource === CURATED_COLLECTION_SOURCE ||
+  e?.origin?.curated === true;
+export const curatedTier = e => isCuratedExperience(e) ? 0 : 1;
 const WINDOW_BEFORE = 30;
 const WINDOW_AFTER = 30;
 const MIN_WINDOW_SAMPLES = 20;
@@ -400,7 +409,7 @@ function decisionPoints(row, parsed, scheme) {
 // consumida e liberada antes da próxima linha ser lida.
 function createExtractStats() {
   return {
-    eligibleExperiences: 0,
+    eligibleExperiences: 0, curatedExperiences: 0,
     rejected: { semOrigem: 0, semAmostras: 0, semDecisao: 0, janelaCurta: 0, semJogadores: 0 },
     decisionSources: {},
     format: { samplesWithBall: 0, samplesWithSixPlayers: 0,
@@ -449,6 +458,7 @@ function extractRowExperiences(row, stats, emit) {
     decisionSources[point.source] = (decisionSources[point.source] || 0) + 1;
     const playId = 'memoria-' + sha([matchKey, point.sampleIndex].join(':')).slice(0, 16);
     stats.eligibleExperiences++;
+    if (isCuratedRow(row)) stats.curatedExperiences++;
     emit({
       playId,
       kind: point.kind,
@@ -460,6 +470,9 @@ function extractRowExperiences(row, stats, emit) {
         sampleIndex: point.sampleIndex,
         tick: point.tick,
         decisionSource: point.source,
+        collectionSource: typeof row.source === 'string' ? row.source : null,
+        curated: isCuratedRow(row),
+        ingestedAt: typeof row.ingestedAt === 'string' ? row.ingestedAt : null,
         windowStartIndex: startIndex,
         windowEndIndex: endIndex,
         actorTeam: point.actorTeam,
@@ -488,7 +501,8 @@ function extractRowExperiences(row, stats, emit) {
           source: MEMORY_SOURCE, provenance: 'replay_features_persisted',
           sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
           sampleIndex: point.sampleIndex, tick: point.tick,
-          decisionSource: point.source,
+          decisionSource: point.source, collectionSource: typeof row.source === 'string' ? row.source : null,
+          curated: isCuratedRow(row),
           windowStartIndex: startIndex, windowEndIndex: endIndex
         }],
         // Sem opinião registrada na memória: não inventar nota, melhor
@@ -503,7 +517,8 @@ function extractRowExperiences(row, stats, emit) {
           kind: 'thor_memory', source: MEMORY_SOURCE,
           sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
           matchKey, sampleIndex: point.sampleIndex, tick: point.tick,
-          decisionSource: point.source,
+          decisionSource: point.source, collectionSource: typeof row.source === 'string' ? row.source : null,
+          curated: isCuratedRow(row),
           windowStartIndex: startIndex, windowEndIndex: endIndex
         }
       }
@@ -519,7 +534,7 @@ export function extractExperiences(rows, onExperience = null) {
   const emit = onExperience || (experience => experiences.push(experience));
   for (const row of rows || []) extractRowExperiences(row, stats, emit);
   experiences.sort((a, b) => a.playId.localeCompare(b.playId));
-  return { experiences, rejected: stats.rejected,
+  return { experiences, curatedExperiences: stats.curatedExperiences, rejected: stats.rejected,
     decisionSources: stats.decisionSources, format: stats.format };
 }
 
@@ -531,6 +546,7 @@ export async function streamMemoryAudit(filePath, { onExperience = null } = {}) 
   const stats = createExtractStats();
   const matches = new Set();
   let records = 0, invalidLines = 0, recordsWithOrigin = 0, stateSamples = 0;
+  let curatedRecords = 0, curatedSamples = 0; const curatedMatches = new Set();
   const lines = createInterface({
     input: createReadStream(filePath, { encoding: 'utf8', highWaterMark: 64 * 1024 }),
     crlfDelay: Infinity
@@ -543,6 +559,9 @@ export async function streamMemoryAudit(filePath, { onExperience = null } = {}) 
     const key = replayKey(row);
     if (key) { matches.add(key); recordsWithOrigin++; }
     if (Array.isArray(row?.stateSamples)) stateSamples += row.stateSamples.length;
+    if (isCuratedRow(row)) { curatedRecords++;
+      if (key) curatedMatches.add(key);
+      if (Array.isArray(row?.stateSamples)) curatedSamples += row.stateSamples.length; }
     extractRowExperiences(row, stats, onExperience || (() => {}));
     row = null; // libera a partida antes de ler a próxima linha
   }
@@ -554,6 +573,8 @@ export async function streamMemoryAudit(filePath, { onExperience = null } = {}) 
     distinctMatches: matches.size,
     stateSamples,
     eligibleExperiences: stats.eligibleExperiences,
+    curated: { records: curatedRecords, distinctMatches: curatedMatches.size,
+      stateSamples: curatedSamples, eligibleExperiences: stats.curatedExperiences },
     rejected: stats.rejected,
     decisionSources: stats.decisionSources,
     format: stats.format
@@ -568,7 +589,8 @@ export function auditMemory(rows, invalidLines = 0) {
     if (key) { matches.add(key); rowsWithOrigin++; }
     if (Array.isArray(row?.stateSamples)) samples += row.stateSamples.length;
   }
-  const { experiences, rejected, decisionSources, format } = extractExperiences(rows);
+  const { experiences, curatedExperiences, rejected, decisionSources, format } = extractExperiences(rows);
+  const curatedRows = (rows || []).filter(isCuratedRow);
   return {
     source: MEMORY_SOURCE,
     records: (rows || []).length,
@@ -577,6 +599,10 @@ export function auditMemory(rows, invalidLines = 0) {
     distinctMatches: matches.size,
     stateSamples: samples,
     eligibleExperiences: experiences.length,
+    curated: { records: curatedRows.length,
+      distinctMatches: new Set(curatedRows.map(replayKey).filter(Boolean)).size,
+      stateSamples: curatedRows.reduce((n, r) => n + (Array.isArray(r?.stateSamples) ? r.stateSamples.length : 0), 0),
+      eligibleExperiences: curatedExperiences },
     rejected,
     decisionSources,
     format,
@@ -638,8 +664,10 @@ export function selectDailyExperience(experiences, date, usedPlayIds = [], slot 
   const fresh = (experiences || []).filter(e => !used.has(e.playId) &&
     !usedExperiences.some(u => isNearDuplicateExperience(e, u)));
   if (!fresh.length) return null;
-  const best = Math.min(...fresh.map(e => focusTier(e, focus)));
-  const pool = fresh.filter(e => focusTier(e, focus) === best);
+  const bestCurated = Math.min(...fresh.map(curatedTier));
+  const queued = fresh.filter(e => curatedTier(e) === bestCurated);
+  const best = Math.min(...queued.map(e => focusTier(e, focus)));
+  const pool = queued.filter(e => focusTier(e, focus) === best);
   const index = parseInt(sha('thor-desafio:' + date + ':' + slot + ':' + focus).slice(0, 8), 16) % pool.length;
   return pool[index];
 }
@@ -660,7 +688,7 @@ export function selectDailyExperiences(experiences, date, usedPlayIds = [],
     const index = startIndex + i;
     const pool = fresh.filter(e => !taken.has(e.playId) &&
       !picked.some(p => isNearDuplicateExperience(e, p)))
-      .sort((a, b) => focusTier(a, focus) - focusTier(b, focus) ||
+      .sort((a, b) => curatedTier(a) - curatedTier(b) || focusTier(a, focus) - focusTier(b, focus) ||
         sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + a.playId)
           .localeCompare(sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + b.playId)));
     if (!pool.length) break;
@@ -675,14 +703,14 @@ export function createDailyReviewCollector({ date, usedPlayIds = [], usedExperie
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
   const used = new Set(usedPlayIds);
   const kept = [];
-  let total = 0;
-  const rank = e => focusTier(e, focus) + ':' +
+  let total = 0, curatedTotal = 0;
+  const rank = e => curatedTier(e) + ':' + focusTier(e, focus) + ':' +
     sha('thor-avaliacao-pool:' + date + ':' + focus + ':' + e.playId);
   return {
     addExperience(e) {
       if (used.has(e.playId)) return;
       if (usedExperiences.some(u => isNearDuplicateExperience(e, u))) return;
-      total++;
+      total++; if (isCuratedExperience(e)) curatedTotal++;
       kept.push(e);
       if (kept.length > cap * 2) {
         kept.sort((a, b) => rank(a).localeCompare(rank(b)));
@@ -698,7 +726,8 @@ export function createDailyReviewCollector({ date, usedPlayIds = [], usedExperie
         diverse.push(e);
         if (diverse.length >= cap) break;
       }
-      return { experiences: diverse, totalExperiences: total,
+      return { experiences: diverse, totalExperiences: total, curatedExperiences: curatedTotal,
+        retainedCuratedExperiences: diverse.filter(isCuratedExperience).length,
         retainedExperiences: diverse.length };
     }
   };
@@ -715,6 +744,7 @@ function challengeOf(selected, { date, slot, generatedAt, focus }) {
     provenance: selected.provenance,
     generatedAt: generatedAt || new Date().toISOString(),
     generator: 'thor-daily-challenge-v1', primaryFocus: PRIMARY_FOCUS,
+    priority: isCuratedExperience(selected) ? 'curated-ingest-first' : 'memory',
     secondaryFocus: focus, secondaryFocusLabel: SECONDARY_FOCUSES[focus],
     trainingStarted: false, modelTouched: false, memoryMutated: false
   };

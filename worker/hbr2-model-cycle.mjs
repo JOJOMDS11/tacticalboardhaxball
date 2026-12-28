@@ -1025,25 +1025,43 @@ async function loadActive() {
 }
 async function runTechnicalLearning(date) {
   const inputPath = path.resolve(process.env.HBR2_REPLAY_FEATURES_FILE || path.join(ROOT, 'replay-features.jsonl'));
-  let raw;
-  try { raw = await fs.readFile(inputPath, 'utf8'); }
-  catch (error) {
+  // Streaming linha a linha: a memória com os 122 jogos curados não cabe
+  // inteira no heap da VPS. Só os eventos extraídos ficam retidos.
+  const { createReadStream } = await import('node:fs');
+  const { createInterface } = await import('node:readline');
+  const { extractTechniqueEvents, trainTechnicalLearningFromEvents } =
+    await import('./hbr2-technical-learning.mjs');
+  const events = [], rejected = { invalidMatch: 0, missingPlayerOrBall: 0, ambiguousContact: 0, notKickLike: 0 };
+  let sourceRecords = 0, curatedRecords = 0, lineIndex = 0;
+  try {
+    const lines = createInterface({
+      input: createReadStream(inputPath, { encoding: 'utf8', highWaterMark: 64 * 1024 }),
+      crlfDelay: Infinity });
+    for await (const line of lines) {
+      lineIndex++;
+      if (!line.trim()) continue;
+      let row;
+      try { row = JSON.parse(line); }
+      catch { throw new Error('Replay features JSONL inválido na linha ' + lineIndex); }
+      sourceRecords++;
+      if (row?.source === 'ingest-rar') curatedRecords++;
+      const part = extractTechniqueEvents([row]);
+      events.push(...part.events);
+      for (const k of Object.keys(rejected)) rejected[k] += part.rejected[k] || 0;
+      row = null;
+    }
+  } catch (error) {
     if (error.code === 'ENOENT') return { status: 'waiting_for_replay_features', input: inputPath, published: false };
     throw error;
   }
-  const rows = raw.split(/\r?\n/).filter(Boolean).map((line, index) => {
-    try { return JSON.parse(line); }
-    catch { throw new Error('Replay features JSONL inválido na linha ' + (index + 1)); }
-  });
-  const { trainTechnicalLearning } = await import('./hbr2-technical-learning.mjs');
-  const trained = trainTechnicalLearning(rows);
+  const trained = trainTechnicalLearningFromEvents({ events, rejected });
   const technicalDir = path.join(MODELS_DIR, date, 'technical');
   const neuralDir = path.join(ROOT, 'neural');
   await fs.mkdir(technicalDir, { recursive: true, mode: 0o750 });
   await fs.mkdir(neuralDir, { recursive: true, mode: 0o750 });
   const artifacts = [
     ['technical-model.json', trained.model],
-    ['technique-report.json', { ...trained.report, date, sourceRecords: rows.length }],
+    ['technique-report.json', { ...trained.report, date, sourceRecords, curatedRecords }],
     ['technique-library.json', trained.techniqueLibrary]
   ];
   for (const [name, value] of artifacts) {
@@ -1057,7 +1075,7 @@ async function runTechnicalLearning(date) {
     validationBalancedAccuracy: trained.report.validation.balancedAccuracy,
     enoughEvidence: trained.report.enoughEvidence, achieved80: trained.report.achieved80,
     targetAccuracy: 0.8, targetBalancedAccuracy: 0.8,
-    sourceRecords: rows.length, rawReplayDataPublished: false
+    sourceRecords, curatedRecords, rawReplayDataPublished: false
   };
   await writeJsonAtomic(path.join(technicalDir, 'summary.json'), summary);
   await writeJsonAtomic(path.join(neuralDir, 'technique-summary.json'), summary);

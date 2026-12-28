@@ -37,6 +37,11 @@ export const CANDIDATE_DOUBT_CAP_PER_CATEGORY = 60;
 export const CANDIDATE_RANDOM_CAP_PER_CATEGORY = 60;
 
 const sha = text => createHash('sha256').update(String(text)).digest('hex');
+// Coleção curada (ingest-rar) fura a fila: dentro de cada categoria ela é
+// escolhida antes da memória antiga; dúvida/sorteio valem dentro dela.
+export const isCuratedCandidate = c => c?.provenance?.curated === true ||
+  c?.provenance?.collectionSource === 'ingest-rar';
+const curatedTier = c => isCuratedCandidate(c) ? 0 : 1;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const round1 = v => Math.round(v * 10) / 10;
@@ -307,6 +312,7 @@ export function candidatesForExperience(experience) {
       playId: experience.playId,
       category,
       kind: experience.kind,
+      curated: experience.provenance?.curated === true,
       provenance: experience.provenance,
       initialState: state,
       focalPlayerId: focal.id,
@@ -356,13 +362,14 @@ export function createBifurcationCandidateCollector({
   const usedPlays = new Set([...usedPlayIds, ...usedCandidateIds,
     ...usedExperiences.map(e => e?.playId).filter(Boolean)]);
   const byCategory = new Map(BIFURCATION_CATEGORIES.map(category => [category, {
-    top: [], reservoir: [], seen: 0,
+    top: [], reservoir: [], curatedReservoir: [], seen: 0, curatedSeen: 0,
     rng: seededRng('thor-bifurcacao-reservoir:' + date + ':' + seedSalt + ':' + category)
   }]));
   let totalCandidates = 0;
   const tieKey = c => sha('thor-bifurcacao-duvida:' + date + ':' + seedSalt + ':' +
     c.category + ':' + c.candidateId);
-  const byDoubt = (a, b) => Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
+  const byDoubt = (a, b) => curatedTier(a) - curatedTier(b) ||
+    Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
     tieKey(a).localeCompare(tieKey(b));
   const better = (a, b) => byDoubt(a, b) < 0;
   function addCandidate(candidate) {
@@ -379,7 +386,16 @@ export function createBifurcationCandidateCollector({
       bucket.top[bucket.top.length - 1] = candidate;
       bucket.top.sort(byDoubt);
     }
-    // Reservatório uniforme (algoritmo R) pra vaga sorteada.
+    // Reservatório uniforme (algoritmo R) pra vaga sorteada. Curados têm
+    // reservatório próprio pra furar a fila sem virar sorteio viciado neles.
+    if (isCuratedCandidate(candidate)) {
+      bucket.curatedSeen++;
+      if (bucket.curatedReservoir.length < randomCap) bucket.curatedReservoir.push(candidate);
+      else if (randomCap > 0) {
+        const j = Math.floor(bucket.rng() * bucket.curatedSeen);
+        if (j < randomCap) bucket.curatedReservoir[j] = candidate;
+      }
+    }
     bucket.seen++;
     if (bucket.reservoir.length < randomCap) bucket.reservoir.push(candidate);
     else if (randomCap > 0) {
@@ -395,11 +411,11 @@ export function createBifurcationCandidateCollector({
     finish() {
       const byId = new Map();
       for (const bucket of byCategory.values()) {
-        const inReservoir = new Set(bucket.reservoir.map(c => c.candidateId));
+        const inReservoir = new Set([...bucket.reservoir, ...bucket.curatedReservoir].map(c => c.candidateId));
         for (const candidate of bucket.top)
           byId.set(candidate.candidateId,
             inReservoir.has(candidate.candidateId) ? { ...candidate, randomPool: true } : candidate);
-        for (const candidate of bucket.reservoir)
+        for (const candidate of [...bucket.curatedReservoir, ...bucket.reservoir])
           if (!byId.has(candidate.candidateId)) byId.set(candidate.candidateId, { ...candidate, randomPool: true });
       }
       const candidates = [...byId.values()];
@@ -423,7 +439,8 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
     ...usedExperiences.map(e => e?.playId).filter(Boolean)]);
   const tieKey = c => sha('thor-bifurcacao-duvida:' + date + ':' + seedSalt + ':' +
     c.category + ':' + c.candidateId);
-  const byDoubt = (a, b) => Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
+  const byDoubt = (a, b) => curatedTier(a) - curatedTier(b) ||
+    Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
     tieKey(a).localeCompare(tieKey(b));
   const attempt = (strictNear) => {
     const rng = seededRng('thor-bifurcacao:' + date + ':' + seedSalt);
@@ -438,7 +455,9 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
       !usedPlays.has(c.playId) && !pickedPlays.has(c.playId) && !nearPickedOrUsed(c));
     const randomEligible = poolOf(randomCategory);
     const reservoir = randomEligible.filter(c => c.randomPool);
-    const randomPool = (reservoir.length ? reservoir : randomEligible)
+    const baseRandomPool = reservoir.length ? reservoir : randomEligible;
+    const curatedRandom = baseRandomPool.filter(isCuratedCandidate);
+    const randomPool = (curatedRandom.length ? curatedRandom : baseRandomPool)
       .slice().sort((a, b) => tieKey(a).localeCompare(tieKey(b)));
     if (!randomPool.length) return null;
     const randomPick = randomPool[Math.floor(rng() * randomPool.length)];
@@ -891,6 +910,8 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
         playId: item.playId, category: item.category, kind: item.kind,
         selectionMode: item.selectionMode, measuredOnly: item.measuredOnly,
         trainingEligible: item.trainingEligible, testOnly: false,
+        curated: isCuratedCandidate(item),
+        priority: isCuratedCandidate(item) ? 'curated-ingest-first' : 'memory',
         focalPlayerId: item.focalPlayerId, focalLabel: item.focalLabel,
         focalTeam: item.focalTeam, provenance: item.provenance,
         initialState: item.initialState,
