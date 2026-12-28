@@ -1,32 +1,32 @@
 {
   "schema": "hbr2-tactical-model-v1",
-  "modelId": "hbr2-2026-12-27-e039fea93b",
+  "modelId": "hbr2-2026-12-27-31eebdb9ee",
   "date": "2026-12-27",
-  "createdAt": "2026-12-28T01:29:51.746Z",
+  "createdAt": "2026-12-28T02:55:22.024Z",
   "status": "candidate",
   "source": "tactical-knowledge.json",
-  "sourceReplayCount": 14,
-  "acceptedMatchCount": 42,
+  "sourceReplayCount": 15,
+  "acceptedMatchCount": 43,
   "dataQuality": {
-    "independentMatches": 42,
-    "replayFiles": 14,
+    "independentMatches": 43,
+    "replayFiles": 15,
     "confidence": "amostra_ainda_pequena",
     "minimumSuggestedMatches": 50
   },
   "categories": {
     "passes": {
-      "observations": 32,
+      "observations": 33,
       "confidence": "média",
       "status": "evidencia_encontrada",
       "features": [
         {
           "label": "tabelinha / devolução",
-          "count": 20,
+          "count": 21,
           "observed": true,
           "evidence": [
             {
               "key": "wall_pass",
-              "count": 20,
+              "count": 21,
               "source": "$.motifs.wall_pass"
             }
           ]
@@ -150,42 +150,42 @@
       ]
     },
     "movement": {
-      "observations": 13605,
+      "observations": 14068,
       "confidence": "média",
       "status": "evidencia_encontrada",
       "features": [
         {
           "label": "corrida sem bola",
-          "count": 356,
+          "count": 364,
           "observed": true,
           "evidence": [
             {
               "key": "off_ball_run",
-              "count": 356,
+              "count": 364,
               "source": "$.motifs.off_ball_run"
             }
           ]
         },
         {
           "label": "apoio",
-          "count": 12721,
+          "count": 13142,
           "observed": true,
           "evidence": [
             {
               "key": "local_overload",
-              "count": 12721,
+              "count": 13142,
               "source": "$.motifs.local_overload"
             }
           ]
         },
         {
           "label": "atração de pressão",
-          "count": 528,
+          "count": 562,
           "observed": true,
           "evidence": [
             {
               "key": "pressure_attraction",
-              "count": 528,
+              "count": 562,
               "source": "$.motifs.pressure_attraction"
             }
           ]
@@ -201,19 +201,19 @@
   },
   "generatorKnowledge": {
     "schemaVersion": 1,
-    "sourceReplayCount": 14,
-    "acceptedMatchCount": 42,
+    "sourceReplayCount": 15,
+    "acceptedMatchCount": 43,
     "motifs": {
-      "local_overload": 12721,
-      "pressure_attraction": 528,
-      "off_ball_run": 356,
+      "local_overload": 13142,
+      "pressure_attraction": 562,
+      "off_ball_run": 364,
       "third_player_combination": 4,
-      "wall_pass": 20,
+      "wall_pass": 21,
       "switch_of_play": 0,
       "press_escape": 8
     }
   },
-  "knowledgeHash": "e039fea93b25cccc3b125ef872e27b2729f0f3ca04633cac672ecf96ac4f5335",
+  "knowledgeHash": "31eebdb9ee1bf291ae0d97d7f391ddf0ca7894422346cf26b89c234520a3749b",
   "technicalReportSummary": {
     "status": "trained",
     "eventCount": 11528,
@@ -1427,6 +1427,12 @@
     "libraryFamilies": 54
   },
   "comparedTo": "baseline-2026-12-26",
-  "evaluationStatus": "sem_melhora_comprovada",
-  "approvalEligible": false
+  "knowledgeSync": {
+    "reason": "new_tactical_knowledge",
+    "previousModelId": "hbr2-2026-12-27-e039fea93b",
+    "previousKnowledgeHash": "e039fea93b25cccc3b125ef872e27b2729f0f3ca04633cac672ecf96ac4f5335",
+    "synchronizedAt": "2026-12-28T02:55:22.034Z"
+  },
+  "evaluationStatus": "melhora_detectada",
+  "approvalEligible": true
 }
