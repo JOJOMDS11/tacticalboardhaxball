@@ -353,9 +353,12 @@ export function createHandler({ store, env }) {
   async function absorptionRecords() {
     const out = [];
     for (const k of await store.list('absorption/')) {
-      const r = await store.get(k); if (r) out.push(r);
+      // Registro quebrado/corrompido não derruba a tela inteira
+      // (era o 400 do /absorption): pula ele, resto segue.
+      try { const r = await store.get(k); if (r && typeof r === 'object') out.push(r); }
+      catch (e) { console.error('absorption registro ilegivel', k, e?.message || e); }
     }
-    return out.sort((a,b)=>String(a.absorbedAt).localeCompare(String(b.absorbedAt)));
+    return out.sort((a,b)=>String(a.absorbedAt || '').localeCompare(String(b.absorbedAt || '')));
   }
   const ABSORPTION_NOTE = 'Transcendência diária às 04:00 America/Sao_Paulo: ele senta com o diarinho, lê feedback, revisa o cofre (200 jogadas curtas em números) com ou sem feedback novo, retruca e atualiza a neural SOZINHO, sem aprovação — pode ser 0%, 1%, 2% no dia. Sorteada só mede, nunca treina. Rollback manual do João continua pra intervir.';
 
@@ -2111,15 +2114,24 @@ export function createHandler({ store, env }) {
       }
       if (route === '/absorption' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o diário de aprendizado.' }, 403);
-        const records = await absorptionRecords();
+        let records;
+        try { records = await absorptionRecords(); }
+        catch (e) {
+          // Store fora/token: degrada honesto (diário vazio + aviso no
+          // payload), nunca 400 seco no console da tela de Modelos.
+          console.error('absorption store indisponivel', e?.message || e);
+          return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
+            diary: [], absorptions: [], latestCandidate: null, degraded: true,
+            error: 'Store de absorção indisponível agora: ' + String(e?.message || e) });
+        }
         // Diário refeito no rerun (thor-diary/*-rerun-*) manda na tela:
         // é a versão bonita, com a cabeça de agora. Registro antigo
         // continua no store, mas texto velho de candidato/aprovação
         // nunca mais aparece — ele transcende sozinho.
         const refeitos = new Map();
-        for (const k of await store.list('thor-diary/')) {
+        for (const k of await store.list('thor-diary/').catch(() => [])) {
           if (!k.includes('-rerun-')) continue;
-          const d0 = await store.get(k);
+          const d0 = await store.get(k).catch(() => null);
           if (d0?.date && (!refeitos.get(d0.date) ||
               String(d0.writtenAt) > String(refeitos.get(d0.date).writtenAt)))
             refeitos.set(d0.date, d0);
@@ -2128,20 +2140,21 @@ export function createHandler({ store, env }) {
           ? 'Transcendi sozinho: minha cabeça ativa muda sem aprovação ' +
             'de ninguém. Rollback manual continua, se eu fizer muita bosta.'
           : l;
+        const arr = v => Array.isArray(v) ? v : [];
         const diary = records.map(r => {
           const refeito = refeitos.get(r.rerun?.date || r.diary?.date);
-          const lessons = [...new Set((r.diary?.lessons || []).map(limpaLinha))];
-          if (!refeito) return { ...r.diary, lessons };
+          const lessons = [...new Set(arr(r.diary?.lessons).map(l => limpaLinha(String(l))))];
+          if (!refeito) return { ...(r.diary && typeof r.diary === 'object' ? r.diary : {}), lessons };
           const [yy, mm, dd] = refeito.date.split('-');
           return { date: refeito.date,
             title: dd + '/' + mm + '/' + yy +
               ' — diário refeito, com a cabeça de agora',
-            lessons: [...new Set([...(refeito.lines || []), ...lessons])],
+            lessons: [...new Set([...arr(refeito.lines).map(String), ...lessons])],
             sections: (() => { const seen = new Set();
-              return (r.diary?.sections || []).map(sec => ({ ...sec,
-                lines: (sec.lines || []).filter(l => !seen.has(l) && seen.add(l)) }))
+              return arr(r.diary?.sections).map(sec => ({ ...sec,
+                lines: arr(sec?.lines).filter(l => !seen.has(l) && seen.add(l)) }))
                 .filter(sec => sec.lines.length); })(),
-            avaliadores: r.diary?.avaliadores || [] };
+            avaliadores: arr(r.diary?.avaliadores) };
         });
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
           diary, absorptions: records,
@@ -3047,7 +3060,7 @@ export function createHandler({ store, env }) {
       return json({ error: 'Rota não encontrada.' }, 404);
     } catch (error) {
       console.error('thor-review erro', route, error);
-      return json({ error: String(error?.message || error) }, 400);
+      return json({ error: String(error?.message || error) }, 500);
     }
   };
 }

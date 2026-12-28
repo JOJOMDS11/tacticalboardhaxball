@@ -279,7 +279,7 @@
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], modelDates: [], cache: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
+      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -355,12 +355,42 @@
         throw new Error("Não carregou " + url + " (tentativas: " + errors.join("; ") + ")");
       }
       function rawUrl(date, file) { return BASE + date + "/" + file; }
+      // Opcional: 1 tentativa só no raw. Arquivo que ainda não subiu
+      // (modelo/avaliacao/reflexao de hoje) não pode virar 3x 404 no
+      // console (raw + mesmo domínio + API) a cada refresh de 60s.
+      async function getJsonOptional(url) {
+        try {
+          const r = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store" });
+          return r.ok ? await r.json() : null;
+        } catch { return null; }
+      }
+      // Lista os arquivos da pasta da data 1x (cache): só busca o que
+      // existe. Pasta de hoje sem modelo.json = modelo não publicado,
+      // pula pra data anterior sem disparar 404 de modelo/avaliacao/
+      // reflexao. Lista falhou (rate limit etc.) = null, comportamento
+      // antigo com fallback.
+      async function listModelFiles(date) {
+        if (state.fileLists.has(date)) return state.fileLists.get(date);
+        try {
+          const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO +
+            "/contents/modelos-desafio/" + date + "?ref=" + BRANCH + "&v=" + Date.now(),
+            { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+          if (!r.ok) return null;
+          const items = await r.json();
+          if (!Array.isArray(items)) return null;
+          const names = new Set(items.map(i => i.name));
+          state.fileLists.set(date, names);
+          return names;
+        } catch { return null; }
+      }
       async function loadLatestUnderstanding() {
-        const index = await getJson(BASE + "understanding/latest.json");
+        const index = await getJsonOptional(BASE + "understanding/latest.json");
+        if (!index) return null;
         const date = String(index?.date || "");
         const file = String(index?.path || (date + "/understanding/summary.json"));
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !file.startsWith(date + "/understanding/")) return null;
-        const report = await getJson(BASE + file);
+        const report = await getJsonOptional(BASE + file);
+        if (!report) return null;
         return { ...report, publicationDate: date };
       }
       async function openReport(date) {
@@ -397,12 +427,17 @@
       }
       async function loadDate(date) {
         if (state.cache.has(date)) return state.cache.get(date);
+        const files = await listModelFiles(date);
+        if (files && !files.has("modelo.json"))
+          throw new Error("Modelo de " + dateFmt(date) + " ainda não publicado (pasta sem modelo.json).");
+        const opt = (name, file) => (!files || files.has(name))
+          ? getJsonOptional(rawUrl(date, file)) : Promise.resolve(null);
         const [model, evaluation, reflexao, technicalReport, technicalSummary, understandingSummary] = await Promise.all([
           getJson(rawUrl(date, "modelo.json")),
-          getJson(rawUrl(date, "avaliacao.json")).catch(() => null),
-          getJson(rawUrl(date, "reflexao.json")).catch(() => null),
-          getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null),
-          getJson(rawUrl(date, "tecnica/summary.json")).catch(() => null),
+          opt("avaliacao.json", "avaliacao.json"),
+          opt("reflexao.json", "reflexao.json"),
+          opt("tecnica", "tecnica/technique-report.json"),
+          opt("tecnica", "tecnica/summary.json"),
           Promise.resolve(state.latestUnderstanding)
         ]);
         const data = { model, evaluation, reflexao, technicalReport, technicalSummary, understandingSummary };
@@ -996,8 +1031,25 @@
           const [absR, evR] = await Promise.all([
             fetch("/api/thor-review/absorption?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
             fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
-          if (!absR.ok || !evR.ok) throw new Error("sem sessão adm");
-          const abs = await absR.json(), ev = await evR.json();
+          if (!evR.ok) throw new Error("sem sessão adm");
+          // Absorção falhando não derruba avaliadores/modelo junto:
+          // diário mostra o aviso, resto da tela segue.
+          const abs = absR.ok ? await absR.json().catch(() => null) : null;
+          const ev = await evR.json();
+          if (!abs || !Array.isArray(abs.diary)) {
+            diaryRoot.replaceChildren(node("div", "empty",
+              "Diário de absorção indisponível agora" +
+              (absR.ok ? "" : " (HTTP " + absR.status + ")") +
+              " — entra como jojos (adm) na avaliação ou tenta Atualizar. A próxima absorção roda às 04:00."));
+            await loadModel();
+            listRoot.replaceChildren();
+            const ul0 = node("ul", "beta-list");
+            for (const e of ev.evaluators || [])
+              ul0.append(node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado")));
+            listRoot.append(ul0, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
+            $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
+            return;
+          }
           // Diário por dia: calendário em cima + setinhas < >.
           // Uma página = um dia; seta vai pro dia anterior/seguinte
           // que tem diário, calendário escolhe a data direto.
@@ -1115,7 +1167,9 @@
         const root = $("thorDiary"); root.replaceChildren();
         const dates = (state.modelDates.length ? state.modelDates : state.dates).slice(0, 14);
         const entries = await Promise.all(dates.map(async date => {
-          const reflexao = await getJson(rawUrl(date, "reflexao.json")).catch(() => null);
+          const known = state.fileLists.get(date);
+          const reflexao = (known && !known.has("reflexao.json")) ? null
+            : await getJsonOptional(rawUrl(date, "reflexao.json"));
           return { date, reflexao };
         }));
         const focusWords = state.focus === "defesa-posicionamento-gk" ? /goleiro|gk|defesa|posicionamento/i
@@ -1237,8 +1291,8 @@
         try {
           const cached = state.cache.get(date) || {};
           const [technicalReport, technicalSummary, understandingSummary] = await Promise.all([
-            getJson(rawUrl(date, "tecnica/technique-report.json")).catch(() => null),
-            getJson(rawUrl(date, "tecnica/summary.json")).catch(() => null),
+            getJsonOptional(rawUrl(date, "tecnica/technique-report.json")),
+            getJsonOptional(rawUrl(date, "tecnica/summary.json")),
               loadLatestUnderstanding().catch(() => null)
           ]);
           const model = cached.model || await getJson(rawUrl(date, "modelo.json"));
