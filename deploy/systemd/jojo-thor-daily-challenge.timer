@@ -1,5 +1,5 @@
 [Unit]
-Description=Generate the THOR human-review challenge every day
+Description=Generate the 5 THOR human-review plays every day (primary)
 
 [Timer]
 OnCalendar=*-*-* 18:00:00 America/Sao_Paulo

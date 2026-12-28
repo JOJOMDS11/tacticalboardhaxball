@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gera as 5 bifurcações diárias do THOR a partir da memória real (VPS).
+// Gera as 3 bifurcações diárias (secundárias; avaliação humana é a principal, 5 lances/dia) do THOR a partir da memória real (VPS).
 // Somente leitura sobre replay-features.jsonl; nunca usa .hbr2, nunca
 // inventa lance, nunca treina, nunca toca modelo ativo/física/
 // tactical-knowledge.json. Persiste o conjunto do dia com escrita exclusiva
@@ -44,6 +44,10 @@ async function usedCandidateIds() {
   return used;
 }
 async function publishToApi(set) {
+  if (!Array.isArray(set.items) || set.items.length !== 3 ||
+      set.bifurcationVersion === 'thor-bifurcation-v1')
+    return { status: 'legacy_test_only',
+      reason: 'Conjunto legado de 5 é teste fora do treino; não republicado como conjunto novo.' };
   if (!API_URL || !OWNER_PASSWORD)
     return { status: 'local_only',
       reason: 'THOR_REVIEW_API_URL e/ou THOR_REVIEW_PASSWORD_1 não configurados; conjunto persistido na VPS, nada fabricado.' };

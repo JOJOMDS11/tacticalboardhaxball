@@ -1,7 +1,8 @@
-// Bifurcação A/B do THOR — plano base aprovado pelo João.
+// Bifurcação A/B do THOR — sistema SECUNDÁRIO (a avaliação humana, com
+// 5 lances/dia e todas as opções, é o principal).
 //
-// Cinco bifurcações por dia: 3 decisões com a bola, 1 de movimentação sem
-// bola e 1 defensiva. Quatro vêm da maior dúvida do THOR e uma é sorteada
+// Três bifurcações por dia: 1 decisão com a bola, 1 de movimentação sem
+// bola e 1 defensiva. Duas vêm da maior dúvida do THOR e uma é sorteada
 // dentro da categoria da vaga sorteada; só a sorteada mede evolução e ela
 // NUNCA treina. Cada bifurcação muda a decisão de um único jogador: A e B
 // partem do mesmo estado real da memória, usam a mesma versão do controlador
@@ -20,10 +21,12 @@
 // avisa — nada é fabricado.
 import { createHash } from 'node:crypto';
 
-export const BIFURCATION_VERSION = 'thor-bifurcation-v1';
+export const BIFURCATION_VERSION = 'thor-bifurcation-v2';
+export const BIFURCATION_PHYSICS_VERSION = 'bazinga-motor-kick-v1';
 export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v1';
 export const BIFURCATION_CATEGORIES = ['com_bola', 'sem_bola', 'defensiva'];
-export const DAILY_QUOTA = Object.freeze({ com_bola: 3, sem_bola: 1, defensiva: 1 });
+export const DAILY_QUOTA = Object.freeze({ com_bola: 1, sem_bola: 1, defensiva: 1 });
+export const DAILY_BIFURCATION_COUNT = 3;
 export const BRANCH_MAX_TICKS = 480; // 8 segundos a 60 ticks/s
 export const MIN_REPETITIONS = 30;
 export const MAX_REPETITIONS = 100;
@@ -229,6 +232,20 @@ function focalFor(state, category, experience) {
     defenders[0] || null;
 }
 
+export const CONTACT_DISTANCE = 21.25; // raio jogador 15 + raio bola 6,25
+export function optionsAreDistinct(a, b) {
+  if (!a || !b) return false;
+  if (a.kind !== b.kind) return true;
+  return Math.hypot(a.target.x - b.target.x, a.target.y - b.target.y) >= 40;
+}
+export function branchesAreDistinct(simulation) {
+  const a = simulation?.branches?.A?.representative;
+  const b = simulation?.branches?.B?.representative;
+  if (!a || !b) return false;
+  return JSON.stringify([a.outcome, a.endTick, a.frames]) !==
+    JSON.stringify([b.outcome, b.endTick, b.frames]);
+}
+
 // Candidatos de UMA experiência real (no máximo um por categoria). Quem
 // chama em streaming consome e libera a experiência em seguida.
 export function candidatesForExperience(experience) {
@@ -238,10 +255,12 @@ export function candidatesForExperience(experience) {
   for (const category of BIFURCATION_CATEGORIES) {
     const focal = focalFor(state, category, experience);
     if (!focal) continue;
-    if (category === 'com_bola' && state.carrierId !== focal.id &&
-        dist(focal, state.ball) > 60) continue;
+    // Com a bola, o focal precisa ser o portador real em contato: se a
+    // decisão forçada não puder acontecer, A e B sairiam idênticos.
+    if (category === 'com_bola' && (state.carrierId !== focal.id ||
+        dist(focal, state.ball) > CONTACT_DISTANCE)) continue;
     const [a, b] = optionsFor(state, focal, category, experience);
-    if (!a || !b) continue;
+    if (!a || !b || !optionsAreDistinct(a, b)) continue;
     const scoreA = scoreOption(state, focal, a);
     const scoreB = scoreOption(state, focal, b);
     const { pA, doubt } = doubtOf(scoreA, scoreB);
@@ -338,15 +357,15 @@ export function createBifurcationCandidateCollector({
   };
 }
 
-// Seleção do dia: cota 3/1/1, uma vaga sorteada (categoria sorteada entre as
-// vagas; dentro dela, candidato ao acaso), as outras quatro por maior
+// Seleção do dia: cota 1/1/1, uma vaga sorteada (categoria sorteada entre as
+// vagas; dentro dela, candidato ao acaso), as outras duas por maior
 // dúvida. Determinística por data; nunca repete candidato nem experiência
 // no mesmo dia; sem candidato suficiente numa categoria, para e avisa.
 export function selectDailyBifurcations(candidates, date, usedCandidateIds = []) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const used = new Set(usedCandidateIds);
   const rng = seededRng('thor-bifurcacao:' + date);
-  const slots = ['com_bola', 'com_bola', 'com_bola', 'sem_bola', 'defensiva'];
+  const slots = ['com_bola', 'sem_bola', 'defensiva'];
   const randomSlotIndex = Math.floor(rng() * slots.length);
   const randomCategory = slots[randomSlotIndex];
   const picked = [], usedPlayIds = new Set();
@@ -384,10 +403,18 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [])
 }
 
 // --- Simulação autônoma dos seis (controlador v1) ---
+// Constantes do motor do projeto (worker/hbr2-challenge-engine.mjs):
+// chute é impulso FIXO kickStrength 5 × invMass da bola 1,5 = 7,5, na
+// direção do ângulo do portador, que gira no máximo 0,16 rad/tick com a
+// bola em contato (21,25). Nada de chute instantâneo pra qualquer lado
+// nem força variável atravessando o próprio disco.
 const PHYS = { playerRadius: 15, playerAccel: 0.11, playerDamping: 0.96,
-  ballRadius: 6.25, ballDamping: 0.99, kickImpulse: 7.5,
+  kickingAccel: 0.083, ballRadius: 6.25, ballDamping: 0.99,
+  kickStrength: 5, ballInvMass: 1.5, kickImpulse: 7.5, kickAngleStep: 0.16,
   halfWidth: 550, halfHeight: 240, goalHalfHeight: 80,
   playerLimitX: 605, playerLimitY: 255 };
+export const BIFURCATION_PHYSICS = Object.freeze({ ...PHYS,
+  contactDistance: CONTACT_DISTANCE, version: BIFURCATION_PHYSICS_VERSION });
 const CONTACT = PHYS.playerRadius + PHYS.ballRadius;
 
 function runToward(p, target, accel = PHYS.playerAccel) {
@@ -491,7 +518,15 @@ export function simulateBranch(initialState, focalPlayerId, option, {
   const forcedTarget = { x: option.target.x + jitterOf(focal.id, 'x'),
     y: option.target.y + jitterOf(focal.id, 'y') };
   let carrierId = state.carrierId, carrierTeam = state.carrierTeam;
-  let kickCooldown = 0, decisionAt = 24, controlledTicks = 0, controlledTeam = null;
+  let kickCooldown = 0, lastKickerId = null, decisionAt = 24;
+  let controlledTicks = 0, controlledTeam = null;
+  // Ângulo do portador como no motor: a bola fica em contato nesse ângulo
+  // e o chute só sai quando o giro (0,16 rad/tick) alcança a direção alvo.
+  const initialCarrier = state.players.find(p => p.id === carrierId) || null;
+  let carrierAngle = initialCarrier && dist(initialCarrier, state.ball) > 1
+    ? Math.atan2(state.ball.y - initialCarrier.y, state.ball.x - initialCarrier.x)
+    : (attackDir(attackingTeam) > 0 ? 0 : Math.PI);
+  let pendingKick = null; // {playerId, target, kind} aguardando o giro
   let outcome = 'tempo_esgotado', endTick = maxTicks;
   const frames = [];
   const snapshot = tick => ({
@@ -502,30 +537,43 @@ export function simulateBranch(initialState, focalPlayerId, option, {
   });
   if (collectFrames) frames.push(snapshot(0));
 
-  const kick = (player, target, power = 1) => {
-    const angle = Math.atan2(target.y - state.ball.y, target.x - state.ball.x);
-    state.ball.vx = player.vx + Math.cos(angle) * PHYS.kickImpulse * power;
-    state.ball.vy = player.vy + Math.sin(angle) * PHYS.kickImpulse * power;
-    carrierId = null; carrierTeam = null; kickCooldown = 14;
-    decisionAt = Infinity;
+  const kick = player => {
+    // Impulso fixo do motor, na direção do ângulo atual do portador.
+    state.ball.x = player.x + Math.cos(carrierAngle) * CONTACT;
+    state.ball.y = player.y + Math.sin(carrierAngle) * CONTACT;
+    state.ball.vx = player.vx + Math.cos(carrierAngle) * PHYS.kickImpulse;
+    state.ball.vy = player.vy + Math.sin(carrierAngle) * PHYS.kickImpulse;
+    lastKickerId = player.id;
+    carrierId = null; carrierTeam = null; kickCooldown = 2;
+    pendingKick = null; decisionAt = Infinity;
+  };
+  const turnToward = (player, target) => {
+    const wanted = Math.atan2(target.y - state.ball.y, target.x - state.ball.x);
+    const diff = Math.atan2(Math.sin(wanted - carrierAngle), Math.cos(wanted - carrierAngle));
+    const step = clamp(diff, -PHYS.kickAngleStep, PHYS.kickAngleStep);
+    carrierAngle += step;
+    state.ball.x = clamp(player.x + Math.cos(carrierAngle) * CONTACT,
+      -PHYS.playerLimitX, PHYS.playerLimitX);
+    state.ball.y = clamp(player.y + Math.sin(carrierAngle) * CONTACT,
+      -PHYS.playerLimitY, PHYS.playerLimitY);
+    state.ball.vx = player.vx - Math.sin(carrierAngle) * CONTACT * step;
+    state.ball.vy = player.vy + Math.cos(carrierAngle) * CONTACT * step;
+    return Math.abs(diff) <= PHYS.kickAngleStep;
   };
 
   for (let tick = 1; tick <= maxTicks; tick++) {
     const carrier = state.players.find(p => p.id === carrierId) || null;
     // Decisão forçada (única diferença A/B) e decisões autônomas do portador.
-    const kickPower = (player, target, kind) => kind === 'shoot' ? 1.12
-      : clamp(dist(player, target) / 230, 0.5, 1.05);
+    // Chute/passe não é instantâneo: agenda e gira até a direção, como o motor.
     if (tick === 1 + reactionDelay && (option.kind === 'pass' || option.kind === 'shoot') &&
         carrier?.id === focal.id) {
-      kick(focal, forcedTarget, kickPower(focal, forcedTarget, option.kind));
-    } else if (carrier && tick >= decisionAt) {
+      pendingKick = { playerId: focal.id, target: forcedTarget, kind: option.kind };
+    } else if (carrier && !pendingKick && tick >= decisionAt) {
       const decision = carrierDecision({ ...state, carrierTeam }, carrier, seed, tick);
       if (decision.kind === 'dribble') decisionAt = tick + 26;
-      else {
-        const target = { x: decision.target.x + jitterOf(carrier.id, 'x'),
-          y: decision.target.y + jitterOf(carrier.id, 'y') };
-        kick(carrier, target, kickPower(carrier, target, decision.kind));
-      }
+      else pendingKick = { playerId: carrier.id, kind: decision.kind,
+        target: { x: decision.target.x + jitterOf(carrier.id, 'x'),
+          y: decision.target.y + jitterOf(carrier.id, 'y') } };
     }
     for (const p of state.players) {
       let target;
@@ -536,7 +584,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         const dir = attackDir(p.team);
         target = { x: clamp(p.x + dir * 130, -515, 515), y: clamp(p.y * 0.6, -195, 195) };
       } else target = supportTarget({ ...state, carrierTeam }, p, seed, tick);
-      runToward(p, target);
+      runToward(p, target, pendingKick?.playerId === p.id ? PHYS.kickingAccel : PHYS.playerAccel);
     }
     for (const p of state.players) {
       p.x = clamp(p.x + p.vx, -PHYS.playerLimitX, PHYS.playerLimitX);
@@ -549,21 +597,37 @@ export function simulateBranch(initialState, focalPlayerId, option, {
 
     const nowCarrier = state.players.find(p => p.id === carrierId) || null;
     if (nowCarrier) {
-      const dir = attackDir(nowCarrier.team);
-      const angle = Math.atan2(state.ball.y - nowCarrier.y, state.ball.x - nowCarrier.x);
-      const facing = Number.isFinite(angle) && dist(nowCarrier, state.ball) > 1
-        ? angle : (dir > 0 ? 0 : Math.PI);
-      state.ball.x = nowCarrier.x + Math.cos(facing) * CONTACT;
-      state.ball.y = nowCarrier.y + Math.sin(facing) * CONTACT;
-      state.ball.vx = nowCarrier.vx; state.ball.vy = nowCarrier.vy;
-      // Roubo: defensor encostado por tempo suficiente (ruído pareado).
-      const thief = state.players.filter(p => p.team !== nowCarrier.team)
-        .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
-      if (thief && dist(thief, state.ball) <= CONTACT + 4 &&
-          pairedRandom(seed, tick, thief.id, 'roubo') > 0.988) {
-        carrierId = thief.id; carrierTeam = thief.team; decisionAt = tick + 20;
+      if (pendingKick?.playerId === nowCarrier.id) {
+        if (turnToward(nowCarrier, pendingKick.target)) kick(nowCarrier);
+      } else {
+        pendingKick = null;
+        const dir = attackDir(nowCarrier.team);
+        const desired = Math.hypot(nowCarrier.vx, nowCarrier.vy) > 0.18
+          ? Math.atan2(nowCarrier.vy, nowCarrier.vx) : (dir > 0 ? 0 : Math.PI);
+        const diff = Math.atan2(Math.sin(desired - carrierAngle),
+          Math.cos(desired - carrierAngle));
+        const step = clamp(diff, -PHYS.kickAngleStep, PHYS.kickAngleStep);
+        carrierAngle += step;
+        state.ball.x = clamp(nowCarrier.x + Math.cos(carrierAngle) * CONTACT,
+          -PHYS.playerLimitX, PHYS.playerLimitX);
+        state.ball.y = clamp(nowCarrier.y + Math.sin(carrierAngle) * CONTACT,
+          -PHYS.playerLimitY, PHYS.playerLimitY);
+        state.ball.vx = nowCarrier.vx - Math.sin(carrierAngle) * CONTACT * step;
+        state.ball.vy = nowCarrier.vy + Math.cos(carrierAngle) * CONTACT * step;
+      }
+      if (carrierId) {
+        // Roubo: defensor encostado por tempo suficiente (ruído pareado).
+        const thief = state.players.filter(p => p.team !== nowCarrier.team)
+          .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
+        if (thief && dist(thief, state.ball) <= CONTACT + 4 &&
+            pairedRandom(seed, tick, thief.id, 'roubo') > 0.988) {
+          carrierId = thief.id; carrierTeam = thief.team; decisionAt = tick + 20;
+          pendingKick = null;
+          carrierAngle = Math.atan2(state.ball.y - thief.y, state.ball.x - thief.x);
+        }
       }
     } else {
+      const prevBall = { x: state.ball.x, y: state.ball.y };
       state.ball.x += state.ball.vx; state.ball.y += state.ball.vy;
       state.ball.vx *= PHYS.ballDamping; state.ball.vy *= PHYS.ballDamping;
       if (Math.abs(state.ball.y) > PHYS.halfHeight - PHYS.ballRadius &&
@@ -582,12 +646,24 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         state.ball.vx *= -0.46;
       }
       if (kickCooldown > 0) kickCooldown--;
-      if (outcome === 'tempo_esgotado' && kickCooldown === 0) {
-        const nearest = state.players.slice()
-          .sort((a, b) => dist(a, state.ball) - dist(b, state.ball))[0];
-        if (nearest && dist(nearest, state.ball) <= CONTACT + 2) {
-          carrierId = nearest.id; carrierTeam = nearest.team;
-          decisionAt = tick + 22;
+      if (outcome === 'tempo_esgotado') {
+        // Colisão varrida segmento×disco: a bola solta nunca atravessa um
+        // jogador entre dois ticks; o primeiro contato captura.
+        let hit = null;
+        for (const p of state.players) {
+          if (kickCooldown > 0 && p.id === lastKickerId) continue;
+          const dx = state.ball.x - prevBall.x, dy = state.ball.y - prevBall.y;
+          const len2 = dx * dx + dy * dy || 1;
+          const t = clamp(((p.x - prevBall.x) * dx + (p.y - prevBall.y) * dy) / len2, 0, 1);
+          const cx = prevBall.x + dx * t, cy = prevBall.y + dy * t;
+          const d = Math.hypot(p.x - cx, p.y - cy);
+          if (d <= CONTACT && (!hit || t < hit.t)) hit = { p, t, cx, cy };
+        }
+        if (hit) {
+          state.ball.x = hit.cx; state.ball.y = hit.cy;
+          carrierId = hit.p.id; carrierTeam = hit.p.team;
+          decisionAt = tick + 22; pendingKick = null;
+          carrierAngle = Math.atan2(state.ball.y - hit.p.y, state.ball.x - hit.p.x);
         }
       }
     }
@@ -672,6 +748,9 @@ export function simulateBifurcation(item, {
   return {
     controllerVersion: THOR_CONTROLLER_VERSION,
     bifurcationVersion: BIFURCATION_VERSION,
+    physicsVersion: BIFURCATION_PHYSICS_VERSION,
+    physics: { kickImpulse: PHYS.kickImpulse, kickAngleStep: PHYS.kickAngleStep,
+      contactDistance: CONTACT, note: 'Impulso fixo e giro do portador como no motor do projeto; controlador heurístico, não rede neural.' },
     repetitions: reps,
     pilotMs,
     budgetMs,
@@ -682,39 +761,81 @@ export function simulateBifurcation(item, {
   };
 }
 
+function branchExplanation(item, simulation) {
+  const preferred = item.thorPreference.preferred;
+  const other = preferred === 'A' ? 'B' : 'A';
+  const label = branch => item.options[branch === 'A' ? 0 : 1].label;
+  const stats = branch => simulation.branches[branch];
+  const pct = branch => Math.round(stats(branch).frequentShare * 100);
+  const outcome = branch => stats(branch).frequentOutcome.replaceAll('_', ' ');
+  const reasonFor = branch => label(branch) + ': desfecho mais frequente “' +
+    outcome(branch) + '” em ' + pct(branch) + '% de ' + simulation.repetitions +
+    ' repetições pareadas.';
+  return {
+    bestOption: preferred,
+    summary: 'Melhor opção pelo controlador heurístico: ' + preferred + ' — ' +
+      label(preferred) + '. Ele preferiu ' + preferred + ' porque a nota dela ' +
+      'ficou acima da de ' + other + ' (probabilidade de A: ' +
+      Math.round(item.thorPreference.probabilityA * 100) + '%, dúvida ' +
+      Math.round(item.thorPreference.doubt * 100) + '%). ' +
+      'Não é a rede neural nem verdade comprovada: é a fórmula atual, revelada só depois do voto.',
+    branchReasons: { A: reasonFor('A'), B: reasonFor('B') }
+  };
+}
+
 export function buildDailyBifurcationSet({ experiences, candidates: pooledCandidates,
   totalCandidates, retainedCandidates, date, usedCandidateIds = [],
   budgetMs = 30000, repetitions = null, generatedAt } = {}) {
   const candidates = pooledCandidates || bifurcationCandidates(experiences);
-  const selection = selectDailyBifurcations(candidates, date, usedCandidateIds);
-  if (!selection.ok) return { ...selection,
+  const rejected = [];
+  // A diferente de B garantido: se a execução representativa sair idêntica,
+  // o candidato é descartado e a seleção tenta o próximo, sem fabricar.
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const selection = selectDailyBifurcations(candidates, date,
+      [...usedCandidateIds, ...rejected]);
+    if (!selection.ok) return { ...selection,
+      candidates: totalCandidates ?? candidates.length,
+      candidatePool: retainedCandidates ?? candidates.length,
+      rejectedIdenticalBranches: rejected,
+      trainingStarted: false, modelTouched: false, memoryMutated: false };
+    const items = [];
+    let identical = null;
+    for (const item of selection.items) {
+      const simulation = simulateBifurcation(item, { budgetMs, repetitions });
+      if (!branchesAreDistinct(simulation)) { identical = item; break; }
+      items.push({
+        itemId: item.itemId, slot: item.slot, candidateId: item.candidateId,
+        playId: item.playId, category: item.category, kind: item.kind,
+        selectionMode: item.selectionMode, measuredOnly: item.measuredOnly,
+        trainingEligible: item.trainingEligible, testOnly: false,
+        focalPlayerId: item.focalPlayerId, focalLabel: item.focalLabel,
+        focalTeam: item.focalTeam, provenance: item.provenance,
+        initialState: item.initialState,
+        options: item.options,
+        thorPreference: { ...item.thorPreference,
+          explanation: branchExplanation(item, simulation) },
+        simulation
+      });
+    }
+    if (identical) { rejected.push(identical.candidateId); continue; }
+    return {
+      ok: true, date, timezone: 'America/Sao_Paulo',
+      bifurcationVersion: BIFURCATION_VERSION,
+      controllerVersion: THOR_CONTROLLER_VERSION,
+      physicsVersion: BIFURCATION_PHYSICS_VERSION, testOnly: false,
+      quota: DAILY_QUOTA, randomCategory: selection.randomCategory,
+      candidates: totalCandidates ?? candidates.length,
+      candidatePool: retainedCandidates ?? candidates.length,
+      rejectedIdenticalBranches: rejected,
+      generatedAt: generatedAt || new Date().toISOString(),
+      items,
+      trainingStarted: false, modelTouched: false, memoryMutated: false
+    };
+  }
+  return { ok: false, date,
+    reason: 'Só apareceram candidatos com ramos A/B idênticos; nada foi publicado nem fabricado.',
+    rejectedIdenticalBranches: rejected,
     candidates: totalCandidates ?? candidates.length,
     candidatePool: retainedCandidates ?? candidates.length,
     trainingStarted: false, modelTouched: false, memoryMutated: false };
-  const items = selection.items.map(item => {
-    const simulation = simulateBifurcation(item, { budgetMs, repetitions });
-    return {
-      itemId: item.itemId, slot: item.slot, candidateId: item.candidateId,
-      playId: item.playId, category: item.category, kind: item.kind,
-      selectionMode: item.selectionMode, measuredOnly: item.measuredOnly,
-      trainingEligible: item.trainingEligible,
-      focalPlayerId: item.focalPlayerId, focalLabel: item.focalLabel,
-      focalTeam: item.focalTeam, provenance: item.provenance,
-      initialState: item.initialState,
-      options: item.options,
-      thorPreference: item.thorPreference,
-      simulation
-    };
-  });
-  return {
-    ok: true, date, timezone: 'America/Sao_Paulo',
-    bifurcationVersion: BIFURCATION_VERSION,
-    controllerVersion: THOR_CONTROLLER_VERSION,
-    quota: DAILY_QUOTA, randomCategory: selection.randomCategory,
-    candidates: totalCandidates ?? candidates.length,
-    candidatePool: retainedCandidates ?? candidates.length,
-    generatedAt: generatedAt || new Date().toISOString(),
-    items,
-    trainingStarted: false, modelTouched: false, memoryMutated: false
-  };
 }

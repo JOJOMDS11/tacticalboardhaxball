@@ -491,12 +491,13 @@ function extractRowExperiences(row, stats, emit) {
           decisionSource: point.source,
           windowStartIndex: startIndex, windowEndIndex: endIndex
         }],
+        // Sem opinião registrada na memória: não inventar nota, melhor
+        // opção nem porquê. A revelação pós-voto diz “ainda não sabe”.
         thor: {
-          summary: 'Lance recuperado da memória persistente do THOR (' + MEMORY_SOURCE +
-            '), decisão de ' + (point.kind === 'shot' ? 'finalização' : 'passe') +
-            ' na amostra ' + point.sampleIndex + ' da partida ' + matchKey +
-            '. Sem interpretação registrada do THOR para este lance: a avaliação humana é a referência.',
-          rating: null, expectedEvidence: null
+          status: 'unknown', summary: null, rating: null,
+          bestOption: null, reason: null, expectedEvidence: null,
+          source: null,
+          unknownReason: 'THOR ainda não sabe: não há opinião registrada dele para este lance na memória.'
         },
         origin: {
           kind: 'thor_memory', source: MEMORY_SOURCE,
@@ -585,7 +586,20 @@ export function auditMemory(rows, invalidLines = 0) {
 
 // Seleção determinística do dia, sem repetir experiência já usada em desafio
 // anterior. Esgotou a memória elegível: retorna null, nunca recicla em silêncio.
-export const CHALLENGE_SLOTS = ['teste', 'oficial-18h'];
+// Avaliação humana é o sistema PRINCIPAL: 5 lances oficiais por dia
+// (oficial-18h-1..5), cada um com todas as opções de avaliação. O slot
+// legado 'oficial-18h' (1 lance/dia) segue aceito pra dias já gerados e
+// conta como um dos lances do dia; 'teste' é o lance #00 separado.
+export const DAILY_REVIEW_COUNT = 5;
+export const OFFICIAL_REVIEW_SLOTS = Array.from({ length: DAILY_REVIEW_COUNT },
+  (_, i) => 'oficial-18h-' + (i + 1));
+export const CHALLENGE_SLOTS = ['teste', 'oficial-18h', ...OFFICIAL_REVIEW_SLOTS];
+export const isOfficialReviewSlot = slot =>
+  slot === 'oficial-18h' || OFFICIAL_REVIEW_SLOTS.includes(slot);
+export const reviewItemIndex = slot => {
+  const m = /^oficial-18h-(\d)$/.exec(String(slot || ''));
+  return m ? Number(m[1]) : slot === 'oficial-18h' ? 1 : null;
+};
 // Foco principal fixo: chute/passe/física da bola. Foco secundário
 // configurável pelo João (padrão: defesa/posicionamento do GK) só PRIORIZA a
 // escolha do desafio/diário — não treina, não muda modelo ativo nem física.
@@ -620,34 +634,111 @@ export function selectDailyExperience(experiences, date, usedPlayIds = [], slot 
   return pool[index];
 }
 
-export function buildDailyChallenge({ rows, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS }) {
-  if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h.');
-  const audit = auditMemory(rows, invalidLines);
+// Os 5 lances do dia: experiências distintas, determinísticas por
+// data+índice, foco secundário prioriza mas nunca repete nem recicla.
+// Sem 5 elegíveis novas, devolve menos e quem chama avisa — nada inventado.
+export function selectDailyExperiences(experiences, date, usedPlayIds = [],
+  secondaryFocus = DEFAULT_SECONDARY_FOCUS, count = DAILY_REVIEW_COUNT, startIndex = 1) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
-  const selected = selectDailyExperience(audit.experiences, date, usedPlayIds, slot, focus);
+  const taken = new Set(usedPlayIds);
+  const fresh = (experiences || []).filter(e => !taken.has(e.playId));
+  const picked = [];
+  for (let i = 0; i < count; i++) {
+    const index = startIndex + i;
+    const pool = fresh.filter(e => !taken.has(e.playId))
+      .sort((a, b) => focusTier(a, focus) - focusTier(b, focus) ||
+        sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + a.playId)
+          .localeCompare(sha('thor-avaliacao:' + date + ':' + index + ':' + focus + ':' + b.playId)));
+    if (!pool.length) break;
+    picked.push(pool[0]); taken.add(pool[0].playId);
+  }
+  return picked;
+}
+// Coletor com teto pra geração em streaming na VPS (heap ~256 MB): retém só
+// os melhores por (foco, hash do dia); a memória inteira nunca é carregada.
+export function createDailyReviewCollector({ date, usedPlayIds = [],
+  secondaryFocus = DEFAULT_SECONDARY_FOCUS, cap = 120 } = {}) {
+  const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
+  const used = new Set(usedPlayIds);
+  const kept = [];
+  let total = 0;
+  const rank = e => focusTier(e, focus) + ':' +
+    sha('thor-avaliacao-pool:' + date + ':' + focus + ':' + e.playId);
+  return {
+    addExperience(e) {
+      if (used.has(e.playId)) return;
+      total++;
+      kept.push(e);
+      if (kept.length > cap * 2) {
+        kept.sort((a, b) => rank(a).localeCompare(rank(b)));
+        kept.length = cap;
+      }
+    },
+    finish() {
+      kept.sort((a, b) => rank(a).localeCompare(rank(b)));
+      return { experiences: kept.slice(0, cap), totalExperiences: total,
+        retainedExperiences: Math.min(kept.length, cap) };
+    }
+  };
+}
+function challengeOf(selected, { date, slot, generatedAt, focus }) {
+  const itemIndex = reviewItemIndex(slot);
+  return {
+    date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT,
+    scheduledTime: isOfficialReviewSlot(slot) ? '18:00' : null,
+    timezone: 'America/Sao_Paulo',
+    label: slot === 'teste' ? 'Desafio de teste #00'
+      : 'Avaliação humana · lance ' + itemIndex + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18h',
+    playId: selected.playId, kind: selected.kind,
+    provenance: selected.provenance,
+    generatedAt: generatedAt || new Date().toISOString(),
+    generator: 'thor-daily-challenge-v1', primaryFocus: PRIMARY_FOCUS,
+    secondaryFocus: focus, secondaryFocusLabel: SECONDARY_FOCUSES[focus],
+    trainingStarted: false, modelTouched: false, memoryMutated: false
+  };
+}
+// Conjunto oficial do dia: exatamente 5 lances distintos ou erro honesto.
+export function buildDailyReviewSet({ rows, experiences, audit, invalidLines = 0, date,
+  usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS,
+  count = DAILY_REVIEW_COUNT, startIndex = 1 } = {}) {
+  const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
+  const auditData = audit || auditMemory(rows, invalidLines);
+  const pool = experiences || auditData.experiences || [];
+  const picked = selectDailyExperiences(pool, date, usedPlayIds, focus, count, startIndex);
+  if (picked.length < count) return { ok: false, date, expected: count, found: picked.length,
+    reason: 'Memória sem ' + count + ' experiências elegíveis novas pra avaliação humana de ' +
+      date + ' (achou ' + picked.length + '); nada foi reciclado nem fabricado.',
+    audit: { ...auditData, experiences: undefined },
+    trainingStarted: false, modelTouched: false, memoryMutated: false };
+  return { ok: true, date, dailyTotal: DAILY_REVIEW_COUNT,
+    items: picked.map((selected, i) => {
+      const slot = 'oficial-18h-' + (startIndex + i);
+      return { slot, challenge: challengeOf(selected, { date, slot, generatedAt, focus }),
+        play: selected.play };
+    }),
+    audit: { ...auditData, experiences: undefined },
+    trainingStarted: false, modelTouched: false, memoryMutated: false };
+}
+
+export function buildDailyChallenge({ rows, experiences, audit, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt, secondaryFocus = DEFAULT_SECONDARY_FOCUS }) {
+  if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h-1..5.');
+  const auditData = audit || auditMemory(rows, invalidLines);
+  const focus = SECONDARY_FOCUSES[secondaryFocus] ? secondaryFocus : DEFAULT_SECONDARY_FOCUS;
+  const selected = selectDailyExperience(experiences || auditData.experiences, date, usedPlayIds, slot, focus);
   if (!selected) {
     return {
       ok: false, date, slot,
-      reason: audit.eligibleExperiences === 0
+      reason: auditData.eligibleExperiences === 0
         ? 'Nenhuma experiência elegível na memória: faltam registros com origem (sourceReplayId+matchIndex), stateSamples com bola e 6 jogadores identificáveis e um ponto de decisão real (shotSamples, referenceSequences, mudança de carrier/posse ou contato brusco da bola).'
         : 'Todas as experiências elegíveis já viraram desafio em dias anteriores; nada foi reciclado nem sobrescrito.',
-      audit: { ...audit, experiences: undefined }
+      audit: { ...auditData, experiences: undefined }
     };
   }
   return {
     ok: true, date, slot,
-    challenge: {
-      date, slot, scheduledTime: slot === 'oficial-18h' ? '18:00' : null,
-      timezone: 'America/Sao_Paulo',
-      label: slot === 'teste' ? 'Desafio de teste' : 'Desafio oficial das 18h',
-      playId: selected.playId, kind: selected.kind,
-      provenance: selected.provenance,
-      generatedAt: generatedAt || new Date().toISOString(),
-      generator: 'thor-daily-challenge-v1', primaryFocus: PRIMARY_FOCUS,
-      secondaryFocus: focus, secondaryFocusLabel: SECONDARY_FOCUSES[focus],
-      trainingStarted: false, modelTouched: false, memoryMutated: false
-    },
+    challenge: challengeOf(selected, { date, slot, generatedAt, focus }),
     play: selected.play,
-    audit: { ...audit, experiences: undefined }
+    audit: { ...auditData, experiences: undefined }
   };
 }

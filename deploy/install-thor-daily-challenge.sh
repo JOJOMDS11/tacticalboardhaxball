@@ -56,10 +56,10 @@ node --check "$AGENT_DIR/scripts/generate-thor-daily-challenge.mjs"
 systemctl daemon-reload
 systemctl enable --now jojo-thor-daily-challenge.timer
 
-echo "Desafio diário do THOR instalado (timer 18:00 America/Sao_Paulo, Persistent=true)."
+echo "Avaliação humana do THOR instalada: 5 lances/dia (principal), timer 18:00 America/Sao_Paulo, Persistent=true."
 echo "Para registrar na avaliação humana, crie /etc/default/jojo-thor-daily-challenge (0600) com:"
 echo "  THOR_REVIEW_API_URL=https://<site-netlify>"
 echo "  THOR_REVIEW_PASSWORD_1=<senha do avaliador 1, a mesma do Netlify>"
-echo "Gerar o primeiro agora: sudo systemctl start jojo-thor-daily-challenge.service"
+echo "Gerar os 5 de hoje agora: sudo systemctl start jojo-thor-daily-challenge.service"
 echo "Resultado: sudo journalctl -u jojo-thor-daily-challenge.service -n 60 --no-pager"
 echo "Nada foi executado: treinamento=NAO, modelo_ativo_alterado=NAO, memoria_alterada=NAO."

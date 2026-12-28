@@ -70,6 +70,8 @@ test('1-3: desafio extraído de experiência da memória, origem rastreável, da
   assert.equal(result.play.players.length, 6);
   assert.equal(result.play.frameStart, result.play.samples[0].frame);
   assert.equal(result.play.thor.rating, null); // sem interpretação inventada
+  assert.equal(result.play.thor.status, 'unknown');
+  assert.match(result.play.thor.unknownReason, /ainda não sabe/);
 });
 
 test('4: registros incompletos são rejeitados sem invenção', () => {
@@ -127,7 +129,21 @@ test('5-6: dias anteriores permanecem e nova geração não sobrescreve', async 
   assert.equal(mine.challenges[1].evaluatedByMe, false);
   const theirs = await (await handler(req('/challenges', guest))).json();
   assert.equal(theirs.challenges[0].evaluatedByMe, false);
-  assert.equal(theirs.challenges[0].notes.length, 1);
+  assert.equal(theirs.challenges[0].notes.length, 0); // independência: sem nota do outro antes do voto
+  const guestPlay = await (await handler(req('/plays/' + playKey, guest))).json();
+  assert.equal(guestPlay.reviews.length, 0);
+  assert.equal(guestPlay.play.thor.status, 'hidden'); // sem spoiler da opinião
+  assert.equal(guestPlay.thorReveal, null);
+  r = await handler(req('/reviews', guest, {
+    playKey, rating: 'ruim', stars: 2, aspects: {}, playerRatings: [],
+    comment: 'Discordo do jojos.', expectedRevision: 0 }));
+  assert.equal(r.status, 201);
+  const revealed = await r.json();
+  assert.equal(revealed.thorReveal.status, 'unknown');
+  assert.match(revealed.thorReveal.message, /ainda não sabe/);
+  assert.equal(revealed.reviews.length, 2); // depois do voto, vê o outro
+  const theirsAfter = await (await handler(req('/challenges', guest))).json();
+  assert.equal(theirsAfter.challenges[0].notes.length, 2);
 });
 
 test('7: geração não altera memória, modelo ativo nem tactical-knowledge', async () => {
@@ -154,7 +170,7 @@ test('8: teste e oficial-18h no mesmo dia, distintos, sem sobrescrever', async (
   const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
   const teste = buildDailyChallenge({ rows, date:'2026-12-27', slot:'teste' });
   const oficial = buildDailyChallenge({ rows, date:'2026-12-27', slot:'oficial-18h', usedPlayIds:[teste.challenge.playId] });
-  assert.equal(teste.challenge.label,'Desafio de teste');
+  assert.equal(teste.challenge.label,'Desafio de teste #00');
   assert.equal(oficial.challenge.scheduledTime,'18:00');
   assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
   let r=await handler(req('/challenges',owner,{date:teste.date,slot:'teste',play:teste.play})); assert.equal(r.status,201);
@@ -167,14 +183,19 @@ test('8: teste e oficial-18h no mesmo dia, distintos, sem sobrescrever', async (
 });
 
 test('9: calendário não expira, estados e pendente entre dias', () => {
+  const day = (date, evaluatedByMe, evaluatedCount, generatedAt) =>
+    Array.from({ length: 5 }, (_, i) => ({ date, slot: 'oficial-18h-' + (i + 1),
+      playKey: date + '-' + i, evaluatedByMe, evaluatedCount, generatedAt }));
   const cal = challengeCalendar([
-    {date:'2026-12-27',slot:'oficial-18h',playKey:'a',evaluatedByMe:true,evaluatedBy:['avaliador-1'],generatedAt:'2026-12-27T21:00:00Z'},
-    {date:'2026-12-29',slot:'oficial-18h',playKey:'b',evaluatedByMe:false,evaluatedBy:[],generatedAt:'2026-12-30T21:00:00Z'},
-    {date:'2026-12-30',slot:'oficial-18h',playKey:'c',evaluatedByMe:true,evaluatedBy:['avaliador-1','avaliador-2']}
+    ...day('2026-12-27', true, 1, '2026-12-27T21:00:00Z'),
+    {date:'2026-12-29',slot:'oficial-18h-1',playKey:'b',evaluatedByMe:false,evaluatedCount:0,generatedAt:'2026-12-30T21:00:00Z'},
+    ...day('2026-12-30', true, 2)
   ], '2026-12-30');
   assert.deepEqual(cal.map(d=>d.state), ['avaliado','pendente','disponivel','concluido']);
+  assert.deepEqual(cal.map(d=>d.total), [5,0,1,5]);
   assert.equal(cal[0].check, true); assert.equal(cal[2].recovered, true);
 });
+
 
 // Fixture no formato REAL da VPS (schemaVersion 2): tick, carrier/carrierTeam
 // numéricos do Haxball (1=vermelho, 2=azul), campo 620x270, shotSamples e
@@ -260,4 +281,69 @@ test('10: formato real da VPS gera decisão por carrier, shotSamples e reference
   assert.equal(teste.ok, true);
   assert.equal(oficial.ok, true);
   assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
+});
+
+test('11: jogadores por função GK/VL/PV e foco secundário prioriza sem treinar', async () => {
+  const { experiences } = extractExperiences(rows);
+  const play = experiences[0].play;
+  const labels = play.players.map(p => p.label).sort();
+  assert.deepEqual(labels, ['GK azul', 'GK vermelho', 'PV azul', 'PV vermelho', 'VL azul', 'VL vermelho']);
+  assert.ok(play.samples.every(s => s.players.every(p => ['GK', 'VL', 'PV'].includes(p.role))));
+  assert.ok(!JSON.stringify(play.players).includes('slot-'));
+  // Foco padrão defesa/GK: desafio sai de lance do GK quando existe.
+  const gk = buildDailyChallenge({ rows, date: '2026-12-28' });
+  assert.equal(gk.challenge.secondaryFocus, 'defesa-posicionamento-gk');
+  assert.equal(gk.challenge.primaryFocus, 'chute-passe-fisica-bola');
+  assert.equal(gk.challenge.trainingStarted, false);
+  // Foco configurável persiste na API; só owner muda; guest lê.
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  let r = await handler(new Request('http://x/api/thor-review/focus', { headers: { Cookie: guest } }));
+  assert.equal((await r.json()).secondaryFocus, 'defesa-posicionamento-gk');
+  r = await handler(new Request('http://x/api/thor-review/focus', { method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: guest },
+    body: JSON.stringify({ secondaryFocus: 'cobertura-vl' }) }));
+  assert.equal(r.status, 403);
+  r = await handler(new Request('http://x/api/thor-review/focus', { method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: owner },
+    body: JSON.stringify({ secondaryFocus: 'cobertura-vl' }) }));
+  assert.equal(r.status, 200);
+  r = await handler(new Request('http://x/api/thor-review/focus', { headers: { Cookie: guest } }));
+  const saved = await r.json();
+  assert.equal(saved.secondaryFocus, 'cobertura-vl');
+  assert.equal(saved.trainingStarted, false);
+  assert.equal(saved.modelTouched, false);
+});
+
+
+test('11: avaliação humana gera 5 lances/dia e opinião conhecida só revela pós-voto', async () => {
+  const { buildDailyReviewSet } = await import('../challenge/from-memory.mjs');
+  const set = buildDailyReviewSet({ rows, date: '2026-12-28' });
+  assert.equal(set.ok, true);
+  assert.equal(set.items.length, 5);
+  assert.equal(new Set(set.items.map(i => i.play.playId)).size, 5);
+  assert.deepEqual(set.items.map(i => i.slot),
+    ['oficial-18h-1','oficial-18h-2','oficial-18h-3','oficial-18h-4','oficial-18h-5']);
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  const play = structuredClone(set.items[0].play);
+  play.thor = { status: 'known', rating: 'ruim', bestOption: 'Passar pro VL vermelho',
+    reason: 'O chute foi precipitado com companheiro livre.', summary: 'Ruim.' };
+  let r = await handler(req('/challenges', owner,
+    { date: '2026-12-28', slot: 'oficial-18h-1', play }));
+  assert.equal(r.status, 201);
+  const playKey = (await r.json()).challenge.playKey;
+  const before = await (await handler(req('/plays/' + playKey, guest))).json();
+  assert.equal(before.play.thor.status, 'hidden');
+  assert.equal(before.play.thor.rating, null);
+  r = await handler(req('/reviews', guest, { playKey, rating: 'boa', stars: 4,
+    aspects: {}, playerRatings: [], comment: 'Achei boa.', expectedRevision: 0 }));
+  const body = await r.json();
+  assert.equal(body.thorReveal.status, 'known');
+  assert.equal(body.thorReveal.rating, 'ruim');
+  assert.equal(body.thorReveal.bestOption, 'Passar pro VL vermelho');
+  assert.match(body.thorReveal.reason, /precipitado/);
 });

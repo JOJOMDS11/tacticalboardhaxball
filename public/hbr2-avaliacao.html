@@ -124,12 +124,12 @@ th,td{border:1px solid #2d2950;text-align:center}
 <main class="wrap">
 <div class="hero">
 <div><div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
-<p class="intro">Uma decisão pode ter sido boa mesmo sem gol. Dá a nota, avalia cada jogador e explica o porquê com tuas palavras. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
+<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — marca boa/mais ou menos/ruim, dá a nota de 1 a 5, avalia cada jogador (GK/VL/PV), marca os aspectos e explica o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
 <div class="steps"><span class="step"><b>1</b> Escolhe o lance</span><span class="step"><b>2</b> Dá a nota</span><span class="step"><b>3</b> Ensina o THOR</span></div>
 </div>
 
 <section class="card">
-<div class="panel-head"><h2 class="panel-title">Desafios diários da memória do THOR</h2><span class="muted">Um lance real por dia, dias anteriores sempre disponíveis</span></div>
+<div class="panel-head"><h2 class="panel-title">Avaliação humana — 5 lances por dia</h2><span class="muted">Principal · dias anteriores sempre disponíveis, um lance por vez</span></div>
 <div id="calendar"></div><div id="challenges"><div class="empty">Carregando desafios…</div></div>
 </section>
 
@@ -138,7 +138,10 @@ th,td{border:1px solid #2d2950;text-align:center}
 <div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
-<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="rewatchBtn">↺ Rever lance</button><span class="muted" id="frameInfo"></span></div>
+<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="rewatchBtn">↺ Rever lance</button>
+<label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
+<span class="muted" id="frameInfo"></span></div>
 <p class="thor" id="thorBox"></p>
 </section>
 
@@ -182,6 +185,8 @@ th,td{border:1px solid #2d2950;text-align:center}
 <label class="lab">A jogada foi…</label>
 <div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
 <label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
+<label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="modalAspects"></div>
+<label class="lab">Jogadores — bom, neutro ou ruim, com nota de 1 a 5</label><div id="modalPlayers"></div>
 <label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
 <textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
 <div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
@@ -189,13 +194,138 @@ th,td{border:1px solid #2d2950;text-align:center}
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
-let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
+let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},aspectState={};
 const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
 // Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
 const REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
 const reviewerLabel=id=>REVIEWER_LABEL[id]||id;
+// Player de replay leve: um lance por vez, play/pause, velocidade e busca.
+// Canvas com requestAnimationFrame + interpolação entre amostras; o campo
+// estático é pré-renderizado uma vez (offscreen) e cada quadro só desenha
+// fundo pronto + jogadores/bola — nada de redesenhar o campo inteiro nem
+// de setInterval tipo GIF travando.
+let fieldBackgroundCache=null;
+function fieldBackground(){
+ if(fieldBackgroundCache)return fieldBackgroundCache;
+ const c=document.createElement('canvas');c.width=1200;c.height=540;
+ const x=c.getContext('2d');
+ x.fillStyle='#585858';x.fillRect(0,0,1200,540);
+ x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);
+ x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+ x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
+ x.beginPath();x.arc(600,270,80,0,7);x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(600,270,4,0,7);x.fill();
+ for(const g of[-1,1]){x.strokeStyle='#fff';x.lineWidth=3;
+  x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+  for(const y of[-80,80]){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();
+   x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
+ fieldBackgroundCache=c;return c;
+}
+function drawEntities(canvas,entities,ball,focalId){
+ if(canvas.width!==1200)canvas.width=1200;
+ if(canvas.height!==540)canvas.height=540;
+ const x=canvas.getContext('2d');
+ x.drawImage(fieldBackground(),0,0);
+ const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+ x.textAlign='center';
+ for(const p of entities||[]){
+  x.fillStyle=p.team==='blue'?'#6666ff':'#ff6666';
+  x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();
+  const focal=focalId&&String(p.id)===String(focalId);
+  x.strokeStyle=focal?'#ffc95c':'#000';x.lineWidth=focal?5:2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 11px system-ui';
+  x.fillText(p.role||'',px(p.x),py(p.y)+4);
+ }
+ x.textAlign='left';
+ if(ball){x.fillStyle='#fff';x.beginPath();x.arc(px(ball.x),py(ball.y),10,0,7);
+  x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+}
+function lerp(a,b,t){return a+(b-a)*t;}
+// frames: [{tick, entities:[{id,team,role,x,y}], ball:{x,y}|null}]
+function frameAt(frames,timeMs){
+ if(!frames.length)return null;
+ const first=frames[0],last=frames[frames.length-1];
+ const tickSpan=(last.tick??frames.length-1)-(first.tick??0);
+ const durationMs=tickSpan>0?tickSpan/60*1000:frames.length*100;
+ const clamped=Math.max(0,Math.min(durationMs,timeMs));
+ const targetTick=(first.tick??0)+(durationMs?clamped/durationMs*tickSpan:0);
+ let i=0;
+ while(i<frames.length-2&&(frames[i+1].tick??i+1)<=targetTick)i++;
+ const a=frames[i],b=frames[Math.min(i+1,frames.length-1)];
+ const span=(b.tick??i+1)-(a.tick??i);
+ const t=span>0?Math.max(0,Math.min(1,(targetTick-(a.tick??i))/span)):0;
+ const byKey=new Map((b.entities||[]).map(p=>[p.team+':'+p.id,p]));
+ const entities=(a.entities||[]).map(p=>{
+  const q=byKey.get(p.team+':'+p.id);
+  return q?{...p,x:lerp(p.x,q.x,t),y:lerp(p.y,q.y,t)}:p;
+ });
+ const ball=a.ball&&b.ball?{x:lerp(a.ball.x,b.ball.x,t),y:lerp(a.ball.y,b.ball.y,t)}:a.ball;
+ return {entities,ball,index:i,durationMs,timeMs:clamped};
+}
+function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
+ // tracks: [{canvas, frames, focalId}] — 1 lance por vez (A/B sincronizados
+ // são o mesmo lance); load() para o anterior antes de trocar.
+ let raf=null,playing=false,speed=1,timeMs=0,lastStamp=null,ended=false;
+ const durationMs=()=>Math.max(0,...tracks.map(t=>{
+  const f=t.frames;if(!f.length)return 0;
+  const span=(f[f.length-1].tick??f.length-1)-(f[0].tick??0);
+  return span>0?span/60*1000:f.length*100;
+ }));
+ function render(){
+  let info=null;
+  for(const track of tracks){
+   const frame=frameAt(track.frames,timeMs);
+   if(frame){drawEntities(track.canvas,frame.entities,frame.ball,track.focalId);info=frame;}
+   else drawEntities(track.canvas,[],null,track.focalId);
+  }
+  if(onFrame)onFrame({timeMs,durationMs:durationMs(),index:info?info.index:0,playing,speed});
+ }
+ function stopRaf(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastStamp=null;}
+ function setPlaying(next){
+  playing=next;
+  if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});
+ }
+ function step(stamp){
+  if(!playing)return;
+  if(lastStamp===null)lastStamp=stamp;
+  const delta=Math.min(100,stamp-lastStamp); // aba travada não pula o lance
+  lastStamp=stamp;
+  timeMs+=delta*speed;
+  const total=durationMs();
+  if(timeMs>=total){
+   timeMs=total;render();stopRaf();setPlaying(false);
+   if(!ended){ended=true;if(onEnd)onEnd();}
+   return;
+  }
+  render();
+  raf=requestAnimationFrame(step);
+ }
+ return {
+  load(nextTracks){
+   stopRaf();setPlaying(false);timeMs=0;ended=false;
+   if(nextTracks)tracks=nextTracks;
+   render();
+  },
+  play(){
+   if(playing||!tracks.some(t=>t.frames.length))return;
+   if(timeMs>=durationMs()){timeMs=0;ended=false;}
+   setPlaying(true);lastStamp=null;raf=requestAnimationFrame(step);
+  },
+  pause(){stopRaf();setPlaying(false);render();},
+  toggle(){playing?this.pause():this.play();},
+  restart(){stopRaf();timeMs=0;ended=false;render();this.play();},
+  seek(ms){timeMs=Math.max(0,Math.min(durationMs(),Number(ms)||0));
+   if(timeMs<durationMs())ended=false;render();},
+  setSpeed(next){speed=Number(next)||1;
+   if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});},
+  get playing(){return playing;},
+  get timeMs(){return timeMs;},
+  get durationMs(){return durationMs();}
+ };
+}
+
 async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
 function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?get()+' / 5':'sem nota';el.append(n);}
 document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
@@ -226,41 +356,60 @@ function roleLabels(play){
  return out;
 }
 let currentRoles=new Map();
+function normalizedFrames(play){
+ return (play?.samples||[]).map((sample,i)=>({
+  tick:Number.isFinite(sample.frame)?sample.frame:i*5,
+  ball:sample.ball?{x:sample.ball.x,y:sample.ball.y}:null,
+  entities:(sample.players||[]).map(pl=>{
+   const team=pl.team==='blue'||pl.team===1||pl.team===2?'blue':'red';
+   const id=String(pl.id??pl.playerId??'');
+   const rl=currentRoles.get(team+':'+id);
+   return {id,team,role:rl?rl.role:(pl.role||''),x:pl.x,y:pl.y};
+  })
+ }));
+}
 function draw(sample){
- // Campo oficial Bazinga/Desafio (BAZINGA.hbs bg hockey 550x240, gol 80, circulo 80;
- // render do Desafio: canvas 1200x540, fundo #585858, campo #6e6e6e, gol 35x160).
- const c=$('field');c.width=1200;c.height=540;const x=c.getContext('2d');
- x.fillStyle='#585858';x.fillRect(0,0,1200,540);
- x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);
- x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);
- x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
- x.beginPath();x.arc(600,270,80,0,7);x.stroke();
- x.fillStyle='#fff';x.beginPath();x.arc(600,270,4,0,7);x.fill();
- for(const g of[-1,1]){x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
-  for(const y of[-80,80]){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
- if(!sample){
-  x.fillStyle='rgba(9,9,20,.78)';const w=620,h=64;x.beginPath();x.roundRect(600-w/2,270-h/2,w,h,14);x.fill();
-  x.fillStyle='#e9e2ff';x.font='600 21px system-ui';x.textAlign='center';
-  x.fillText('Sem amostras de replay cadastradas para este lance.',600,277);x.textAlign='left';return;
+ if(!sample){drawEntities($('field'),[],null);return;}
+ const frame=normalizedFrames({samples:[sample]})[0];
+ drawEntities($('field'),frame.entities,frame.ball);
+}
+const replayPlayer=createReplayPlayer({
+ tracks:[{canvas:null,frames:[]}],
+ onFrame:({timeMs,durationMs})=>{
+  if(durationMs>0)$('seekRange').value=String(Math.round(timeMs/durationMs*1000));
+  $('frameInfo').textContent=(timeMs/1000).toFixed(1)+'s / '+(durationMs/1000).toFixed(1)+'s';
+ },
+ onState:({playing})=>{
+  $('playBtn').textContent=playing?'⏸ Pausar':'▶ Reproduzir lance';
+ },
+ onEnd:()=>{
+  $('frameInfo').textContent='Replay terminou.';
+  // Popout automático só na primeira vez neste lance; rever não reabre.
+  if(current&&!autoOpenedPlays.has(current.playKey)){
+   autoOpenedPlays.add(current.playKey);openVote();
+  }
  }
- const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
- for(const p of sample.players||[]){x.fillStyle=p.team==='blue'||p.team===1?'#6666ff':'#ff6666';x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 12px system-ui';x.textAlign='center';const team=p.team==='blue'||p.team===1||p.team===2?'blue':'red';const rl=currentRoles.get(team+':'+String(p.id??p.playerId??''));x.font='bold 11px system-ui';x.fillText(rl?rl.role:String(p.id??p.playerId??''),px(p.x),py(p.y)+4);x.textAlign='left';}
- if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),10,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+});
+function loadReplay(){
+ replayPlayer.load([{canvas:$('field'),frames:normalizedFrames(current)}]);
+ $('seekRange').value='0';
+ $('frameInfo').textContent=current?.samples?.length
+  ?current.samples.length+' amostras · play/pause e velocidade sem lag':'';
 }
 async function loadChallenges(){
  try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];}
  const labels={disponivel:'Disponível',concluido:'Concluído',avaliado:'Avaliado',pendente:'Pendente'};
- $('calendar').innerHTML=calendar.length?'<div class="table-wrap"><table><thead><tr><th>Calendário</th><th>Estado</th><th></th></tr></thead><tbody>'+calendar.map(d=>'<tr><td>'+d.date+(d.recovered?' (recuperado)':'')+'</td><td>'+(d.check?'<span style="color:var(--green);font-weight:900">✓ </span>':'')+labels[d.state]+'</td><td>'+(d.playKey?'<button type="button" data-cal="'+d.playKey+'">Abrir</button>':'<span class="muted">aguardando geração/recuperação</span>')+'</td></tr>').join('')+'</tbody></table></div><p class="muted">Desafios não expiram: dias antigos ficam disponíveis e podem ser avaliados fora de ordem.</p>':'';
+ $('calendar').innerHTML=calendar.length?'<div class="table-wrap"><table><thead><tr><th>Calendário</th><th>Lances</th><th>Avaliados por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+calendar.map(d=>'<tr><td>'+d.date+(d.recovered?' (recuperado)':'')+'</td><td>'+(d.total??0)+'/'+(d.expected??5)+'</td><td>'+(d.evaluatedByMeCount??0)+'/'+(d.expected??5)+'</td><td>'+(d.check?'<span style="color:var(--green);font-weight:900">✓ </span>':'')+labels[d.state]+'</td><td>'+(d.playKey?'<button type="button" data-cal="'+d.playKey+'">Abrir</button>':'<span class="muted">aguardando geração/recuperação</span>')+'</td></tr>').join('')+'</tbody></table></div><p class="muted">5 lances por dia e não expiram: dias antigos ficam disponíveis e podem ser avaliados fora de ordem, um lance por vez.</p>':'';
  $('calendar').querySelectorAll('[data-cal]').forEach(b=>b.onclick=async()=>{$('plays').value=b.dataset.cal;await selectPlay(b.dataset.cal);});
- if(!challenges.length){$('challenges').innerHTML='<div class="empty">Nenhum desafio diário gerado ainda. O gerador roda na VPS sobre a memória do THOR (replay-features.jsonl); sem memória acessível, nada é fabricado.</div>';return;}
+ if(!challenges.length){$('challenges').innerHTML='<div class="empty">Nenhum lance de avaliação gerado ainda. O gerador roda na VPS sobre a memória do THOR (replay-features.jsonl); sem memória acessível, nada é fabricado.</div>';return;}
  $('challenges').innerHTML='<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Tipo</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
- challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td>'+((c.slot||'oficial-18h')==='teste'?'🧪 Teste':'⭐ Oficial 18h')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este dia">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td>'+((c.slot||'oficial-18h')==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5 · 18h')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  challenges.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
   tr.children[2].textContent=c.title||c.playId;
   tr.children[3].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
-  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):'Ainda sem notas registradas neste dia.';
+  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas do outro avaliador só aparecem depois da tua avaliação — independência, sem spoiler.');
  });
  $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=challenges[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
  $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
@@ -274,9 +423,13 @@ async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
  $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
  [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
- $('thorBox').textContent=current.thor?.summary?'🤖 Interpretação do THOR: '+current.thor.summary+(current.thor.rating?' · nota do THOR: '+current.thor.rating:''):'🤖 THOR ainda sem interpretação registrada para este lance.';
- draw(current.samples?.[0]);
- $('frameInfo').textContent=current.samples?.length?current.samples.length+' amostras cadastradas':'';
+ const thor=current.thor||{};
+ $('thorBox').textContent=thor.status==='known'
+  ?'🤖 Opinião do THOR (revelada depois do teu voto): ele achou a jogada '+(RATING_LABEL[thor.rating]||thor.rating)+'.'+(thor.bestOption?' Melhor opção pra ele: '+thor.bestOption+'.':'')+' Por quê: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
+  :thor.status==='unknown'
+   ?'🤖 '+(thor.message||'THOR ainda não sabe: não há opinião registrada dele para este lance.')
+   :'🤖 Opinião do THOR escondida até confirmares a tua avaliação — sem spoiler.';
+ loadReplay(); // um lance por vez: trocar para o anterior e volta ao início
  $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  for(const p of current.players||[]){
   playerState[p.playerKey]={rating:null,stars:0};
@@ -302,22 +455,67 @@ $('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message))
 $('reload').onclick=()=>loadPlays().catch(err=>alert(err.message));
 function playReplay(){
  if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
- clearInterval(timer);let i=0;const playKey=current.playKey;
- timer=setInterval(()=>{draw(current.samples[i]);$('frameInfo').textContent='amostra '+(i+1)+'/'+current.samples.length;
-  if(++i>=current.samples.length){clearInterval(timer);$('frameInfo').textContent='Replay terminou.';
-   if(!autoOpenedPlays.has(playKey)){autoOpenedPlays.add(playKey);openVote();}}},90);
+ replayPlayer.toggle(); // play/pause no mesmo botão
 }
 $('playBtn').onclick=playReplay;
-$('rewatchBtn').onclick=playReplay; // rever nunca reabre o popout sozinho
+$('rewatchBtn').onclick=()=>{ // rever do início, nunca reabre o popout sozinho
+ if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
+ replayPlayer.restart();
+};
+$('speedSelect').onchange=e=>replayPlayer.setSpeed(e.target.value);
+$('seekRange').oninput=e=>{
+ const total=replayPlayer.durationMs;
+ if(total>0)replayPlayer.seek(Number(e.target.value)/1000*total);
+};
+function buildModalOptions(){
+ // Popout com TODAS as opções, sincronizado com o formulário da página:
+ // boa/mais ou menos/ruim, nota 1-5, aspectos, jogadores e texto livre.
+ $('modalAspects').innerHTML=ASPECTS.map(([k,label])=>'<div class="aspect"><span>'+label+'</span><div class="mini">'+[['boa','Boa'],['mais_ou_menos','Médio'],['ruim','Ruim']].map(([v,l])=>'<button type="button" data-modal-aspect="'+k+'" data-value="'+v+'" aria-pressed="'+String(aspectState[k]===v)+'">'+l+'</button>').join('')+'</div></div>').join('');
+ $('modalAspects').querySelectorAll('[data-modal-aspect]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.modalAspect,was=aspectState[k]===b.dataset.value;
+  if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
+  document.querySelectorAll('[data-aspect="'+k+'"],[data-modal-aspect="'+k+'"]')
+   .forEach(x=>x.setAttribute('aria-pressed',String(!was&&x.dataset.value===b.dataset.value)));
+ });
+ const box=$('modalPlayers');box.innerHTML='';
+ if(!(current?.players||[]).length){
+  box.innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
+ }
+ for(const pl of current?.players||[]){
+  if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
+  const state=playerState[pl.playerKey];
+  const div=document.createElement('div');div.className='player';
+  const head=document.createElement('div');head.className='player-head';
+  const rl=[...currentRoles.values()].find(v=>pl.role&&v.role===pl.role&&(pl.team==='blue')===(v.label.endsWith('azul')));
+  const name=document.createElement('strong');
+  name.textContent=(pl.label&&!/slot-/.test(pl.label)?pl.label:(rl?rl.label:(pl.role?pl.role+' '+(pl.team==='blue'?'azul':'vermelho'):pl.playerKey)));
+  head.append(name);
+  for(const t of [pl.team||'time sem dados',pl.role].filter(Boolean)){
+   const sp=document.createElement('span');sp.className='pill';sp.textContent=t;head.append(sp);
+  }
+  const seg=document.createElement('div');seg.className='seg';
+  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){
+   const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;
+   b.setAttribute('aria-pressed',String(state.rating===v));
+   b.onclick=()=>{state.rating=v;
+    seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};
+   seg.append(b);
+  }
+  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
+  starRow(st,()=>state.stars,v=>state.stars=v);
+  div.append(head,seg,st);box.append(div);
+ }
+}
 function openVote(){
  $('modalComment').value=$('comment').value;
  document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));
  starRow($('modalStars'),()=>playStars,v=>{playStars=v;starRow($('playStars'),()=>playStars,x=>playStars=x);});
+ buildModalOptions();
  $('modalMsg').textContent='';$('voteModal').hidden=false;
 }
 $('avaliarBtn').onclick=openVote; // Avaliar fica sempre visível pra abrir manual
 $('modalClose').onclick=()=>{$('voteModal').hidden=true;};
-$('modalRewatch').onclick=()=>{$('voteModal').hidden=true;playReplay();};
+$('modalRewatch').onclick=()=>{$('voteModal').hidden=true;replayPlayer.restart();};
 document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
  rating=b.dataset.v;
  document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));

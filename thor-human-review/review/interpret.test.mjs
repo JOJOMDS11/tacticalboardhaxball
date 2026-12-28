@@ -91,3 +91,29 @@ test('interpretações são salvas como versões independentes', async t => {
   assert.equal((await fs.readdir(path.join(root, 'analyses', groups[0]))).length, 2);
   assert.equal(first.analysis.reviewers[0].revision, 1);
 });
+
+test('resolve fulano por função GK/VL/PV + time; sem função pede esclarecimento', () => {
+  const players = [
+    { playerKey: 'k-gk-r', team: 'red', role: 'GK', label: 'GK vermelho' },
+    { playerKey: 'k-vl-r', team: 'red', role: 'VL', label: 'VL vermelho' },
+    { playerKey: 'k-pv-r', team: 'red', role: 'PV', label: 'PV vermelho' },
+    { playerKey: 'k-gk-b', team: 'blue', role: 'GK', label: 'GK azul' },
+    { playerKey: 'k-vl-b', team: 'blue', role: 'VL', label: 'VL azul' },
+    { playerKey: 'k-pv-b', team: 'blue', role: 'PV', label: 'PV azul' }
+  ];
+  const r = interpretReview({ reviewerId: 'a', rating: 'ruim', players,
+    comment: 'A movimentação do VL azul tá estranha e o GK vermelho saiu mal.' });
+  const vl = r.mentions.find(m => m.role === 'VL');
+  assert.equal(vl.status, 'resolved');
+  assert.equal(vl.playerKey, 'k-vl-b');
+  assert.equal(vl.label, 'VL azul');
+  assert.equal(r.mentions.find(m => m.role === 'GK').playerKey, 'k-gk-r');
+  assert.ok(r.observations.some(o => o.topic === 'movimentação' && o.opinion === 'negative'));
+  const vague = interpretReview({ reviewerId: 'a', rating: 'ruim', players,
+    comment: 'A movimentação do fulano tá estranha.' });
+  assert.equal(vague.mentions[0].status, 'unknown');
+  assert.equal(vague.needsClarification, true);
+  const ambiguous = interpretReview({ reviewerId: 'a', rating: 'ruim', players,
+    comment: 'O goleiro saiu mal.' });
+  assert.equal(ambiguous.mentions[0].status, 'unknown'); // dois GKs, sem time
+});

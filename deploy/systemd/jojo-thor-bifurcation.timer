@@ -1,5 +1,5 @@
 [Unit]
-Description=Generate the 5 THOR A/B bifurcations every day
+Description=Generate the 3 THOR A/B bifurcations every day (secondary; human review is primary)
 
 [Timer]
 OnCalendar=*-*-* 18:05:00 America/Sao_Paulo

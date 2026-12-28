@@ -77,8 +77,8 @@ function minimalSet(date) {
     options: [
       { id: 'A', kind: 'pass', label: 'Passar pro PV vermelho', target: { x: 180, y: 80 }, score: 1 },
       { id: 'B', kind: 'pass', label: 'Passar pro GK vermelho', target: { x: -450, y: 0 }, score: 0.9 }],
-    thorPreference: { preferred: 'A', probabilityA: 0.55, doubt: 0.99 },
-    simulation: { controllerVersion: 'thor-controller-heuristic-v1', repetitions: 30,
+    thorPreference: { preferred: 'A', probabilityA: 0.55, doubt: 0.99, explanation: { bestOption: 'A', summary: 'Melhor opção A porque teste.', branchReasons: { A: 'A teste', B: 'B teste' } } },
+    simulation: { controllerVersion: 'thor-controller-heuristic-v1', physicsVersion: 'bazinga-motor-kick-v1', physics: { kickImpulse: 7.5, kickAngleStep: 0.16 }, repetitions: 30,
       seeds: ['s1'], branches: {
         A: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado',
           frequentShare: 1, representative: { durationSeconds: 8, frames: [
@@ -88,24 +88,23 @@ function minimalSet(date) {
             { tick: 0, ball: [0, 0], players: [] }, { tick: 480, ball: [-10, 0], players: [] }] } } } }
   });
   return { ok: true, date, timezone: 'America/Sao_Paulo',
-    bifurcationVersion: 'thor-bifurcation-v1', controllerVersion: 'thor-controller-heuristic-v1',
-    quota: { com_bola: 3, sem_bola: 1, defensiva: 1 }, generatedAt: date + 'T21:05:00.000Z',
-    items: [item(1, 'com_bola', 'duvida'), item(2, 'com_bola', 'duvida'),
-      item(3, 'com_bola', 'sorteada'), item(4, 'sem_bola', 'duvida'),
-      item(5, 'defensiva', 'duvida')],
+    bifurcationVersion: 'thor-bifurcation-v2', controllerVersion: 'thor-controller-heuristic-v1',
+    quota: { com_bola: 1, sem_bola: 1, defensiva: 1 }, generatedAt: date + 'T21:05:00.000Z',
+    items: [item(1, 'com_bola', 'duvida'), item(2, 'sem_bola', 'sorteada'),
+      item(3, 'defensiva', 'duvida')],
     trainingStarted: false, modelTouched: false, memoryMutated: false };
 }
 
-test('1: cota diária 3 com bola, 1 sem bola, 1 defensiva; 4 por dúvida', () => {
+test('1: cota diária 1 com bola, 1 sem bola, 1 defensiva; 2 por dúvida', () => {
   const candidates = bifurcationCandidates(audit.experiences);
   assert.ok(candidates.length >= 15);
   const selection = selectDailyBifurcations(candidates, '2026-12-28');
   assert.equal(selection.ok, true);
-  assert.equal(selection.items.length, 5);
+  assert.equal(selection.items.length, 3);
   const quota = {};
   for (const item of selection.items) quota[item.category] = (quota[item.category] || 0) + 1;
-  assert.deepEqual(quota, { com_bola: 3, sem_bola: 1, defensiva: 1 });
-  assert.equal(selection.items.filter(i => i.selectionMode === 'duvida').length, 4);
+  assert.deepEqual(quota, { com_bola: 1, sem_bola: 1, defensiva: 1 });
+  assert.equal(selection.items.filter(i => i.selectionMode === 'duvida').length, 2);
   // Por dúvida = maior dúvida da categoria (fora a sorteada).
   for (const category of ['com_bola', 'sem_bola', 'defensiva']) {
     const doubts = selection.items.filter(i => i.category === category && i.selectionMode === 'duvida')
@@ -122,8 +121,8 @@ test('2: sorteada mede evolução, nunca treina; experiências distintas', () =>
   assert.equal(random.length, 1);
   assert.equal(random[0].measuredOnly, true);
   assert.equal(random[0].trainingEligible, false);
-  assert.equal(new Set(selection.items.map(i => i.playId)).size, 5);
-  assert.equal(new Set(selection.items.map(i => i.candidateId)).size, 5);
+  assert.equal(new Set(selection.items.map(i => i.playId)).size, 3);
+  assert.equal(new Set(selection.items.map(i => i.candidateId)).size, 3);
   const again = selectDailyBifurcations(bifurcationCandidates(audit.experiences), '2026-12-29',
     selection.items.map(i => i.candidateId));
   assert.ok(!again.items?.some(i => selection.items.some(s => s.candidateId === i.candidateId)));
@@ -178,11 +177,11 @@ test('5: API valida cota e esconde preferência/sorteada/estatísticas antes do 
   r = await handler(req('/bifurcation', owner, set));
   assert.equal(r.status, 200); // regerar não sobrescreve
   const bad = minimalSet('2026-12-30');
-  bad.items[3].category = 'com_bola';
+  bad.items[2].category = 'com_bola';
   r = await handler(req('/bifurcation', owner, bad));
   assert.equal(r.status, 400);
   const view = await (await handler(req('/bifurcation?date=2026-12-28', guest))).json();
-  assert.equal(view.items.length, 5);
+  assert.equal(view.items.length, 3);
   for (const item of view.items) {
     assert.equal(item.thorPreference, undefined);
     assert.equal(item.selectionMode, undefined);
@@ -192,13 +191,13 @@ test('5: API valida cota e esconde preferência/sorteada/estatísticas antes do 
   }
 });
 
-test('6: resumo das 5 antes de confirmar; confirmado é imutável e revela', async () => {
+test('6: resumo das 3 antes de confirmar; confirmado é imutável e revela', async () => {
   const handler = createHandler({ store: memoryStore(), env });
   const owner = await login(handler, 1), guest = await login(handler, 2);
   await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
   const choices = minimalSet('2026-12-28').items.map(item =>
     ({ itemId: item.itemId, choice: 'A', comment: 'o VL vermelho tinha opção melhor' }));
-  let r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices: choices.slice(0, 4) }));
+  let r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices: choices.slice(0, 2) }));
   assert.equal(r.status, 400); // resumo incompleto não confirma
   r = await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices }));
   assert.equal(r.status, 201);
@@ -270,15 +269,15 @@ test('9: métricas concordância, acerto THOR, evolução e pendentes', async ()
   await handler(req('/bifurcation/summary-confirm', guest,
     { date: '2026-12-28', choices: choices.map((c, i) => i === 0 ? { ...c, choice: 'B' } : c) }));
   const m = await (await handler(req('/bifurcation/metrics', owner))).json();
-  assert.equal(m.concordance.itemsWithMultipleVotes, 5);
-  assert.equal(m.concordance.agreementRate, 0.8);
+  assert.equal(m.concordance.itemsWithMultipleVotes, 3);
+  assert.equal(m.concordance.agreementRate, 2 / 3);
   assert.ok(m.concordance.kappaPairs.length >= 1);
-  assert.equal(m.thorAccuracy.overall.votes, 10);
-  assert.equal(m.thorAccuracy.overall.thorAccuracy, 0.9);
+  assert.equal(m.thorAccuracy.overall.votes, 6);
+  assert.equal(m.thorAccuracy.overall.thorAccuracy, 5 / 6);
   assert.equal(m.evolution.length, 1); // só a sorteada
   assert.equal(m.evolution[0].votes, 2);
   assert.equal(m.pending['avaliador-1'].pendingCount, 0);
-  assert.equal(m.pending['avaliador-3'].pendingCount, 5);
+  assert.equal(m.pending['avaliador-3'].pendingCount, 3);
 });
 
 test('10: divergência interpretada com GK/VL/PV resolvidos', async () => {
@@ -304,7 +303,7 @@ test('11: candidato a cada 50 votos de treino, sorteada fora, aprovação do Jo�
   const handler = createHandler({ store: memoryStore(), env });
   const owner = await login(handler, 1), guest = await login(handler, 2);
   let candidate = null;
-  for (let day = 1; day <= 7 && !candidate; day++) {
+  for (let day = 1; day <= 13 && !candidate; day++) {
     const date = '2026-12-' + String(day).padStart(2, '0');
     assert.equal((await handler(req('/bifurcation', owner, minimalSet(date)))).status, 201);
     const choices = minimalSet(date).items.map(item => ({ itemId: item.itemId, choice: 'A' }));
@@ -362,7 +361,9 @@ test('13: popout no fim do replay, rever não reabre, Avaliar sempre visível', 
     assert.match(html, /id="voteModal"/, file);
   }
   const page = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
-  assert.match(page, /Resumo das 5/);
+  assert.match(page, /Resumo das 3/);
+  assert.match(page, /id="playA"/);
+  assert.match(page, /branchRevealA/);
   assert.match(page, /summary-confirm/);
   const central = fs.readFileSync(new URL('../../public/hbr2-modelos.html', import.meta.url), 'utf8');
   assert.match(central, /hbr2-bifurcacao\.html/);
@@ -383,7 +384,7 @@ test('14: mantém nota 1–5, GK/VL/PV e foco secundário', async () => {
   assert.ok(set.items.every(item => /^(GK|VL|PV) (vermelho|azul)$/.test(item.focalLabel)));
 });
 
-test('15: streaming + teto de candidatos gera as 5 com heap limitado (OOM VPS)', async () => {
+test('15: streaming + teto de candidatos gera as 3 com heap limitado (OOM VPS)', async () => {
   const { spawnSync } = await import('node:child_process');
   const os = await import('node:os');
   const path = await import('node:path');
@@ -422,7 +423,7 @@ test('15: streaming + teto de candidatos gera as 5 com heap limitado (OOM VPS)',
     // Fixture grande no formato da VPS: 24 partidas x 3.700 amostras
     // (88.800 amostras, ~1.440 experiências). O código antigo carregava
     // arquivo + amostras + janelas e estourava o heap de ~256 MB; o novo
-    // tem que gerar as 5 num processo filho com heap de só 64 MB.
+    // tem que gerar as 3 num processo filho com heap de só 64 MB.
     const bigFile = path.join(dir, 'replay-features.jsonl');
     for (let m = 0; m < 24; m++) {
       const samples = [];
@@ -461,11 +462,69 @@ test('15: streaming + teto de candidatos gera as 5 com heap limitado (OOM VPS)',
     assert.equal(child.status, 0, 'filho heap64: ' + (child.stderr || child.stdout));
     const report = JSON.parse(child.stdout);
     assert.equal(report.ok, true);
-    assert.equal(report.items.length, 5);
+    assert.equal(report.items.length, 3);
     assert.ok(report.candidates > 1000, 'candidatos totais ' + report.candidates);
     assert.ok(report.candidatePool <= 360, 'pool retido ' + report.candidatePool);
     assert.ok(fs.existsSync(path.join(outDir, '2026-12-28.json')));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+
+test('16: física do motor — bola atrás, passe pra frente não atravessa o disco', () => {
+  const players = [
+    { id: 'r1', team: 'red', role: 'GK', x: -500, y: 0, vx: 0, vy: 0 },
+    { id: 'r2', team: 'red', role: 'VL', x: 0, y: 0, vx: 0, vy: 0 },
+    { id: 'r3', team: 'red', role: 'PV', x: 250, y: 0, vx: 0, vy: 0 },
+    { id: 'b1', team: 'blue', role: 'GK', x: 505, y: 0, vx: 0, vy: 0 },
+    { id: 'b2', team: 'blue', role: 'VL', x: 320, y: 120, vx: 0, vy: 0 },
+    { id: 'b3', team: 'blue', role: 'PV', x: 320, y: -120, vx: 0, vy: 0 }];
+  const state = { ball: { x: -21.25, y: 0, vx: 0, vy: 0 }, players,
+    carrierId: 'r2', carrierTeam: 'red' };
+  const result = simulateBranch(state, 'r2',
+    { id: 'A', kind: 'pass', label: 'Passar pro PV vermelho', target: { x: 250, y: 0 } },
+    { seed: 'atras', maxTicks: 120 });
+  // Em nenhum quadro amostrado a bola está dentro do disco do portador,
+  // e ela só vai pra frente depois de girar ao redor dele.
+  for (const frame of result.frames) {
+    const focal = frame.players.find(p => p[0] === 'r2');
+    assert.ok(Math.hypot(frame.ball[0] - focal[3], frame.ball[1] - focal[4]) >= 20,
+      'bola dentro do disco no tick ' + frame.tick);
+  }
+  assert.ok(result.frames.at(-1).ball[0] > 100, 'passe pra frente aconteceu após o giro');
+});
+
+test('17: A diferente de B garantido e legado de 5 é teste fora do treino', async () => {
+  const set = dailySet();
+  for (const item of set.items) {
+    const a = item.simulation.branches.A.representative;
+    const b = item.simulation.branches.B.representative;
+    assert.notDeepEqual([a.outcome, a.endTick, a.frames], [b.outcome, b.endTick, b.frames]);
+    assert.equal(item.thorPreference.explanation.bestOption, item.thorPreference.preferred);
+    assert.ok(item.thorPreference.explanation.summary.length > 20);
+  }
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  const legacy = minimalSet('2026-12-27');
+  legacy.bifurcationVersion = 'thor-bifurcation-v1';
+  legacy.items = [...legacy.items,
+    { ...structuredClone(legacy.items[0]), itemId: '2026-12-27-4-com_bola', slot: 4 },
+    { ...structuredClone(legacy.items[1]), itemId: '2026-12-27-5-sem_bola', slot: 5 }];
+  await store.setNew('bifurcations/2026-12-27.json', legacy);
+  const view = await (await handler(req('/bifurcation?date=2026-12-27', guest))).json();
+  assert.equal(view.testOnly, true);
+  assert.equal(view.items.length, 5);
+  assert.ok(view.items.every(i => i.testOnly && !i.trainingEligible && !i.measuredOnly));
+  const choices = legacy.items.map(item => ({ itemId: item.itemId, choice: 'A' }));
+  const r = await handler(req('/bifurcation/summary-confirm', guest,
+    { date: '2026-12-27', choices }));
+  assert.equal(r.status, 201);
+  const body = await r.json();
+  assert.ok(body.results.every(x => x.vote.testOnly && !x.vote.trainingEligible));
+  const m = await (await handler(req('/bifurcation/metrics', guest))).json();
+  assert.equal(m.trainingVotes, 0);
+  assert.equal(m.thorAccuracy.overall.votes, 0);
+  assert.equal(m.evolution.length, 0);
 });

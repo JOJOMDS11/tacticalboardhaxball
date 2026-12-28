@@ -7,11 +7,12 @@ das 18h — os quatro coexistem sem se confundir.
 
 ## Regras fechadas com o João
 
-- **5 bifurcações por dia**: 3 decisões com a bola, 1 de movimentação sem
-  bola e 1 defensiva, a partir de experiências reais da memória do THOR
+- **3 bifurcações por dia** (secundárias; avaliação humana é a principal,
+  5 lances/dia): 1 decisão com a bola, 1 de movimentação sem bola e
+  1 defensiva, a partir de experiências reais da memória do THOR
   (`replay-features.jsonl` na VPS). Nada de `.hbr2` local, fixture ou lance
   inventado; sem candidato suficiente numa categoria, a geração para e avisa.
-- **4 por maior dúvida + 1 sorteada**: sorteia-se uma vaga da cota e, dentro
+- **2 por maior dúvida + 1 sorteada**: sorteia-se uma vaga da cota e, dentro
   da categoria dela, o candidato ao acaso. Só a sorteada mede evolução
   (se fossem todas por dúvida, o acerto ficaria perto de 50% mesmo
   melhorando) e ela **nunca treina**. Qual é a sorteada só aparece depois
@@ -24,10 +25,16 @@ das 18h — os quatro coexistem sem se confundir.
   repetições por ramo em baixa prioridade (Nice/IO idle, CPUQuota). A
   variação entre repetições é só no comando (jitter de alvo e atraso de
   reação), nunca na física. Mostra-se a execução do desfecho mais frequente.
-- **Voto**: escolha em rascunho pode trocar; o **resumo das 5** é conferido
+- **Voto**: escolha em rascunho pode trocar; o **resumo das 3** é conferido
   antes de confirmar; confirmado, o resumo vira registro imutável (hash das
-  5 escolhas), os votos travam e só aí aparecem preferência do THOR,
-  estatísticas dos ramos e qual era a sorteada.
+  3 escolhas), os votos travam e só aí aparecem, embaixo de cada ramo, a
+  melhor opção pelo controlador e o porquê, estatísticas e qual era a
+  sorteada. Cada ramo tem play próprio. Conjunto legado de 5 já gerado é
+  **teste fora do treino** e não mede evolução.
+- **Física do motor**: chute/passe com impulso fixo 7,5 e giro do portador
+  de no máximo 0,16 rad/tick com a bola em contato; bola solta com colisão
+  varrida, sem atravessar disco. A e B diferentes são garantidos na geração
+  e validados na API; candidato idêntico é descartado.
 - **Popout**: quando o replay termina pela primeira vez, abre o popout pra
   preencher a resposta. Rever o lance não reabre o popout; o botão
   **Avaliar** fica sempre visível pra abrir manualmente. Vale também na
@@ -90,7 +97,7 @@ Gerar hoje agora: `sudo systemctl start jojo-thor-bifurcation.service`.
 ## Testes
 
 `npm run test:thor-human-review` inclui `thor-human-review/tests/bifurcation.test.mjs`
-(14 itens: cota, sorteada, um jogador/seis autônomos, repetições, API e
+(17 itens: cota, sorteada, um jogador/seis autônomos, repetições, API e
 sigilo pré-voto, resumo imutável, voto travado, 5 avaliadores, métricas,
 divergência, candidato de 50, persistência/limpeza, popout e regressão
 nota 1–5/GK-VL-PV/foco).
