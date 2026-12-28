@@ -141,9 +141,16 @@ test('5-6: dias anteriores permanecem e nova geração não sobrescreve', async 
   const revealed = await r.json();
   assert.equal(revealed.thorReveal.status, 'unknown');
   assert.match(revealed.thorReveal.message, /ainda não sabe/);
-  assert.equal(revealed.reviews.length, 2); // depois do voto, vê o outro
+  assert.equal(revealed.reviews.length, 1); // privacidade: convidado nunca vê o adm, nem depois de votar
+  assert.ok(!JSON.stringify(revealed).includes('Passou pro companheiro'))
   const theirsAfter = await (await handler(req('/challenges', guest))).json();
-  assert.equal(theirsAfter.challenges[0].notes.length, 2);
+  assert.equal(theirsAfter.challenges[0].notes.length, 1);
+  assert.equal(theirsAfter.challenges[0].notes[0].reviewerId, 'avaliador-2');
+  assert.equal(theirsAfter.challenges[0].evaluatedCount, 1);
+  const guestReport = await (await handler(req('/report', guest))).json();
+  assert.ok(!JSON.stringify(guestReport).includes('Passou pro companheiro'), 'relatório do convidado sem adm');
+  const ownerAfter = await (await handler(req('/challenges', owner))).json();
+  assert.equal(ownerAfter.challenges[0].notes.length, 2, 'adm vê convidado depois do próprio voto');
 });
 
 test('7: geração não altera memória, modelo ativo nem tactical-knowledge', async () => {
@@ -412,4 +419,49 @@ test('botão chamativo Como funciona ao lado do play nas duas páginas + título
   }
   const bif = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
   assert.match(bif, /Escolha a melhor opção do lance: A ou B\?/);
+});
+
+test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele, sem spoiler/privacidade', async () => {
+  const fs = await import('node:fs');
+  for (const file of ['public/hbr2-avaliacao.html', 'public/hbr2-bifurcacao.html']) {
+    const page = fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    assert.match(page, /id="thorSummaryBtn"[^>]*>📋 Resumo do THOR/, file + ' botão fácil de achar');
+    assert.match(page, /id="thorSummaryModal"/, file + ' modal do resumo');
+    assert.match(page, /tuas respostas × opinião dele/, file);
+    assert.match(page, /function openThorSummary\(\)/, file);
+    assert.match(page, /function syncThorSummaryBtn\(\)/, file);
+    assert.match(page, /concordaram/, file + ' badge concordância');
+    assert.match(page, /divergiram/, file + ' badge divergência');
+    assert.match(page, /Escondido até/, file + ' pendente sem spoiler');
+    assert.match(page, /id="avaliarBtn"/, file + ' Avaliar mantido');
+  }
+  const bif = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
+  assert.match(bif, /summaryModal'\)\.hidden=true;openThorSummary\(\)/, 'confirmar abre o Resumo do THOR direto');
+  const av = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
+  assert.match(av, /pronto ✓<\/span>';openThorSummary\(\)/, 'dia completo abre o Resumo do THOR direto');
+
+  // API: myReview é só meu; thor escondido antes do voto, revelado depois.
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  const day = buildDailyChallenge({ rows, date: '2026-12-28' });
+  await handler(req('/challenges', owner, { date: day.date, play: day.play }));
+  let list = await (await handler(req('/challenges', owner))).json();
+  assert.equal(list.challenges[0].myReview, null);
+  assert.equal(list.challenges[0].thor.status, 'hidden', 'sem spoiler antes de responder');
+  const playKey = list.challenges[0].playKey;
+  await handler(req('/reviews', owner, {
+    playKey, rating: 'boa', stars: 4, aspects: { passes: 'boa' },
+    playerRatings: [], comment: 'Resposta secreta do jojos.', expectedRevision: 0 }));
+  list = await (await handler(req('/challenges', owner))).json();
+  assert.equal(list.challenges[0].myReview.rating, 'boa');
+  assert.equal(list.challenges[0].myReview.stars, 4);
+  assert.equal(list.challenges[0].myReview.aspects.passes, 'boa');
+  assert.equal(list.challenges[0].thor.status, 'unknown', 'depois do voto revela (ainda não sabe, sem inventar)');
+  const guestList = await (await handler(req('/challenges', guest))).json();
+  assert.equal(guestList.challenges[0].myReview, null);
+  assert.equal(guestList.challenges[0].thor.status, 'hidden');
+  assert.ok(!JSON.stringify(guestList).includes('Resposta secreta do jojos'),
+    'kun nunca vê resposta/opinião do jojos no resumo');
 });

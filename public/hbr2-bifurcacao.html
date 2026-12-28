@@ -48,6 +48,21 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .empty{border:1.5px dashed #3a3468;padding:24px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.branches{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.choices{grid-template-columns:1fr}}
 .pick-btn{display:block;width:100%;margin-top:10px;padding:18px 14px;font-size:19px;font-weight:900;border-radius:10px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 8px 24px #ffb02055}.pick-btn:hover{filter:brightness(1.08)}.pick-btn[aria-pressed="true"]{background:linear-gradient(135deg,#1db954,#0d7a3e);border-color:#8ff0c6;color:#eafff2}.pick-btn:disabled{opacity:.55;cursor:default;filter:none}
+
+/* Resumo do THOR: botão fixo chamativo + modal tuas respostas vs opinião dele */
+#thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
+#thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
+.thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.thor-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thor-vs>div{border:1px solid #2d2950;border-radius:6px;padding:10px 12px;background:#0c0b1a;overflow-wrap:anywhere}
+.thor-vs h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#bda9ff}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;margin-left:8px;vertical-align:2px}
+.badge.agree{background:#0d3527;color:#8ff0c6;border:1px solid var(--green)}
+.badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
+.badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
+.badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
+@media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 </style>
 </head>
@@ -96,6 +111,14 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 </main>
 
 <button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
+<button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
+<div class="dialog" style="width:min(920px,100%)">
+<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<p class="muted" id="thorSummarySub"></p>
+<div id="thorSummaryBody"></div>
+<div class="actions"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+</div></div>
 
 <div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
 <div class="dialog">
@@ -323,7 +346,7 @@ function renderCalendar(){
   if(row.dataset.day===date)return;
   drafts={};loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
 }
-function renderItems(){
+function renderItems(){syncThorSummaryBtn();
  $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
  items.map((item,i)=>{const draft=drafts[item.itemId];
   return '<tr class="'+(current?.itemId===item.itemId?'current':'')+'"><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+'</td><td class="left"></td><td class="left"></td><td>'+
@@ -339,6 +362,47 @@ function renderItems(){
  const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]).length;
  $('pendingLine').textContent=items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'';
 }
+function syncThorSummaryBtn(){
+ const answered=items.filter(item=>item.myVote).length;
+ $('thorSummaryBtn').hidden=answered===0;
+ $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
+}
+function openThorSummary(){
+ const answered=items.filter(item=>item.myVote);
+ $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
+  answered.length+' de '+items.length+' respondidas. A preferência do THOR só aparece nas que já confirmaste — sem spoiler nas pendentes.';
+ const body=$('thorSummaryBody');body.innerHTML='';
+ if(!items.length){body.innerHTML='<div class="empty">Nenhuma bifurcação neste dia ainda.</div>';}
+ items.forEach(item=>{
+  const card=document.createElement('div');card.className='thor-summary-card';
+  const mine=item.myVote;
+  const badge=!mine?'<span class="badge pending">pendente</span>'
+   :(item.thorPreference.preferred===mine.choice
+    ?'<span class="badge agree">✓ concordaram</span>'
+    :'<span class="badge disagree">✗ divergiram</span>');
+  const h=document.createElement('h3');
+  h.innerHTML='Bifurcação '+item.slot+' · '+CATEGORY_LABEL[item.category]+' · '+badge;
+  h.append(document.createTextNode(' '+item.focalLabel));
+  const vs=document.createElement('div');vs.className='thor-vs';
+  const left=document.createElement('div'),right=document.createElement('div');
+  const lh=document.createElement('h4');lh.textContent='🙋 Tu respondeste';left.append(lh);
+  const lp=document.createElement('p');lp.style.whiteSpace='pre-wrap';
+  lp.textContent=mine?mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
+   (mine.comment?'\n“'+mine.comment+'”':'\n(sem comentário)')
+   :'Ainda não respondeste esta bifurcação.';
+  left.append(lp);
+  const rh=document.createElement('h4');rh.textContent='🤖 O THOR achou';right.append(rh);
+  const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';
+  rp.textContent=mine?revealText(item)+'\n'+branchRevealText(item,'A')+'\n'+branchRevealText(item,'B')
+   :'Escondido até confirmares o voto — sem spoiler.';
+  right.append(rp);vs.append(left,right);card.append(h,vs);body.append(card);
+ });
+ $('thorSummaryModal').hidden=false;
+}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+$('thorSummaryBtn').onclick=openThorSummary;
+$('thorSummaryClose').onclick=closeThorSummary;
+$('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
 function branchRevealText(item,branch){
  if(!item.myVote)return '';
  const exp=item.thorPreference.explanation||{};
@@ -455,7 +519,7 @@ $('confirmSummary').onclick=async()=>{
   drafts={};
   const fresh=await api('/bifurcation');sets=fresh.sets;
   await loadDate(date);await loadMetrics();
-  setTimeout(()=>{$('summaryModal').hidden=true;if(current)openVote();},700);
+  setTimeout(()=>{$('summaryModal').hidden=true;openThorSummary();},700);
  }catch(err){$('summaryMsg').textContent=err.message;$('confirmSummary').disabled=false;}
 };
 $('summaryBtn').onclick=openSummary;
@@ -502,8 +566,8 @@ async function loadMetrics(){
 document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
  if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
- if(e.key==='Escape'){closeVote();$('summaryModal').hidden=true;return;}
- if(!$('voteModal').hidden||!$('summaryModal').hidden)return;
+ if(e.key==='Escape'){closeVote();$('summaryModal').hidden=true;closeThorSummary();return;}
+ if(!$('voteModal').hidden||!$('summaryModal').hidden||!$('thorSummaryModal').hidden)return;
  if(e.code==='Space'){e.preventDefault();playReplay();}
  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
   const i=items.findIndex(item=>item.itemId===current?.itemId);

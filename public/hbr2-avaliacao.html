@@ -145,6 +145,21 @@ th{font-size:11px}td.comment{max-width:300px}
 .day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
 .day-row:hover td{background:#1d1838}.check{color:var(--green);font-weight:900}
 kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}
+
+/* Resumo do THOR: botão fixo chamativo + modal tuas respostas vs opinião dele */
+#thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
+#thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
+.thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.thor-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thor-vs>div{border:1px solid #2d2950;border-radius:6px;padding:10px 12px;background:#0c0b1a;overflow-wrap:anywhere}
+.thor-vs h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#bda9ff}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;margin-left:8px;vertical-align:2px}
+.badge.agree{background:#0d3527;color:#8ff0c6;border:1px solid var(--green)}
+.badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
+.badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
+.badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
+@media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 </style>
 </head>
@@ -213,6 +228,14 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 </div></details>
 </main>
 <button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
+<button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
+<div class="dialog" style="width:min(920px,100%)">
+<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<p class="muted" id="thorSummarySub"></p>
+<div id="thorSummaryBody"></div>
+<div class="save-row"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+</div></div>
 <div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
 <div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
 <p class="muted">Preenche aqui ou fecha (Esc) e usa o botão Avaliar — rever não reabre o popout.</p>
@@ -453,7 +476,7 @@ function renderCalendar(){
   if(e.target.closest('button')&&!e.target.closest('[data-open-day]'))return;
   openDay(row.dataset.day).catch(err=>alert(err.message));});
 }
-function renderDayChallenges(){
+function renderDayChallenges(){syncThorSummaryBtn();
  const list=selectedDate?dayChallenges(selectedDate):[];
  const teste=challenges.filter(c=>c.slot==='teste'&&c.date===selectedDate);
  const all=[...list,...teste];
@@ -466,11 +489,65 @@ function renderDayChallenges(){
   tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
   tr.children[2].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
-  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas do outro avaliador só aparecem depois da tua avaliação — independência, sem spoiler.');
+  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas de outro convidado só aparecem depois da tua avaliação; as do adm nunca aparecem pra convidado — independência e privacidade, sem spoiler.');
  });
  $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=all[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);renderDayChallenges();window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
  $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
 }
+function thorSummaryItems(){
+ const list=selectedDate?dayChallenges(selectedDate):[];
+ const teste=challenges.filter(c=>c.slot==='teste'&&c.date===selectedDate);
+ return [...list,...teste];
+}
+function syncThorSummaryBtn(){
+ const answered=thorSummaryItems().filter(c=>c.evaluatedByMe).length;
+ $('thorSummaryBtn').hidden=answered===0;
+ $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+thorSummaryItems().length+')';
+}
+function openThorSummary(){
+ const items=thorSummaryItems();
+ const answered=items.filter(c=>c.evaluatedByMe);
+ $('thorSummarySub').textContent=(selectedDate?fmtDate(selectedDate)+' · ':'')+
+  answered.length+' de '+items.length+' respondidos. A opinião do THOR só aparece nos lances que já avaliaste — sem spoiler nos pendentes.';
+ const body=$('thorSummaryBody');body.innerHTML='';
+ if(!items.length){body.innerHTML='<div class="empty">Nenhum lance neste dia ainda.</div>';}
+ items.forEach((c,i)=>{
+  const card=document.createElement('div');card.className='thor-summary-card';
+  const mine=c.myReview,thor=c.thor||{};
+  const badge=!mine?'<span class="badge pending">pendente</span>'
+   :thor.status==='known'
+    ?(thor.rating===mine.rating?'<span class="badge agree">✓ concordaram</span>':'<span class="badge disagree">✗ divergiram</span>')
+    :'<span class="badge unknown">THOR ainda não sabe</span>';
+  const h=document.createElement('h3');
+  h.innerHTML=(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||i+1)+' de 5')+' — '+badge;
+  h.append(document.createTextNode(' '+(c.title||c.playId||'').split(' · ')[0]));
+  const vs=document.createElement('div');vs.className='thor-vs';
+  const left=document.createElement('div'),right=document.createElement('div');
+  const lh=document.createElement('h4');lh.textContent='🙋 Tu respondeste';left.append(lh);
+  const lp=document.createElement('p');
+  if(mine){
+   const aspects=Object.entries(mine.aspects||{}).map(([k,v])=>{
+    const label=(ASPECTS.find(a=>a[0]===k)||[])[1]||k;
+    return label+': '+(RATING_LABEL[v]||v);}).join(' · ');
+   lp.textContent=(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
+    (aspects?'\n'+aspects:'')+(mine.comment?'\n“'+mine.comment+'”':'\n(sem comentário)');
+  }else lp.textContent='Ainda não respondeste este lance.';
+  lp.style.whiteSpace='pre-wrap';left.append(lp);
+  const rh=document.createElement('h4');rh.textContent='🤖 O THOR achou';right.append(rh);
+  const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';
+  if(!mine)rp.textContent='Escondido até responderes — sem spoiler.';
+  else if(thor.status==='known')rp.textContent='Ele achou a jogada '+(RATING_LABEL[thor.rating]||thor.rating)+'.'+
+   (thor.bestOption?'\nMelhor opção pra ele: '+thor.bestOption+'.':'')+
+   '\nPor quê: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.');
+  else rp.textContent=thor.message||'THOR ainda não sabe: não há opinião registrada dele para este lance.';
+  right.append(rp);vs.append(left,right);card.append(h,vs);body.append(card);
+ });
+ $('thorSummaryModal').hidden=false;
+}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+$('thorSummaryBtn').onclick=openThorSummary;
+$('thorSummaryClose').onclick=closeThorSummary;
+$('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
 async function openDay(date){
  selectedDate=date;renderCalendar();renderDayChallenges();
  const list=dayChallenges(date);
@@ -592,7 +669,7 @@ $('avaliarBtn').onclick=openVote; // Avaliar fica sempre visível pra abrir manu
 function closeVote(){$('comment').value=$('modalComment').value;$('voteModal').hidden=true;}
 $('modalClose').onclick=closeVote;
 $('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('voteModal').hidden)closeVote();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('thorSummaryModal').hidden)closeThorSummary();else if(!$('voteModal').hidden)closeVote();}});
 $('voteModal').addEventListener('click',e=>{if(e.target===$('voteModal'))closeVote();});
 document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
  rating=b.dataset.v;
@@ -616,7 +693,7 @@ $('save').onclick=async()=>{
   const day=selectedDate?dayChallenges(selectedDate):[];
   const next=day.find(c=>!c.evaluatedByMe);
   if(next&&next.playKey!==current.playKey){$('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();}
-  else if(day.length&&day.every(c=>c.evaluatedByMe))$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';
+  else if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';openThorSummary();}
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
@@ -644,7 +721,7 @@ $('nextBtn').onclick=()=>goNav(1).catch(e=>alert(e.message));
 document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
  if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
- if(!$('voteModal').hidden)return; // Esc já fecha o popout
+ if(!$('voteModal').hidden||!$('thorSummaryModal').hidden)return; // Esc já fecha o popout/resumo
  if(e.code==='Space'){e.preventDefault();playReplay();}
  else if(e.key==='ArrowRight'){e.preventDefault();goNav(1).catch(()=>{});}
  else if(e.key==='ArrowLeft'){e.preventDefault();goNav(-1).catch(()=>{});}

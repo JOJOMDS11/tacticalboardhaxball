@@ -14,6 +14,13 @@ const enc = new TextEncoder();
 const PLAY_RATINGS = new Set(['boa', 'mais_ou_menos', 'ruim']);
 const PLAYER_RATINGS = new Set(['bom', 'neutro', 'ruim']);
 export const REVIEWER_IDS = ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5'];
+export const OWNER_REVIEWER_ID = 'avaliador-1';
+// Privacidade do adm (jojos): convidado NUNCA vê voto/nota/comentário/opinião
+// do adm, nem depois de votar. Adm vê convidados depois do próprio voto
+// (independência antes). Vale pra avaliação, bifurcação, métricas e relatório.
+const canSeeReviewer = (me, reviewerId) =>
+  me?.role === 'owner' || reviewerId !== OWNER_REVIEWER_ID;
+const visibleTo = (me, records) => records.filter(r => canSeeReviewer(me, r.reviewerId));
 const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tatica', 'cobertura', 'oportunidades', 'decisao', 'resultado'];
 
 
@@ -310,9 +317,9 @@ export function createHandler({ store, env }) {
   const hiddenThor = () => ({ status: 'hidden', rating: null, bestOption: null,
     reason: null, summary: null,
     message: 'Opinião do THOR escondida até confirmares a tua avaliação.' });
-  async function publicPlay(play, reviewerId) {
-    const history = await reviewsOf(play.playKey);
-    const mine = history.filter(r => r.reviewerId === reviewerId);
+  async function publicPlay(play, me) {
+    const history = visibleTo(me, await reviewsOf(play.playKey));
+    const mine = history.filter(r => r.reviewerId === me.reviewerId);
     const revealed = mine.length > 0;
     return { play: { ...play, thor: revealed ? thorReveal(play) : hiddenThor() },
       reviews: revealed ? history : mine, revealed };
@@ -404,7 +411,7 @@ export function createHandler({ store, env }) {
       if (playMatch && request.method === 'GET') {
         const play = await latestPlay(playMatch[1]);
         if (!play) return json({ error: 'Jogada não encontrada.' }, 404);
-        const view = await publicPlay(play, me.reviewerId);
+        const view = await publicPlay(play, me);
         return json({ play: view.play, reviews: view.reviews,
           thorReveal: view.revealed ? view.play.thor : null });
       }
@@ -425,7 +432,7 @@ export function createHandler({ store, env }) {
           ...clean, interpretation };
         const ok = await store.setNew('reviews/' + play.playKey + '/' + me.reviewerId + '/' + String(revision).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito de revisão, tente de novo.' }, 409);
-        const allReviews = await reviewsOf(play.playKey);
+        const allReviews = visibleTo(me, await reviewsOf(play.playKey));
         return json({ ok: true, revision, record,
           thorReveal: thorReveal(play), reviews: allReviews }, 201);
       }
@@ -439,12 +446,24 @@ export function createHandler({ store, env }) {
           const challenge = await store.get(k);
           if (!challenge) continue;
           const history = await reviewsOf(challenge.playKey);
-          const latest = REVIEWER_IDS
-            .map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
+          const latest = visibleTo(me, REVIEWER_IDS
+            .map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean));
           const evaluatedByMe = latest.some(r => r.reviewerId === me.reviewerId);
+          const myRaw = history.filter(r => r.reviewerId === me.reviewerId).at(-1) || null;
           out.push({ ...challenge, evaluatedByMe,
+            // Resumo do THOR: minha resposta + opinião dele, só depois do
+            // meu voto neste lance (antes: hidden, sem spoiler). myReview é
+            // sempre só do avaliador da sessão — privacidade do adm intacta.
+            myReview: myRaw ? { rating: myRaw.rating, stars: myRaw.stars,
+              comment: myRaw.comment || '', aspects: myRaw.aspects || {},
+              playerRatings: myRaw.playerRatings || [],
+              revision: myRaw.revision, recordedAt: myRaw.recordedAt } : null,
+            thor: evaluatedByMe
+              ? thorReveal(await latestPlay(challenge.playKey))
+              : hiddenThor(),
             evaluatedCount: latest.length,
-            // Independência: nota/comentário do outro só depois do meu voto.
+            // Independência + privacidade do adm: nota/comentário de outro
+            // convidado só depois do meu voto; do adm, convidado nunca vê.
             notes: (evaluatedByMe ? latest : latest.filter(r => r.reviewerId === me.reviewerId))
               .map(r => ({ reviewerId: r.reviewerId, revision: r.revision,
                 rating: r.rating, stars: r.stars, comment: r.comment,
@@ -452,7 +471,7 @@ export function createHandler({ store, env }) {
         }
         out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
         const visible = dedupeDailyChallenges(out);
-        return json({ challenges: visible, calendar: challengeCalendar(visible, todaySaoPaulo(), (await currentActiveReviewers()).length) });
+        return json({ challenges: visible, calendar: challengeCalendar(visible, todaySaoPaulo(), (await currentActiveReviewers()).filter(id => canSeeReviewer(me, id)).length) });
       }
       if (route === '/challenges' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);
@@ -556,7 +575,7 @@ export function createHandler({ store, env }) {
               generatedAt: set.generatedAt });
           }
           return json({ sets: sets.sort((a, b) => b.date.localeCompare(a.date)), evolution,
-            trainingVotes: votes.filter(v => v.trainingEligible && !v.testOnly).length,
+            trainingVotes: visibleTo(me, votes).filter(v => v.trainingEligible && !v.testOnly).length,
             nextAbsorption: '04:00 America/Sao_Paulo', absorptionNote: ABSORPTION_NOTE });
         }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: 'Data inválida.' }, 400);
@@ -869,7 +888,7 @@ export function createHandler({ store, env }) {
         sets.sort((a, b) => a.date.localeCompare(b.date));
         const myKeys = new Set(votes.filter(v => v.reviewerId === me.reviewerId)
           .map(v => v.date + '/' + v.itemId));
-        const scoped = votes.filter(v => !v.testOnly && myKeys.has(v.date + '/' + v.itemId));
+        const scoped = visibleTo(me, votes).filter(v => !v.testOnly && myKeys.has(v.date + '/' + v.itemId));
         const byItem = new Map();
         for (const v of scoped) {
           const key = v.date + '/' + v.itemId;
@@ -925,7 +944,7 @@ export function createHandler({ store, env }) {
             return { date, ...g, thorAccuracy: g.thorMatch / g.votes,
               cumulativeAccuracy: cumMatch / cumVotes }; });
         const pending = {};
-        for (const id of await currentActiveReviewers()) {
+        for (const id of (await currentActiveReviewers()).filter(id => me.role === 'owner' || id === me.reviewerId)) {
           const done = new Set(votes.filter(v => v.reviewerId === id)
             .map(v => v.date + '/' + v.itemId));
           const missing = sets.flatMap(set => set.items
@@ -943,9 +962,9 @@ export function createHandler({ store, env }) {
           if (reading.divergent || reading.comparisons.length)
             divergence.push({ date: set.date, category: item.category, ...reading });
         }
-        const trainingVotes = votes.filter(v => v.trainingEligible && !v.testOnly).length;
+        const trainingVotes = visibleTo(me, votes).filter(v => v.trainingEligible && !v.testOnly).length;
         return json({ scope: 'itens já votados pelo solicitante; pendentes são contagens',
-          activeReviewers: await currentActiveReviewers(),
+          activeReviewers: (await currentActiveReviewers()).filter(id => canSeeReviewer(me, id)),
           concordance: { itemsWithMultipleVotes: multi, pairs, agreeing,
             agreementRate: pairs ? agreeing / pairs : null,
             unanimousRate: multi ? unanimous / multi : null, kappaPairs },
@@ -959,6 +978,7 @@ export function createHandler({ store, env }) {
           trainingStarted: false, modelTouched: false });
       }
       if (route === '/bifurcation/candidates' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê candidatos de aprendizado.' }, 403);
         const out = [];
         for (const k of await store.list('bifurcation-candidates/')) {
           const c = await store.get(k); if (c) out.push(c);
@@ -1183,7 +1203,7 @@ export function createHandler({ store, env }) {
         const plays = await allPlays();
         const perPlay = [], themeCounts = {}, candidates = [];
         for (const play of plays) {
-          const history = await reviewsOf(play.playKey);
+          const history = visibleTo(me, await reviewsOf(play.playKey));
           if (!history.some(r => r.reviewerId === me.reviewerId)) continue;
           const latest = REVIEWER_IDS.map(id => history.filter(r => r.reviewerId === id).at(-1)).filter(Boolean);
           const analysis = latest.length ? analyzePlay({ missionId: play.missionId, playId: play.playId,
