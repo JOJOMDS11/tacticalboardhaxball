@@ -809,6 +809,12 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
   <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo curto das 04:00: confirma se ele entendeu teu comentário daquele lance. Diário completo é só do adm.</div>
+  <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
+    <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
+    <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
+    <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
+    <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
+  </div>
   <div id="thorInboxList"></div>
  </div>
 </div>
@@ -816,20 +822,47 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 (function(){
   var esc=function(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
   var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
+  var inboxData=null,inboxDay=null;
   btn.onclick=function(){modal.classList.add('aberto');};
   document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')modal.classList.remove('aberto');});
+  function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
+  function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
   function render(d){
     var list=document.getElementById('thorInboxList');
     if(!d||!d.receipts||!d.receipts.length){btn.style.display='none';return;}
+    inboxData=d;
     var pending=d.pending||0;
     btn.style.display='inline-flex';
     btn.classList.toggle('tem-nova',pending>0);
     document.getElementById('thorInboxBadge').textContent=pending;
     document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
     document.getElementById('thorInboxCount').textContent=pending?('· '+pending+' pra confirmar'):'· tudo confirmado';
-    list.innerHTML=d.receipts.slice(0,20).map(function(r){
+    var days=inboxDays();
+    if(!inboxDay||days.indexOf(inboxDay)<0){
+      inboxDay=days[0];
+      for(var k=0;k<days.length;k++){if(d.receipts.some(function(r){return String(r.date||'').slice(0,10)===days[k]&&!r.confirmed;})){inboxDay=days[k];break;}}
+    }
+    drawDay();
+  }
+  function drawDay(){
+    var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
+    var doDia=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});
+    var pendDia=doDia.filter(function(r){return !r.confirmed;}).length;
+    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext'),input=document.getElementById('thorInboxDate');
+    prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
+    prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
+    prev.onclick=function(){if(idx<days.length-1){inboxDay=days[idx+1];drawDay();}};
+    next.onclick=function(){if(idx>0){inboxDay=days[idx-1];drawDay();}};
+    input.value=inboxDay;input.min=days[days.length-1];input.max=days[0];
+    input.onchange=function(){
+      if(days.indexOf(input.value)>=0){inboxDay=input.value;}
+      else{var alvo=input.value,perto=days[0],diff=1e18;days.forEach(function(day){var dd=Math.abs(new Date(day)-new Date(alvo));if(dd<diff){diff=dd;perto=day;}});inboxDay=perto;}
+      drawDay();
+    };
+    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' recibo(s)'+(pendDia?(' · '+pendDia+' pra confirmar'):' · tudo confirmado');
+    list.innerHTML=doDia.map(function(r){
       var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
       var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>';
       if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
