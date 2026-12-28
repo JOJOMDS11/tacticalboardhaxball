@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 export const HELPER = `
 // [thor-map-filter v3] aceita por física/dimensões (jogadores 3x3 são
@@ -36,8 +37,40 @@ function __thorCompareQueue(a,b){const p=__thorQueuePriority(a)-__thorQueuePrior
 const MAP_STRING = String.raw`['"\`](?:[^'"\`]*?(?:futsal|bazinga)[^'"\`]*?)['"\`]`;
 const EXPR = String.raw`[A-Za-z_$][\w$]*(?:\s*(?:\.|\?\.)\s*[A-Za-z_$][\w$]*|\s*\[[^\]]+\])*`;
 
+// Fim do bloco de imports do topo. Import MULTILINHA (import {\n...} from)
+// era o bug: o regex antigo casava so a 1a linha e injetava o helper DENTRO
+// das chaves -> SyntaxError: Unexpected reserved word (function __thorNear).
+export function importBlockEnd(source) {
+  let at = 0;
+  const shebang = source.match(/^#![^\n]*\n/);
+  if (shebang) at = shebang[0].length;
+  for (;;) {
+    const rest = source.slice(at);
+    const trivia = rest.match(/^(?:[ \t]*\n|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/[ \t]*\n?)/);
+    if (trivia) { at += trivia[0].length; continue; }
+    const imp = rest.match(/^import\s+(?:[^'";]*?\sfrom\s*)?['"][^'"]+['"];?[ \t]*\n?/);
+    if (!imp) break;
+    at += imp[0].length;
+  }
+  return at;
+}
+function insertHelper(source) {
+  const at = importBlockEnd(source);
+  return source.slice(0, at) + HELPER + source.slice(at);
+}
+
 export function patchAgentSource(source) {
-  if (source.includes('__thorIsBazingaX3Map')) return { source, changes: 0, already: true };
+  if (source.includes('__thorIsBazingaX3Map')) {
+    // Reparo do arquivo ja quebrado na VPS: helper injetado dentro de import
+    // multilinha. Remove o bloco e reinsere depois dos imports; se ja estava
+    // no lugar certo, nao mexe.
+    if (source.includes(HELPER)) {
+      const semHelper = source.replace(HELPER, '');
+      const repaired = insertHelper(semHelper);
+      if (repaired !== source) return { source: repaired, changes: 1, already: false, repaired: true };
+    }
+    return { source, changes: 0, already: true };
+  }
   let out = source;
   let changes = 0;
   const sub = (re, fn) => { out = out.replace(re, (...args) => { changes++; return fn(...args); }); };
@@ -63,11 +96,8 @@ export function patchAgentSource(source) {
     (_m, a, b, body) => `.sort((${a}, ${b}) => __thorCompareQueue(${a}, ${b}) || (${body}))`);
 
   if (!changes) return { source, changes: 0, already: false };
-  // Injeda o helper depois dos imports (ou no topo).
-  const importEnd = [...out.matchAll(/^import[^\n]*\n/gm)].pop();
-  const at = importEnd ? importEnd.index + importEnd[0].length : 0;
-  out = out.slice(0, at) + HELPER + out.slice(at);
-  return { source: out, changes, already: false };
+  // Injeta o helper depois do bloco de imports inteiro (multilinha incluso).
+  return { source: insertHelper(out), changes, already: false };
 }
 
 function contextLines(source) {
@@ -99,10 +129,17 @@ function main() {
     }
     const backup = file + '.bak-map-filter-' + new Date().toISOString().replace(/[:.]/g, '-');
     fs.copyFileSync(file, backup);
-    const tmp = file + '.tmp-map-filter';
+    const tmp = file + '.tmp.mjs'; // node --check exige extensão conhecida (.tmp-map-filter = ERR_UNKNOWN_FILE_EXTENSION)
     fs.writeFileSync(tmp, result.source);
+    try { execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); }
+    catch (e) {
+      fs.rmSync(tmp, { force: true });
+      failed++;
+      console.error('SINTAXE INVALIDA apos patch em', file, '- nada foi alterado:', String(e.stderr || e.message).slice(0, 400));
+      continue;
+    }
     fs.renameSync(tmp, file);
-    console.log('corrigido:', file, '(' + result.changes + ' troca(s), backup em ' + path.basename(backup) + ')');
+    console.log(result.repaired ? 'reparado (helper fora do import):' : 'corrigido:', file, '(' + result.changes + ' troca(s), backup em ' + path.basename(backup) + ')');
     patched++;
   }
   if (failed && !patched) process.exit(1);

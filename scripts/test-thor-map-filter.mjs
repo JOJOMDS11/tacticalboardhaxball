@@ -103,3 +103,59 @@ assert.deepEqual(plan.map(x => x.replays), [1, 1]);
 fs.rmSync(tmp, { recursive: true, force: true });
 
 console.log('test-thor-map-filter OK');
+
+// Regressão 28/12: import multilinha — helper NÃO pode cair dentro das
+// chaves (SyntaxError: Unexpected reserved word em function __thorNear),
+// e arquivo já quebrado assim tem que ser reparado pelo patcher.
+import { execFileSync } from 'node:child_process';
+const multi = `import fs from 'node:fs';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+function approved(match) {
+  if (match.stadiumSummary.name !== 'Futsal x3 by Bazinga from HaxMaps') return 'nome_nao_e_bazinga_x3';
+  return null;
+}
+`;
+const checkSyntax = (src, label) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thor-syntax-'));
+  const f = path.join(dir, 'worker.mjs');
+  fs.writeFileSync(f, src);
+  execFileSync(process.execPath, ['--check', f]); // lança se inválido
+  fs.rmSync(dir, { recursive: true, force: true });
+  return label;
+};
+const patchedMulti = patchAgentSource(multi);
+assert.ok(patchedMulti.changes >= 1);
+checkSyntax(patchedMulti.source, 'multilinha');
+assert.ok(patchedMulti.source.indexOf('function __thorNear') >
+  patchedMulti.source.indexOf("from 'node:fs/promises'"),
+  'helper depois do import multilinha inteiro');
+assert.equal(patchAgentSource(patchedMulti.source).already, true);
+// Simula o arquivo quebrado da VPS: helper logo após a 1ª linha do import.
+const { HELPER } = await import('./patch-thor-agent-map-filter.mjs');
+const broken = multi.replace("import {\n", "import {\n" + HELPER)
+  .replace("match.stadiumSummary.name !== 'Futsal x3 by Bazinga from HaxMaps'",
+    '!__thorIsBazingaX3Map(match.stadiumSummary)');
+assert.throws(() => checkSyntax(broken, 'quebrado'));
+const repaired = patchAgentSource(broken);
+assert.equal(repaired.repaired, true);
+checkSyntax(repaired.source, 'reparado');
+assert.match(repaired.source, /__thorIsBazingaX3Map\(match\.stadiumSummary\)/);
+console.log('test-thor-map-filter multilinha/reparo OK');
+
+// Regressão 28/12 (2): main() grava temp e roda node --check nele — o temp
+// TEM que terminar em .mjs, senão ERR_UNKNOWN_FILE_EXTENSION e nada repara.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'thor-main-'));
+  const f = path.join(dir, 'hbr2-tactical-agent.mjs');
+  fs.writeFileSync(f, broken);
+  execFileSync(process.execPath,
+    [path.join(path.dirname(new URL(import.meta.url).pathname), 'patch-thor-agent-map-filter.mjs'), f],
+    { stdio: 'pipe' }); // lança se main falhar (ex.: temp sem extensão)
+  execFileSync(process.execPath, ['--check', f]);
+  assert.ok(!fs.existsSync(f + '.tmp.mjs'), 'temp removido após rename');
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('test-thor-map-filter main/temp .tmp.mjs OK');
+}
