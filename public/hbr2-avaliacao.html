@@ -165,7 +165,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 <pre id="report" style="margin-top:14px"></pre></section>
 
 <details class="card section" id="ownerBox" hidden>
-<summary>Proprietário · cadastrar jogada</summary>
+<summary>jojos · cadastrar jogada</summary>
 <div class="details-body">
 <p class="muted">Cola o JSON da jogada (missionId, replayId, matchId, playId, frames, players com playerKey explícito, evidence, thor, samples opcionais). Nada é inventado: jogador sem cadastro não entra.</p>
 <textarea id="playJson" placeholder='{"missionId":"v14","replayId":"...","matchId":"1","playId":"lance-1","frameStart":0,"frameEnd":120,"players":[],"evidence":[],"thor":{"summary":"...","rating":null}}'></textarea>
@@ -177,6 +177,9 @@ const $=id=>document.getElementById(id);
 let me=null,plays=[],challenges=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
+// Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
+const REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
+const reviewerLabel=id=>REVIEWER_LABEL[id]||id;
 async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
 function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?get()+' / 5':'sem nota';el.append(n);}
 document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
@@ -218,7 +221,7 @@ async function loadChallenges(){
   tr.children[1].textContent=c.title||c.playId;
   tr.children[2].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
-  info.textContent=c.notes?.length?c.notes.map(n=>n.reviewerId+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):'Ainda sem notas registradas neste dia.';
+  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):'Ainda sem notas registradas neste dia.';
  });
  $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=challenges[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
  $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
@@ -226,7 +229,7 @@ async function loadChallenges(){
 async function loadPlays(){
  const d=await api('/plays');plays=d.plays;
  $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
- if(plays.length){const latest=challenges.at(-1);await selectPlay(plays.some(p=>p.playKey===latest?.playKey)?latest.playKey:plays[0].playKey);}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do proprietário, no fim da página.';}
+ if(plays.length){const latest=challenges.at(-1);await selectPlay(plays.some(p=>p.playKey===latest?.playKey)?latest.playKey:plays[0].playKey);}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
 }
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;reviews=d.reviews;playerState={};
@@ -253,7 +256,7 @@ async function selectPlay(key){
 function renderHistory(){
  if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
  $('history').innerHTML='<div class="table-wrap"><table><thead><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Nota</th><th>Comentário original</th><th>Quando</th></tr></thead><tbody>'+
- reviews.map(r=>'<tr><td>'+r.reviewerId+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
+ reviews.map(r=>'<tr><td>'+reviewerLabel(r.reviewerId)+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
  [...$('history').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
 }
 $('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
@@ -273,9 +276,9 @@ $('save').onclick=async()=>{
   await selectPlay(current.playKey);await loadChallenges();
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
-$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2);}catch(err){$('report').textContent=err.message;}};
+$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
 $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
-(async()=>{me=await api('/me');$('who').textContent=me.reviewerId+(me.role==='owner'?' · proprietário':' · convidado');$('ownerBox').hidden=me.role!=='owner';await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+(async()=>{me=await api('/me');$('who').textContent=reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
 </script>
 </body></html>
