@@ -476,3 +476,50 @@ test('sessão expirada: login na página, timeout e rota sem .html protegida', a
   const edge = await readFile(new URL('../../netlify/edge-functions/thor-review-auth.js', import.meta.url), 'utf8');
   assert.match(edge, /'\/hbr2-bifurcacao'/); assert.match(edge, /'\/hbr2-avaliacao'/);
 });
+
+test('voltar ao lance avaliado restaura tudo salvo; próximo limpa tudo', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
+  // selectPlay sempre passa pela limpeza/restauração completa do formulário.
+  assert.match(page, /function applySavedReview\(mine\)/);
+  assert.match(page, /applySavedReview\(mine\); \/\/ sem salvo: limpa tudo; com salvo: restaura tudo/);
+  assert.match(page, /rating=mine\?\.rating\|\|null/, 'jogada limpa/restaura');
+  assert.match(page, /playStars=mine\?\.stars\|\|0/, 'nota limpa/restaura');
+  assert.match(page, /aspectState=\{\.\.\.\(mine\?\.aspects\|\|\{\}\)\}/, 'aspectos limpam/restauram');
+  assert.match(page, /\$\('comment'\)\.value=mine\?\.comment\|\|''/, 'texto limpa/restaura');
+  assert.match(page, /\$\('modalComment'\)\.value=mine\?\.comment\|\|''/, 'texto do popout idem');
+  assert.match(page, /savedPlayers=new Map\(\(mine\?\.playerRatings\|\|\[\]\)/, 'jogadores restauram do salvo');
+  assert.match(page, /playerState\[p\.playerKey\]=\{rating:saved\?\.rating\|\|null,stars:saved\?\.stars\|\|0\}/,
+    'jogador sem salvo zera, com salvo volta como estava');
+  assert.match(page, /aria-pressed',String\(playerState\[p\.playerKey\]\.rating===v\)/,
+    'botão do jogador já nasce marcado no salvo');
+  assert.match(page, /Avaliação salva carregada/, 'avisa que carregou o salvo');
+
+  // API: detalhe do lance devolve a revisão completa do próprio avaliador
+  // (é dela que a página restaura); convidado não vê a do adm.
+  const store = memoryStore();
+  const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  const day = buildDailyChallenge({ rows, date: '2026-12-28' });
+  await handler(req('/challenges', owner, { date: day.date, play: day.play }));
+  const list = await (await handler(req('/challenges', owner))).json();
+  const playKey = list.challenges[0].playKey;
+  const detail0 = await (await handler(req('/plays/' + playKey, guest))).json();
+  const playerKey = detail0.play.players[0].playerKey;
+  await handler(req('/reviews', guest, {
+    playKey, rating: 'mais_ou_menos', stars: 3, aspects: { passes: 'ruim' },
+    playerRatings: [{ playerKey, rating: 'bom', stars: 4 }],
+    comment: 'Texto do kun pra restaurar.', expectedRevision: 0 }));
+  const detail = await (await handler(req('/plays/' + playKey, guest))).json();
+  const mine = detail.reviews.filter(r => r.reviewerId === 'avaliador-2').at(-1);
+  assert.equal(mine.rating, 'mais_ou_menos');
+  assert.equal(mine.stars, 3);
+  assert.equal(mine.aspects.passes, 'ruim');
+  assert.equal(mine.comment, 'Texto do kun pra restaurar.');
+  assert.deepEqual(mine.playerRatings.map(p => [p.playerKey, p.rating, p.stars]),
+    [[playerKey, 'bom', 4]]);
+  const ownerDetail = await (await handler(req('/plays/' + playKey, owner))).json();
+  assert.equal(ownerDetail.reviews.filter(r => r.reviewerId === 'avaliador-1').length, 0,
+    'adm sem voto próprio: formulário dele abre limpo, sem herdar o do kun');
+});

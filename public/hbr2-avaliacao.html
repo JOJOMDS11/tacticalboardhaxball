@@ -398,6 +398,24 @@ document.querySelectorAll('[data-aspect]').forEach(b=>b.onclick=()=>{
  if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
  document.querySelectorAll('[data-aspect="'+k+'"]').forEach(x=>x.setAttribute('aria-pressed',!was&&x===b));
 });
+// Trocar de lance limpa TUDO (jogada, nota, aspectos, texto e jogadores);
+// voltar pra um lance já avaliado restaura TUDO da última revisão salva do
+// próprio avaliador — nada vaza de um lance pro próximo, nada salvo some.
+function applySavedReview(mine){
+ rating=mine?.rating||null;
+ playStars=mine?.stars||0;
+ aspectState={...(mine?.aspects||{})};
+ $('comment').value=mine?.comment||'';
+ $('modalComment').value=mine?.comment||'';
+ $('modalMsg').textContent='';
+ $('saveMsg').innerHTML=mine
+  ?'<span class="ok">✓ Avaliação salva carregada — podes alterar e salvar de novo.</span>':'';
+ document.querySelectorAll('#playRating .choice,#modalRating .choice')
+  .forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===rating)));
+ starRow($('playStars'),()=>playStars,v=>playStars=v);
+ document.querySelectorAll('[data-aspect]').forEach(x=>
+  x.setAttribute('aria-pressed',String(aspectState[x.dataset.aspect]===x.dataset.value)));
+}
 // Função GK/VL/PV por posição média na janela (vermelho defende à esquerda,
 // azul à direita). Vale também pros desafios já publicados com slot-red/blue:
 // o rótulo muda na tela sem regenerar nem inventar nome.
@@ -573,6 +591,9 @@ async function loadPlays(){
 }
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
+ const mine=reviews.filter(r=>r.reviewerId===me?.reviewerId).at(-1)||null;
+ applySavedReview(mine); // sem salvo: limpa tudo; com salvo: restaura tudo
+ const savedPlayers=new Map((mine?.playerRatings||[]).map(p=>[p.playerKey,p]));
  $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
  [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
  const thor=current.thor||{};
@@ -584,13 +605,14 @@ async function selectPlay(key){
  loadReplay(); // um lance por vez: trocar para o anterior e volta ao início
  $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  for(const p of current.players||[]){
-  playerState[p.playerKey]={rating:null,stars:0};
+  const saved=savedPlayers.get(p.playerKey);
+  playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
   const div=document.createElement('div');div.className='player';
   const head=document.createElement('div');head.className='player-head';
   const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));head.append(name);
   for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
   const seg=document.createElement('div');seg.className='seg';
-  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed','false');b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
+  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
   const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
   starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
   div.append(head,seg,st);$('players').append(div);
@@ -689,12 +711,13 @@ $('save').onclick=async()=>{
   const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
-  $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
   await selectPlay(current.playKey);await loadChallenges();
   const day=selectedDate?dayChallenges(selectedDate):[];
   const next=day.find(c=>!c.evaluatedByMe);
   if(next&&next.playKey!==current.playKey){$('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();}
-  else if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';openThorSummary();}
+  // Mensagem depois de trocar de lance: selectPlay limpa/restaura o formulário.
+  if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';openThorSummary();}
+  else $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
