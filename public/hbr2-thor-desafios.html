@@ -36,6 +36,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#3f
 .stars{display:flex;gap:4px;align-items:center;margin-top:6px}
 .stars button{font-size:44px;line-height:1;padding:2px 5px;background:none;border:0;color:#45406b}
 .stars button.on{color:var(--yellow);text-shadow:0 0 18px #ffc95c66}
+.sem-nota{padding:6px 11px;border-radius:999px;font-size:13px;font-weight:850;background:#17142e}.sem-nota[aria-pressed="true"]{background:#334155;border-color:#94a3b8;color:#fff;outline:2px solid #94a3b8}
 textarea{width:100%;min-height:110px;background:#0c0b1a;resize:vertical;font-size:16px;margin-top:8px}
 label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 4px}
 .error{color:var(--red)}.ok{color:var(--green)}
@@ -785,7 +786,7 @@ async function render(){
   const draftKey='thor-solucao-draft-v2:'+encodeURIComponent(admDraftId)+':'+date+':'+desafio;
   const legacyDraftKey='thor-desafio-draft-'+date+'-'+desafio;
   const draftStageHasContent=st=>!!st&&(
-    Object.values(st.acaoStars||{}).some(v=>Number(v)>0)||
+    Object.values(st.acaoStars||{}).some(v=>Number(v)>0)||Object.values(st.acaoSemNota||{}).some(Boolean)||
     Object.values(st.acaoComments||{}).some(v=>String(v||'').trim())||
     Number(st.ratingValue)>0||String(st.alternativa||'').trim()||
     String(st.retrucada||'').trim()||String(st.blueComment||'').trim()||
@@ -852,7 +853,7 @@ async function render(){
     ?'<span class="chip">🔒 resultado depois da estrela</span>'
     :'<span class="chip"><b>'+(resultadoLance[li]||'—')+'</b></span>';
   const visao=sol.resultadoEscondido
-    ?'Dá tua estrela em cada # antes de saber se deu gol — julga a ideia, não o resultado.'
+    ?'Em cada #, dá estrela ou marca Não entendi / sem nota antes de saber se deu gol — julga a ideia, não o resultado. Sem nota não inventa nota: vira dúvida/pergunta pra reflexão.'
     :menteSimples();
   panel.innerHTML=
     '<div class="row" style="align-items:flex-end;gap:18px">'
@@ -892,8 +893,9 @@ async function render(){
             +'<span>'+o.replace(/[<>&]/g,'')+'</span>'
             +'<span class="stars" data-acao-stars="'+num+'" style="display:inline-flex;align-items:center">'
             +[1,2,3,4,5].map(i=>'<button type="button" data-as="'+i+'" aria-label="Ação #'+num+': '+i+' de 5 — '+ESCALA_ACAO[i]+'" title="'+i+'/5 · '+ESCALA_ACAO[i]+'" style="font-size:24px;padding:0 1px">★</button>').join('')
-            +'<span class="star-label" data-as-num>dá tua estrela</span></span></div>'
-            +'<input data-acao-comment="'+num+'" style="width:100%;max-width:560px;margin:2px 0 6px;padding:7px 10px" placeholder="Comenta o #'+num+': certo/errado aqui…">'
+            +'<span class="star-label" data-as-num>dá tua estrela ou sem nota</span></span>'
+            +'<button type="button" class="sem-nota" data-acao-sem-nota="'+num+'" aria-pressed="false" title="Não entendi esta ação; não quero dar estrela">🤔 Não entendi / sem nota</button></div>'
+            +'<input data-acao-comment="'+num+'" style="width:100%;max-width:560px;margin:2px 0 6px;padding:7px 10px" placeholder="Comenta o #'+num+': certo/errado ou tua dúvida aqui…">'
             +'</div>';}).join('');
       }).join('')+'</div>'
     +'<label class="lab">Tua nota pra solução dele</label>'
@@ -928,14 +930,18 @@ async function render(){
     b.classList.toggle('on',Number(b.dataset.s)<=v));
     $('starsNum').textContent=v?v+'/5 · '+ESCALA_SOLUCAO[v]:'dá tua estrela'};
   const acaoStars={};
+  const acaoSemNota={};
   const blueRealism={gk:fb?.blueRealism?.gk||null,vl:fb?.blueRealism?.vl||null,pv:fb?.blueRealism?.pv||null};
   const paintAcaoStars=(boxPreview=null,preview=null)=>panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
-    const v=box===boxPreview&&preview?preview:(acaoStars[num]||0);
+    const semNota=!!acaoSemNota[num]&&!(box===boxPreview&&preview);
+    const v=semNota?0:(box===boxPreview&&preview?preview:(acaoStars[num]||0));
     box.querySelectorAll('button').forEach(b=>
       b.classList.toggle('on',Number(b.dataset.as)<=v));
     const rot=box.querySelector('[data-as-num]');
-    if(rot)rot.textContent=v?v+'/5 · '+ESCALA_ACAO[v]:'dá tua estrela';});
+    if(rot)rot.textContent=semNota?'não entendi / sem nota':v?v+'/5 · '+ESCALA_ACAO[v]:'dá tua estrela ou sem nota';
+    const chip=panel.querySelector('[data-acao-sem-nota="'+num+'"]');
+    if(chip)chip.setAttribute('aria-pressed',String(!!acaoSemNota[num]));});
   const paintBlue=()=>panel.querySelectorAll('[data-blue-pos]').forEach(b=>b.setAttribute('aria-pressed',String(blueRealism[b.dataset.bluePos]===b.dataset.blueVal)));
   const paintDraftStatus=(txt)=>{const el=$('draftStatus');if(el)el.textContent=txt||''};
   const collectDraft=()=>{
@@ -943,7 +949,7 @@ async function render(){
     panel.querySelectorAll('[data-acao-comment]').forEach(inp=>{
       acaoComments[inp.dataset.acaoComment]=inp.value;});
     return{v:2,savedAt:new Date().toISOString(),
-      stage1:{acaoStars:{...acaoStars},acaoComments,
+      stage1:{acaoStars:{...acaoStars},acaoSemNota:{...acaoSemNota},acaoComments,
         ratingValue:ratingValue||null,alternativa:$('alternativa')?.value||''},
       /* Antes de revelar, retrucada/azul nao existem na tela:
          preserva a etapa 2 guardada em vez de apagar com vazio. */
@@ -981,12 +987,17 @@ async function render(){
      foi enviado manda, inclusive estrela apagada e texto esvaziado. */
   for(const a of (fb?.acoes||[])){
     if(a.stars)acaoStars[a.acao]=a.stars;
+    if(a.semNota||a.naoEntendi){acaoSemNota[a.acao]=true;acaoStars[a.acao]=0;}
     const inp=panel.querySelector('[data-acao-comment="'+a.acao+'"]');
     if(inp&&a.comment)inp.value=a.comment;
   }
   for(const [num,v] of Object.entries(draft.stage1.acaoStars||{})){
     const n=Number(num),stars=Number(v);
     if(n>0&&stars>=0&&stars<=5)acaoStars[n]=stars;
+  }
+  for(const [num,v] of Object.entries(draft.stage1.acaoSemNota||{})){
+    const n=Number(num);
+    if(n>0){acaoSemNota[n]=!!v;if(v)acaoStars[n]=0;}
   }
   for(const [num,v] of Object.entries(draft.stage1.acaoComments||{})){
     const inp=panel.querySelector('[data-acao-comment="'+num+'"]');
@@ -1012,9 +1023,14 @@ async function render(){
     const num=Number(box.dataset.acaoStars);
     box.querySelectorAll('button').forEach(b=>{
       const v=Number(b.dataset.as);
-      b.onclick=()=>{acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();saveDraft();};
+      b.onclick=()=>{acaoSemNota[num]=false;acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();saveDraft();};
       b.onmouseenter=b.onfocus=()=>paintAcaoStars(box,v);
       b.onmouseleave=b.onblur=()=>paintAcaoStars();});});
+  panel.querySelectorAll('[data-acao-sem-nota]').forEach(chip=>{
+    const num=Number(chip.dataset.acaoSemNota);
+    chip.onclick=()=>{acaoSemNota[num]=!acaoSemNota[num];
+      if(acaoSemNota[num])acaoStars[num]=0;
+      paintAcaoStars();saveDraft();};});
   panel.querySelectorAll('[data-acao-comment]').forEach(inp=>
     inp.addEventListener('input',saveDraft));
   panel.querySelectorAll('[data-blue-pos]').forEach(b=>b.onclick=()=>{
@@ -1128,6 +1144,9 @@ async function render(){
   });
   $('save').onclick=async()=>{
     const st=$('saveStatus');
+    const faltam=sol.ordens.map(o=>Number((o.match(/^#(\d+)/)||[])[1])||0)
+      .filter(num=>num&&!acaoStars[num]&&!acaoSemNota[num]);
+    if(faltam.length){st.innerHTML='<span class="error">Falta responder '+faltam.map(n=>'#'+n).join(', ')+': dá estrela ou marca Não entendi / sem nota em cada ação.</span>';return}
     if(!ratingValue||!starsSel){st.innerHTML='<span class="error">Escolhe a nota da solução: muito boa, boa, mais ou menos, ruim ou muito ruim.</span>';return}
     $('save').disabled=true;st.textContent='Salvando…';
     try{
@@ -1136,7 +1155,10 @@ async function render(){
         retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',
         blueRealism:fb?{...blueRealism,comment:$('blueComment')?.value.trim()||'',role:'defesa',caseTest:true,trainsNetwork:false,changesBlue:false}:null,
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
-          return{acao:num,ordem:o,stars:acaoStars[num]||null,scaleVersion:acaoStars[num]?'escala-unificada-v1':null,scaleLabel:acaoStars[num]?ESCALA_ACAO[acaoStars[num]]:null,
+          return{acao:num,ordem:o,stars:acaoSemNota[num]?null:(acaoStars[num]||null),
+          semNota:!!acaoSemNota[num],naoEntendi:!!acaoSemNota[num],
+          tipo:acaoSemNota[num]?'duvida-sem-nota':'estrela',trainsNetwork:false,
+          scaleVersion:!acaoSemNota[num]&&acaoStars[num]?'escala-unificada-v1':null,scaleLabel:!acaoSemNota[num]&&acaoStars[num]?ESCALA_ACAO[acaoStars[num]]:null,
           comment:(panel.querySelector('[data-acao-comment="'+num+'"]')?.value||'').trim()};}),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});

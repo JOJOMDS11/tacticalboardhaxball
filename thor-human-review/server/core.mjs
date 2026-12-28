@@ -54,6 +54,48 @@ export const annotateScale = r => !r || typeof r !== 'object' ? r : ({
 });
 export const BIFURCATION_OBJECTIVES = new Set(
   ['cobrir', 'pressionar', 'contra-ataque', 'manutencao-posse', 'outro']);
+export const BIFURCATION_CONFIDENCE = {
+  'to-certo': { label: 'Tô certo', weight: 1.5 },
+  'indeciso': { label: 'Indeciso', weight: 0.75 },
+  'nao-sei-mesmo': { label: 'Não sei mesmo', weight: 0.4 }
+};
+export const BIFURCATION_PLAYER_KEYS = [
+  ['GK-azul','GK azul'],['VL-azul','VL azul'],['PV-azul','PV azul'],
+  ['GK-vermelho','GK vermelho'],['VL-vermelho','VL vermelho'],['PV-vermelho','PV vermelho']];
+export const BIFURCATION_BEST = new Set(['cobriu-bem','passe-certo','pressionou',
+  'posicionou-bem','ganhou-corpo','decidiu-rapido']);
+export const BIFURCATION_ERRORS = new Set(['posicao','tempo','execucao','escolha']);
+// Extras da bifurcacao (28/12/2026): TUDO opcional, nada pre-marcado.
+// Nota de todas as posicoes, melhor do jogador, erro principal e
+// confianca so entram se o avaliador marcar; branco nao vira nota,
+// nao bloqueia salvar e nao e inventado na absorcao.
+export function cleanBifurcationExtras(input) {
+  const confidence = Object.hasOwn(BIFURCATION_CONFIDENCE, input?.confidence)
+    ? input.confidence : null;
+  const labels = Object.fromEntries(BIFURCATION_PLAYER_KEYS);
+  const byPlayer = new Map();
+  for (const raw of (Array.isArray(input?.playerRatings) ? input.playerRatings : [])) {
+    const playerKey = raw?.playerKey;
+    if (!Object.hasOwn(labels, playerKey)) continue;
+    const naoSeiAvaliar = raw?.naoSeiAvaliar === true;
+    const stars = Number.isInteger(raw?.stars) && raw.stars >= 1 && raw.stars <= 5
+      ? raw.stars : null;
+    const best = [...new Set((Array.isArray(raw?.best) ? raw.best : [])
+      .filter(v => BIFURCATION_BEST.has(v)))];
+    const mainError = BIFURCATION_ERRORS.has(raw?.mainError) ? raw.mainError : null;
+    if (!naoSeiAvaliar && !stars && !best.length && !mainError) continue;
+    byPlayer.set(playerKey, { playerKey, label: labels[playerKey],
+      stars: naoSeiAvaliar ? null : stars, naoSeiAvaliar,
+      scaleVersion: ESCALA_UNIFICADA,
+      scaleLabel: naoSeiAvaliar ? 'Não sei avaliar' : escalaLabel(stars),
+      best, mainError });
+  }
+  return { confidence,
+    confidenceLabel: confidence ? BIFURCATION_CONFIDENCE[confidence].label : null,
+    confidenceWeight: confidence ? BIFURCATION_CONFIDENCE[confidence].weight : 1,
+    confidenceMarked: !!confidence,
+    playerRatings: [...byPlayer.values()] };
+}
 export function cleanBifurcationChoice(input) {
   const choice = ['A', 'B', 'nenhuma'].includes(input?.choice)
     ? input.choice : null;
@@ -555,21 +597,32 @@ export function validateReview(input, play) {
   const aspects = {};
   for (const a of ASPECTS) if (PLAY_RATINGS.has(input.aspects?.[a])) aspects[a] = input.aspects[a];
   const known = new Set((play.players || []).map(p => p.playerKey));
-  const playerRatings = (Array.isArray(input.playerRatings) ? input.playerRatings : []).map(p => {
+  // Jogadores são OPCIONAIS e parciais: lista vazia/ausente é válida;
+  // entrada em branco é ignorada, nunca vira nota. Só quem foi avaliado
+  // (nota 1-5 ou Não sei avaliar) entra no registro/absorção.
+  const playerRatingsPorJogador = new Map();
+  for (const p of (Array.isArray(input.playerRatings) ? input.playerRatings : [])) {
+    const emBranco = !p || (!p.stars && p.naoSeiAvaliar !== true &&
+      (!p.rating || p.rating === 'em_branco'));
+    if (emBranco) continue;
     if (!known.has(p?.playerKey)) throw new Error('Jogador avaliado não pertence à jogada cadastrada.');
     const naoSei = p.naoSeiAvaliar === true || p.rating === 'nao_sei';
-    if (naoSei) return { playerKey: p.playerKey, rating: 'nao_sei', stars: null,
-      naoSeiAvaliar: true, scaleVersion: ESCALA_UNIFICADA,
-      scaleLabel: 'Não sei avaliar',
-      comment: typeof p.comment === 'string' ? p.comment.slice(0, 2000) : '' };
+    if (naoSei) {
+      playerRatingsPorJogador.set(p.playerKey, { playerKey: p.playerKey,
+        rating: 'nao_sei', stars: null, naoSeiAvaliar: true,
+        scaleVersion: ESCALA_UNIFICADA, scaleLabel: 'Não sei avaliar',
+        comment: typeof p.comment === 'string' ? p.comment.slice(0, 2000) : '' });
+      continue;
+    }
     const s = stars(p.stars);
     if (!s) throw new Error(
-      'Escala do jogador: 1 Muito ruim a 5 Muito bom, ou Não sei avaliar.');
-    return { playerKey: p.playerKey, rating: playerRatingFromStars(s), stars: s,
-      naoSeiAvaliar: false, scaleVersion: ESCALA_UNIFICADA,
-      scaleLabel: escalaLabel(s),
-      comment: typeof p.comment === 'string' ? p.comment.slice(0, 2000) : '' };
-  });
+      'Escala do jogador: 1 Muito ruim a 5 Muito bom, Não sei avaliar ou deixar em branco.');
+    playerRatingsPorJogador.set(p.playerKey, { playerKey: p.playerKey,
+      rating: playerRatingFromStars(s), stars: s, naoSeiAvaliar: false,
+      scaleVersion: ESCALA_UNIFICADA, scaleLabel: escalaLabel(s),
+      comment: typeof p.comment === 'string' ? p.comment.slice(0, 2000) : '' });
+  }
+  const playerRatings = [...playerRatingsPorJogador.values()];
   // rating categorico derivado da escala so pra compatibilidade interna;
   // a fonte de verdade nova e stars + scaleVersion.
   return { rating: ratingFromStars(playStars), stars: playStars,
@@ -1599,6 +1652,7 @@ export function createHandler({ store, env }) {
         if (!cleanChoice)
           return json({ error: 'Escolhe A, B ou Não dá pra escolher antes de confirmar.' }, 400);
         const comment = typeof body.comment === 'string' ? body.comment.slice(0, 4000) : '';
+        const extras = cleanBifurcationExtras(body);
         const voteId = await sha(JSON.stringify([date, item.itemId, me.reviewerId]));
         // Snapshot completo do voto: estado inicial, comandos, sementes e
         // versões guardados pra sempre, sem nome/e-mail (só ID interno).
@@ -1608,7 +1662,7 @@ export function createHandler({ store, env }) {
           reviewerId: me.reviewerId, choice: cleanChoice.choice,
           bothHaveError: cleanChoice.bothHaveError,
           objective: cleanChoice.objective,
-          objectiveAsNetworkInput: false, comment,
+          objectiveAsNetworkInput: false, comment, ...extras,
           thorPreferred: item.thorPreference.preferred,
           modelVersion: item.thorPreference.modelVersion || 'base',
           thorProbabilityA: item.thorPreference.probabilityA,
@@ -1649,10 +1703,11 @@ export function createHandler({ store, env }) {
             choice: clean.choice, bothHaveError: clean.bothHaveError,
             objective: clean.objective, objectiveAsNetworkInput: false,
             noChoice: clean.noChoice, decidable: clean.decidable,
+            ...cleanBifurcationExtras(c),
             comment: typeof c.comment === 'string' ? c.comment.slice(0, 4000) : '' };
         });
         const summaryHash = await sha(JSON.stringify([date, me.reviewerId,
-          ordered.map(c => [c.itemId, c.choice, c.bothHaveError, c.objective])]));
+          ordered.map(c => [c.itemId, c.choice, c.bothHaveError, c.objective, c.confidence, c.playerRatings])]));
         const summaryKey = 'bifurcation-summaries/' + date + '/' + me.reviewerId + '.json';
         const existingSummary = await store.get(summaryKey);
         if (existingSummary && existingSummary.summaryHash !== summaryHash)
@@ -1667,6 +1722,10 @@ export function createHandler({ store, env }) {
             reviewerId: me.reviewerId, choice: choice.choice,
             bothHaveError: choice.bothHaveError, objective: choice.objective,
             objectiveAsNetworkInput: false, comment: choice.comment,
+            confidence: choice.confidence, confidenceLabel: choice.confidenceLabel,
+            confidenceWeight: choice.confidenceWeight,
+            confidenceMarked: choice.confidenceMarked,
+            playerRatings: choice.playerRatings,
             thorPreferred: item.thorPreference.preferred,
           modelVersion: item.thorPreference.modelVersion || 'base',
             thorProbabilityA: item.thorPreference.probabilityA,
@@ -1687,7 +1746,10 @@ export function createHandler({ store, env }) {
               item.itemId + '/' + me.reviewerId + '.json');
             if (prior && (prior.choice !== choice.choice ||
                 !!prior.bothHaveError !== !!choice.bothHaveError ||
-                (prior.objective || null) !== (choice.objective || null)))
+                (prior.objective || null) !== (choice.objective || null) ||
+                (prior.confidence || null) !== (choice.confidence || null) ||
+                JSON.stringify(prior.playerRatings || []) !==
+                  JSON.stringify(choice.playerRatings || [])))
               return json({ error: 'Voto já travado difere do resumo em ' + item.itemId + '.' }, 409);
             results.push({ itemId: item.itemId, created: false, vote: prior });
           } else results.push({ itemId: item.itemId, created: true, vote: record });
@@ -2427,8 +2489,9 @@ export function createHandler({ store, env }) {
           if (!blueRealism.gk && !blueRealism.vl && !blueRealism.pv &&
               !blueRealism.comment) blueRealism = null;
         }
-        // Estrela 1-5 + comentário em CADA ação # (#1, #2, #3...):
-        // opcional, mas se vier tem que ser válido. (lances = legado)
+        // Estrela 1-5 OU "não entendi / sem nota" + comentário em
+        // CADA ação #. Sem nota é dúvida/pergunta: nunca inventa
+        // estrela, nunca treina direto. (lances = legado)
         const acoesFb = [];
         const entradaAcoes = body.acoes !== undefined ? body.acoes
           : (body.lances || []).map(l => ({ acao: l?.lance,
@@ -2442,11 +2505,19 @@ export function createHandler({ store, env }) {
             ? null : stars(a.stars);
           const comment = typeof a?.comment === 'string'
             ? a.comment.trim() : '';
-          if (!acao || (a.stars != null && !st) || comment.length > 2000)
-            return json({ error: 'Ação inválida (estrela 1 a 5).' }, 400);
-          if (st || comment) acoesFb.push({ acao, stars: st, comment,
-            scaleVersion: st ? ESCALA_UNIFICADA : null,
-            scaleLabel: st ? escalaLabel(st) : null,
+          const semNota = a?.semNota === true || a?.naoEntendi === true;
+          if ((a?.semNota !== undefined && typeof a.semNota !== 'boolean') ||
+              (a?.naoEntendi !== undefined && typeof a.naoEntendi !== 'boolean'))
+            return json({ error: 'Ação inválida (semNota deve ser sim/não).' }, 400);
+          if (!acao || (a.stars != null && !st) || comment.length > 2000 ||
+              (semNota && st))
+            return json({ error: 'Ação inválida: estrela 1 a 5 OU não entendi / sem nota, nunca os dois.' }, 400);
+          if (st || comment || semNota) acoesFb.push({ acao,
+            stars: semNota ? null : st, semNota, naoEntendi: semNota,
+            tipo: semNota ? 'duvida-sem-nota' : 'estrela',
+            trainsNetwork: false, comment,
+            scaleVersion: !semNota && st ? ESCALA_UNIFICADA : null,
+            scaleLabel: !semNota && st ? escalaLabel(st) : null,
             ordem: typeof a.ordem === 'string' ? text(a.ordem, 200) : null });
         }
         const sol = body.solucao && typeof body.solucao === 'object'
@@ -2788,15 +2859,23 @@ export function createHandler({ store, env }) {
             const lista = r.acoes || (r.lances || []).map(l =>
               ({ acao: l.lance, stars: l.stars, comment: l.comment }));
             for (const a of lista.slice(0, 40)) {
-              if (!a.stars && !a.comment) continue;
+              const semNota = a.semNota === true || a.naoEntendi === true;
+              if (!a.stars && !a.comment && !semNota) continue;
               lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
                 ', ação #' + a.acao +
                 (a.ordem ? ' (' + a.ordem.replace(/^#\d+\s*/, '') + ')' : '') +
-                ': o jojos me deu ' +
-                (a.stars ? a.stars + '/5 · ' + (a.scaleLabel || escalaLabel(a.stars)) : 'sem estrela') +
-                (a.comment ? ' e escreveu — “' +
-                  a.comment.trim().slice(0, 280) + '”' : '') +
-                '. Reflito sobre essa ação, não vira verdade sozinho.');
+                (semNota
+                  ? ': o jojos marcou não entendi / sem nota nesta ação' +
+                    (a.comment ? ' e perguntou/escreveu — “' +
+                      a.comment.trim().slice(0, 280) + '”' : '') +
+                    '. Trato como dúvida/pergunta pra reflexão e pra ' +
+                    'explicar melhor minha ideia; sem nota inventada e ' +
+                    'sem treinar a rede direto.'
+                  : ': o jojos me deu ' +
+                    (a.stars ? a.stars + '/5 · ' + (a.scaleLabel || escalaLabel(a.stars)) : 'sem estrela') +
+                    (a.comment ? ' e escreveu — “' +
+                      a.comment.trim().slice(0, 280) + '”' : '') +
+                    '. Reflito sobre essa ação, não vira verdade sozinho.'));
             }
           }
           for (const r of newThorDesafios.filter(x => x.blueRealism)) {
@@ -2916,6 +2995,21 @@ export function createHandler({ store, env }) {
           memories: feedbackMemories({ votes, replies: allReplies,
             reviews: await allReviews(), lessons: await thorLessons(),
             names: await reviewerNames() }) });
+        const extrasMarcados = newVotes.filter(v => v.confidenceMarked ||
+          (v.playerRatings || []).length);
+        if (extrasMarcados.length) {
+          const confTxt = extrasMarcados.filter(v => v.confidenceMarked)
+            .map(v => v.confidenceLabel).join(', ');
+          const jogadoresTxt = extrasMarcados.flatMap(v => v.playerRatings || [])
+            .map(pr => pr.label + (pr.naoSeiAvaliar ? ' não sei' :
+              pr.stars ? ' ' + pr.stars + '/5' : '') +
+              (pr.best?.length ? ' melhor: ' + pr.best.join('/') : '') +
+              (pr.mainError ? ' erro: ' + pr.mainError : '')).join('; ');
+          lessons.push('Extras opcionais que marcaram pra mim: ' +
+            [confTxt && ('confiança: ' + confTxt), jogadoresTxt]
+              .filter(Boolean).join(' · ') +
+            '. Branco eu não invento nota nem confiança.');
+        }
         const preferenceWeights = derivePreferenceWeights(votes);
         // Rede neural absorve o feedback: voto de treino rotula o exemplo;
         // comentário/retrucada vira peso (ênfase), veredito da revisão
@@ -2925,7 +3019,10 @@ export function createHandler({ store, env }) {
         const allVerdicts = [...verdicts, ...(await thorLessons())];
         for (const v of votes) {
           if (!v.trainingEligible || v.measuredOnly || v.testOnly) continue;
-          let w = 1 + (v.comment?.trim() ? 0.5 : 0);
+          // Confianca so pesa quando marcada; sem marca, peso normal.
+          // Sorteada nunca chega aqui (measuredOnly/testOnly fora).
+          let w = (v.confidenceMarked ? (v.confidenceWeight || 1) : 1) +
+            (v.comment?.trim() ? 0.5 : 0);
           const replies = allReplies.filter(r => r.date === v.date &&
             r.itemId === v.itemId && r.reviewerId === v.reviewerId);
           w += Math.min(replies.length, 2) * 0.5;
@@ -3287,7 +3384,8 @@ export function createHandler({ store, env }) {
         if (newThorDesafios.length) {
           const comTexto = newThorDesafios.filter(r =>
             r.retrucada?.trim() ||
-            (r.acoes || r.lances || []).some(l => l.comment?.trim()));
+            (r.acoes || r.lances || []).some(l =>
+              l.comment?.trim() || l.semNota || l.naoEntendi));
           const mediaDes = newThorDesafios.reduce((t, r) =>
             t + (r.stars || 0), 0) / newThorDesafios.length;
           if (comTexto.length || mediaDes <= 3) {
@@ -3591,8 +3689,15 @@ export function createHandler({ store, env }) {
           const numericSignal = { scale: '1-5 estrelas', reviewers: latest.length,
             meanStars: starValues.length ? starValues.reduce((a, b) => a + b, 0) / starValues.length : null,
             starsByReviewer: Object.fromEntries(latest.map(r => [r.reviewerId, r.stars])),
-            playerMeanStars: Object.fromEntries([...new Set(latest.flatMap(r => r.playerRatings.map(p => p.playerKey)))].map(k => {
-              const v = latest.flatMap(r => r.playerRatings.filter(p => p.playerKey === k).map(p => p.stars));
+            // Média só de jogador efetivamente avaliado com nota:
+            // branco não existe no registro e Não sei (stars null)
+            // nunca entra como zero nem inventa média.
+            playerMeanStars: Object.fromEntries([...new Set(latest.flatMap(r =>
+              (r.playerRatings || []).filter(p => Number(p.stars) >= 1 && Number(p.stars) <= 5)
+                .map(p => p.playerKey)))].map(k => {
+              const v = latest.flatMap(r => (r.playerRatings || [])
+                .filter(p => p.playerKey === k && Number(p.stars) >= 1 && Number(p.stars) <= 5)
+                .map(p => Number(p.stars)));
               return [k, v.reduce((a, b) => a + b, 0) / v.length]; })),
             use: 'sinal numérico candidato para aprendizado supervisionado futuro; exige aprovação do proprietário, nenhum treino iniciado' };
           perPlay.push({ numericSignal, playKey: play.playKey, missionId: play.missionId, replayId: play.replayId,

@@ -172,7 +172,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <main class="wrap">
 <div class="hero">
 <div><div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
-<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — dá a nota na escala única de 1 Muito ruim a 5 Muito bom, avalia cada jogador (GK/VL/PV) na mesma escala ou marca Não sei avaliar, marca os aspectos e explica o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
+<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — dá a nota na escala única de 1 Muito ruim a 5 Muito bom e explica o porquê. Jogadores (GK/VL/PV) e aspectos são <strong>opcionais</strong>: avalia só quem tu quiseres, marca Não sei avaliar ou deixa em branco. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
 <div class="steps"><span class="step"><b>1</b> Escolhe o lance</span><span class="step"><b>2</b> Dá a nota</span><span class="step"><b>3</b> Ensina o THOR</span></div>
 </div>
 
@@ -191,7 +191,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
 <span class="muted" id="frameInfo"></span></div>
-<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), dá a nota de 1 Muito ruim a 5 Muito bom, avalia GK/VL/PV na mesma escala e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), dá a nota de 1 Muito ruim a 5 Muito bom e escreve o porquê se quiser. <strong>Avaliar jogadores é opcional</strong>: podes deixar todos ou alguns em branco, ou marcar Não sei avaliar; isso não bloqueia o envio. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
 <p class="thor" id="thorBox"></p>
 </section>
 
@@ -205,11 +205,11 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
 <textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado porque havia opção melhor…"></textarea>
 </div>
-<div class="save-row"><button class="primary" id="save">Salvar avaliação</button><span id="saveMsg"></span></div>
+<div class="save-row"><button class="primary" id="save">Salvar avaliação</button><span class="muted"><strong>Jogadores são opcionais:</strong> pode salvar sem avaliar nenhum.</span><span id="saveMsg"></span></div>
 </div>
 
-<div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
-<p class="muted" style="margin-top:0">Cada jogador envolvido: mesma escala de 1 Muito ruim a 5 Muito bom, ou Não sei avaliar.</p>
+<div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores (opcional)</h2>
+<p class="muted" style="margin-top:0"><strong>Não é obrigatório.</strong> Avalia só quem tu quiseres na escala de 1 Muito ruim a 5 Muito bom, marca Não sei avaliar ou deixa em branco. Jogador em branco não bloqueia o envio e não ganha nota inventada.</p>
 <div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></div>
 </section>
 
@@ -245,7 +245,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
 <textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
 </div><div>
-<label class="lab">Jogadores — escala única ou Não sei avaliar</label><div id="modalPlayers"></div>
+<label class="lab">AVALIAÇÃO DOS JOGADORES (OPCIONAL) — pode deixar em branco</label><p class="muted" style="margin-top:0"><strong>Não é obrigatório.</strong> Avalia só quem tu quiseres, marca Não sei avaliar ou deixa em branco. Pode salvar sem avaliar nenhum jogador.</p><div id="modalPlayers"></div>
 </div></div>
 <div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
 <button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar (Esc)</button><span id="modalMsg"></span></div>
@@ -304,19 +304,28 @@ function syncScaleButtons(){
 }
 function playerScaleControl(state){
  const seg=document.createElement('div');seg.className='seg';
+ const limpar=()=>{state.stars=0;state.naoSeiAvaliar=false;state.rating=null;};
  const sync=()=>seg.querySelectorAll('.choice').forEach(x=>{
-  const on=x.dataset.naoSei?!!state.naoSeiAvaliar:
+  const on=x.dataset.emBranco?!state.stars&&!state.naoSeiAvaliar:
+   x.dataset.naoSei?!!state.naoSeiAvaliar:
    (!state.naoSeiAvaliar&&Number(x.dataset.stars)===state.stars);
   x.setAttribute('aria-pressed',String(on));});
  for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';
   b.className='choice';b.dataset.stars=String(i);b.textContent=i+' · '+ESCALA_LABEL[i];
-  b.onclick=()=>{state.stars=i;state.naoSeiAvaliar=false;
-   state.rating=i<=2?'ruim':i===3?'neutro':'bom';sync();};
+  b.onclick=()=>{if(!state.naoSeiAvaliar&&state.stars===i)limpar();
+   else{state.stars=i;state.naoSeiAvaliar=false;
+   state.rating=i<=2?'ruim':i===3?'neutro':'bom';}sync();};
   seg.append(b);}
  const ns=document.createElement('button');ns.type='button';ns.className='choice';
  ns.dataset.naoSei='1';ns.textContent='Não sei avaliar';
- ns.onclick=()=>{state.stars=0;state.naoSeiAvaliar=true;state.rating='nao_sei';sync();};
- seg.append(ns);sync();return seg;
+ ns.onclick=()=>{if(state.naoSeiAvaliar)limpar();
+  else{state.stars=0;state.naoSeiAvaliar=true;state.rating='nao_sei';}sync();};
+ seg.append(ns);
+ const branco=document.createElement('button');branco.type='button';branco.className='choice';
+ branco.dataset.emBranco='1';branco.textContent='Deixar em branco (opcional)';
+ branco.style.gridColumn='1 / -1';
+ branco.onclick=()=>{limpar();sync();};
+ seg.append(branco);sync();return seg;
 }
 // Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
 let REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
@@ -764,6 +773,7 @@ $('save').onclick=async()=>{
  try{
   if(!current)throw new Error('Escolhe uma jogada.');
   if(!playStars)throw new Error('Dá a nota na escala única: 1 Muito ruim a 5 Muito bom.');
+  // Jogadores são opcionais: branco fica fora do payload, sem nota inventada.
   const playerRatings=Object.entries(playerState).filter(([,v])=>v.stars||v.naoSeiAvaliar).map(([playerKey,v])=>({playerKey,stars:v.naoSeiAvaliar?null:v.stars,naoSeiAvaliar:!!v.naoSeiAvaliar,rating:v.naoSeiAvaliar?'nao_sei':undefined}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating:ratingFromStars(playStars),stars:playStars,scaleVersion:ESCALA_UNIFICADA,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});

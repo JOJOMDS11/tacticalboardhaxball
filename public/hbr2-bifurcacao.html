@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0b16;--panel:#11101f;--line:#3a3566;--text:#f6f3ff;--muted:#aaa4c4;--purple:#9b7cff;--green:#35d99a;--yellow:#ffc95c;--red:#ff7d8a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
-a{color:#cdbdff}.wrap{width:min(1400px,calc(100% - 24px));margin-inline:auto}
+a{color:#cdbdff}.wrap{width:min(1800px,calc(100% - 12px));margin-inline:auto}
 header{position:sticky;top:0;z-index:20;border-bottom:2px solid #272345;background:rgba(9,9,20,.94)}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0}
 .brand{display:flex;gap:12px;align-items:center}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:4px;background:linear-gradient(135deg,#a884ff,#5a38cf);font-weight:900}
@@ -29,14 +29,23 @@ tr.current td{background:#1d1838}td.left{text-align:left}
 .pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
 .day-row:hover td{background:#1d1838}kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}.muted{color:var(--muted);font-size:13px}
-.branches{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.branch:fullscreen{background:#0b0b16;padding:14px;overflow:auto}
+.branch:fullscreen canvas{width:100%;max-height:calc(100vh - 190px);object-fit:contain}
+.chip-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chip{padding:5px 8px;font-size:12px;border-radius:999px}
+.chip[aria-pressed="true"]{background:#0d3527;border-color:var(--green);color:#8ff0c6;font-weight:900}
+.player-row{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;padding:8px 0;border-top:1px solid #2d2950}
+.player-row strong{font-size:13px;padding-top:4px}
+.player-sub{grid-column:2}
+@media(max-width:640px){.player-row{grid-template-columns:1fr}.player-sub{grid-column:1}}
 .branch h3{margin:0 0 8px;font-size:16px}.branch .option-label{color:#d8d0f0;min-height:42px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858;border:1px solid #3a3a3a}
 .field-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 #avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,12,.84)}
 .modal[hidden]{display:none}
-.dialog{width:min(640px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
+.dialog{width:min(980px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
 .dialog h2{margin:0 0 6px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .choices button{padding:16px 10px;font-size:16px;font-weight:800;text-align:left}
 .choices button[aria-pressed="true"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
@@ -96,8 +105,8 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <h2 class="panel-title" id="stageTitle">Bifurcação</h2>
 <p class="muted" id="stageMeta"></p>
 <div class="branches">
-<div class="branch"><h3>Ramo A</h3><p class="option-label" id="labelA"></p><canvas id="fieldA" width="1200" height="540" aria-label="Replay do ramo A"></canvas><div class="field-bar"><button id="playA">▶ Play A</button></div><button id="pickA" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher A como melhor opção</button><div class="reveal" id="branchRevealA" hidden></div></div>
-<div class="branch"><h3>Ramo B</h3><p class="option-label" id="labelB"></p><canvas id="fieldB" width="1200" height="540" aria-label="Replay do ramo B"></canvas><div class="field-bar"><button id="playB">▶ Play B</button></div><button id="pickB" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher B como melhor opção</button><div class="reveal" id="branchRevealB" hidden></div></div>
+<div class="branch"><h3>Ramo A</h3><p class="option-label" id="labelA"></p><canvas id="fieldA" width="1200" height="540" aria-label="Replay do ramo A"></canvas><div class="field-bar"><button id="playA">▶ Play A</button><button id="fullA" type="button">⛶ Tela cheia A</button></div><button id="pickA" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher A como melhor opção</button><div class="reveal" id="branchRevealA" hidden></div></div>
+<div class="branch"><h3>Ramo B</h3><p class="option-label" id="labelB"></p><canvas id="fieldB" width="1200" height="540" aria-label="Replay do ramo B"></canvas><div class="field-bar"><button id="playB">▶ Play B</button><button id="fullB" type="button">⛶ Tela cheia B</button></div><button id="pickB" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher B como melhor opção</button><div class="reveal" id="branchRevealB" hidden></div></div>
 </div>
 <div class="field-bar">
 <button id="playBtn">▶ Reproduzir A e B</button>
@@ -143,6 +152,13 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <div id="objectiveRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
 <button id="choiceNone" type="button" aria-pressed="false" style="margin-top:10px;padding:8px 12px;font-size:13px">Não dá pra escolher</button>
 <div class="muted" style="font-size:12px;margin-top:4px">Não dá pra escolher fica fora do treino e da concordância, contado à parte.</div>
+</div>
+<div style="margin:14px 0">
+<div><strong>Confiança (opcional, nada pré-marcado)</strong></div>
+<div id="confidenceRow" class="chip-row" style="margin-top:6px"></div>
+<div style="margin-top:14px"><strong>Avaliação dos jogadores (opcional)</strong>
+<div class="muted">Todas as posições, bem enxuto. Pode deixar em branco: não bloqueia salvar e não ganha nota inventada. Do lado, o que ele fez de melhor e o erro principal, só se quiseres.</div></div>
+<div id="bifPlayers"></div>
 </div>
 <label class="muted" for="voteComment">Por quê? Chama o boneco pela função: GK goleiro, VL volante, PV pivô + vermelho/azul.</label>
 <textarea id="voteComment" placeholder="Ex.: o VL azul tinha que abrir antes; a cobertura do GK vermelho tava estranha…"></textarea>
@@ -301,13 +317,21 @@ const CATEGORY_LABEL={com_bola:'Com a bola',sem_bola:'Sem bola',defensiva:'Defen
 let me=null,sets=[],date=null,items=[],current=null,drafts={};
 const OBJECTIVES=[['cobrir','Cobrir'],['pressionar','Pressionar'],['contra-ataque','Contra-ataque'],['manutencao-posse','Manutenção de posse'],['outro','Outro']];
 const objectiveLabel=v=>(OBJECTIVES.find(o=>o[0]===v)||[])[1]||v||'';
+const CONFIDENCES=[['to-certo','Tô certo'],['indeciso','Indeciso'],['nao-sei-mesmo','Não sei mesmo']];
+const confidenceLabel=v=>(CONFIDENCES.find(o=>o[0]===v)||[])[1]||'';
+const BIF_PLAYERS=[['GK-azul','GK azul'],['VL-azul','VL azul'],['PV-azul','PV azul'],['GK-vermelho','GK vermelho'],['VL-vermelho','VL vermelho'],['PV-vermelho','PV vermelho']];
+const BIF_BEST=[['cobriu-bem','Cobriu bem'],['passe-certo','Passe certo'],['pressionou','Pressionou'],['posicionou-bem','Posicionou bem'],['ganhou-corpo','Ganhou o corpo'],['decidiu-rapido','Decidiu rápido']];
+const BIF_ERRORS=[['posicao','Posição'],['tempo','Tempo'],['execucao','Execução'],['escolha','Escolha']];
+const bestLabel=v=>(BIF_BEST.find(o=>o[0]===v)||[])[1]||v;
+const errorLabel=v=>(BIF_ERRORS.find(o=>o[0]===v)||[])[1]||v;
 const choiceLabel=c=>c==='nenhuma'?'Não deu pra escolher':c;
 function draftOf(item){return drafts[item.itemId]||{};}
 function setDraft(patch){
  if(!current||current.myVote)return;
  const prev=drafts[current.itemId]||{};
  drafts[current.itemId]={choice:prev.choice||null,comment:prev.comment||'',
-  bothHaveError:!!prev.bothHaveError,objective:prev.objective||null,...patch};
+  bothHaveError:!!prev.bothHaveError,objective:prev.objective||null,
+  confidence:prev.confidence||null,playerRatings:prev.playerRatings||[],...patch};
  if(drafts[current.itemId].choice==='nenhuma')drafts[current.itemId].bothHaveError=false;
  persistDrafts();
 }
@@ -322,7 +346,7 @@ function persistDrafts(){
  if(current&&!current.myVote&&$('voteModal')&&!$('voteModal').hidden)
   drafts[current.itemId]={...(drafts[current.itemId]||{}),
    choice:drafts[current.itemId]?.choice||null,comment:$('voteComment').value};
- const clean=Object.fromEntries(Object.entries(drafts).filter(([,v])=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective)));
+ const clean=Object.fromEntries(Object.entries(drafts).filter(([,v])=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective||v.confidence||(v.playerRatings||[]).length)));
  try{
   if(Object.keys(clean).length)localStorage.setItem(draftsKey(date),JSON.stringify(clean));
   else localStorage.removeItem(draftsKey(date));
@@ -413,7 +437,7 @@ function renderItems(){syncThorSummaryBtn();
  $('summaryBtn').disabled=!ready;
  $('summaryBtn').textContent='Ver resumo das '+items.length+(items.some(i=>i.testOnly)?' (teste)':'');
  const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]?.choice).length;
- $('pendingLine').textContent=(items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'')+(Object.values(drafts).some(v=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective))?' ✏️ Rascunho guardado neste navegador — podes sair e voltar.':'');
+ $('pendingLine').textContent=(items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'')+(Object.values(drafts).some(v=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective||v.confidence||(v.playerRatings||[]).length))?' ✏️ Rascunho guardado neste navegador — podes sair e voltar.':'');
 }
 function syncThorSummaryBtn(){
  const answered=items.filter(item=>item.myVote).length;
@@ -639,7 +663,66 @@ function playReplay(){
  else{players.A.play();players.B.play();}
 }
 $('playA').onclick=()=>players.A.toggle();
+for(const branch of['A','B'])$('full'+branch).onclick=()=>{
+ const el=$('field'+branch).closest('.branch');
+ if(document.fullscreenElement)document.exitFullscreen();
+ else if(el.requestFullscreen)el.requestFullscreen();
+};
 $('playB').onclick=()=>players.B.toggle();
+function bifExtrasSource(){return current.myVote||drafts[current.itemId]||{};}
+function setPlayerRating(playerKey,patch){
+ if(!current||current.myVote)return;
+ const prev=(drafts[current.itemId]?.playerRatings||[]).find(p=>p.playerKey===playerKey)||{playerKey};
+ const next={...prev,...patch};
+ let list=(drafts[current.itemId]?.playerRatings||[]).filter(p=>p.playerKey!==playerKey);
+ if(next.naoSeiAvaliar||next.stars||(next.best||[]).length||next.mainError)list.push(next);
+ setDraft({comment:$('voteComment').value,playerRatings:list});openVote();
+}
+function renderBifExtras(){
+ const src=bifExtrasSource(),locked=!!current.myVote;
+ const conf=src.confidence||null;
+ $('confidenceRow').innerHTML='';
+ for(const [v,label] of CONFIDENCES){const b=document.createElement('button');
+  b.type='button';b.className='chip';b.textContent=label;
+  b.setAttribute('aria-pressed',String(conf===v));b.disabled=locked;
+  b.onclick=()=>{setDraft({comment:$('voteComment').value,confidence:conf===v?null:v});openVote();};
+  $('confidenceRow').append(b);}
+ const ratings=src.playerRatings||[];
+ $('bifPlayers').innerHTML='';
+ for(const [playerKey,label] of BIF_PLAYERS){
+  const pr=ratings.find(p=>p.playerKey===playerKey)||{};
+  const row=document.createElement('div');row.className='player-row';
+  const name=document.createElement('strong');name.textContent=label;row.append(name);
+  const stars=document.createElement('div');stars.className='chip-row';
+  for(let n=1;n<=5;n++){const b=document.createElement('button');b.type='button';b.className='chip';
+   b.textContent=String(n);b.title=n+'/5';b.disabled=locked;
+   b.setAttribute('aria-pressed',String(pr.stars===n&&!pr.naoSeiAvaliar));
+   b.onclick=()=>setPlayerRating(playerKey,{stars:pr.stars===n?null:n,naoSeiAvaliar:false});
+   stars.append(b);}
+  const ns=document.createElement('button');ns.type='button';ns.className='chip';
+  ns.textContent='Não sei';ns.disabled=locked;
+  ns.setAttribute('aria-pressed',String(!!pr.naoSeiAvaliar));
+  ns.onclick=()=>setPlayerRating(playerKey,{stars:null,naoSeiAvaliar:!pr.naoSeiAvaliar});
+  stars.append(ns);row.append(stars);
+  const best=document.createElement('div');best.className='chip-row player-sub';
+  const bl=document.createElement('span');bl.className='muted';bl.textContent='Melhor:';best.append(bl);
+  for(const [v,lab] of BIF_BEST){const b=document.createElement('button');b.type='button';b.className='chip';
+   b.textContent=lab;b.disabled=locked;
+   b.setAttribute('aria-pressed',String((pr.best||[]).includes(v)));
+   b.onclick=()=>{const cur=new Set(pr.best||[]);cur.has(v)?cur.delete(v):cur.add(v);
+    setPlayerRating(playerKey,{best:[...cur]});};
+   best.append(b);}
+  row.append(best);
+  const err=document.createElement('div');err.className='chip-row player-sub';
+  const el=document.createElement('span');el.className='muted';el.textContent='Erro principal:';err.append(el);
+  for(const [v,lab] of BIF_ERRORS){const b=document.createElement('button');b.type='button';b.className='chip';
+   b.textContent=lab;b.disabled=locked;
+   b.setAttribute('aria-pressed',String(pr.mainError===v));
+   b.onclick=()=>setPlayerRating(playerKey,{mainError:pr.mainError===v?null:v});
+   err.append(b);}
+  row.append(err);$('bifPlayers').append(row);
+ }
+}
 function openVote(preselected){
  if(!current)return;
  if((preselected==='A'||preselected==='B')&&!current.myVote){
@@ -666,6 +749,7 @@ function openVote(preselected){
   b.disabled=!!current.myVote;
   b.onclick=()=>{setDraft({objective:objective===v?null:v});openVote();};
   $('objectiveRow').append(b);}
+ renderBifExtras();
  $('voteComment').value=current.myVote?.comment||draft?.comment||'';
  $('voteComment').disabled=!!current.myVote;
  $('choiceA').disabled=$('choiceB').disabled=$('choiceNone').disabled=!!current.myVote;
@@ -703,7 +787,9 @@ function openSummary(){
   const src=item.myVote||drafts[item.itemId];
   const choice=src.choice;
   const extra=(src.bothHaveError?' · as duas têm erro':'')+
-   (src.objective?' · objetivo: '+objectiveLabel(src.objective):'');
+   (src.objective?' · objetivo: '+objectiveLabel(src.objective):'')+
+   (src.confidence?' · confiança: '+confidenceLabel(src.confidence):'')+
+   ((src.playerRatings||[]).length?' · jogadores opcionais: '+src.playerRatings.map(pr=>pr.label+' '+(pr.naoSeiAvaliar?'não sei':pr.stars?pr.stars+'/5':'')+((pr.best||[]).length?' ('+pr.best.map(bestLabel).join(', ')+')':'')+(pr.mainError?' erro '+errorLabel(pr.mainError):'')).join('; '):'');
   return '<tr><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+
    '</td><td class="left"><strong>'+choiceLabel(choice)+'</strong>'+(choice==='nenhuma'?'':' — ')+extra+'</td><td>'+
    (item.myVote?'<span class="check">✓ travado</span>':'<button type="button" data-change="'+i+'">Mudar</button>')+'</td></tr>';}).join('');
@@ -721,6 +807,7 @@ $('confirmSummary').onclick=async()=>{
   const choices=items.map(item=>{const src=item.myVote||drafts[item.itemId]||{};
    return {itemId:item.itemId,choice:src.choice,
     bothHaveError:!!src.bothHaveError,objective:src.objective||null,
+    confidence:src.confidence||null,playerRatings:src.playerRatings||[],
     comment:src.comment||''};});
   const result=await api('/bifurcation/summary-confirm',{method:'POST',
    body:JSON.stringify({date,choices})});
