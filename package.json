@@ -57,7 +57,7 @@
   },
   "homepage": "https://github.com/JOJOMDS11/tacticalboardhaxball#readme",
   "devDependencies": {
-    "vite": "^7.3.8"
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.15",
