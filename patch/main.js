@@ -280,7 +280,7 @@ class SimpleTracker {
   const response = await fetch('/.netlify/functions/gSheetsAnalytics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: AbortSignal.timeout(6500),
+        signal: AbortSignal.timeout(9500),
         cache: 'no-store'
       });
       if (response.ok) {
@@ -288,10 +288,10 @@ class SimpleTracker {
         if (data.success && data.count !== undefined) {
           counterDisplay.textContent = data.count.toLocaleString();
         } else {
-          counterDisplay.textContent = 'Erro';
+          counterDisplay.textContent = '—';
         }
       } else {
-        counterDisplay.textContent = 'Erro';
+        counterDisplay.textContent = '—';
       }
     } catch (err) {
       // Fallback: contador local baseado em sessionStorage

@@ -25,6 +25,28 @@ const {handler}=require('../netlify/functions/gSheetsAnalytics.cjs');
     assert.doesNotMatch(health.body,/local-test-secret|test-deployment-id/);
     assert.equal((await handler({httpMethod:'OPTIONS',headers:{origin:'https://haxballboard.netlify.app'}})).statusCode,204);
     assert.equal((await handler({httpMethod:'DELETE',headers:{}})).statusCode,405);
+    // Fallback gracioso: falha do Sheets nunca vira 502 pro navegador.
+    let ipSuffix=50;
+    const degradedEvent=()=>({httpMethod:'POST',headers:{origin:'https://haxballboard.netlify.app','x-nf-client-connection-ip':'198.51.100.'+(ipSuffix++)},body:''});
+    for(const upstream of [
+      async()=>new Response('boom',{status:500}),
+      async()=>new Response('<html>login</html>',{status:200}),
+      async()=>new Response('not json',{status:200}),
+      async()=>new Response(JSON.stringify({success:false,error:'Não autorizado.'}),{status:200}),
+      async()=>{throw new Error('network down');}
+    ]){
+      global.fetch=upstream;
+      const res=await handler(degradedEvent());
+      assert.equal(res.statusCode,200,'upstream failure must degrade, not 502');
+      const parsed=JSON.parse(res.body);
+      assert.equal(parsed.degraded,true);assert.equal(parsed.count,null);
+      assert.doesNotMatch(res.body,/local-test-secret|test-deployment-id/);
+    }
+    // Sem env: POST degrada em 200, health continua 503 com diagnóstico.
+    delete process.env.GOOGLE_SHEETS_WEB_APP_URL;delete process.env.GOOGLE_SHEETS_SHARED_SECRET;
+    const noConfig=await handler(degradedEvent());
+    assert.equal(noConfig.statusCode,200);assert.equal(JSON.parse(noConfig.body).degraded,true);
+    assert.equal((await handler({httpMethod:'GET',headers:{origin:'https://haxballboard.netlify.app'},queryStringParameters:{health:'1'}})).statusCode,503);
     process.stdout.write('Google Sheets analytics security tests passed: per-IP throttling, origin enforcement, diagnostics privacy and method handling.\n');
   }finally{
     global.fetch=oldFetch;

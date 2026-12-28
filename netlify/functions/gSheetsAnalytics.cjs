@@ -60,6 +60,18 @@ function readRuntimeConfig() {
   };
 }
 
+// Analytics é best-effort: falha do Google Sheets nunca vira erro no
+// navegador (nada de 502 no console nem "Erro" no contador). O motivo
+// fica só no log da função, sem URL nem segredo.
+function degraded(headers, reason) {
+  console.warn('[gSheetsAnalytics] degraded:', reason);
+  return {
+    statusCode: 200,
+    headers,
+    body: JSON.stringify({ success: false, degraded: true, count: null, error: 'Contador temporariamente indisponível.' })
+  };
+}
+
 exports.handler = async function(event) {
   const origin = String(event.headers?.origin || event.headers?.Origin || '');
   const headers = corsHeaders(origin);
@@ -91,15 +103,8 @@ exports.handler = async function(event) {
   }
 
   if (!config.ready) {
-    return {
-      statusCode: 503,
-      headers,
-      body: JSON.stringify({
-        success: false,
-        error: 'Configuração do Google Sheets incompleta no Netlify.',
-        configuration: config.diagnostics
-      })
-    };
+    // Diagnóstico continua no GET ?health=1 (503); o POST degrada em silêncio.
+    return degraded(headers, 'config_incomplete');
   }
 
   try {
@@ -124,26 +129,29 @@ exports.handler = async function(event) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
       redirect: 'follow',
-      signal: AbortSignal.timeout(5000)
+      // Apps Script em cold start passa fácil de 5s; 8s evita timeout falso.
+      signal: AbortSignal.timeout(8000)
     });
     const responseText = await response.text();
 
-    if (!response.ok || responseText.trim().startsWith('<')) {
-      return { statusCode: 502, headers, body: JSON.stringify({ success: false, error: 'Falha ao registrar visita no Google Sheets.' }) };
-    }
+    if (!response.ok) return degraded(headers, 'upstream_status_' + response.status);
+    if (responseText.trim().startsWith('<')) return degraded(headers, 'upstream_html');
 
     let data;
     try {
       data = JSON.parse(responseText);
     } catch (_) {
-      return { statusCode: 502, headers, body: JSON.stringify({ success: false, error: 'Resposta inválida do Google Sheets.' }) };
+      return degraded(headers, 'upstream_invalid_json');
     }
+    // success:false aqui costuma ser segredo divergente entre Netlify e
+    // Apps Script (JOJO_ANALYTICS_SECRET) ou erro interno da planilha.
+    if (!data.success) return degraded(headers, 'upstream_rejected');
     return {
-      statusCode: data.success ? 200 : 502,
+      statusCode: 200,
       headers,
       body: JSON.stringify(data)
     };
-  } catch (_) {
-    return { statusCode: 502, headers, body: JSON.stringify({ success: false, error: 'Não foi possível acessar o Google Sheets.' }) };
+  } catch (error) {
+    return degraded(headers, error?.name === 'TimeoutError' ? 'upstream_timeout' : 'upstream_unreachable');
   }
 };
