@@ -862,16 +862,31 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   }
   function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
   function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
+  function renderErro(){
+    var list=document.getElementById('thorInboxList');
+    btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
+    if(inboxData&&inboxData.receipts&&inboxData.receipts.length){drawDay();return;}
+    document.getElementById('thorInboxCount').textContent='· não consegui carregar agora';
+    document.getElementById('thorInboxNav').style.display='none';
+    list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">⚠️ Não consegui carregar o inbox agora — <b>tuas mensagens NÃO foram apagadas</b>, é só a leitura que falhou.<div style="margin-top:10px"><button id="thorInboxRetry" type="button" style="padding:9px 16px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;font-weight:900;cursor:pointer">↻ Tentar de novo</button></div></div>';
+    var rb=document.getElementById('thorInboxRetry');if(rb)rb.onclick=load;
+  }
   function render(d){
     var list=document.getElementById('thorInboxList');
     btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
-    if(!d||!d.receipts||!d.receipts.length){
+    if(!d||!d.receipts){renderErro();return;}
+    if(!d.receipts.length){
       inboxData={receipts:[],pending:0};
       btn.classList.remove('tem-nova');
       document.getElementById('thorInboxBadge').style.display='none';
-      document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
       document.getElementById('thorInboxNav').style.display='none';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Quando ele ler teus comentários na absorção das 04:00, o recibo cai aqui. O inbox fica sempre aqui no topo, mesmo vazio.</div></div>';
+      if(d.seguradas){
+        document.getElementById('thorInboxCount').textContent='· '+d.seguradas+' mensagem(ns) guardada(s)';
+        list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">🔒 Tu tens <b>'+d.seguradas+' mensagem(ns) guardada(s)</b> do THOR — nada foi apagado.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Ela aparece aqui depois que tu votares na rodada seguinte, pra não contaminar teu próximo voto. Histórico já confirmado aparece sempre.</div></div>';
+      }else{
+        document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
+        list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Quando ele ler teus comentários na absorção das 04:00, o recibo cai aqui. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      }
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -881,7 +896,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     btn.classList.toggle('tem-nova',pending>0);
     document.getElementById('thorInboxBadge').textContent=pending;
     document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
-    document.getElementById('thorInboxCount').textContent=pending?('· '+pending+' pra confirmar'):'· tudo confirmado';
+    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' no histórico'+(pending?(' · '+pending+' pra confirmar'):' · tudo confirmado')+(d.seguradas?(' · 🔒 '+d.seguradas+' guardada(s) até votar na rodada seguinte'):'');
     var days=inboxDays();
     if(!inboxDay||days.indexOf(inboxDay)<0){
       inboxDay=days[0];
@@ -936,8 +951,9 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   }
   function load(){
     return fetch('/api/thor-review/inbox',{credentials:'same-origin'})
-      .then(function(r){return r.ok?r.json():null;}).then(render)
-      .catch(function(){render(null);});
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(render)
+      .catch(function(){renderErro();});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
 })();

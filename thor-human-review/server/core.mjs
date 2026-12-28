@@ -2884,15 +2884,38 @@ export function createHandler({ store, env }) {
       // daquele lance. Status honesto: ainda não testado.
       if (route === '/inbox' && request.method === 'GET') {
         const all = url.searchParams.get('all') === '1' && me.role === 'owner';
+        // Mensagem de inbox NUNCA se apaga nem some: registro torto é
+        // pulado e contado (não derruba a rota), histórico confirmado
+        // aparece sempre, e o atraso de uma rodada só segura recibo
+        // PENDENTE de convidado — contando quantos estão guardados, pra
+        // tela nunca dizer "nenhuma mensagem" tendo mensagem guardada.
+        // Adm (jojos) sem atraso nos próprios recibos: ele já vê o
+        // diário completo, esconder o inbox dele só parecia apagado.
+        let ilegiveis = 0;
         const receipts = [];
         for (const k of await store.list('inbox/')) {
-          const r = await store.get(k);
-          if (r && (all || r.reviewerId === me.reviewerId)) receipts.push(r);
+          try {
+            const r = await store.get(k);
+            if (r && typeof r === 'object' &&
+                (all || r.reviewerId === me.reviewerId)) receipts.push(r);
+            else if (r && typeof r !== 'object') ilegiveis++;
+          } catch { ilegiveis++; }
         }
-        if (!all) {
-          // Atraso de uma rodada: recibo do dia D só aparece depois
-          // que o avaliador votou numa rodada de dia posterior, pra
-          // não contaminar o voto seguinte. Desafios do adm: sem atraso.
+        const confirmations = [];
+        for (const k of await store.list('inbox-confirm/')) {
+          try {
+            const c = await store.get(k);
+            if (c && typeof c === 'object' &&
+                (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
+          } catch { ilegiveis++; }
+        }
+        const confirmedIds0 = new Set(confirmations.map(c => c.receiptId));
+        let seguradas = 0, seguradaMaisAntiga = null;
+        if (!all && me.role !== 'owner') {
+          // Atraso de uma rodada: recibo pendente do dia D só aparece
+          // depois que o avaliador votou numa rodada de dia posterior,
+          // pra não contaminar o voto seguinte. Confirmado = histórico,
+          // aparece sempre. Guardado não é apagado: volta sozinho.
           const meusDias = new Set();
           for (const r of await allReviews())
             if (r.reviewerId === me.reviewerId)
@@ -2904,20 +2927,20 @@ export function createHandler({ store, env }) {
           for (let i = receipts.length - 1; i >= 0; i--) {
             const r = receipts[i];
             if (r.sourceType === 'thor-desafios') continue;
-            if (!dias.some(d => d > (r.date || '')))
+            if (confirmedIds0.has(r.receiptId)) continue;
+            if (!dias.some(d => d > (r.date || ''))) {
+              seguradas++;
+              if (!seguradaMaisAntiga || (r.date || '') < seguradaMaisAntiga)
+                seguradaMaisAntiga = r.date || null;
               receipts.splice(i, 1);
+            }
           }
-        }
-        const confirmations = [];
-        for (const k of await store.list('inbox-confirm/')) {
-          const c = await store.get(k);
-          if (c && (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
         }
         // Rever minha resposta + Tu × THOR embaixo de cada recibo.
         // Vale também pra recibo antigo (sem snapshot): resolve da fonte.
         // Só o próprio avaliador (ou adm com all=1) chega aqui; recibo só
         // existe depois do voto, então mostrar a escolha dele não é spoiler.
-        {
+        try {
           const maps = await lanceMaps();
           const reviewByKey = new Map((await allReviews()).map(r =>
             ['review:' + r.playKey + '/' + r.reviewerId + '/' + r.revision, r]));
@@ -2987,6 +3010,10 @@ export function createHandler({ store, env }) {
                 ? r.minhaResposta.choice === r.thorChoice : null;
             }
           }
+        } catch (e) {
+          // Enriquecer (lance/rever) falhou: recibo continua aparecendo
+          // com o snapshot guardado. Mensagem nunca some por isso.
+          console.error('inbox enriquecer falhou:', e?.message || e);
         }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
@@ -2997,7 +3024,10 @@ export function createHandler({ store, env }) {
             confirmed: confirmedIds.has(r.receiptId),
             confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
               .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) || null })),
-          pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length });
+          pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length,
+          total: receipts.length + seguradas,
+          seguradas, seguradaMaisAntiga, ilegiveis,
+          historicoNuncaApaga: true });
       }
       if (route === '/inbox/confirm' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
@@ -3008,8 +3038,10 @@ export function createHandler({ store, env }) {
           return json({ error: 'Responde sim ou nao.' }, 400);
         let receipt = null;
         for (const k of await store.list('inbox/')) {
-          const r = await store.get(k);
-          if (r?.receiptId === receiptId) { receipt = r; break; }
+          try {
+            const r = await store.get(k);
+            if (r?.receiptId === receiptId) { receipt = r; break; }
+          } catch { /* registro torto pulado, resto segue */ }
         }
         if (!receipt) return json({ error: 'Recibo não encontrado.' }, 404);
         if (receipt.reviewerId !== me.reviewerId)
