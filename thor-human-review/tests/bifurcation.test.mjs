@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { auditMemory } from '../challenge/from-memory.mjs';
 import {
   bifurcationCandidates, selectDailyBifurcations, simulateBranch,
-  simulateBifurcation, buildDailyBifurcationSet, pairedRandom
+  simulateBifurcation, buildDailyBifurcationSet, pairedRandom, branchesAreDistinct, branchVisualDivergence
 } from '../bifurcation/engine.mjs';
 import { createHandler, memoryStore } from '../server/core.mjs';
 import { cleanupCandidates, isProtectedVotePath } from '../../scripts/sync-thor-bifurcation-votes.mjs';
@@ -80,12 +80,11 @@ function minimalSet(date) {
     thorPreference: { preferred: 'A', probabilityA: 0.55, doubt: 0.99, explanation: { bestOption: 'A', summary: 'Melhor opção A porque teste.', branchReasons: { A: 'A teste', B: 'B teste' } } },
     simulation: { controllerVersion: 'thor-controller-heuristic-v1', physicsVersion: 'bazinga-motor-kick-v1', physics: { kickImpulse: 7.5, kickAngleStep: 0.16 }, repetitions: 30,
       seeds: ['s1'], branches: {
-        A: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado',
-          frequentShare: 1, representative: { durationSeconds: 8, frames: [
-            { tick: 0, ball: [0, 0], players: [] }, { tick: 480, ball: [10, 0], players: [] }] } },
-        B: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado',
-          frequentShare: 1, representative: { durationSeconds: 8, frames: [
-            { tick: 0, ball: [0, 0], players: [] }, { tick: 480, ball: [-10, 0], players: [] }] } } } }
+        A: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado', frequentShare: 1,
+          representative: { durationSeconds: 8, frames: [0, 60, 120, 180, 480].map(tick => ({ tick, ball: [tick / 2, 0], players: [['r2', 'red', 'VL', tick / 3, 0]] })) } },
+        B: { outcomeCounts: { tempo_esgotado: 30 }, frequentOutcome: 'tempo_esgotado', frequentShare: 1,
+          representative: { durationSeconds: 8, frames: [0, 60, 120, 180, 480].map(tick => ({ tick, ball: [-tick / 2, 0], players: [['r2', 'red', 'VL', -tick / 3, 0]] })) } }
+      } }
   });
   return { ok: true, date, timezone: 'America/Sao_Paulo',
     bifurcationVersion: 'thor-bifurcation-v2', controllerVersion: 'thor-controller-heuristic-v1',
@@ -517,6 +516,10 @@ test('17: A diferente de B garantido e legado de 5 é teste fora do treino', asy
     const a = item.simulation.branches.A.representative;
     const b = item.simulation.branches.B.representative;
     assert.notDeepEqual([a.outcome, a.endTick, a.frames], [b.outcome, b.endTick, b.frames]);
+    assert.equal(branchesAreDistinct(item.simulation, item.focalPlayerId), true,
+      'A e B divergem visualmente, não só no JSON');
+    assert.ok(branchVisualDivergence(item.simulation, item.focalPlayerId).max >= 60);
+    assert.equal(a.seed, b.seed, 'mesma repetição/semente nos dois ramos: só a decisão muda');
     assert.equal(item.thorPreference.explanation.bestOption, item.thorPreference.preferred);
     assert.ok(item.thorPreference.explanation.summary.length > 20);
   }
@@ -681,4 +684,25 @@ test('19: adm apaga legado de 5 do store, nunca o conjunto novo de 3', async () 
   assert.equal(await store.get('bifurcations/2026-12-27.json'), null);
   // Depois de apagar o legado, as 3 novas distintas entram.
   assert.equal((await h2(req('/bifurcation', o2, minimalSet('2026-12-27')))).status, 201);
+});
+
+test('18: A/B visualmente iguais são descartados mesmo com JSON diferente', async () => {
+  const frames = dx => [0, 60, 120, 180].map(tick => ({ tick,
+    ball: [tick / 2 + dx, 0], players: [['r2', 'red', 'VL', tick / 3 + dx, 0]] }));
+  const sim = dx => ({ branches: {
+    A: { representative: { outcome: 'tempo_esgotado', endTick: 480, frames: frames(0) } },
+    B: { representative: { outcome: 'tempo_esgotado', endTick: 480, frames: frames(dx) } } } });
+  assert.equal(branchesAreDistinct(sim(0), 'r2'), false, 'idênticos fora');
+  assert.equal(branchesAreDistinct(sim(5), 'r2'), false, 'diferença mínima invisível fora');
+  assert.equal(branchesAreDistinct(sim(120), 'r2'), true, 'divergência visível passa');
+  // API recusa conjunto com A/B visualmente iguais.
+  const store = memoryStore(); const handler = createHandler({ store, env });
+  const owner = await login(handler, 1);
+  const bad = minimalSet('2026-12-30');
+  for (const item of bad.items)
+    item.simulation.branches.B.representative.frames =
+      structuredClone(item.simulation.branches.A.representative.frames);
+  const r = await handler(req('/bifurcation', owner, bad));
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).error, /divergir visualmente/);
 });

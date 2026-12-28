@@ -238,12 +238,50 @@ export function optionsAreDistinct(a, b) {
   if (a.kind !== b.kind) return true;
   return Math.hypot(a.target.x - b.target.x, a.target.y - b.target.y) >= 40;
 }
-export function branchesAreDistinct(simulation) {
+// Divergência VISUAL entre os replays A e B: diferença mínima de JSON não
+// basta (o Jojo viu A e B "iguais" com frames tecnicamente diferentes).
+// Exige bola ou focal afastados de verdade em vários quadros amostrados.
+export const MIN_VISUAL_DIVERGENCE = 60;
+export const MIN_DIVERGENT_FRAMES = 3;
+export function branchVisualDivergence(simulation, focalPlayerId = null) {
+  const a = simulation?.branches?.A?.representative;
+  const b = simulation?.branches?.B?.representative;
+  if (!a?.frames?.length || !b?.frames?.length)
+    return { max: 0, divergentFrames: 0, firstDivergentTick: null };
+  const posOf = (frame, id) => {
+    const row = (frame.players || []).find(r => Array.isArray(r) ? r[0] === id : r.id === id);
+    return Array.isArray(row) ? [row[3], row[4]] : row ? [row.x, row.y] : null;
+  };
+  const ballOf = frame => Array.isArray(frame.ball) ? frame.ball
+    : frame.ball ? [frame.ball.x, frame.ball.y] : null;
+  let max = 0, divergentFrames = 0, firstDivergentTick = null;
+  for (const fa of a.frames) {
+    const fb = b.frames.reduce((best, f) =>
+      Math.abs((f.tick ?? 0) - (fa.tick ?? 0)) < Math.abs((best.tick ?? 0) - (fa.tick ?? 0)) ? f : best, b.frames[0]);
+    if (Math.abs((fb.tick ?? 0) - (fa.tick ?? 0)) > 6) continue;
+    let d = 0;
+    const ba = ballOf(fa), bb = ballOf(fb);
+    if (ba && bb) d = Math.max(d, Math.hypot(ba[0] - bb[0], ba[1] - bb[1]));
+    const ids = focalPlayerId ? [focalPlayerId]
+      : (fa.players || []).map(r => Array.isArray(r) ? r[0] : r.id);
+    for (const id of ids) {
+      const pa = posOf(fa, id), pb = posOf(fb, id);
+      if (pa && pb) d = Math.max(d, Math.hypot(pa[0] - pb[0], pa[1] - pb[1]));
+    }
+    if (d > max) max = d;
+    if (d >= 30) { divergentFrames++; if (firstDivergentTick === null) firstDivergentTick = fa.tick ?? null; }
+  }
+  return { max: Math.round(max * 10) / 10, divergentFrames, firstDivergentTick };
+}
+export function branchesAreDistinct(simulation, focalPlayerId = null) {
   const a = simulation?.branches?.A?.representative;
   const b = simulation?.branches?.B?.representative;
   if (!a || !b) return false;
-  return JSON.stringify([a.outcome, a.endTick, a.frames]) !==
-    JSON.stringify([b.outcome, b.endTick, b.frames]);
+  if (JSON.stringify([a.outcome, a.endTick, a.frames]) ===
+      JSON.stringify([b.outcome, b.endTick, b.frames])) return false;
+  const divergence = branchVisualDivergence(simulation, focalPlayerId);
+  return divergence.max >= MIN_VISUAL_DIVERGENCE &&
+    divergence.divergentFrames >= MIN_DIVERGENT_FRAMES;
 }
 
 // Candidatos de UMA experiência real (no máximo um por categoria). Quem
@@ -748,15 +786,27 @@ export function simulateBifurcation(item, {
     ? clamp(Math.floor(repetitions), MIN_REPETITIONS, MAX_REPETITIONS)
     : clamp(Math.floor(budgetMs / pilotMs), MIN_REPETITIONS, MAX_REPETITIONS);
   for (let rep = 1; rep < reps; rep++) pairs.push(runPairMeta(rep));
-  const summarize = branch => {
+  const countsOf = branch => {
     const counts = {};
     for (const pair of pairs) counts[pair[branch].outcome] =
       (counts[pair[branch].outcome] || 0) + 1;
-    const frequentOutcome = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
-    const modal = pairs.filter(pair => pair[branch].outcome === frequentOutcome)
-      .sort((a, b) => a[branch].endTick - b[branch].endTick);
-    const representativeMeta = modal[Math.floor(modal.length / 2)];
+    return counts;
+  };
+  const frequentOf = counts => Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+  const countsA = countsOf('A'), countsB = countsOf('B');
+  const frequentA = frequentOf(countsA), frequentB = frequentOf(countsB);
+  // Representativa é a MESMA repetição nos dois ramos (mesma semente, jitter
+  // e atraso): a única diferença visual entre A e B é a decisão do focal.
+  const bothModal = pairs.filter(pair =>
+    pair.A.outcome === frequentA && pair.B.outcome === frequentB)
+    .sort((x, y) => (x.A.endTick + x.B.endTick) - (y.A.endTick + y.B.endTick));
+  const representativePool = bothModal.length ? bothModal
+    : [...pairs].sort((x, y) => (x.A.endTick + x.B.endTick) - (y.A.endTick + y.B.endTick));
+  const representativeMeta = representativePool[Math.floor(representativePool.length / 2)];
+  const summarize = branch => {
+    const counts = branch === 'A' ? countsA : countsB;
+    const frequentOutcome = branch === 'A' ? frequentA : frequentB;
     // Passada 2: reexecuta só a repetição representativa (mesma semente =
     // mesmo resultado determinístico) pra capturar os frames dela.
     const { seed, jitter, reactionDelay } = paramsOf(representativeMeta.rep);
@@ -786,6 +836,7 @@ export function simulateBifurcation(item, {
     elapsedMs: Date.now() - started,
     seeds: pairs.map(pair => pair.seed),
     commandVariation: 'jitter de alvo até 14 unidades e atraso de reação de 0 a 6 ticks; física idêntica em todas as repetições',
+    representativeRep: representativeMeta.rep,
     branches: { A: summarize('A'), B: summarize('B') }
   };
 }
@@ -833,7 +884,8 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
     let identical = null;
     for (const item of selection.items) {
       const simulation = simulateBifurcation(item, { budgetMs, repetitions });
-      if (!branchesAreDistinct(simulation)) { identical = item; break; }
+      simulation.visualDivergence = branchVisualDivergence(simulation, item.focalPlayerId);
+      if (!branchesAreDistinct(simulation, item.focalPlayerId)) { identical = item; break; }
       items.push({
         itemId: item.itemId, slot: item.slot, candidateId: item.candidateId,
         playId: item.playId, category: item.category, kind: item.kind,
@@ -864,7 +916,7 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
     };
   }
   return { ok: false, date,
-    reason: 'Só apareceram candidatos com ramos A/B idênticos; nada foi publicado nem fabricado.',
+    reason: 'Só apareceram candidatos com ramos A/B visualmente iguais; nada foi publicado nem fabricado.',
     rejectedIdenticalBranches: rejected,
     candidates: totalCandidates ?? candidates.length,
     candidatePool: retainedCandidates ?? candidates.length,

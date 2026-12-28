@@ -25,7 +25,10 @@ main{padding:16px 0 90px}h1{font-size:26px;margin:8px 0}.intro{color:var(--muted
 th,td{border:1px solid #2d2950;padding:9px 11px;text-align:center;vertical-align:middle}
 th{background:#1a1733;color:#cfc3ff;font-size:12px;text-transform:uppercase}
 tr.current td{background:#1d1838}td.left{text-align:left}
-.check{color:var(--green);font-weight:900}.muted{color:var(--muted);font-size:13px}
+.check{color:var(--green);font-weight:900}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
+.day-row:hover td{background:#1d1838}kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}.muted{color:var(--muted);font-size:13px}
 .branches{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .branch h3{margin:0 0 8px;font-size:16px}.branch .option-label{color:#d8d0f0;min-height:42px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858;border:1px solid #3a3a3a}
@@ -57,8 +60,8 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 
 <section class="card">
 <div class="row" style="justify-content:space-between"><h2 class="panel-title" style="margin:0">Bifurcações do dia</h2>
-<span class="row"><label class="muted" for="dateSelect">Dia</label><select id="dateSelect"></select>
-<button id="summaryBtn" class="primary" disabled>Ver resumo das 3</button></span></div>
+<button id="summaryBtn" class="primary" disabled>Ver resumo das 3</button></div>
+<div id="calendar" style="margin-top:12px"><div class="empty">Carregando dias…</div></div>
 <div id="items" style="margin-top:12px"><div class="empty">Carregando…</div></div>
 <p class="muted" id="pendingLine"></p>
 </section>
@@ -253,6 +256,7 @@ function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
 
 const CATEGORY_LABEL={com_bola:'Com a bola',sem_bola:'Sem bola',defensiva:'Defensiva'};
 let me=null,sets=[],date=null,items=[],current=null,drafts={};
+const DAYS_PER_PAGE=5;let calendarPage=0;
 const autoOpened=new Set(); // popout automático só na 1ª vez que o replay acaba
 async function api(path,opts={}){const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d;}
 function normalizedBranchFrames(branch){
@@ -299,6 +303,22 @@ function loadReplay(){
  $('seekRange').value='0';
 }
 function framesOf(branch){return current?.simulation?.branches?.[branch]?.representative?.frames||[];}
+
+const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function renderCalendar(){
+ const pages=Math.max(1,Math.ceil(sets.length/DAYS_PER_PAGE));
+ calendarPage=Math.max(0,Math.min(calendarPage,pages-1));
+ const pageDays=sets.slice(calendarPage*DAYS_PER_PAGE,calendarPage*DAYS_PER_PAGE+DAYS_PER_PAGE);
+ $('calendar').innerHTML=sets.length?'<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Bifurcações</th><th>Votadas por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+
+  pageDays.map(d=>{const done=d.items>0&&d.votedByMe>=d.items;
+   return '<tr class="day-row'+(d.date===date?' selected':'')+'" data-day="'+d.date+'"><td style="white-space:nowrap"><strong>'+fmtDate(d.date)+'</strong>'+(d.testOnly?' <span class="muted">(teste)</span>':'')+'</td><td>'+d.items+'</td><td>'+d.votedByMe+'/'+d.items+'</td><td>'+(done?'<span class="check">✓ Pronto</span>':'Disponível')+'</td><td><button type="button" data-open-day="'+d.date+'">'+(done?'Rever':d.votedByMe?'Continuar':'▶ Começar')+'</button></td></tr>';}).join('')+
+  '</tbody></table></div><div class="pager"><button type="button" data-page="-1" '+(calendarPage===0?'disabled':'')+'>← Dias mais recentes</button><span class="muted">Página '+(calendarPage+1)+' de '+pages+' · máx. '+DAYS_PER_PAGE+' dias por página · clica num dia pra começar · <kbd>Setas</kbd> troca sem votar · <kbd>Espaço</kbd> play/pause</span><button type="button" data-page="1" '+(calendarPage>=pages-1?'disabled':'')+'>Dias mais antigos →</button></div>'
+  :'<div class="empty">Nenhum dia gerado ainda.</div>';
+ $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
+ $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=()=>{
+  if(row.dataset.day===date)return;
+  drafts={};loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
+}
 function renderItems(){
  $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
  items.map((item,i)=>{const draft=drafts[item.itemId];
@@ -417,6 +437,7 @@ $('confirmSummary').onclick=async()=>{
    body:JSON.stringify({date,choices})});
   $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável. Votos travados.';
   drafts={};
+  const fresh=await api('/bifurcation');sets=fresh.sets;
   await loadDate(date);await loadMetrics();
   setTimeout(()=>{$('summaryModal').hidden=true;if(current)openVote();},700);
  }catch(err){$('summaryMsg').textContent=err.message;$('confirmSummary').disabled=false;}
@@ -437,9 +458,9 @@ $('seekRange').oninput=e=>{
 async function loadDate(nextDate){
  date=nextDate;
  const data=await api('/bifurcation?date='+encodeURIComponent(date));
- items=data.items;
+ items=data.items;renderCalendar();
  const keep=current&&items.find(item=>item.itemId===current.itemId);
- selectItem(keep||items[0]);
+ selectItem(keep||items.find(item=>!item.myVote)||items[0]);
 }
 async function loadMetrics(){
  try{
@@ -459,13 +480,20 @@ async function loadMetrics(){
    :'<p class="muted">Sem divergência interpretada nos itens que já votaste.</p>';
  }catch(err){$('metrics').innerHTML='<div class="empty"></div>';$('metrics').firstChild.textContent=err.message;}
 }
-$('dateSelect').onchange=e=>{drafts={};loadDate(e.target.value).catch(err=>alert(err.message));};
+document.addEventListener('keydown',e=>{
+ const tag=(e.target?.tagName||'').toLowerCase();
+ if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
+ if(e.key==='Escape'){closeVote();$('summaryModal').hidden=true;return;}
+ if(!$('voteModal').hidden||!$('summaryModal').hidden)return;
+ if(e.code==='Space'){e.preventDefault();playReplay();}
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
+  const i=items.findIndex(item=>item.itemId===current?.itemId);
+  const next=items[i+(e.key==='ArrowRight'?1:-1)];if(next)selectItem(next);}
+});
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
 (async()=>{
  me=await api('/me');$('who').textContent=reviewerLabel(me.reviewerId);
- const data=await api('/bifurcation');sets=data.sets;
- $('dateSelect').innerHTML=sets.length?sets.map(s=>'<option value="'+s.date+'">'+s.date+' ('+s.votedByMe+'/'+s.items+' votadas)</option>').join('')
-  :'<option value="">sem dias gerados</option>';
+ const data=await api('/bifurcation');sets=data.sets;renderCalendar();
  if(sets.length)await loadDate(sets[0].date);
  else{$('items').innerHTML='<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';}
  await loadMetrics();

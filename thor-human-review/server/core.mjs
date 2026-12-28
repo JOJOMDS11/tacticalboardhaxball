@@ -632,9 +632,29 @@ export function createHandler({ store, env }) {
             Math.hypot(optA.target.x - optB.target.x, optA.target.y - optB.target.y) >= 40;
           const repA = item.simulation.branches.A.representative;
           const repB = item.simulation.branches.B.representative;
-          if (!distinctOptions || JSON.stringify([repA.outcome, repA.endTick, repA.frames]) ===
-              JSON.stringify([repB.outcome, repB.endTick, repB.frames]))
-            return json({ error: 'Ramos A e B precisam ser diferentes.' }, 400);
+          // Diferença mínima de JSON não basta: A e B precisam divergir
+          // VISUALMENTE (bola/focal longe em vários quadros), senão o
+          // replay parece o mesmo e o voto não ensina nada.
+          let maxDivergence = 0, divergentFrames = 0;
+          for (const fa of repA.frames || []) {
+            const fb = (repB.frames || []).reduce((best, f) =>
+              Math.abs((f.tick ?? 0) - (fa.tick ?? 0)) < Math.abs((best.tick ?? 0) - (fa.tick ?? 0)) ? f : best,
+              (repB.frames || [])[0] || {});
+            if (Math.abs((fb.tick ?? 0) - (fa.tick ?? 0)) > 6) continue;
+            let d = 0;
+            const ball = f => Array.isArray(f.ball) ? f.ball : f.ball ? [f.ball.x, f.ball.y] : null;
+            const ba = ball(fa), bb = ball(fb);
+            if (ba && bb) d = Math.max(d, Math.hypot(ba[0] - bb[0], ba[1] - bb[1]));
+            const pos = f => { const r = (f.players || []).find(r =>
+              Array.isArray(r) ? r[0] === item.focalPlayerId : r.id === item.focalPlayerId);
+              return Array.isArray(r) ? [r[3], r[4]] : r ? [r.x, r.y] : null; };
+            const pa = pos(fa), pb = pos(fb);
+            if (pa && pb) d = Math.max(d, Math.hypot(pa[0] - pb[0], pa[1] - pb[1]));
+            if (d > maxDivergence) maxDivergence = d;
+            if (d >= 30) divergentFrames++;
+          }
+          if (!distinctOptions || maxDivergence < 60 || divergentFrames < 3)
+            return json({ error: 'Ramos A e B precisam divergir visualmente (bola/focal longe em vários quadros); candidato descartado.' }, 400);
           if (item.simulation.physicsVersion !== 'bazinga-motor-kick-v1' ||
               item.simulation.physics?.kickImpulse !== 7.5 ||
               item.simulation.physics?.kickAngleStep !== 0.16)

@@ -359,3 +359,25 @@ test('legado oficial-18h + 1..5 não vira 6/5 nem duplica lance 1', async () => 
   // dia só legado continua 1/5
   assert.equal(challengeCalendar([day[0]], '2026-12-27')[0].total, 1);
 });
+
+test('calendário agrupado por dia nas duas páginas: paginação máx. 5 dias, clicar dia começa, check pronto, espaço/setas', async () => {
+  const fs = await import('node:fs');
+  for (const file of ['public/hbr2-avaliacao.html', 'public/hbr2-bifurcacao.html']) {
+    const page = fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    assert.match(page, /const DAYS_PER_PAGE=5/, file);
+    assert.match(page, /slice\(calendarPage\*DAYS_PER_PAGE,calendarPage\*DAYS_PER_PAGE\+DAYS_PER_PAGE\)/, file + ' pagina 5 dias');
+    assert.match(page, /máx\. '\+DAYS_PER_PAGE\+' dias por página/, file);
+    assert.match(page, /data-day=/, file + ' dia clicável');
+    assert.match(page, /✓ Pronto/, file + ' check pronto');
+    assert.match(page, /e\.code==='Space'/, file + ' espaço play/pause');
+    assert.match(page, /ArrowRight/, file + ' setas');
+    assert.match(page, /ArrowLeft/, file + ' setas');
+  }
+  const avaliacao = fs.readFileSync(new URL('../../public/hbr2-avaliacao.html', import.meta.url), 'utf8');
+  assert.match(avaliacao, /async function openDay\(date\)/, 'clicar dia começa os lances');
+  assert.match(avaliacao, /dayChallenges\(date\)/, 'lances agrupados do dia');
+  assert.match(avaliacao, /find\(c=>!c\.evaluatedByMe\)/, 'começa no primeiro não avaliado');
+  const bifurcacao = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(bifurcacao, /dateSelect/, 'sem select de dia solto');
+  assert.match(bifurcacao, /find\(item=>!item\.myVote\)/, 'começa na primeira não votada');
+});

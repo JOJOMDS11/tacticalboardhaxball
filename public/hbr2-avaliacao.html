@@ -141,6 +141,9 @@ th{font-size:11px}td.comment{max-width:300px}
 .field-bar button{padding:7px 12px}
 #navBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
 #navBar .pos{font-weight:850}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
+.day-row:hover td{background:#1d1838}.check{color:var(--green);font-weight:900}
 kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}
 </style>
 </head>
@@ -227,6 +230,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <script>
 const $=id=>document.getElementById(id);
 let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},aspectState={};
+const DAYS_PER_PAGE=5;let calendarPage=0,selectedDate=null;
 const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
@@ -428,28 +432,64 @@ function loadReplay(){
  $('frameInfo').textContent=current?.samples?.length
   ?current.samples.length+' amostras · play/pause e velocidade sem lag':'';
 }
-async function loadChallenges(){
- try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];}
- const labels={disponivel:'Disponível',concluido:'Concluído',avaliado:'Avaliado',pendente:'Pendente'};
- $('calendar').innerHTML=calendar.length?'<div class="table-wrap"><table><thead><tr><th>Calendário</th><th>Lances</th><th>Avaliados por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+calendar.map(d=>'<tr><td>'+d.date+(d.recovered?' (recuperado)':'')+'</td><td>'+(d.total??0)+'/'+(d.expected??5)+'</td><td>'+(d.evaluatedByMeCount??0)+'/'+(d.expected??5)+'</td><td>'+(d.check?'<span style="color:var(--green);font-weight:900">✓ </span>':'')+labels[d.state]+'</td><td>'+(d.playKey?'<button type="button" data-cal="'+d.playKey+'">Abrir</button>':'<span class="muted">aguardando geração/recuperação</span>')+'</td></tr>').join('')+'</tbody></table></div><p class="muted">5 lances por dia e não expiram: dias antigos ficam disponíveis e podem ser avaliados fora de ordem, um lance por vez.</p>':'';
- $('calendar').querySelectorAll('[data-cal]').forEach(b=>b.onclick=async()=>{$('plays').value=b.dataset.cal;await selectPlay(b.dataset.cal);});
- if(!challenges.length){$('challenges').innerHTML='<div class="empty">Nenhum lance de avaliação gerado ainda. O gerador roda na VPS sobre a memória do THOR (replay-features.jsonl); sem memória acessível, nada é fabricado.</div>';return;}
- $('challenges').innerHTML='<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Tipo</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
- challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td>'+((c.slot||'oficial-18h')==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5 · 18h')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
- challenges.forEach((c,i)=>{
+const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function dayChallenges(date){return challenges.filter(c=>c.date===date&&c.slot!=='teste')
+ .sort((a,b)=>(a.itemIndex||0)-(b.itemIndex||0));}
+function renderCalendar(){
+ const days=[...calendar].reverse(); // mais recente primeiro
+ const pages=Math.max(1,Math.ceil(days.length/DAYS_PER_PAGE));
+ calendarPage=Math.max(0,Math.min(calendarPage,pages-1));
+ const pageDays=days.slice(calendarPage*DAYS_PER_PAGE,calendarPage*DAYS_PER_PAGE+DAYS_PER_PAGE);
+ const labels={disponivel:'Disponível',concluido:'Pronto',avaliado:'Pronto',pendente:'Pendente'};
+ $('calendar').innerHTML=days.length?'<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Lances</th><th>Avaliados por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+
+  pageDays.map(d=>{const done=d.check||(d.total>0&&d.evaluatedByMeCount>=d.total);
+   return '<tr class="day-row'+(d.date===selectedDate?' selected':'')+'" data-day="'+d.date+'"><td style="white-space:nowrap"><strong>'+fmtDate(d.date)+'</strong>'+(d.recovered?' <span class="muted">(recuperado)</span>':'')+'</td><td>'+(d.total??0)+'/'+(d.expected??5)+'</td><td>'+(d.evaluatedByMeCount??0)+'/'+(d.expected??5)+'</td><td>'+(done?'<span class="check">✓ Pronto</span>':labels[d.state]||d.state)+'</td><td>'+(d.total?'<button type="button" data-open-day="'+d.date+'">'+(done?'Rever':d.evaluatedByMeCount?'Continuar':'▶ Começar')+'</button>':'<span class="muted">aguardando geração</span>')+'</td></tr>';}).join('')+
+  '</tbody></table></div><div class="pager"><button type="button" data-page="-1" '+(calendarPage===0?'disabled':'')+'>← Dias mais recentes</button><span class="muted">Página '+(calendarPage+1)+' de '+pages+' · máx. '+DAYS_PER_PAGE+' dias por página · clica num dia pra começar os lances dele</span><button type="button" data-page="1" '+(calendarPage>=pages-1?'disabled':'')+'>Dias mais antigos →</button></div>'
+  :'<div class="empty">Nenhum dia gerado ainda.</div>';
+ $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
+ $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=e=>{
+  if(e.target.closest('button')&&!e.target.closest('[data-open-day]'))return;
+  openDay(row.dataset.day).catch(err=>alert(err.message));});
+}
+function renderDayChallenges(){
+ const list=selectedDate?dayChallenges(selectedDate):[];
+ const teste=challenges.filter(c=>c.slot==='teste'&&c.date===selectedDate);
+ const all=[...list,...teste];
+ if(!all.length){$('challenges').innerHTML='<div class="empty">'+(selectedDate?'Nenhum lance neste dia ainda.':'Clica num dia acima pra começar.')+'</div>';return;}
+ const done=list.length>0&&list.every(c=>c.evaluatedByMe);
+ $('challenges').innerHTML='<p class="muted" style="margin:4px 0 8px"><strong>'+fmtDate(selectedDate)+'</strong> · '+list.filter(c=>c.evaluatedByMe).length+'/'+list.length+' avaliados por ti'+(done?' · <span class="check">✓ Pronto</span>':'')+' · <kbd>Setas</kbd> troca de lance sem avaliar · <kbd>Espaço</kbd> play/pause</p><div class="table-wrap"><table><thead><tr><th>Lance</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
+ all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ all.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
-  tr.children[2].textContent=(c.title||c.playId).split(' · ')[0];
-  tr.children[3].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
+  tr.children[2].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
   info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas do outro avaliador só aparecem depois da tua avaliação — independência, sem spoiler.');
  });
- $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=challenges[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
+ $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=all[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);renderDayChallenges();window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
  $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
+}
+async function openDay(date){
+ selectedDate=date;renderCalendar();renderDayChallenges();
+ const list=dayChallenges(date);
+ const first=list.find(c=>!c.evaluatedByMe)||list[0];
+ if(first){$('plays').value=first.playKey;await selectPlay(first.playKey);renderDayChallenges();
+  window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});}
+}
+async function loadChallenges(){
+ try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];calendar=[];}
+ if(!selectedDate||!calendar.some(d=>d.date===selectedDate)){
+  const withPlays=[...calendar].reverse().find(d=>d.total>0);
+  selectedDate=withPlays?.date||calendar.at(-1)?.date||null;
+  const days=[...calendar].reverse();const idx=days.findIndex(d=>d.date===selectedDate);
+  if(idx>=0)calendarPage=Math.floor(idx/DAYS_PER_PAGE);
+ }
+ renderCalendar();renderDayChallenges();
 }
 async function loadPlays(){
  const d=await api('/plays');plays=d.plays;
  $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
- if(plays.length){const latest=challenges.at(-1);await selectPlay(plays.some(p=>p.playKey===latest?.playKey)?latest.playKey:plays[0].playKey);}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
+ if(plays.length){const day=selectedDate?dayChallenges(selectedDate):[];const first=day.find(c=>!c.evaluatedByMe)||day[0];await selectPlay(plays.some(p=>p.playKey===first?.playKey)?first.playKey:plays[0].playKey);renderDayChallenges();}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
 }
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
@@ -570,6 +610,10 @@ $('save').onclick=async()=>{
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
   $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
   await selectPlay(current.playKey);await loadChallenges();
+  const day=selectedDate?dayChallenges(selectedDate):[];
+  const next=day.find(c=>!c.evaluatedByMe);
+  if(next&&next.playKey!==current.playKey){$('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();}
+  else if(day.length&&day.every(c=>c.evaluatedByMe))$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
@@ -578,18 +622,19 @@ $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('pl
 function navList(){
  const official=challenges.filter(c=>c.slot!=='teste');
  const cur=official.find(c=>c.playKey===current?.playKey);
- const sameDay=cur?official.filter(c=>c.date===cur.date):[];
+ const date=selectedDate||cur?.date;
+ const sameDay=date?dayChallenges(date):[];
  return sameDay.length?sameDay:official;
 }
 function updateNav(){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
- $('navPos').textContent=i>=0?('Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
+ $('navPos').textContent=i>=0?((selectedDate?fmtDate(selectedDate)+' · ':'')+'Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
  $('prevBtn').disabled=i<=0;$('nextBtn').disabled=i<0||i>=list.length-1;
 }
 async function goNav(delta){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
  const next=list[i+delta];if(!next)return;
- $('plays').value=next.playKey;await selectPlay(next.playKey);
+ $('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();
 }
 $('prevBtn').onclick=()=>goNav(-1).catch(e=>alert(e.message));
 $('nextBtn').onclick=()=>goNav(1).catch(e=>alert(e.message));
