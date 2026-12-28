@@ -175,3 +175,89 @@ test('9: calendário não expira, estados e pendente entre dias', () => {
   assert.deepEqual(cal.map(d=>d.state), ['avaliado','pendente','disponivel','concluido']);
   assert.equal(cal[0].check, true); assert.equal(cal[2].recovered, true);
 });
+
+// Fixture no formato REAL da VPS (schemaVersion 2): tick, carrier/carrierTeam
+// numéricos do Haxball (1=vermelho, 2=azul), campo 620x270, shotSamples e
+// referenceSequences. Bola lenta de propósito: sem mudança de carrier e sem
+// evidência registrada, o contato brusco sozinho não acharia decisão aqui.
+function realFormatRow(matchIndex) {
+  const samples = [];
+  for (let i = 0; i < 90; i++) {
+    const redHasBall = i < 40;
+    const loose = i >= 40 && i < 43;
+    samples.push({
+      tick: i * 3,
+      ball: { x: -60 + i, y: 0 },
+      carrierTeam: loose ? null : (redHasBall ? 1 : 2),
+      carrier: loose ? null : (redHasBall ? 7 : 12),
+      pressure: 40, support: 80, overload: 0, width: 120,
+      players: [
+        { id: 7, team: 1, x: -70 + i, y: 0 },
+        { id: 8, team: 1, x: -140, y: 60 },
+        { id: 9, team: 1, x: -260, y: 0 },
+        { id: 12, team: 2, x: -50 + i, y: 10 },
+        { id: 13, team: 2, x: 140, y: -60 },
+        { id: 14, team: 2, x: 260, y: 0 }
+      ]
+    });
+  }
+  return {
+    schemaVersion: 2,
+    sourceReplayId: 'memoria-real-fixture-' + matchIndex, matchIndex,
+    stadium: { name: 'Futsal x3  by Bazinga from HaxMaps', width: 620, height: 270 },
+    rosterSize: { red: 3, blue: 3 }, durationTicks: 10799, score: [1, 5],
+    eventTotals: { kicks: 134, passes: 34, shots: 14, goals: 6 },
+    tacticalMetrics: { sampledStates: 90 },
+    referenceSequences: [{ type: 'pass', startTick: 30, team: 1, playerId: 7 }],
+    shotSamples: [{ tick: 180, team: 2, playerId: 12 }],
+    stateSamples: samples
+  };
+}
+
+test('10: formato real da VPS gera decisão por carrier, shotSamples e referenceSequences', () => {
+  const realRows = [realFormatRow(0)];
+  const audit = auditMemory(realRows);
+  assert.equal(audit.rejected.semDecisao, 0);
+  assert.ok(audit.eligibleExperiences >= 3, 'elegíveis: ' + audit.eligibleExperiences);
+  assert.ok(audit.decisionSources.carrierRelease >= 1, JSON.stringify(audit.decisionSources));
+  assert.ok(audit.decisionSources.shotSamples >= 1);
+  assert.ok(audit.decisionSources.referenceSequences >= 1);
+  assert.equal(audit.format.samplesWithSixPlayers, 90);
+  assert.ok(audit.format.samplesWithCarrier > 0);
+
+  const { experiences } = extractExperiences(realRows);
+  const bySource = source => experiences.find(e => e.provenance.decisionSource === source);
+  // Mudança de carrier: quem soltou foi o vermelho id 7 (team 1 = red).
+  const release = bySource('carrierRelease');
+  assert.equal(release.provenance.actorTeam, 'red');
+  assert.equal(release.provenance.actorId, '7');
+  assert.equal(release.provenance.tick, 39 * 3);
+  // shotSamples: finalização do azul id 12 (team 2 = blue) no tick registrado.
+  const shot = bySource('shotSamples');
+  assert.equal(shot.kind, 'shot');
+  assert.equal(shot.provenance.actorTeam, 'blue');
+  assert.equal(shot.provenance.tick, 180);
+  // Janela usa tick como frame e equipes já traduzidas, 3 contra 3.
+  assert.equal(shot.play.samples[0].frame, shot.play.frameStart);
+  assert.ok(shot.play.samples.every(s => s.players.length === 6));
+  assert.equal(shot.play.players.filter(p => p.team === 'red').length, 3);
+  assert.equal(shot.play.players.filter(p => p.team === 'blue').length, 3);
+  assert.ok(shot.play.samples.every(s => [null, 'red', 'blue'].includes(s.carrierTeam)));
+
+  // Só mudança de posse (sem carrier) também é decisão real.
+  const possessionOnly = realFormatRow(1);
+  possessionOnly.shotSamples = [];
+  possessionOnly.referenceSequences = [];
+  possessionOnly.stateSamples = possessionOnly.stateSamples.map(s => ({ ...s, carrier: null }));
+  const possessionAudit = auditMemory([possessionOnly]);
+  assert.ok(possessionAudit.eligibleExperiences >= 1);
+  assert.ok(possessionAudit.decisionSources.possessionChange >= 1);
+
+  // Desafio de teste e oficial distintos a partir do formato real.
+  const teste = buildDailyChallenge({ rows: realRows, date: '2026-12-27', slot: 'teste' });
+  const oficial = buildDailyChallenge({ rows: realRows, date: '2026-12-27', slot: 'oficial-18h',
+    usedPlayIds: [teste.challenge.playId] });
+  assert.equal(teste.ok, true);
+  assert.equal(oficial.ok, true);
+  assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
+});

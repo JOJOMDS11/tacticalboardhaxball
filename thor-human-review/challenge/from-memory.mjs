@@ -6,46 +6,154 @@
 // nunca inventa lance, jogador, frame ou evidência. Registro incompleto é
 // rejeitado com motivo, não completado.
 //
-// Quem grava a memória: o agente HBR2 na VPS (fora deste repo).
-// Quem consome hoje: worker/hbr2-technical-learning.mjs (eventos passe/chute),
-// worker/hbr2-decision-evaluator.mjs (auditoria) e este gerador de desafios.
-// A memória tática agregada é tactical-knowledge.json (motifs/contagens, sem
-// lances individuais) — por isso o lance vem de replay-features.jsonl.
+// Formato real observado na VPS (schemaVersion 2, 27/12/2026): registro com
+// sourceReplayId, matchIndex, stadium {name,width:620,height:270},
+// rosterSize {red:3,blue:3}, durationTicks, score, eventTotals,
+// tacticalMetrics, referenceSequences, stateSamples e shotSamples.
+// Cada stateSample tem tick, ball, carrierTeam, carrier, pressure, support,
+// overload, width e players. O detector antigo só procurava contato brusco
+// da bola assumindo equipes 'red'/'blue' e campo de 1100 de largura, e
+// rejeitou as 44 partidas reais como semDecisao. Agora o ponto de decisão
+// vem, nesta ordem, de evidência real registrada na memória:
+//   1. shotSamples (finalizações registradas pelo agente);
+//   2. referenceSequences (sequências de referência com tick/índice);
+//   3. mudança de carrier / liberação da bola / mudança de posse
+//      (carrier e carrierTeam das stateSamples);
+//   4. contato brusco da bola (fallback, velocidade normalizada por tick).
+// Equipes numéricas seguem a convenção do Haxball (1=red, 2=blue) quando o
+// valor 2 aparece no registro; sem ele, vale a convenção legada (0=red,
+// 1=blue) usada pelas fixtures antigas.
 import { createHash } from 'node:crypto';
-import { identifyPlayers, replayKey } from '../adapters/players.mjs';
+import { replayKey } from '../adapters/players.mjs';
 
 export const MEMORY_SOURCE = 'replay-features.jsonl';
 const WINDOW_BEFORE = 30;
 const WINDOW_AFTER = 30;
 const MIN_WINDOW_SAMPLES = 20;
 const MIN_PLAYERS = 6; // Bazinga x3: 3 contra 3
+const MAX_POINTS_PER_MATCH = 60; // teto determinístico: memória grande não explode
 
-const teamOf = value => {
-  const t = String(value ?? '').toLowerCase();
-  if (t === 'red' || t === 'r' || t === '0') return 'red';
-  if (t === 'blue' || t === 'b' || t === '1') return 'blue';
+const sha = text => createHash('sha256').update(text).digest('hex');
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const finite = value => value !== null && value !== undefined && value !== '' &&
+  Number.isFinite(+value);
+
+// Esquema de equipes do registro: se qualquer team/carrierTeam vale 2, é a
+// convenção do Haxball (1=vermelho, 2=azul, 0=espectador/sem posse).
+function teamSchemeOf(row) {
+  for (const sample of Array.isArray(row?.stateSamples) ? row.stateSamples : []) {
+    if (String(sample?.carrierTeam) === '2') return 'haxball';
+    for (const p of Array.isArray(sample?.players) ? sample.players : []) {
+      if (String(Array.isArray(p) ? p[2] : p?.team) === '2') return 'haxball';
+    }
+  }
+  for (const entry of [...(row?.shotSamples || []), ...(row?.referenceSequences || [])]) {
+    if (String(entry?.team ?? entry?.carrierTeam ?? entry?.actorTeam) === '2') return 'haxball';
+  }
+  return 'legacy';
+}
+function teamOf(value, scheme) {
+  const t = String(value ?? '').toLowerCase().trim();
+  if (['red', 'r', 'vermelho', 'vermelha'].includes(t)) return 'red';
+  if (['blue', 'b', 'azul'].includes(t)) return 'blue';
+  if (scheme === 'haxball') {
+    if (t === '1') return 'red';
+    if (t === '2') return 'blue';
+    return null;
+  }
+  if (t === '0') return 'red';
+  if (t === '1') return 'blue';
+  return null;
+}
+function coordOf(obj) {
+  if (Array.isArray(obj) && finite(obj[0]) && finite(obj[1]))
+    return { x: +obj[0], y: +obj[1] };
+  if (obj && finite(obj.x) && finite(obj.y)) return { x: +obj.x, y: +obj.y };
+  for (const key of ['pos', 'position', 'location']) {
+    const inner = obj?.[key];
+    if (inner && inner !== obj) {
+      const found = coordOf(inner);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+const ballOf = sample => coordOf(sample?.ball);
+const tickOf = sample => {
+  for (const key of ['tick', 'frame', 'time']) if (finite(sample?.[key])) return +sample[key];
   return null;
 };
-function ballOf(sample) {
-  const b = sample?.ball;
-  if (Array.isArray(b) && b.length >= 2 && Number.isFinite(+b[0]) && Number.isFinite(+b[1]))
-    return { x: +b[0], y: +b[1] };
-  if (b && Number.isFinite(+b.x) && Number.isFinite(+b.y)) return { x: +b.x, y: +b.y };
-  return null;
+
+function playersOf(sample, scheme) {
+  const raw = Array.isArray(sample?.players) ? sample.players : [];
+  const slotByTeam = { red: 0, blue: 0 };
+  const seen = new Set();
+  const players = [];
+  raw.forEach((p, index) => {
+    const coord = coordOf(p);
+    const team = teamOf(Array.isArray(p) ? p[2] : p?.team, scheme);
+    if (!coord || !team) return;
+    const name = typeof p?.name === 'string' && p.name.trim() ? p.name.trim() : null;
+    let id = Array.isArray(p) ? p[3] : (p?.id ?? p?.playerId ?? name);
+    // Sem id nem nome registrados, a identidade é o slot estável do jogador
+    // dentro do time na amostra — chave de rastreio, nunca um nome inventado.
+    if (id === null || id === undefined || String(id) === '')
+      id = 'slot-' + team + '-' + slotByTeam[team];
+    slotByTeam[team]++;
+    const key = team + ':' + String(id);
+    if (seen.has(key)) return;
+    seen.add(key);
+    players.push({ index, id: String(id), team, name, x: coord.x, y: coord.y });
+  });
+  return players;
 }
-function playersOf(sample) {
-  return (Array.isArray(sample?.players) ? sample.players : [])
-    .map((p, index) => ({
-      index, team: teamOf(p?.team),
-      id: p?.id ?? p?.playerId ?? null,
-      x: +p?.x, y: +p?.y
-    }))
-    .filter(p => p.team && p.id !== null && String(p.id) !== '' &&
-      Number.isFinite(p.x) && Number.isFinite(p.y));
+
+// carrier real: id/nome do jogador, objeto {id,team,...} ou null sem posse.
+function carrierOf(sample, players, scheme) {
+  let raw = sample?.carrier ?? sample?.carrierId ?? sample?.possessionPlayerId ?? null;
+  if (raw === null || raw === '' || raw === false) return null;
+  if (scheme === 'haxball' && String(raw) === '0') return null;
+  let hintTeam = null;
+  if (typeof raw === 'object') {
+    hintTeam = teamOf(raw.team, scheme);
+    raw = raw.id ?? raw.playerId ?? raw.name ?? null;
+    if (raw === null || raw === '') return null;
+  }
+  const byId = players.find(p => p.id === String(raw) && (!hintTeam || p.team === hintTeam));
+  if (byId) return byId;
+  const byName = players.find(p => p.name && p.name === String(raw));
+  if (byName) return byName;
+  // Índice dentro de players[] só quando não casa com nenhum id registrado.
+  if (Number.isInteger(+raw) && +raw >= 0 && +raw < players.length &&
+      !players.some(p => p.id === String(raw)))
+    return players[+raw];
+  return hintTeam ? { id: String(raw), team: hintTeam, name: null, x: null, y: null } : null;
 }
-const possessionOf = sample => teamOf(sample?.carrierTeam ?? sample?.possessionTeam ?? sample?.ballTeam);
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const sha = text => createHash('sha256').update(text).digest('hex');
+function possessionOf(sample, scheme, carrier) {
+  return teamOf(sample?.carrierTeam ?? sample?.possessionTeam ?? sample?.ballTeam, scheme) ||
+    carrier?.team || null;
+}
+
+function parseSamples(row, scheme) {
+  return (Array.isArray(row?.stateSamples) ? row.stateSamples : []).map(sample => {
+    const ball = ballOf(sample);
+    const players = playersOf(sample, scheme);
+    const carrier = carrierOf(sample, players, scheme);
+    const carrierTeam = possessionOf(sample, scheme, carrier);
+    const tick = tickOf(sample);
+    const valid = Boolean(ball) && players.length >= MIN_PLAYERS;
+    return {
+      tick, ball, players, carrier, carrierTeam, valid,
+      norm: valid ? {
+        frame: tick,
+        ball,
+        players: players.map(p => ({ id: p.id, team: p.team, x: p.x, y: p.y })),
+        carrierTeam,
+        carrierId: carrier ? String(carrier.id) : null
+      } : null
+    };
+  });
+}
 
 export function parseReplayFeatures(text) {
   const rows = [];
@@ -57,51 +165,190 @@ export function parseReplayFeatures(text) {
   return { rows, invalidLines };
 }
 
-// Um ponto de decisão = contato brusco com a bola (mesmo critério de detecção
-// do extrator técnico existente), com janela de amostras reais ao redor.
-function decisionPoints(row) {
-  const samples = Array.isArray(row?.stateSamples) ? row.stateSamples : [];
-  const points = [];
-  let last = -99;
-  for (let i = 2; i < samples.length - 3; i++) {
-    const ball = ballOf(samples[i]), before = ballOf(samples[i - 1]), after = ballOf(samples[i + 1]);
-    const prior = ballOf(samples[i - 2]), later = ballOf(samples[i + 2]);
-    if (!ball || !before || !after || !prior || !later) continue;
-    const incoming = { x: ball.x - before.x, y: ball.y - before.y };
-    const outgoing = { x: after.x - ball.x, y: after.y - ball.y };
+function nearestIndexByTick(parsed, tick) {
+  let best = -1, bestGap = Infinity;
+  parsed.forEach((sample, index) => {
+    if (sample.tick === null) return;
+    const gap = Math.abs(sample.tick - tick);
+    if (gap < bestGap) { bestGap = gap; best = index; }
+  });
+  return best;
+}
+// Índice da amostra a partir de uma entrada real (shotSample/referenceSequence).
+function indexFromEntry(entry, parsed) {
+  for (const key of ['sampleIndex', 'stateIndex', 'index', 'startIndex']) {
+    if (Number.isInteger(entry?.[key]) && entry[key] >= 0 && entry[key] < parsed.length)
+      return entry[key];
+  }
+  for (const key of ['tick', 'startTick', 'frame', 'startFrame', 'time']) {
+    if (finite(entry?.[key])) return nearestIndexByTick(parsed, +entry[key]);
+  }
+  return -1;
+}
+function actorHintOf(entry, scheme) {
+  if (!entry || typeof entry !== 'object') return {};
+  const rawId = entry.playerId ?? entry.actorId ?? entry.shooterId ?? entry.carrierId ??
+    (typeof entry.carrier === 'object' ? (entry.carrier?.id ?? entry.carrier?.playerId) : entry.carrier) ??
+    entry.id;
+  return {
+    id: rawId === null || rawId === undefined || String(rawId) === '' ? null : String(rawId),
+    team: teamOf(entry.team ?? entry.actorTeam ?? entry.carrierTeam, scheme)
+  };
+}
+const kindOfEntry = entry => {
+  const text = String(entry?.kind ?? entry?.type ?? entry?.label ?? entry?.motif ?? entry?.name ?? '')
+    .toLowerCase();
+  return /shot|chute|finaliz|shoot/.test(text) ? 'shot' : 'pass';
+};
+
+// Velocidade da bola (por tick) logo após a amostra idx, só com amostras reais.
+function ballVelocityAfter(parsed, idx) {
+  const start = parsed[idx];
+  if (!start?.ball) return null;
+  for (let j = idx + 1; j <= Math.min(parsed.length - 1, idx + 3); j++) {
+    const end = parsed[j];
+    if (!end?.ball) continue;
+    const dt = start.tick !== null && end.tick !== null && end.tick > start.tick
+      ? end.tick - start.tick : j - idx;
+    return {
+      x: (end.ball.x - start.ball.x) / dt,
+      y: (end.ball.y - start.ball.y) / dt,
+      speed: dist(start.ball, end.ball) / dt
+    };
+  }
+  return null;
+}
+function classifyRelease(parsed, idx, halfWidth) {
+  const ball = parsed[idx]?.ball;
+  const velocity = ballVelocityAfter(parsed, idx);
+  if (!ball || !velocity) return 'pass';
+  const attackingThird = Math.abs(ball.x) > halfWidth / 3;
+  const towardGoal = Math.sign(velocity.x) === Math.sign(ball.x) && ball.x !== 0;
+  return attackingThird && towardGoal && Math.abs(velocity.x) > Math.abs(velocity.y) &&
+    velocity.speed >= 1.2 ? 'shot' : 'pass';
+}
+
+const SOURCE_PRIORITY = { shotSamples: 0, referenceSequences: 1, carrierChange: 2,
+  carrierRelease: 2, possessionChange: 3, ballContact: 4 };
+
+// Pontos de decisão reais da partida, sem fabricar: evidência registrada
+// (shotSamples/referenceSequences), mudança de carrier/posse e, por último,
+// contato brusco da bola normalizado por tick.
+function decisionPoints(row, parsed, scheme) {
+  const halfWidth = finite(row?.stadium?.width) && +row.stadium.width > 0
+    ? +row.stadium.width / 2 : 550;
+  const raw = [];
+  const add = (sampleIndex, kind, source, hint = {}) => {
+    if (sampleIndex < 0 || sampleIndex >= parsed.length) return;
+    raw.push({ sampleIndex, kind, source, hint });
+  };
+
+  for (const entry of Array.isArray(row?.shotSamples) ? row.shotSamples : [])
+    add(indexFromEntry(entry, parsed), 'shot', 'shotSamples', actorHintOf(entry, scheme));
+  for (const entry of Array.isArray(row?.referenceSequences) ? row.referenceSequences : [])
+    add(indexFromEntry(entry, parsed), kindOfEntry(entry), 'referenceSequences',
+      actorHintOf(entry, scheme));
+
+  const carrierKey = sample => sample?.carrier
+    ? sample.carrier.team + ':' + String(sample.carrier.id) : null;
+  for (let i = 1; i < parsed.length; i++) {
+    const prev = parsed[i - 1], cur = parsed[i];
+    const prevKey = carrierKey(prev), curKey = carrierKey(cur);
+    // Carrier precisa ter segurado a bola (2 amostras) ou soltado com força,
+    // pra não virar decisão o ruído de "mais perto da bola" a cada amostra.
+    const heldBefore = i >= 2 && carrierKey(parsed[i - 2]) === prevKey && prevKey !== null;
+    const releaseSpeed = ballVelocityAfter(parsed, i - 1)?.speed ?? 0;
+    if (prevKey && curKey && prevKey !== curKey && (heldBefore || releaseSpeed >= 1.2)) {
+      add(i - 1, classifyRelease(parsed, i - 1, halfWidth), 'carrierChange',
+        { id: String(prev.carrier.id), team: prev.carrier.team });
+    } else if (prevKey && !curKey && (heldBefore || releaseSpeed >= 1.2)) {
+      // Liberação: só conta se outro jogador assume logo em seguida ou a bola
+      // sai com velocidade de passe/chute.
+      let assumed = false;
+      for (let j = i; j <= Math.min(parsed.length - 1, i + 6); j++) {
+        const key = carrierKey(parsed[j]);
+        if (key && key !== prevKey) { assumed = true; break; }
+      }
+      if (assumed || releaseSpeed >= 1.2)
+        add(i - 1, classifyRelease(parsed, i - 1, halfWidth), 'carrierRelease',
+          { id: String(prev.carrier.id), team: prev.carrier.team });
+    } else if (!prevKey && !curKey && prev.carrierTeam &&
+        prev.carrierTeam !== cur.carrierTeam) {
+      // Troca direta de posse ou liberação (posse null) assumida pelo outro
+      // time logo em seguida.
+      let assumedByOther = Boolean(cur.carrierTeam);
+      for (let j = i; !assumedByOther && j <= Math.min(parsed.length - 1, i + 6); j++) {
+        if (parsed[j].carrierTeam && parsed[j].carrierTeam !== prev.carrierTeam)
+          assumedByOther = true;
+      }
+      if (assumedByOther)
+        add(i - 1, classifyRelease(parsed, i - 1, halfWidth), 'possessionChange',
+          { team: prev.carrierTeam });
+    }
+  }
+
+  for (let i = 2; i < parsed.length - 3; i++) {
+    const ball = parsed[i].ball, before = parsed[i - 1].ball, after = parsed[i + 1].ball;
+    if (!ball || !before || !after) continue;
+    const dtIn = parsed[i].tick !== null && parsed[i - 1].tick !== null &&
+      parsed[i].tick > parsed[i - 1].tick ? parsed[i].tick - parsed[i - 1].tick : 1;
+    const dtOut = parsed[i + 1].tick !== null && parsed[i].tick !== null &&
+      parsed[i + 1].tick > parsed[i].tick ? parsed[i + 1].tick - parsed[i].tick : 1;
+    const incoming = { x: (ball.x - before.x) / dtIn, y: (ball.y - before.y) / dtIn };
+    const outgoing = { x: (after.x - ball.x) / dtOut, y: (after.y - ball.y) / dtOut };
     const inSpeed = Math.hypot(incoming.x, incoming.y);
     const outSpeed = Math.hypot(outgoing.x, outgoing.y);
     const turn = Math.abs(Math.atan2(
       Math.sin(Math.atan2(outgoing.y, outgoing.x) - Math.atan2(incoming.y, incoming.x)),
       Math.cos(Math.atan2(outgoing.y, outgoing.x) - Math.atan2(incoming.y, incoming.x))));
     const abrupt = outSpeed >= 1.15 && (outSpeed >= inSpeed * 1.18 + 0.18 || turn >= 0.48);
-    if (!abrupt || i - last < 4) continue;
-    const players = playersOf(samples[i]);
-    if (players.length < MIN_PLAYERS) continue;
-    const team = possessionOf(samples[i]) || possessionOf(samples[i - 1]);
-    const pool = team ? players.filter(p => p.team === team) : players;
-    const kicker = pool.slice().sort((a, b) => dist(a, ball) - dist(b, ball))[0];
-    if (!kicker || dist(kicker, ball) > 34) continue;
-    last = i;
-    const nearAttackingThird = Math.abs(ball.x) > 300;
-    const kind = nearAttackingThird && Math.abs(outgoing.x) > Math.abs(outgoing.y) * 1.15
-      ? 'shot' : 'pass';
-    points.push({ sampleIndex: i, kind, actorTeam: kicker.team, actorId: String(kicker.id) });
+    if (!abrupt) continue;
+    add(i, classifyRelease(parsed, i, halfWidth), 'ballContact', {});
   }
-  return points;
-}
 
-function normalizeSample(sample) {
-  const ball = ballOf(sample);
-  if (!ball) return null;
-  const players = playersOf(sample);
-  if (players.length < MIN_PLAYERS) return null;
-  return {
-    frame: Number.isFinite(sample?.frame) ? sample.frame : null,
-    ball,
-    players: players.map(p => ({ id: String(p.id), team: p.team, x: p.x, y: p.y })),
-    carrierTeam: possessionOf(sample)
-  };
+  // Resolve ator e valida a amostra da decisão; funde pontos vizinhos
+  // mantendo a evidência mais forte.
+  const resolved = [];
+  for (const point of raw) {
+    const sample = parsed[point.sampleIndex];
+    if (!sample?.valid) continue;
+    let actor = null;
+    if (point.hint.id)
+      actor = sample.players.find(p => p.id === point.hint.id &&
+        (!point.hint.team || p.team === point.hint.team)) || null;
+    if (!actor && sample.carrier && finite(sample.carrier.x))
+      actor = sample.players.find(p => p.id === String(sample.carrier.id) &&
+        p.team === sample.carrier.team) || null;
+    if (!actor) {
+      const team = point.hint.team || sample.carrierTeam;
+      const pool = team ? sample.players.filter(p => p.team === team) : sample.players;
+      actor = pool.slice().sort((a, b) => dist(a, sample.ball) - dist(b, sample.ball))[0] || null;
+      // Sem carrier registrado, o ator inferido precisa estar perto da bola.
+      if (actor && point.source === 'ballContact' && dist(actor, sample.ball) > 40) continue;
+    }
+    if (!actor) continue;
+    resolved.push({
+      sampleIndex: point.sampleIndex, kind: point.kind, source: point.source,
+      actorTeam: actor.team, actorId: String(actor.id), tick: sample.tick
+    });
+  }
+  resolved.sort((a, b) => a.sampleIndex - b.sampleIndex ||
+    SOURCE_PRIORITY[a.source] - SOURCE_PRIORITY[b.source]);
+  const merged = [];
+  for (const point of resolved) {
+    const last = merged[merged.length - 1];
+    if (last && point.sampleIndex - last.sampleIndex < 4) {
+      if (SOURCE_PRIORITY[point.source] < SOURCE_PRIORITY[last.source])
+        merged[merged.length - 1] = point;
+      continue;
+    }
+    merged.push(point);
+  }
+  if (merged.length <= MAX_POINTS_PER_MATCH) return merged;
+  const picked = [];
+  for (let k = 0; k < MAX_POINTS_PER_MATCH; k++)
+    picked.push(merged[Math.floor(k * merged.length / MAX_POINTS_PER_MATCH)]);
+  return picked;
 }
 
 // Extrai experiências elegíveis. Rejeita sem inventar: sem origem, sem
@@ -109,25 +356,48 @@ function normalizeSample(sample) {
 export function extractExperiences(rows) {
   const experiences = [];
   const rejected = { semOrigem: 0, semAmostras: 0, semDecisao: 0, janelaCurta: 0, semJogadores: 0 };
+  const decisionSources = {};
+  const format = { samplesWithBall: 0, samplesWithSixPlayers: 0,
+    samplesWithCarrier: 0, samplesWithCarrierTeam: 0 };
   for (const row of rows || []) {
     const matchKey = replayKey(row);
     if (!matchKey) { rejected.semOrigem++; continue; }
-    const samples = Array.isArray(row.stateSamples) ? row.stateSamples : [];
-    if (samples.length < MIN_WINDOW_SAMPLES) { rejected.semAmostras++; continue; }
-    const points = decisionPoints(row);
+    const scheme = teamSchemeOf(row);
+    const parsed = parseSamples(row, scheme);
+    for (const sample of parsed) {
+      if (sample.ball) format.samplesWithBall++;
+      if (sample.players.length >= MIN_PLAYERS) format.samplesWithSixPlayers++;
+      if (sample.carrier) format.samplesWithCarrier++;
+      if (sample.carrierTeam) format.samplesWithCarrierTeam++;
+    }
+    if (parsed.length < MIN_WINDOW_SAMPLES) { rejected.semAmostras++; continue; }
+    const points = decisionPoints(row, parsed, scheme);
     if (!points.length) { rejected.semDecisao++; continue; }
     for (const point of points) {
       const startIndex = Math.max(0, point.sampleIndex - WINDOW_BEFORE);
-      const endIndex = Math.min(samples.length - 1, point.sampleIndex + WINDOW_AFTER);
-      const windowRaw = samples.slice(startIndex, endIndex + 1);
-      const window = windowRaw.map(normalizeSample);
-      if (window.length < MIN_WINDOW_SAMPLES || window.some(s => s === null)) {
+      const endIndex = Math.min(parsed.length - 1, point.sampleIndex + WINDOW_AFTER);
+      const windowParsed = parsed.slice(startIndex, endIndex + 1);
+      const window = windowParsed.filter(s => s.norm).map(s => s.norm);
+      // Janela real: amostras inválidas isoladas são descartadas, nunca
+      // completadas; a amostra da decisão precisa estar presente e válida.
+      if (!parsed[point.sampleIndex].norm || window.length < MIN_WINDOW_SAMPLES ||
+          window.length < windowParsed.length * 0.7) {
         rejected.janelaCurta++; continue;
       }
-      const identity = identifyPlayers({ ...row, stateSamples: windowRaw });
-      if (identity.unknown || identity.players.length < MIN_PLAYERS) {
+      const byKey = new Map();
+      for (const sample of windowParsed) {
+        for (const p of sample.players) {
+          const key = JSON.stringify([matchKey, p.team, p.id]);
+          if (!byKey.has(key)) byKey.set(key, { key, team: p.team, name: p.name });
+        }
+      }
+      const identityPlayers = [...byKey.values()];
+      const perTeam = { red: 0, blue: 0 };
+      for (const p of identityPlayers) perTeam[p.team]++;
+      if (identityPlayers.length < MIN_PLAYERS || perTeam.red < 2 || perTeam.blue < 2) {
         rejected.semJogadores++; continue;
       }
+      decisionSources[point.source] = (decisionSources[point.source] || 0) + 1;
       const playId = 'memoria-' + sha([matchKey, point.sampleIndex].join(':')).slice(0, 16);
       experiences.push({
         playId,
@@ -138,6 +408,8 @@ export function extractExperiences(rows) {
           matchIndex: row.matchIndex,
           matchKey,
           sampleIndex: point.sampleIndex,
+          tick: point.tick,
+          decisionSource: point.source,
           windowStartIndex: startIndex,
           windowEndIndex: endIndex,
           actorTeam: point.actorTeam,
@@ -149,21 +421,22 @@ export function extractExperiences(rows) {
           replayId: row.sourceReplayId,
           matchId: matchKey,
           playId,
-          // Frame só quando a memória registrou; nunca inventado.
+          // Tick/frame só quando a memória registrou; nunca inventado.
           frameStart: window[0].frame,
           frameEnd: window[window.length - 1].frame,
           title: (point.kind === 'shot' ? 'Finalização' : 'Passe') +
             ' da memória do THOR · ' + matchKey + ' · amostra ' + point.sampleIndex,
-          players: identity.players.map(p => ({
+          players: identityPlayers.map(p => ({
             playerKey: p.key, team: p.team,
-            label: p.name, jersey: p.jersey, role: p.role
+            label: p.name, jersey: null, role: null
           })),
           samples: window,
           evidence: [{
             id: playId + ':origem', kind: 'memory_experience',
             source: MEMORY_SOURCE, provenance: 'replay_features_persisted',
             sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
-            sampleIndex: point.sampleIndex,
+            sampleIndex: point.sampleIndex, tick: point.tick,
+            decisionSource: point.source,
             windowStartIndex: startIndex, windowEndIndex: endIndex
           }],
           thor: {
@@ -176,7 +449,8 @@ export function extractExperiences(rows) {
           origin: {
             kind: 'thor_memory', source: MEMORY_SOURCE,
             sourceReplayId: row.sourceReplayId, matchIndex: row.matchIndex,
-            matchKey, sampleIndex: point.sampleIndex,
+            matchKey, sampleIndex: point.sampleIndex, tick: point.tick,
+            decisionSource: point.source,
             windowStartIndex: startIndex, windowEndIndex: endIndex
           }
         }
@@ -184,7 +458,7 @@ export function extractExperiences(rows) {
     }
   }
   experiences.sort((a, b) => a.playId.localeCompare(b.playId));
-  return { experiences, rejected };
+  return { experiences, rejected, decisionSources, format };
 }
 
 export function auditMemory(rows, invalidLines = 0) {
@@ -195,7 +469,7 @@ export function auditMemory(rows, invalidLines = 0) {
     if (key) { matches.add(key); rowsWithOrigin++; }
     if (Array.isArray(row?.stateSamples)) samples += row.stateSamples.length;
   }
-  const { experiences, rejected } = extractExperiences(rows);
+  const { experiences, rejected, decisionSources, format } = extractExperiences(rows);
   return {
     source: MEMORY_SOURCE,
     records: (rows || []).length,
@@ -205,14 +479,16 @@ export function auditMemory(rows, invalidLines = 0) {
     stateSamples: samples,
     eligibleExperiences: experiences.length,
     rejected,
+    decisionSources,
+    format,
     experiences
   };
 }
 
 // Seleção determinística do dia, sem repetir experiência já usada em desafio
 // anterior. Esgotou a memória elegível: retorna null, nunca recicla em silêncio.
-export const CHALLENGE_SLOTS = ['teste','oficial-18h'];
-export function selectDailyExperience(experiences, date, usedPlayIds = [], slot='oficial-18h') {
+export const CHALLENGE_SLOTS = ['teste', 'oficial-18h'];
+export function selectDailyExperience(experiences, date, usedPlayIds = [], slot = 'oficial-18h') {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const used = new Set(usedPlayIds);
   const fresh = (experiences || []).filter(e => !used.has(e.playId));
@@ -221,7 +497,7 @@ export function selectDailyExperience(experiences, date, usedPlayIds = [], slot=
   return fresh[index];
 }
 
-export function buildDailyChallenge({ rows, invalidLines = 0, date, slot='oficial-18h', usedPlayIds = [], generatedAt }) {
+export function buildDailyChallenge({ rows, invalidLines = 0, date, slot = 'oficial-18h', usedPlayIds = [], generatedAt }) {
   if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h.');
   const audit = auditMemory(rows, invalidLines);
   const selected = selectDailyExperience(audit.experiences, date, usedPlayIds, slot);
@@ -229,7 +505,7 @@ export function buildDailyChallenge({ rows, invalidLines = 0, date, slot='oficia
     return {
       ok: false, date, slot,
       reason: audit.eligibleExperiences === 0
-        ? 'Nenhuma experiência elegível na memória: faltam registros com origem (sourceReplayId+matchIndex), stateSamples com bola e 6 jogadores identificáveis e um ponto de decisão detectável.'
+        ? 'Nenhuma experiência elegível na memória: faltam registros com origem (sourceReplayId+matchIndex), stateSamples com bola e 6 jogadores identificáveis e um ponto de decisão real (shotSamples, referenceSequences, mudança de carrier/posse ou contato brusco da bola).'
         : 'Todas as experiências elegíveis já viraram desafio em dias anteriores; nada foi reciclado nem sobrescrito.',
       audit: { ...audit, experiences: undefined }
     };
@@ -237,7 +513,10 @@ export function buildDailyChallenge({ rows, invalidLines = 0, date, slot='oficia
   return {
     ok: true, date, slot,
     challenge: {
-      date, slot, scheduledTime: slot==='oficial-18h'?'18:00':null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste':'Desafio oficial das 18h', playId: selected.playId, kind: selected.kind,
+      date, slot, scheduledTime: slot === 'oficial-18h' ? '18:00' : null,
+      timezone: 'America/Sao_Paulo',
+      label: slot === 'teste' ? 'Desafio de teste' : 'Desafio oficial das 18h',
+      playId: selected.playId, kind: selected.kind,
       provenance: selected.provenance,
       generatedAt: generatedAt || new Date().toISOString(),
       generator: 'thor-daily-challenge-v1',
