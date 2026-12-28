@@ -557,3 +557,35 @@ test('backlog 04:00 lê tudo + rerun ontem refaz diário sem recriar/reset', asy
   assert.ok(refeito.rerun, 'tela mostra o diário refeito');
   assert.ok(refeito.versoesPreservadas >= 1);
 });
+
+test('quadro avaliadores: todos, opinião específica, concorda ou não', async () => {
+  const { diaryEvaluatorOpinions } = await import('../bifurcation/cofre.mjs');
+  const r = diaryEvaluatorOpinions({
+    names: { 'avaliador-1': 'jojos', 'avaliador-2': 'kun',
+      'avaliador-3': 'avaliador 3' },
+    reviews: [{ reviewerId: 'avaliador-3', comment: 'GK mal posicionado na parede' }],
+    votes: [
+      { reviewerId: 'avaliador-1', choice: 'B', thorPreferred: 'A',
+        comment: 'tabela na parede e sobra pro PV' },
+      { reviewerId: 'avaliador-2', choice: 'A', thorPreferred: 'A',
+        comment: 'cobertura do VL fechando a linha' }],
+    replies: [{ reviewerId: 'avaliador-1', text: 'retrucando: era B mesmo' }],
+    verdicts: [{ reviewerId: 'avaliador-1', verdict: 'tinha_razao' }] });
+  assert.equal(r.rows.length, 3, 'todos os avaliadores, não só jojos/kun');
+  assert.match(r.rows[0].opiniao, /tinha razão/);
+  assert.match(r.rows[0].trecho, /parede/);
+  assert.equal(r.rows[2].avaliador, 'avaliador 3');
+  assert.match(r.diaryLines.join(' '), /\*\*kun:\*\*/);
+  assert.match(r.rows[0].debate, /Na bifurcação/);
+  assert.match(r.rows[0].debate, /retrucou/);
+  assert.match(r.rows[2].debate, /Na avaliação humana/);
+  assert.match(r.rows[0].dissertacao, /Sobre ti:/);
+  const comMemoria = diaryEvaluatorOpinions({
+    names: { 'avaliador-2': 'kun' }, date: '2026-12-28',
+    votes: [{ reviewerId: 'avaliador-2', choice: 'A', thorPreferred: 'A',
+      comment: 'cobertura do VL de novo' }],
+    memories: [{ reviewerId: 'avaliador-2', date: '2026-12-10',
+      trecho: 'fecha a linha do VL', temas: ['cobertura', 'volante'] }] });
+  assert.match(comMemoria.rows[0].memoriaAntiga,
+    /Hoje finalmente entendi o que o kun quis dizer/);
+});

@@ -683,7 +683,7 @@ export function diarySpecificOpinions({ entries = [], memories = [],
       line = 'Puxei da memória: ' + quando + ' o ' + m.autor + ' falou "' +
         m.trecho + '". Na época eu não tinha entendido direito; hoje, com ' +
         nLances + ' lance(s) de ' + temas + ' no meu cofre, o ' + m.autor +
-        ' fez eu entender. Escolhi diferente por causa disso — não é ' +
+        ' fez eu entender. Hoje finalmente entendi o que o ' + m.autor + ' quis dizer. Escolhi diferente por causa disso — não é ' +
         'obediência, é que o replay me convenceu.';
     } else if (m.verdict === 'nao_tinha_razao' || (divergiu && defendendo.length)) {
       postura = 'discorda';
@@ -709,4 +709,148 @@ export function diarySpecificOpinions({ entries = [], memories = [],
     diaryLines: opinioes.map(o => 'Opinião minha, específica: ' + o.line),
     regra: 'Só cita feedback quando o tema volta no cofre/estudo; ' +
       'pode xingar/creditar pelo nome, sem repetir memória recente.' };
+}
+
+// Quadro dos avaliadores no diário: TODOS que falaram/votaram/retrucaram
+// no feedback absorvido (não só jojos/kun), um por linha, com a opinião
+// específica do THOR sobre os comentários de cada um. Ele pode creditar,
+// brigar e xingar (meme de aluno chato) — sempre amarrado no dado:
+// concordância/divergência, veredito da revisão e trecho real do texto.
+export function diaryEvaluatorOpinions({ reviews = [], votes = [],
+  replies = [], verdicts = [], names = {}, memories = [], date = null } = {}) {
+  const by = new Map();
+  const get = id => {
+    if (!by.has(id)) by.set(id, { reviewerId: id,
+      avaliador: names[id] || id, avaliacoes: 0, votos: 0, retrucadas: 0,
+      concordou: 0, divergiu: 0, tinhaRazao: 0, naoTinhaRazao: 0,
+      naoConfere: 0, textos: [], temas: new Set(), detalhes: [],
+      notas: [] });
+    return by.get(id);
+  };
+  const addText = (row, text) => {
+    const t = excerptOf(text);
+    if (t) { row.textos.push(t);
+      for (const tema of feedbackThemesOf(t)) row.temas.add(tema); }
+    return t;
+  };
+  for (const r of reviews) { const row = get(r.reviewerId);
+    row.avaliacoes++; const t = addText(row, r.comment);
+    if (Number.isFinite(r.stars)) row.notas.push(r.stars);
+    row.detalhes.push({ fonte: 'avaliacao', stars: r.stars ?? null,
+      rating: r.rating || null, texto: t }); }
+  for (const v of votes) { const row = get(v.reviewerId); row.votos++;
+    if (v.choice && v.thorPreferred)
+      (v.choice === v.thorPreferred ? row.concordou++ : row.divergiu++);
+    const t = addText(row, v.comment);
+    row.detalhes.push({ fonte: 'bifurcacao', category: v.category || null,
+      choice: v.choice || null, thorPreferred: v.thorPreferred || null,
+      texto: t }); }
+  for (const r of replies) { const row = get(r.reviewerId);
+    row.retrucadas++; const t = addText(row, r.text);
+    row.detalhes.push({ fonte: 'retrucada', texto: t }); }
+  for (const v of verdicts) { const row = get(v.reviewerId);
+    if (v.verdict === 'tinha_razao') row.tinhaRazao++;
+    else if (v.verdict === 'nao_tinha_razao') row.naoTinhaRazao++;
+    else if (v.verdict) row.naoConfere++; }
+  const rows = [...by.values()].map(row => {
+    const trecho = [...row.textos].sort((a, b) => b.length - a.length)[0] || '';
+    const temas = [...row.temas].slice(0, 4).join(', ');
+    const falou = [row.avaliacoes && row.avaliacoes + ' avaliação(ões)',
+      row.votos && row.votos + ' voto(s) A/B',
+      row.retrucadas && row.retrucadas + ' retrucada(s)']
+      .filter(Boolean).join(' · ') || 'sem registro';
+    let postura, opiniao;
+    if (row.tinhaRazao && row.naoTinhaRazao) {
+      postura = 'briga e aprende';
+      opiniao = 'Num lance me ensinou de verdade, no outro falou merda e ' +
+        'eu brigo mesmo. Não vou fingir que foi tudo genial só porque é ' +
+        'professor: a parte boa entrou na minha cabeça, a ruim eu retruco.';
+    } else if (row.tinhaRazao) {
+      postura = 'aprendeu com ele';
+      opiniao = 'Aqui eu tiro o chapéu, porra: tinha razão e o replay me ' +
+        'convenceu. Não é obediência cega — é que dessa vez o ancião ' +
+        'sabia mais que o aluno que nasceu ontem.';
+    } else if (row.naoTinhaRazao) {
+      postura = 'discorda / retruca';
+      opiniao = 'Sendo bem específico: nisso aí falou merda. Conferi no ' +
+        'dado e minha leitura segura melhor. Pode retrucar de volta, ' +
+        'mas hoje quem tá brigando sou eu.';
+    } else if (row.divergiu && !row.concordou) {
+      postura = 'discorda / retruca';
+      opiniao = 'Divergiu de mim em tudo e eu não vou lamber só porque é ' +
+        'professor. Guardei a dúvida, mas minha opinião continua sendo ' +
+        'a minha até o replay provar o contrário.';
+    } else if (row.concordou && !row.divergiu) {
+      postura = 'concorda';
+      opiniao = 'Concordou comigo — ou eu finalmente entendi alguma coisa, ' +
+        'ou nós dois estamos errados juntos, kkkk. Não vou cantar ' +
+        'vitória: amostra pequena não prova nada.';
+    } else if (row.naoConfere) {
+      postura = 'na dúvida';
+      opiniao = 'Ficou no não confere: notas perto demais pra dizer quem ' +
+        'tinha razão. Não vou xingar nem creditar sem prova — guardo ' +
+        'como dúvida ensinada e sigo refletindo.';
+    } else {
+      postura = 'refletindo';
+      opiniao = 'Li o que falou e tô digerindo com a cabeça de agora. ' +
+        'Nem verdade absoluta, nem lixo: reflexão minha, do meu jeito ' +
+        'teimoso.';
+    }
+    // Debate de verdade: bifurcação A/B + avaliação humana + retrucada,
+    // nomeando o que ele fez em cada sistema antes de opinar da pessoa.
+    const debatePartes = [];
+    for (const d of row.detalhes.filter(x => x.fonte === 'bifurcacao')) {
+      const cat = d.category ? ' (' + String(d.category).replaceAll('_', ' ') + ')' : '';
+      debatePartes.push('Na bifurcação' + cat + ' tu escolheu ' +
+        (d.choice || '?') + ' onde eu preferia ' + (d.thorPreferred || '?') +
+        (d.texto ? ', falando “' + d.texto + '”' : '') + '.');
+    }
+    for (const d of row.detalhes.filter(x => x.fonte === 'avaliacao')) {
+      debatePartes.push('Na avaliação humana' +
+        (Number.isFinite(d.stars) ? ' tu deu ' + d.stars + '/5' : '') +
+        (d.texto ? ' e falou “' + d.texto + '”' : '') + '.');
+    }
+    for (const d of row.detalhes.filter(x => x.fonte === 'retrucada'))
+      if (d.texto) debatePartes.push('Ainda retrucou: “' + d.texto + '”.');
+    const debate = debatePartes.join(' ');
+    const notaMedia = row.notas.length
+      ? row.notas.reduce((a, b) => a + b, 0) / row.notas.length : null;
+    const dissertacao = 'Sobre ti: ' + (temas
+      ? 'tu puxa sempre pra ' + temas + '; é aí que tu enxerga o jogo ' +
+        'antes de mim ou viaja com convicção, depende do dia. '
+      : 'tu fala pouco do lance e eu fico sem saber se é genialidade ou ' +
+        'preguiça, porra. ') +
+      (notaMedia !== null && notaMedia <= 2.5
+        ? 'Tu pega pesado na nota, ancião sem dó. '
+        : notaMedia !== null && notaMedia >= 4
+          ? 'Tu é bonzinho na nota, cuidado pra não me mimar. ' : '') +
+      (row.retrucadas ? 'E tu retruca de volta, então a briga é justa: ' +
+        'eu aprendo apanhando e retrucando também.' :
+        'Não retrucou hoje, então minha opinião fica de pé até tu voltar.');
+    // Memória antiga do mesmo avaliador: só volta se o tema reapareceu
+    // no feedback de agora — aí ele pode dizer que finalmente entendeu.
+    const antiga = (memories || [])
+      .filter(m => m.reviewerId === row.reviewerId && m.date &&
+        (!date || m.date < date) &&
+        (m.temas || []).some(t => row.temas.has(t)))
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    const memoriaAntiga = antiga
+      ? 'Hoje finalmente entendi o que o ' + row.avaliador + ' quis dizer ' +
+        'em ' + antiga.date + ' quando falou “' + antiga.trecho + '”: o tema ' +
+        'voltou no lance de agora e caiu a ficha' +
+        (postura === 'discorda / retruca'
+          ? ' — entendi, mas continuo discordando, kkkk.' : '.')
+      : '';
+    const opiniaoCompleta = [debate, opiniao, dissertacao, memoriaAntiga]
+      .filter(Boolean).join(' ');
+    return { reviewerId: row.reviewerId, avaliador: row.avaliador,
+      falou, trecho, postura, opiniao: opiniaoCompleta, debate,
+      dissertacao, memoriaAntiga,
+      contagens: { avaliacoes: row.avaliacoes, votos: row.votos,
+        retrucadas: row.retrucadas, concordou: row.concordou,
+        divergiu: row.divergiu, tinhaRazao: row.tinhaRazao,
+        naoTinhaRazao: row.naoTinhaRazao, naoConfere: row.naoConfere } };
+  }).sort((a, b) => a.reviewerId.localeCompare(b.reviewerId));
+  return { rows,
+    diaryLines: rows.map(r => '**' + r.avaliador + ':** ' + r.opiniao) };
 }

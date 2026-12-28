@@ -12,7 +12,8 @@ import { derivePreferenceWeights, applyPreferenceModel,
 import { buildNeuralCandidate } from '../bifurcation/neural.mjs';
 import { COFRE_CAP, cofreEntryFromItem, mergeCofre, reviewCofre,
   cofreStats, usedWithinYear, reflectAlone, diaryQuality, feedbackMemories,
-  diarySpecificOpinions, cofreOpinionExamples, THOR_SCHEDULE }
+  diarySpecificOpinions, diaryEvaluatorOpinions, cofreOpinionExamples,
+  THOR_SCHEDULE }
   from '../bifurcation/cofre.mjs';
 import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
   CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex,
@@ -1430,7 +1431,7 @@ export function createHandler({ store, env }) {
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
-          diaryLines: [...reflexaoBase.diaryLines, ...especificas.diaryLines] };
+          diaryLines: [...new Set([...reflexaoBase.diaryLines, ...especificas.diaryLines])] };
         const qualidade = diaryQuality(reflexao, prevDiaries);
         const diary = { date, qualidade, schedule: THOR_SCHEDULE.diarioReflexao +
             ' America/Sao_Paulo',
@@ -1589,7 +1590,12 @@ export function createHandler({ store, env }) {
           return { date: refeito.date,
             title: dd + '/' + mm + '/' + yy +
               ' — diário refeito, com a cabeça de agora',
-            lessons: [...(refeito.lines || []), ...lessons] };
+            lessons: [...new Set([...(refeito.lines || []), ...lessons])],
+            sections: (() => { const seen = new Set();
+              return (r.diary?.sections || []).map(sec => ({ ...sec,
+                lines: (sec.lines || []).filter(l => !seen.has(l) && seen.add(l)) }))
+                .filter(sec => sec.lines.length); })(),
+            avaliadores: r.diary?.avaliadores || [] };
         });
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
           diary, absorptions: records,
@@ -1800,6 +1806,15 @@ export function createHandler({ store, env }) {
         }
         if (verdicts.length) lessons.push('Conferi os comentários: ' +
           verdicts.map(v => v.itemId + ' — ' + v.verdictLabel + '. ' + v.reason).join(' '));
+        // Quadro dos avaliadores: TODOS que falaram/votaram/retrucaram
+        // neste feedback, com a opinião específica dele sobre cada um
+        // (credita, briga, xinga no meme — amarrado no dado).
+        const avaliadoresOpiniao = diaryEvaluatorOpinions({
+          reviews: newReviews, votes: newVotes, replies: newReplies,
+          verdicts, names: await reviewerNames(), date: rerunDate || date,
+          memories: feedbackMemories({ votes, replies: allReplies,
+            reviews: await allReviews(), lessons: await thorLessons(),
+            names: await reviewerNames() }) });
         const preferenceWeights = derivePreferenceWeights(votes);
         // Rede neural absorve o feedback: voto de treino rotula o exemplo;
         // comentário/retrucada vira peso (ênfase), veredito da revisão
@@ -2046,12 +2061,29 @@ export function createHandler({ store, env }) {
           diaryRefeito._seq = seq;
         }
         const [ry, rm, rd] = (rerunDate || date).split('-');
+        const seenDiaryLines = new Set();
+        const diarySections = [
+          ...(diaryRefeito?.lines?.length
+            ? [{ title: 'Minha reflexão', lines: diaryRefeito.lines }] : []),
+          { title: 'O que absorvi e o que eu acho', lines: lessons }]
+          .map(sec => ({ ...sec, lines: [...new Set(sec.lines)]
+            .filter(l => !seenDiaryLines.has(l) && seenDiaryLines.add(l)) }))
+          .filter(sec => sec.lines.length);
+        // A seção 'Ressalva sobre os avaliadores' é o quadro/tabela
+        // (nome, opinião dele, concorda ou não) em diaryEntry.avaliadores.
         const diaryEntry = diaryRefeito
           ? { date: rerunDate,
               title: rd + '/' + rm + '/' + ry +
                 ' — diário refeito, com a cabeça de agora',
-              lessons: [...(diaryRefeito.lines || []), ...lessons] }
-          : { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons };
+              lessons: [...new Set([...(diaryRefeito.lines || []),
+                ...lessons, ...avaliadoresOpiniao.diaryLines])],
+              sections: diarySections,
+              avaliadores: avaliadoresOpiniao.rows }
+          : { date, title: d + '/' + m + '/' + y + ' — aprendi',
+              lessons: [...new Set([...lessons,
+                ...avaliadoresOpiniao.diaryLines])],
+              sections: diarySections,
+              avaliadores: avaliadoresOpiniao.rows };
         const record = { absorptionId: candidate.candidateId, date,
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
