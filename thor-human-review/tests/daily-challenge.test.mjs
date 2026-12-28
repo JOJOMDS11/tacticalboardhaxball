@@ -453,11 +453,24 @@ test('Resumo do THOR: botão nas duas páginas, tuas respostas × opinião dele,
   }
   assert.doesNotMatch(bif, /KIND_WHY|ataca o espaço livre e dá opção|linha de passe tá mais livre/, 'sem tautologia por tipo');
   assert.match(bif, /explanation\?\.summary/, 'porquê específico do lance');
-  assert.match(bif, /IC95%/, 'intervalo nos desfechos');
+  assert.match(bif, /faixa provável/, 'intervalo em português');
+  assert.doesNotMatch(bif, /un\.|IC95%|entropia/, 'sem unidade crua nem jargão');
+  assert.match(bif, /passos/, 'distância em passos');
+  assert.match(bif, /Onde cada um começa/, 'posições em zonas');
   assert.match(bif, /Recuperou a posse/, 'eventos por ramo');
-  assert.match(bif, /entropia binária/, 'dúvida explicada');
-  assert.match(bif, /P\(A\)=1\/\(1\+e/, 'probabilidade com fórmula no detalhe');
-  assert.match(bif, /Fórmula heurística atual/, 'fórmula declarada no detalhe');
+  assert.match(bif, /O QUE ACONTECEU NAS REPETIÇÕES/, 'desfechos % são a matemática principal');
+  assert.match(bif, /POR QUE O % MUDA/, 'fatores medidos explicam o %');
+  assert.match(bif, /FÓRMULA ANTIGA \(só registro/, 'fórmula antiga recolhida e rotulada');
+  assert.match(bif, /Nota do THOR: A /, 'nota A na régua');
+  assert.match(bif, /\/2000/, 'nota com teto 2000');
+  assert.match(bif, /2000 é o teto \(gol em todas/, 'teto explicado');
+  assert.match(bif, /1000 é neutro/, 'neutro explicado');
+  assert.match(bif, /Leitura grossa:/, 'explicação mais grossa');
+  assert.match(bif, /NOTA DO THOR \(régua 0 a 2000\)/, 'nota no detalhe matemático');
+  assert.match(bif, /pesos não foram medidos/, 'peso inventado declarado');
+  assert.doesNotMatch(bif, /Chance da fórmula preferir|moeda no ar|— nota /, 'nota arbitrária fora do centro');
+  assert.ok(bif.indexOf('NOTA DO THOR') < bif.indexOf('O QUE ACONTECEU'), 'nota antes dos desfechos');
+  assert.ok(bif.indexOf('O QUE ACONTECEU') < bif.indexOf('FÓRMULA ANTIGA'), 'desfechos antes da fórmula antiga');
 
   // API: myReview é só meu; thor escondido antes do voto, revelado depois.
   const store = memoryStore();

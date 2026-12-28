@@ -1027,6 +1027,12 @@ function scoreComponents(state, focal, option) {
   }
 }
 
+
+export function humanDistance(d){const passos=Math.max(1,Math.round(d/30));const pct=Math.round(d/11);
+ const perto=d<45?'colado':d<90?'perto':d<180?'a meia distância':d<350?'longe':'bem longe';
+ return perto+' ('+passos+(passos===1?' passo':' passos')+', '+pct+'% do campo)';}
+export function zoneLabel(x,y){const terco=x<-183?'perto do gol da esquerda':x>183?'perto do gol da direita':'no meio-campo';
+ const faixa=y<-80?'faixa de cima':y>80?'faixa de baixo':'pelo meio';return terco+', '+faixa;}
 export function bifurcationChoiceExplanation(item) {
   const state = item?.initialState;
   const focal = state?.players?.find(p => p.id === item.focalPlayerId);
@@ -1069,7 +1075,7 @@ export function bifurcationChoiceExplanation(item) {
   const p = metrics[preferred], o = metrics[other];
   const focalPressure = nearestOpponent(state, focal, focal.team);
   const ballPressure = nearestOpponent(state, state.ball, focal.team);
-  const positions = state.players.map(pl => roleLabel(pl) + ' (' + r0(pl.x) + ',' + r0(pl.y) + ')').join(' · ');
+  const positions = state.players.map(pl => roleLabel(pl) + ': ' + zoneLabel(pl.x, pl.y)).join(' · ');
 
   // Fatos comparáveis A×B, só entra quem favorece de verdade (diferença
   // mínima pra não vender ruído como leitura), ordenados pelo tamanho.
@@ -1077,45 +1083,43 @@ export function bifurcationChoiceExplanation(item) {
     const facts = [];
     const add = (gain, text) => { if (gain > 0) facts.push({ gain, text }); };
     if (m.laneClearance - n.laneClearance >= 8) add((m.laneClearance - n.laneClearance) / 40,
-      'o adversário mais perto da linha de ' + branch + ' fica a ' + m.laneClearance +
-      ' un. dela, contra ' + n.laneClearance + ' un. em ' + rival);
+      'o adversário mais perto da linha de ' + branch + ' fica ' + humanDistance(m.laneClearance) + ' dela, contra ' + humanDistance(n.laneClearance) + ' em ' + rival);
     if (m.pressureDistance !== null && n.pressureDistance !== null &&
         m.pressureDistance - n.pressureDistance >= 8)
       add((m.pressureDistance - n.pressureDistance) / 40,
         (m.receiverLabel ? 'quem recebe em ' + branch + ' (' + m.receiverLabel + ')' : 'o destino de ' + branch) +
-        ' tem o marcador mais perto (' + m.pressureLabel + ') a ' + m.pressureDistance +
-        ' un., contra ' + n.pressureDistance + ' un. em ' + rival);
+        ' tem o marcador mais perto (' + m.pressureLabel + ') ' + humanDistance(m.pressureDistance) + ', contra ' + humanDistance(n.pressureDistance) + ' em ' + rival);
     if (['pass','run','dribble','shoot'].includes(m.kind) && m.progress - n.progress >= 15) add((m.progress - n.progress) / 60,
-      'o destino de ' + branch + ' fica ' + (m.progress - n.progress) +
-      ' un. mais à frente que o de ' + rival + ' (progresso ' + m.progress + ' contra ' + n.progress + ' un. desde o ' + roleLabel(focal) + ')');
+      'o destino de ' + branch + ' fica ' + humanDistance(m.progress - n.progress) +
+      ' mais à frente que o de ' + rival);
     if (['press','cover','run'].includes(m.kind) && n.targetBallDistance - m.targetBallDistance >= 15) add((n.targetBallDistance - m.targetBallDistance) / 60,
-      'o destino de ' + branch + ' termina a ' + m.targetBallDistance + ' un. da bola, contra ' +
-      n.targetBallDistance + ' un. em ' + rival);
+      'o destino de ' + branch + ' termina a ' + humanDistance(m.targetBallDistance) + ' da bola, contra ' +
+      humanDistance(n.targetBallDistance) + ' em ' + rival);
     if (['press','cover'].includes(m.kind) && n.goalLaneDistance - m.goalLaneDistance >= 8) add((n.goalLaneDistance - m.goalLaneDistance) / 40,
-      'o destino de ' + branch + ' fica a ' + m.goalLaneDistance +
-      ' un. da linha bola→gol próprio, contra ' + n.goalLaneDistance + ' un. em ' + rival);
+      'o destino de ' + branch + ' fica ' + humanDistance(m.goalLaneDistance) +
+      ' da linha bola→gol próprio, contra ' + humanDistance(n.goalLaneDistance) + ' em ' + rival);
     if (['run','dribble','shoot'].includes(m.kind) && n.targetAttackGoalDistance - m.targetAttackGoalDistance >= 15)
       add((n.targetAttackGoalDistance - m.targetAttackGoalDistance) / 60,
-        'o destino de ' + branch + ' fica a ' + m.targetAttackGoalDistance +
-        ' un. do gol de ataque, contra ' + n.targetAttackGoalDistance + ' un. em ' + rival);
+        'o destino de ' + branch + ' fica ' + humanDistance(m.targetAttackGoalDistance) +
+        ' do gol de ataque, contra ' + humanDistance(n.targetAttackGoalDistance) + ' em ' + rival);
     if (n.moveDistance - m.moveDistance >= 20) add((n.moveDistance - m.moveDistance) / 80,
-      'o trajeto de ' + branch + ' é ' + m.moveDistance + ' un., ' +
-      (n.moveDistance - m.moveDistance) + ' un. mais curto que o de ' + rival);
+      'o trajeto de ' + branch + ' é ' + humanDistance(m.moveDistance) + ', ' +
+      humanDistance((n.moveDistance - m.moveDistance)) + ' mais curto que o de ' + rival);
     return facts.sort((a, b) => b.gain - a.gain);
   };
   const gains = factsFor(p, o, preferred, other);
   const costs = factsFor(o, p, other, preferred);
-  const start = roleLabel(focal) + ' parte a ' + r0(dist(focal, state.ball)) +
-    ' un. da bola e ' + r0(dist(focal, ownGoal)) + ' un. do próprio gol' +
-    (focalPressure ? ', com ' + focalPressure.label + ' a ' + r0(focalPressure.distance) + ' un. dele' : '');
+  const start = roleLabel(focal) + ' parte ' + humanDistance(dist(focal, state.ball)) +
+    ' da bola e ' + humanDistance(dist(focal, ownGoal)) + ' do próprio gol' +
+    (focalPressure ? ', com ' + focalPressure.label + ' ' + humanDistance(focalPressure.distance) + ' dele' : '');
   const sentence1 = gains.length
     ? start + '; em ' + preferred + ', ' + gains.slice(0, 2).map(f => f.text).join(' e ') + '.'
     : start + '; as medidas de ' + preferred + ' e ' + other +
-      ' ficam próximas (notas ' + p.score + ' contra ' + o.score + '), então a preferência é fraca.';
+      ' ficam próximas, então a preferência é fraca — quem decide é o desfecho nas repetições.';
   const sentence2 = costs.length
     ? 'O custo é que em ' + other + ', ' + costs[0].text + '.'
     : 'Em ' + other + ' nenhuma medida comparável supera ' + preferred +
-      ' além da margem mínima; a nota fecha ' + p.score + ' contra ' + o.score + '.';
+      ' além da margem mínima.';
   const scoreDiff = r3(metrics.A.score - metrics.B.score);
   const probabilityA = 1 / (1 + Math.exp(-scoreDiff));
   const entropy = -(probabilityA * Math.log2(probabilityA || 1e-9) +
@@ -1150,7 +1154,7 @@ function branchExplanation(item, simulation) {
   return {
     bestOption: preferred,
     summary: specific?.summary ||
-      'Na fórmula atual ' + preferred + ' pontuou acima de ' + other + '.',
+      'Sem medidas do lance guardadas; vale o desfecho nas repetições abaixo.',
     metrics: specific?.metrics || null,
     positions: specific?.positions || null,
     scoreA: specific?.scoreA ?? null, scoreB: specific?.scoreB ?? null,

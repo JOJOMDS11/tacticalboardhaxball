@@ -851,7 +851,7 @@ test('porquê específico com números e matemática completa dos eventos', () =
   for (const item of set.items) {
     const ex = bifurcationChoiceExplanation(item);
     assert.ok(ex, 'explicação do estado guardado');
-    assert.match(ex.summary, /\d+ un\./, 'número do lance na explicação normal');
+    assert.match(ex.summary, /\d+ passos/, 'distância humana na explicação'); assert.doesNotMatch(ex.summary, /un\./, 'sem unidade crua');
     assert.equal((ex.summary.match(/\./g) || []).length >= 2, true, 'duas frases');
     assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre|chega mais perto de quem tá com a bola/);
     for (const branch of ['A', 'B']) {
