@@ -104,7 +104,7 @@ jobs:
         run: node scripts/test-hbr2-rollback-browser.mjs
       - name: Upload Challenge browser screenshot
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: challenge-browser-screenshot
           path: artifacts/challenge/
@@ -137,7 +137,7 @@ jobs:
         run: node scripts/test-replay-layout-browser.mjs
       - name: Upload Replay layout screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: replay-layout-screenshots
           path: artifacts/replay-layout/
