@@ -76,7 +76,7 @@
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" style="background:#7c2d12;color:#fff;border-color:#fdba74;font-weight:900" href="/hbr2-thor-desafios.html">🧠 Solução do THOR</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -1163,6 +1163,17 @@
       async function refresh({ preferLatest = false } = {}) {
         if (refreshInProgress) return;
         refreshInProgress = true;
+        $("refreshBtn").textContent = "↻ Atualizando…";
+        const memoriaPromise = (async () => {
+          try { const mr = await fetch("/api/thor-review/memoria?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
+            const md = mr.ok ? await mr.json() : null; const mem = md && md.memoria;
+            if (mem && mem.records) { setText("matches", fmt(mem.distinctMatches));
+              setText("matchesSub", "Memória da VPS · " + fmt(mem.records) + " registros · " + new Date(mem.updatedAt).toLocaleString("pt-BR"));
+              setText("replays", fmt(mem.records));
+              setText("confidenceSub", mem.distinctMatches >= 50 ? "Amostra mínima inicial atingida (VPS)" : "Faltam " + fmt(Math.max(0, 50 - mem.distinctMatches)) + " partidas (VPS)"); }
+            else setText("matchesSub", "Memória da VPS ainda não postou — números do candidato publicado"); }
+          catch { setText("matchesSub", "Memória da VPS inacessível — números do candidato publicado"); }
+        })();
         $("loadStatus").className = "status warn";
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Atualizando…"));
         $("refreshBtn").disabled = true;
@@ -1189,16 +1200,10 @@
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
-          await loadFocus(); await renderDiary(); await loadAdmin();
-          try { const mr = await fetch("/api/thor-review/memoria?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
-            const md = mr.ok ? await mr.json() : null; const mem = md && md.memoria;
-            if (mem && mem.records) { setText("matches", fmt(mem.distinctMatches));
-              setText("matchesSub", "Memória da VPS · " + fmt(mem.records) + " registros");
-              setText("replays", fmt(mem.records));
-              setText("confidenceSub", mem.distinctMatches >= 50 ? "Amostra mínima inicial atingida (VPS)" : "Faltam " + fmt(Math.max(0, 50 - mem.distinctMatches)) + " partidas (VPS)"); } } catch {}
+          await Promise.allSettled([loadFocus(), renderDiary(), loadAdmin(), memoriaPromise]);
           setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
-        finally { refreshInProgress = false; $("refreshBtn").disabled = false; }
+        finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
       }
       $("refreshBtn").addEventListener("click", () => refresh({ preferLatest: true }));
       let technicalRefreshInProgress = false;

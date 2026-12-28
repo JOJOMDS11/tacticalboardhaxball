@@ -663,6 +663,27 @@ export function createHandler({ store, env }) {
         }
         return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
       };
+      // Solução do THOR nos desafios do dia: só o adm vê/responde.
+      // Resposta dele é retrucada (texto único, sem campo de comentário
+      // separado) e NÃO gera recibo de inbox. Entra na absorção das
+      // 04:00 igual avaliação humana: reflexão/diário, sem treinar a
+      // rede (não tem par A/B). Append-only, última revisão manda.
+      const thorDesafioFeedbacks = async () => {
+        const out = [];
+        for (const k of await store.list('thor-desafio-feedback/')) {
+          const r = await store.get(k); if (r) out.push(r);
+        }
+        return out.sort((a, b) => String(a.recordedAt)
+          .localeCompare(String(b.recordedAt)));
+      };
+      const thorDesafioKey = r =>
+        r.date + '/' + r.desafio + '/' + r.revision;
+      const thorDesafioLatest = async () => {
+        const latest = new Map();
+        for (const r of await thorDesafioFeedbacks())
+          latest.set(r.date + '/' + r.desafio, r);
+        return [...latest.values()];
+      };
       // Cofre: 200 jogadas curtas em números, 1 registro por entrada.
       // É memória de trabalho (não voto): entrada removida na revisão
       // sai do store; o diário da absorção guarda o resumo do porquê.
@@ -1662,6 +1683,72 @@ export function createHandler({ store, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê a memória.' }, 403);
         const ks = (await store.list('thor-memoria/')).sort(); return json({ ok: true, memoria: ks.length ? await store.get(ks.at(-1)) : null });
       }
+      // 🧠 Solução do THOR nos desafios de hoje (fácil): página nova
+      // só do adm. Nota/solução dele NÃO aparece no desafio público.
+      if (route === '/thor-desafios' && request.method === 'GET') {
+        if (me.role !== 'owner')
+          return json({ error: 'Só o adm vê a solução do THOR.' }, 403);
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '')
+          ? url.searchParams.get('date') : todaySaoPaulo();
+        const latest = await thorDesafioLatest();
+        const previous = await absorptionRecords();
+        const absorbed = new Set(previous.flatMap(r =>
+          r.absorbedThorDesafioKeys || []));
+        return json({ ok: true, date, hoje: todaySaoPaulo(),
+          feedbacks: latest.filter(r => r.date === date)
+            .sort((a, b) => a.desafio - b.desafio),
+          pendenteAbsorcao: latest.filter(r =>
+            !absorbed.has(thorDesafioKey(r))).length,
+          note: 'Só adm. Resposta é retrucada, sem recibo de inbox; ' +
+            'entra na reflexão das 04:00 igual avaliação humana.' });
+      }
+      if (route === '/thor-desafios/feedback' && request.method === 'POST') {
+        if (me.role !== 'owner')
+          return json({ error: 'Só o adm responde a solução do THOR.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        const desafio = Number.isInteger(body.desafio) &&
+          body.desafio >= 1 && body.desafio <= 5 ? body.desafio : null;
+        const playStars = stars(body.stars);
+        if (!date || date > todaySaoPaulo())
+          return json({ error: 'Data inválida.' }, 400);
+        if (!desafio) return json({ error: 'Desafio: 1 a 5.' }, 400);
+        if (!PLAY_RATINGS.has(body.rating))
+          return json({ error: 'Nota inválida (boa, mais_ou_menos ou ruim).' }, 400);
+        if (!playStars)
+          return json({ error: 'Estrelas: inteiro de 1 a 5.' }, 400);
+        // Resposta toda é retrucada: um texto só, sem comentário separado.
+        const retrucada = typeof body.retrucada === 'string'
+          ? body.retrucada.trim() : '';
+        if (retrucada.length > 8000)
+          return json({ error: 'Retrucada longa demais.' }, 400);
+        const sol = body.solucao && typeof body.solucao === 'object'
+          ? body.solucao : {};
+        const solucao = {
+          gol: sol.gol === true,
+          lances: Number.isInteger(sol.lances) ? Math.min(9, Math.max(0, sol.lances)) : null,
+          passes: Number.isInteger(sol.passes) ? Math.min(99, Math.max(0, sol.passes)) : null,
+          movimentos: Number.isInteger(sol.movimentos) ? Math.min(99, Math.max(0, sol.movimentos)) : null,
+          thorNota: Number.isFinite(sol.thorNota)
+            ? Math.min(2000, Math.max(0, Math.round(sol.thorNota))) : null,
+          ordens: (Array.isArray(sol.ordens) ? sol.ordens : [])
+            .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean) };
+        const existing = (await thorDesafioFeedbacks())
+          .filter(r => r.date === date && r.desafio === desafio);
+        const revision = existing.length + 1;
+        const record = { kind: 'thor-desafio', date, desafio,
+          reviewerId: me.reviewerId, rating: body.rating,
+          stars: playStars, retrucada, solucao, revision,
+          recordedAt: new Date().toISOString(),
+          note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
+            'reflexão das 04:00, não treina a rede (sem par A/B).' };
+        const ok = await store.setNew('thor-desafio-feedback/' + date +
+          '-' + desafio + '-' + String(revision).padStart(4, '0') +
+          '.json', record);
+        if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        return json({ ok: true, feedback: record }, 201);
+      }
       if (route === '/conexao' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê a conexão.' }, 403);
         const previous = await absorptionRecords();
@@ -1677,13 +1764,19 @@ export function createHandler({ store, env }) {
           !absorbedVoteIds.has(v.voteId));
         const pendReplies = (await bifurcationReplies()).filter(r =>
           !r.testOnly && !absorbedReplyIds.has(r.replyId));
+        const absorbedThorDesafioKeys = new Set(previous.flatMap(r =>
+          r.absorbedThorDesafioKeys || []));
+        const pendThorDesafios = (await thorDesafioLatest()).filter(r =>
+          !absorbedThorDesafioKeys.has(thorDesafioKey(r)));
         const dias = [...new Set([...pendReviews.map(r => dateSaoPauloOf(r.recordedAt)),
-          ...pendVotes.map(v => v.date), ...pendReplies.map(r => r.date)]
+          ...pendVotes.map(v => v.date), ...pendReplies.map(r => r.date),
+          ...pendThorDesafios.map(r => r.date)]
           .filter(Boolean))].sort();
         const diaryKeys = await store.list('thor-diary/');
         return json({ ok: true, conectado: true, schedule: THOR_SCHEDULE,
           pendenteProximaAbsorcao: { reviews: pendReviews.length,
             bifurcationVotes: pendVotes.length, replies: pendReplies.length,
+            thorDesafios: pendThorDesafios.length,
             dias, diaMaisAntigo: dias[0] || null },
           ultimaAbsorcao: previous.at(-1) ? { date: previous.at(-1).date,
             absorbedAt: previous.at(-1).absorbedAt,
@@ -1776,15 +1869,22 @@ export function createHandler({ store, env }) {
         const allReplies0 = await bifurcationReplies();
         const backlogReplies = allReplies0
           .filter(r => !r.testOnly && !absorbedReplyIds.has(r.replyId));
+        const absorbedThorDesafioKeys = new Set(previous.flatMap(r =>
+          r.absorbedThorDesafioKeys || []));
+        const allThorDesafios = await thorDesafioLatest();
+        const backlogThorDesafios = allThorDesafios.filter(r =>
+          !absorbedThorDesafioKeys.has(thorDesafioKey(r)));
         // Backlog pendente das 04:00: tudo que nunca foi absorvido, de
         // qualquer dia (sem corte de data). Rerun soma a releitura da
         // data pedida mesmo se já absorvida, sem duplicar contagem.
         const backlogDays = [...new Set([
           ...backlogReviews.map(r => dateSaoPauloOf(r.recordedAt)),
           ...backlogVotes.map(v => v.date),
-          ...backlogReplies.map(r => r.date)].filter(Boolean))].sort();
+          ...backlogReplies.map(r => r.date),
+          ...backlogThorDesafios.map(r => r.date)].filter(Boolean))].sort();
         const backlog = { reviews: backlogReviews.length,
           bifurcationVotes: backlogVotes.length, replies: backlogReplies.length,
+          thorDesafios: backlogThorDesafios.length,
           dias: backlogDays, diaMaisAntigo: backlogDays[0] || null,
           note: 'Às 04:00 lê TODO o backlog pendente, sem corte de data: ' +
             'dia sem resposta não expira e quem responde tudo de uma vez ' +
@@ -1802,6 +1902,9 @@ export function createHandler({ store, env }) {
         const newReplies = rerunDate ? unionBy(backlogReplies,
           allReplies0.filter(r => !r.testOnly && r.date === rerunDate),
           r => r.replyId) : backlogReplies;
+        const newThorDesafios = rerunDate ? unionBy(backlogThorDesafios,
+          allThorDesafios.filter(r => r.date === rerunDate),
+          thorDesafioKey) : backlogThorDesafios;
         const reviewedKeys0 = new Set(previous.flatMap(r => r.reviewedKeys || []));
         const hasUnreviewed = votes.some(v => v.comment?.trim() &&
           !reviewedKeys0.has('vote:' + v.voteId));
@@ -1826,6 +1929,7 @@ export function createHandler({ store, env }) {
         // sem isso ela esperaria voto novo pra entrar na cabeça dele.
         const hasPendingOpinions = (await pendingNeuralOpinions()).length > 0;
         if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
+            !newThorDesafios.length &&
             !hasUnreviewed && !hasPendingOpinions &&
             ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
           await releaseLock();
@@ -1863,8 +1967,10 @@ export function createHandler({ store, env }) {
           .map(([topic, count]) => topic + ' (' + count + 'x)');
         // Diário em fala normal: o que entrou, onde concordou/divergiu e
         // o que os comentários ensinaram — sem fingir aprendizado medido.
-        const commentText = [...newReviews, ...newVotes, ...newReplies]
-          .map(x => String(x.comment || x.text || '')).join(' \n').toLowerCase();
+        const commentText = [...newReviews, ...newVotes, ...newReplies,
+          ...newThorDesafios]
+          .map(x => String(x.comment || x.text || x.retrucada || ''))
+          .join(' \n').toLowerCase();
         const mechThemes = [
           [/fake|finta|engano/, 'fake shot/finta'],
           [/parede|tabela na parede/, 'drible/tabela na parede'],
@@ -1892,6 +1998,24 @@ export function createHandler({ store, env }) {
         if (mechThemes.length) lessons.push('Nos comentários apareceu: ' +
           mechThemes.join(', ') + '. Fake shot e uso de cliente/OS eu não consigo ' +
           'confirmar pelo replay — guardo como ensino de vocês, não como fato medido.');
+        if (newThorDesafios.length) {
+          const media = newThorDesafios.reduce((t, r) => t + (r.stars || 0), 0) /
+            newThorDesafios.length;
+          const gols = newThorDesafios.filter(r => r.solucao?.gol).length;
+          lessons.push('Nos desafios do dia, o jojos viu minha solução ' +
+            'lance a lance e me deu ' + media.toFixed(1) + '/5 em ' +
+            newThorDesafios.length + ' desafio(s) (achei gol em ' + gols +
+            ' deles). A retrucada dele entra na minha reflexão igual ' +
+            'avaliação humana — sem recibo, e sem treinar a rede, ' +
+            'porque não tem par A/B. Só eu mexo o vermelho; se a ' +
+            'escolha foi burra, foi minha.');
+          for (const r of newThorDesafios.filter(x => x.retrucada?.trim())
+            .slice(0, 3))
+            lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
+              ' (' + r.stars + '/5): o jojos retrucou — “' +
+              r.retrucada.trim().slice(0, 280) + '”. Guardo pra ' +
+              'refletir, não vira verdade sozinho.');
+        }
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
           ' retrucada(s) de vocês depois do voto — texto entra na minha ' +
           'reflexão, não vira verdade sozinho. Posso retrucar de volta.');
@@ -1899,8 +2023,9 @@ export function createHandler({ store, env }) {
           'aprovação de ninguém.');
         if (backlogDays.length > 1 || (backlogDays[0] && backlogDays[0] < todaySaoPaulo()))
           lessons.push('Li todo o backlog pendente: ' + backlog.reviews +
-            ' avaliação(ões), ' + backlog.bifurcationVotes + ' voto(s) e ' +
-            backlog.replies + ' retrucada(s) de ' + backlogDays.length +
+            ' avaliação(ões), ' + backlog.bifurcationVotes + ' voto(s), ' +
+            backlog.replies + ' retrucada(s) e ' + backlog.thorDesafios +
+            ' solução(ões) de desafio de ' + backlogDays.length +
             ' dia(s) (desde ' + backlog.diaMaisAntigo + '). Dia sem ' +
             'resposta não expira: responder tudo de uma vez entra tudo.');
         if (rerunDate) lessons.push('Rerun de ' + rerunDate + ': reli o ' +
@@ -2123,7 +2248,8 @@ export function createHandler({ store, env }) {
               votesUsed: neural.training?.votesUsed || 0,
               cofreOpinionsUsed: neural.training?.cofreOpinionsUsed || 0,
               feedbackNovo: { reviews: newReviews.length,
-                bifurcationVotes: newVotes.length, replies: newReplies.length },
+                bifurcationVotes: newVotes.length, replies: newReplies.length,
+                thorDesafios: newThorDesafios.length },
               note: 'Delta nas sorteadas é medição do dia (pode ser ' +
                 '0%, negativo ou positivo); amostra pequena não prova ' +
                 'melhora. Sorteada nunca treinou.' },
@@ -2220,11 +2346,16 @@ export function createHandler({ store, env }) {
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
           counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length,
-            replies: newReplies.length },
+            replies: newReplies.length, thorDesafios: newThorDesafios.length },
           ratingCounts, aspectCounts, themeCounts, byCategory,
           absorbedReviewKeys: newReviews.map(reviewKey),
           absorbedVoteIds: newVotes.map(v => v.voteId),
           absorbedReplyIds: newReplies.map(r => r.replyId),
+          absorbedThorDesafioKeys: newThorDesafios.map(thorDesafioKey),
+          thorDesafios: newThorDesafios.map(r => ({ date: r.date,
+            desafio: r.desafio, rating: r.rating, stars: r.stars,
+            retrucada: r.retrucada, solucao: r.solucao,
+            revision: r.revision })),
           reviewedKeys: reviewEntries.map(e => e.key), verdicts,
           replies: newReplies.map(r => ({ replyId: r.replyId, date: r.date,
             itemId: r.itemId, reviewerId: r.reviewerId, text: r.text })),
@@ -2233,7 +2364,8 @@ export function createHandler({ store, env }) {
           rerun: rerunDate ? { date: rerunDate, refeitoEm: new Date().toISOString(),
             semReset: true, semRecriarAvaliacaoBifurcacao: true,
             relidos: { reviews: newReviews.length,
-              bifurcationVotes: newVotes.length, replies: newReplies.length } }
+              bifurcationVotes: newVotes.length, replies: newReplies.length,
+              thorDesafios: newThorDesafios.length } }
             : null,
           semRecriar: { antes: setsAntes,
             depois: { bifurcacoes: (await store.list('bifurcations/')).length,
