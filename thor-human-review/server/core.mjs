@@ -111,7 +111,8 @@ export function cleanBifurcationChoice(input) {
     noChoice: choice === 'nenhuma',
     decidable: choice === 'A' || choice === 'B' };
 }
-export const REVIEWER_IDS = ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5'];
+export const REVIEWER_IDS = ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5', 'avaliador-6', 'avaliador-7', 'avaliador-8'];
+export const EVALUATOR_LIMIT = 8; // limite 8 avaliadores (jojos, 28/12/2026)
 export const OWNER_REVIEWER_ID = 'avaliador-1';
 // Privacidade do adm (jojos): convidado NUNCA vê voto/nota/comentário/opinião
 // do adm, nem depois de votar. Adm vê convidados depois do próprio voto
@@ -630,6 +631,57 @@ export function validateReview(input, play) {
     aspects, playerRatings, comment,
     references: input.references && typeof input.references === 'object' ? input.references : {} };
 }
+// Diario humano basico com alma: numero DENTRO da frase, nunca log
+// cru tipo "movement.apoio: 2292 -> 13142". Sem inventar dado: so
+// reescreve a linha que ja existe.
+const DIARIO_NOMES = { 'terceiro homem': 'o terceiro homem',
+  apoio: 'o apoio sem bola', 'atração de pressão': 'a atração de pressão',
+  'corrida sem bola': 'a corrida sem bola',
+  'passe sob pressão': 'o passe sob pressão',
+  'tabelinha / devolução': 'a tabelinha e a devolução',
+  'passe em profundidade': 'o passe em profundidade',
+  'virada de jogo': 'a virada de jogo' };
+export function humanizaLinhaDiario(linha) {
+  let l = String(linha || '').replace(/\*\*/g, '').trim();
+  const m = l.match(/^(?:passes|movement|finalizacao|goleiro)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)(?:\s*\(\+?[\d.,]+\))?\.?$/i);
+  if (m) {
+    const nome = DIARIO_NOMES[m[1].trim().toLowerCase()] || m[1].trim();
+    return 'Hoje eu notei ' + nome + ' bem mais: saiu de ' + m[2] +
+      ' pra ' + m[3] + ' registros no que eu estudei. Ver mais não ' +
+      'prova que eu escolhi bem, mas eu tô enxergando o jogo com ' +
+      'outros olhos.';
+  }
+  l = l.replace(/promissora_mas_nao_comprovada/g, 'promissora, mas não comprovada')
+    .replace(/repeticao_acima_do_aceitavel/g, 'repetição acima do aceitável')
+    .replace(/originalidade_nao_comprovada/g, 'originalidade ainda não comprovada')
+    .replace(/\b(originality)\b/g, 'originalidade')
+    .replace(/\b(fingerprint|fingerprints)\b/g, 'desenho repetido da jogada');
+  return l;
+}
+// Stats DELE no inbox: so se houver contagem real de simulacao no
+// recibo (outcomeCounts). Sem dado real, null — nunca inventar gol%.
+export function statsThorInbox(recibo = {}) {
+  const fontes = [recibo.branchStats, recibo.thorStats,
+    recibo.simulation?.branches, recibo.minhaResposta?.branchStats];
+  for (const f of fontes) {
+    if (!f || typeof f !== 'object') continue;
+    const partes = [];
+    for (const lado of ['A', 'B']) {
+      const oc = f[lado]?.outcomeCounts || f[lado];
+      if (!oc || typeof oc !== 'object') continue;
+      const total = Object.values(oc).reduce((a, v) =>
+        a + (Number(v) || 0), 0);
+      if (!total) continue;
+      const pct = k => Math.round((Number(oc[k]) || 0) / total * 100);
+      partes.push('opção ' + lado + ': sai gol em ' + pct('goal') +
+        '% (' + (Number(oc.goal) || 0) + '/' + total + '), posse ' +
+        pct('possession') + '%, gol contra ' + pct('ownGoal') + '%');
+    }
+    if (partes.length)
+      return 'Nos meus números dessa jogada: ' + partes.join(' · ') + '.';
+  }
+  return null;
+}
 export function createHandler({ store, env }) {
   // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
   // 3–5 opcionais, só entram com senha própria de 12+ caracteres, todas
@@ -644,7 +696,7 @@ export function createHandler({ store, env }) {
     new Set(activeReviewers.map(id => passwords[id])).size === activeReviewers.length;
   const attempts = new Map();
 
-  // Avaliadores criados pelo adm na página de modelos (limite 5 no total).
+  // Avaliadores criados pelo adm na página de modelos (limite 8 no total).
   // Registro versionado append-only; senha só como hash, nunca devolvida.
   async function evaluatorRecord(id) {
     // Registro do adm é opcional: se o store falhar/registro vier quebrado
@@ -659,6 +711,28 @@ export function createHandler({ store, env }) {
       return null;
     }
   }
+  // Ultimo acesso por avaliador: registro append-only access/<id>/*,
+  // so data/hora + tipo (login/atividade). NUNCA senha/hash. Quem nunca
+  // entrou depois desta funcao mostra lastAccessAt null (sem dados).
+  async function lastAccessOf(id) {
+    try {
+      const keys = await store.list('access/' + id + '/');
+      if (!keys.length) return null;
+      const rec = await store.get(keys[keys.length - 1]);
+      return rec && rec.at ? { at: rec.at, kind: rec.kind || 'atividade' } : null;
+    } catch { return null; }
+  }
+  async function recordAccess(id, kind) {
+    try {
+      const last = await lastAccessOf(id);
+      if (kind !== 'login' && last &&
+          Date.now() - Date.parse(last.at) < 600000) return; // throttle 10min
+      const at = new Date().toISOString();
+      await store.setNew('access/' + id + '/' +
+        at.replace(/[:.]/g, '-') + '-' + kind + '.json',
+        { reviewerId: id, at, kind });
+    } catch (e) { console.error('recordAccess falhou', id, e?.message || e); }
+  }
   async function evaluatorRegistry() {
     const out = [];
     for (const [i, id] of REVIEWER_IDS.entries()) {
@@ -670,7 +744,9 @@ export function createHandler({ store, env }) {
         role: id === 'avaliador-1' ? 'owner' : 'guest',
         source: record?.passwordHash ? 'adm' : 'env',
         active: record ? record.active !== false : true,
-        createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null });
+        createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null,
+        lastAccessAt: (await lastAccessOf(id))?.at || null,
+        lastAccessKind: (await lastAccessOf(id))?.kind || null });
     }
     return out;
   }
@@ -801,7 +877,7 @@ export function createHandler({ store, env }) {
         if (att && att.resetAt > now && att.count >= 8) return json({ error: 'Muitas tentativas. Aguarde.' }, 429);
         const body = await request.json().catch(() => ({}));
         const slot = Number(body.slot);
-        const reviewerId = Number.isInteger(slot) && slot >= 1 && slot <= 5 ? 'avaliador-' + slot : null;
+        const reviewerId = Number.isInteger(slot) && slot >= 1 && slot <= EVALUATOR_LIMIT ? 'avaliador-' + slot : null;
         const supplied = typeof body.password === 'string' ? body.password : '';
         const storedEvaluator = reviewerId ? await evaluatorRecord(reviewerId) : null;
         const passwordOk = !!supplied && storedEvaluator?.active !== false && (storedEvaluator?.passwordHash
@@ -812,6 +888,7 @@ export function createHandler({ store, env }) {
           return json({ error: 'Acesso ou senha incorretos.' }, 401);
         }
         attempts.delete(ip);
+        await recordAccess(reviewerId, 'login');
         const role = reviewerId === 'avaliador-1' ? 'owner' : 'guest';
         const token = await createSession(secret, reviewerId, role);
         return json({ ok: true, reviewerId, role, name: (await reviewerNames())[reviewerId] || reviewerId }, 200, {
@@ -835,7 +912,8 @@ export function createHandler({ store, env }) {
 
       const me = await session(request);
       if (!me) return json({ error: 'Sessão necessária.' }, 401);
-      if (route === '/me') { const registry = await evaluatorRegistry();
+      if (route === '/me') { await recordAccess(me.reviewerId, 'atividade');
+        const registry = await evaluatorRegistry();
         return json({ reviewerId: me.reviewerId, role: me.role,
           name: registry.find(e => e.reviewerId === me.reviewerId)?.name || me.reviewerId,
           evaluators: registry.filter(e => e.active).map(e => ({ reviewerId: e.reviewerId, slot: e.slot, name: e.name })),
@@ -848,22 +926,32 @@ export function createHandler({ store, env }) {
         const saved = keys.length ? await store.get(keys[keys.length - 1]) : null;
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,
-          secondaryFocusLabel: SECONDARY_FOCUSES[saved?.secondaryFocus] || SECONDARY_FOCUSES[DEFAULT_SECONDARY_FOCUS],
+          secondaryFocusText: saved?.secondaryFocusText || '',
+          secondaryFocusLabel: saved?.secondaryFocusText ||
+            SECONDARY_FOCUSES[saved?.secondaryFocus] ||
+            SECONDARY_FOCUSES[DEFAULT_SECONDARY_FOCUS],
           options: SECONDARY_FOCUSES, configuredBy: saved?.configuredBy || null,
           updatedAt: saved?.updatedAt || null, trainingStarted: false, modelTouched: false });
       }
       if (route === '/focus' && request.method === 'PUT') {
         if (me.role !== 'owner') return json({ error: 'Só o jojos configura o foco secundário.' }, 403);
         const body = await request.json().catch(() => ({}));
-        if (!SECONDARY_FOCUSES[body.secondaryFocus]) return json({ error: 'Foco secundário inválido.' }, 400);
+        // Foco personalizado: texto livre do jojos manda no rotulo e
+        // entra refletido no diario; preset continua valendo sem texto.
+        const focusText = typeof body.secondaryFocusText === 'string'
+          ? body.secondaryFocusText.trim().slice(0, 120) : '';
+        const focusKey = focusText ? 'personalizado' : body.secondaryFocus;
+        if (!focusText && !SECONDARY_FOCUSES[body.secondaryFocus])
+          return json({ error: 'Foco secundário inválido.' }, 400);
         const keys = await store.list('config/focus/');
         const version = keys.length + 1;
-        const record = { secondaryFocus: body.secondaryFocus, configuredBy: me.reviewerId,
+        const record = { secondaryFocus: focusKey, secondaryFocusText: focusText,
+          configuredBy: me.reviewerId,
           updatedAt: new Date().toISOString(), version, trainingStarted: false, modelTouched: false };
         const ok = await store.setNew('config/focus/' + String(version).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito de versão, tente de novo.' }, 409);
         return json({ ok: true, ...record, primaryFocus: PRIMARY_FOCUS,
-          secondaryFocusLabel: SECONDARY_FOCUSES[body.secondaryFocus] });
+          secondaryFocusLabel: focusText || SECONDARY_FOCUSES[focusKey] });
       }
 
       if (route === '/plays' && request.method === 'GET') {
@@ -2028,8 +2116,8 @@ export function createHandler({ store, env }) {
       if (route === '/admin/evaluators' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê os avaliadores.' }, 403);
         const evaluators = await evaluatorRegistry();
-        return json({ evaluators, limit: 5, total: evaluators.length,
-          canCreate: evaluators.length < 5 });
+        return json({ evaluators, limit: EVALUATOR_LIMIT, total: evaluators.length,
+          canCreate: evaluators.length < EVALUATOR_LIMIT });
       }
       if (route === '/admin/evaluators' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) cria avaliador.' }, 403);
@@ -2039,11 +2127,11 @@ export function createHandler({ store, env }) {
         if (!name) return json({ error: 'Nome do avaliador é obrigatório.' }, 400);
         if (password.length < 12) return json({ error: 'Senha precisa de pelo menos 12 caracteres.' }, 400);
         const registry = await evaluatorRegistry();
-        if (registry.length >= 5) return json({ error: 'Limite de 5 avaliadores atingido.' }, 409);
+        if (registry.length >= EVALUATOR_LIMIT) return json({ error: 'Limite de 8 avaliadores atingido.' }, 409);
         if (registry.some(e => e.name.toLowerCase() === name.toLowerCase()))
           return json({ error: 'Já existe avaliador com esse nome.' }, 409);
         const slot = REVIEWER_IDS.findIndex(id => !registry.some(e => e.reviewerId === id));
-        if (slot < 0) return json({ error: 'Limite de 5 avaliadores atingido.' }, 409);
+        if (slot < 0) return json({ error: 'Limite de 8 avaliadores atingido.' }, 409);
         const reviewerId = REVIEWER_IDS[slot];
         const record = { reviewerId, slot: slot + 1, name, active: true,
           passwordHash: await hashPassword(password),
@@ -2055,7 +2143,7 @@ export function createHandler({ store, env }) {
         return json({ ok: true, evaluator: { ...safe, role: 'guest', source: 'adm' },
           loginHint: 'Entra na avaliação escolhendo o acesso ' + (slot + 1) + ' (' + name + ') com a senha criada.' }, 201);
       }
-      const evaluatorActiveMatch = route.match(/^\/admin\/evaluators\/(avaliador-[1-5])\/active$/);
+      const evaluatorActiveMatch = route.match(/^\/admin\/evaluators\/(avaliador-[1-8])\/active$/);
       if (evaluatorActiveMatch && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) ativa/desativa avaliador.' }, 403);
         const reviewerId = evaluatorActiveMatch[1];
@@ -2179,11 +2267,24 @@ export function createHandler({ store, env }) {
           names: await reviewerNames() });
         const especificas = diarySpecificOpinions({ entries, memories,
           date, previousDiaries: prevDiaries });
+        const focusKeys = await store.list('config/focus/').catch(() => []);
+        const focusSaved = focusKeys.length
+          ? await store.get(focusKeys[focusKeys.length - 1]).catch(() => null)
+          : null;
+        const focusLabel = focusSaved?.secondaryFocusText ||
+          SECONDARY_FOCUSES[focusSaved?.secondaryFocus] || '';
+        const focusLine = focusLabel
+          ? ['Meu foco secundário agora é ' + focusLabel.toLowerCase() +
+             ': é nisso que eu presto atenção extra quando estudo e ' +
+             'quando escrevo aqui. Não muda minha rede sozinho, só ' +
+             'muda onde eu olho.'] : [];
         const reflexao = { ...reflexaoBase,
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
-          diaryLines: [...new Set([...reflexaoBase.diaryLines, ...especificas.diaryLines])] };
+          diaryLines: [...new Set([...focusLine,
+            ...reflexaoBase.diaryLines, ...especificas.diaryLines]
+            .map(humanizaLinhaDiario))] };
         const qualidade = diaryQuality(reflexao, prevDiaries);
         const diary = { date, qualidade, schedule: THOR_SCHEDULE.diarioReflexao +
             ' America/Sao_Paulo',
@@ -2208,6 +2309,22 @@ export function createHandler({ store, env }) {
         if (!ok) return json({ ok: true, created: false,
           diary: await store.get('thor-diary/' + date + '.json') });
         return json({ ok: true, created: true, diary }, 201);
+      }
+      // Rerun SO do diario de hoje: reescreve com a cabeca de agora,
+      // versao nova preservando a antiga. NAO recria avaliacao nem
+      // bifurcacao, NAO reseta nada, NAO treina.
+      if (route === '/diary/rerun-today' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm refaz o diário.' }, 403);
+        const date = todaySaoPaulo();
+        const diary = await buildDiary(date,
+          { rerun: { date, at: new Date().toISOString(), onlyDiary: true } });
+        const key = 'thor-diary/' + date + '-rerun-' +
+          Date.now().toString(36) + '.json';
+        const ok = await store.setNew(key, diary);
+        if (!ok) return json({ error: 'Conflito ao gravar o diário refeito.' }, 409);
+        return json({ ok: true, created: true, onlyDiary: true,
+          recreatedEvaluation: false, recreatedBifurcation: false,
+          reset: false, diary }, 201);
       }
       if (route === '/diary' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê o diário do THOR.' }, 403);
@@ -2673,13 +2790,13 @@ export function createHandler({ store, env }) {
         const arr = v => Array.isArray(v) ? v : [];
         const diary = records.map(r => {
           const refeito = refeitos.get(r.rerun?.date || r.diary?.date);
-          const lessons = [...new Set(arr(r.diary?.lessons).map(l => limpaLinha(String(l))))];
+          const lessons = [...new Set(arr(r.diary?.lessons).map(l => humanizaLinhaDiario(limpaLinha(String(l)))) )];
           if (!refeito) return { ...(r.diary && typeof r.diary === 'object' ? r.diary : {}), lessons };
           const [yy, mm, dd] = refeito.date.split('-');
           return { date: refeito.date,
             title: dd + '/' + mm + '/' + yy +
               ' — diário refeito, com a cabeça de agora',
-            lessons: [...new Set([...arr(refeito.lines).map(String), ...lessons])],
+            lessons: [...new Set([...arr(refeito.lines).map(l => humanizaLinhaDiario(String(l))), ...lessons])],
             sections: (() => { const seen = new Set();
               return arr(r.diary?.sections).map(sec => ({ ...sec,
                 lines: arr(sec?.lines).filter(l => !seen.has(l) && seen.add(l)) }))
@@ -3675,6 +3792,10 @@ export function createHandler({ store, env }) {
           // sem vazar voto/comentario de outro. Historico nao e
           // reescrito no store; a resposta e montada na leitura.
           r.thorResponde = respostaThorInbox(r);
+          r.statsThor = statsThorInbox(r);
+          // Linha velha de interpretacao duplicada sai: fica so o
+          // bloco THOR responde + comentario inteiro uma vez.
+          if (r.thorResponde) r.text = '';
         }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));

@@ -89,14 +89,27 @@
       <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Ainda não atualizado</small></div>
     </div>
 
-    <section class="grid stats" aria-label="Resumo do modelo">
+    <section class="card section" aria-label="Escolher o que ver" style="padding:12px 16px">
+      <label class="stat-sub" for="viewSelect" style="font-weight:900">Ver:</label>
+      <select id="viewSelect" style="min-height:40px;font:inherit;font-weight:800">
+        <option value="tudo">Tudo numa página</option>
+        <option value="diario">📓 Diário</option>
+        <option value="stats">📊 Stats</option>
+        <option value="fundamentos">🧠 Fundamentos</option>
+        <option value="modelo">🤖 Modelo</option>
+        <option value="historico">🗂 Histórico</option>
+      </select>
+      <span class="stat-sub">Uma página só: escolhe na caixinha o que tu queres ver. Diário é texto com alma; stat é planilha.</span>
+    </section>
+
+    <section class="grid stats" data-view="stats modelo" aria-label="Resumo do modelo">
       <article class="card"><div class="stat-label">Partidas aceitas</div><div class="stat-value" id="matches">—</div><div class="stat-sub" id="matchesSub">Base de aprendizado</div></article>
       <article class="card"><div class="stat-label">Replays registrados</div><div class="stat-value" id="replays">—</div><div class="stat-sub">Arquivos de origem</div></article>
       <article class="card"><div class="stat-label">Confiança dos dados</div><div class="stat-value" id="confidence">—</div><div class="stat-sub" id="confidenceSub">Avaliada por partidas independentes</div></article>
       <article class="card"><div class="stat-label">Versão candidata</div><div class="stat-value" id="candidateDate">—</div><div class="stat-sub" id="candidateState">Aguardando leitura</div></article>
     </section>
 
-    <section class="card section beta-card" id="newBetaCard" hidden aria-live="polite">
+    <section class="card section beta-card" data-view="modelo historico" id="newBetaCard" hidden aria-live="polite">
       <div class="row"><div><div class="beta-kicker" id="newBetaKicker">Autoavaliação do THOR</div><h2 id="newBetaTitle">AUTOAVALIAÇÃO DO THOR · V1</h2><p class="beta-meta" id="newBetaMeta">Aguardando uma nova versão publicada.</p></div><span class="status" id="newBetaStatus"><span class="dot"></span>Aguardando</span></div>
       <div class="notice neutral" id="newBetaAssessment">A avaliação será preenchida com os dados publicados.</div><div class="beta-self" id="newBetaSelfAssessment">Aguardando a autoavaliação gerada pelo THOR.</div>
       <div class="beta-grid"><article class="beta-panel"><h3>O que o THOR acredita ter melhorado</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
@@ -104,28 +117,34 @@
       <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir NOVA BETA DO THOR ↗</a>
     </section>
 
-    <section class="card section" aria-label="Diário do THOR e foco de aprendizado">
+    <section class="card section" data-view="diario" aria-label="Diário do THOR e foco de aprendizado">
       <h2 class="panel-title">📓 Diário do THOR</h2>
       <p class="stat-sub" id="focusLine">Foco principal: chute, passe e física da bola. Foco secundário: defesa e posicionamento do GK.</p>
       <label class="stat-sub" for="focusSelect">Foco secundário (só o jojos muda; prioriza desafio e diário, sem treino automático)</label>
       <select id="focusSelect" disabled><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select>
       <span class="stat-sub" id="focusMsg"></span>
+      <div style="margin-top:8px">
+        <label class="stat-sub" for="focusText">Ou foco personalizado (texto teu, ele reflete no diário)</label>
+        <input id="focusText" maxlength="120" placeholder="Ex.: defesa e posicionamento do GK" style="min-height:38px">
+        <button type="button" id="focusTextBtn">Salvar foco personalizado</button>
+      </div>
       <div id="thorDiary"><div class="empty">Carregando o diário publicado…</div></div>
     </section>
 
 
-    <section class="card section" aria-label="Adm do THOR">
+    <section class="card section" data-view="diario modelo" aria-label="Adm do THOR">
       <h2 class="panel-title">🔐 Adm (só jojos)</h2>
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
+      <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
       <button type="button" id="adminCommentsBtn">👀 Ver comentários dos avaliadores</button>
       <div id="adminReviews" hidden><div class="empty">Clica no botão pra ver.</div></div>
-      <h3>Avaliadores (limite 5)</h3>
+      <h3>Avaliadores (limite 8)</h3>
       <div id="evaluatorsList"><div class="empty">Carregando avaliadores…</div></div>
       <form id="evaluatorForm">
         <label class="stat-sub" for="evaluatorName">Nome do novo avaliador</label>
@@ -137,7 +156,7 @@
       </form>
     </section>
 
-    <section class="grid split section" aria-label="Rotinas e evolução técnica HBR2">
+    <section class="grid split section" data-view="stats modelo" aria-label="Rotinas e evolução técnica HBR2">
       <article class="card">
         <h2 class="panel-title">Rotinas HBR2</h2>
         <div class="schedule-item">
@@ -175,13 +194,13 @@
       </article>
     </section>
 
-    <section class="card section" id="understandingPanel" aria-label="Conhecimento e entendimento tático do THOR">
+    <section class="card section" data-view="fundamentos stats" id="understandingPanel" aria-label="Conhecimento e entendimento tático do THOR">
       <div class="tech-head">
         <div><h2 class="panel-title">O que o THOR já observa e entende do Haxball</h2><p class="stat-sub">Cobertura dos fundamentos observados nos replays e avaliação de decisões contra revisores humanos.</p></div>
         <span class="status warn" id="understandingStatus"><span class="dot"></span>Aguardando auditoria</span>
       </div>
       <div class="understanding-overview">
-        <div class="understanding-tile"><small>Cobertura observada dos fundamentos</small><strong id="observedCoverageValue">—</strong><p>Amplitude da evidência nos dados; não é inteligência.</p></div>
+        <div class="understanding-tile"><small>Cobertura observada dos fundamentos</small><strong id="observedCoverageValue">—</strong><p><b>Cobertura é evidência presente nos dados, NÃO é entendimento.</b> 100% aqui não quer dizer que ele já sabe tudo.</p></div>
         <div class="understanding-tile"><small>Entendimento tático validado</small><strong id="verifiedUnderstandingValue">Ainda não mensurável</strong><p id="verifiedUnderstandingSub">Depende de decisões revisadas por humanos.</p></div>
         <div class="understanding-tile"><small>Qualidade da decisão</small><strong id="decisionAccuracyValue">—</strong><p>Concordância do THOR com os rótulos humanos.</p></div>
         <div class="understanding-tile"><small>Qualidade da execução</small><strong id="executionAccuracyValue">—</strong><p>Avaliação mecânica separada da escolha tática.</p></div>
@@ -189,11 +208,14 @@
         <div class="understanding-tile"><small>Acerto ao avaliar desempenho do jogador · provisório</small><strong id="playerEvaluationAccuracyValue">Ainda não mensurável</strong><p id="playerEvaluationAccuracySub">Exige várias ações do mesmo atleta e teste em partidas separadas.</p></div>
       </div>
       <div class="understanding-domains" id="understandingDomains"><div class="empty">Aguardando resumo da auditoria de entendimento.</div></div>
+      <h3>Fundamentos que ele observa</h3>
+      <p class="stat-sub">GK, VL, PV, física da bola, drible, parede, tabela, cobertura, pressão, GK saindo pra abafar, corpo/bloqueio, contra-ataque e recuo pro GK. Onde não há contagem real nos dados, fica “sem dados” — nunca número inventado.</p>
+      <div id="fundamentosLista" class="understanding-domains"></div>
       <div class="understanding-note" id="understandingNote" aria-live="polite">O percentual validado só aparece com evidência humana suficiente. Sem isso, o painel mostra “ainda não mensurável”.</div>
       <p class="footer-note" id="understandingLastUpdated">A auditoria é somente leitura. Não inicia treinamento, benchmark ou geração de desafios.</p>
     </section>
 
-    <section class="grid split section">
+    <section class="grid split section" data-view="modelo">
       <article class="card">
         <h2 class="panel-title">Modelo atualmente ativo</h2>
         <div class="row"><span class="status"><span class="dot"></span><span id="activeStatus">Carregando</span></span><span class="stat-sub" id="activeDate">—</span></div>
@@ -210,12 +232,12 @@
       </article>
     </section>
 
-    <section class="section">
+    <section class="section" data-view="fundamentos stats">
       <div class="section-head"><div><h2>Conhecimento por categoria</h2><p>Contagens encontradas na memória tática. Zero significa ausência de evidência explícita no conjunto atual, não prova de que a jogada nunca aconteceu.</p></div></div>
       <div id="categories" class="grid categories"><div class="loading">Carregando categorias…</div></div>
     </section>
 
-    <section class="grid split section">
+    <section class="grid split section" data-view="stats historico">
       <article class="card">
         <h2 class="panel-title">Comparação com a versão anterior</h2>
         <div class="grid stats" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px">
@@ -234,7 +256,7 @@
       </article>
     </section>
 
-    <section class="section">
+    <section class="section" data-view="historico">
       <div class="section-head"><div><h2>Histórico diário</h2><p>Selecione uma data para abrir os dados daquela versão.</p></div><select id="dateSelect" aria-label="Selecionar versão"><option value="">Carregando versões…</option></select></div>
       <div id="history" class="history"><div class="loading">Buscando versões publicadas…</div></div>
     </section>
@@ -482,7 +504,11 @@
           for (const feature of category.features || []) {
             const line = node("div", "feature");
             const top = node("div", "feature-main");
-            top.append(node("span", "feature-name", feature.label || "Evidência"), node("strong", "feature-count", fmt(feature.count)));
+            const totalCat = (category.features || []).reduce((a, f) => a + (Number(f.count) || 0), 0);
+            const pctCat = totalCat ? Math.round((Number(feature.count) || 0) / totalCat * 100) : null;
+            top.append(node("span", "feature-name", feature.label || "Evidência"),
+              node("strong", "feature-count", (pctCat === null ? "sem dados" :
+                pctCat + "% (" + fmt(feature.count) + " de " + fmt(totalCat) + ")")));
             line.append(top);
             line.append(node("div", "feature-sub " + (feature.observed ? "" : "feature-missing"), feature.observed ? "Evidência identificada" : "Sem evidência explícita nos dados"));
             const bar = node("div", "bar"); const fill = node("span");
@@ -498,6 +524,35 @@
             list.append(line);
           }
           card.append(list); root.append(card);
+        }
+      }
+      function renderFundamentos(model) {
+        const root = $("fundamentosLista"); if (!root) return;
+        root.replaceChildren();
+        const cats = model?.categories || {};
+        const conta = termo => {
+          let total = 0, achou = false;
+          for (const c of Object.values(cats))
+            for (const f of c.features || [])
+              if (String(f.label || f.key || "").toLowerCase().includes(termo)) {
+                total += Number(f.count) || 0; achou = true; }
+          return achou ? total : null;
+        };
+        const itens = [["GK", "goleiro"], ["VL", "volante"], ["PV", "pivo"],
+          ["Física da bola", "fisica"], ["Drible", "drible"],
+          ["Parede", "parede"], ["Tabela", "tabelinha"],
+          ["Cobertura", "cobertura"], ["Pressão", "pressao"],
+          ["GK saindo pra abafar", "antecipacao"], ["Corpo / bloqueio", "corpo"],
+          ["Contra-ataque", "contra"], ["Recuo pro GK", "recuo"]];
+        for (const [nome, termo] of itens) {
+          const n = conta(termo);
+          const tile = node("div", "understanding-tile");
+          tile.append(node("small", "", nome),
+            node("strong", "", n === null ? "sem dados" : fmt(n)),
+            node("p", "", n === null
+              ? "Sem contagem real nos dados ainda."
+              : "Registros observados — evidência, não entendimento."));
+          root.append(tile);
         }
       }
       function renderComparison(evaluation) {
@@ -828,7 +883,7 @@
         const data = await loadDate(date);
         state.selected = date;
         const { model, evaluation, technicalReport, technicalSummary, understandingSummary } = data;
-        renderSummary(model); renderCategories(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active); renderTechnicalProgress(model, technicalReport, technicalSummary); renderUnderstandingAudit(understandingSummary, model, technicalReport);
+        renderSummary(model); renderCategories(model); renderFundamentos(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active); renderTechnicalProgress(model, technicalReport, technicalSummary); renderUnderstandingAudit(understandingSummary, model, technicalReport);
         setText("technicalLastUpdated", "Fonte: JSONs técnicos publicados · versão " + dateFmt(date) + ".");
         $("dateSelect").value = date;
         const fileLinks = $("fileLinks"); fileLinks.replaceChildren();
@@ -849,6 +904,7 @@
           if (!r.ok) throw new Error("sem sessão");
           const f = await r.json();
           state.focus = f.secondaryFocus;
+          if ($("focusText") && f.secondaryFocusText) $("focusText").value = f.secondaryFocusText;
           $("focusSelect").value = f.secondaryFocus;
           $("focusSelect").disabled = false;
           setText("focusLine", "Foco principal: chute, passe e física da bola. Foco secundário: " + (f.secondaryFocusLabel || FOCUS_LABELS[f.secondaryFocus]) + (f.updatedAt ? " (configurado em " + new Date(f.updatedAt).toLocaleString("pt-BR") + ")" : " (padrão)") + ". Prioriza desafio e diário; não treina nem muda o modelo ativo.");
@@ -1045,7 +1101,7 @@
             listRoot.replaceChildren();
             const ul0 = node("ul", "beta-list");
             for (const e of ev.evaluators || [])
-              ul0.append(node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado")));
+              ul0.append(node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado") + " · último acesso: " + (e.lastAccessAt ? new Date(e.lastAccessAt).toLocaleString("pt-BR") + (e.lastAccessKind === "login" ? " (login)" : "") : "nunca acessou / sem dados")));
             listRoot.append(ul0, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
             $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
             return;
@@ -1138,7 +1194,7 @@
           listRoot.replaceChildren();
           const ul = node("ul", "beta-list");
           for (const e of ev.evaluators) {
-            const li = node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado"));
+            const li = node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado") + " · último acesso: " + (e.lastAccessAt ? new Date(e.lastAccessAt).toLocaleString("pt-BR") + (e.lastAccessKind === "login" ? " (login)" : "") : "nunca acessou / sem dados"));
             if (e.reviewerId !== "avaliador-1") {
               const btn = node("button", "", e.active ? "Desativar" : "Ativar");
               btn.type = "button";
@@ -1180,8 +1236,14 @@
           if (!reflexao) continue;
           any = true;
           const box = node("article", "card");
+          const humaniza = item => {
+            const m = String(item).match(/^(.+?):\s*([\d.,]+)\s*→\s*([\d.,]+)$/);
+            return m ? "Hoje eu notei " + m[1] + " bem mais: saiu de " + m[2] +
+              " pra " + m[3] + " registros no que eu estudei. Ver mais não prova que eu escolhi bem."
+              : String(item).replace(/promissora_mas_nao_comprovada/g, "promissora, mas não comprovada");
+          };
           const learned = [...(reflexao.newDiscoveries || []).map(d => String(d.feature || "").replace(/^[^.]+\./, "") + ": " + fmt(d.previous) + " → " + fmt(d.current)),
-            ...(reflexao.improvements || [])];
+            ...(reflexao.improvements || [])].map(humaniza);
           box.append(node("h3", "", dateFmt(date) + " — aprendi"));
           const ul = node("ul", "beta-list");
           if (!learned.length) ul.append(node("li", "", "Nada novo mensurável neste dia; sem inventar aprendizado."));
@@ -1213,6 +1275,15 @@
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Falha ao carregar"));
         const root = $("categories"); root.replaceChildren(node("div", "empty", "Não foi possível carregar os dados publicados: " + (error?.message || error) + " — confere a conexão e tenta Atualizar. Se persistir, o raw/API do GitHub pode estar fora ou o arquivo ainda não foi publicado."));
       }
+      // Seletor da caixinha: uma pagina so, filtra as secoes.
+      const viewSelect = $("viewSelect");
+      if (viewSelect) viewSelect.addEventListener("change", () => {
+        const v = viewSelect.value;
+        document.querySelectorAll("[data-view]").forEach(sec => {
+          sec.style.display = (v === "tudo" ||
+            sec.dataset.view.split(" ").includes(v)) ? "" : "none";
+        });
+      });
       let refreshInProgress = false;
       async function refresh({ preferLatest = false } = {}) {
         if (refreshInProgress) return;
@@ -1270,7 +1341,7 @@
              selectDate sobrescrevem com o candidato velho (43/15) e o
              botão Atualizar parece quebrado. */
           await memoriaPromise;
-          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · hoje ainda não publicado — Atualizar não volta número velho, mostra o último publicado e avisa" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
       }
@@ -1406,6 +1477,20 @@
           if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
           state.focus = value;
           setText("focusMsg", "✓ Foco secundário salvo: " + (FOCUS_LABELS[value] || value) + ". Vale pros próximos desafios/diário, sem treino automático.");
+          await loadFocus(); await renderDiary();
+        } catch (error) { setText("focusMsg", "Não salvou: " + (error?.message || error)); }
+      });
+      const focusTextBtn = $("focusTextBtn");
+      if (focusTextBtn) focusTextBtn.addEventListener("click", async () => {
+        const texto = ($("focusText").value || "").trim();
+        if (!texto) { setText("focusMsg", "Escreve o foco personalizado primeiro."); return; }
+        try {
+          const r = await fetch("/api/thor-review/focus", { method: "PUT", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ secondaryFocusText: texto }) });
+          const body = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(body.error || ("HTTP " + r.status));
+          setText("focusMsg", "✓ Foco personalizado salvo: " + texto + ". Ele reflete isso no diário, sem treino automático.");
           await loadFocus(); await renderDiary();
         } catch (error) { setText("focusMsg", "Não salvou: " + (error?.message || error)); }
       });
