@@ -347,3 +347,15 @@ test('11: avaliação humana gera 5 lances/dia e opinião conhecida só revela p
   assert.equal(body.thorReveal.bestOption, 'Passar pro VL vermelho');
   assert.match(body.thorReveal.reason, /precipitado/);
 });
+
+test('legado oficial-18h + 1..5 não vira 6/5 nem duplica lance 1', async () => {
+  const { dedupeDailyChallenges } = await import('../server/core.mjs');
+  const day = [{ date:'2026-12-27', slot:'oficial-18h', playKey:'legado' },
+    ...[1,2,3,4,5].map(i => ({ date:'2026-12-27', slot:'oficial-18h-'+i, playKey:'k'+i }))];
+  assert.deepEqual(dedupeDailyChallenges(day).map(c=>c.slot),
+    ['oficial-18h-1','oficial-18h-2','oficial-18h-3','oficial-18h-4','oficial-18h-5']);
+  const cal = challengeCalendar(day, '2026-12-27');
+  assert.equal(cal[0].total, 5); assert.equal(cal[0].expected, 5);
+  // dia só legado continua 1/5
+  assert.equal(challengeCalendar([day[0]], '2026-12-27')[0].total, 1);
+});

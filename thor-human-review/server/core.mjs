@@ -16,10 +16,26 @@ export const REVIEWER_IDS = ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avali
 const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tatica', 'cobertura', 'oportunidades', 'decisao', 'resultado'];
 
 
+export function dedupeDailyChallenges(challenges) {
+  // Legado oficial-18h (= lance 1) + oficial-18h-1..5 no mesmo dia era 6/5
+  // com lance 1 duplicado: o numerado manda, o legado sai da lista/contagem
+  // (registro preservado no store, só não duplica na tela).
+  const numbered = new Set(challenges
+    .filter(c => /^oficial-18h-[1-5]$/.test(c.slot || ''))
+    .map(c => c.date));
+  const seen = new Set();
+  return challenges.filter(c => {
+    if ((c.slot || 'oficial-18h') === 'oficial-18h' && numbered.has(c.date)) return false;
+    const key = c.date + ':' + (c.slot || 'oficial-18h');
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+
 export function challengeCalendar(challenges, today, expectedReviewers = 2) {
   // Avaliação humana principal: 5 lances oficiais por dia. Dia legado com
   // 1 lance (slot oficial-18h) continua válido e mostra 1/5, sem expirar.
-  const official = challenges.filter(c => isOfficialReviewSlot(c.slot || 'oficial-18h'));
+  const official = dedupeDailyChallenges(challenges).filter(c => isOfficialReviewSlot(c.slot || 'oficial-18h'));
   const byDate = new Map();
   for (const c of official) {
     if (!byDate.has(c.date)) byDate.set(c.date, []);
@@ -43,7 +59,7 @@ export function challengeCalendar(challenges, today, expectedReviewers = 2) {
       (c.evaluatedCount ?? (c.evaluatedBy || []).length) >= Math.max(1, expectedReviewers));
     out.push({ date, slot: 'oficial-18h', playKey: day[0].playKey, playId: day[0].playId,
       playKeys: day.map(c => c.playKey),
-      total: day.length, expected: DAILY_REVIEW_COUNT, evaluatedByMeCount: mine,
+      total: Math.min(day.length, DAILY_REVIEW_COUNT), expected: DAILY_REVIEW_COUNT, evaluatedByMeCount: mine,
       state: both ? 'concluido' : allMine ? 'avaliado' : 'disponivel',
       check: !!(allMine || both),
       recovered: day.some(c => !!c.generatedAt && c.generatedAt.slice(0, 10) > date) });
@@ -434,7 +450,8 @@ export function createHandler({ store, env }) {
                 recordedAt: r.recordedAt })) });
         }
         out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
-        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo(), (await currentActiveReviewers()).length) });
+        const visible = dedupeDailyChallenges(out);
+        return json({ challenges: visible, calendar: challengeCalendar(visible, todaySaoPaulo(), (await currentActiveReviewers()).length) });
       }
       if (route === '/challenges' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);

@@ -130,6 +130,18 @@ th,td{border:1px solid #2d2950;text-align:center}
 .dialog .save-row button{padding:8px 14px}
 @media(max-width:720px){.dialog-grid{grid-template-columns:1fr}.dialog .aspects{grid-template-columns:repeat(3,1fr)}}
 #avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
+
+/* compacto: um lance por tela, tabela menor */
+.hero h1{font-size:22px;margin:2px 0}.intro{font-size:13px;max-width:900px}
+main{padding:10px 0 28px}.card{padding:10px 12px}.section{margin-top:10px}
+.panel-head{margin-bottom:8px}.panel-title{font-size:14px}
+table{font-size:12.5px;min-width:560px}th,td{padding:5px 8px}
+th{font-size:11px}td.comment{max-width:300px}
+.top{padding:8px 0}.mark{width:34px;height:34px}
+.field-bar button{padding:7px 12px}
+#navBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#navBar .pos{font-weight:850}
+kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}
 </style>
 </head>
 <body>
@@ -152,6 +164,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 <section class="card section">
 <div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Escolhe a jogada</h2><button id="reload">↻ Atualizar lista</button></div>
 <div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
+<div id="navBar"><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
 <div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="rewatchBtn">↺ Rever lance</button>
@@ -425,8 +438,8 @@ async function loadChallenges(){
  challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td>'+((c.slot||'oficial-18h')==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5 · 18h')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  challenges.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
-  tr.children[2].textContent=c.title||c.playId;
-  tr.children[3].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  tr.children[2].textContent=(c.title||c.playId).split(' · ')[0];
+  tr.children[3].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
   info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas do outro avaliador só aparecem depois da tua avaliação — independência, sem spoiler.');
  });
@@ -462,7 +475,7 @@ async function selectPlay(key){
   starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
   div.append(head,seg,st);$('players').append(div);
  }
- renderHistory();
+ renderHistory();updateNav();
 }
 function renderHistory(){
  if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
@@ -561,6 +574,33 @@ $('save').onclick=async()=>{
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
 $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
+
+function navList(){
+ const official=challenges.filter(c=>c.slot!=='teste');
+ const cur=official.find(c=>c.playKey===current?.playKey);
+ const sameDay=cur?official.filter(c=>c.date===cur.date):[];
+ return sameDay.length?sameDay:official;
+}
+function updateNav(){
+ const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
+ $('navPos').textContent=i>=0?('Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
+ $('prevBtn').disabled=i<=0;$('nextBtn').disabled=i<0||i>=list.length-1;
+}
+async function goNav(delta){
+ const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
+ const next=list[i+delta];if(!next)return;
+ $('plays').value=next.playKey;await selectPlay(next.playKey);
+}
+$('prevBtn').onclick=()=>goNav(-1).catch(e=>alert(e.message));
+$('nextBtn').onclick=()=>goNav(1).catch(e=>alert(e.message));
+document.addEventListener('keydown',e=>{
+ const tag=(e.target?.tagName||'').toLowerCase();
+ if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
+ if(!$('voteModal').hidden)return; // Esc já fecha o popout
+ if(e.code==='Space'){e.preventDefault();playReplay();}
+ else if(e.key==='ArrowRight'){e.preventDefault();goNav(1).catch(()=>{});}
+ else if(e.key==='ArrowLeft'){e.preventDefault();goNav(-1).catch(()=>{});}
+});
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
 (async()=>{me=await api('/me');$('who').textContent=reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
  try{const f=await api('/focus');$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
