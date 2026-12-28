@@ -2147,10 +2147,119 @@ export function createHandler({ store, env }) {
           await store.setNew('thor-diary/' + rerunDate + '-rerun-' +
             String(_seq).padStart(3, '0') + '.json', diaryRefeito);
         }
+
+        // Inbox 04:00: recibo curto pra cada avaliador do feedback novo.
+        // Dedupe por sourceKey: rerun não manda recibo repetido.
+        // Sem concorda/discorda, sem falar da pessoa, sem regra geral.
+        const inboxNames = await reviewerNames();
+        const existingReceiptKeys = new Set();
+        for (const k of await store.list('inbox/')) {
+          const r0 = await store.get(k);
+          if (r0?.sourceKey) existingReceiptKeys.add(r0.sourceKey);
+        }
+        const resumoLance = texto => {
+          const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
+          if (!limpo) return '';
+          const frase = (limpo.split(/(?<=[.!?])\s/)[0] || limpo)
+            .replace(/[.!?]+$/, '');
+          const curto = frase.length > 180 ? frase.slice(0, 177).trim() + '…' : frase;
+          return curto.charAt(0).toLowerCase() + curto.slice(1);
+        };
+        const receiptSources = [
+          ...newReviews.map(r => ({ sourceType: 'avaliacao',
+            sourceKey: 'review:' + reviewKey(r), reviewerId: r.reviewerId,
+            date: dateSaoPauloOf(r.recordedAt), stars: r.stars,
+            resumo: resumoLance(r.comment) ||
+              ('tu deste ' + (r.stars ?? '?') + '/5 nesse lance') })),
+          ...newVotes.map(v => ({ sourceType: 'bifurcacao',
+            sourceKey: 'vote:' + v.voteId, reviewerId: v.reviewerId,
+            date: v.date, choice: v.choice,
+            resumo: resumoLance(v.comment) ||
+              ('tu escolheste a opção ' + v.choice + ' nesse lance') })),
+          ...newReplies.map(r => ({ sourceType: 'retrucada',
+            sourceKey: 'reply:' + r.replyId, reviewerId: r.reviewerId,
+            date: r.date, resumo: resumoLance(r.text) ||
+              'tu retrucaste nesse lance' }))
+        ];
+        let inboxCreated = 0;
+        for (const src of receiptSources) {
+          if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;
+          const name = inboxNames[src.reviewerId] || src.reviewerId;
+          const receipt = {
+            receiptId: 'recibo-' + (await sha(src.sourceKey)).slice(0, 16),
+            reviewerId: src.reviewerId, name, sourceType: src.sourceType,
+            sourceKey: src.sourceKey, date: src.date,
+            stars: src.stars ?? null, choice: src.choice ?? null,
+            absorptionId: record.absorptionId,
+            createdAt: new Date().toISOString(),
+            schedule: '04:00 America/Sao_Paulo',
+            status: 'ainda não testado',
+            text: name + ', li teu comentário. Entendi assim: nesse ' +
+              'lance, ' + src.resumo + '. É isso? ' +
+              'Status: ainda não testado.' };
+          if (await store.setNew('inbox/' + receipt.receiptId + '.json', receipt)) {
+            inboxCreated++;
+            existingReceiptKeys.add(src.sourceKey);
+          }
+        }
         await releaseLock();
-        return json({ ok: true, created: true, absorption: record,
+        return json({ ok: true, created: true, absorption: record, inbox: { created: inboxCreated, schedule: '04:00 America/Sao_Paulo', rerunDate: rerunDate || null, recibosDeOntem: rerunDate ? inboxCreated : 0 },
           backlog, diaryRefeito,
           semRecriar: record.semRecriar }, 201);
+      }
+
+      // Inbox do avaliador: recibo curto das 04:00 (gerado na absorção).
+      // Só o próprio avaliador vê os seus; diário completo/ressalva
+      // continuam só do adm (/diary e /absorption são owner-only).
+      // Recibo NÃO diz concorda/discorda, NÃO fala da pessoa e NÃO
+      // generaliza regra: só confirma se ele entendeu o comentário
+      // daquele lance. Status honesto: ainda não testado.
+      if (route === '/inbox' && request.method === 'GET') {
+        const all = url.searchParams.get('all') === '1' && me.role === 'owner';
+        const receipts = [];
+        for (const k of await store.list('inbox/')) {
+          const r = await store.get(k);
+          if (r && (all || r.reviewerId === me.reviewerId)) receipts.push(r);
+        }
+        const confirmations = [];
+        for (const k of await store.list('inbox-confirm/')) {
+          const c = await store.get(k);
+          if (c && (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
+        }
+        receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+        const confirmedIds = new Set(confirmations.map(c => c.receiptId));
+        return json({ ok: true, schedule: '04:00 America/Sao_Paulo',
+          note: 'Recibo curto do THOR: ele confirma se entendeu teu ' +
+            'comentário daquele lance. Diário completo é só do adm.',
+          receipts: receipts.map(r => ({ ...r,
+            confirmed: confirmedIds.has(r.receiptId),
+            confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
+              .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) || null })),
+          pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length });
+      }
+      if (route === '/inbox/confirm' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const receiptId = String(body.receiptId || '');
+        const answer = body.answer === 'sim' ? 'sim'
+          : body.answer === 'nao' ? 'nao' : null;
+        if (!receiptId || !answer)
+          return json({ error: 'Responde sim ou nao.' }, 400);
+        let receipt = null;
+        for (const k of await store.list('inbox/')) {
+          const r = await store.get(k);
+          if (r?.receiptId === receiptId) { receipt = r; break; }
+        }
+        if (!receipt) return json({ error: 'Recibo não encontrado.' }, 404);
+        if (receipt.reviewerId !== me.reviewerId)
+          return json({ error: 'Esse recibo é de outro avaliador.' }, 403);
+        const confirmation = { receiptId, reviewerId: me.reviewerId, answer,
+          text: typeof body.text === 'string' ? body.text.slice(0, 2000) : '',
+          at: new Date().toISOString() };
+        const key = 'inbox-confirm/' + receiptId + '-' +
+          confirmation.at.replace(/[:.]/g, '-') + '.json';
+        if (!await store.setNew(key, confirmation))
+          return json({ error: 'Conflito, tente de novo.' }, 409);
+        return json({ ok: true, confirmation }, 201);
       }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();

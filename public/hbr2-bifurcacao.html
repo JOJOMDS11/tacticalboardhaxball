@@ -722,4 +722,40 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 })().catch(err=>{$('who').textContent=err.message;});
 </script>
 <script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
+
+<!-- Inbox do avaliador: recibo curto das 04:00 -->
+<div id="thorInbox" style="display:none;max-width:980px;margin:14px auto;padding:14px 16px;background:#171529;border:1px solid #4b4269;border-radius:14px;color:#f5f2ff;font-family:system-ui">
+  <div style="font-weight:800">📥 Inbox do THOR <span id="thorInboxCount" style="color:#b7a8e8;font-weight:600;font-size:13px"></span></div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 10px">Recibo curto das 04:00: ele só confirma se entendeu teu comentário daquele lance. Diário completo é só do adm.</div>
+  <div id="thorInboxList"></div>
+</div>
+<script>
+(function(){
+  var esc=function(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
+  function render(d){
+    var box=document.getElementById('thorInbox'),list=document.getElementById('thorInboxList');
+    if(!box||!d||!d.receipts||!d.receipts.length)return;
+    box.style.display='block';
+    document.getElementById('thorInboxCount').textContent=d.pending?('· '+d.pending+' pra confirmar'):'· tudo confirmado';
+    list.innerHTML=d.receipts.slice(0,10).map(function(r){
+      var head='<div style="border-top:1px solid #332b52;padding:10px 0"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div><div style="margin:6px 0">'+esc(r.text||'')+'</div>';
+      if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
+      return head+'<div style="display:flex;gap:8px;flex-wrap:wrap"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:8px 14px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer">Sim, é isso</button><button data-inbox-nao="'+esc(r.receiptId)+'" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer">Não, quis dizer outra coisa</button></div><div id="inboxNao-'+esc(r.receiptId)+'" style="display:none;margin-top:8px"><textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" style="width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;padding:9px" placeholder="Quis dizer..."></textarea><button data-inbox-enviar="'+esc(r.receiptId)+'" style="margin-top:6px;padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:700;cursor:pointer">Enviar correção</button></div></div>';
+    }).join('');
+    function confirm(id,answer,text){
+      fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
+        .then(function(r){if(!r.ok)throw new Error('erro');return load();})
+        .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');});
+    }
+    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){confirm(b.getAttribute('data-inbox-sim'),'sim');};});
+    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){var el=document.getElementById('inboxNao-'+b.getAttribute('data-inbox-nao'));if(el)el.style.display='block';};});
+    list.querySelectorAll('[data-inbox-enviar]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-inbox-enviar');var t=document.getElementById('inboxTxt-'+id);confirm(id,'nao',t?t.value:'');};});
+  }
+  function load(){
+    return fetch('/api/thor-review/inbox',{credentials:'same-origin'})
+      .then(function(r){return r.ok?r.json():null;}).then(render).catch(function(){});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+})();
+</script>
 </body></html>
