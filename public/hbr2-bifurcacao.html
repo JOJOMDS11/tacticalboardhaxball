@@ -292,6 +292,24 @@ function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
 
 const CATEGORY_LABEL={com_bola:'Com a bola',sem_bola:'Sem bola',defensiva:'Defensiva'};
 let me=null,sets=[],date=null,items=[],current=null,drafts={};
+// Rascunho local: escolha A/B e comentário digitado ficam guardados neste
+// navegador (localStorage), por avaliador+dia. Saiu da página sem querer?
+// Volta e tá tudo lá. Só some quando o resumo é confirmado no servidor.
+const draftsKey=d=>'thor-bifurcacao-rascunho:'+(me?.reviewerId||'?')+':'+d;
+function loadDrafts(d){try{const v=JSON.parse(localStorage.getItem(draftsKey(d))||'null');return v&&typeof v==='object'?v:{};}catch(e){return {};}}
+function persistDrafts(){
+ if(!date||!me)return;
+ // captura o comentário aberto no popout mesmo sem clicar em nada
+ if(current&&!current.myVote&&$('voteModal')&&!$('voteModal').hidden)
+  drafts[current.itemId]={choice:drafts[current.itemId]?.choice||null,comment:$('voteComment').value};
+ const clean=Object.fromEntries(Object.entries(drafts).filter(([,v])=>v&&(v.choice||(v.comment||'').trim())));
+ try{
+  if(Object.keys(clean).length)localStorage.setItem(draftsKey(date),JSON.stringify(clean));
+  else localStorage.removeItem(draftsKey(date));
+ }catch(e){}
+}
+function clearDrafts(d){try{localStorage.removeItem(draftsKey(d));}catch(e){}}
+addEventListener('pagehide',persistDrafts);addEventListener('beforeunload',persistDrafts);
 const DAYS_PER_PAGE=5;let calendarPage=0;
 const autoOpened=new Set(); // popout automático só na 1ª vez que o replay acaba
 function showLogin(msg){if(document.getElementById('loginOverlay'))return;const o=document.createElement('div');o.id='loginOverlay';o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:20px';o.innerHTML='<form id="loginForm" style="width:min(400px,100%);background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Sessão expirada</h2><p style="color:#aaa4bc;font-size:13px">'+(msg||'Entra de novo pra continuar.')+'</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';document.body.appendChild(o);fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{const sel=document.getElementById('loginSlot');if(sel&&d.evaluators?.length)sel.innerHTML=d.evaluators.map(e=>'<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>').join('');}).catch(()=>{});document.getElementById('loginPw').focus();document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Senha incorreta.');location.reload();}catch(err){document.getElementById('loginErr').textContent=err.message;}};}
@@ -359,23 +377,23 @@ function renderCalendar(){
  $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
  $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=()=>{
   if(row.dataset.day===date)return;
-  drafts={};loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
+  loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
 }
 function renderItems(){syncThorSummaryBtn();
  $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>Tempo do lance</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
  items.map((item,i)=>{const draft=drafts[item.itemId];
   return '<tr class="'+(current?.itemId===item.itemId?'current':'')+'"><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+'</td><td style="white-space:nowrap">'+tempoBif(item)+'</td><td class="left"></td><td class="left"></td><td>'+
-  (item.myVote?'<span class="check">✓</span> '+item.myVote.choice+' travado':draft?draft.choice+' (rascunho)':'<span class="muted">pendente</span>')+
+  (item.myVote?'<span class="check">✓</span> '+item.myVote.choice+' travado':draft?.choice?draft.choice+' (rascunho)':draft?.comment?'<span title="Comentário guardado, falta escolher A ou B">✏️ texto guardado</span>':'<span class="muted">pendente</span>')+
   '</td><td><button type="button" data-open="'+i+'">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>'
  :'<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';
  items.forEach((item,i)=>{const tr=$('items').querySelectorAll('tbody tr')[i];
   tr.children[4].textContent=item.options[0].label;tr.children[5].textContent=item.options[1].label;});
  $('items').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectItem(items[Number(b.dataset.open)]));
- const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]);
+ const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]?.choice);
  $('summaryBtn').disabled=!ready;
  $('summaryBtn').textContent='Ver resumo das '+items.length+(items.some(i=>i.testOnly)?' (teste)':'');
- const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]).length;
- $('pendingLine').textContent=items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'';
+ const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]?.choice).length;
+ $('pendingLine').textContent=(items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'')+(Object.values(drafts).some(v=>v&&(v.choice||(v.comment||'').trim()))?' ✏️ Rascunho guardado neste navegador — podes sair e voltar.':'');
 }
 function syncThorSummaryBtn(){
  const answered=items.filter(item=>item.myVote).length;
@@ -601,7 +619,7 @@ $('playB').onclick=()=>players.B.toggle();
 function openVote(preselected){
  if(!current)return;
  if((preselected==='A'||preselected==='B')&&!current.myVote){
-  drafts[current.itemId]={choice:preselected,comment:drafts[current.itemId]?.comment||''};
+  drafts[current.itemId]={choice:preselected,comment:drafts[current.itemId]?.comment||''};persistDrafts();
   syncPickButtons();renderItems();}
  $('voteTitle').textContent='Bifurcação '+current.slot+' · qual decisão era melhor?';
  $('voteMeta').textContent=CATEGORY_LABEL[current.category]+' · '+current.focalLabel+
@@ -622,22 +640,22 @@ function openVote(preselected){
 }
 function closeVote(){$('voteModal').hidden=true;}
 for(const [id,choice] of [['choiceA','A'],['choiceB','B']])
- $(id).onclick=()=>{drafts[current.itemId]={choice,comment:$('voteComment').value};
+ $(id).onclick=()=>{drafts[current.itemId]={choice,comment:$('voteComment').value};persistDrafts();
   $('choiceA').setAttribute('aria-pressed',String(choice==='A'));
   $('choiceB').setAttribute('aria-pressed',String(choice==='B'));syncPickButtons();renderItems();};
-$('voteComment').oninput=()=>{if(drafts[current.itemId])drafts[current.itemId].comment=$('voteComment').value;};
+$('voteComment').oninput=()=>{if(!current||current.myVote)return;drafts[current.itemId]={choice:drafts[current.itemId]?.choice||null,comment:$('voteComment').value};persistDrafts();};
 $('saveDraft').onclick=()=>{
  if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A ou B primeiro.';return;}
- drafts[current.itemId].comment=$('voteComment').value;
+ drafts[current.itemId].comment=$('voteComment').value;persistDrafts();
  closeVote();renderItems();
- const next=items.find(item=>!item.myVote&&!drafts[item.itemId]);
+ const next=items.find(item=>!item.myVote&&!drafts[item.itemId]?.choice);
  if(next)selectItem(next);
  else openSummary();
 };
 function openSummary(){
  $('summaryTitle').textContent='Resumo das '+items.length+' — confere antes de confirmar';
  $('modalSummary').textContent='Ver resumo das '+items.length;
- const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]);
+ const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]?.choice);
  if(!ready){alert('Faltam escolhas: responde as '+items.length+' antes do resumo.');return;}
  closeVote();
  $('summaryBody').innerHTML=items.map((item,i)=>{
@@ -663,7 +681,7 @@ $('confirmSummary').onclick=async()=>{
   const result=await api('/bifurcation/summary-confirm',{method:'POST',
    body:JSON.stringify({date,choices})});
   $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável. Votos travados.';
-  drafts={};
+  drafts={};clearDrafts(date); // confirmou de verdade: rascunho cumpriu o papel
   const fresh=await api('/bifurcation');sets=fresh.sets;
   await loadDate(date);await loadMetrics();
   setTimeout(()=>{$('summaryModal').hidden=true;openThorSummary();},700);
@@ -688,7 +706,11 @@ $('seekRange').oninput=e=>{
 async function loadDate(nextDate){
  date=nextDate;
  const data=await api('/bifurcation?date='+encodeURIComponent(date));
- items=data.items;renderCalendar();
+ items=data.items;
+ drafts=loadDrafts(date);
+ for(const item of items)if(item.myVote)delete drafts[item.itemId]; // já travado não precisa de rascunho
+ persistDrafts();
+ renderCalendar();
  const keep=current&&items.find(item=>item.itemId===current.itemId);
  selectItem(keep||items.find(item=>!item.myVote)||items[0]);
 }

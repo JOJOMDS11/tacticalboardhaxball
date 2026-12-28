@@ -256,6 +256,25 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <script>
 const $=id=>document.getElementById(id);
 let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},aspectState={};
+// Rascunho local: digitou/marcou e saiu da página sem querer? Fica guardado
+// neste navegador (localStorage), por avaliador+lance, e volta ao reabrir.
+// Só some quando a avaliação é salva de verdade no servidor.
+const draftKey=playKey=>'thor-avaliacao-rascunho:'+(me?.reviewerId||'?')+':'+playKey;
+function loadDraft(playKey){try{const d=JSON.parse(localStorage.getItem(draftKey(playKey))||'null');return d&&typeof d==='object'?d:null;}catch(e){return null;}}
+function hasDraft(playKey){return !!loadDraft(playKey);}
+function saveDraft(){
+ if(!current||!me)return;
+ const comment=($('voteModal')&&!$('voteModal').hidden)?$('modalComment').value:$('comment').value;
+ const empty=!rating&&!playStars&&!comment.trim()&&!Object.keys(aspectState).length&&!Object.values(playerState).some(v=>v.rating||v.stars);
+ try{
+  if(empty)localStorage.removeItem(draftKey(current.playKey));
+  else localStorage.setItem(draftKey(current.playKey),JSON.stringify({rating,playStars,aspectState,playerState,comment,ts:Date.now()}));
+ }catch(e){}
+}
+function clearDraft(playKey){try{localStorage.removeItem(draftKey(playKey));}catch(e){}}
+document.addEventListener('click',()=>setTimeout(saveDraft,0));
+document.addEventListener('input',e=>{if(e.target?.id==='comment'||e.target?.id==='modalComment')saveDraft();});
+addEventListener('pagehide',saveDraft);addEventListener('beforeunload',saveDraft);
 const DAYS_PER_PAGE=5;let calendarPage=0,selectedDate=null;
 const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
@@ -504,7 +523,7 @@ function renderDayChallenges(){syncThorSummaryBtn();
  if(!all.length){$('challenges').innerHTML='<div class="empty">'+(selectedDate?'Nenhum lance neste dia ainda.':'Clica num dia acima pra começar.')+'</div>';return;}
  const done=list.length>0&&list.every(c=>c.evaluatedByMe);
  $('challenges').innerHTML='<p class="muted" style="margin:4px 0 8px"><strong>'+fmtDate(selectedDate)+'</strong> · '+list.filter(c=>c.evaluatedByMe).length+'/'+list.length+' avaliados por ti'+(done?' · <span class="check">✓ Pronto</span>':'')+' · <kbd>Setas</kbd> troca de lance sem avaliar · <kbd>Espaço</kbd> play/pause</p><div class="table-wrap"><table><thead><tr><th>Lance</th><th>Desafio</th><th>Origem na memória</th><th>Tempo do lance</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
- all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td style="white-space:nowrap">'+fmtSecs(c.provenance?.windowSeconds)+'</td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td style="white-space:nowrap">'+fmtSecs(c.provenance?.windowSeconds)+'</td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':hasDraft(c.playKey)?'<span title="Rascunho guardado neste navegador, ainda não salvo">✏️ rascunho</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  all.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
   tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
@@ -598,8 +617,14 @@ async function loadPlays(){
 async function selectPlay(key){
  const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
  const mine=reviews.filter(r=>r.reviewerId===me?.reviewerId).at(-1)||null;
- applySavedReview(mine); // sem salvo: limpa tudo; com salvo: restaura tudo
- const savedPlayers=new Map((mine?.playerRatings||[]).map(p=>[p.playerKey,p]));
+ const draft=loadDraft(key); // rascunho não salvo ganha do salvo: é o que ele tava fazendo
+ if(draft){
+  applySavedReview({rating:draft.rating,stars:draft.playStars,aspects:draft.aspectState,comment:draft.comment});
+  $('saveMsg').innerHTML='<span class="ok">✏️ Rascunho recuperado — texto e marcações de onde paraste. Ainda não tá salvo no servidor: confirma pra valer.</span>';
+ }else applySavedReview(mine); // sem salvo: limpa tudo; com salvo: restaura tudo
+ const savedPlayers=draft?.playerState
+  ?new Map(Object.entries(draft.playerState).map(([playerKey,v])=>[playerKey,{playerKey,...v}]))
+  :new Map((mine?.playerRatings||[]).map(p=>[p.playerKey,p]));
  $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Jogada '+((current.frameStart!=null&&current.frameEnd!=null)?((current.frameEnd-current.frameStart)/60).toFixed(1)+'s (teto 30s)':'sem dados')+' · Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
  [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Jogada '+((current.frameStart!=null&&current.frameEnd!=null)?((current.frameEnd-current.frameStart)/60).toFixed(1)+'s (teto 30s)':'sem dados')+' · Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
  const thor=current.thor||{};
@@ -717,6 +742,7 @@ $('save').onclick=async()=>{
   const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
+  clearDraft(current.playKey); // salvou de verdade: rascunho cumpriu o papel
   await selectPlay(current.playKey);await loadChallenges();
   const day=selectedDate?dayChallenges(selectedDate):[];
   const next=day.find(c=>!c.evaluatedByMe);
