@@ -376,6 +376,12 @@ test('13: popout no fim do replay, rever não reabre, Avaliar sempre visível', 
   const page = fs.readFileSync(new URL('../../public/hbr2-bifurcacao.html', import.meta.url), 'utf8');
   assert.match(page, /Resumo das 3/);
   assert.match(page, /id="playA"/);
+  assert.match(page, /id="pickA"[^>]*>⭐ Escolher A como melhor opção/);
+  assert.match(page, /id="pickB"[^>]*>⭐ Escolher B como melhor opção/);
+  assert.match(page, /pickA.*openVote\('A'\)/);
+  assert.match(page, /pickB.*openVote\('B'\)/);
+  assert.match(page, /avaliarBtn.*openVote\(\)/, 'botão Avaliar mantido');
+  assert.match(page, /syncPickButtons/);
   assert.match(page, /branchRevealA/);
   assert.match(page, /summary-confirm/);
   const central = fs.readFileSync(new URL('../../public/hbr2-modelos.html', import.meta.url), 'utf8');
