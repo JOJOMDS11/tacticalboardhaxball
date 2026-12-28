@@ -120,7 +120,7 @@ if (job === 'preparar' || job === 'postar' || job === 'refazer') {
       const sol = findGoalPath(sc.s, {
         seed: 'thor-solucao:' + date + ':' + (i + 1) + ':unica' +
           (job === 'refazer' ? ':refeito' : ''),
-        budgetMs: 4000, minimumPasses: 1, maximumPasses: 3,
+        budgetMs: 4000, minimumPasses: 2, maximumPasses: 2, targetPasses: 2,
         diagnostics });
       const parcial = sol ? null : diagnostics.bestPartial || null;
       const fonte = sol || parcial;

@@ -539,7 +539,8 @@ export async function generateDailyScenarios(options={}) {
   const knowledge=options.knowledge||{};
   const deadline=Date.now()+Math.max(1000,Math.min(30*60*1000,Number(options.totalBudgetMs)||12*60*1000));
   const templates=knowledgeWeightedOrder(TEMPLATES,knowledge,rng);
-  const passTargets=shuffle([1,2,3,1,2],rng);
+  // REGRA do jojos: TODO desafio tem 3 lances (2 passes + chute).
+  const passTargets=[2,2,2,2,2];
   const scenarios=[];
   const failures=[];
   for(let index=0;index<count;index++) {
@@ -553,7 +554,7 @@ export async function generateDailyScenarios(options={}) {
         template,used,budgetMs:Math.min(options.budgetMs||1100,remaining),
         totalBudgetMs:Math.min(remaining,Math.max(250,Number(options.scenarioBudgetMs)||6500)),
         maxCandidates:options.maxCandidates||20,knowledge,technicalModel:options.technicalModel,techniqueLibrary:options.techniqueLibrary,
-        minimumPasses:options.minimumPasses??1,maximumPasses:3,targetPasses:passTargets[index]
+        minimumPasses:2,maximumPasses:2,targetPasses:passTargets[index]
       });
     }
     if(!accepted) {
@@ -574,7 +575,7 @@ export async function generateDailyScenarios(options={}) {
       engine:HBR2_CHALLENGE_ENGINE_VERSION,allGoalsConfirmed:true,activeDefense:true,exactlyOneShotEach:true,
       passCounts:scenarios.map(scenario=>scenario.solution.passCount),
       movementCounts:scenarios.map(scenario=>scenario.solution.movementCount),
-      variableBuildUp:true,uniqueFingerprints:new Set(scenarios.map(scenario=>scenario.fingerprint)).size===5
+      variableBuildUp:false,lancesPorDesafio:3,uniqueFingerprints:new Set(scenarios.map(scenario=>scenario.fingerprint)).size===5
     }
   };
 }
@@ -603,7 +604,7 @@ export function validateScenarioArtifact(bundle) {
   const ids=new Set(),fingerprints=new Set();
   for(const scenario of bundle.scenarios) {
     if(!scenario?.id||ids.has(scenario.id)||!validateState(scenario.s)||scenario.solution?.proof?.goalConfirmed!==true||
-       scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||
+       scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||scenario.solution?.orders?.length!==3||
        scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!validateThorStageBudgets(scenario.solution?.orders,scenario.solution?.stageBudgets)||!scenario.fingerprint||
        fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario,{minimumPasses:HBR2_MINIMUM_BUILD_UP_PASSES}).ok) return false;
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);

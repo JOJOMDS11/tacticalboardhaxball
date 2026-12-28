@@ -130,17 +130,19 @@ test('2: sorteada mede evolução, nunca treina; experiências distintas', () =>
   assert.ok(!again.items?.some(i => selection.items.some(s => s.candidateId === i.candidateId)));
 });
 
-test('3: um jogador muda, seis autônomos, mesma versão/sementes, fim em gol/posse/8s', () => {
+test('3: um jogador muda, seis autônomos, mesma versão/sementes, fim com desfecho', () => {
   const set = dailySet();
   assert.equal(set.ok, true);
   for (const item of set.items) {
     assert.equal(item.initialState.players.length, 6);
-    assert.equal(item.simulation.controllerVersion, 'thor-controller-heuristic-v1');
+    assert.equal(item.simulation.controllerVersion, 'thor-controller-heuristic-v3');
     for (const branch of ['A', 'B']) {
       const rep = item.simulation.branches[branch].representative;
-      assert.ok(rep.endTick <= 480);
-      assert.ok(['gol_do_time_com_a_bola', 'gol_contra',
-        'posse_controlada_adversario', 'tempo_esgotado'].includes(rep.outcome));
+      assert.ok(rep.endTick <= 1800); // teto 30s
+      assert.ok(rep.frames.length <= 181);
+      assert.ok(['gol_do_time_com_a_bola', 'gol_contra', 'chute_sem_gol',
+        'posse_controlada_adversario', 'posse_mantida', 'bola_morta',
+        'tempo_esgotado'].includes(rep.outcome));
       assert.equal(rep.frames[0].players.length, 6);
     }
   }
@@ -326,14 +328,14 @@ test('11: sem esperar 50 — absorção diária 04:00 gera candidato e diário',
   assert.equal(again.created, false);
   const diary = await (await handler(req('/absorption', owner))).json();
   assert.equal(diary.diary.length, 1);
-  // Aprovação só do João; vira versão nova do modelo de preferência.
+  // Aprovação continua só do João e não toca modelo ativo.
   let r = await handler(req('/bifurcation/candidates/approve', guest,
     { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 403);
   r = await handler(req('/bifurcation/candidates/approve', owner,
     { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 201);
-  assert.equal((await r.json()).approval.appliedToModel, true);
+  assert.equal((await r.json()).approval.appliedToModel, false);
   // Timer/script da VPS às 04:00.
   const timer = fs.readFileSync(new URL('../../deploy/systemd/jojo-thor-absorption.timer', import.meta.url), 'utf8');
   assert.match(timer, /04:00:00 America\/Sao_Paulo/);
@@ -851,7 +853,7 @@ test('porquê narrativa normal profunda e eventos medidos', () => {
   for (const item of set.items) {
     const ex = bifurcationChoiceExplanation(item);
     assert.ok(ex, 'explicação do estado guardado');
-    assert.ok((ex.summary.match(/\./g) || []).length >= 3, 'narrativa com contexto'); assert.match(ex.summary, /melhor opção|menos ruim/);
+    assert.ok((ex.summary.match(/\./g) || []).length >= 3, 'narrativa com contexto'); assert.match(ex.summary, /melhor opção/);
     assert.doesNotMatch(ex.summary, /passos|% do campo|un\.|destino|medidas|linha de [AB]/, 'fala normal do lance');
     assert.ok(ex.summary.length > 120 && ex.summary.length < 700, 'narrativa profunda sem textão: ' + ex.summary);
     assert.doesNotMatch(ex.summary, /ataca o espaço livre e dá opção|linha de passe tá mais livre/);

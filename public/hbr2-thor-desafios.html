@@ -729,7 +729,7 @@ async function render(){
       :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
        +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>')
     +(sol.provaSelada?.selada?'<span class="chip">🔐 prova selada <b>'+String(sol.provaSelada.hash||'').slice(0,8)+'</b>'+(sol.provaSelada.aberta?' · aberta':'')+'</span>':'<span class="chip">sem prova selada (dia antigo)</span>')
-    +'<span class="chip">lances <b>'+sol.path.length+'</b></span>'
+    +'<span class="chip">lances <b>'+sol.path.length+'/3</b></span>'
     +'<span class="chip">passes <b>'+sol.passes+'</b></span>'
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')

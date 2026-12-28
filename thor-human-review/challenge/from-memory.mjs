@@ -38,9 +38,16 @@ export const isCuratedExperience = e =>
   e?.provenance?.collectionSource === CURATED_COLLECTION_SOURCE ||
   e?.origin?.curated === true;
 export const curatedTier = e => isCuratedExperience(e) ? 0 : 1;
-const WINDOW_BEFORE = 30;
-const WINDOW_AFTER = 30;
+// Uma jogada por lance, no tempo que ela precisar: a janela segue a posse
+// desde o comeco dela (ate 15s antes da decisao) ate o desfecho (gol, posse
+// controlada do adversario, bola morta ou reset), com TETO de 30s no total.
+// Teto nao e obrigacao: jogada que resolve em 6s mostra 6s. Antes era janela
+// fixa de +-30 amostras (10s) cortando no meio, sem desfecho.
+export const PLAY_MAX_SECONDS = 30;
+const PLAY_MAX_TICKS = PLAY_MAX_SECONDS * 60;
+const WINDOW_BEFORE_MAX_TICKS = 15 * 60;
 const MIN_WINDOW_SAMPLES = 20;
+const MAX_WINDOW_SAMPLES = 201; // amostras exibidas; acima disso afina (interpolacao na tela)
 const MIN_PLAYERS = 6; // Bazinga x3: 3 contra 3
 const MAX_POINTS_PER_MATCH = 60; // teto determinístico: memória grande não explode
 
@@ -196,7 +203,7 @@ function parseSamples(row, scheme) {
   parsed.roles = roles;
   return parsed;
 }
-// Normalizada só da janela do lance escolhido (61 amostras), nunca da
+// Normalizada só da janela do lance escolhido (uma jogada, teto 30s), nunca da
 // partida inteira: memória de 163 mil amostras não vira duas cópias.
 function normOf(sample) {
   return {
@@ -416,6 +423,64 @@ function createExtractStats() {
       samplesWithCarrier: 0, samplesWithCarrierTeam: 0 }
   };
 }
+
+// Janela de UMA jogada em volta do ponto de decisao. Volta ate o inicio da
+// posse do time do ator (teto 15s pra tras) e avanca ate o desfecho ou ate
+// fechar 30s de janela total, o que vier primeiro. Devolve tambem o motivo
+// do fim, pra tela/declaracao nunca fingirem desfecho que nao houve.
+function playWindow(parsed, point) {
+  const tickAt = i => parsed[i]?.tick ?? null;
+  const spanTicks = (a, b) => {
+    const ta = tickAt(a), tb = tickAt(b);
+    // Sem tick registrado, amostra vale 10 ticks (positionsEvery da memoria).
+    return ta !== null && tb !== null ? Math.abs(tb - ta) : Math.abs(b - a) * 10;
+  };
+  const jump = (a, b) => parsed[a]?.ball && parsed[b]?.ball &&
+    dist(parsed[a].ball, parsed[b].ball) > 220; // reset/saida: bola teleporta
+  const goalAt = i => parsed[i]?.ball && Math.abs(parsed[i].ball.x) >= 545 &&
+    Math.abs(parsed[i].ball.y) <= 82;
+  const team = point.actorTeam;
+  // Pra tras: inicio da posse (posse adversaria sustentada ou reset barra).
+  let start = point.sampleIndex, oppRun = 0;
+  while (start > 0 && spanTicks(start - 1, point.sampleIndex) <= WINDOW_BEFORE_MAX_TICKS) {
+    if (jump(start - 1, start) || goalAt(start - 1)) break;
+    if (team && parsed[start - 1].carrierTeam && parsed[start - 1].carrierTeam !== team) {
+      if (++oppRun >= 6) { start += oppRun - 1; break; } // 1s de posse deles: jogada comeca depois
+    } else oppRun = 0;
+    start--;
+  }
+  // Pra frente: ate o desfecho, sem passar do teto de 30s da janela inteira.
+  let end = point.sampleIndex, endReason = 'fim_dos_dados';
+  let oppTicks = 0, deadTicks = 0;
+  for (let i = point.sampleIndex + 1; i < parsed.length; i++) {
+    if (spanTicks(start, i) > PLAY_MAX_TICKS) { endReason = 'teto_30s'; break; }
+    if (jump(i - 1, i)) { endReason = 'reset'; break; }
+    end = i;
+    if (goalAt(i)) { endReason = 'gol'; end = Math.min(parsed.length - 1, i + 3); break; }
+    const ct = parsed[i].carrierTeam;
+    if (team && ct && ct !== team) {
+      if (++oppTicks >= 6) { endReason = 'posse_adversario'; break; }
+    } else oppTicks = 0;
+    const prev = parsed[i - 1], cur = parsed[i];
+    const speed = prev?.ball && cur?.ball
+      ? dist(prev.ball, cur.ball) / Math.max(1, spanTicks(i - 1, i)) : 9;
+    if (!ct && speed < 0.4) {
+      if (++deadTicks >= 12) { endReason = 'bola_morta'; break; }
+    } else deadTicks = 0;
+    if (i === parsed.length - 1) endReason = 'fim_dos_dados';
+  }
+  if (spanTicks(start, end) > PLAY_MAX_TICKS) {
+    while (end > point.sampleIndex && spanTicks(start, end) > PLAY_MAX_TICKS) end--;
+    endReason = 'teto_30s';
+  }
+  // Jogada curta demais pro minimo da tela: estende o contexto pra tras
+  // (nunca inventa desfecho depois do fim).
+  while (end - start + 1 < MIN_WINDOW_SAMPLES && start > 0 &&
+      spanTicks(start - 1, end) <= PLAY_MAX_TICKS && !jump(start - 1, start)) start--;
+  return { startIndex: start, endIndex: end, endReason,
+    windowSeconds: Math.round(spanTicks(start, end) / 60 * 10) / 10 };
+}
+
 function extractRowExperiences(row, stats, emit) {
   const { rejected, decisionSources, format } = stats;
   const matchKey = replayKey(row);
@@ -432,10 +497,21 @@ function extractRowExperiences(row, stats, emit) {
   const points = decisionPoints(row, parsed, scheme);
   if (!points.length) { rejected.semDecisao++; return; }
   for (const point of points) {
-    const startIndex = Math.max(0, point.sampleIndex - WINDOW_BEFORE);
-    const endIndex = Math.min(parsed.length - 1, point.sampleIndex + WINDOW_AFTER);
+    const { startIndex, endIndex, endReason, windowSeconds } = playWindow(parsed, point);
     const windowParsed = parsed.slice(startIndex, endIndex + 1);
-    const window = windowParsed.filter(s => s.valid).map(normOf);
+    // Afina amostras exibidas acima do teto mantendo inicio, decisao e fim;
+    // decisionSampleOffset diz onde a decisao ficou na lista exibida.
+    const validIdx = windowParsed.map((s, i) => s.valid ? i : -1).filter(i => i >= 0);
+    let shownIdx = validIdx;
+    if (validIdx.length > MAX_WINDOW_SAMPLES) {
+      const stride = Math.ceil(validIdx.length / MAX_WINDOW_SAMPLES);
+      const keep = new Set(validIdx.filter((_, k) => k % stride === 0));
+      keep.add(validIdx[0]); keep.add(validIdx[validIdx.length - 1]);
+      keep.add(point.sampleIndex - startIndex);
+      shownIdx = validIdx.filter(i => keep.has(i));
+    }
+    const window = shownIdx.map(i => normOf(windowParsed[i]));
+    const decisionSampleOffset = shownIdx.indexOf(point.sampleIndex - startIndex);
     // Janela real: amostras inválidas isoladas são descartadas, nunca
     // completadas; a amostra da decisão precisa estar presente e válida.
     if (!parsed[point.sampleIndex].valid || window.length < MIN_WINDOW_SAMPLES ||
@@ -474,7 +550,8 @@ function extractRowExperiences(row, stats, emit) {
         curated: isCuratedRow(row),
         ingestedAt: typeof row.ingestedAt === 'string' ? row.ingestedAt : null,
         windowStartIndex: startIndex,
-        windowEndIndex: endIndex,
+        windowEndIndex: endIndex, decisionSampleOffset,
+        windowSeconds, windowEndReason: endReason, windowMaxSeconds: PLAY_MAX_SECONDS,
         actorTeam: point.actorTeam,
         actorId: point.actorId,
         actorRole: point.actorRole,
@@ -503,7 +580,8 @@ function extractRowExperiences(row, stats, emit) {
           sampleIndex: point.sampleIndex, tick: point.tick,
           decisionSource: point.source, collectionSource: typeof row.source === 'string' ? row.source : null,
           curated: isCuratedRow(row),
-          windowStartIndex: startIndex, windowEndIndex: endIndex
+          windowStartIndex: startIndex, windowEndIndex: endIndex, decisionSampleOffset,
+          windowSeconds, windowEndReason: endReason, windowMaxSeconds: PLAY_MAX_SECONDS
         }],
         // Sem opinião registrada na memória: não inventar nota, melhor
         // opção nem porquê. A revelação pós-voto diz “ainda não sabe”.
@@ -519,7 +597,8 @@ function extractRowExperiences(row, stats, emit) {
           matchKey, sampleIndex: point.sampleIndex, tick: point.tick,
           decisionSource: point.source, collectionSource: typeof row.source === 'string' ? row.source : null,
           curated: isCuratedRow(row),
-          windowStartIndex: startIndex, windowEndIndex: endIndex
+          windowStartIndex: startIndex, windowEndIndex: endIndex, decisionSampleOffset,
+          windowSeconds, windowEndReason: endReason, windowMaxSeconds: PLAY_MAX_SECONDS
         }
       }
     });
@@ -736,13 +815,10 @@ function challengeOf(selected, { date, slot, generatedAt, focus }) {
   const itemIndex = reviewItemIndex(slot);
   return {
     date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT,
-    // Avaliação humana é do bloco das 18:00 (diário + bifurcação +
-    // avaliação); 22:30/00:00 é só o desafio público do site.
     scheduledTime: isOfficialReviewSlot(slot) ? '18:00' : null,
-    preparedTime: null,
     timezone: 'America/Sao_Paulo',
     label: slot === 'teste' ? 'Desafio de teste #00'
-      : 'Avaliação humana · lance ' + itemIndex + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18:00 (diário + bifurcação + avaliação)',
+      : 'Avaliação humana · lance ' + itemIndex + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18h',
     playId: selected.playId, kind: selected.kind,
     provenance: selected.provenance,
     generatedAt: generatedAt || new Date().toISOString(),

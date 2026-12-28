@@ -1,0 +1,10 @@
+[Unit]
+Description=THOR gerar 17:45, postar 18:00 (America/Sao_Paulo)
+
+[Timer]
+OnCalendar=*-*-* 17:45:00 America/Sao_Paulo
+Persistent=true
+Unit=thor-1745.service
+
+[Install]
+WantedBy=timers.target

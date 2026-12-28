@@ -67,27 +67,6 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
 .badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
 .badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
-/* Resumo bonito em blocos: Tu x Mente do THOR x Retrucar */
-.ts-block{border:2px solid #3a3566;border-radius:8px;padding:11px 13px;margin:10px 0;background:#0c0b1a}
-.ts-block.tu{border-left:6px solid #38bdf8}.ts-block.mente{border-left:6px solid #a884ff;background:#171331}
-.ts-block.pendente{border-left:6px solid #4a4276;color:#aaa4c4}
-.ts-head{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:#bda9ff;margin:0 0 6px}
-.ts-block.tu .ts-head{color:#7dd3fc}.ts-choice{font-size:18px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
-.ts-quote{margin:8px 0 0;padding:9px 11px;background:#11101f;border:1px solid #2d2950;border-radius:6px;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
-.ts-why{margin:9px 0 0;line-height:1.6;overflow-wrap:anywhere}.ts-why b{color:#ffe08a}
-.ts-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ts-chips span{border:1px solid #4a4276;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;color:#d8d2f5;background:#1a1733}
-.retrucar-wrap{margin-top:12px;border-top:2px dashed #3a3566;padding-top:12px}
-.retrucar-btn{display:block;width:100%;padding:14px;font-size:17px;font-weight:900;border-radius:10px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 8px 24px #ffb02044}
-.retrucar-btn:hover{filter:brightness(1.08)}
-.retrucar-box{margin-top:10px}.retrucar-box[hidden]{display:none}
-.retrucar-box textarea{width:100%;min-height:84px;box-sizing:border-box}
-.retrucar-send{margin-top:8px;padding:11px 18px;font-size:15px;font-weight:900;border-radius:8px;border:2px solid #8ff0c6;background:#0d3527;color:#8ff0c6;cursor:pointer}
-.retrucar-send:disabled{opacity:.55;cursor:default}
-.retrucar-msg{margin:8px 0 0;font-weight:800;color:#8ff0c6}.retrucar-msg.erro{color:#ffb3ba}
-.retrucar-list{margin-top:10px}.retrucar-list h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#ffe08a}
-.retrucar-item{border:1px solid #4a4276;border-left:5px solid #ff9f1a;border-radius:6px;background:#171331;padding:9px 11px;margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.retrucar-item small{display:block;color:#aaa4c4;margin-bottom:4px;font-weight:700}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
@@ -124,14 +103,12 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <button id="playBtn">▶ Reproduzir A e B</button>
 <button id="howBtn" class="how-btn" type="button">❓ Como funciona</button>
 <button id="rewatchBtn">↺ Rever lance</button>
-<button id="myCommentBtn" type="button" hidden>👀 Rever meu comentário</button>
 <label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
 <span class="muted" id="frameInfo"></span>
 <span class="muted">Escolhe direto no botão grande de cada ramo (abre o popout já marcado) ou usa o botão Avaliar. Rever não reabre o popout.</span>
 </div>
 <div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> é o mesmo lance com duas decisões diferentes — ramo A e ramo B, só um jogador muda e os seis reagem. Assiste os dois (play em cada ramo, Espaço pausa), escolhe a melhor opção e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe qual o THOR prefere — a escolha dele, a melhor opção e o porquê de cada ramo só aparecem depois de confirmares o voto. Às 4h ele absorve o que foi ensinado.</div>
-<div class="reveal" id="myCommentBox" hidden></div>
 <div class="reveal" id="revealBox" hidden></div>
 </section>
 
@@ -330,9 +307,11 @@ let branchEnded={A:false,B:false};
 function branchPlayer(branch){
  return createReplayPlayer({
   tracks:[],
-  onFrame:({timeMs,durationMs})=>{
-   if(branch==='A'&&durationMs>0)$('seekRange').value=String(Math.round(timeMs/durationMs*1000));
-   if(branch==='A')$('frameInfo').textContent=(timeMs/1000).toFixed(1)+'s / '+(durationMs/1000).toFixed(1)+'s';
+  onFrame:({timeMs})=>{
+   const total=Math.max(players.A?.durationMs||0,players.B?.durationMs||0);
+   if(total>0)$('seekRange').value=String(Math.round(Math.min(timeMs,total)/total*1000));
+   if(!(branchEnded.A&&branchEnded.B))
+    $('frameInfo').textContent=(Math.min(timeMs,total)/1000).toFixed(1)+'s / '+(total/1000).toFixed(1)+'s';
   },
   onState:({playing})=>{
    $('play'+branch).textContent=playing?'⏸ Pausar '+branch:'▶ Play '+branch;
@@ -340,8 +319,9 @@ function branchPlayer(branch){
   },
   onEnd:()=>{
    branchEnded[branch]=true;
+   $('play'+branch).textContent='↻ Rever '+branch+' (terminou)';
    if(branchEnded.A&&branchEnded.B){
-    $('frameInfo').textContent='Replay terminou.';
+    $('frameInfo').textContent='Fim dos dois lances — escolhe A ou B.';
     if(current&&!autoOpened.has(current.itemId)){autoOpened.add(current.itemId);openVote();}
    }
   }
@@ -400,62 +380,6 @@ function syncThorSummaryBtn(){
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
 }
-
-function tsBlock(cls,title){
- const d=document.createElement('div');d.className='ts-block '+cls;
- const h=document.createElement('p');h.className='ts-head';h.textContent=title;d.append(h);return d;
-}
-function tsChoice(block,text){const p=document.createElement('div');p.className='ts-choice';p.textContent=text;block.append(p);return p;}
-function tsQuote(block,text){if(!text)return;const q=document.createElement('blockquote');q.className='ts-quote';q.textContent='“'+text+'”';block.append(q);}
-function tsWhy(block,label,text){const p=document.createElement('p');p.className='ts-why';
- const b=document.createElement('b');b.textContent=label+' ';p.append(b,document.createTextNode(text));block.append(p);return p;}
-function tsChips(block,items){const list=(items||[]).filter(Boolean);if(!list.length)return;
- const w=document.createElement('div');w.className='ts-chips';
- list.forEach(t=>{const s=document.createElement('span');s.textContent=t;w.append(s);});block.append(w);}
-// Retrucar o THOR direto no Resumo: botão chamativo, caixa de texto,
-// tuas retrucadas anteriores e envio append-only (absorção 04:00).
-function retrucarBlock(loadPath,postPath,payload){
- const wrap=document.createElement('div');wrap.className='retrucar-wrap';
- const btn=document.createElement('button');btn.type='button';btn.className='retrucar-btn';
- btn.textContent='💬 Retrucar o THOR';btn.setAttribute('aria-expanded','false');
- const box=document.createElement('div');box.className='retrucar-box';box.hidden=true;
- const hint=document.createElement('p');hint.className='muted';hint.style.margin='0 0 8px';
- hint.textContent='Discorda dele? Explica onde ele errou. Entra na absorção das 04:00 e ele reflete — pode retrucar quantas vezes quiser, o voto continua travado.';
- const ta=document.createElement('textarea');
- ta.placeholder='Ex.: tu escolheste errado porque o VL tava sem cobertura…';
- const send=document.createElement('button');send.type='button';send.className='retrucar-send';
- send.textContent='Enviar retrucada';
- const msg=document.createElement('p');msg.className='retrucar-msg';
- const list=document.createElement('div');list.className='retrucar-list';
- box.append(hint,ta,send,msg);wrap.append(btn,box,list);
- const draw=replies=>{
-  btn.textContent='💬 Retrucar o THOR'+(replies.length?' ('+replies.length+' já enviada'+(replies.length>1?'s':'')+')':'');
-  list.innerHTML='';
-  if(!replies.length)return;
-  const h=document.createElement('h4');h.textContent='Tuas retrucadas neste lance';list.append(h);
-  replies.forEach(r=>{const it=document.createElement('div');it.className='retrucar-item';
-   const sm=document.createElement('small');
-   sm.textContent=r.recordedAt?new Date(r.recordedAt).toLocaleString('pt-BR'):'';
-   it.append(sm,document.createTextNode(r.text||''));list.append(it);});
- };
- let mine=[];
- api(loadPath).then(d=>{mine=d.replies||[];draw(mine);}).catch(()=>{});
- btn.onclick=()=>{box.hidden=!box.hidden;
-  btn.setAttribute('aria-expanded',String(!box.hidden));
-  if(!box.hidden)ta.focus();};
- send.onclick=async()=>{
-  const text=ta.value.trim();
-  if(!text){msg.className='retrucar-msg erro';msg.textContent='Escreve a retrucada antes de enviar.';ta.focus();return;}
-  send.disabled=true;msg.className='retrucar-msg';msg.textContent='Enviando…';
-  try{
-   const d=await api(postPath,{method:'POST',body:JSON.stringify({...payload,text})});
-   mine=[...mine,d.reply];draw(mine);ta.value='';
-   msg.textContent='✓ Retrucada enviada. Ele lê e reflete na absorção das 04:00.';
-  }catch(e){msg.className='retrucar-msg erro';msg.textContent=e.message;}
-  send.disabled=false;
- };
- return wrap;
-}
 function openThorSummary(){
  const answered=items.filter(item=>item.myVote);
  $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
@@ -472,27 +396,12 @@ function openThorSummary(){
   const h=document.createElement('h3');
   h.innerHTML='Bifurcação '+item.slot+' · '+CATEGORY_LABEL[item.category]+' · '+badge;
   h.append(document.createTextNode(' '+item.focalLabel));
-  card.append(h);
-  if(!mine){
-   const pend=tsBlock('pendente','🙋 Tu × 🧠 Mente do THOR');
-   tsChoice(pend,'Ainda não respondeste — a opinião dele fica escondida até votares.');
-   card.append(pend);
-  }else{
-   const tu=tsBlock('tu','🙋 Tu escolheste');
-   tsChoice(tu,mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label);
-   tsQuote(tu,mine.comment);
-   const mente=tsBlock('mente','🧠 Mente do THOR');
-   const pref=item.thorPreference.preferred;
-   tsChoice(mente,pref+' — '+item.options.find(o=>o.id===pref).label);
-   tsChips(mente,[notaText(item)]);
-   tsWhy(mente,'Por quê:',item.thorPreference.explanation?.summary||
-    'Sem medidas do lance guardadas neste conjunto antigo.');
-   tsWhy(mente,'Desfechos:',outcomesText(item).replace(/^Desfechos em \d+ repetições: /,''));
-   card.append(tu,mente,statsTable(item),
-    retrucarBlock('/bifurcation/replies?date='+encodeURIComponent(date)+
-     '&itemId='+encodeURIComponent(item.itemId),
-     '/bifurcation/reply',{date,itemId:item.itemId}));
-  }
+  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
+  lines.textContent=!mine?'🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até votares.'
+   :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
+    (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
+  card.append(h,lines);
+  if(mine)card.append(statsTable(item));
   body.append(card);
  });
  $('thorSummaryModal').hidden=false;
@@ -507,7 +416,7 @@ function branchRevealText(item,branch){
  return (item.thorPreference.preferred===branch?'★ ':'')+branch+
   (nota===null?'':' · Nota do THOR '+nota+'/2000');
 }
-const NOTA_VALOR={gol_do_time_com_a_bola:1,gol_contra:-1,posse_controlada_adversario:-0.6,tempo_esgotado:0};
+const NOTA_VALOR={gol_do_time_com_a_bola:1,gol_contra:-1,posse_controlada_adversario:-0.6,chute_sem_gol:-0.1,posse_mantida:0.15,bola_morta:-0.2,tempo_esgotado:0};
 function thorNota(item,branch){
  const counts=item.simulation.branches[branch].outcomeCounts;
  if(!counts)return null;
@@ -521,7 +430,8 @@ function notaText(item){
  return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000.';
 }
 const OUTCOME_LABEL={gol_do_time_com_a_bola:'gol',gol_contra:'gol contra',
- posse_controlada_adversario:'posse do adversário',tempo_esgotado:'sem desfecho'};
+ chute_sem_gol:'chute sem gol',posse_controlada_adversario:'posse do adversário',
+ posse_mantida:'posse mantida',bola_morta:'bola morta',tempo_esgotado:'sem desfecho'};
 function outcomeKeys(item){
  const reps=item.simulation.repetitions||100;
  const count=(branch,key)=>item.simulation.branches[branch].outcomeCounts?.[key]||0;
@@ -549,7 +459,7 @@ function revealText(item){
  const opt=item.options.find(o=>o.id===pref);
  const why=item.thorPreference.explanation?.summary||
   'Sem medidas do lance guardadas neste conjunto antigo.';
- return '🧠 Mente do THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+
+ return '🤖 THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+
   '\nPor quê: '+why+'\n'+outcomesText(item);
 }
 function statsRows(item){
@@ -580,7 +490,9 @@ function statsRows(item){
  num('Gol do time',pctOf('A','gol_do_time_com_a_bola'),pctOf('B','gol_do_time_com_a_bola'),'%','high');
  num('Gol contra',pctOf('A','gol_contra'),pctOf('B','gol_contra'),'%','low');
  num('Posse controlada do adversário',pctOf('A','posse_controlada_adversario'),pctOf('B','posse_controlada_adversario'),'%','low');
- num('Sem desfecho (tempo esgotado)',pctOf('A','tempo_esgotado'),pctOf('B','tempo_esgotado'),'%','high');
+ num('Chute sem gol (defesa ficou com a bola)',pctOf('A','chute_sem_gol'),pctOf('B','chute_sem_gol'),'%','high');
+ num('Posse mantida até o fim',pctOf('A','posse_mantida'),pctOf('B','posse_mantida'),'%','high');
+ num('Sem desfecho (tempo esgotado)',pctOf('A','tempo_esgotado'),pctOf('B','tempo_esgotado'),'%','low');
  group('Nas repetições — posse, passe e contra-ataque');
  num('Recuperou a posse',evPct('A','recoveredPossessionCount'),evPct('B','recoveredPossessionCount'),'%','high');
  num('Contra-ataque (recuperar e chutar em até 3s)',evPct('A','counterattackCount'),evPct('B','counterattackCount'),'%','high');
@@ -607,27 +519,7 @@ function statsRows(item){
  num('Distância que o jogador andou (média)',passos(ev.A?.focalDistanceTravelledMean),passos(ev.B?.focalDistanceTravelledMean),'passos','high');
  num('Duração média do lance',ev.A?.durationSecondsMean??null,ev.B?.durationSecondsMean??null,'s','high');
  num('Tempo médio até recuperar a posse',ev.A?.recoverySecondsMean??null,ev.B?.recoverySecondsMean??null,'s','low');
- // Mente do THOR: só stat que ele tem (sem 'sem dados'), que aconteceu (nada 0×0)
- // e que faz sentido neste tipo de lance. Grupo sem linha some junto.
- const fora={
-  defensiva:['Quebra de linha','Destino até o gol de ataque','Gol do time','Passe certo do time','Passes tentados','Chutes do time','Contra-ataque','Avanço máximo','Chegou mais perto do gol de ataque'],
-  com_bola:['Fecho da linha','Destino até o gol próprio','Gol contra','Roubadas','Chegou mais perto do gol próprio','Tempo médio até recuperar'],
-  sem_bola:['Passe certo do time','Passes tentados','Chutes do time','Fecho da linha']
- }[item.category]||[];
- const vistos=new Set();const limpas=[];
- for(const row of rows){
-  if(row.group){limpas.push(row);continue;}
-  if(row.a===null||row.b===null||row.a===undefined||row.b===undefined||Number.isNaN(row.a)||Number.isNaN(row.b))continue;
-  if(row.a===0&&row.b===0)continue;
-  if(fora.some(f=>row.label.startsWith(f)))continue;
-  const chave=row.a+'|'+row.b+'|'+row.fmt;
-  if(vistos.has(chave))continue; // mesma medida com outro nome (ex.: espaço duplicado)
-  vistos.add(chave);limpas.push(row);
- }
- return limpas.filter((row,i)=>!row.group||limpas.slice(i+1).some(r=>!r.group)
-  &&limpas.slice(i+1).findIndex(r=>r.group)!==0
-  &&(()=>{const prox=limpas.slice(i+1);const fim=prox.findIndex(r=>r.group);
-   return (fim===-1?prox:prox.slice(0,fim)).length>0;})());
+ return rows;
 }
 function fmtStat(v,fmt){
  if(v===null||v===undefined||Number.isNaN(v))return 'sem dados';
@@ -640,7 +532,7 @@ function statsTable(item){
  // Minimizada por padrão: só abre se clicar (details sem 'open').
  const wrap=document.createElement('details');wrap.className='stats-wrap';
  const sum=document.createElement('summary');
- sum.textContent='🧠 Mente do THOR — estatísticas que ele usou neste lance A × B ';
+ sum.textContent='Estatísticas completas A × B ';
  const hint=document.createElement('span');hint.className='stats-hint';
  hint.textContent='(minimizado — clica pra expandir)';
  sum.append(hint);wrap.append(sum);
@@ -667,7 +559,7 @@ function statsTable(item){
   tr.append(diff);table.append(tr);
  }
  const note=document.createElement('p');note.className='muted';note.style.margin='6px 0 0';
- note.textContent='Só aparece o que a mente dele mediu e faz sentido neste lance. '
+ note.textContent=(item.simulation.branches.A.eventStats?'':'Conjunto antigo: passe, recuperação e contra-ataque não foram medidos nas repetições guardadas — entram nos próximos. ')
   +(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Entra no treino de preferência.');
  scroll.append(table);wrap.append(scroll,note);return wrap;
 }
@@ -687,16 +579,6 @@ function selectItem(item){
  for(const branch of['A','B']){const box=$('branchReveal'+branch);
   box.hidden=!item.myVote;box.textContent=branchRevealText(item,branch);}
  syncPickButtons();
- const mcBtn=$('myCommentBtn'),mcBox=$('myCommentBox');
- mcBtn.hidden=!item.myVote;mcBox.hidden=true;mcBox.textContent='';
- if(item.myVote){
-  const opt=item.options.find(o=>o.id===item.myVote.choice);
-  const h=document.createElement('strong');
-  h.textContent='👀 Teu voto (travado, só leitura): '+item.myVote.choice+(opt?' — '+opt.label:'');
-  const c=document.createElement('p');c.style.whiteSpace='pre-wrap';c.style.margin='6px 0 0';
-  c.textContent=item.myVote.comment?('Teu comentário: '+item.myVote.comment):'Sem comentário escrito nesse lance.';
-  mcBox.append(h,c);
- }
  renderItems();
 }
 function syncPickButtons(){
@@ -793,8 +675,6 @@ $('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
 $('playBtn').onclick=playReplay;
 $('howBtn').onclick=()=>{const b=$('howBox');b.hidden=!b.hidden;};
 $('rewatchBtn').onclick=()=>replayPlayer.restart(); // rever nunca reabre o popout sozinho
-$('myCommentBtn').onclick=()=>{const b=$('myCommentBox');b.hidden=!b.hidden;
- if(!b.hidden)b.scrollIntoView({behavior:'smooth',block:'nearest'});};
 $('pickA').onclick=()=>openVote('A'); // botão grande do ramo: marca A e abre o popout já marcado
 $('pickB').onclick=()=>openVote('B');
 $('avaliarBtn').onclick=()=>openVote(); // Avaliar fica sempre visível pra abrir manual
@@ -838,161 +718,14 @@ document.addEventListener('keydown',e=>{
   const i=items.findIndex(item=>item.itemId===current?.itemId);
   const next=items[i+(e.key==='ArrowRight'?1:-1)];if(next)selectItem(next);}
 });
-window.__thorGoToLance=async q=>{
- const targetDate=q.get('date'),itemId=q.get('itemId');
- if(targetDate&&targetDate!==date){drafts={};await loadDate(targetDate);}
- const it=itemId&&items.find(i=>i.itemId===itemId);
- if(it)selectItem(it);
- const stage=$('stageCard');
- window.scrollTo({top:stage.getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});
- stage.style.transition='box-shadow .3s';stage.style.boxShadow='0 0 0 3px #ffd34d';
- setTimeout(()=>{stage.style.boxShadow='';},1600);
-};
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
 (async()=>{
  me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);
  const data=await api('/bifurcation');sets=data.sets;renderCalendar();
- const q=new URLSearchParams(location.search);if(sets.length)await loadDate(q.get('date')||sets[0].date);const it=q.get('itemId')&&items.find(i=>i.itemId===q.get('itemId'));if(it){selectItem(it);window.scrollTo({top:0,behavior:'smooth'});}
+ if(sets.length)await loadDate(sets[0].date);
  else{$('items').innerHTML='<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';}
  await loadMetrics();
 })().catch(err=>{$('who').textContent=err.message;});
 </script>
 <script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
-
-
-<!-- Inbox do avaliador: botão flutuante chamativo + popout -->
-<style>
-#thorInboxBtn{position:fixed;right:18px;top:74px;z-index:55;font-size:17px;font-weight:900;padding:14px 20px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 24px #ffb02099;display:none;align-items:center;gap:9px}
-#thorInboxBtn:hover{filter:brightness(1.08)}
-#thorInboxBtn.tem-nova{animation:thorInboxPulse 1.1s ease-in-out infinite}
-@keyframes thorInboxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-#thorInboxBadge{background:#e11d48;color:#fff;min-width:28px;height:28px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;border:2px solid #fff;box-shadow:0 0 0 3px #e11d4866}
-#thorInboxModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,4,12,.86)}
-#thorInboxModal.aberto{display:flex}
-#thorInboxDialog{width:min(760px,100%);max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:14px;padding:16px 18px;color:#f5f2ff;font-family:system-ui;box-shadow:0 18px 50px #000c}
-#thorInboxDialog h2{margin:0;font-size:20px}
-.thor-inbox-item{border-top:1px solid #332b52;padding:12px 0}
-.thor-inbox-item textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;padding:10px;margin-top:8px;font:inherit}
-@media(max-width:560px){#thorInboxBtn{right:10px;top:64px;font-size:15px;padding:12px 15px}}
-</style>
-<button id="thorInboxBtn" type="button">📥 Inbox do THOR <span id="thorInboxBadge">0</span></button>
-<div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
- <div id="thorInboxDialog">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo curto das 04:00: confirma se ele entendeu teu comentário daquele lance. Diário completo é só do adm.</div>
-  <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
-    <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
-    <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
-    <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
-    <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
-  </div>
-  <div id="thorInboxList"></div>
- </div>
-</div>
-<script>
-(function(){
-  var esc=function(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
-  var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
-  var inboxData=null,inboxDay=null;
-  btn.onclick=function(){modal.classList.add('aberto');};
-  document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
-  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')modal.classList.remove('aberto');});
-  var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
-  function escolhaTxt(e){
-    if(!e)return '—';
-    if(e.choice)return 'Opção '+e.choice;
-    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'');
-    if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
-    return 'ainda não sabe';
-  }
-  function reverHtml(r){
-    var minha=r.minhaResposta,thor=r.thorEscolheu;
-    if(!minha&&!thor)return '';
-    var selo=r.concordaram===true?'<span style="background:#14532d;color:#8fe3b0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✓ concordaram</span>'
-      :r.concordaram===false?'<span style="background:#5b1a2a;color:#fda4af;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✗ divergiram</span>':'';
-    var cols='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
-      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div>'
-      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div>'
-      +(thor&&thor.bestOption?'<div style="font-size:13px;color:#d8d2f5;margin-top:3px">Melhor opção pra ele: '+esc(thor.bestOption)+'</div>':'')
-      +(thor&&thor.message?'<div style="font-size:13px;color:#aaa4bc;margin-top:3px">'+esc(thor.message)+'</div>':'')
-      +'</div></div>'+(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':'');
-    var detalhes='';
-    if(minha&&minha.comment)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
-    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(RATING_TXT[pr.rating]||pr.rating||'')+(pr.stars?(' · '+'★'.repeat(pr.stars)+' '+pr.stars+'/5'):'')+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
-    if(thor&&thor.reason)detalhes+='<div style="margin:6px 0"><b>Por que o THOR achou isso:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(thor.reason)+'</div></div>';
-    if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
-    return cols+'<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
-  }
-  function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
-  function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
-  function render(d){
-    var list=document.getElementById('thorInboxList');
-    if(!d||!d.receipts||!d.receipts.length){btn.style.display='none';return;}
-    inboxData=d;
-    var pending=d.pending||0;
-    btn.style.display='inline-flex';
-    btn.classList.toggle('tem-nova',pending>0);
-    document.getElementById('thorInboxBadge').textContent=pending;
-    document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
-    document.getElementById('thorInboxCount').textContent=pending?('· '+pending+' pra confirmar'):'· tudo confirmado';
-    var days=inboxDays();
-    if(!inboxDay||days.indexOf(inboxDay)<0){
-      inboxDay=days[0];
-      for(var k=0;k<days.length;k++){if(d.receipts.some(function(r){return String(r.date||'').slice(0,10)===days[k]&&!r.confirmed;})){inboxDay=days[k];break;}}
-    }
-    drawDay();
-  }
-  function drawDay(){
-    var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
-    var doDia=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});
-    var pendDia=doDia.filter(function(r){return !r.confirmed;}).length;
-    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext'),input=document.getElementById('thorInboxDate');
-    prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
-    prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
-    prev.onclick=function(){if(idx<days.length-1){inboxDay=days[idx+1];drawDay();}};
-    next.onclick=function(){if(idx>0){inboxDay=days[idx-1];drawDay();}};
-    input.value=inboxDay;input.min=days[days.length-1];input.max=days[0];
-    input.onchange=function(){
-      if(days.indexOf(input.value)>=0){inboxDay=input.value;}
-      else{var alvo=input.value,perto=days[0],diff=1e18;days.forEach(function(day){var dd=Math.abs(new Date(day)-new Date(alvo));if(dd<diff){diff=dd;perto=day;}});inboxDay=perto;}
-      drawDay();
-    };
-    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' recibo(s)'+(pendDia?(' · '+pendDia+' pra confirmar'):' · tudo confirmado');
-    list.innerHTML=doDia.map(function(r){
-      var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>'+reverHtml(r);
-      if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
-      return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Se não foi isso, escreve aqui o que tu quis dizer..."></textarea>'
-        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Sim, é isso</button>'
-        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Não, quis dizer outra coisa — enviar correção</button></div></div>';
-    }).join('');
-    function confirm(id,answer,text){
-      fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
-        .then(function(r){if(!r.ok)throw new Error('erro');return load();})
-        .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');});
-    }
-    list.querySelectorAll('a[href*="date="]').forEach(function(a){
-      a.onclick=function(ev){
-        try{
-          var u=new URL(a.getAttribute('href'),location.href);
-          if(u.pathname===location.pathname&&window.__thorGoToLance){
-            ev.preventDefault();
-            modal.classList.remove('aberto');
-            history.replaceState(null,'',u.pathname+u.search);
-            window.__thorGoToLance(u.searchParams);
-          }
-        }catch(e){}
-      };
-    });
-    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){confirm(b.getAttribute('data-inbox-sim'),'sim');};});
-    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve a correção aqui antes de enviar';return;}confirm(id,'nao',t?t.value:'');};});
-  }
-  function load(){
-    return fetch('/api/thor-review/inbox',{credentials:'same-origin'})
-      .then(function(r){return r.ok?r.json():null;}).then(render).catch(function(){});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
-})();
-</script>
 </body></html>

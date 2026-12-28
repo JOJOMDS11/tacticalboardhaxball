@@ -25,6 +25,9 @@ const ROOT = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2
 const INPUT = path.resolve(process.env.HBR2_REPLAY_FEATURES_FILE || path.join(ROOT, 'replay-features.jsonl'));
 const OUTPUT_DIR = path.resolve(process.env.THOR_CHALLENGE_OUTPUT_DIR ||
   path.join(ROOT, 'thor-human-review-challenges'));
+// Historico de lances ja usados pode vir de outra pasta (regeneracao adm
+// gera em pasta temporaria excluindo tudo que ja foi usado, inclusive hoje).
+const HISTORY_DIR = path.resolve(process.env.THOR_CHALLENGE_HISTORY_DIR || OUTPUT_DIR);
 const API_URL = (process.env.THOR_REVIEW_API_URL || '').replace(/\/$/, '');
 const OWNER_PASSWORD = process.env.THOR_REVIEW_PASSWORD_1 || '';
 
@@ -48,16 +51,18 @@ async function readSaved(date, slot) {
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
 }
 async function usedHistory() {
-  let names = [];
-  try { names = await fs.readdir(OUTPUT_DIR); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
   const used = [], experiences = [];
+  for (const dir of new Set([HISTORY_DIR, OUTPUT_DIR])) {
+  let names = [];
+  try { names = await fs.readdir(dir); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
   for (const name of names.filter(n => /^\d{4}-\d{2}-\d{2}(-(teste|oficial-18h(-\d)?))?\.json$/.test(n))) {
     try {
-      const saved = JSON.parse(await fs.readFile(path.join(OUTPUT_DIR, name), 'utf8'));
+      const saved = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'));
       if (saved?.challenge?.playId) { used.push(saved.challenge.playId);
         if (saved.challenge.provenance) experiences.push({ playId: saved.challenge.playId, provenance: saved.challenge.provenance }); }
     } catch { /* arquivo ilegível não apaga nem bloqueia os demais dias */ }
+  }
   }
   return { usedPlayIds: used, usedExperiences: experiences };
 }

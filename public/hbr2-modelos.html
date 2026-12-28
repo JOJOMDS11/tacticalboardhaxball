@@ -279,7 +279,7 @@
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], cache: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
+      const state = { dates: [], modelDates: [], cache: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -1113,7 +1113,7 @@
       }
       async function renderDiary() {
         const root = $("thorDiary"); root.replaceChildren();
-        const dates = state.dates.slice(0, 14);
+        const dates = (state.modelDates.length ? state.modelDates : state.dates).slice(0, 14);
         const entries = await Promise.all(dates.map(async date => {
           const reflexao = await getJson(rawUrl(date, "reflexao.json")).catch(() => null);
           return { date, reflexao };
@@ -1143,7 +1143,7 @@
       function renderHistory() {
         const root = $("history"); root.replaceChildren();
         const select = $("dateSelect"); select.replaceChildren();
-        for (const date of state.dates) {
+        for (const date of (state.modelDates.length ? state.modelDates : state.dates)) {
           const option = node("option", "", dateFmt(date)); option.value = date; select.append(option);
           const item = node("div", "history-item" + (date === state.selected ? " active" : ""));
           item.dataset.date = date;
@@ -1186,17 +1186,28 @@
           const manifestDates = items.map(item => String(item.date || "")).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
           if (versionIndex.latest && /^\d{4}-\d{2}-\d{2}$/.test(String(versionIndex.latest.date || ""))) manifestDates.push(versionIndex.latest.date);
           state.dates = [...new Set([...manifestDates, ...discoveredDates])].sort().reverse();
+          // Data de DESAFIO (versions.json) nao e data de MODELO: hoje pode
+          // ter desafio sem modelos-desafio/<hoje>/modelo.json ainda. So
+          // abre data que a API do GitHub confirmou ter pasta de modelo;
+          // sem isso o painel tentava modelo.json de hoje e morria em 404.
+          state.modelDates = [...new Set(discoveredDates)].sort().reverse();
           if (!state.dates.length) throw new Error("O índice publicado não contém versões diárias.");
+          if (!state.modelDates.length) state.modelDates = state.dates.slice();
           renderDailyChallenge(versionIndex);
           renderActive(active);
           renderHistory();
           const betaDate = versionIndex.latest && versionIndex.latest.date;
-          const latestDate = state.dates[0];
-          const currentSelection = state.selected && state.dates.includes(state.selected) ? state.selected : null;
-          const chosen = preferLatest
-            ? (latestDate && state.dates.includes(latestDate) ? latestDate : state.dates[0])
-            : (currentSelection || (latestDate && state.dates.includes(latestDate) ? latestDate : state.dates[0]));
-          await selectDate(chosen);
+          const latestDate = state.modelDates[0];
+          const currentSelection = state.selected && state.modelDates.includes(state.selected) ? state.selected : null;
+          const chosen = preferLatest ? latestDate : (currentSelection || latestDate);
+          // Pasta existe mas modelo.json pode nao ter subido ainda: cai
+          // pra data anterior publicada em vez de erro 404 na tela.
+          let opened = null, lastError = null;
+          for (const candidate of [chosen, ...state.modelDates.filter(d => d !== chosen)]) {
+            try { await selectDate(candidate); opened = candidate; break; }
+            catch (error) { lastError = error; state.modelDates = state.modelDates.filter(d => d !== candidate); }
+          }
+          if (!opened) throw lastError || new Error("Nenhum modelo publicado carregou.");
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
@@ -1205,7 +1216,7 @@
              selectDate sobrescrevem com o candidato velho (43/15) e o
              botão Atualizar parece quebrado. */
           await memoriaPromise;
-          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
       }

@@ -179,7 +179,7 @@ test('8: teste e oficial-18h no mesmo dia, distintos, sem sobrescrever', async (
   const teste = buildDailyChallenge({ rows, date:'2026-12-27', slot:'teste' });
   const oficial = buildDailyChallenge({ rows, date:'2026-12-27', slot:'oficial-18h', usedPlayIds:[teste.challenge.playId] });
   assert.equal(teste.challenge.label,'Desafio de teste #00');
-  assert.equal(oficial.challenge.scheduledTime,'18:00'); // avaliação é 18h; 22:30/00:00 é desafio público
+  assert.equal(oficial.challenge.scheduledTime,'18:00');
   assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
   let r=await handler(req('/challenges',owner,{date:teste.date,slot:'teste',play:teste.play})); assert.equal(r.status,201);
   r=await handler(req('/challenges',owner,{date:oficial.date,slot:'oficial-18h',play:oficial.play})); assert.equal(r.status,201);
@@ -561,4 +561,72 @@ test('curados ingest-rar furam a fila da avaliação sem reciclar usado', () => 
   const pool = collector.finish();
   assert.ok(pool.retainedCuratedExperiences > 0);
   assert.ok(pool.experiences[0].provenance.curated === true);
+});
+
+test('janela de uma jogada: teto 30s, desfecho encerra antes, sem obrigacao', () => {
+  const longRow = (matchIndex, ballOf, shotTick) => {
+    const samples = [];
+    for (let i = 0; i < 400; i++) samples.push({
+      tick: i * 10, ball: ballOf(i), carrierTeam: 1, carrier: 7,
+      players: [
+        { id: 7, team: 1, x: ballOf(i).x - 20, y: 0 }, { id: 8, team: 1, x: -140, y: 60 },
+        { id: 9, team: 1, x: -260, y: 0 }, { id: 12, team: 2, x: 300, y: 10 },
+        { id: 13, team: 2, x: 140, y: -60 }, { id: 14, team: 2, x: 500, y: 0 }] });
+    return { schemaVersion: 2, sourceReplayId: 'longa-' + matchIndex, matchIndex,
+      stadium: { name: 'Futsal x3 Bazinga', width: 620, height: 270 },
+      rosterSize: { red: 3, blue: 3 }, shotSamples: [{ tick: shotTick, team: 1, playerId: 7 }],
+      referenceSequences: [], stateSamples: samples };
+  };
+  // Posse longa sem desfecho: janela fecha no teto, nao passa de 30s.
+  const capped = extractExperiences([longRow(0, i => ({ x: -400 + i * 2, y: 0 }), 2000)])
+    .experiences.find(e => e.provenance.decisionSource === 'shotSamples');
+  assert.ok(capped, 'experiencia do chute existe');
+  assert.ok(capped.provenance.windowSeconds <= 30, 'teto 30s: ' + capped.provenance.windowSeconds);
+  assert.ok(capped.provenance.windowSeconds > 10, 'nao e mais a janela fixa de 10s');
+  assert.equal(capped.provenance.windowEndReason, 'teto_30s');
+  assert.ok(capped.play.samples.length <= 201);
+  assert.equal(capped.play.samples[capped.provenance.decisionSampleOffset].frame, 2000);
+  // Gol resolve antes: janela termina no desfecho, sem usar os 30s.
+  const goal = extractExperiences([longRow(1, i => ({ x: -100 + i * 3, y: 0 }), 1800)])
+    .experiences.find(e => e.provenance.decisionSource === 'shotSamples');
+  assert.equal(goal.provenance.windowEndReason, 'gol');
+  assert.ok(goal.provenance.windowSeconds < 30, 'gol encerra antes: ' + goal.provenance.windowSeconds);
+});
+
+test('replace-day: troca os 5 sem voto, recusa com voto, arquiva velhos', async () => {
+  const store = memoryStore(); const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const guest = await login(handler, '2', env.THOR_REVIEW_PASSWORD_2);
+  const mkSet = base => buildDailyReviewSet({
+    rows: [0, 1, 2, 3, 4, 5].map(i => memoryRow(base + i)), date: '2026-12-28' });
+  const first = mkSet(20), second = mkSet(40), third = mkSet(60);
+  assert.equal(first.items.length, 5); assert.equal(second.items.length, 5);
+  for (const item of first.items) {
+    const r = await handler(req('/challenges', owner,
+      { date: '2026-12-28', slot: item.slot, play: item.play }));
+    assert.equal(r.status, 201);
+  }
+  let r = await handler(req('/challenges/replace-day', owner,
+    { date: '2026-12-28', confirm: '2026-12-28', checkOnly: true }));
+  assert.equal((await r.json()).canReplace, true);
+  r = await handler(req('/challenges/replace-day', guest,
+    { date: '2026-12-28', confirm: '2026-12-28', checkOnly: true }));
+  assert.equal(r.status, 403);
+  r = await handler(req('/challenges/replace-day', owner,
+    { date: '2026-12-28', confirm: '2026-12-28',
+      items: second.items.map(i => ({ slot: i.slot, play: i.play })) }));
+  assert.equal(r.status, 200, await r.clone().text());
+  const body = await r.json();
+  assert.equal(body.replaced, true);
+  assert.ok((await store.list('challenges-replaced/2026-12-28/')).length === 1, 'velhos arquivados');
+  const list = await (await handler(req('/challenges', owner))).json();
+  assert.deepEqual(list.challenges.map(c => c.playId).sort(),
+    second.items.map(i => i.play.playId).sort());
+  // Com voto confirmado, nao troca mais.
+  await handler(req('/reviews', owner, { playKey: list.challenges[0].playKey,
+    rating: 'boa', stars: 4, aspects: {}, playerRatings: [], comment: 'ok', expectedRevision: 0 }));
+  r = await handler(req('/challenges/replace-day', owner,
+    { date: '2026-12-28', confirm: '2026-12-28',
+      items: third.items.map(i => ({ slot: i.slot, play: i.play })) }));
+  assert.equal(r.status, 409);
 });

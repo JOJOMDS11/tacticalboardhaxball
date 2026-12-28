@@ -7,8 +7,12 @@
 // NUNCA treina. Cada bifurcação muda a decisão de um único jogador: A e B
 // partem do mesmo estado real da memória, usam a mesma versão do controlador
 // e as mesmas sementes (números aleatórios comuns por tick/jogador/ação), os
-// seis jogadores decidem autonomamente a cada estado e o ramo termina em
-// gol, posse controlada do adversário ou 8 segundos.
+// seis jogadores decidem autonomamente a cada estado e o ramo termina com
+// desfecho: gol, gol contra, chute sem gol (defesa ficou com a bola ou
+// segundo chute resolvido), posse controlada do adversário, posse mantida
+// por 20s sem finalizar, bola morta ou, em último caso, o teto de 30 segundos
+// (teto não é obrigação: gol/chute/perda encerram na hora que acontecem). Antes
+// eram só gol/posse/8s e a maioria cortava no meio, sem fim.
 //
 // Honestidade sobre o controlador: o repo não tinha controlador pros seis
 // jogadores (o motor de desafios só roteiriza atacantes vermelhos contra
@@ -23,19 +27,17 @@ import { createHash } from 'node:crypto';
 import { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks,
   perceivedState, detectMechanicsSignals, mechanicsSpeech,
   mechanicsKnowledge, MECHANICS_VERSION } from './mechanics.mjs';
-import { nota2000, bothBad, truncatedShare } from './preference.mjs';
-export { nota2000, bothBad, truncatedShare };
 export { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks, perceivedState,
   detectMechanicsSignals, mechanicsSpeech, mechanicsKnowledge,
   MECHANICS_VERSION };
 
-export const BIFURCATION_VERSION = 'thor-bifurcation-v2';
+export const BIFURCATION_VERSION = 'thor-bifurcation-v3';
 export const BIFURCATION_PHYSICS_VERSION = 'bazinga-motor-kick-v1';
-export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v1';
+export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v3';
 export const BIFURCATION_CATEGORIES = ['com_bola', 'sem_bola', 'defensiva'];
 export const DAILY_QUOTA = Object.freeze({ com_bola: 1, sem_bola: 1, defensiva: 1 });
 export const DAILY_BIFURCATION_COUNT = 3;
-export const BRANCH_MAX_TICKS = 480; // 8 segundos a 60 ticks/s
+export const BRANCH_MAX_TICKS = 1800; // teto 30s a 60 ticks/s; desfecho encerra antes, sem obrigacao de usar os 30
 export const MIN_REPETITIONS = 30;
 export const MAX_REPETITIONS = 100;
 // Teto de candidatos retidos por categoria na geração em streaming: os de
@@ -81,7 +83,9 @@ const roleLabel = p => (p.role || 'VL') + ' ' + (p.team === 'blue' ? 'azul' : 'v
 function initialStateOf(experience) {
   const samples = experience.play?.samples || [];
   const start = experience.provenance?.windowStartIndex ?? 0;
-  const decisionIndex = (experience.provenance?.sampleIndex ?? start) - start;
+  const decisionIndex = Number.isInteger(experience.provenance?.decisionSampleOffset)
+    ? experience.provenance.decisionSampleOffset
+    : (experience.provenance?.sampleIndex ?? start) - start;
   const idx = clamp(decisionIndex, 0, samples.length - 1);
   const sample = samples[idx];
   if (!sample?.ball || !Array.isArray(sample.players) || sample.players.length < 6) return null;
@@ -464,7 +468,9 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
       c.category === category && !used.has(c.candidateId) &&
       !usedPlays.has(c.playId) && !pickedPlays.has(c.playId) && !nearPickedOrUsed(c));
     const randomEligible = poolOf(randomCategory);
-    // Curados (pasta replay foda) furam a fila também na sorteada.
+    // Curados furam a fila também na sorteada: havendo curado elegível na
+    // categoria, a vaga sai dele — mesmo fora do reservatório. Só sem
+    // curado elegível é que o reservatório comum manda.
     const curatedEligible = randomEligible.filter(isCuratedCandidate);
     const reservoir = randomEligible.filter(c => c.randomPool);
     const baseRandomPool = curatedEligible.length ? curatedEligible
@@ -576,6 +582,10 @@ function supportTarget(state, p, seed, tick) {
 // Decisão do portador: passe, chute ou condução, por nota + ruído pareado.
 function carrierDecision(state, carrier, seed, tick) {
   const dir = attackDir(carrier.team);
+  // Urgência só no fim do teto: a jogada tem até 30s pra se resolver do
+  // jeito dela; depois de 12s o chute ganha nota aos poucos e conduzir
+  // perde, pra não tocar de lado até o teto (igual nos ramos A e B).
+  const urgency = Math.min(3, Math.max(0, (tick - 720) / 300));
   const options = [];
   for (const mate of state.players.filter(q => q.team === carrier.team && q.id !== carrier.id)) {
     const option = { kind: 'pass', targetPlayerId: mate.id,
@@ -583,14 +593,14 @@ function carrierDecision(state, carrier, seed, tick) {
     options.push({ ...option, score: scoreOption(state, carrier, option) });
   }
   const goal = goalOf(carrier.team);
-  if (dist(carrier, goal) < 430) {
+  if (dist(carrier, goal) < 430 + urgency * 130) {
     const option = { kind: 'shoot', target: { x: goal.x, y: carrier.y >= 0 ? -42 : 42 } };
-    options.push({ ...option, score: scoreOption(state, carrier, option) - 0.4 });
+    options.push({ ...option, score: scoreOption(state, carrier, option) - 0.4 + urgency * 1.3 });
   }
   const dribble = { kind: 'dribble',
     target: { x: clamp(carrier.x + dir * 150, -510, 510),
       y: clamp(carrier.y * 0.55, -190, 190) } };
-  options.push({ ...dribble, score: scoreOption(state, carrier, dribble) - 0.25 });
+  options.push({ ...dribble, score: scoreOption(state, carrier, dribble) - 0.25 - urgency * 0.9 });
   for (const option of options)
     option.score += (pairedRandom(seed, tick, carrier.id, 'decide:' + option.kind +
       ':' + (option.targetPlayerId || '')) - 0.5) * 0.9;
@@ -641,6 +651,8 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     minOwnGoalDistance: dist(state.ball, ownGoalOf(focal.team)),
     ballDistanceTravelled: 0, focalDistanceTravelled: 0, finalCarrierTeam: carrierTeam };
   let opponentHadBall = ev.opponentPossessionEver, pendingPass = null, currentTick = 0;
+  let pendingShotTeam = null, shotsTaken = 0, deadBallTicks = 0;
+  let sameTeamTicks = 0, sameTeam = null;
   let prevBallPos = { ...state.ball }, prevFocalPos = { x: focal.x, y: focal.y };
   const frames = [];
   const snapshot = tick => ({
@@ -658,6 +670,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
       if (player.team === focal.team) ev.passAttemptsFocalTeam++;
       else ev.passAttemptsOpponent++;
     } else if (kind === 'shoot') {
+      pendingShotTeam = player.team; shotsTaken++;
       if (player.team === focal.team) {
         ev.shotsFocalTeam++;
         if (ev.recoveryTick !== null && currentTick - ev.recoveryTick <= 180)
@@ -808,6 +821,12 @@ export function simulateBranch(initialState, focalPlayerId, option, {
           }
           decisionAt = tick + 22; pendingKick = null;
           carrierAngle = Math.atan2(state.ball.y - hit.p.y, state.ball.x - hit.p.x);
+          // Chute resolvido é fim de lance: defesa ficou com a bola, ou já
+          // é o segundo chute (rebote não vira lance infinito).
+          if (pendingShotTeam && (carrierTeam !== pendingShotTeam || shotsTaken >= 2)) {
+            outcome = 'chute_sem_gol'; endTick = tick;
+          }
+          pendingShotTeam = null;
         }
       }
     }
@@ -819,6 +838,23 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         outcome = 'posse_controlada_adversario'; endTick = tick;
       }
     } else { controlledTeam = null; controlledTicks = 0; }
+    // Bola solta e quase parada por 0,7s: lance morreu, fim declarado.
+    if (!carrierTeam && Math.hypot(state.ball.vx, state.ball.vy) < 0.4) {
+      if (++deadBallTicks >= 42 && outcome === 'tempo_esgotado') {
+        outcome = 'bola_morta'; endTick = tick;
+      }
+    } else deadBallTicks = 0;
+    // Time que tinha a bola segurou 20s sem finalizar: fim com significado
+    // (manteve a posse), em vez de cortar no meio tocando de lado.
+    // Passe (bola solta a caminho de companheiro) não zera a contagem.
+    if (carrierTeam === attackingTeam ||
+        (!carrierTeam && sameTeam === attackingTeam)) {
+      sameTeam = attackingTeam; sameTeamTicks++;
+    } else { sameTeam = carrierTeam; sameTeamTicks = 0; }
+    if (carrierTeam === attackingTeam && sameTeamTicks >= 1200 &&
+        outcome === 'tempo_esgotado') {
+      outcome = 'posse_mantida'; endTick = tick;
+    }
 
     if (carrierTeam === focal.team) {
       ev.focalPossessionTicks++; ev.focalPossessionEver = true;
@@ -837,7 +873,10 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     prevFocalPos = { x: focal.x, y: focal.y };
     if (outcome === 'gol_do_time_com_a_bola' && attackingTeam === focal.team &&
         ev.recoveryTick !== null && tick - ev.recoveryTick <= 180) ev.counterattack = true;
-    if (collectFrames && (tick % 6 === 0 || outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
+    // Frames: a cada 6 ticks ate 12s, depois a cada 30 (tela interpola pelo
+    // tick) — teto de ~157 frames mesmo num ramo de 30s.
+    if (collectFrames && ((tick <= 720 ? tick % 6 === 0 : tick % 30 === 0) ||
+        outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
     if (outcome !== 'tempo_esgotado') break;
     if (tick === maxTicks) endTick = tick;
   }
@@ -1175,11 +1214,7 @@ export function bifurcationChoiceExplanation(item) {
   const mech = mechanicsSpeech(item.mechanicsSignals);
   if (mech) parts.push(mech.replace(/\.$/, ''));
   const sentence1 = parts.join('. ') + '.';
-  const duasRuins = bothBad(item);
-  const sentence2 = duasRuins
-    ? 'As duas opções são ruins (nota abaixo de 1000 nas duas): ' +
-      preferred + ' é só a menos ruim.'
-    : 'Por isso ' + preferred + ' foi a melhor opção.';
+  const sentence2 = 'Por isso ' + preferred + ' foi a melhor opção.';
   // Stats na fala (só diferença >=5 pontos nas repetições guardadas):
   // contra-ataque, passe cortado, bola nas costas, em linguagem de jogo.
   let statsSpeech = '';
@@ -1210,12 +1245,10 @@ export function bifurcationChoiceExplanation(item) {
     addStat('tomou bola nas costas e o adversário ficou com a posse em',
       pctOc(preferred, 'posse_controlada_adversario'), pctOc(other, 'posse_controlada_adversario'), true);
     addStat('tomou gol em', pctOc(preferred, 'gol_contra'), pctOc(other, 'gol_contra'), true);
-    const trunc = truncatedShare(item);
-    if (trunc && (trunc.A > 0 || trunc.B > 0))
-      facts.push({ diff: 0, text: 'gol contra depois do corte de ' +
-        trunc.horizonSeconds + 's fica truncado e não foi contado (' +
-        Math.round(trunc[preferred] * 100) + '% das repetições em ' + preferred +
-        ' bateram no corte)' });
+    addStat('finalizou e a defesa ficou com a bola em',
+      pctOc(preferred, 'chute_sem_gol'), pctOc(other, 'chute_sem_gol'));
+    addStat('manteve a posse até o fim em',
+      pctOc(preferred, 'posse_mantida'), pctOc(other, 'posse_mantida'));
     const top = facts.sort((x, y) => y.diff - x.diff).slice(0, 3);
     if (top.length) statsSpeech = ' Nas ' + reps + ' repetições, ' +
       top.map(f => f.text).join(', ') + '.';
@@ -1226,7 +1259,7 @@ export function bifurcationChoiceExplanation(item) {
     (1 - probabilityA) * Math.log2(1 - probabilityA || 1e-9));
   return {
     bestOption: preferred,
-    summary: sentence1 + statsSpeech + ' ' + sentence2,
+    summary: sentence1.replace(/ Por isso [AB] foi a melhor opção\.$/, '') + statsSpeech + ' ' + sentence2,
     metrics,
     positions,
     focalLabel: roleLabel(focal),
