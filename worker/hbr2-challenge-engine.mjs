@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v19-sim-unificada-azul-vivo';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v20-gk-abafa';
 // Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/3º passe e chute no mesmo lance).
 export const chainOfOrder=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
 export const HBR2_STAGE_MOVEMENT_LIMIT_RANGE = Object.freeze({ minimum: 3, maximum: 5 });
@@ -835,7 +835,9 @@ function blueTargetFor(s,p,i,ballPath){
   // ABAFAR: portador perto e de frente pro gol -> GK sai NA BOLA,
   // nao fica plantado fechando angulo. Alvo colado entre portador e gol;
   // quanto mais perto, mais em cima dele (cx=380 -> alvo ~415 na altura dele).
-  if(carrier&&cx>290&&Math.abs(cy)<165){
+  if(carrier&&cx>290){
+   if(dist(p,b)<70)return{x:Math.min(540,b.x+carrier.vx*3),y:cl(b.y+carrier.vy*3,200)};
+   if(Math.abs(cy)>=165)return{x:Math.max(440,Math.min(512,cx+40)),y:cl(cy*0.45,85)};
    const t=Math.max(0,Math.min(1,(cx-290)/150));
    return{x:Math.min(512,cx+58-38*t),y:cl(cy*(0.8+0.2*t),165)};
   }

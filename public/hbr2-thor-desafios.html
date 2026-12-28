@@ -311,7 +311,9 @@ function blueTargetFor(s,p,i,ballPath){
   // ABAFAR: portador perto e de frente pro gol -> GK sai NA BOLA,
   // nao fica plantado fechando angulo. Alvo colado entre portador e gol;
   // quanto mais perto, mais em cima dele (cx=380 -> alvo ~415 na altura dele).
-  if(carrier&&cx>290&&Math.abs(cy)<165){
+  if(carrier&&cx>290){
+   if(dist(p,b)<70)return{x:Math.min(540,b.x+carrier.vx*3),y:cl(b.y+carrier.vy*3,200)};
+   if(Math.abs(cy)>=165)return{x:Math.max(440,Math.min(512,cx+40)),y:cl(cy*0.45,85)};
    const t=Math.max(0,Math.min(1,(cx-290)/150));
    return{x:Math.min(512,cx+58-38*t),y:cl(cy*(0.8+0.2*t),165)};
   }
