@@ -1,6 +1,7 @@
 // API privada da avaliação humana do THOR.
 // Persistência: Netlify Blobs (armazenamento privado, fora do site público
-// e fora do Git). Registros são append-only; nenhuma rota apaga histórico.
+// e fora do Git). Registros são append-only; única exceção: adm apagar o
+// conjunto legado de teste da bifurcação (votos/histórico nunca apagam).
 import { getStore } from '@netlify/blobs';
 import { createHandler } from '../../thor-human-review/server/core.mjs';
 
@@ -15,7 +16,10 @@ function blobStore() {
     async list(prefix) {
       const { blobs } = await store.list({ prefix });
       return blobs.map(b => b.key).sort();
-    }
+    },
+    // Único delete do sistema: conjunto legado de teste da bifurcação,
+    // só adm com confirmação da data (ver core.mjs). Histórico/votos ficam.
+    async delete(key) { await store.delete(key); return true; }
   };
 }
 

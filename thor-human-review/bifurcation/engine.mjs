@@ -301,31 +301,45 @@ export function bifurcationCandidates(experiences) {
 // uniforme determinístico pra sorteada continuar sorteio de verdade entre
 // todos os candidatos válidos, sem reter milhares deles. Candidatos já
 // usados em dias anteriores são descartados na entrada.
+export const NEAR_DUPLICATE_SAMPLE_GAP = 240;
+export function isNearDuplicateExperience(a, b) {
+  const pa = a?.provenance || a, pb = b?.provenance || b;
+  if (!pa?.matchKey || pa.matchKey !== pb?.matchKey) return false;
+  if (!Number.isFinite(pa.sampleIndex) || !Number.isFinite(pb.sampleIndex)) return false;
+  return Math.abs(pa.sampleIndex - pb.sampleIndex) < NEAR_DUPLICATE_SAMPLE_GAP;
+}
 export function createBifurcationCandidateCollector({
-  date, usedCandidateIds = [],
+  date, usedCandidateIds = [], usedPlayIds = [], usedExperiences = [],
+  seedSalt = '',
   doubtCap = CANDIDATE_DOUBT_CAP_PER_CATEGORY,
   randomCap = CANDIDATE_RANDOM_CAP_PER_CATEGORY
 } = {}) {
   const used = new Set(usedCandidateIds);
+  const usedPlays = new Set([...usedPlayIds, ...usedCandidateIds,
+    ...usedExperiences.map(e => e?.playId).filter(Boolean)]);
   const byCategory = new Map(BIFURCATION_CATEGORIES.map(category => [category, {
     top: [], reservoir: [], seen: 0,
-    rng: seededRng('thor-bifurcacao-reservoir:' + date + ':' + category)
+    rng: seededRng('thor-bifurcacao-reservoir:' + date + ':' + seedSalt + ':' + category)
   }]));
   let totalCandidates = 0;
-  const better = (a, b) => a.doubt > b.doubt ||
-    (a.doubt === b.doubt && a.candidateId < b.candidateId);
+  const tieKey = c => sha('thor-bifurcacao-duvida:' + date + ':' + seedSalt + ':' +
+    c.category + ':' + c.candidateId);
+  const byDoubt = (a, b) => Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
+    tieKey(a).localeCompare(tieKey(b));
+  const better = (a, b) => byDoubt(a, b) < 0;
   function addCandidate(candidate) {
     totalCandidates++;
-    if (used.has(candidate.candidateId)) return;
+    if (used.has(candidate.candidateId) || usedPlays.has(candidate.playId)) return;
+    if (usedExperiences.some(e => isNearDuplicateExperience(candidate, e))) return;
     const bucket = byCategory.get(candidate.category);
     if (!bucket) return;
     // Maior dúvida: mantém os doubtCap melhores, ordenados.
     if (bucket.top.length < doubtCap) {
       bucket.top.push(candidate);
-      bucket.top.sort((a, b) => b.doubt - a.doubt || a.candidateId.localeCompare(b.candidateId));
+      bucket.top.sort(byDoubt);
     } else if (doubtCap > 0 && better(candidate, bucket.top[bucket.top.length - 1])) {
       bucket.top[bucket.top.length - 1] = candidate;
-      bucket.top.sort((a, b) => b.doubt - a.doubt || a.candidateId.localeCompare(b.candidateId));
+      bucket.top.sort(byDoubt);
     }
     // Reservatório uniforme (algoritmo R) pra vaga sorteada.
     bucket.seen++;
@@ -361,45 +375,60 @@ export function createBifurcationCandidateCollector({
 // vagas; dentro dela, candidato ao acaso), as outras duas por maior
 // dúvida. Determinística por data; nunca repete candidato nem experiência
 // no mesmo dia; sem candidato suficiente numa categoria, para e avisa.
-export function selectDailyBifurcations(candidates, date, usedCandidateIds = []) {
+export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
+  { usedPlayIds = [], usedExperiences = [], seedSalt = '' } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const used = new Set(usedCandidateIds);
-  const rng = seededRng('thor-bifurcacao:' + date);
-  const slots = ['com_bola', 'sem_bola', 'defensiva'];
-  const randomSlotIndex = Math.floor(rng() * slots.length);
-  const randomCategory = slots[randomSlotIndex];
-  const picked = [], usedPlayIds = new Set();
-  const poolOf = category => (candidates || []).filter(c =>
-    c.category === category && !used.has(c.candidateId) && !usedPlayIds.has(c.playId));
-  // A sorteada entra primeiro pra cota não brigar com o sorteio.
-  const randomEligible = poolOf(randomCategory);
-  const reservoir = randomEligible.filter(c => c.randomPool);
-  const randomPool = reservoir.length ? reservoir : randomEligible;
-  if (!randomPool.length)
-    return { ok: false, date, reason: 'Sem candidato válido na categoria sorteada (' +
-      randomCategory + '); nada foi fabricado nem reciclado.' };
-  const randomPick = randomPool[Math.floor(rng() * randomPool.length)];
-  picked.push({ ...randomPick, selectionMode: 'sorteada', measuredOnly: true, trainingEligible: false });
-  usedPlayIds.add(randomPick.playId);
-  for (const category of BIFURCATION_CATEGORIES) {
-    const needed = DAILY_QUOTA[category] - (category === randomCategory ? 1 : 0);
-    const pool = poolOf(category).sort((a, b) => b.doubt - a.doubt ||
-      a.candidateId.localeCompare(b.candidateId));
-    if (pool.length < needed)
-      return { ok: false, date, reason: 'Candidatos insuficientes em ' + category +
-        ' (' + pool.length + ' de ' + needed + ' por dúvida); nada foi fabricado nem reciclado.' };
-    for (const candidate of pool.slice(0, needed)) {
-      picked.push({ ...candidate, selectionMode: 'duvida', measuredOnly: false, trainingEligible: true });
-      usedPlayIds.add(candidate.playId);
+  // usedCandidateIds pode trazer candidateId OU playId: experiência usada em
+  // qualquer categoria/dia nunca volta em outra categoria.
+  const usedPlays = new Set([...usedPlayIds, ...usedCandidateIds,
+    ...usedExperiences.map(e => e?.playId).filter(Boolean)]);
+  const tieKey = c => sha('thor-bifurcacao-duvida:' + date + ':' + seedSalt + ':' +
+    c.category + ':' + c.candidateId);
+  const byDoubt = (a, b) => Math.round(b.doubt * 1000) - Math.round(a.doubt * 1000) ||
+    tieKey(a).localeCompare(tieKey(b));
+  const attempt = (strictNear) => {
+    const rng = seededRng('thor-bifurcacao:' + date + ':' + seedSalt);
+    const slots = ['com_bola', 'sem_bola', 'defensiva'];
+    const randomCategory = slots[Math.floor(rng() * slots.length)];
+    const picked = [], pickedPlays = new Set();
+    const nearPickedOrUsed = c => strictNear &&
+      (picked.some(p => isNearDuplicateExperience(c, p)) ||
+       usedExperiences.some(e => isNearDuplicateExperience(c, e)));
+    const poolOf = category => (candidates || []).filter(c =>
+      c.category === category && !used.has(c.candidateId) &&
+      !usedPlays.has(c.playId) && !pickedPlays.has(c.playId) && !nearPickedOrUsed(c));
+    const randomEligible = poolOf(randomCategory);
+    const reservoir = randomEligible.filter(c => c.randomPool);
+    const randomPool = (reservoir.length ? reservoir : randomEligible)
+      .slice().sort((a, b) => tieKey(a).localeCompare(tieKey(b)));
+    if (!randomPool.length) return null;
+    const randomPick = randomPool[Math.floor(rng() * randomPool.length)];
+    picked.push({ ...randomPick, selectionMode: 'sorteada', measuredOnly: true, trainingEligible: false });
+    pickedPlays.add(randomPick.playId);
+    for (const category of BIFURCATION_CATEGORIES) {
+      const needed = DAILY_QUOTA[category] - (category === randomCategory ? 1 : 0);
+      if (!needed) continue;
+      const pool = poolOf(category).sort(byDoubt);
+      if (pool.length < needed) return null;
+      for (const candidate of pool.slice(0, needed)) {
+        picked.push({ ...candidate, selectionMode: 'duvida', measuredOnly: false, trainingEligible: true });
+        pickedPlays.add(candidate.playId);
+      }
     }
-  }
-  const order = { com_bola: 0, sem_bola: 1, defensiva: 2 };
-  picked.sort((a, b) => order[a.category] - order[b.category] ||
-    (a.selectionMode === 'sorteada' ? 1 : 0) - (b.selectionMode === 'sorteada' ? 1 : 0) ||
-    b.doubt - a.doubt);
-  return { ok: true, date, randomCategory, items: picked.map((item, i) => ({
-    ...item, slot: i + 1, itemId: date + '-' + (i + 1) + '-' + item.category
-  })) };
+    if (picked.length !== 3 || pickedPlays.size !== 3 ||
+        new Set(picked.map(i => i.candidateId)).size !== 3 ||
+        new Set(picked.map(i => i.category)).size !== 3) return null;
+    const order = { com_bola: 0, sem_bola: 1, defensiva: 2 };
+    picked.sort((a, b) => order[a.category] - order[b.category]);
+    return { ok: true, date, randomCategory, seedSalt: seedSalt || null,
+      items: picked.map((item, i) => ({ ...item, slot: i + 1,
+        itemId: date + '-' + (i + 1) + '-' + item.category })) };
+  };
+  // Estrito: nem experiência igual nem lance vizinho da mesma partida
+  // (parece a mesma jogada). Só relaxa o vizinho se não fechar 3 distintas.
+  return attempt(true) || attempt(false) || { ok: false, date,
+    reason: 'Sem 3 experiências distintas (1 por categoria) fora das já usadas; nada foi fabricado nem reciclado.' };
 }
 
 // --- Simulação autônoma dos seis (controlador v1) ---
@@ -785,6 +814,7 @@ function branchExplanation(item, simulation) {
 
 export function buildDailyBifurcationSet({ experiences, candidates: pooledCandidates,
   totalCandidates, retainedCandidates, date, usedCandidateIds = [],
+  usedPlayIds = [], usedExperiences = [], seedSalt = '',
   budgetMs = 30000, repetitions = null, generatedAt } = {}) {
   const candidates = pooledCandidates || bifurcationCandidates(experiences);
   const rejected = [];
@@ -792,7 +822,8 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
   // o candidato é descartado e a seleção tenta o próximo, sem fabricar.
   for (let attempt = 0; attempt < 25; attempt++) {
     const selection = selectDailyBifurcations(candidates, date,
-      [...usedCandidateIds, ...rejected]);
+      [...usedCandidateIds, ...rejected],
+      { usedPlayIds, usedExperiences, seedSalt });
     if (!selection.ok) return { ...selection,
       candidates: totalCandidates ?? candidates.length,
       candidatePool: retainedCandidates ?? candidates.length,
@@ -817,13 +848,13 @@ export function buildDailyBifurcationSet({ experiences, candidates: pooledCandid
         simulation
       });
     }
-    if (identical) { rejected.push(identical.candidateId); continue; }
+    if (identical) { rejected.push(identical.candidateId, identical.playId); continue; }
     return {
       ok: true, date, timezone: 'America/Sao_Paulo',
       bifurcationVersion: BIFURCATION_VERSION,
       controllerVersion: THOR_CONTROLLER_VERSION,
       physicsVersion: BIFURCATION_PHYSICS_VERSION, testOnly: false,
-      quota: DAILY_QUOTA, randomCategory: selection.randomCategory,
+      quota: DAILY_QUOTA, randomCategory: selection.randomCategory, seedSalt: seedSalt || null,
       candidates: totalCandidates ?? candidates.length,
       candidatePool: retainedCandidates ?? candidates.length,
       rejectedIdenticalBranches: rejected,

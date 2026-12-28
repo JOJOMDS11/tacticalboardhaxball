@@ -30,18 +30,26 @@ function todayInSaoPaulo() {
   const value = type => parts.find(part => part.type === type)?.value;
   return value('year') + '-' + value('month') + '-' + value('day');
 }
-async function usedCandidateIds() {
+// Experiências já usadas em OUTROS dias: candidato, playId e lance vizinho
+// da mesma partida nunca voltam (era a mesma jogada repetida). O arquivo do
+// próprio dia fica fora pra regeneração com --salt poder trocar o conjunto.
+async function usedHistory(exceptDate) {
   let names = [];
   try { names = await fs.readdir(OUTPUT_DIR); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
-  const used = [];
-  for (const name of names.filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n))) {
+  const candidateIds = [], playIds = [], experiences = [];
+  for (const name of names.filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) &&
+      n !== exceptDate + '.json')) {
     try {
       const saved = JSON.parse(await fs.readFile(path.join(OUTPUT_DIR, name), 'utf8'));
-      for (const item of saved.items || []) if (item.candidateId) used.push(item.candidateId);
+      for (const item of saved.items || []) {
+        if (item.candidateId) candidateIds.push(item.candidateId);
+        if (item.playId) playIds.push(item.playId);
+        if (item.provenance) experiences.push({ playId: item.playId, ...item.provenance });
+      }
     } catch { /* arquivo ilegível não apaga nem bloqueia os demais dias */ }
   }
-  return used;
+  return { candidateIds, playIds, experiences };
 }
 async function publishToApi(set) {
   if (!Array.isArray(set.items) || set.items.length !== 3 ||
@@ -70,6 +78,10 @@ async function publishToApi(set) {
 async function main() {
   const dateArg = process.argv.slice(2).find(a => /^\d{4}-\d{2}-\d{2}$/.test(a));
   const date = dateArg || todayInSaoPaulo();
+  // Regenerar o mesmo dia trocando as jogadas: --salt novo (ou env). Sem
+  // salt, a seleção é determinística por data de propósito.
+  const saltArg = process.argv.slice(2).find(a => a.startsWith('--salt='));
+  const seedSalt = (saltArg ? saltArg.slice(7) : process.env.THOR_BIFURCATION_SEED_SALT || '').trim();
   await fs.mkdir(OUTPUT_DIR, { recursive: true, mode: 0o750 });
   const file = path.join(OUTPUT_DIR, date + '.json');
   let set = null, created = false;
@@ -80,8 +92,10 @@ async function main() {
     // Streaming linha a linha + coletor com teto: nunca carregar o arquivo
     // inteiro, as 163 mil amostras ou milhares de experiências/candidatos
     // de uma vez (OOM com heap de ~256 MB na VPS).
-    const usedIds = await usedCandidateIds();
-    const collector = createBifurcationCandidateCollector({ date, usedCandidateIds: usedIds });
+    const used = await usedHistory(date);
+    const collector = createBifurcationCandidateCollector({ date, seedSalt,
+      usedCandidateIds: used.candidateIds, usedPlayIds: used.playIds,
+      usedExperiences: used.experiences });
     let audit;
     try {
       audit = await streamMemoryAudit(INPUT, {
@@ -101,7 +115,9 @@ async function main() {
     set = buildDailyBifurcationSet({ candidates: pool.candidates,
       totalCandidates: pool.totalCandidates,
       retainedCandidates: pool.retainedCandidates,
-      date, usedCandidateIds: usedIds, budgetMs: BUDGET_MS });
+      date, seedSalt, usedCandidateIds: used.candidateIds,
+      usedPlayIds: used.playIds, usedExperiences: used.experiences,
+      budgetMs: BUDGET_MS });
     if (!set.ok) {
       console.log(JSON.stringify({ ...set, source: INPUT, audit }, null, 2));
       process.exitCode = 2;
@@ -119,6 +135,7 @@ async function main() {
   const publication = await publishToApi(set);
   console.log(JSON.stringify({ ok: true, date, created, file, publication,
     quota: set.quota, candidates: set.candidates, candidatePool: set.candidatePool,
+    seedSalt: set.seedSalt || null, playIds: set.items.map(i => i.playId),
     items: set.items.map(item => ({ itemId: item.itemId, category: item.category,
       selectionMode: item.selectionMode, focal: item.focalLabel,
       doubt: item.thorPreference.doubt, repetitions: item.simulation.repetitions,

@@ -110,8 +110,10 @@ test('1: cota diária 1 com bola, 1 sem bola, 1 defensiva; 2 por dúvida', () =>
     const doubts = selection.items.filter(i => i.category === category && i.selectionMode === 'duvida')
       .map(i => i.doubt);
     const rest = candidates.filter(c => c.category === category &&
-      !selection.items.some(i => i.candidateId === c.candidateId || i.playId === c.playId)).map(c => c.doubt);
-    if (doubts.length && rest.length) assert.ok(Math.min(...doubts) >= Math.max(...rest) - 1e-9);
+      !selection.items.some(i => i.candidateId === c.candidateId || i.playId === c.playId ||
+        (i.provenance?.matchKey && i.provenance.matchKey === c.provenance?.matchKey &&
+         Math.abs(i.provenance.sampleIndex - c.provenance.sampleIndex) < 240))).map(c => c.doubt);
+    if (doubts.length && rest.length) assert.ok(Math.min(...doubts) >= Math.max(...rest) - 0.001); // empate de dúvida (3 casas) desempata pela seed da data
   }
 });
 
@@ -621,4 +623,62 @@ test('17: adm vê kun só depois do próprio voto; absorção inclui avaliação
   const run = await (await handler(req('/absorption/run', owner, {}))).json();
   assert.equal(run.created, true);
   assert.equal(run.absorption.counts.reviews, 2, 'avaliação humana absorvida sem esperar 50');
+});
+
+test('18: mesma jogada nunca repete — distinta no dia, entre dias e com salt', async () => {
+  const candidates = bifurcationCandidates(audit.experiences);
+  const day1 = selectDailyBifurcations(candidates, '2026-12-28');
+  assert.equal(day1.ok, true);
+  assert.equal(new Set(day1.items.map(i => i.playId)).size, 3);
+  assert.equal(new Set(day1.items.map(i => i.category)).size, 3);
+  // Dia seguinte excluindo só os playIds: nenhuma experiência volta,
+  // nem em outra categoria (candidateId diferente não salva).
+  const day2 = selectDailyBifurcations(candidates, '2026-12-29', [],
+    { usedPlayIds: day1.items.map(i => i.playId),
+      usedExperiences: day1.items.map(i => ({ playId: i.playId, ...i.provenance })) });
+  assert.equal(day2.ok, true);
+  assert.ok(!day2.items.some(i => day1.items.some(d => d.playId === i.playId)));
+  // Determinística por data, mas salt novo troca o conjunto do mesmo dia.
+  const again = selectDailyBifurcations(candidates, '2026-12-28');
+  assert.deepEqual(again.items.map(i => i.candidateId), day1.items.map(i => i.candidateId));
+  const salted = selectDailyBifurcations(candidates, '2026-12-28', [], { seedSalt: 'regen-1' });
+  assert.equal(salted.ok, true);
+  assert.notDeepEqual(salted.items.map(i => i.candidateId), day1.items.map(i => i.candidateId));
+  // API recusa conjunto com playId repetido de outro dia.
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1);
+  assert.equal((await handler(req('/bifurcation', owner, minimalSet('2026-12-28')))).status, 201);
+  const repeat = minimalSet('2026-12-29');
+  repeat.items[0].playId = 'play-2026-12-28-1';
+  assert.equal((await handler(req('/bifurcation', owner, repeat))).status, 400);
+});
+
+test('19: adm apaga legado de 5 do store, nunca o conjunto novo de 3', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  const legacy = minimalSet('2026-12-27');
+  legacy.items = [...legacy.items,
+    { ...legacy.items[0], itemId: '2026-12-27-4-com_bola', slot: 4, candidateId: 'cand-x4', playId: 'play-x4' },
+    { ...legacy.items[2], itemId: '2026-12-27-5-defensiva', slot: 5, candidateId: 'cand-x5', playId: 'play-x5' }];
+  // Semeia direto no store via POST de outro dia não serve (exige 3):
+  // usa o handler com conjunto novo e confere a proteção, e o legado
+  // entra pelo store interno do teste de integração abaixo.
+  assert.equal((await handler(req('/bifurcation/delete-legacy', guest,
+    { date: '2026-12-27', confirm: '2026-12-27' }))).status, 403);
+  assert.equal((await handler(req('/bifurcation/delete-legacy', owner,
+    { date: '2026-12-27', confirm: 'errado' }))).status, 400);
+  assert.equal((await handler(req('/bifurcation', owner, minimalSet('2026-12-27')))).status, 201);
+  assert.equal((await handler(req('/bifurcation/delete-legacy', owner,
+    { date: '2026-12-27', confirm: '2026-12-27' }))).status, 409,
+    'conjunto novo de 3 nunca apaga por aqui');
+  const store = memoryStore();
+  await store.setNew('bifurcations/2026-12-27.json', legacy);
+  const h2 = createHandler({ store, env });
+  const o2 = await login(h2, 1);
+  const del = await (await h2(req('/bifurcation/delete-legacy', o2,
+    { date: '2026-12-27', confirm: '2026-12-27' }))).json();
+  assert.equal(del.deleted, true); assert.equal(del.items, 5);
+  assert.equal(await store.get('bifurcations/2026-12-27.json'), null);
+  // Depois de apagar o legado, as 3 novas distintas entram.
+  assert.equal((await h2(req('/bifurcation', o2, minimalSet('2026-12-27')))).status, 201);
 });

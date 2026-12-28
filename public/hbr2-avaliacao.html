@@ -111,8 +111,24 @@ button,select,textarea{border-radius:4px}.pill{border-radius:3px}
 th,td{border:1px solid #2d2950;text-align:center}
 .mark{border-radius:4px}.back{border-radius:4px}
 
-.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,12,.84)}
-.modal[hidden]{display:none}.dialog{width:min(620px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(5,4,12,.84)}
+.modal[hidden]{display:none}.dialog{width:min(880px,100%);max-height:96vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:12px 14px}
+.dialog h2{margin:0;font-size:18px}.dialog .muted{margin:2px 0 6px;font-size:12px}
+.dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;align-items:start}
+.dialog label.lab{margin:8px 0 4px;font-size:11px}
+.dialog .seg button{padding:7px 4px;font-size:13px}
+.dialog .stars button{font-size:26px;padding:0 3px}.dialog .stars .stars-num{font-size:12px;margin-left:6px}
+.dialog .aspects{grid-template-columns:repeat(3,1fr);gap:5px}
+.dialog .aspect{padding:5px 6px}.dialog .aspect span{font-size:11px;margin-bottom:3px}
+.dialog .aspect .mini button{padding:3px 1px;font-size:11px}
+.dialog .player{padding:6px 8px;margin-bottom:6px}
+.dialog .player-head{margin-bottom:4px}.dialog .player-head strong{font-size:13px}
+.dialog .player .seg button{padding:5px 3px;font-size:12px}
+.dialog .player .stars button{font-size:20px}
+.dialog textarea{min-height:52px;font-size:14px;padding:7px 9px}
+.dialog .save-row{position:sticky;bottom:-12px;background:#141222;padding:8px 0 2px;margin-top:8px;gap:8px}
+.dialog .save-row button{padding:8px 14px}
+@media(max-width:720px){.dialog-grid{grid-template-columns:1fr}.dialog .aspects{grid-template-columns:repeat(3,1fr)}}
 #avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
 </style>
 </head>
@@ -181,16 +197,19 @@ th,td{border:1px solid #2d2950;text-align:center}
 <button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
 <div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
 <div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
-<p class="muted">O replay terminou. Preenche aqui ou fecha e usa o botão Avaliar quando quiser — rever o lance não reabre este popout.</p>
+<p class="muted">Preenche aqui ou fecha (Esc) e usa o botão Avaliar — rever não reabre o popout.</p>
+<div class="dialog-grid"><div>
 <label class="lab">A jogada foi…</label>
 <div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
 <label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
-<label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="modalAspects"></div>
-<label class="lab">Jogadores — bom, neutro ou ruim, com nota de 1 a 5</label><div id="modalPlayers"></div>
+<label class="lab">Aspectos (opcional)</label><div class="aspects" id="modalAspects"></div>
 <label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
 <textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
+</div><div>
+<label class="lab">Jogadores — bom, neutro ou ruim, nota 1 a 5</label><div id="modalPlayers"></div>
+</div></div>
 <div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
-<button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar</button><span id="modalMsg"></span></div>
+<button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar (Esc)</button><span id="modalMsg"></span></div>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -514,8 +533,11 @@ function openVote(){
  $('modalMsg').textContent='';$('voteModal').hidden=false;
 }
 $('avaliarBtn').onclick=openVote; // Avaliar fica sempre visível pra abrir manual
-$('modalClose').onclick=()=>{$('voteModal').hidden=true;};
-$('modalRewatch').onclick=()=>{$('voteModal').hidden=true;replayPlayer.restart();};
+function closeVote(){$('comment').value=$('modalComment').value;$('voteModal').hidden=true;}
+$('modalClose').onclick=closeVote;
+$('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('voteModal').hidden)closeVote();});
+$('voteModal').addEventListener('click',e=>{if(e.target===$('voteModal'))closeVote();});
 document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
  rating=b.dataset.v;
  document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));

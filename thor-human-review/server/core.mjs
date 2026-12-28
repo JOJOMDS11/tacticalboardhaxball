@@ -61,6 +61,7 @@ export function memoryStore() {
       data.set(key, structuredClone(value)); return true;
     },
     async list(prefix) { return [...data.keys()].filter(k => k.startsWith(prefix)).sort(); },
+    async delete(key) { return data.delete(key); },
     _data: data
   };
 }
@@ -558,7 +559,14 @@ export function createHandler({ store, env }) {
         if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
         const quota = { com_bola: 0, sem_bola: 0, defensiva: 0 };
         let randomCount = 0;
-        const itemIds = new Set();
+        const itemIds = new Set(), candidateIds = new Set(), playIds = new Set();
+        // Experiência já usada em outro dia nunca volta, em nenhuma categoria.
+        const usedPlayIds = new Set();
+        for (const k of await store.list('bifurcations/')) {
+          const other = await store.get(k);
+          if (!other || other.date === date) continue;
+          for (const i of other.items || []) if (i.playId) usedPlayIds.add(i.playId);
+        }
         for (const item of body.items) {
           if (!quota.hasOwnProperty(item?.category)) return json({ error: 'Categoria inválida.' }, 400);
           quota[item.category]++;
@@ -570,6 +578,16 @@ export function createHandler({ store, env }) {
             return json({ error: 'Item por dúvida precisa ser elegível a treino.' }, 400);
           if (!item.itemId || itemIds.has(item.itemId)) return json({ error: 'itemId inválido ou repetido.' }, 400);
           itemIds.add(item.itemId);
+          if (!item.candidateId || candidateIds.has(item.candidateId) ||
+              !item.playId || playIds.has(item.playId) || usedPlayIds.has(item.playId))
+            return json({ error: 'As 3 bifurcações precisam ser experiências distintas e novas.' }, 400);
+          candidateIds.add(item.candidateId); playIds.add(item.playId);
+          const near = body.items.some(other => other !== item &&
+            other.provenance?.matchKey && other.provenance.matchKey === item.provenance?.matchKey &&
+            Number.isFinite(other.provenance.sampleIndex) &&
+            Number.isFinite(item.provenance?.sampleIndex) &&
+            Math.abs(other.provenance.sampleIndex - item.provenance.sampleIndex) < 240);
+          if (near) return json({ error: 'Lances vizinhos da mesma partida parecem a mesma jogada.' }, 400);
           const players = item.initialState?.players || [];
           if (players.length !== 6 ||
               players.filter(p => p.team === 'red').length !== 3 ||
@@ -615,6 +633,23 @@ export function createHandler({ store, env }) {
         const ok = await store.setNew('bifurcations/' + date + '.json', record);
         if (!ok) return json({ ok: true, created: false, date, items: 3 });
         return json({ ok: true, created: true, date, items: 3 }, 201);
+      }
+      if (route === '/bifurcation/delete-legacy' && request.method === 'POST') {
+        // Adm apaga SÓ o conjunto legado de teste (5 itens/v1/testOnly),
+        // com confirmação digitando a data. Conjunto novo de 3 nunca apaga
+        // por aqui; votos antigos ficam guardados (são teste, fora do treino).
+        if (me.role !== 'owner') return json({ error: 'Só o adm apaga o legado.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        if (!date || body.confirm !== date)
+          return json({ error: 'Confirma digitando a data exata.' }, 400);
+        const existing = await bifurcationSetOf(date);
+        if (!existing) return json({ ok: true, deleted: false, date, reason: 'Nada nesse dia.' });
+        if (!isLegacyBifurcationSet(existing))
+          return json({ error: 'Esse dia já tem o conjunto novo de 3; não apago.' }, 409);
+        await store.delete('bifurcations/' + date + '.json');
+        return json({ ok: true, deleted: true, date, items: existing.items?.length || 0,
+          note: 'Legado de teste apagado do site; votos antigos preservados fora do treino.' });
       }
       if (route === '/bifurcation/votes' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
