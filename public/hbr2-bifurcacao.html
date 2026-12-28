@@ -450,7 +450,7 @@ async function loadMetrics(){
    ['Concordância entre avaliadores',pct(m.concordance.agreementRate),m.concordance.pairs+' pares comparados'],
    ['Acerto do THOR contra votos',pct(m.thorAccuracy.overall.thorAccuracy),m.thorAccuracy.overall.votes+' votos no escopo'],
    ['Evolução (só sorteada)',m.evolution.length?pct(m.evolution.at(-1).cumulativeAccuracy):'sem dados',m.evolution.reduce((s,e)=>s+e.votes,0)+' votos sorteados'],
-   ['Pendentes pra ti',String(myPending),'votos de treino: '+m.trainingVotes+' · próximo candidato em '+m.nextCandidateAt]
+   ['Pendentes pra ti',String(myPending),'votos de treino: '+m.trainingVotes+' · absorção diária às '+(m.nextAbsorption||'04:00 America/Sao_Paulo')]
   ].map(([label,value,sub])=>'<div class="metric"><span class="muted">'+label+'</span><strong>'+value+'</strong><span class="muted">'+sub+'</span></div>').join('');
   $('divergence').innerHTML=m.divergence.length?'<h3>Divergências interpretadas</h3>'+
    m.divergence.slice(-5).map(d=>'<p class="muted">'+d.date+' · '+CATEGORY_LABEL[d.category]+

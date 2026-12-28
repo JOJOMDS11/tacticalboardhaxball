@@ -79,6 +79,25 @@ async function secretEqual(a, b) {
   for (let i = 0; i < u.length; i++) m |= u[i] ^ v[i];
   return m === 0;
 }
+// Senha de avaliador criado pelo adm: só hash PBKDF2 no servidor, nunca texto.
+export async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 210000 }, key, 256);
+  return { algo: 'PBKDF2-SHA256', iterations: 210000,
+    salt: Buffer.from(salt).toString('base64url'),
+    hash: Buffer.from(bits).toString('base64url') };
+}
+export async function verifyPassword(password, stored) {
+  if (!stored?.hash || !stored?.salt) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256',
+      salt: Buffer.from(stored.salt, 'base64url'),
+      iterations: stored.iterations || 210000 }, key, 256);
+  return secretEqual(Buffer.from(bits).toString('base64url'), stored.hash);
+}
 export async function createSession(secret, reviewerId, role) {
   const now = Math.floor(Date.now() / 1000);
   const payload = b64u(enc.encode(JSON.stringify({ reviewerId, role, issuedAt: now, expiresAt: now + TTL, nonce: crypto.randomUUID() })));
@@ -188,7 +207,38 @@ export function createHandler({ store, env }) {
     new Set(activeReviewers.map(id => passwords[id])).size === activeReviewers.length;
   const attempts = new Map();
 
-  async function session(request) { return configured ? readSession(cookieValue(request, COOKIE), secret) : null; }
+  // Avaliadores criados pelo adm na página de modelos (limite 5 no total).
+  // Registro versionado append-only; senha só como hash, nunca devolvida.
+  async function evaluatorRecord(id) {
+    const keys = await store.list('evaluators/' + id + '/');
+    return keys.length ? store.get(keys[keys.length - 1]) : null;
+  }
+  async function evaluatorRegistry() {
+    const out = [];
+    for (const [i, id] of REVIEWER_IDS.entries()) {
+      const record = await evaluatorRecord(id);
+      const fromEnv = passwords[id].length >= 12;
+      if (!fromEnv && !record?.passwordHash) continue;
+      out.push({ reviewerId: id, slot: i + 1,
+        name: record?.name || (id === 'avaliador-1' ? 'jojos' : id === 'avaliador-2' ? 'kun' : 'avaliador ' + (i + 1)),
+        role: id === 'avaliador-1' ? 'owner' : 'guest',
+        source: record?.passwordHash ? 'adm' : 'env',
+        active: record ? record.active !== false : true,
+        createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null });
+    }
+    return out;
+  }
+  async function currentActiveReviewers() {
+    return (await evaluatorRegistry()).filter(e => e.active).map(e => e.reviewerId);
+  }
+  async function session(request) {
+    if (!configured) return null;
+    const me = await readSession(cookieValue(request, COOKIE), secret);
+    if (!me) return null;
+    const record = await evaluatorRecord(me.reviewerId);
+    if (record && record.active === false) return null; // desativado perde a sessão
+    return me;
+  }
   async function playKeyOf(play) { return sha(JSON.stringify([play.missionId, play.replayId, play.matchId, play.playId])); }
   async function latestPlay(key) {
     const keys = await store.list('plays/' + key + '/');
@@ -207,6 +257,22 @@ export function createHandler({ store, env }) {
     for (const k of keys) { const r = await store.get(k); if (r) out.push(r); }
     return out.sort((a, b) => a.reviewerId.localeCompare(b.reviewerId) || a.revision - b.revision);
   }
+
+  async function allReviews() {
+    const out = [];
+    for (const k of await store.list('reviews/')) {
+      const r = await store.get(k); if (r) out.push(r);
+    }
+    return out.sort((a,b)=>String(a.recordedAt).localeCompare(String(b.recordedAt)));
+  }
+  async function absorptionRecords() {
+    const out = [];
+    for (const k of await store.list('absorption/')) {
+      const r = await store.get(k); if (r) out.push(r);
+    }
+    return out.sort((a,b)=>String(a.absorbedAt).localeCompare(String(b.absorbedAt)));
+  }
+  const ABSORPTION_NOTE = 'Absorção diária às 04:00 America/Sao_Paulo: todo voto novo entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com aprovação do João.';
 
   // Revelação da opinião do THOR: só depois do voto do próprio avaliador.
   // Sem rating registrado, é “ainda não sabe” — nunca inventar porquê.
@@ -247,7 +313,11 @@ export function createHandler({ store, env }) {
         const slot = Number(body.slot);
         const reviewerId = Number.isInteger(slot) && slot >= 1 && slot <= 5 ? 'avaliador-' + slot : null;
         const supplied = typeof body.password === 'string' ? body.password : '';
-        if (!reviewerId || !passwords[reviewerId] || !supplied || !(await secretEqual(supplied, passwords[reviewerId]))) {
+        const storedEvaluator = reviewerId ? await evaluatorRecord(reviewerId) : null;
+        const passwordOk = !!supplied && storedEvaluator?.active !== false && (storedEvaluator?.passwordHash
+          ? await verifyPassword(supplied, storedEvaluator.passwordHash)
+          : !!passwords[reviewerId] && await secretEqual(supplied, passwords[reviewerId]));
+        if (!reviewerId || !passwordOk) {
           attempts.set(ip, { count: (att && att.resetAt > now ? att.count : 0) + 1, resetAt: now + 600000 });
           return json({ error: 'Acesso ou senha incorretos.' }, 401);
         }
@@ -262,7 +332,7 @@ export function createHandler({ store, env }) {
 
       const me = await session(request);
       if (!me) return json({ error: 'Sessão necessária.' }, 401);
-      if (route === '/me') return json({ reviewerId: me.reviewerId, role: me.role, activeReviewers });
+      if (route === '/me') return json({ reviewerId: me.reviewerId, role: me.role, activeReviewers: await currentActiveReviewers() });
       // Foco secundário configurável pelo João (owner). Persistido versionado,
       // nunca sobrescreve histórico. Só prioriza desafio/diário: sem treino
       // automático, sem tocar modelo ativo/física.
@@ -363,7 +433,7 @@ export function createHandler({ store, env }) {
                 recordedAt: r.recordedAt })) });
         }
         out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
-        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo(), activeReviewers.length) });
+        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo(), (await currentActiveReviewers()).length) });
       }
       if (route === '/challenges' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);
@@ -466,7 +536,7 @@ export function createHandler({ store, env }) {
           }
           return json({ sets: sets.sort((a, b) => b.date.localeCompare(a.date)), evolution,
             trainingVotes: votes.filter(v => v.trainingEligible && !v.testOnly).length,
-            nextCandidateAt: (Math.floor(votes.filter(v => v.trainingEligible && !v.testOnly).length / 50) + 1) * 50 });
+            nextAbsorption: '04:00 America/Sao_Paulo', absorptionNote: ABSORPTION_NOTE });
         }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: 'Data inválida.' }, 400);
         const set = await bifurcationSetOf(date);
@@ -577,28 +647,9 @@ export function createHandler({ store, env }) {
         const ok = await store.setNew('bifurcation-votes/' + date + '/' + item.itemId +
           '/' + me.reviewerId + '.json', record);
         if (!ok) return json({ error: 'Voto já confirmado e travado nesta bifurcação.' }, 409);
-        // Candidato de preferência a cada 50 votos de treino (sorteada fora).
-        let candidate = null;
-        const votes = await bifurcationVotes();
-        const training = votes.filter(v => v.trainingEligible && !v.testOnly);
-        if (training.length > 0 && training.length % 50 === 0) {
-          const byCategory = {};
-          for (const v of training) {
-            byCategory[v.category] = byCategory[v.category] || { votes: 0, thorMatch: 0 };
-            byCategory[v.category].votes++;
-            if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
-          }
-          candidate = { candidateId: 'preferencia-' + training.length,
-            trainingVotes: training.length, byCategory,
-            thorMatchRate: training.filter(v => v.choice === v.thorPreferred).length / training.length,
-            status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
-            trainingStarted: false, modelTouched: false,
-            createdAt: new Date().toISOString(),
-            note: 'Módulo de preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda com aprovação do João.' };
-          await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json', candidate);
-        }
         return json({ ok: true, vote: record,
-          reveal: publicBifurcationItem(item, record, set), candidate }, 201);
+          reveal: publicBifurcationItem(item, record, set), candidate: null,
+          absorption: { nextRun: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE } }, 201);
       }
       // Resumo das 3 antes de confirmar: escolhas em rascunho podem mudar;
       // ao confirmar, o resumo vira registro imutável (hash das 3 escolhas)
@@ -624,7 +675,6 @@ export function createHandler({ store, env }) {
         const existingSummary = await store.get(summaryKey);
         if (existingSummary && existingSummary.summaryHash !== summaryHash)
           return json({ error: 'Resumo já confirmado e imutável; escolhas não podem mudar.' }, 409);
-        const before = (await bifurcationVotes()).filter(v => v.trainingEligible && !v.testOnly).length;
         const results = [];
         for (const choice of ordered) {
           const item = set.items.find(i => i.itemId === choice.itemId);
@@ -666,31 +716,11 @@ export function createHandler({ store, env }) {
               return json({ error: 'Resumo já confirmado e imutável.' }, 409);
           }
         }
-        // Candidato a cada 50 votos de treino, mesmo cruzando no lote.
-        let candidate = null;
-        const votesNow = await bifurcationVotes();
-        const training = votesNow.filter(v => v.trainingEligible && !v.testOnly);
-        const threshold = Math.floor(training.length / 50) * 50;
-        if (threshold >= 50 && before < threshold) {
-          const slice = training.slice(0, threshold);
-          const byCategory = {};
-          for (const v of slice) {
-            byCategory[v.category] = byCategory[v.category] || { votes: 0, thorMatch: 0 };
-            byCategory[v.category].votes++;
-            if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
-          }
-          candidate = { candidateId: 'preferencia-' + threshold, trainingVotes: threshold,
-            byCategory,
-            thorMatchRate: slice.filter(v => v.choice === v.thorPreferred).length / slice.length,
-            status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
-            trainingStarted: false, modelTouched: false, createdAt: new Date().toISOString(),
-            note: 'Módulo de preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda com aprovação do João.' };
-          await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json', candidate);
-        }
         return json({ ok: true, summary, results,
           reveal: set.items.map(item => publicBifurcationItem(item,
             results.find(r => r.itemId === item.itemId)?.vote || null, set)),
-          candidate }, existingSummary ? 200 : 201);
+          candidate: null,
+          absorption: { nextRun: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE } }, existingSummary ? 200 : 201);
       }
       // Métricas: concordância entre avaliadores, acerto do THOR contra os
       // votos, evolução só pela sorteada, pendentes e divergência
@@ -761,7 +791,7 @@ export function createHandler({ store, env }) {
             return { date, ...g, thorAccuracy: g.thorMatch / g.votes,
               cumulativeAccuracy: cumMatch / cumVotes }; });
         const pending = {};
-        for (const id of activeReviewers) {
+        for (const id of await currentActiveReviewers()) {
           const done = new Set(votes.filter(v => v.reviewerId === id)
             .map(v => v.date + '/' + v.itemId));
           const missing = sets.flatMap(set => set.items
@@ -781,7 +811,7 @@ export function createHandler({ store, env }) {
         }
         const trainingVotes = votes.filter(v => v.trainingEligible && !v.testOnly).length;
         return json({ scope: 'itens já votados pelo solicitante; pendentes são contagens',
-          activeReviewers,
+          activeReviewers: await currentActiveReviewers(),
           concordance: { itemsWithMultipleVotes: multi, pairs, agreeing,
             agreementRate: pairs ? agreeing / pairs : null,
             unanimousRate: multi ? unanimous / multi : null, kappaPairs },
@@ -791,7 +821,7 @@ export function createHandler({ store, env }) {
             bySelectionMode: thorBy(v => v.selectionMode),
             note: 'Acerto contra o voto humano registrado, não verdade absoluta.' },
           evolution, pending, divergence,
-          trainingVotes, nextCandidateAt: (Math.floor(trainingVotes / 50) + 1) * 50,
+          trainingVotes, nextAbsorption: '04:00 America/Sao_Paulo', absorptionNote: ABSORPTION_NOTE,
           trainingStarted: false, modelTouched: false });
       }
       if (route === '/bifurcation/candidates' && request.method === 'GET') {
@@ -846,6 +876,174 @@ export function createHandler({ store, env }) {
           String(keys.length + 1).padStart(6, '0') + '.json', ack);
         if (!ok) return json({ error: 'Conflito de sincronização, tente de novo.' }, 409);
         return json({ ok: true, ack }, 201);
+      }
+      // --- Adm (só jojos): avaliadores, avaliações do kun, absorção ---
+      // Página de modelos é só do adm. Kun não vê adm nem modelos: estas
+      // rotas são 403 pra guest e a borda bloqueia /hbr2-modelos.html.
+      if (route === '/admin/evaluators' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê os avaliadores.' }, 403);
+        const evaluators = await evaluatorRegistry();
+        return json({ evaluators, limit: 5, total: evaluators.length,
+          canCreate: evaluators.length < 5 });
+      }
+      if (route === '/admin/evaluators' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) cria avaliador.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const name = text(body.name, 60);
+        const password = typeof body.password === 'string' ? body.password : '';
+        if (!name) return json({ error: 'Nome do avaliador é obrigatório.' }, 400);
+        if (password.length < 12) return json({ error: 'Senha precisa de pelo menos 12 caracteres.' }, 400);
+        const registry = await evaluatorRegistry();
+        if (registry.length >= 5) return json({ error: 'Limite de 5 avaliadores atingido.' }, 409);
+        if (registry.some(e => e.name.toLowerCase() === name.toLowerCase()))
+          return json({ error: 'Já existe avaliador com esse nome.' }, 409);
+        const slot = REVIEWER_IDS.findIndex(id => !registry.some(e => e.reviewerId === id));
+        if (slot < 0) return json({ error: 'Limite de 5 avaliadores atingido.' }, 409);
+        const reviewerId = REVIEWER_IDS[slot];
+        const record = { reviewerId, slot: slot + 1, name, active: true,
+          passwordHash: await hashPassword(password),
+          createdBy: me.reviewerId, createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(), version: 1 };
+        const ok = await store.setNew('evaluators/' + reviewerId + '/000001.json', record);
+        if (!ok) return json({ error: 'Conflito ao criar avaliador, tente de novo.' }, 409);
+        const { passwordHash, ...safe } = record;
+        return json({ ok: true, evaluator: { ...safe, role: 'guest', source: 'adm' },
+          loginHint: 'Entra na avaliação escolhendo o acesso ' + (slot + 1) + ' (' + name + ') com a senha criada.' }, 201);
+      }
+      const evaluatorActiveMatch = route.match(/^\/admin\/evaluators\/(avaliador-[1-5])\/active$/);
+      if (evaluatorActiveMatch && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) ativa/desativa avaliador.' }, 403);
+        const reviewerId = evaluatorActiveMatch[1];
+        if (reviewerId === 'avaliador-1')
+          return json({ error: 'O adm (jojos) não pode ser desativado.' }, 400);
+        const body = await request.json().catch(() => ({}));
+        if (typeof body.active !== 'boolean') return json({ error: 'Informe active true ou false.' }, 400);
+        const registry = await evaluatorRegistry();
+        const current = registry.find(e => e.reviewerId === reviewerId);
+        if (!current) return json({ error: 'Avaliador não encontrado.' }, 404);
+        const previous = await evaluatorRecord(reviewerId);
+        const version = (await store.list('evaluators/' + reviewerId + '/')).length + 1;
+        const record = { ...(previous || {}), reviewerId, slot: current.slot,
+          name: current.name, active: body.active,
+          createdBy: previous?.createdBy || me.reviewerId,
+          createdAt: previous?.createdAt || new Date().toISOString(),
+          updatedBy: me.reviewerId, updatedAt: new Date().toISOString(), version };
+        const ok = await store.setNew('evaluators/' + reviewerId + '/' +
+          String(version).padStart(6, '0') + '.json', record);
+        if (!ok) return json({ error: 'Conflito de versão, tente de novo.' }, 409);
+        return json({ ok: true, evaluator: { reviewerId, slot: current.slot,
+          name: current.name, active: body.active, role: current.role,
+          source: current.source, updatedAt: record.updatedAt } });
+      }
+      // Adm vê avaliações dos outros (kun) só nos lances/itens em que o
+      // próprio jojos já votou — antes disso, nada (sem spoiler pra ele).
+      if (route === '/admin/reviews' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê as avaliações dos outros.' }, 403);
+        const plays = await allPlays();
+        const reviews = await allReviews();
+        const myPlayKeys = new Set(reviews.filter(r => r.reviewerId === me.reviewerId).map(r => r.playKey));
+        const playByKey = new Map(plays.map(p => [p.playKey, p]));
+        const latestByPlayReviewer = new Map();
+        for (const r of reviews) latestByPlayReviewer.set(r.playKey + '/' + r.reviewerId, r);
+        const humanReviews = [...latestByPlayReviewer.values()]
+          .filter(r => r.reviewerId !== me.reviewerId && myPlayKeys.has(r.playKey))
+          .map(r => ({ playKey: r.playKey, playId: r.playId,
+            title: playByKey.get(r.playKey)?.title || null,
+            reviewerId: r.reviewerId, rating: r.rating, stars: r.stars,
+            aspects: r.aspects, playerRatings: r.playerRatings,
+            comment: r.comment, recordedAt: r.recordedAt, revision: r.revision }));
+        const votes = await bifurcationVotes();
+        const myItems = new Set(votes.filter(v => v.reviewerId === me.reviewerId)
+          .map(v => v.date + '/' + v.itemId));
+        const bifurcation = votes
+          .filter(v => v.reviewerId !== me.reviewerId && myItems.has(v.date + '/' + v.itemId))
+          .map(v => ({ date: v.date, itemId: v.itemId, category: v.category,
+            reviewerId: v.reviewerId, choice: v.choice, comment: v.comment,
+            recordedAt: v.recordedAt, testOnly: !!v.testOnly }));
+        return json({ humanReviews, bifurcationVotes: bifurcation,
+          rule: 'Só aparece depois do voto do jojos no mesmo lance/item.' });
+      }
+      // Absorção diária 04:00 America/Sao_Paulo (timer na VPS chama esta
+      // rota como adm): todo voto novo de avaliação + bifurcação entra no
+      // diário de aprendizado e no candidato, sem esperar 50. Sorteada
+      // nunca treina; legado de teste fora; modelo ativo intacto.
+      if (route === '/absorption' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o diário de aprendizado.' }, 403);
+        const records = await absorptionRecords();
+        return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
+          diary: records.map(r => r.diary), absorptions: records,
+          latestCandidate: records.at(-1)?.candidate || null });
+      }
+      if (route === '/absorption/run' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) roda a absorção.' }, 403);
+        const previous = await absorptionRecords();
+        const absorbedReviewKeys = new Set(previous.flatMap(r => r.absorbedReviewKeys || []));
+        const absorbedVoteIds = new Set(previous.flatMap(r => r.absorbedVoteIds || []));
+        const reviews = await allReviews();
+        const latestByPlayReviewer = new Map();
+        for (const r of reviews) latestByPlayReviewer.set(r.playKey + '/' + r.reviewerId, r);
+        const reviewKey = r => r.playKey + '/' + r.reviewerId + '/' + r.revision;
+        const newReviews = [...latestByPlayReviewer.values()]
+          .filter(r => !absorbedReviewKeys.has(reviewKey(r)));
+        const votes = await bifurcationVotes();
+        const newVotes = votes.filter(v => v.trainingEligible && !v.testOnly &&
+          !v.measuredOnly && !absorbedVoteIds.has(v.voteId));
+        if (!newReviews.length && !newVotes.length)
+          return json({ ok: true, created: false,
+            message: 'Nada novo pra absorver; diário sem duplicar.',
+            latestCandidate: previous.at(-1)?.candidate || null });
+        const themeCounts = {}, aspectCounts = {}, ratingCounts = {};
+        let starsSum = 0;
+        for (const r of newReviews) {
+          ratingCounts[r.rating] = (ratingCounts[r.rating] || 0) + 1;
+          starsSum += r.stars || 0;
+          for (const [aspect, value] of Object.entries(r.aspects || {})) {
+            aspectCounts[aspect] = aspectCounts[aspect] || {};
+            aspectCounts[aspect][value] = (aspectCounts[aspect][value] || 0) + 1;
+          }
+          for (const o of r.interpretation?.observations || [])
+            themeCounts[o.topic] = (themeCounts[o.topic] || 0) + 1;
+        }
+        const byCategory = {};
+        for (const v of newVotes) {
+          byCategory[v.category] = byCategory[v.category] || { votes: 0, thorMatch: 0 };
+          byCategory[v.category].votes++;
+          if (v.choice === v.thorPreferred) byCategory[v.category].thorMatch++;
+        }
+        const totalReviews = previous.reduce((n, r) => n + (r.counts?.reviews || 0), 0) + newReviews.length;
+        const totalVotes = previous.reduce((n, r) => n + (r.counts?.bifurcationVotes || 0), 0) + newVotes.length;
+        const date = todaySaoPaulo();
+        const [y, m, d] = date.split('-');
+        const topThemes = Object.entries(themeCounts).sort((a, b) => b[1] - a[1]).slice(0, 5)
+          .map(([topic, count]) => topic + ' (' + count + 'x)');
+        const lessons = [];
+        if (newReviews.length) lessons.push(newReviews.length + ' avaliação(ões) humana(s) absorvida(s), nota média ' +
+          (starsSum / newReviews.length).toFixed(1) + '/5' +
+          (topThemes.length ? '; temas mais ensinados: ' + topThemes.join(', ') : '') + '.');
+        if (newVotes.length) lessons.push(newVotes.length + ' voto(s) de bifurcação absorvido(s) (' +
+          Object.entries(byCategory).map(([c, g]) => c + ': concordou com o THOR em ' +
+            g.thorMatch + '/' + g.votes).join(', ') + ').');
+        lessons.push('Visão atualizada no candidato; modelo ativo só muda com aprovação do João.');
+        const candidate = { candidateId: 'absorcao-' + date + '-' + (previous.length + 1),
+          status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
+          trainingStarted: false, modelTouched: false,
+          totalAbsorbedReviews: totalReviews, totalAbsorbedBifurcationVotes: totalVotes,
+          note: ABSORPTION_NOTE };
+        const record = { absorptionId: candidate.candidateId, date,
+          schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
+          absorbedBy: me.reviewerId,
+          counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length },
+          ratingCounts, aspectCounts, themeCounts, byCategory,
+          absorbedReviewKeys: newReviews.map(reviewKey),
+          absorbedVoteIds: newVotes.map(v => v.voteId),
+          diary: { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons },
+          candidate, trainingStarted: false, modelTouched: false };
+        const ok = await store.setNew('absorption/' + String(previous.length + 1).padStart(6, '0') +
+          '-' + record.absorptionId + '.json', record);
+        if (!ok) return json({ error: 'Conflito de absorção, tente de novo.' }, 409);
+        await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json',
+          { ...candidate, trainingVotes: totalVotes, createdAt: record.absorbedAt });
+        return json({ ok: true, created: true, absorption: record }, 201);
       }
       if (route === '/report' && request.method === 'GET') {
         const plays = await allPlays();

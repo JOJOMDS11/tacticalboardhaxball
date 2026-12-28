@@ -91,6 +91,26 @@
       <div id="thorDiary"><div class="empty">Carregando o diário publicado…</div></div>
     </section>
 
+
+    <section class="card section" aria-label="Adm do THOR">
+      <h2 class="panel-title">🔐 Adm (só jojos)</h2>
+      <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): todo voto novo de avaliação e bifurcação entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com tua aprovação. Kun não vê esta página.</p>
+      <h3>Diário de aprendizado (absorção 04:00)</h3>
+      <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
+      <h3>Avaliações dos outros (só depois do teu voto)</h3>
+      <div id="adminReviews"><div class="empty">Carregando avaliações…</div></div>
+      <h3>Avaliadores (limite 5)</h3>
+      <div id="evaluatorsList"><div class="empty">Carregando avaliadores…</div></div>
+      <form id="evaluatorForm">
+        <label class="stat-sub" for="evaluatorName">Nome do novo avaliador</label>
+        <input id="evaluatorName" maxlength="60" required autocomplete="off">
+        <label class="stat-sub" for="evaluatorPassword">Senha (mínimo 12 caracteres; guardada só como hash no servidor)</label>
+        <input id="evaluatorPassword" type="password" minlength="12" required autocomplete="new-password">
+        <button type="submit">Criar avaliador</button>
+        <span class="stat-sub" id="evaluatorMsg"></span>
+      </form>
+    </section>
+
     <section class="grid split section" aria-label="Rotinas e evolução técnica HBR2">
       <article class="card">
         <h2 class="panel-title">Rotinas HBR2</h2>
@@ -249,10 +269,31 @@
         return item;
       };
       const setText = (id, value) => { $(id).textContent = value == null ? "—" : String(value); };
+      // Sem headers customizados (cache-control/pragma forçam preflight
+      // CORS e o raw/api do GitHub bloqueia). GET simples + cache-bust.
+      // Fallback: raw -> mesmo domínio (/modelos-desafio/) -> API GitHub.
+      function fallbackUrls(url) {
+        const urls = [url];
+        if (url.startsWith(BASE)) {
+          const path = url.slice(BASE.length);
+          urls.push("/modelos-desafio/" + path);
+          urls.push("https://api.github.com/repos/" + OWNER + "/" + REPO +
+            "/contents/modelos-desafio/" + path + "?ref=" + BRANCH);
+        }
+        return urls;
+      }
       async function getJson(url) {
-        const response = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + Date.now(), { cache: "no-store", headers: { "Cache-Control": "no-cache", Pragma: "no-cache" } });
-        if (!response.ok) throw new Error("HTTP " + response.status + " ao buscar " + url);
-        return response.json();
+        const errors = [];
+        for (const candidate of fallbackUrls(url)) {
+          try {
+            const isApi = candidate.startsWith("https://api.github.com/");
+            const response = await fetch(candidate + (candidate.includes("?") ? "&" : "?") + "v=" + Date.now(),
+              { cache: "no-store", headers: isApi ? { Accept: "application/vnd.github.raw+json" } : undefined });
+            if (!response.ok) { errors.push(candidate + " -> HTTP " + response.status); continue; }
+            return await response.json();
+          } catch (error) { errors.push(candidate + " -> " + (error?.message || error)); }
+        }
+        throw new Error("Não carregou " + url + " (tentativas: " + errors.join("; ") + ")");
       }
       function rawUrl(date, file) { return BASE + date + "/" + file; }
       async function loadLatestUnderstanding() {
@@ -289,7 +330,7 @@
         // de desafios (versions.json) ainda não tiver a data.
         try {
           const r = await fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/modelos-desafio?ref=" + BRANCH + "&v=" + Date.now(),
-            { cache: "no-store", headers: { Accept: "application/vnd.github+json", "Cache-Control": "no-cache" } });
+            { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
           if (!r.ok) return [];
           const items = await r.json();
           return (Array.isArray(items) ? items : []).filter(i => i.type === "dir" && /^\d{4}-\d{2}-\d{2}$/.test(i.name)).map(i => i.name);
@@ -723,6 +764,59 @@
           setText("focusMsg", "Entra na avaliação humana como jojos pra mudar o foco.");
         }
       }
+
+      async function loadAdmin() {
+        const diaryRoot = $("absorptionDiary"), reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
+        try {
+          const [absR, revR, evR] = await Promise.all([
+            fetch("/api/thor-review/absorption?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
+            fetch("/api/thor-review/admin/reviews?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
+            fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
+          if (!absR.ok || !revR.ok || !evR.ok) throw new Error("sem sessão adm");
+          const abs = await absR.json(), rev = await revR.json(), ev = await evR.json();
+          diaryRoot.replaceChildren();
+          if (!abs.diary.length) diaryRoot.append(node("div", "empty", "Nenhuma absorção ainda. A próxima roda às 04:00 e absorve tudo que foi votado, sem esperar 50."));
+          for (const entry of [...abs.diary].reverse()) {
+            const box = node("article", "card");
+            box.append(node("h3", "", entry.title));
+            const ul = node("ul", "beta-list");
+            for (const lesson of entry.lessons || []) ul.append(node("li", "", lesson));
+            box.append(ul); diaryRoot.append(box);
+          }
+          reviewsRoot.replaceChildren();
+          const lines = [
+            ...(rev.humanReviews || []).map(r => r.reviewerId + " · " + (r.title || r.playId) + " · " + r.rating + " " + r.stars + "/5" + (r.comment ? " — " + r.comment : "")),
+            ...(rev.bifurcationVotes || []).map(v => v.reviewerId + " · bifurcação " + v.date + " " + v.category + " · escolheu " + v.choice + (v.comment ? " — " + v.comment : ""))];
+          if (!lines.length) reviewsRoot.append(node("div", "empty", "Nada ainda: avaliação do kun só aparece aqui depois que tu votares no mesmo lance/item."));
+          else { const ul = node("ul", "beta-list"); for (const line of lines) ul.append(node("li", "", line)); reviewsRoot.append(ul); }
+          listRoot.replaceChildren();
+          const ul = node("ul", "beta-list");
+          for (const e of ev.evaluators) {
+            const li = node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado"));
+            if (e.reviewerId !== "avaliador-1") {
+              const btn = node("button", "", e.active ? "Desativar" : "Ativar");
+              btn.type = "button";
+              btn.addEventListener("click", async () => {
+                const r = await fetch("/api/thor-review/admin/evaluators/" + e.reviewerId + "/active",
+                  { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ active: !e.active }) });
+                $("evaluatorMsg").textContent = r.ok ? "✓ " + e.name + (!e.active ? " ativado." : " desativado.")
+                  : "Não mudou: " + ((await r.json().catch(() => ({}))).error || r.status);
+                if (r.ok) await loadAdmin();
+              });
+              li.append(" ", btn);
+            }
+            ul.append(li);
+          }
+          listRoot.append(ul, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
+          $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
+        } catch {
+          const msg = "Entra na avaliação humana como jojos (adm) pra ver absorção, avaliações dos outros e avaliadores.";
+          diaryRoot.replaceChildren(node("div", "empty", msg));
+          reviewsRoot.replaceChildren(node("div", "empty", msg));
+          listRoot.replaceChildren(node("div", "empty", msg));
+        }
+      }
       async function renderDiary() {
         const root = $("thorDiary"); root.replaceChildren();
         const dates = state.dates.slice(0, 14);
@@ -769,7 +863,7 @@
         console.error("[HBR2 painel]", error);
         $("loadStatus").className = "status bad";
         $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Falha ao carregar"));
-        const root = $("categories"); root.replaceChildren(node("div", "empty", "Não foi possível carregar os dados publicados. Verifique a conexão e tente Atualizar."));
+        const root = $("categories"); root.replaceChildren(node("div", "empty", "Não foi possível carregar os dados publicados: " + (error?.message || error) + " — confere a conexão e tenta Atualizar. Se persistir, o raw/API do GitHub pode estar fora ou o arquivo ainda não foi publicado."));
       }
       let refreshInProgress = false;
       async function refresh({ preferLatest = false } = {}) {
@@ -801,7 +895,7 @@
           renderHistory();
           $("loadStatus").className = "status";
           $("loadStatus").replaceChildren(node("span", "dot"), document.createTextNode("Dados publicados atualizados"));
-          await loadFocus(); await renderDiary();
+          await loadFocus(); await renderDiary(); await loadAdmin();
           setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.dates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && state.dates[0] > betaDate ? " ⚠ desafio das 18h ainda não publicado pra data nova" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; }
@@ -915,6 +1009,20 @@
         if (event.key === "Escape" && !$("reportModal").hidden) closeReport();
       });
       $("dateSelect").addEventListener("change", event => selectDate(event.target.value).then(renderHistory).catch(showError));
+
+      $("evaluatorForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const name = $("evaluatorName").value.trim(), password = $("evaluatorPassword").value;
+        const r = await fetch("/api/thor-review/admin/evaluators",
+          { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, password }) });
+        const data = await r.json().catch(() => ({}));
+        $("evaluatorPassword").value = "";
+        $("evaluatorMsg").textContent = r.ok
+          ? "✓ Avaliador criado. " + data.loginHint
+          : "Não criou: " + (data.error || r.status);
+        if (r.ok) { $("evaluatorName").value = ""; await loadAdmin(); }
+      });
       $("focusSelect").addEventListener("change", async event => {
         const value = event.target.value;
         try {

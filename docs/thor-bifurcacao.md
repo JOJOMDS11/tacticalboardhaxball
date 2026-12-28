@@ -41,7 +41,7 @@ das 18h — os quatro coexistem sem se confundir.
   página de avaliação humana.
 - **Até 5 avaliadores independentes** (1 jojos/owner, 2 kun, 3–5 opcionais
   com senha própria). Registros guardam só ID interno, nunca nome/e-mail.
-- **Candidato a cada 50 votos de treino** (sorteada fora): módulo de
+- **Absorção diária às 04:00 America/Sao_Paulo, sem esperar 50 votos** (sorteada fora): módulo de
   preferência próprio, separado dos rótulos técnicos. Modelo ativo só muda
   com aprovação do João; aprovar aqui não aplica nada sozinho.
 - **Métricas** na página: concordância entre avaliadores (pares, unânime,
@@ -101,3 +101,24 @@ Gerar hoje agora: `sudo systemctl start jojo-thor-bifurcation.service`.
 sigilo pré-voto, resumo imutável, voto travado, 5 avaliadores, métricas,
 divergência, candidato de 50, persistência/limpeza, popout e regressão
 nota 1–5/GK-VL-PV/foco).
+
+## Absorção diária 04:00 e adm (27/12/2026)
+
+- Timer `jojo-thor-absorption.timer` às **04:00 America/Sao_Paulo**
+  (Persistent=true) roda `scripts/absorb-thor-learning.mjs` na VPS, que
+  chama `POST /api/thor-review/absorption/run` como adm. Todo voto novo
+  de avaliação humana + bifurcação (sorteada fora, legado de teste fora)
+  entra no **diário de aprendizado** e num candidato novo, **sem esperar
+  50 votos**. Rodar sem voto novo não duplica diário. Modelo ativo só
+  muda com aprovação do João.
+- **Página de modelos só adm (jojos)**: borda bloqueia kun/demais
+  avaliadores em `/hbr2-modelos.html` (403) e as rotas `/admin/*` e
+  `/absorption*` são 403 pra guest. Adm vê avaliações do kun só nos
+  lances/itens em que o próprio jojos já votou.
+- **Criar avaliador na página de modelos** (nome + senha, limite 5 no
+  total): senha guardada só como hash PBKDF2-SHA256 no servidor, nunca
+  texto puro nem devolvida. Adm ativa/desativa; desativado perde login
+  e sessão. Novo avaliador entra escolhendo o acesso (slot) dele na
+  tela de login da avaliação. Adm (jojos) não pode ser desativado.
+- Modelos sem preflight CORS: fetch sem headers customizados pro
+  raw/API do GitHub, fallback raw -> mesmo domínio -> API, erro claro.

@@ -299,31 +299,43 @@ test('10: divergência interpretada com GK/VL/PV resolvidos', async () => {
   assert.ok(JSON.stringify(first).includes('VL'));
 });
 
-test('11: candidato a cada 50 votos de treino, sorteada fora, aprovação do João', async () => {
+test('11: sem esperar 50 — absorção diária 04:00 gera candidato e diário', async () => {
   const handler = createHandler({ store: memoryStore(), env });
   const owner = await login(handler, 1), guest = await login(handler, 2);
-  let candidate = null;
-  for (let day = 1; day <= 13 && !candidate; day++) {
-    const date = '2026-12-' + String(day).padStart(2, '0');
-    assert.equal((await handler(req('/bifurcation', owner, minimalSet(date)))).status, 201);
-    const choices = minimalSet(date).items.map(item => ({ itemId: item.itemId, choice: 'A' }));
-    const ownerResult = await handler(req('/bifurcation/summary-confirm', owner, { date, choices }));
-    assert.equal(ownerResult.status, 201);
-    candidate = (await ownerResult.json()).candidate || candidate;
-    const r = await handler(req('/bifurcation/summary-confirm', guest, { date, choices }));
-    candidate = (await r.json()).candidate || candidate;
-  }
-  assert.ok(candidate, 'candidato aos 50 votos de treino');
-  assert.equal(candidate.trainingVotes, 50);
-  assert.equal(candidate.status, 'aguardando_aprovacao_do_joao');
-  assert.equal(candidate.appliedToModel, false);
+  await handler(req('/bifurcation', owner, minimalSet('2026-12-28')));
+  const choices = minimalSet('2026-12-28').items.map(item => ({ itemId: item.itemId, choice: 'A' }));
+  const voteResult = await (await handler(req('/bifurcation/summary-confirm', owner, { date: '2026-12-28', choices }))).json();
+  assert.equal(voteResult.candidate, null, 'voto não espera 50 pra virar candidato');
+  assert.match(voteResult.absorption.nextRun, /04:00/);
+  await handler(req('/bifurcation/summary-confirm', guest, { date: '2026-12-28', choices }));
+  // Kun não roda nem vê absorção.
+  assert.equal((await handler(req('/absorption/run', guest, {}))).status, 403);
+  assert.equal((await handler(req('/absorption', guest))).status, 403);
+  const run = await handler(req('/absorption/run', owner, {}));
+  assert.equal(run.status, 201);
+  const { absorption } = await run.json();
+  assert.equal(absorption.schedule, '04:00 America/Sao_Paulo');
+  assert.equal(absorption.counts.bifurcationVotes, 4, '2 treino x 2 avaliadores; sorteada fora');
+  assert.match(absorption.diary.title, /aprendi/);
+  assert.equal(absorption.candidate.status, 'aguardando_aprovacao_do_joao');
+  assert.equal(absorption.candidate.appliedToModel, false);
+  // Rodar de novo sem voto novo não duplica diário.
+  const again = await (await handler(req('/absorption/run', owner, {}))).json();
+  assert.equal(again.created, false);
+  const diary = await (await handler(req('/absorption', owner))).json();
+  assert.equal(diary.diary.length, 1);
+  // Aprovação continua só do João e não toca modelo ativo.
   let r = await handler(req('/bifurcation/candidates/approve', guest,
-    { candidateId: candidate.candidateId }));
+    { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 403);
   r = await handler(req('/bifurcation/candidates/approve', owner,
-    { candidateId: candidate.candidateId }));
+    { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 201);
-  assert.equal((await r.json()).approval.appliedToModel, false); // modelo ativo intacto
+  assert.equal((await r.json()).approval.appliedToModel, false);
+  // Timer/script da VPS às 04:00.
+  const timer = fs.readFileSync(new URL('../../deploy/systemd/jojo-thor-absorption.timer', import.meta.url), 'utf8');
+  assert.match(timer, /04:00:00 America\/Sao_Paulo/);
+  assert.match(timer, /Persistent=true/);
 });
 
 test('12: persistência VPS+repo privado sem sobrescrever conhecimento nem apagar voto', async () => {
@@ -370,6 +382,8 @@ test('13: popout no fim do replay, rever não reabre, Avaliar sempre visível', 
   const edge = fs.readFileSync(new URL('../../netlify/edge-functions/thor-review-auth.js', import.meta.url), 'utf8');
   assert.match(edge, /hbr2-bifurcacao\.html/);
   assert.match(edge, /avaliador-5/);
+  assert.match(edge, /hbr2-modelos\.html/, 'modelos só adm na borda');
+  assert.match(edge, /Modelos é só do adm/);
 });
 
 test('14: mantém nota 1–5, GK/VL/PV e foco secundário', async () => {
@@ -527,4 +541,84 @@ test('17: A diferente de B garantido e legado de 5 é teste fora do treino', asy
   assert.equal(m.trainingVotes, 0);
   assert.equal(m.thorAccuracy.overall.votes, 0);
   assert.equal(m.evolution.length, 0);
+});
+
+test('16: adm cria avaliador (hash, limite 5, ativar/desativar); kun fora do adm', async () => {
+  const store = memoryStore();
+  const handler = createHandler({ store, env: {
+    THOR_REVIEW_PASSWORD_1: env.THOR_REVIEW_PASSWORD_1,
+    THOR_REVIEW_PASSWORD_2: env.THOR_REVIEW_PASSWORD_2,
+    THOR_REVIEW_SESSION_SECRET: env.THOR_REVIEW_SESSION_SECRET } });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  assert.equal((await handler(req('/admin/evaluators', guest))).status, 403);
+  assert.equal((await handler(req('/admin/evaluators', guest,
+    { name: 'x', password: 'senha-longa-123' }))).status, 403);
+  assert.equal((await handler(req('/admin/reviews', guest))).status, 403);
+  const created = await handler(req('/admin/evaluators', owner,
+    { name: 'amigo', password: 'senha-amigo-1234' }));
+  assert.equal(created.status, 201);
+  const createdBody = await created.json();
+  assert.equal(createdBody.evaluator.slot, 3);
+  assert.ok(!JSON.stringify(createdBody).includes('senha-amigo'), 'senha nunca volta');
+  const stored = [...store._data.values()].find(v => v.name === 'amigo');
+  assert.ok(stored.passwordHash.hash && stored.passwordHash.salt, 'só hash guardado');
+  assert.ok(!JSON.stringify(stored).includes('senha-amigo'), 'texto puro nunca guardado');
+  // Novo avaliador loga no acesso 3; senha errada não.
+  const loginBody = pw => new Request('http://x/api/thor-review/login', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot: '3', password: pw }) });
+  assert.equal((await handler(loginBody('errada-errada-1'))).status, 401);
+  const okLogin = await handler(loginBody('senha-amigo-1234'));
+  assert.equal(okLogin.status, 200);
+  const amigoCookie = (okLogin.headers.get('set-cookie') || '').split(';')[0];
+  assert.equal((await handler(req('/me', amigoCookie))).status, 200);
+  // Desativar derruba login e sessão; reativar volta.
+  let r = await handler(req('/admin/evaluators/avaliador-3/active', owner, { active: false }));
+  assert.equal(r.status, 200);
+  assert.equal((await handler(req('/me', amigoCookie))).status, 401);
+  assert.equal((await handler(loginBody('senha-amigo-1234'))).status, 401);
+  r = await handler(req('/admin/evaluators/avaliador-3/active', owner, { active: true }));
+  assert.equal(r.status, 200);
+  assert.equal((await handler(loginBody('senha-amigo-1234'))).status, 200);
+  // Adm não desativa a si mesmo; limite 5 no total.
+  assert.equal((await handler(req('/admin/evaluators/avaliador-1/active', owner,
+    { active: false }))).status, 400);
+  await handler(req('/admin/evaluators', owner, { name: 'quarto', password: 'senha-quarto-123' }));
+  await handler(req('/admin/evaluators', owner, { name: 'quinto', password: 'senha-quinto-123' }));
+  const sixth = await handler(req('/admin/evaluators', owner,
+    { name: 'sexto', password: 'senha-sexto-1234' }));
+  assert.equal(sixth.status, 409);
+  const list = await (await handler(req('/admin/evaluators', owner))).json();
+  assert.equal(list.total, 5);
+  assert.equal(list.canCreate, false);
+  assert.ok(!JSON.stringify(list).includes('passwordHash'));
+  // Página de modelos: adm, formulário e sem headers que forçam preflight.
+  const modelos = fs.readFileSync(new URL('../../public/hbr2-modelos.html', import.meta.url), 'utf8');
+  assert.match(modelos, /evaluatorForm/);
+  assert.match(modelos, /absorptionDiary/);
+  assert.match(modelos, /adminReviews/);
+  assert.ok(!modelos.includes('"Cache-Control"'), 'sem header que força preflight CORS');
+  assert.match(modelos, /fallbackUrls/);
+  assert.match(modelos, /api\.github\.com/);
+});
+
+test('17: adm vê kun só depois do próprio voto; absorção inclui avaliação humana', async () => {
+  const handler = createHandler({ store: memoryStore(), env });
+  const owner = await login(handler, 1), guest = await login(handler, 2);
+  const play = { missionId: 'v14', replayId: 'replay-adm', matchId: '1', playId: 'lance-adm',
+    players: [{ playerKey: 'red:2', team: 'red', label: 'VL vermelho', role: 'VL' }],
+    samples: [{ tick: 1 }], thor: { rating: null } };
+  const created = await (await handler(req('/plays', owner, play))).json();
+  await handler(req('/reviews', guest, { playKey: created.playKey, rating: 'ruim', stars: 2,
+    comment: 'o VL vermelho sem cobertura' }));
+  let admin = await (await handler(req('/admin/reviews', owner))).json();
+  assert.equal(admin.humanReviews.length, 0, 'antes do voto do jojos, kun escondido');
+  await handler(req('/reviews', owner, { playKey: created.playKey, rating: 'boa', stars: 4,
+    comment: 'o VL vermelho abriu bem' }));
+  admin = await (await handler(req('/admin/reviews', owner))).json();
+  assert.equal(admin.humanReviews.length, 1);
+  assert.equal(admin.humanReviews[0].reviewerId, 'avaliador-2');
+  const run = await (await handler(req('/absorption/run', owner, {}))).json();
+  assert.equal(run.created, true);
+  assert.equal(run.absorption.counts.reviews, 2, 'avaliação humana absorvida sem esperar 50');
 });

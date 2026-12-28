@@ -13,8 +13,9 @@ async function valid(token) {
     const sig = Uint8Array.from(atob(signature.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     if (!await crypto.subtle.verify('HMAC', key, sig, enc.encode(payload))) return false;
     const data = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    return ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5'].includes(data.reviewerId) && data.expiresAt > Date.now() / 1000;
-  } catch { return false; }
+    return ['avaliador-1', 'avaliador-2', 'avaliador-3', 'avaliador-4', 'avaliador-5'].includes(data.reviewerId) && data.expiresAt > Date.now() / 1000
+      ? data : null;
+  } catch { return null; }
 }
 function loginPage() {
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
@@ -32,9 +33,21 @@ function loginPage() {
 export default async function thorReviewAuth(request, context) {
   const cookie = String(request.headers.get('cookie') || '').split(';')
     .map(s => s.trim()).find(s => s.startsWith(COOKIE + '='));
-  if (await valid(cookie ? cookie.slice(COOKIE.length + 1) : '')) return context.next();
+  const session = await valid(cookie ? cookie.slice(COOKIE.length + 1) : '');
+  const path = new URL(request.url).pathname;
+  // Página de modelos é só do adm (jojos = avaliador-1). Kun e demais
+  // avaliadores não veem adm/modelos, mesmo logados na avaliação.
+  if (path === '/hbr2-modelos.html' && session && session.reviewerId !== 'avaliador-1')
+    return new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8">' +
+      '<meta name="robots" content="noindex,nofollow"><title>Modelos · só adm</title>' +
+      '<body style="font:16px system-ui;background:#090914;color:#f5f2ff;padding:40px">' +
+      '<h1>Modelos é só do adm</h1><p>Esta página é só do jojos. ' +
+      '<a style="color:#bba9ff" href="/hbr2-avaliacao.html">Voltar pra avaliação humana</a></p></body></html>',
+      { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow' } });
+  if (session) return context.next();
   return new Response(loginPage(), { status: 401, headers: {
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private',
     'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY' } });
 }
-export const config = { path: ['/hbr2-avaliacao.html', '/hbr2-bifurcacao.html'] };
+export const config = { path: ['/hbr2-avaliacao.html', '/hbr2-bifurcacao.html', '/hbr2-modelos.html'] };

@@ -36,7 +36,8 @@
     "test:thor-human-review": "node --test thor-human-review/review/interpret.test.mjs thor-human-review/tests/integration.test.mjs thor-human-review/tests/server.test.mjs thor-human-review/tests/daily-challenge.test.mjs thor-human-review/tests/bifurcation.test.mjs",
     "generate:thor-daily-challenge": "node scripts/generate-thor-daily-challenge.mjs",
     "generate:thor-bifurcations": "node scripts/generate-thor-bifurcations.mjs",
-    "sync:thor-bifurcation-votes": "node scripts/sync-thor-bifurcation-votes.mjs"
+    "sync:thor-bifurcation-votes": "node scripts/sync-thor-bifurcation-votes.mjs",
+    "absorb:thor-learning": "node scripts/absorb-thor-learning.mjs"
   },
   "repository": {
     "type": "git",
