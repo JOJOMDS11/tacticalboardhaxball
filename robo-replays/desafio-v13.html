@@ -105,8 +105,8 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
     <p class="how-intro" id="howToPlayIntro">Seu objetivo é construir uma jogada e marcar gol antes que a defesa azul ou o goleiro impeçam a finalização.</p>
     <ol>
       <li><b>Escolha quem.</b> Clique num vermelho ou use <b><span data-tecla="j1"></span> <span data-tecla="j2"></span> <span data-tecla="j3"></span></b>. O contorno dele fica na cor da ação escolhida.</li>
-      <li><b>✥ Mover (<span data-tecla="mover"></span>).</b> Arraste o jogador, ou aperte a tecla e clique no lugar. Até <b>3 movimentos</b> por lance.</li>
-      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. É <b>1 passe por lance</b>, mais uma tabela.</li>
+      <li><b>✥ Mover (<span data-tecla="mover"></span>).</b> Arraste o jogador, ou aperte a tecla e clique no lugar. O <b>THOR decide o limite de cada lance</b>: de <b>3 a 5 movimentos</b>.</li>
+      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>.</li>
       <li><b>➜ Carregar (<span data-tecla="carregar"></span>), contorno verde.</b> Depois do passe, quem recebe pode levar a bola um pouco (conta como movimento).</li>
       <li><b>⚽ CHUTE (<span data-tecla="chute"></span>), contorno laranja.</b> Clique ou arraste na direção do gol.</li>
       <li><b>Jogar lance (<span data-tecla="jogar"></span>).</b> No Lance 1, corridas e passe saem juntos. Se a bola continuar com você, planeje o próximo passe.</li>
@@ -905,7 +905,7 @@ async function novo(){
   if(response?.source!=='HBR2'||!scenario?.id||!scenario.s||!Array.isArray(scenario.solution?.orders)||
      scenario.solution?.proof?.goalConfirmed!==true||scenario.solution?.proof?.defendersActive!==true||
      scenario.solution?.proof?.replayed!==true)throw new Error('A API não retornou um cenário HBR2 validado.');
-  GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),id:scenario.id,hbr2:true,won:false,passCount:Number(scenario.solution.passCount)||scenario.solution.orders.filter(order=>order.k?.t==='passe').length,movementCount:Number(scenario.solution.movementCount)||scenario.solution.actions.filter(action=>action.type==='move').length};
+  GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),stageBudgets:copia(scenario.solution.stageBudgets||[]),id:scenario.id,hbr2:true,won:false,passCount:Number(scenario.solution.passCount)||scenario.solution.orders.filter(order=>order.k?.t==='passe').length,movementCount:Number(scenario.solution.movementCount)||scenario.solution.actions.filter(action=>action.type==='move').length};
   hbr2ResetCheckpoints();
   load();
   say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');
@@ -921,7 +921,7 @@ const COR_J=['#ffb020','#22d3ee','#a3e635'];
 const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
 function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,to:null});
-function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;$('win').style.display='none';draw()}
+function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(n!=5){GEN={name:'Desafio',s:copia(s)};GEN.sol=solve(s)}if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;$('win').style.display='none';draw()}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function drawBallTrajectory(k,color){
@@ -968,7 +968,7 @@ if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
-const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} nesta etapa · Passes concluídos ${passes} · ${o.k?.t==='chute'||o.f?'Finalização planejada':'1 chute obrigatório pendente'}`;
+const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} neste lance · Passes ${(o.k?.t==='passe'?1:0)+(o.f?.t==='passe'?1:0)}/${passMax()} neste lance · ${o.k?.t==='chute'||o.f?'Finalização planejada':'1 chute obrigatório pendente'}`;
 $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar').classList.toggle('pass-selected',selectedOrder?.type==='pass');$('bar').classList.toggle('move-selected',selectedOrder?.type==='move');$('bar').classList.toggle('carry-selected',selectedOrder?.type==='carry');
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
@@ -990,7 +990,11 @@ let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'
 if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
 if(o.c)tag('CARREGA - '+NM[o.c.i],'carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);
 if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),'secondary',{type:o.f.t==='passe'?'pass':'shot',slot:'f',player:o.f.i},()=>o.f=null);}
-const max=()=>GEN?.hbr2?Math.max(0,GEN.movementCount-movementActions):(s.regras?.mov??s.a.length);
+const stageBudgetHash=text=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const deriveStageBudgets=orders=>(Array.isArray(orders)&&orders.length?orders:[{}]).map((order,index)=>{const actualMoves=(order.mv||[]).filter(Boolean).length+(order.c?1:0),actualPasses=(order.k?.t==='passe'?1:0)+(order.f?.t==='passe'?1:0),h=stageBudgetHash(JSON.stringify(order)+':'+index);return{stage:index+1,movementLimit:Math.min(5,Math.max(3,actualMoves,3+h%3)),passLimit:Math.min(4,Math.max(1,actualPasses,1+(h>>>3)%4)),decidedBy:'THOR'}});
+const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!Array.isArray(GEN.stageBudgets)||!GEN.stageBudgets.length)GEN.stageBudgets=deriveStageBudgets(GEN.sol);return GEN.stageBudgets[Math.min(Math.max(0,(lance||1)-1),GEN.stageBudgets.length-1)]};
+const max=()=>stageBudget().movementLimit;
+const passMax=()=>stageBudget().passLimit;
 const say=t=>$('msg').textContent=t;
 let actionEndpointMouseEnabled=true;
 const lineDragToggle=$('lineDragToggle');
@@ -1120,7 +1124,7 @@ DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=s
 let toque=null;
 $('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>500&&Math.abs(p.y)<95&&s.own!=null&&!congelado('primary','secondary')&&(actionEndpointMouseEnabled||!(o.f||o.k?.t==='chute')))mode='chute'},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p,toque_modo=toque.mode;toque=null;if(toque_modo!=='passe'||Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
-const rec=o.k&&o.k.t==='passe'?[0,1,2].find(i=>i!==o.k.i&&pv?.ev.got[i]):null;
+const rec=passMax()>=2&&o.k&&o.k.t==='passe'?[0,1,2].find(i=>i!==o.k.i&&pv?.ev.got[i]):null;
 if(rec!=null&&j!==rec){if(trava('secondary'))return;save();const d=o.mv[j]||s.a[j];o.f={i:rec,t:'passe',to:j,x:d.x,y:d.y};draw();return say('Tabela: '+NM[rec]+' devolve para '+NM[j]+'.')}});
 let carga=null;
 const domina=()=>{if(!pv||!o.k||o.k.t!=='passe')return null;const q=pv.F.find(q=>q.kn===1&&q.own!=null&&q.own!==o.k.i);return q?{i:q.own,x:q.b[0],y:q.b[1]}:null};
@@ -1215,8 +1219,8 @@ fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.
 function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
 function posse(){const g=s.own!=null?s.own:pega();return g>=0?NM[g]+' está com a bola':'bola livre'}
 function chips(){const mv=o.mv.filter(Boolean).length+(o.c?1:0),chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
-const hbr2=GEN?.hbr2===true,passTarget=hbr2?GEN.passCount:1,moveTarget=hbr2?GEN.movementCount:max();
-const passProgress=passes+(o.k?.t==='passe'?1:0)+(o.f?.t==='passe'?1:0),moveProgress=movementActions+mv;
+const budget=stageBudget(),passTarget=budget.passLimit,moveTarget=budget.movementLimit;
+const passProgress=(o.k?.t==='passe'?1:0)+(o.f?.t==='passe'?1:0),moveProgress=mv;
 stats.replaceChildren(chip('forte','Lance',n==5&&!DIA?String(lance):lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(moveProgress>=moveTarget?' cheio':''),'Movimentos',moveProgress+'/'+moveTarget),chip('','Passe',passProgress+'/'+passTarget),chip('','Chute',((o.k&&o.k.t=='chute')||o.f?.t=='chute'?1:0)+'/1'))}
 ui=function(){uiBase();chips()};
 draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),acao=o.f&&o.f.i==i?o.f.t:o.k&&o.k.i==i?o.k.t:mode;
@@ -1238,7 +1242,7 @@ const limite=()=>o.mv.filter(Boolean).length+(o.c?1:0)>=max();
 bMover.onclick=()=>{if(busy)return;mode='mover';draw();say('Mover '+NM[actor()]+': clique no lugar do campo. Para trocar de jogador, use 1, 2 ou 3.')};
 bCarregar.onclick=()=>{if(busy)return;if(!domina()){mode=null;draw();return say('Carregar só funciona depois de um passe: marque o PASSE e quem receber pode levar a bola um pouco.')}mode='carregar';draw();say('Carregar: clique para onde quem recebe vai levar a bola.')};
 const passeOriginal=$('pa').onclick;
-$('pa').onclick=()=>{if(busy)return;if(o.k&&o.k.t=='passe'&&o.f){mode=null;draw();return say('Você já usou o máximo de passes deste lance (1 passe + 1 tabela). Aperte Jogar lance para continuar.')}const ja=o.k&&o.k.t=='passe';passeOriginal();if(ja)say('Só 1 passe por lance: escolher outro destino troca o passe marcado. Para mais passes, aperte Jogar lance antes.')};
+$('pa').onclick=()=>{if(busy)return;if(o.k&&o.k.t=='passe'&&o.f?.t=='passe'){mode=null;draw();return say('Você já usou os passes planejáveis deste lance. O THOR liberou '+passMax()+' passe(s) aqui; aperte Jogar lance para resetar.')}const ja=o.k&&o.k.t=='passe';passeOriginal();if(ja)say(passMax()<2?'Neste lance o THOR liberou só 1 passe: escolher outro destino troca o passe marcado. Jogue o lance para resetar.':'Neste lance o THOR liberou '+passMax()+' passes. Use PASSE de novo pra tabela/2º passe.')};
 $('c').addEventListener('pointerdown',e=>{
  if(e.button>0){e.stopImmediatePropagation();toque=null;return}
  if(busy||!lives||(mode!='mover'&&mode!='carregar'))return;
@@ -1247,13 +1251,13 @@ $('c').addEventListener('pointerdown',e=>{
   if(s.a.some(q=>dist(q,p)<30)){mode=null;return}
   const i=actor();e.stopImmediatePropagation();toque=null;
   if(trava('move-'+i))return;
-  if(!o.mv[i]&&limite())return say('Você já usou o máximo de '+max()+' movimentos deste lance.');
+  if(!o.mv[i]&&limite())return say('Você já usou os '+max()+' movimentos que o THOR liberou neste lance. Jogue o lance para resetar.');
   save();sel=i;o.mv[i]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};mode=null;draw();return say(NM[i]+' vai correr até aí.');
  }
  const d=domina();e.stopImmediatePropagation();toque=null;
  if(!d){mode=null;return draw()}
  if(trava('carry'))return;
- if(!o.c&&limite())return say('Você já usou o máximo de '+max()+' movimentos (carregar conta como um).');
+ if(!o.c&&limite())return say('Você já usou os '+max()+' movimentos que o THOR liberou neste lance (carregar conta como um).');
  save();carga=d.i;o.c={i:d.i,x:p.x,y:p.y};mode=null;$('c').setPointerCapture(e.pointerId);draw();
 },true);
 $('c').addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&!e.buttons){drag=null;carga=null}
@@ -1271,7 +1275,7 @@ draw=function(f){desenhaSemBola(f);if(busy||f||!pv)return;
   bola(k.x,k.y);nome(k.x,k.y+30,(k.kind=='chute'?'CHUTA':'PASSA')+' A BOLA AQUI','#fff','#4a0670')});
  nome(s.b.x,s.b.y+22,'BOLA','#9b10e0','#fff');
  x.restore()};
-const segundo=()=>{if(!pv||!o.k||o.k.t!=='passe'||o.f)return null;const d=domina();return d?d.i:null};
+const segundo=()=>{if(passMax()<2||!pv||!o.k||o.k.t!=='passe'||o.f)return null;const d=domina();return d?d.i:null};
 const passeAnterior=$('pa').onclick;
 $('pa').onclick=()=>{if(busy)return;const r=segundo();if(r==null)return passeAnterior();if(trava('secondary'))return;sel=r;mode='passe2';draw();say('2º passe: '+NM[r]+' com a bola. Clique num companheiro ou no campo.')};
 $('c').addEventListener('pointerdown',e=>{
@@ -1294,7 +1298,7 @@ draw=function(f){desenhaSemFinal(f);if(busy||f||!pv)return;$('pa').classList.tog
  x.font='bold 12px Arial';const t='BOLA VAI FICAR AQUI',w=x.measureText(t).width+10,ty=vaga(600+b.x,270+b.y+34,w,18);
  x.fillStyle='#fff';x.fillRect(600+b.x-w/2,ty-9,w,18);x.fillStyle='#4a0670';x.fillText(t,600+b.x,ty+4);
  x.restore()};
-const recebedor=()=>o.k&&o.k.t==='passe'&&!o.f?domina():null;
+const recebedor=()=>passMax()>=2&&o.k&&o.k.t==='passe'&&!o.f?domina():null;
 const desenhaSemFantasma=draw;
 draw=function(f){desenhaSemFantasma(f);const second=mode=='passe2';$('pa').classList.toggle('on',mode=='passe'||second);
  if(busy||f||!pv)return;const d=recebedor();if(!d||pv.s.own!==d.i)return;
@@ -1349,7 +1353,7 @@ function registra(ok,motivo){if(!SEQ||SEQ.fim||SEQ.res.length>SEQ.i)return;
  paraRelogio();busy=1;salvaSeq();sincroniza(SEQ);pintaSeq();
  telaSeq(ok?'⚽ GOL!':'Errou',pts,[[ok?'Gol':motivo,ok?'+'+SEQ_PTS:'0'],...(bonus?[['Velocidade','+'+bonus]]:[])],SEQ.fim?'Ver resultado':'Próximo da sequência')}
 function mostraItem(){close0();if(SEQ.fim){busy=1;pintaSeq();return fimSeq()}
- SEQ.i=SEQ.res.length;DIA=true;n=5;lives=1;GEN={name:'Sequência',s:copia(SEQ.cenas[SEQ.i])};challengeRunId=null;challengeRunPromise=Promise.resolve(null);
+ SEQ.i=SEQ.res.length;DIA=true;n=5;lives=1;GEN={name:'Sequência',s:copia(SEQ.cenas[SEQ.i])};GEN.sol=solve(GEN.s);challengeRunId=null;challengeRunPromise=Promise.resolve(null);
  load();if(SEQ.tentando)return registra(false,'Página fechada no meio da tentativa.');
  if(SEQ.hard&&!SEQ.prazo)SEQ.prazo=Date.now()+SEQ_TEMPO;salvaSeq();pintaSeq();if(SEQ.hard)ligaRelogio();draw();
  say(SEQ.hard?'90 segundos. Um erro zera este desafio.':'Sem cronômetro. Um erro zera este desafio.')}

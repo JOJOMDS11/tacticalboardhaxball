@@ -2,7 +2,9 @@
 import crypto from 'node:crypto';
 import { recommendTechnique } from './hbr2-technical-learning.mjs';
 
-export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v16-variable-build-up-1to3-passes-1to5-moves';
+export const HBR2_CHALLENGE_ENGINE_VERSION = 'bazinga-inline-physics-v17-thor-stage-budgets-3to5-moves-1to4-passes';
+export const HBR2_STAGE_MOVEMENT_LIMIT_RANGE = Object.freeze({ minimum: 3, maximum: 5 });
+export const HBR2_STAGE_PASS_LIMIT_RANGE = Object.freeze({ minimum: 1, maximum: 4 });
 export const HBR2_MINIMUM_BUILD_UP_PASSES = 1;
 export const HBR2_MAXIMUM_BUILD_UP_PASSES = 3;
 export const HBR2_MAXIMUM_MOVEMENT_ACTIONS = 5;
@@ -42,6 +44,35 @@ function shuffle(values, rng) {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+export function deriveThorStageBudgets(orders, seed = 'thor-stage-budgets') {
+  const rng = seededRandom(String(seed) + ':stage-budgets:' + JSON.stringify(orders || []));
+  return (Array.isArray(orders) ? orders : []).map((order, index) => {
+    const actualMovements = (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0) + (order?.c ? 1 : 0);
+    const actualPasses = (order?.k?.t === 'passe' ? 1 : 0) + (order?.f?.t === 'passe' ? 1 : 0);
+    // THOR chooses each lance's allowance inside João's ranges. The proved
+    // solution is the floor, so a budget can never make its own play illegal.
+    const movementLimit = Math.max(HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum, actualMovements, randomInt(rng, HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum, HBR2_STAGE_MOVEMENT_LIMIT_RANGE.maximum));
+    const passLimit = Math.max(HBR2_STAGE_PASS_LIMIT_RANGE.minimum, actualPasses, randomInt(rng, HBR2_STAGE_PASS_LIMIT_RANGE.minimum, HBR2_STAGE_PASS_LIMIT_RANGE.maximum));
+    return {
+      stage: index + 1,
+      movementLimit: Math.min(HBR2_STAGE_MOVEMENT_LIMIT_RANGE.maximum, movementLimit),
+      passLimit: Math.min(HBR2_STAGE_PASS_LIMIT_RANGE.maximum, passLimit),
+      decidedBy: 'THOR'
+    };
+  });
+}
+export function validateThorStageBudgets(orders, stageBudgets) {
+  if (!Array.isArray(orders) || !Array.isArray(stageBudgets) || stageBudgets.length !== orders.length) return false;
+  return orders.every((order, index) => {
+    const budget = stageBudgets[index];
+    const actualMovements = (Array.isArray(order?.mv) ? order.mv.filter(Boolean).length : 0) + (order?.c ? 1 : 0);
+    const actualPasses = (order?.k?.t === 'passe' ? 1 : 0) + (order?.f?.t === 'passe' ? 1 : 0);
+    return budget?.decidedBy === 'THOR' &&
+      Number.isInteger(budget.movementLimit) && budget.movementLimit >= HBR2_STAGE_MOVEMENT_LIMIT_RANGE.minimum && budget.movementLimit <= HBR2_STAGE_MOVEMENT_LIMIT_RANGE.maximum && budget.movementLimit >= actualMovements &&
+      Number.isInteger(budget.passLimit) && budget.passLimit >= HBR2_STAGE_PASS_LIMIT_RANGE.minimum && budget.passLimit <= HBR2_STAGE_PASS_LIMIT_RANGE.maximum && budget.passLimit >= actualPasses;
+  });
 }
 const TEMPLATES = Object.freeze([
   { id:'counterattack', label:'Contra-ataque', weight:10, motifs:['local_overload','off_ball_run'], points:[[-60,40],[0,-150],[20,150],[250,0],[80,60]] },
@@ -384,9 +415,10 @@ export function findGoalPath(initialState, options={}) {
           count('solverAttempts',attempts);
           count('passesFound',passes);
           if(diagnostics)diagnostics.elapsedMs=(Number(diagnostics.elapsedMs)||0)+(Date.now()-startedAt);
+          const stageBudgets=deriveThorStageBudgets(orders,options.seed||'thor');
           return {
-            actions,orders,passCount,movementCount,
-            proof:{...finish.proof,attempts,passCount,minimumPasses:targetPasses,maximumPasses:targetPasses,targetPasses,movementCount,maximumMovements:HBR2_MAXIMUM_MOVEMENT_ACTIONS,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
+            actions,orders,passCount,movementCount,stageBudgets,
+            proof:{...finish.proof,attempts,stageBudgets,passCount,minimumPasses:targetPasses,maximumPasses:targetPasses,targetPasses,movementCount,maximumMovements:HBR2_MAXIMUM_MOVEMENT_ACTIONS,replayed:true,replayFrames:verification.totalFrames,technicalDecisionSummary:assessments.length?{assessedActions:assessments.length,goodPreferred:assessments.filter(x=>x.quality==='good').length,neutralPreferred:assessments.filter(x=>x.quality==='neutral').length,poorPreferred:assessments.filter(x=>x.quality==='poor').length,meanConfidence:Number((assessments.reduce((sum,x)=>sum+(Number(x.confidence)||0),0)/assessments.length).toFixed(4))}:null}
           };
         }
       }
@@ -478,7 +510,7 @@ export function generateSolvedScenario(options={}) {
       id,name:template.label,category:template.id,field:'BAZINGA.hbs',
       sourceMode:'original_synthetic',provenance:'original_synthetic',
       generatedAt:new Date().toISOString(),s:state,
-      solution:{schemaVersion:2,actions:solution.actions,orders:solution.orders,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
+      solution:{schemaVersion:3,actions:solution.actions,orders:solution.orders,stageBudgets:solution.stageBudgets,passCount:solution.passCount,movementCount:solution.movementCount,shotCount:1,proof:solution.proof},
       fingerprint:fingerprint(state,template.id,solution.actions),
       learningContext:{
         tactic:template.id,
@@ -567,7 +599,7 @@ export function validateScenarioArtifact(bundle) {
   for(const scenario of bundle.scenarios) {
     if(!scenario?.id||ids.has(scenario.id)||!validateState(scenario.s)||scenario.solution?.proof?.goalConfirmed!==true||
        scenario.solution?.proof?.defendersActive!==true||scenario.solution?.proof?.replayed!==true||scenario.solution?.shotCount!==1||
-       scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!scenario.fingerprint||
+       scenario.solution?.actions?.filter(a=>a.type==='shoot').length!==1||!validateThorStageBudgets(scenario.solution?.orders,scenario.solution?.stageBudgets)||!scenario.fingerprint||
        fingerprints.has(scenario.fingerprint)||!replayScenarioSolution(scenario,{minimumPasses:HBR2_MINIMUM_BUILD_UP_PASSES}).ok) return false;
     ids.add(scenario.id);fingerprints.add(scenario.fingerprint);
   }

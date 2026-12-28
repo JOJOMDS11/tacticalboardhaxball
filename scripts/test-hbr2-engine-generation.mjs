@@ -7,7 +7,10 @@ import {
   HBR2_MINIMUM_BUILD_UP_PASSES,
   HBR2_MAXIMUM_BUILD_UP_PASSES,
   HBR2_MAXIMUM_MOVEMENT_ACTIONS,
-  HBR2_MINIMUM_START_GOAL_DISTANCE
+  HBR2_MINIMUM_START_GOAL_DISTANCE,
+  HBR2_STAGE_MOVEMENT_LIMIT_RANGE,
+  HBR2_STAGE_PASS_LIMIT_RANGE,
+  validateThorStageBudgets
 } from '../worker/hbr2-challenge-engine.mjs';
 
 // Fixture reproduces the compact tactical-memory contract consumed directly
@@ -32,6 +35,8 @@ assert.equal(HBR2_MINIMUM_BUILD_UP_PASSES, 1);
 assert.equal(HBR2_MAXIMUM_BUILD_UP_PASSES, 3);
 assert.equal(HBR2_MAXIMUM_MOVEMENT_ACTIONS, 5);
 assert.equal(HBR2_MINIMUM_START_GOAL_DISTANCE, 650);
+assert.deepEqual(HBR2_STAGE_MOVEMENT_LIMIT_RANGE, { minimum: 3, maximum: 5 });
+assert.deepEqual(HBR2_STAGE_PASS_LIMIT_RANGE, { minimum: 1, maximum: 4 });
 
 const outcomes = [];
 const seeds = Number(process.env.SEEDS) || 10;
@@ -88,6 +93,8 @@ for (let index = 0; index < seeds; index++) {
     assert.ok(scenario.solution.orders.every(order => Array.isArray(order.mv) && order.mv.length === 3));
     assert.equal(scenario.solution.orders.filter(order => order.k?.t === 'chute').length, 1);
     assert.equal(scenario.solution.shotCount, 1);
+    assert.equal(validateThorStageBudgets(scenario.solution.orders, scenario.solution.stageBudgets), true, 'THOR must decide a legal 3-5 movement / 1-4 pass budget for every lance');
+    assert.ok(scenario.solution.stageBudgets.every(budget => budget.decidedBy === 'THOR'));
   }
 }
 
