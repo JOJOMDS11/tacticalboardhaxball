@@ -2885,12 +2885,13 @@ export function createHandler({ store, env }) {
       if (route === '/inbox' && request.method === 'GET') {
         const all = url.searchParams.get('all') === '1' && me.role === 'owner';
         // Mensagem de inbox NUNCA se apaga nem some: registro torto é
-        // pulado e contado (não derruba a rota), histórico confirmado
-        // aparece sempre, e o atraso de uma rodada só segura recibo
-        // PENDENTE de convidado — contando quantos estão guardados, pra
-        // tela nunca dizer "nenhuma mensagem" tendo mensagem guardada.
-        // Adm (jojos) sem atraso nos próprios recibos: ele já vê o
-        // diário completo, esconder o inbox dele só parecia apagado.
+        // pulado e contado (não derruba a rota) e histórico aparece
+        // sempre. SEM trava de uma rodada (decisão do jojos em
+        // 28/12/2026): adm e convidados leem o recibo pendente na
+        // hora, sem precisar votar na rodada seguinte. Privacidade
+        // continua por avaliador: cada um só vê os próprios recibos
+        // (all=1 continua só do adm). Recibo só existe de lance já
+        // votado, então ler na hora não é spoiler de voto atual.
         let ilegiveis = 0;
         const receipts = [];
         for (const k of await store.list('inbox/')) {
@@ -2908,33 +2909,6 @@ export function createHandler({ store, env }) {
             if (c && typeof c === 'object' &&
                 (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
           } catch { ilegiveis++; }
-        }
-        const confirmedIds0 = new Set(confirmations.map(c => c.receiptId));
-        let seguradas = 0, seguradaMaisAntiga = null;
-        if (!all && me.role !== 'owner') {
-          // Atraso de uma rodada: recibo pendente do dia D só aparece
-          // depois que o avaliador votou numa rodada de dia posterior,
-          // pra não contaminar o voto seguinte. Confirmado = histórico,
-          // aparece sempre. Guardado não é apagado: volta sozinho.
-          const meusDias = new Set();
-          for (const r of await allReviews())
-            if (r.reviewerId === me.reviewerId)
-              meusDias.add(dateSaoPauloOf(r.recordedAt));
-          for (const v of await bifurcationVotes())
-            if (v.reviewerId === me.reviewerId && v.date)
-              meusDias.add(v.date);
-          const dias = [...meusDias].sort();
-          for (let i = receipts.length - 1; i >= 0; i--) {
-            const r = receipts[i];
-            if (r.sourceType === 'thor-desafios') continue;
-            if (confirmedIds0.has(r.receiptId)) continue;
-            if (!dias.some(d => d > (r.date || ''))) {
-              seguradas++;
-              if (!seguradaMaisAntiga || (r.date || '') < seguradaMaisAntiga)
-                seguradaMaisAntiga = r.date || null;
-              receipts.splice(i, 1);
-            }
-          }
         }
         // Rever minha resposta + Tu × THOR embaixo de cada recibo.
         // Vale também pra recibo antigo (sem snapshot): resolve da fonte.
@@ -3025,8 +2999,11 @@ export function createHandler({ store, env }) {
             confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
               .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) || null })),
           pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length,
-          total: receipts.length + seguradas,
-          seguradas, seguradaMaisAntiga, ilegiveis,
+          total: receipts.length,
+          // Compat: campos antigos zerados — não existe mais mensagem
+          // guardada/trancada; toda mensagem do avaliador é legível.
+          seguradas: 0, seguradaMaisAntiga: null, ilegiveis,
+          inboxSemTrava: true,
           historicoNuncaApaga: true });
       }
       if (route === '/inbox/confirm' && request.method === 'POST') {

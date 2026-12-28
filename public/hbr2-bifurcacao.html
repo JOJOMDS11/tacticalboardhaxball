@@ -836,13 +836,8 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       btn.classList.remove('tem-nova');
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
-      if(d.seguradas){
-        document.getElementById('thorInboxCount').textContent='· '+d.seguradas+' mensagem(ns) guardada(s)';
-        list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">🔒 Tu tens <b>'+d.seguradas+' mensagem(ns) guardada(s)</b> do THOR — nada foi apagado.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Ela aparece aqui depois que tu votares na rodada seguinte, pra não contaminar teu próximo voto. Histórico já confirmado aparece sempre.</div></div>';
-      }else{
-        document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-        list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Quando ele ler teus comentários na absorção das 04:00, o recibo cai aqui. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
-      }
+      document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Quando ele ler teus comentários na absorção das 04:00, o recibo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -852,7 +847,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     btn.classList.toggle('tem-nova',pending>0);
     document.getElementById('thorInboxBadge').textContent=pending;
     document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
-    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' no histórico'+(pending?(' · '+pending+' pra confirmar'):' · tudo confirmado')+(d.seguradas?(' · 🔒 '+d.seguradas+' guardada(s) até votar na rodada seguinte'):'');
+    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' no histórico'+(pending?(' · '+pending+' pra confirmar'):' · tudo confirmado');
     var days=inboxDays();
     if(!inboxDay||days.indexOf(inboxDay)<0){
       inboxDay=days[0];
