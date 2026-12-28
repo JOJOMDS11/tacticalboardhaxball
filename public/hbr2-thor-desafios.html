@@ -67,6 +67,7 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 #abertoChips{margin-top:10px}
 #abertoChips button{border-color:#22c55e;color:#bbf7d0;font-weight:800;padding:7px 13px}
 @media(max-width:640px){.tabs{grid-template-columns:repeat(5,1fr);gap:5px}.tabs button{font-size:13px;padding:10px 2px}}
+.blue-real{border:1px solid #35507a;border-radius:12px;padding:12px;margin-top:14px;background:#101a2e}.blue-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.blue-row b{min-width:82px}.blue-chip[aria-pressed="true"]{background:#2563eb;color:white;border-color:#93c5fd}
 </style>
 </head>
 <body><div class="wrap"><main>
@@ -693,7 +694,42 @@ async function render(){
   }
   renderTabs();
   const fb=feedbacks[desafio];
+  /* Rascunho completo da solucao no localStorage, separado por
+     adm + dia + desafio. Etapa 1 = estrelas/comentarios por acao,
+     nota da solucao e "o que tu farias". Etapa 2 = retrucada e
+     azul real, que so aparecem depois de revelar o resultado.
+     Salvar uma etapa no servidor limpa so aquela etapa. */
+  const admDraftId=String(me?.reviewerId||me?.id||me?.name||'jojos');
+  const draftKey='thor-solucao-draft-v2:'+encodeURIComponent(admDraftId)+':'+date+':'+desafio;
+  const legacyDraftKey='thor-desafio-draft-'+date+'-'+desafio;
+  const draftStageHasContent=st=>!!st&&(
+    Object.values(st.acaoStars||{}).some(v=>Number(v)>0)||
+    Object.values(st.acaoComments||{}).some(v=>String(v||'').trim())||
+    Number(st.ratingValue)>0||String(st.alternativa||'').trim()||
+    String(st.retrucada||'').trim()||String(st.blueComment||'').trim()||
+    Object.values(st.blueRealism||{}).some(Boolean));
+  const normalizeDraft=raw=>{
+    const d=raw&&typeof raw==='object'?raw:{};
+    if(d.stage1||d.stage2)return{v:2,savedAt:d.savedAt||null,
+      stage1:d.stage1&&typeof d.stage1==='object'?d.stage1:{},
+      stage2:d.stage2&&typeof d.stage2==='object'?d.stage2:{}};
+    /* Formato antigo era plano e so guardava textos/azul. */
+    return{v:2,savedAt:d.savedAt||null,
+      stage1:{alternativa:d.alternativa||''},
+      stage2:{retrucada:d.retrucada||'',blueComment:d.blueComment||'',
+        blueRealism:d.blueRealism&&typeof d.blueRealism==='object'?d.blueRealism:{}}};
+  };
+  let draft={v:2,stage1:{},stage2:{}},draftFromLegacy=false;
+  try{
+    const atual=localStorage.getItem(draftKey);
+    const antigo=atual?null:localStorage.getItem(legacyDraftKey);
+    draft=normalizeDraft(JSON.parse(atual||antigo||'{}'));
+    draftFromLegacy=!!antigo;
+  }catch{}
+  const draftRestored=draftStageHasContent(draft.stage1)||draftStageHasContent(draft.stage2);
   ratingValue=Number(fb?.ratingValue)||Number(fb?.stars)||({boa:4,mais_ou_menos:3,ruim:2}[fb?.rating]||null);
+  if(Number(draft.stage1.ratingValue)>=1&&Number(draft.stage1.ratingValue)<=5)
+    ratingValue=Number(draft.stage1.ratingValue);
   rating=ratingValue?ratingBucket(ratingValue):(fb?.rating||null);starsSel=ratingValue||0;
   /* Mente simples, termos bem simples: o que ele ACHOU que ia dar
      certo em cada acao. Nada de "tentei X vezes", nada de lista
@@ -789,12 +825,17 @@ async function render(){
     +(sol.provaAberta?'<div class="visao" style="margin-top:12px"><b>🔐 Prova selada aberta</b> (hash '+String(sol.provaAberta.hash||'').slice(0,8)+', guardada antes da tentativa dele):<br>'+sol.provaAberta.ordens.map(o=>o.replace(/[<>&]/g,'')).join('<br>')+'</div>':'')
     +'<label class="lab">O que tu farias? (opcional — vira par adm &gt; THOR guardado, não treina direto)</label>'
     +'<textarea id="alternativa" placeholder="Se a ação foi ruim, diz o que seria melhor…"></textarea>'
-    +'<label class="lab">💬 Retrucar o THOR</label>'
-    +'<textarea id="retrucada" placeholder="Ensina ele: onde a escolha foi certa, onde foi burra, o que tu farias…"></textarea>'
-    +'<div class="row" style="margin-top:14px"><button type="button" class="primary" id="save">Salvar e mandar pro mental dele</button>'
+    +(fb?'<section class="blue-real" id="blueRealism"><b>🔵 O azul foi real?</b><div class="muted">Opcional, sem estrela: isto não muda tua nota da solução, não treina a rede direto e não muda o azul sozinho. Vira marca de defesa/caso de teste pra reflexão das 04:00.</div>'
+      +[['gk','GK azul'],['vl','VL azul'],['pv','PV azul']].map(([k,nome])=>'<div class="blue-row"><b>'+nome+'</b>'
+        +[['realista','Realista'],['nao_faria_assim','Não faria assim'],['nao_sei','Não sei']].map(([v,rot])=>'<button type="button" class="blue-chip" data-blue-pos="'+k+'" data-blue-val="'+v+'" aria-pressed="false">'+rot+'</button>').join('')+'</div>').join('')
+      +'<input id="blueComment" style="width:100%;padding:9px 11px" maxlength="1000" placeholder="Comentário curto opcional: ex. GK azul nunca ficaria parado aqui…"></section>'
+      +'<label class="lab">💬 Retrucar o THOR</label>'
+      +'<textarea id="retrucada" placeholder="Agora que viste resultado e mente dele: onde a escolha foi certa, onde foi burra, o que tu farias…"></textarea>'
+      :'')
+    +'<div class="row" style="margin-top:14px"><button type="button" class="primary" id="save">'+(fb?'Salvar retrucada e azul pro mental dele':'Salvar estrela e revelar resultado')+'</button>'
     +'<span class="muted" id="saveStatus">'
     +(fb?'✓ Já respondeste ('+fb.stars+'/5) — salvar de novo guarda revisão nova, histórico fica.':'Ainda sem resposta neste desafio.')
-    +'</span></div>';
+    +'</span><span class="muted" id="draftStatus" aria-live="polite"></span></div>';
   const ctx=$('field').getContext('2d');
   drawField(ctx,frameOf(sol.s0),sol.path[0]||null);
   const paintSeg=()=>{panel.querySelectorAll('#seg button').forEach(b=>
@@ -803,8 +844,8 @@ async function render(){
     panel.querySelectorAll('#stars button').forEach(b=>
     b.classList.toggle('on',Number(b.dataset.s)<=v));
     $('starsNum').textContent=v?v+'/5 · '+ESCALA_SOLUCAO[v]:'dá tua estrela'};
-  paintSeg();paintStars();
   const acaoStars={};
+  const blueRealism={gk:fb?.blueRealism?.gk||null,vl:fb?.blueRealism?.vl||null,pv:fb?.blueRealism?.pv||null};
   const paintAcaoStars=(boxPreview=null,preview=null)=>panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
     const v=box===boxPreview&&preview?preview:(acaoStars[num]||0);
@@ -812,27 +853,99 @@ async function render(){
       b.classList.toggle('on',Number(b.dataset.as)<=v));
     const rot=box.querySelector('[data-as-num]');
     if(rot)rot.textContent=v?v+'/5 · '+ESCALA_ACAO[v]:'dá tua estrela';});
+  const paintBlue=()=>panel.querySelectorAll('[data-blue-pos]').forEach(b=>b.setAttribute('aria-pressed',String(blueRealism[b.dataset.bluePos]===b.dataset.blueVal)));
+  const paintDraftStatus=(txt)=>{const el=$('draftStatus');if(el)el.textContent=txt||''};
+  const collectDraft=()=>{
+    const acaoComments={};
+    panel.querySelectorAll('[data-acao-comment]').forEach(inp=>{
+      acaoComments[inp.dataset.acaoComment]=inp.value;});
+    return{v:2,savedAt:new Date().toISOString(),
+      stage1:{acaoStars:{...acaoStars},acaoComments,
+        ratingValue:ratingValue||null,alternativa:$('alternativa')?.value||''},
+      /* Antes de revelar, retrucada/azul nao existem na tela:
+         preserva a etapa 2 guardada em vez de apagar com vazio. */
+      stage2:fb?{retrucada:$('retrucada')?.value||'',
+        blueComment:$('blueComment')?.value||'',blueRealism:{...blueRealism}}
+        :(draft.stage2||{})};
+  };
+  const saveDraft=()=>{
+    try{
+      draft=collectDraft();
+      if(draftStageHasContent(draft.stage1)||draftStageHasContent(draft.stage2)){
+        localStorage.setItem(draftKey,JSON.stringify(draft));
+        if(draftFromLegacy){localStorage.removeItem(legacyDraftKey);draftFromLegacy=false;}
+        paintDraftStatus('✓ Rascunho salvo neste navegador · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+      }else{
+        localStorage.removeItem(draftKey);
+        if(draftFromLegacy){localStorage.removeItem(legacyDraftKey);draftFromLegacy=false;}
+        paintDraftStatus('');
+      }
+    }catch{paintDraftStatus('⚠ Rascunho não pôde ser salvo neste navegador.')}
+  };
+  const clearDraftStages=stages=>{
+    try{
+      let atual=draft;
+      try{atual=normalizeDraft(JSON.parse(localStorage.getItem(draftKey)||'{}'))}catch{}
+      for(const stage of stages)atual[stage]={};
+      draft=atual;
+      if(draftStageHasContent(atual.stage1)||draftStageHasContent(atual.stage2))
+        localStorage.setItem(draftKey,JSON.stringify(atual));
+      else localStorage.removeItem(draftKey);
+      if(draftFromLegacy){localStorage.removeItem(legacyDraftKey);draftFromLegacy=false;}
+    }catch{}
+  };
+  /* Restaura servidor primeiro, rascunho por cima: o que ainda nao
+     foi enviado manda, inclusive estrela apagada e texto esvaziado. */
   for(const a of (fb?.acoes||[])){
     if(a.stars)acaoStars[a.acao]=a.stars;
     const inp=panel.querySelector('[data-acao-comment="'+a.acao+'"]');
     if(inp&&a.comment)inp.value=a.comment;
   }
-  paintAcaoStars();
+  for(const [num,v] of Object.entries(draft.stage1.acaoStars||{})){
+    const n=Number(num),stars=Number(v);
+    if(n>0&&stars>=0&&stars<=5)acaoStars[n]=stars;
+  }
+  for(const [num,v] of Object.entries(draft.stage1.acaoComments||{})){
+    const inp=panel.querySelector('[data-acao-comment="'+num+'"]');
+    if(inp)inp.value=String(v??'');
+  }
+  if(Object.prototype.hasOwnProperty.call(draft.stage1,'alternativa'))
+    $('alternativa').value=String(draft.stage1.alternativa??'');
+  else if(fb?.alternativa)$('alternativa').value=fb.alternativa;
+  if(fb){
+    if(Object.prototype.hasOwnProperty.call(draft.stage2,'retrucada'))
+      $('retrucada').value=String(draft.stage2.retrucada??'');
+    else if(fb.retrucada)$('retrucada').value=fb.retrucada;
+    if(Object.prototype.hasOwnProperty.call(draft.stage2,'blueComment'))
+      $('blueComment').value=String(draft.stage2.blueComment??'');
+    else if(fb.blueRealism?.comment)$('blueComment').value=fb.blueRealism.comment;
+    for(const k of ['gk','vl','pv'])
+      if(Object.prototype.hasOwnProperty.call(draft.stage2.blueRealism||{},k))
+        blueRealism[k]=draft.stage2.blueRealism[k]||null;
+  }
+  paintSeg();paintStars();paintAcaoStars();paintBlue();
+  if(draftRestored)paintDraftStatus('↺ Rascunho restaurado deste navegador.');
   panel.querySelectorAll('[data-acao-stars]').forEach(box=>{
     const num=Number(box.dataset.acaoStars);
     box.querySelectorAll('button').forEach(b=>{
       const v=Number(b.dataset.as);
-      b.onclick=()=>{acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();};
+      b.onclick=()=>{acaoStars[num]=acaoStars[num]===v?0:v;paintAcaoStars();saveDraft();};
       b.onmouseenter=b.onfocus=()=>paintAcaoStars(box,v);
       b.onmouseleave=b.onblur=()=>paintAcaoStars();});});
-  if(fb)$('retrucada').value=fb.retrucada||'';
-  const setNotaSolucao=v=>{ratingValue=v;starsSel=v;rating=ratingBucket(v);paintSeg();paintStars()};
+  panel.querySelectorAll('[data-acao-comment]').forEach(inp=>
+    inp.addEventListener('input',saveDraft));
+  panel.querySelectorAll('[data-blue-pos]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.bluePos;
+    blueRealism[k]=blueRealism[k]===b.dataset.blueVal?null:b.dataset.blueVal;
+    paintBlue();saveDraft();});
+  ['alternativa','retrucada','blueComment'].forEach(id=>{
+    const el=$(id);if(el)el.addEventListener('input',saveDraft);});
+  const setNotaSolucao=v=>{ratingValue=v;starsSel=v;rating=ratingBucket(v);paintSeg();paintStars();saveDraft();};
   panel.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>setNotaSolucao(Number(b.dataset.value)));
   panel.querySelectorAll('#stars button').forEach(b=>{const v=Number(b.dataset.s);
     b.onclick=()=>setNotaSolucao(v);
     b.onmouseenter=b.onfocus=()=>paintStars(v);
     b.onmouseleave=b.onblur=()=>paintStars();});
-
   /* Player de timeline UNICA precomputada: os 3 lances sao simulados
      UMA vez aqui e emendados num array so. Apertar o botao verde roda
      lance 1 -> 2 -> 3 direto, sem setTimeout, sem re-simular no meio,
@@ -930,14 +1043,19 @@ async function render(){
     try{
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
         date,desafio,rating,ratingValue,scaleVersion:'escala-unificada-v1',scaleLabel:ESCALA_SOLUCAO[ratingValue],stars:starsSel,
-        retrucada:$('retrucada').value,alternativa:$('alternativa')?.value||'',
+        retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',
+        blueRealism:fb?{...blueRealism,comment:$('blueComment')?.value.trim()||'',role:'defesa',caseTest:true,trainsNetwork:false,changesBlue:false}:null,
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
           return{acao:num,ordem:o,stars:acaoStars[num]||null,scaleVersion:acaoStars[num]?'escala-unificada-v1':null,scaleLabel:acaoStars[num]?ESCALA_ACAO[acaoStars[num]]:null,
           comment:(panel.querySelector('[data-acao-comment="'+num+'"]')?.value||'').trim()};}),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});
       feedbacks[desafio]=d.feedback;
-      st.innerHTML='<span class="ok">✓ Salvo — agora o resultado e a prova selada abrem. Às 04:00 ele lê ação a ação.</span>';
+      /* So limpa depois do servidor confirmar. Primeiro envio limpa
+         a etapa 1 e preserva a etapa 2; segundo envio tambem leva
+         a etapa 1 revisada no mesmo payload, entao limpa as duas. */
+      clearDraftStages(fb?['stage2','stage1']:['stage1']);
+      st.innerHTML='<span class="ok">✓ Salvo — '+(fb?'retrucada e azul guardados pra reflexão das 04:00.':'agora o resultado, a mente dele e a prova selada abrem; retrucar e julgar o azul aparecem embaixo.')+'</span>';
       await loadDay();
     }catch(e){st.innerHTML='<span class="error">'+e.message+'</span>'}
     $('save').disabled=false;

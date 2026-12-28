@@ -2156,6 +2156,27 @@ export function createHandler({ store, env }) {
           ? body.retrucada.trim() : '';
         if (retrucada.length > 8000)
           return json({ error: 'Retrucada longa demais.' }, 400);
+        // O azul foi real? Sem estrela, sem treino direto e sem mudar
+        // o azul sozinho: marca de defesa/caso de teste pra reflexão.
+        const BLUE_VALS = new Set(['realista', 'nao_faria_assim', 'nao_sei']);
+        let blueRealism = null;
+        if (body.blueRealism != null) {
+          const b = body.blueRealism;
+          if (typeof b !== 'object' || Array.isArray(b))
+            return json({ error: 'blueRealism inválido.' }, 400);
+          blueRealism = { role: 'defesa', caseTest: true,
+            trainsNetwork: false, changesBlue: false,
+            comment: typeof b.comment === 'string'
+              ? b.comment.trim().slice(0, 1000) : '' };
+          for (const pos of ['gk', 'vl', 'pv']) {
+            const v = b[pos] ?? null;
+            if (v !== null && !BLUE_VALS.has(v))
+              return json({ error: 'blueRealism: valor inválido em ' + pos + '.' }, 400);
+            blueRealism[pos] = v;
+          }
+          if (!blueRealism.gk && !blueRealism.vl && !blueRealism.pv &&
+              !blueRealism.comment) blueRealism = null;
+        }
         // Estrela 1-5 + comentário em CADA ação # (#1, #2, #3...):
         // opcional, mas se vier tem que ser válido. (lances = legado)
         const acoesFb = [];
@@ -2194,6 +2215,11 @@ export function createHandler({ store, env }) {
         const revision = existing.length + 1;
         const alternativa = typeof body.alternativa === 'string'
           ? body.alternativa.trim().slice(0, 2000) : '';
+        const previousFb = existing.at(-1) || null;
+        if (body.blueRealism === undefined)
+          blueRealism = previousFb?.blueRealism || null;
+        const retrucadaFinal = body.retrucada === undefined
+          ? (previousFb?.retrucada || '') : retrucada;
         const record = { kind: 'thor-desafio', date, desafio,
           desafioVersao: diaAtual._versao || 1,
           avaliadoAntesDoResultado: revision === 1,
@@ -2204,7 +2230,7 @@ export function createHandler({ store, env }) {
           ratingValue: ratingValue || playStars,
           scaleVersion: ratingValue ? ESCALA_UNIFICADA : ESCALA_ANTIGA,
           scaleLabel: ratingValue ? ESCALA_SOLUCAO_LABEL[ratingValue] : null,
-          stars: playStars, retrucada, acoes: acoesFb, solucao, revision,
+          stars: playStars, retrucada: retrucadaFinal, blueRealism, acoes: acoesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
@@ -2456,7 +2482,7 @@ export function createHandler({ store, env }) {
         // o que os comentários ensinaram — sem fingir aprendizado medido.
         const commentText = [...newReviews, ...newVotes, ...newReplies,
           ...newThorDesafios]
-          .map(x => String(x.comment || x.text || x.retrucada || '') +
+          .map(x => String(x.comment || x.text || x.retrucada || '') + ' ' + String(x.blueRealism?.comment || '') +
             ' ' + (x.lances || []).map(l => l.comment || '').join(' '))
           .join(' \n').toLowerCase();
         const mechThemes = [
@@ -2522,6 +2548,20 @@ export function createHandler({ store, env }) {
                   a.comment.trim().slice(0, 280) + '”' : '') +
                 '. Reflito sobre essa ação, não vira verdade sozinho.');
             }
+          }
+          for (const r of newThorDesafios.filter(x => x.blueRealism)) {
+            const b = r.blueRealism;
+            const rot = v => v === 'realista' ? 'realista'
+              : v === 'nao_faria_assim' ? 'não faria assim'
+              : v === 'nao_sei' ? 'não sei' : 'sem opinião';
+            lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
+              ', o azul foi real? GK azul: ' + rot(b.gk) +
+              '; VL azul: ' + rot(b.vl) + '; PV azul: ' + rot(b.pv) +
+              (b.comment ? '. O jojos escreveu — “' +
+                b.comment.trim().slice(0, 280) + '”' : '') +
+              '. Isto é marca de defesa/caso de teste: reflito sobre ' +
+              'como ler o azul e guardo o caso, sem treinar a rede ' +
+              'direto e sem mudar o azul sozinho.');
           }
         }
         // Correção/confirmação do inbox: ele LÊ na absorção e reflete,
@@ -2915,7 +2955,8 @@ export function createHandler({ store, env }) {
             ratingValue: r.ratingValue || r.stars,
             scaleVersion: r.scaleVersion || ESCALA_ANTIGA,
             scaleLabel: r.scaleLabel || null, stars: r.stars, acoes: r.acoes || [],
-            retrucada: r.retrucada, solucao: r.solucao,
+            retrucada: r.retrucada, blueRealism: r.blueRealism || null,
+            alternativa: r.alternativa || null, solucao: r.solucao,
             revision: r.revision })),
           reviewedKeys: reviewEntries.map(e => e.key), verdicts,
           replies: newReplies.map(r => ({ replyId: r.replyId, date: r.date,
