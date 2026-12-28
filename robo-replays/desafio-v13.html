@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v24 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio diário de Haxball 3x3 | JOJO Haxball</title><meta name="description" content="Desafio diário de Haxball 3x3: monte a jogada com passes, tabelas e chute contra a defesa que pressiona. Novas situações todo dia, grátis e no navegador."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://haxballboard.netlify.app/desafio-v13.html"><link rel="icon" href="/favicon.svg"><meta property="og:type" content="website"><meta property="og:site_name" content="JOJO Haxball"><meta property="og:title" content="Desafio diário | JOJO Haxball"><meta property="og:description" content="Monte a jogada, tabele, carregue e chute: novas situações de Haxball 3x3 todo dia."><meta property="og:url" content="https://haxballboard.netlify.app/desafio-v13.html"><meta property="og:image" content="https://haxballboard.netlify.app/og-image.svg"><meta name="twitter:card" content="summary_large_image">
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -567,9 +567,16 @@ const TP=[['Contra-ataque',[-60,40],[0,-150],[20,150],[250,0],[80,60]],['Dois co
 let GEN=null,streak=0,best=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let REAIS=null,DIA=false;
-// The old "dados" branch no longer exists. Keep this legacy optional-data
-// hook resolved without issuing a guaranteed 404 on every game load.
-const reaisProntos=Promise.resolve();
+// Desafios REAIS do dia: cenas postadas às 00:00 (preparadas 22:30),
+// as mesmas que o THOR resolveu ao postar. Só cenas aqui — solução e
+// nota dele nunca vêm pro público. Sem postagem, sem cena fixa no lugar.
+const reaisProntos=(async()=>{try{
+ const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
+ const r=await fetch('/api/thor-review/desafios-do-dia?date='+data,{cache:'no-store'});
+ const d=await r.json().catch(()=>null);
+ if(d&&d.postado&&Array.isArray(d.lista)&&d.lista.length)
+  REAIS={dias:{[data]:{lista:d.lista}},lista:d.lista};
+}catch(_){}})();
 const copia=c=>JSON.parse(JSON.stringify(c));
 function scene(){if(REAIS&&REAIS.lista&&REAIS.lista.length)return{name:'Lance real',s:copia(REAIS.lista[Math.random()*REAIS.lista.length|0].s)};const T=TP[Math.random()*TP.length|0],f=Math.random()<.5?-1:1,P=T.slice(1).map(p=>({x:cl(p[0]+rnd(-35,35),500),y:cl(p[1]*f+rnd(-30,30),215),vx:0,vy:0})),a=P.slice(0,3);
 return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
@@ -1478,7 +1485,7 @@ async function abreSeq(tipo){if(busy)return;busy=1;say('Carregando...');await re
  const q={tipo,data:hojeBR(),hard:!!hard};let salvo=null;try{salvo=JSON.parse(localStorage.getItem(chaveSeq(q)))}catch(_){}
  if(salvo&&!(tipo=='treino'&&salvo.fim))SEQ=salvo;else{
   const c=REAIS?.dias?.[q.data],cenas=tipo=='treino'?[0,1,2,3,4].map(i=>make(i)):(c?.lista||c?.desafios||[]).slice(0,5).map(d=>d.s);
-  if(cenas.length<5)cenas.splice(0,5,...[0,1,2,3,4].map(i=>make(i)));
+  if(tipo!='treino'&&cenas.length<5){busy=0;return say('O desafio de hoje ainda não saiu. Volta depois da meia-noite.')}
   SEQ={...q,cenas,i:0,res:[],ordens:[],prazo:null,resta:null,tentando:false,fim:false}}
  mostraItem()}
 const winBase=win,popupBase=popup,goBase=$('go').onclick,nxBase=$('nx').onclick,mdBase=$('md').onclick,rsBase=$('rs').onclick;
@@ -1624,6 +1631,7 @@ cab.after($('top'),stats,barraSeq,$('msg'),campo);campo.after(zoom,bar);bar.afte
  window.jojoSetChallengeLanguage=applyLanguage;
 })();
 </script>
+<footer style="margin:18px 0 8px;padding-top:12px;border-top:1px solid #443a50;font-size:13px;color:#aaa;text-align:center"><a href="/" style="color:#d69aff">Quadro tático</a> · <a href="/como-jogar.html" style="color:#d69aff">Como jogar</a> · <a href="/guias-taticos.html" style="color:#d69aff">Guias táticos</a> · <a href="/sobre.html" style="color:#d69aff">Sobre</a> · <a href="/faq.html" style="color:#d69aff">Perguntas frequentes</a> · <a href="/privacy.html" style="color:#d69aff">Privacidade</a> · <a href="/terms.html" style="color:#d69aff">Termos</a></footer>
 </html>
 <style>
 #st{display:grid;grid-auto-flow:column;gap:6px}.chip,.chip.forte{font-size:18px;text-align:center;padding:10px 6px}.chip.vidas b{font-size:20px}

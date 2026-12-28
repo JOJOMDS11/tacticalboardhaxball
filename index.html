@@ -55,6 +55,9 @@
   <meta property="og:title" content="Quadro Tático Haxball | JOJO Haxball">
   <meta property="og:description" content="Ferramenta gratuita para planejar formações, movimentos e jogadas de Haxball.">
   <meta property="og:url" content="https://haxballboard.netlify.app/">
+  <meta property="og:image" content="https://haxballboard.netlify.app/og-image.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JOJO Haxball","url":"https://haxballboard.netlify.app/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
   <style>
     body {
       margin: 0;
@@ -4518,7 +4521,10 @@
 
   <footer class="site-footer">
     <nav aria-label="Links institucionais">
-      <a href="/about.html" data-i18n-pt="Sobre o projeto" data-i18n-en="About the project">Sobre o projeto</a>
+      <a href="/sobre.html">Sobre o projeto</a>
+      <a href="/como-jogar.html">Como jogar</a>
+      <a href="/guias-taticos.html">Guias táticos</a>
+      <a href="/faq.html">Perguntas frequentes</a>
       <a href="/contact.html" data-i18n-pt="Contato" data-i18n-en="Contact">Contato</a>
       <a href="/privacy.html" data-i18n-pt="Privacidade" data-i18n-en="Privacy">Privacidade</a>
       <a href="/terms.html" data-i18n-pt="Termos de uso" data-i18n-en="Terms of use">Termos de uso</a>
@@ -4888,6 +4894,23 @@
   document.getElementById("closeMobileExperienceNotice")?.addEventListener("click",close);
   document.getElementById("continueMobileExperience")?.addEventListener("click",close);
 })();
+</script>
+<script>
+/* Codigo secreto do adm: Ctrl+Shift+M, digitar "thor" fora de campo de texto,
+   ou tocar 5x no ano do rodape. Abre a pagina de Modelos. Nada visivel na tela. */
+(()=>{const abrir=()=>{location.href="/hbr2-modelos.html"};
+addEventListener("keydown",e=>{
+  if(e.ctrlKey&&e.shiftKey&&(e.key==="M"||e.key==="m")){e.preventDefault();abrir();return}
+  const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+  if(e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
+  window.__thorSeq=((window.__thorSeq||"")+e.key.toLowerCase()).slice(-4);
+  if(window.__thorSeq==="thor")abrir();
+});
+let toques=0,ultimo=0;
+document.getElementById("siteYear")?.addEventListener("click",()=>{
+  const agora=Date.now();toques=agora-ultimo<1500?toques+1:1;ultimo=agora;
+  if(toques>=5)abrir();
+});})();
 </script>
 </body>
 

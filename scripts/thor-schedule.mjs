@@ -16,9 +16,83 @@ if (job === 'mostrar') {
   process.exit(0);
 }
 if (job === 'preparar' || job === 'postar') {
-  console.log(job === 'preparar'
-    ? '22:30: preparar o desafio PÚBLICO do site pelos geradores da VPS (avaliação/bifurcação são às 18:00, outra coisa).'
-    : '00:00: postar o desafio público preparado às 22:30.');
+  // Desafios REAIS do dia + solução do THOR gerada JUNTO ao postar.
+  // 22:30 preparar = gera/postar amanhã (público só vê quando o dia
+  // chega); 00:00 postar = hoje. Dia já postado nunca regenera.
+  // Uso manual: node scripts/thor-schedule.mjs postar [AAAA-MM-DD]
+  try {
+    const hoje = new Intl.DateTimeFormat('en-CA',
+      { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    let date = /^\d{4}-\d{2}-\d{2}$/.test(process.argv[3] || '')
+      ? process.argv[3] : hoje;
+    if (job === 'preparar' && !process.argv[3]) {
+      const d = new Date(hoje + 'T12:00:00Z');
+      d.setUTCDate(d.getUTCDate() + 1);
+      date = d.toISOString().slice(0, 10);
+    }
+    const atual = await thorApi('/thor-desafios?date=' + date);
+    if (atual.postado) {
+      console.log(job, 'ok: desafios de', date, 'já postados, sem regenerar.');
+      process.exit(0);
+    }
+    const { generateDailyScenarios, findGoalPath } =
+      await import('../worker/hbr2-challenge-engine.mjs');
+    console.log(job + ': gerando os 5 desafios reais de ' + date + '…');
+    const dia = await generateDailyScenarios({
+      seed: 'desafio-do-dia:' + date, date,
+      totalBudgetMs: 240000, scenarioBudgetMs: 45000, budgetMs: 1500 });
+    if (!dia.ok || dia.scenarios.length !== 5)
+      throw new Error('Gerador não fechou os 5 desafios de ' + date +
+        ' (' + (dia.scenarios?.length || 0) + '/5). Nada postado.');
+    const NM = ['GK', 'VL', 'PV'];
+    const ordensTexto = orders => {
+      const out = []; let c = 0;
+      orders.forEach((o, li) => {
+        (o.mv || []).forEach((m, i) => {
+          if (m) out.push('#' + (++c) + ' Lance ' + (li + 1) + ' · ' + NM[i] + ' corre');
+        });
+        const chain = [o.k, ...(Array.isArray(o.seq) ? o.seq : o.f ? [o.f] : [])]
+          .filter(Boolean);
+        chain.forEach((a, idx) => {
+          c++;
+          if (a.t === 'passe') {
+            const tabela = idx > 0 && a.to === chain[idx - 1].i;
+            out.push('#' + c + ' Lance ' + (li + 1) + ' · ' +
+              (tabela ? 'tabela ' : '') + NM[a.i] + ' → ' + NM[a.to ?? o.to] +
+              ' · espera ' + ((a.h || 0) > 0
+                ? (a.h / 60).toFixed(1).replace('.', ',') + 's' : '0s') +
+              ' · força ' + Math.round((a.force || 1) * 100) + '%');
+          } else out.push('#' + c + ' Lance ' + (li + 1) + ' · chute ' + NM[a.i]);
+        });
+      });
+      return out;
+    };
+    const desafios = dia.scenarios.map((sc, i) => {
+      // Tentativa DELE, uma só, semeada pelo dia: pode errar de verdade.
+      const sol = findGoalPath(sc.s, {
+        seed: 'thor-solucao:' + date + ':' + (i + 1),
+        budgetMs: 4000, minimumPasses: 1, maximumPasses: 4 });
+      const orders = sol ? sol.orders : [];
+      const passes = sol ? sol.passCount : 0;
+      const movimentos = sol ? sol.movementCount : 0;
+      const nota = sol
+        ? Math.min(2000, 1200 + Math.max(0,
+            560 - passes * 90 - movimentos * 45 - (orders.length - 1) * 160))
+        : 120;
+      console.log(' desafio', i + 1, sc.name, sol
+        ? 'THOR achou gol, nota ' + nota : 'THOR NÃO achou gol, nota ' + nota);
+      return { n: i + 1, name: sc.name, s: sc.s,
+        solucao: { gol: !!sol, nota, passes, movimentos,
+          orders, ordens: ordensTexto(orders) } };
+    });
+    const posted = await thorApi('/thor-desafios/postar',
+      { method: 'POST', body: { date, desafios } });
+    console.log(job, 'ok:', date, posted.created
+      ? 'postado com a solução dele junto.' : 'já estava postado.');
+  } catch (error) {
+    console.error('FALHOU ' + job + ': ' + (error?.message || error));
+    process.exit(1);
+  }
   process.exit(0);
 }
 try {

@@ -387,6 +387,19 @@ export function createHandler({ store, env }) {
       if (route === '/logout' && request.method === 'POST')
         return json({ ok: true }, 200, { 'Set-Cookie': COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
 
+      // Desafio público do dia: só as CENAS postadas (sem solução, sem
+      // nota do THOR — isso é só adm). Dia futuro/preparado não vaza.
+      if (route === '/desafios-do-dia' && request.method === 'GET') {
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '')
+          ? url.searchParams.get('date') : todaySaoPaulo();
+        if (date > todaySaoPaulo())
+          return json({ ok: true, date, postado: false, lista: [] });
+        const dia = await store.get('desafios-do-dia/' + date + '.json');
+        if (!dia) return json({ ok: true, date, postado: false, lista: [] });
+        return json({ ok: true, date, postado: true,
+          lista: (dia.desafios || []).map(d => ({ n: d.n, name: d.name, s: d.s })) });
+      }
+
       const me = await session(request);
       if (!me) return json({ error: 'Sessão necessária.' }, 401);
       if (route === '/me') { const registry = await evaluatorRegistry();
@@ -1694,13 +1707,69 @@ export function createHandler({ store, env }) {
         const previous = await absorptionRecords();
         const absorbed = new Set(previous.flatMap(r =>
           r.absorbedThorDesafioKeys || []));
+        const diaPostado = await store.get('desafios-do-dia/' + date + '.json');
+        const diasPostados = (await store.list('desafios-do-dia/'))
+          .map(k => k.replace('desafios-do-dia/', '').replace('.json', ''))
+          .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
         return json({ ok: true, date, hoje: todaySaoPaulo(),
+          postado: !!diaPostado, diasPostados,
+          desafios: diaPostado ? diaPostado.desafios : [],
+          postedAt: diaPostado?.postedAt || null,
           feedbacks: latest.filter(r => r.date === date)
             .sort((a, b) => a.desafio - b.desafio),
           pendenteAbsorcao: latest.filter(r =>
             !absorbed.has(thorDesafioKey(r))).length,
           note: 'Só adm. Resposta é retrucada, sem recibo de inbox; ' +
             'entra na reflexão das 04:00 igual avaliação humana.' });
+      }
+      // Postar os desafios REAIS do dia + solução do THOR gerada junto
+      // (VPS, 22:30 prepara amanhã / 00:00 posta hoje). Idempotente:
+      // dia já postado nunca é sobrescrito nem regenerado.
+      if (route === '/thor-desafios/postar' && request.method === 'POST') {
+        if (me.role !== 'owner')
+          return json({ error: 'Só o adm posta os desafios do dia.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
+        const limite = new Date(todaySaoPaulo() + 'T12:00:00Z');
+        limite.setUTCDate(limite.getUTCDate() + 2);
+        if (!date || date > limite.toISOString().slice(0, 10))
+          return json({ error: 'Data inválida.' }, 400);
+        const key = 'desafios-do-dia/' + date + '.json';
+        const existing = await store.get(key);
+        if (existing)
+          return json({ ok: true, created: false, date,
+            desafios: existing.desafios.map(d => ({ n: d.n, name: d.name,
+              gol: d.solucao?.gol === true, nota: d.solucao?.nota ?? null })) });
+        const lista = Array.isArray(body.desafios) ? body.desafios : [];
+        const cenaOk = s => s && Array.isArray(s.a) && s.a.length === 3 &&
+          Array.isArray(s.d) && s.d.length === 3 && s.b &&
+          [...s.a, ...s.d, s.b].every(p =>
+            Number.isFinite(p?.x) && Number.isFinite(p?.y));
+        if (lista.length !== 5 || !lista.every(d => cenaOk(d?.s) &&
+            d.solucao && Array.isArray(d.solucao.orders)))
+          return json({ error: 'Precisa dos 5 desafios do dia com cena e solução.' }, 400);
+        const desafios = lista.map((d, i) => ({
+          n: i + 1, name: text(String(d.name || ''), 80) || ('Desafio ' + (i + 1)),
+          s: d.s,
+          solucao: { gol: d.solucao.gol === true,
+            nota: Number.isFinite(d.solucao.nota)
+              ? Math.min(2000, Math.max(0, Math.round(d.solucao.nota))) : null,
+            passes: Number.isInteger(d.solucao.passes) ? d.solucao.passes : null,
+            movimentos: Number.isInteger(d.solucao.movimentos)
+              ? d.solucao.movimentos : null,
+            orders: d.solucao.orders.slice(0, 9),
+            ordens: (Array.isArray(d.solucao.ordens) ? d.solucao.ordens : [])
+              .slice(0, 40).map(o => text(String(o), 200)).filter(Boolean) } }));
+        const record = { kind: 'desafios-do-dia', date, desafios,
+          postedAt: new Date().toISOString(),
+          note: 'Cenas reais do dia + solução do THOR gerada ao postar. ' +
+            'Público só vê as cenas; solução/nota só adm.' };
+        const ok = await store.setNew(key, record);
+        if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        return json({ ok: true, created: true, date,
+          desafios: desafios.map(d => ({ n: d.n, name: d.name,
+            gol: d.solucao.gol, nota: d.solucao.nota })) }, 201);
       }
       if (route === '/thor-desafios/feedback' && request.method === 'POST') {
         if (me.role !== 'owner')
@@ -1714,6 +1783,8 @@ export function createHandler({ store, env }) {
         if (!date || date > todaySaoPaulo())
           return json({ error: 'Data inválida.' }, 400);
         if (!desafio) return json({ error: 'Desafio: 1 a 5.' }, 400);
+        if (!(await store.get('desafios-do-dia/' + date + '.json')))
+          return json({ error: 'Desafio desse dia ainda não foi postado.' }, 409);
         if (!PLAY_RATINGS.has(body.rating))
           return json({ error: 'Nota inválida (boa, mais_ou_menos ou ruim).' }, 400);
         if (!playStars)
