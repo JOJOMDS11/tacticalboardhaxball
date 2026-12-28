@@ -161,15 +161,31 @@ export function respostaThorInbox(recibo = {}) {
   const quem = nome && !/^avaliador-\d+$/.test(nome) ? nome + ', ' : '';
   const tipo = String(recibo.sourceType || '');
   const minha = recibo.minhaResposta || recibo.minha || {};
-  const comentario = String(recibo.comentarioOriginal || minha.comment ||
-    recibo.interpretacao || '').trim();
+  // Comentario de verdade e so o escrito pelo avaliador. Interpretacao
+  // guardada (confianca alta) pode guiar tema; resumo agregado de
+  // thor-desafios NAO e comentario e nao vira "li teu comentario".
+  const comentarioReal = String(recibo.comentarioOriginal ||
+    minha.comment || '').trim();
+  const comentario = comentarioReal ||
+    (recibo.interpretacaoConfianca === 'alta'
+      ? String(recibo.interpretacao || '').trim() : '');
   const txt = normTema(comentario);
   const stars = Number(minha.stars ?? recibo.stars) || null;
   const playerStars = (minha.playerRatings || recibo.playerRatings || [])
     .map(pr => Number(pr?.stars)).filter(n => n >= 1 && n <= 5);
   const piorJogador = playerStars.length ? Math.min(...playerStars) : null;
-  const choice = minha.choice || recibo.choice || null;
-  const thorChoice = recibo.thorEscolheu?.choice || recibo.thorChoice || null;
+  // Opcao so vale A/B (ou 'nenhuma' do avaliador). Valor torto de
+  // registro antigo nunca vira "eu tinha ido de nenhuma".
+  const choiceBruta = minha.choice || recibo.choice || null;
+  const choice = ['A', 'B', 'nenhuma'].includes(choiceBruta)
+    ? choiceBruta : null;
+  const thorBruta = recibo.thorEscolheu?.choice || recibo.thorChoice || null;
+  const thorChoice = ['A', 'B'].includes(thorBruta) ? thorBruta : null;
+  // Sem comentario e sem sinal aplicavel (escolha, nota ou jogador
+  // avaliado): SEM resposta. Recibo novo nem e gerado sem comentario;
+  // recibo antigo vazio nao ganha mensagem inventada na leitura.
+  const temSinal = !!(choice || stars || piorJogador);
+  if (!comentarioReal && !comentario && !temSinal) return '';
   const bothHaveError = !!(minha.bothHaveError ?? recibo.bothHaveError);
   const objective = minha.objective || recibo.objective || null;
   const objTxt = { cobrir: 'cobrir', pressionar: 'pressionar',
@@ -197,6 +213,8 @@ export function respostaThorInbox(recibo = {}) {
   } else if (choice === 'nenhuma') {
     posicao = 'Tu não escolheste lado, e eu fico na dúvida junto: ' +
       'forçar A ou B aqui achataria o lance.';
+  } else if (tipo === 'thor-desafios' && stars && stars <= 2) {
+    posicao = 'Nota baixa assim eu leio como solução fraca, não azar.';
   } else if ((stars && stars <= 2) || (piorJogador && piorJogador <= 1)) {
     posicao = 'Concordo contigo que a decisão custou caro nesse lance.';
   } else if (stars && stars >= 4) {
@@ -319,8 +337,17 @@ export function respostaThorInbox(recibo = {}) {
         : stars ? 'tu deste ' + stars + '/5' +
             (escalaLabel(stars) ? ' (' + escalaLabel(stars) + ')' : '')
           : 'teu comentário ficou guardado inteiro aí embaixo';
-    partes.push(quem + 'li teu comentário e o sinal que tu me deste: ' +
-      sinal + '.');
+    // Sem comentario escrito, nunca dizer que leu comentario: fala so
+    // do sinal real (escolha/nota). Thor-desafios sem retrucada idem.
+    if (tipo === 'thor-desafios' && !comentarioReal)
+      partes.push(quem + 'li tua avaliação da minha solução: ' +
+        sinal + '.');
+    else if (!comentarioReal && !comentario)
+      partes.push(quem + 'sem comentário escrito nesse lance, o sinal ' +
+        'que tu me deste foi: ' + sinal + '.');
+    else
+      partes.push(quem + 'li teu comentário e o sinal que tu me deste: ' +
+        sinal + '.');
     partes.push(posicao ||
       'Minha dúvida honesta é o que pesou mais pra ti nesse lance: ' +
       'a posição, o tempo da decisão ou a execução.');
@@ -3425,10 +3452,14 @@ export function createHandler({ store, env }) {
                 objective: src.objective || null,
                 comment: (vote ? vote.comment : reply.text) || '',
                 recordedAt: src.recordedAt };
-              r.thorEscolheu = { tipo: 'bifurcacao',
-                choice: src.thorPreferred || r.thorChoice || null };
-              r.concordaram = r.minhaResposta.choice && r.thorEscolheu.choice
-                ? r.minhaResposta.choice === r.thorEscolheu.choice : null;
+              const thorOpcao = ['A', 'B'].includes(
+                src.thorPreferred || r.thorChoice)
+                ? (src.thorPreferred || r.thorChoice) : null;
+              r.thorEscolheu = thorOpcao
+                ? { tipo: 'bifurcacao', choice: thorOpcao } : null;
+              r.concordaram = ['A', 'B'].includes(r.minhaResposta.choice) &&
+                thorOpcao
+                ? r.minhaResposta.choice === thorOpcao : null;
             } else if (r.minha || r.choice || r.stars) {
               // Fonte sumiu: usa o snapshot guardado no recibo.
               r.minhaResposta = { tipo: r.sourceType, ...(r.minha || {}),
@@ -3436,11 +3467,13 @@ export function createHandler({ store, env }) {
                 stars: r.minha?.stars ?? r.stars ?? null };
               const ehBifurcacao = r.sourceType === 'bifurcacao' ||
                 r.sourceType === 'retrucada';
-              r.thorEscolheu = ehBifurcacao && r.thorChoice
-                ? { tipo: 'bifurcacao', choice: r.thorChoice } : null;
-              r.concordaram = ehBifurcacao && r.minhaResposta.choice &&
-                r.thorChoice
-                ? r.minhaResposta.choice === r.thorChoice : null;
+              const thorOpcaoSnap = ehBifurcacao &&
+                ['A', 'B'].includes(r.thorChoice) ? r.thorChoice : null;
+              r.thorEscolheu = thorOpcaoSnap
+                ? { tipo: 'bifurcacao', choice: thorOpcaoSnap } : null;
+              r.concordaram = thorOpcaoSnap &&
+                ['A', 'B'].includes(r.minhaResposta.choice)
+                ? r.minhaResposta.choice === thorOpcaoSnap : null;
             }
           }
         } catch (e) {

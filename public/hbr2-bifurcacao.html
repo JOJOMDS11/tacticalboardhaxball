@@ -895,23 +895,31 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     return FECHAMENTOS_CORRECAO[(h>>>0)%FECHAMENTOS_CORRECAO.length];
   }
   function thorRespondeTxt(r){
-    if(r&&r.thorResponde)return String(r.thorResponde);
+    if(r&&typeof r.thorResponde==='string')return r.thorResponde;
     var nome=r&&r.name&&!/^avaliador-\d+$/.test(r.name)?(r.name+', '):'';
     var tipo=String((r&&r.sourceType)||'');
-    var sinal=(r&&(r.choice||(r.minhaResposta&&r.minhaResposta.choice)))?('tu foste de '+(r.choice||r.minhaResposta.choice)+'.'):(r&&(r.stars||(r.minhaResposta&&r.minhaResposta.stars)))?('tu deste '+((r.stars||r.minhaResposta.stars))+'/5.'):'teu comentário ficou inteiro aí embaixo.';
-    var partes=[nome+(tipo==='thor-desafios'?'li tua avaliação da minha solução: ':'li teu comentário e o sinal que tu me deste: ')+sinal,
+    var escolha=r&&((r.minhaResposta&&r.minhaResposta.choice)||r.choice);
+    var nota=r&&((r.minhaResposta&&r.minhaResposta.stars)||r.stars);
+    var comentario=String((r&&(r.comentarioOriginal||(r.minhaResposta&&r.minhaResposta.comment)))||'').trim();
+    // Sem comentario e sem sinal aplicavel: sem mensagem inventada.
+    if(!comentario&&!escolha&&!nota)return '';
+    var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
+    var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
+    var partes=[nome+abertura+sinal,
       'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
     if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
     else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
-    if(tipo==='bifurcacao'&&r.thorChoice)partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
+    if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
     if(String((r&&r.status)||'ainda não testado').toLowerCase().indexOf('ainda não testado')>=0)partes.push('Ainda não testei isso no jogo.');
     partes.push(fechamentoCorrecaoThor(r));
     return partes.join(' ');
   }
   function thorRespondeHtml(r){
+    var txt=thorRespondeTxt(r);
+    if(!txt)return '';
     return '<div class="thor-responde" style="margin:8px 0;background:#241b45;border:2px solid #7655dd;border-radius:11px;padding:11px 13px">'
       +'<div style="font-size:13px;color:#c4b5fd;font-weight:900;margin-bottom:4px">🤖 THOR responde</div>'
-      +'<div style="font-size:15px;line-height:1.5;white-space:pre-wrap">'+esc(thorRespondeTxt(r))+'</div></div>';
+      +'<div style="font-size:15px;line-height:1.5;white-space:pre-wrap">'+esc(txt)+'</div></div>';
   }
   var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
   var ESCALA_TXT={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};

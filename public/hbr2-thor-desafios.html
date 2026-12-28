@@ -598,7 +598,45 @@ function showLogin(){
    dia é postado (22:30 prepara / 00:00 posta) e vem guardada do servidor.
    Dia sem postagem = sem solução, sem cena fixa inventada. */
 /* --- Campo --- */
-function drawField(ctx,frame,order){
+/* Ordem numerada no campo: casa cada # da lista de baixo com a
+   geometria do lance (corrida/passe/tabela/chute), na ordem em que
+   as acoes foram planejadas. Linha ancorada no desenho inicial do
+   lance, entao pausar no meio nao apaga nem entorta o plano. */
+function ordemLabels(order,ordens,li,frame){
+  if(!order||!frame)return[];
+  const linhas=(ordens||[]).filter(o=>String(o).includes(' Lance '+(li+1)+' · '));
+  const chain=chainOf(order).map(a=>({a,usado:false}));
+  const geo=[];
+  const add=(num,kind,from,to)=>{if(from&&to)geo.push({num,kind,from:[from[0]??from.x,from[1]??from.y],to:[to.x??to[0],to.y??to[1]]})};
+  for(const texto of linhas){
+    const num=Number((String(texto).match(/^#(\d+)/)||[])[1])||geo.length+1;
+    const t=String(texto).replace(/^#\d+ Lance \d+ · /,'');
+    let m;
+    if((m=t.match(/^(GK|VL|PV) corre/))){
+      const i=NM.indexOf(m[1]);add(num,'corre',frame.a[i],order.mv?.[i]);
+    }else if((m=t.match(/^(?:tabela )?(GK|VL|PV) → (GK|VL|PV)/))){
+      const i=NM.indexOf(m[1]),j=NM.indexOf(m[2]);
+      const hit=chain.find(x=>!x.usado&&x.a.t==='passe'&&x.a.i===i&&(x.a.to===j||x.a.to==null))
+        ||chain.find(x=>!x.usado&&x.a.t==='passe'&&x.a.i===i);
+      if(hit){hit.usado=true;add(num,t.startsWith('tabela')?'tabela':'passe',frame.a[i],hit.a)}
+    }else if((m=t.match(/^chute (GK|VL|PV)/))){
+      const i=NM.indexOf(m[1]);
+      const hit=chain.find(x=>!x.usado&&x.a.t==='chute'&&x.a.i===i)
+        ||chain.find(x=>!x.usado&&x.a.t==='chute');
+      if(hit){hit.usado=true;add(num,'chute',frame.a[hit.a.i],hit.a)}
+    }else if((m=t.match(/^(GK|VL|PV) carrega/))){
+      const i=NM.indexOf(m[1]);add(num,'corre',frame.a[i],order.mv?.[i]||order.c);
+    }
+  }
+  if(geo.length)return geo;
+  /* Fallback dia antigo sem ordens casaveis: numeracao sequencial
+     corridas depois fila de passe/chute, igual a lista. */
+  let n=0;
+  (order.mv||[]).forEach((mv,i)=>{if(mv)add(++n,'corre',frame.a[i],mv)});
+  chainOf(order).forEach(a=>add(++n,a.t==='passe'?'passe':'chute',frame.a[a.i],a));
+  return geo;
+}
+function drawField(ctx,frame,order,overlay){
   /* Campo BAZINGA igual ao desafio: cinza, circulo 80, sem area,
      gol 35x160 e traves. Fisica ja era Bazinga; agora o desenho tambem. */
   const X=v=>600+v,Y=v=>270+v;
@@ -621,15 +659,37 @@ function drawField(ctx,frame,order){
     drawField._bg=bg;
   }
   ctx.drawImage(drawField._bg,0,0);
-  if(order){
-    ctx.lineWidth=4;ctx.setLineDash([9,7]);
-    order.mv.forEach((m,i)=>{if(!m)return;ctx.strokeStyle='#ffd34d';
-      ctx.beginPath();ctx.moveTo(X(frame.a[i][0]),Y(frame.a[i][1]));
-      ctx.lineTo(X(m.x),Y(m.y));ctx.stroke()});
-    chainOf(order).forEach(a=>{ctx.strokeStyle=a.t==='passe'?'#38bdf8':'#fb923c';
-      ctx.beginPath();ctx.moveTo(X(frame.a[a.i][0]),Y(frame.a[a.i][1]));
-      ctx.lineTo(X(a.x),Y(a.y));ctx.stroke()});
-    ctx.setLineDash([]);
+  const labels=overlay?.labels||[];
+  const mostrarOrdem=overlay?.show!==false;
+  const alphaOrdem=overlay?.alpha??1;
+  const corOrdem={corre:'#ffd34d',passe:'#38bdf8',tabela:'#c084fc',chute:'#fb923c'};
+  if(order&&mostrarOrdem){
+    ctx.save();ctx.globalAlpha=alphaOrdem;
+    ctx.lineWidth=4;ctx.setLineDash([9,7]);ctx.lineCap='round';
+    if(labels.length){
+      /* Linhas do plano ancoradas no setup do lance: pause no meio
+         mantem linha e numero, sem seguir o jogador andando. */
+      for(const g of labels){
+        ctx.strokeStyle=corOrdem[g.kind]||'#fff';
+        ctx.beginPath();ctx.moveTo(X(g.from[0]),Y(g.from[1]));
+        ctx.lineTo(X(g.to[0]),Y(g.to[1]));ctx.stroke();
+        const ang=Math.atan2(g.to[1]-g.from[1],g.to[0]-g.from[0]);
+        ctx.setLineDash([]);ctx.fillStyle=corOrdem[g.kind]||'#fff';
+        ctx.beginPath();
+        ctx.moveTo(X(g.to[0]),Y(g.to[1]));
+        ctx.lineTo(X(g.to[0])-13*Math.cos(ang-.45),Y(g.to[1])-13*Math.sin(ang-.45));
+        ctx.lineTo(X(g.to[0])-13*Math.cos(ang+.45),Y(g.to[1])-13*Math.sin(ang+.45));
+        ctx.closePath();ctx.fill();ctx.setLineDash([9,7]);
+      }
+    }else{
+      order.mv.forEach((m,i)=>{if(!m)return;ctx.strokeStyle='#ffd34d';
+        ctx.beginPath();ctx.moveTo(X(frame.a[i][0]),Y(frame.a[i][1]));
+        ctx.lineTo(X(m.x),Y(m.y));ctx.stroke()});
+      chainOf(order).forEach(a=>{ctx.strokeStyle=a.t==='passe'?'#38bdf8':'#fb923c';
+        ctx.beginPath();ctx.moveTo(X(frame.a[a.i][0]),Y(frame.a[a.i][1]));
+        ctx.lineTo(X(a.x),Y(a.y));ctx.stroke()});
+    }
+    ctx.setLineDash([]);ctx.restore();
   }
   const disc=(p,r,fill,label)=>{ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),r,0,7);
     ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.stroke();
@@ -639,6 +699,28 @@ function drawField(ctx,frame,order){
   frame.d.forEach((p,i)=>disc(p,15,'#1e88e5',NM[i]));
   frame.a.forEach((p,i)=>disc(p,15,'#e53935',NM[i]));
   disc(frame.b,6.25,'#9b10e0','');
+  if(order&&mostrarOrdem&&labels.length){
+    /* Selo #n no meio da linha, deslocado pro lado pra nao tapar
+       jogador nem bola. Fundo escuro + borda da cor da acao. */
+    ctx.save();ctx.globalAlpha=Math.max(alphaOrdem,.85);
+    labels.forEach((g,idx)=>{
+      const mx=(g.from[0]+g.to[0])/2,my=(g.from[1]+g.to[1])/2;
+      const dx=g.to[0]-g.from[0],dy=g.to[1]-g.from[1],len=Math.hypot(dx,dy)||1;
+      const lado=idx%2?1:-1;
+      const px=Math.max(-585,Math.min(585,mx+(-dy/len)*24*lado));
+      const py=Math.max(-255,Math.min(255,my+(dx/len)*24*lado));
+      const txt='#'+g.num;
+      ctx.font='900 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+      const w=Math.max(34,ctx.measureText(txt).width+16);
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(X(px)-w/2,Y(py)-14,w,28,14);
+      else ctx.rect(X(px)-w/2,Y(py)-14,w,28);
+      ctx.fillStyle='rgba(10,10,24,.92)';ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle=corOrdem[g.kind]||'#fff';ctx.stroke();
+      ctx.fillStyle='#fff';ctx.fillText(txt,X(px),Y(py)+1);
+    });
+    ctx.restore();ctx.textBaseline='alphabetic';
+  }
 }
 const frameOf=s=>({a:s.a.map(p=>[p.x,p.y]),d:s.d.map(p=>[p.x,p.y]),b:[s.b.x,s.b.y]});
 
@@ -794,8 +876,9 @@ async function render(){
     +'<button type="button" class="play" id="plPlay" style="font-size:20px;padding:13px 30px">▶ Play — lance 1</button>'
     +'<button type="button" id="plAll" style="font-size:16px;padding:12px 20px;font-weight:900">▶ Ver replay todo (3 lances)</button>'
     +sol.path.map((_,i)=>'<button type="button" data-lance="'+i+'" style="padding:10px 16px;font-weight:900">Lance '+(i+1)+'</button>').join('')
+    +'<button type="button" id="plOrdem" aria-pressed="true" title="Mostrar ou ocultar as linhas e os numeros #1 #2 #3 no campo" style="padding:10px 16px;font-weight:900">🔢 Ordem no campo: ligada</button>'
     +'<input type="range" id="plBar" min="0" max="1000" value="0" style="flex:1;min-width:120px">'
-    +'<span class="muted" id="animStatus">⏸ Pausado no desenho do lance 1 — olha o setup e aperta Play. Clicar no desenho ou espaço pausa/continua.</span></div>'
+    +'<span class="muted" id="animStatus">⏸ Pausado no desenho do lance 1 — linhas e ordem # no campo, igual a lista embaixo. Aperta Play; clicar no desenho ou espaço pausa/continua sem apagar a ordem.</span></div>'
     +'<div class="ordens">'+sol.path.map((_,li)=>{
         const linhas=sol.ordens.filter(o=>o.includes(' Lance '+(li+1)+' · '));
         return '<div class="row" style="margin:10px 0 2px;align-items:center">'
@@ -965,6 +1048,9 @@ async function render(){
      }
      state=r.s;
    }}
+  let mostrarOrdemCampo=true;
+  const overlayLance=(li,alpha)=>({show:mostrarOrdemCampo,alpha,
+    labels:ordemLabels(sol.path[li],sol.ordens,li,startFrames[li]||frameOf(sol.s0))});
   let pl={mode:'single',lance:0,frames:timelines[0]||[],bounds:[{lance:0,start:0,end:Math.max(0,(timelines[0]||[]).length-1)}],pos:0,playing:false,raf:null,last:null,drawn:-1,statusLance:-1};
   const plStatus=txt=>{$('animStatus').textContent=txt};
   const lanceAt=pos=>{for(const b of pl.bounds)if(pos<=b.end)return b.lance;return pl.bounds.length?pl.bounds[pl.bounds.length-1].lance:0};
@@ -977,7 +1063,7 @@ async function render(){
     pl.drawn=i;pl.lance=lanceAt(i);
     const bound=pl.bounds.find(b=>b.lance===pl.lance);
     const local=bound?i-bound.start:i;
-    drawField(ctx,pl.frames[i],local<3?sol.path[pl.lance]:null);
+    drawField(ctx,pl.frames[i],sol.path[pl.lance]||null,overlayLance(pl.lance,pl.playing?.45:1));
     $('plBar').value=pl.frames.length>1?String(Math.round(i/(pl.frames.length-1)*1000)):'0';
     if(pl.playing&&pl.statusLance!==pl.lance){
       pl.statusLance=pl.lance;
@@ -986,7 +1072,7 @@ async function render(){
   };
   const plStop=()=>{pl.playing=false;if(pl.raf)cancelAnimationFrame(pl.raf);pl.raf=null;anim=null;pl.last=null;plBtn()};
   const plFim=()=>{
-    pl.pos=Math.max(0,pl.frames.length-1);plDraw(true);plStop();
+    pl.pos=Math.max(0,pl.frames.length-1);pl.playing=false;plDraw(true);plStop();
     const res=sol.resultadoEscondido?'':(' — '+(resultadoLance[pl.lance]||''));
     plStatus(pl.mode==='all'?'Fim do replay todo'+res+'. Play revê tudo; Lance 1/2/3 congela no desenho de um lance.':'Fim do lance '+(pl.lance+1)+res+'. Play revê este lance; Ver replay todo roda os 3 seguidos.');
   };
@@ -1000,7 +1086,7 @@ async function render(){
   };
   const plStart=()=>{
     if(!pl.frames.length)return;
-    pl.playing=true;pl.last=null;pl.statusLance=-1;plBtn();
+    pl.playing=true;pl.last=null;pl.statusLance=-1;plBtn();plDraw(true);
     pl.raf=requestAnimationFrame(plStep);anim=pl.raf;
   };
   const playAll=()=>{
@@ -1011,12 +1097,12 @@ async function render(){
   const selectSingle=idx=>{
     plStop();
     pl={...pl,mode:'single',lance:idx,frames:timelines[idx]||[],bounds:[{lance:idx,start:0,end:Math.max(0,(timelines[idx]||[]).length-1)}],pos:0,drawn:-1,statusLance:-1};
-    drawField(ctx,startFrames[idx]||pl.frames[0]||frameOf(sol.s0),sol.path[idx]||null);
+    drawField(ctx,startFrames[idx]||pl.frames[0]||frameOf(sol.s0),sol.path[idx]||null,overlayLance(idx,1));
     pl.drawn=0;$('plBar').value='0';plBtn();
-    plStatus('⏸ Pausado no desenho do lance '+(idx+1)+' — olha o setup e aperta Play. Ver replay todo roda os 3 seguidos.');
+    plStatus('⏸ Pausado no desenho do lance '+(idx+1)+' — linhas e ordem # deste lance no campo. Aperta Play; Ver replay todo roda os 3 seguidos.');
   };
   const plPlayPause=()=>{
-    if(pl.playing){plStop();plStatus('⏸ Pausado no lance '+(pl.lance+1)+' — clica no desenho, espaço ou Continuar segue daqui.');return}
+    if(pl.playing){plStop();plDraw(true);plStatus('⏸ Pausado no lance '+(pl.lance+1)+' — linhas e ordem # ficam no campo. Clica no desenho, espaço ou Continuar segue daqui.');return}
     if(pl.pos>=pl.frames.length-1&&pl.frames.length>1){
       if(pl.mode==='all'){playAll();return}
       const idx=pl.lance;selectSingle(idx);
@@ -1029,6 +1115,10 @@ async function render(){
   selectSingle(0);
   $('plPlay').onclick=plPlayPause;
   $('plAll').onclick=playAll;
+  $('plOrdem').onclick=()=>{mostrarOrdemCampo=!mostrarOrdemCampo;
+    $('plOrdem').setAttribute('aria-pressed',String(mostrarOrdemCampo));
+    $('plOrdem').textContent=mostrarOrdemCampo?'🔢 Ordem no campo: ligada':'🔢 Ordem no campo: desligada';
+    plDraw(true);};
   $('field').onclick=plPlayPause;
   $('plBar').oninput=e=>{plStop();pl.pos=Number(e.target.value)/1000*Math.max(0,pl.frames.length-1);pl.statusLance=-1;plDraw(true);plBtn();
     plStatus((pl.mode==='all'?'Replay todo':'Só o lance '+(pl.lance+1))+' — lance '+(pl.lance+1)+' de '+sol.path.length+'. Espaço continua.')};
