@@ -908,9 +908,35 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     var t=String(texto||'').replace(/\s+/g,' ').trim(),max=limite||180;
     return t.length>max?t.slice(0,max-1).trim()+'…':t;
   }
-  function statusTxt(r){
-    var st=String((r&&r.status)||'ainda não testado').toLowerCase();
-    return st.indexOf('ainda não testado')>=0?'Ainda não testei isso':String(r.status||'');
+  // Voz do THOR: bloco claro em todo recibo, pra todo avaliador
+  // (kun incluso), so com dados do proprio recibo. Sem parafrase
+  // de modelo de linguagem: comentario inteiro uma vez so.
+  var FECHAMENTOS_CORRECAO=['Se eu entendi errado, corrige aí embaixo.','Se troquei papel, objetivo ou tempo da jogada, me corrige aí.','Se não foi isso que tu quiseste dizer, corrige aí que eu leio na próxima absorção.','Errei a leitura? Corrige aí embaixo.','Se minha leitura ficou torta, corrige aí.','Se eu li o lance pelo lado errado, me corrige aí embaixo.','Não foi bem isso? Corrige aí que eu ajusto a leitura.','Se escapou o ponto principal, corrige aí — quero entender do teu jeito.','Se eu confundi quem fez o quê, corrige aí embaixo.'];
+  function fechamentoCorrecaoThor(r){
+    var lance=(r&&r.lance)||{};
+    var semente=[r&&r.receiptId,r&&r.sourceKey,r&&r.reviewerId,r&&r.name,r&&r.date,r&&r.sourceType,lance.date,lance.label,lance.kind].filter(Boolean).join('|')||String((r&&(r.comentarioOriginal||r.interpretacao))||'');
+    var h=2166136261;
+    for(var i=0;i<semente.length;i++){h^=semente.charCodeAt(i);h=Math.imul(h,16777619);}
+    return FECHAMENTOS_CORRECAO[(h>>>0)%FECHAMENTOS_CORRECAO.length];
+  }
+  function thorRespondeTxt(r){
+    if(r&&r.thorResponde)return String(r.thorResponde);
+    var nome=r&&r.name&&!/^avaliador-\d+$/.test(r.name)?(r.name+', '):'';
+    var tipo=String((r&&r.sourceType)||'');
+    var sinal=(r&&(r.choice||(r.minhaResposta&&r.minhaResposta.choice)))?('tu foste de '+(r.choice||r.minhaResposta.choice)+'.'):(r&&(r.stars||(r.minhaResposta&&r.minhaResposta.stars)))?('tu deste '+((r.stars||r.minhaResposta.stars))+'/5.'):'teu comentário ficou inteiro aí embaixo.';
+    var partes=[nome+(tipo==='thor-desafios'?'li tua avaliação da minha solução: ':'li teu comentário e o sinal que tu me deste: ')+sinal,
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+    if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
+    else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
+    if(tipo==='bifurcacao'&&r.thorChoice)partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
+    if(String((r&&r.status)||'ainda não testado').toLowerCase().indexOf('ainda não testado')>=0)partes.push('Ainda não testei isso no jogo.');
+    partes.push(fechamentoCorrecaoThor(r));
+    return partes.join(' ');
+  }
+  function thorRespondeHtml(r){
+    return '<div class="thor-responde" style="margin:8px 0;background:#241b45;border:2px solid #7655dd;border-radius:11px;padding:11px 13px">'
+      +'<div style="font-size:13px;color:#c4b5fd;font-weight:900;margin-bottom:4px">🤖 THOR responde</div>'
+      +'<div style="font-size:15px;line-height:1.5;white-space:pre-wrap">'+esc(thorRespondeTxt(r))+'</div></div>';
   }
   var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
   var ESCALA_TXT={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
@@ -1005,7 +1031,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
         ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
         :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':esc(r.text||'Quer completar algo?'));
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+'</div>'+lance+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div><div style="font-size:13px;color:#aaa4bc">'+esc(statusTxt(r))+'</div>'+reverHtml(r);
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+'</div>'+lance+thorRespondeHtml(r)+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div>'+reverHtml(r);
       if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
         return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
       var temParafrase=r.interpretacaoConfianca==='alta'&&r.interpretacao;

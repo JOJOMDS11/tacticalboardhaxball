@@ -107,6 +107,229 @@ export function reciboInbox(comentario, parafraseGuardada = '') {
     interpretacaoConfianca: 'baixa', pergunta: 'Quer completar algo?',
     parafraseGuardada: false };
 }
+// Voz do THOR no inbox (resposta bonitinha, 28/12/2026): todo
+// avaliador, kun incluso, recebe resposta COM CONTEUDO DO LANCE no
+// proprio recibo — nunca so "anotei". Respondedor por regras/temas,
+// deterministico e leve: SEM modelo de linguagem e SEM API (VPS de
+// ~1 GB). Ele le o comentario do proprio avaliador, nota/escolha A/B,
+// objetivo/condicional e papeis/cores citados, e compoe 2-4 frases:
+// o que entendeu do mecanismo, concorda / concorda em parte /
+// discorda / na duvida quando ha sinal dele, o que vai testar na
+// absorcao das 04:00 e fechamento variado pedindo correcao se
+// errou a leitura: sempre presente, nunca a mesma frase em todo
+// recibo (variacao deterministica por recibo/avaliador/dia, sem
+// sorteio: o mesmo recibo sempre mostra o mesmo fechamento).
+// Nao finge parafrase de LLM: comentario inteiro continua uma vez so
+// embaixo. Nunca carrega voto/comentario/opiniao de outro avaliador.
+const normTema = t => String(t || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s+/g, ' ');
+const papelCor = (txt, papel) => {
+  const m = txt.match(new RegExp('\\b' + papel + '\\s+(azul|vermelho|blue|red)\\b'));
+  if (!m) return papel.toUpperCase();
+  return papel.toUpperCase() + ' ' + (m[1] === 'blue' ? 'azul'
+    : m[1] === 'red' ? 'vermelho' : m[1]);
+};
+const FECHAMENTOS_CORRECAO = [
+  'Se eu entendi errado, corrige aí embaixo.',
+  'Se troquei papel, objetivo ou tempo da jogada, me corrige aí.',
+  'Se não foi isso que tu quiseste dizer, corrige aí que eu leio na ' +
+    'próxima absorção.',
+  'Errei a leitura? Corrige aí embaixo.',
+  'Se minha leitura ficou torta, corrige aí.',
+  'Se eu li o lance pelo lado errado, me corrige aí embaixo.',
+  'Não foi bem isso? Corrige aí que eu ajusto a leitura.',
+  'Se escapou o ponto principal, corrige aí — quero entender do ' +
+    'teu jeito.',
+  'Se eu confundi quem fez o quê, corrige aí embaixo.',
+];
+export function fechamentoCorrecaoThor(recibo = {}) {
+  const lance = recibo.lance || {};
+  const semente = [recibo.receiptId, recibo.sourceKey,
+    recibo.reviewerId, recibo.name, recibo.date, recibo.sourceType,
+    lance.date, lance.label, lance.kind].filter(Boolean).join('|') ||
+    String(recibo.comentarioOriginal || recibo.interpretacao || '');
+  let h = 2166136261;
+  for (let i = 0; i < semente.length; i++) {
+    h ^= semente.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return FECHAMENTOS_CORRECAO[(h >>> 0) % FECHAMENTOS_CORRECAO.length];
+}
+export function respostaThorInbox(recibo = {}) {
+  const nome = String(recibo.name || '').trim();
+  const quem = nome && !/^avaliador-\d+$/.test(nome) ? nome + ', ' : '';
+  const tipo = String(recibo.sourceType || '');
+  const minha = recibo.minhaResposta || recibo.minha || {};
+  const comentario = String(recibo.comentarioOriginal || minha.comment ||
+    recibo.interpretacao || '').trim();
+  const txt = normTema(comentario);
+  const stars = Number(minha.stars ?? recibo.stars) || null;
+  const playerStars = (minha.playerRatings || recibo.playerRatings || [])
+    .map(pr => Number(pr?.stars)).filter(n => n >= 1 && n <= 5);
+  const piorJogador = playerStars.length ? Math.min(...playerStars) : null;
+  const choice = minha.choice || recibo.choice || null;
+  const thorChoice = recibo.thorEscolheu?.choice || recibo.thorChoice || null;
+  const bothHaveError = !!(minha.bothHaveError ?? recibo.bothHaveError);
+  const objective = minha.objective || recibo.objective || null;
+  const objTxt = { cobrir: 'cobrir', pressionar: 'pressionar',
+    'contra-ataque': 'contra-ataque',
+    'manutencao-posse': 'manutenção de posse', outro: 'outro' }[objective] || null;
+  const tem = (...res) => res.some(re => re.test(txt));
+  const pv = papelCor(txt, 'pv'), vl = papelCor(txt, 'vl'),
+    gk = papelCor(txt, 'gk');
+
+  // Posicao dele quando ha sinal: escolha A/B dele, condicional do
+  // avaliador ou nota. Sem sinal, fica na duvida — nunca inventa.
+  let posicao = null;
+  if (choice && thorChoice && choice !== 'nenhuma') {
+    if (choice === thorChoice && !bothHaveError)
+      posicao = 'Nisso eu concordo contigo: eu também tinha ido de ' +
+        thorChoice + '.';
+    else if (bothHaveError || objective || tem(/\bse\b.*(contra|ideia|objetivo)/))
+      posicao = 'Eu tinha ido de ' + thorChoice + ', então nisso eu ' +
+        'concordo em parte contigo — a condição que tu botaste muda ' +
+        'a leitura do lance.';
+    else
+      posicao = 'Eu tinha ido de ' + thorChoice + ', então aqui eu ' +
+        'discordo em parte e fico na dúvida: preciso separar o que ' +
+        'tu viste do que eu priorizei.';
+  } else if (choice === 'nenhuma') {
+    posicao = 'Tu não escolheste lado, e eu fico na dúvida junto: ' +
+      'forçar A ou B aqui achataria o lance.';
+  } else if ((stars && stars <= 2) || (piorJogador && piorJogador <= 1)) {
+    posicao = 'Concordo contigo que a decisão custou caro nesse lance.';
+  } else if (stars && stars >= 4) {
+    posicao = 'Concordo contigo: esse foi o ponto forte da jogada.';
+  } else if (stars === 3) {
+    posicao = 'Concordo em parte contigo: tem acerto e custo no mesmo lance.';
+  }
+
+  // Temas do mecanismo, do mais especifico pro mais geral.
+  let entendimento = null, teste = null;
+  if (tem(/parede/) && tem(/parar|parado|dominar|dominio|segurar/) &&
+      tem(/primeira|vl|volante/)) {
+    entendimento = 'entendi o ponto: se o ' + pv + ' parava a bola na ' +
+      'hora, ele mantinha o tempo da jogada e podia arriscar o passe ' +
+      'de primeira pro ' + vl + ' que vinha por baixo. Deixando ela ' +
+      'ir até a parede, ele entregou esse tempo e a jogada morreu.';
+    teste = 'Na absorção das 04:00 vou testar dominar antes da parede ' +
+      'contra deixar correr, pra ver quando o passe de primeira ' +
+      'continua aberto.';
+  } else if (tem(/contra[- ]?ataque/) && tem(/cobr|distante|longe/)) {
+    entendimento = 'entendi a condição: pra cobrir, a opção que fica ' +
+      'mais perto te convence mais; a outra deixa ele distante ' +
+      'demais e só se paga se a ideia for sair em contra-ataque.';
+    teste = 'Na absorção das 04:00 vou separar cobertura de ' +
+      'contra-ataque antes de julgar esse tipo de lance, em vez de ' +
+      'tratar distância como erro sempre.';
+  } else if (tem(/gk|goleiro/) && tem(/sair|saiu|abafar|abafa|pressao|primeiro pau|fechar/)) {
+    entendimento = 'entendi o ponto do ' + gk + ': a decisão de sair ' +
+      'pra abafar, fechar o primeiro pau ou ficar muda o tamanho do ' +
+      'gol que o atacante enxerga. Se ele demora, o chute nasce ' +
+      'limpo; se sai errado, abre o outro lado.';
+    teste = 'Na absorção das 04:00 vou testar sair mais cedo contra ' +
+      'fechar o primeiro pau, separando bola na ponta de bola pelo meio.';
+  } else if (tem(/escanteio|canto/) && tem(/acelerar|correr|afroux|marcacao/)) {
+    entendimento = 'entendi: o espaço apareceu porque a marcação ' +
+      'afrouxou, e acelerar pro escanteio era aproveitar antes que ' +
+      'ela se reorganizasse. Demorar ali devolve o tempo pra defesa.';
+    teste = 'Na absorção das 04:00 vou testar acelerar pro canto ' +
+      'assim que a marcação afrouxa, contra segurar e esperar apoio.';
+  } else if (tem(/triangul|tabela|volante|continuidade|devolver|devolucao/) ||
+      (tem(/gk|goleiro/) && tem(/vl|volante/) && tem(/passe|tocar|reto/))) {
+    entendimento = 'entendi a ideia de continuidade: tocar em quem ' +
+      'devolve opção, tipo ' + gk + ' → ' + vl + ' → ' + pv + ', ' +
+      'mantém a jogada viva sem ficar previsível. Ir direto no mais ' +
+      'avançado pode fechar a jogada se ele estiver marcado.';
+    teste = 'Na absorção das 04:00 vou testar a triangulação pelo ' +
+      'volante contra o passe direto, olhando quem fica com opção ' +
+      'depois do passe, não só quem recebe.';
+  } else if (tem(/linha do passe|cobrir|cobertura|fechar o meio|fechar meio/)) {
+    entendimento = 'entendi: o problema é a linha do passe. Se quem ' +
+      'cobre fica fora dela, o passe entra limpo; se fecha a linha, ' +
+      'obriga o atacante a voltar ou forçar.';
+    teste = 'Na absorção das 04:00 vou testar fechar a linha do passe ' +
+      'antes de pressionar quem tá com a bola.';
+  } else if (tem(/pressionar|pressao|abafar|roubar|cortar/)) {
+    entendimento = 'entendi: pressionar só vale se chegar a tempo de ' +
+      'tirar o passe confortável. Chegar atrasado abre o espaço que ' +
+      'a pressão queria fechar.';
+    teste = 'Na absorção das 04:00 vou testar o tempo de chegada na ' +
+      'pressão contra só cobrir a saída.';
+  } else if (tem(/recuar|recuo|voltar pro gk|voltar para o gk|devolver pro gk/)) {
+    entendimento = 'entendi: recuar pro ' + gk + ' não é desistir da ' +
+      'jogada se ele avança e vira opção nova; o erro é recuar e ' +
+      'ficar parado esperando.';
+    teste = 'Na absorção das 04:00 vou testar o recuo com o goleiro ' +
+      'avançando contra o recuo parado.';
+  } else if (tem(/corpo|bloqueio|proteger|protecao/)) {
+    entendimento = 'entendi: dar o corpo ali protege a bola e compra ' +
+      'o tempo do próximo passe. Sem corpo, o marcador chega junto ' +
+      'e a jogada morre no contato.';
+    teste = 'Na absorção das 04:00 vou testar proteger com o corpo ' +
+      'antes de girar ou tocar.';
+  } else if (tem(/chute|chutar|finaliz/) && tem(/cedo|tarde|demor|tempo|aberto|limpo/)) {
+    entendimento = 'entendi: o chute tinha janela, e o tempo da ' +
+      'decisão é o lance. Chutar quando o gol tá aberto vale mais ' +
+      'que preparar o chute perfeito com a defesa já fechada.';
+    teste = 'Na absorção das 04:00 vou testar chutar na primeira ' +
+      'janela contra esperar o ângulo melhor.';
+  } else if (tem(/distante|longe|posicionamento|posicao|fora do lance/)) {
+    entendimento = 'entendi: ele ficou distante demais pra ajudar na ' +
+      'jogada que tava acontecendo. Posição boa não é só estar no ' +
+      'desenho certo, é estar perto o bastante pra próxima ação.';
+    teste = 'Na absorção das 04:00 vou testar encurtar essa distância ' +
+      'sem abandonar a cobertura.';
+  } else if (tem(/passe/) && tem(/errado|errou|perdeu|entregou|intercept/)) {
+    entendimento = 'entendi: o passe entregou a posse porque a linha ' +
+      'ou o tempo estavam errados, não só a força. Passe bom aqui ' +
+      'era o que chegava com o recebedor ainda tendo opção.';
+    teste = 'Na absorção das 04:00 vou testar trocar a linha do passe ' +
+      'antes de mexer na força.';
+  } else if (tem(/conduzir|conducao|drible|driblar|carregar|correr com/)) {
+    entendimento = 'entendi: conduzir ali só vale se arrasta marcador ' +
+      'e abre alguém. Se conduz pra dentro da marcação, ele troca ' +
+      'espaço por pressão.';
+    teste = 'Na absorção das 04:00 vou testar conduzir pra arrastar ' +
+      'marcador contra soltar a bola mais cedo.';
+  } else if (tem(/parede/)) {
+    entendimento = 'entendi: deixar a bola ir até a parede mudou o ' +
+      'tempo do lance. Dominar antes mantinha a jogada viva; depois ' +
+      'da parede, a defesa já tinha se reorganizado.';
+    teste = 'Na absorção das 04:00 vou testar dominar antes da parede ' +
+      'contra usar a parede como tabela.';
+  }
+
+  const partes = [];
+  if (entendimento) {
+    partes.push(quem + entendimento);
+    if (posicao) partes.push(posicao);
+    if (teste) partes.push(teste);
+  } else {
+    // Fallback honesto, mas especifico: cita nota/escolha/objetivo e
+    // a duvida concreta. Nunca so "anotei".
+    const sinal = choice && choice !== 'nenhuma'
+      ? 'tu foste de ' + choice +
+        (bothHaveError ? ', marcando que as duas têm erro' : '') +
+        (objTxt ? ', com objetivo de ' + objTxt : '')
+      : choice === 'nenhuma'
+        ? 'tu marcaste que não dava pra escolher' +
+          (objTxt ? ', com objetivo de ' + objTxt : '')
+        : stars ? 'tu deste ' + stars + '/5' +
+            (escalaLabel(stars) ? ' (' + escalaLabel(stars) + ')' : '')
+          : 'teu comentário ficou guardado inteiro aí embaixo';
+    partes.push(quem + 'li teu comentário e o sinal que tu me deste: ' +
+      sinal + '.');
+    partes.push(posicao ||
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: ' +
+      'a posição, o tempo da decisão ou a execução.');
+    partes.push('Na absorção das 04:00 vou reler esse lance com esse ' +
+      'sinal do lado, sem fingir que já testei no jogo.');
+  }
+  partes.push(fechamentoCorrecaoThor(recibo));
+  return partes.join(' ');
+}
 export function textoReciboInbox(recibo) {
   if (recibo?.interpretacaoConfianca === 'alta' && recibo.interpretacao)
     return 'Interpretação: “' + recibo.interpretacao + '”';
@@ -3070,8 +3293,9 @@ export function createHandler({ store, env }) {
           if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;
           const name = inboxNames[src.reviewerId] || src.reviewerId;
           const recibo = src.resumo || reciboInbox('');
+          const receiptId = 'recibo-' + (await sha(src.sourceKey)).slice(0, 16);
           const receipt = {
-            receiptId: 'recibo-' + (await sha(src.sourceKey)).slice(0, 16),
+            receiptId,
             reviewerId: src.reviewerId, name, sourceType: src.sourceType,
             sourceKey: src.sourceKey, date: src.date,
             stars: src.stars ?? null, choice: src.choice ?? null,
@@ -3085,6 +3309,16 @@ export function createHandler({ store, env }) {
             createdAt: new Date().toISOString(),
             schedule: '04:00 America/Sao_Paulo',
             status: 'ainda não testado',
+            thorResponde: respostaThorInbox({ name,
+              receiptId, sourceKey: src.sourceKey,
+              reviewerId: src.reviewerId, date: src.date,
+              sourceType: src.sourceType, status: 'ainda não testado',
+              choice: src.choice ?? null, stars: src.stars ?? null,
+              thorChoice: src.thorChoice ?? null, minha: src.minha || null,
+              lance: src.lance || null,
+              interpretacao: recibo.interpretacao || '',
+              interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
+              comentarioOriginal: recibo.comentarioOriginal || '' }),
             text: textoReciboInbox(recibo) };
           if (await store.setNew('inbox/' + receipt.receiptId + '.json', receipt)) {
             inboxCreated++;
@@ -3242,6 +3476,11 @@ export function createHandler({ store, env }) {
           if (r.sourceType === 'avaliacao') {
             r.thorEscolheu = null; r.concordaram = null;
           }
+          // Voz do THOR em TODO recibo, antigo ou novo, de qualquer
+          // avaliador (kun incluso): derivada so do proprio recibo,
+          // sem vazar voto/comentario de outro. Historico nao e
+          // reescrito no store; a resposta e montada na leitura.
+          r.thorResponde = respostaThorInbox(r);
         }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
