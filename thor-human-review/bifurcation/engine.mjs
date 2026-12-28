@@ -464,10 +464,12 @@ export function selectDailyBifurcations(candidates, date, usedCandidateIds = [],
       c.category === category && !used.has(c.candidateId) &&
       !usedPlays.has(c.playId) && !pickedPlays.has(c.playId) && !nearPickedOrUsed(c));
     const randomEligible = poolOf(randomCategory);
+    // Curados (pasta replay foda) furam a fila também na sorteada.
+    const curatedEligible = randomEligible.filter(isCuratedCandidate);
     const reservoir = randomEligible.filter(c => c.randomPool);
-    const baseRandomPool = reservoir.length ? reservoir : randomEligible;
-    const curatedRandom = baseRandomPool.filter(isCuratedCandidate);
-    const randomPool = (curatedRandom.length ? curatedRandom : baseRandomPool)
+    const baseRandomPool = curatedEligible.length ? curatedEligible
+      : reservoir.length ? reservoir : randomEligible;
+    const randomPool = baseRandomPool
       .slice().sort((a, b) => tieKey(a).localeCompare(tieKey(b)));
     if (!randomPool.length) return null;
     const randomPick = randomPool[Math.floor(rng() * randomPool.length)];

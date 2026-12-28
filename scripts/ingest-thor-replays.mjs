@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assessBazingaX3Stadium, MAP_FILTER_VERSION, sortReplayQueue } from './thor-map-filter.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = process.env.THOR_DATA_DIR || '/var/lib/jojo-hbr2-agent';
@@ -99,7 +100,7 @@ function listReplays(dir) {
     }
   };
   walk(dir);
-  return out.sort();
+  return sortReplayQueue(out.map(file => ({ file, path: file }))).map(x => x.file);
 }
 
 // ---- processo filho: converte UM replay em registros schemaVersion 2 ----
@@ -112,8 +113,10 @@ async function convertOne(file, sha) {
   const records = [];
   r.matches.forEach((match, matchIndex) => {
     const name = match.stadium?.name || match.stadiumSummary?.name || '';
-    const norm = name.normalize('NFKC').toLowerCase();
-    if (!(norm.includes('bazinga') && /futsal\s*[x×]\s*3(?!\d)/.test(norm))) return;
+    // Nome não decide: física/dimensões do stadiumSummary + 3x3 nas amostras.
+    const summary = match.stadiumSummary || match.stadium || {};
+    const verdict = assessBazingaX3Stadium({ ...summary, name });
+    if (!verdict.accepted) return;
     if ((match.gameTicks || 0) < 1800) return; // <30s: aquecimento, fora
     const samples = [];
     let prev = null;
@@ -123,7 +126,7 @@ async function convertOne(file, sha) {
         id: String(p[0]), x: f2(p[1]), y: f2(p[2]),
         team: /red|vermelh/i.test(String(p[3])) ? 1 : /blue|azul/i.test(String(p[3])) ? 2 : 0
       })).filter(p => p.team);
-      if (players.filter(p => p.team === 1).length !== 3 || players.length !== 6) { prev = null; continue; }
+      if (players.filter(p => p.team === 1).length !== 3 || players.filter(p => p.team === 2).length !== 3) { prev = null; continue; }
       const ballObj = { x: f2(pos.ball[0]), y: f2(pos.ball[1]),
         vx: prev ? f2((pos.ball[0] - prev[0]) / 10) : 0, vy: prev ? f2((pos.ball[1] - prev[1]) / 10) : 0 };
       prev = pos.ball; const ball = ballObj;
@@ -153,7 +156,12 @@ async function convertOne(file, sha) {
     }
     records.push({ schemaVersion: 2, sourceReplayId: sha, matchIndex,
       source: 'ingest-rar', ingestedAt: new Date().toISOString(),
-      stadium: { name, width: match.stadiumSummary?.width || 620, height: match.stadiumSummary?.height || 270 },
+      stadium: { name, width: summary.width, height: summary.height,
+        bgWidth: summary.bgWidth ?? null, bgHeight: summary.bgHeight ?? null,
+        goalWidth: summary.goalWidth ?? null, goalCount: summary.goalCount ?? null,
+        physicsSha256: summary.physicsSha256 ?? null,
+        hbsSha256: summary.hbsSha256 ?? null,
+        acceptedBy: 'fisica-dimensoes-jogadores', mapFilterVersion: MAP_FILTER_VERSION },
       rosterSize: { red: 3, blue: 3 }, durationTicks: match.gameTicks,
       score: { red: match.scoreRed || 0, blue: match.scoreBlue || 0 },
       eventTotals: { kicks: match.kicks?.length || 0, shots: match.shots?.length || 0,
@@ -207,6 +215,15 @@ async function main() {
   }
   const files = listReplays(dir);
   const manifest = loadManifest();
+  if (manifest.mapFilterVersion !== MAP_FILTER_VERSION) {
+    let cleared = 0;
+    for (const [sha, entry] of Object.entries(manifest.files)) {
+      if (entry?.status === 'descartado') { delete manifest.files[sha]; cleared++; }
+    }
+    manifest.mapFilterVersion = MAP_FILTER_VERSION;
+    if (cleared) console.log('Filtro de mapa v' + MAP_FILTER_VERSION + ': ' + cleared + ' descartado(s) antigo(s) voltam pra fila.');
+    saveManifest(manifest);
+  }
   const known = await memoryIds();
   const started = Date.now();
   const summary = { total: files.length, novos: 0, repetidos: 0, descartados: 0, erros: 0, partidas: 0, amostras: 0 };
@@ -233,7 +250,7 @@ async function main() {
     } else if (!records.length) {
       summary.descartados++;
       manifest.files[sha] = { status: 'descartado', nome: path.basename(file),
-        motivo: 'sem partida Futsal x3 Bazinga 3x3 aproveitável' };
+        motivo: 'sem partida com física/dimensões Bazinga x3 e 3x3 simultâneo aproveitável', mapFilterVersion: MAP_FILTER_VERSION };
     } else {
       const fd = fs.openSync(MEMORY, 'a');
       for (const rec of records) fs.writeSync(fd, JSON.stringify(rec) + '\n');
