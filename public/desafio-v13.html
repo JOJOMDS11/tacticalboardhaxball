@@ -207,6 +207,8 @@ const passForceOf=action=>action?.t==='passe'?Math.max(PASS_FORCE_MIN,Math.min(P
 const chainOf=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
 const plannedPasses=o=>chainOf(o).filter(a=>a.t==='passe').length;
 const plannedShot=o=>chainOf(o).some(a=>a.t==='chute');
+// Tabela: a bola volta pra quem deu o 1º passe. Ele toca primeiro e corre depois (não leva a bola junto).
+const isTabela=o=>o?.k?.t==='passe'&&chainOf(o).slice(1).some(a=>a.t==='passe'&&a.to===o.k.i);
 const setSeq=(o,seq)=>{o.seq=seq;o.f=seq[0]||null;return o};
 const appendAction=(o,action)=>setSeq(o,[...(Array.isArray(o.seq)?o.seq:o.f?[o.f]:[]),action]);
 const PLAYER_MAX_SPEED=HAXBALL_PHYSICS.player.acceleration/(1-HAXBALL_PHYSICS.player.damping);
@@ -381,6 +383,13 @@ function blueContact(px,py,b,blues){
  });
  return best;
 }
+// Devolução da tabela: segura só o necessário pra bola chegar junto com quem correu.
+function esperaTabela(s,o,passe){
+ const i=o.k.i,destino=o.mv[i];
+ if(!isTabela(o)||passe?.t!=='passe'||passe.to!==i||!destino)return false;
+ const falta=dist(s.a[i],destino);
+ return falta>8&&falta/(PLAYER_MAX_SPEED*HAXBALL_PHYSICS.player.damping)>ballFlightFrames(s.b,passe,s.a[s.own],passForceOf(passe));
+}
 function sim(S0,o,def){
  const esperarMovimento=o.k?.t==='passe'&&(o.k.h||0)>0;
  let cur=esperarMovimento?{...o,dep:[false,false,false]}:o,r=simBase(S0,cur,def);
@@ -388,11 +397,11 @@ function sim(S0,o,def){
  const sozinho=(base,i,fica)=>simBase(S0,{...base,k:{...o.k},mv:base.mv.map((q,j)=>j===i?null:q),...fica},def).ev.rec[i];
  if(!esperarMovimento&&!r.ev.rec.some(Boolean)){
   const dep=[false,false,false];
-  o.mv.forEach((m,i)=>{if(m)dep[i]=!!sozinho(o,i,{f:null,c:null})});
+  o.mv.forEach((m,i)=>{if(m&&!(isTabela(o)&&i===o.k.i))dep[i]=!!sozinho(o,i,{f:null,c:null})});
   if(dep.some(Boolean)){cur={...o,dep};r=simBase(S0,cur,def)}
  }
  const j=o.f?.t==='passe'?o.f.to:null;
- if(!esperarMovimento&&Number.isInteger(j)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
+ if(!esperarMovimento&&Number.isInteger(j)&&!(isTabela(o)&&j===o.k.i)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
   const dep=[...(cur.dep||[false,false,false])];dep[j]=true;
   r=simBase(S0,{...cur,dep},def);
  }
@@ -422,7 +431,7 @@ function simBase(S0,o,def){
  if(!def)s.d=[];
  let alvo=null,levou=0;
  for(let t=0;t<900&&!ev.end;t++){
-  const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
+  const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
    const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
@@ -469,7 +478,7 @@ function simBase(S0,o,def){
   players.forEach(p=>HAXBALL_FIELD.goalPosts.forEach(post=>resolvePlayerPost(p,post)));
   if(cd)cd--;
   if(s.own!=null){
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));

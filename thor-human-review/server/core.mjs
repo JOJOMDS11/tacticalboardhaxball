@@ -248,8 +248,16 @@ export function createHandler({ store, env }) {
   // Avaliadores criados pelo adm na página de modelos (limite 5 no total).
   // Registro versionado append-only; senha só como hash, nunca devolvida.
   async function evaluatorRecord(id) {
-    const keys = await store.list('evaluators/' + id + '/');
-    return keys.length ? store.get(keys[keys.length - 1]) : null;
+    // Registro do adm é opcional: se o store falhar/registro vier quebrado,
+    // login e /me NÃO podem cair — cai pro avaliador do env (jojos/kun/...).
+    try {
+      const keys = await store.list('evaluators/' + id + '/');
+      const record = keys.length ? await store.get(keys[keys.length - 1]) : null;
+      return record && typeof record === 'object' ? record : null;
+    } catch (error) {
+      console.error('thor-review evaluatorRecord falhou', id, error);
+      return null;
+    }
   }
   async function evaluatorRegistry() {
     const out = [];
@@ -2165,6 +2173,7 @@ export function createHandler({ store, env }) {
       }
       return json({ error: 'Rota não encontrada.' }, 404);
     } catch (error) {
+      console.error('thor-review erro', route, error);
       return json({ error: String(error?.message || error) }, 400);
     }
   };
