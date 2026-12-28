@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914"><meta name="robots" content="noindex,nofollow">
+<title>HBR2 · Bifurcação A/B do THOR</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b16;--panel:#11101f;--line:#3a3566;--text:#f6f3ff;--muted:#aaa4c4;--purple:#9b7cff;--green:#35d99a;--yellow:#ffc95c;--red:#ff7d8a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}
+a{color:#cdbdff}.wrap{width:min(1400px,calc(100% - 24px));margin-inline:auto}
+header{position:sticky;top:0;z-index:20;border-bottom:2px solid #272345;background:rgba(9,9,20,.94)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:4px;background:linear-gradient(135deg,#a884ff,#5a38cf);font-weight:900}
+.brand small{display:block;color:var(--muted);font-size:12px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.back,button,select,textarea{font:inherit;color:var(--text);background:#211d3d;border:1px solid #443b74;border-radius:4px;padding:10px 13px}
+.back{text-decoration:none}button{cursor:pointer}button:hover{border-color:var(--purple)}
+button.primary{background:linear-gradient(110deg,#9d2fe0,#5b21b6);border-color:#e2b6ff;font-weight:850}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pill{font-size:12px;border:1px solid #4a4276;border-radius:3px;padding:4px 10px;color:#d3c6ff;background:#1c1933}
+main{padding:16px 0 90px}h1{font-size:26px;margin:8px 0}.intro{color:var(--muted);max-width:820px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:14px;margin-top:12px}
+.panel-title{font-size:15px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{border:1px solid #2d2950;padding:9px 11px;text-align:center;vertical-align:middle}
+th{background:#1a1733;color:#cfc3ff;font-size:12px;text-transform:uppercase}
+tr.current td{background:#1d1838}td.left{text-align:left}
+.check{color:var(--green);font-weight:900}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
+.day-row:hover td{background:#1d1838}kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}.muted{color:var(--muted);font-size:13px}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.branch h3{margin:0 0 8px;font-size:16px}.branch .option-label{color:#d8d0f0;min-height:42px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858;border:1px solid #3a3a3a}
+.field-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,12,.84)}
+.modal[hidden]{display:none}
+.dialog{width:min(640px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
+.dialog h2{margin:0 0 6px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.choices button{padding:16px 10px;font-size:16px;font-weight:800;text-align:left}
+.choices button[aria-pressed="true"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
+.dialog .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.reveal{border-left:3px solid var(--purple);background:#1a1733;padding:11px 14px;margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.metric{border:1px solid #2d2950;padding:12px}.metric strong{display:block;font-size:22px}
+.empty{border:1.5px dashed #3a3468;padding:24px;text-align:center;color:var(--muted)}
+@media(max-width:900px){.branches{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.choices{grid-template-columns:1fr}}
+.pick-btn{display:block;width:100%;margin-top:10px;padding:18px 14px;font-size:19px;font-weight:900;border-radius:10px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 8px 24px #ffb02055}.pick-btn:hover{filter:brightness(1.08)}.pick-btn[aria-pressed="true"]{background:linear-gradient(135deg,#1db954,#0d7a3e);border-color:#8ff0c6;color:#eafff2}.pick-btn:disabled{opacity:.55;cursor:default;filter:none}
+
+/* Resumo do THOR: botão fixo chamativo + modal tuas respostas vs opinião dele */
+#thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
+#thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
+.thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.thor-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thor-vs>div{border:1px solid #2d2950;border-radius:6px;padding:10px 12px;background:#0c0b1a;overflow-wrap:anywhere}
+.thor-vs h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#bda9ff}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;margin-left:8px;vertical-align:2px}
+.badge.agree{background:#0d3527;color:#8ff0c6;border:1px solid var(--green)}
+.badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
+.badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
+.badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
+@media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
+.how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
+.cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Bifurcação A/B do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
+<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-avaliacao.html">Avaliação humana</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+</div></header>
+<main class="wrap">
+<h1 style="font-size:clamp(28px,5vw,44px);background:linear-gradient(90deg,#ffd34d,#ff9f1a,#a884ff);-webkit-background-clip:text;background-clip:text;color:transparent">⚡ Escolha a melhor opção do lance: A ou B?</h1>
+<p class="intro">Bifurcação é o sistema secundário (a avaliação humana, 5 lances/dia, é a principal): <strong>3 bifurcações por dia</strong> da memória real do THOR — 1 com a bola, 1 sem bola e 1 defensiva. Só um jogador muda a decisão; os seis seguem autônomos nos dois ramos. <strong>Sem spoiler:</strong> a escolha do THOR não aparece antes de confirmares o voto. Assiste A e B, escolhe, confere o resumo das 3 e confirma — depois de confirmar, trava e só aí revela.</p>
+
+<section class="card">
+<div class="row" style="justify-content:space-between"><h2 class="panel-title" style="margin:0">Bifurcações do dia</h2>
+<div class="row"><button id="calendarToggle" class="cal-toggle" type="button" aria-expanded="true" aria-controls="dayBlockBody">▾ Minimizar dias</button>
+<button id="summaryBtn" class="primary" disabled>Ver resumo das 3</button></div></div>
+<div id="dayBlockBody">
+<div id="calendar" style="margin-top:12px"><div class="empty">Carregando dias…</div></div>
+<div id="items" style="margin-top:12px"><div class="empty">Carregando…</div></div>
+<p class="muted" id="pendingLine"></p>
+</div>
+</section>
+
+<section class="card" id="stageCard" hidden>
+<h2 class="panel-title" id="stageTitle">Bifurcação</h2>
+<p class="muted" id="stageMeta"></p>
+<div class="branches">
+<div class="branch"><h3>Ramo A</h3><p class="option-label" id="labelA"></p><canvas id="fieldA" width="1200" height="540" aria-label="Replay do ramo A"></canvas><div class="field-bar"><button id="playA">▶ Play A</button></div><button id="pickA" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher A como melhor opção</button><div class="reveal" id="branchRevealA" hidden></div></div>
+<div class="branch"><h3>Ramo B</h3><p class="option-label" id="labelB"></p><canvas id="fieldB" width="1200" height="540" aria-label="Replay do ramo B"></canvas><div class="field-bar"><button id="playB">▶ Play B</button></div><button id="pickB" class="pick-btn" type="button" aria-pressed="false">⭐ Escolher B como melhor opção</button><div class="reveal" id="branchRevealB" hidden></div></div>
+</div>
+<div class="field-bar">
+<button id="playBtn">▶ Reproduzir A e B</button>
+<button id="howBtn" class="how-btn" type="button">❓ Como funciona</button>
+<button id="rewatchBtn">↺ Rever lance</button>
+<label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
+<span class="muted" id="frameInfo"></span>
+<span class="muted">Escolhe direto no botão grande de cada ramo (abre o popout já marcado) ou usa o botão Avaliar. Rever não reabre o popout.</span>
+</div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> é o mesmo lance com duas decisões diferentes — ramo A e ramo B, só um jogador muda e os seis reagem. Assiste os dois (play em cada ramo, Espaço pausa), escolhe a melhor opção e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe qual o THOR prefere — a escolha dele, a melhor opção e o porquê de cada ramo só aparecem depois de confirmares o voto. Às 4h ele absorve o que foi ensinado.</div>
+<div class="reveal" id="revealBox" hidden></div>
+</section>
+
+<section class="card">
+<h2 class="panel-title">Métricas</h2>
+<div class="metrics" id="metrics"><div class="empty">Carregando métricas…</div></div>
+<div id="divergence" style="margin-top:12px"></div>
+</section>
+</main>
+
+<button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
+<button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
+<div class="dialog" style="width:min(920px,100%)">
+<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<p class="muted" id="thorSummarySub"></p>
+<div id="thorSummaryBody"></div>
+<div class="actions"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+</div></div>
+
+<div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
+<div class="dialog">
+<h2 id="voteTitle">Qual decisão era melhor?</h2>
+<p class="muted" id="voteMeta"></p>
+<div class="choices">
+<button id="choiceA" aria-pressed="false"></button>
+<button id="choiceB" aria-pressed="false"></button>
+</div>
+<label class="muted" for="voteComment">Por quê? Chama o boneco pela função: GK goleiro, VL volante, PV pivô + vermelho/azul.</label>
+<textarea id="voteComment" placeholder="Ex.: o VL azul tinha que abrir antes; a cobertura do GK vermelho tava estranha…"></textarea>
+<div class="reveal" id="voteReveal" hidden></div>
+<div class="actions">
+<button id="saveDraft" class="primary">Guardar escolha</button>
+<button id="modalSummary">Ver resumo das 3</button>
+<button id="modalRewatch">↺ Rever lance</button>
+<button id="modalClose">Fechar</button>
+</div>
+<p class="muted" id="voteMsg"></p>
+</div></div>
+
+<div class="modal" id="summaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+<div class="dialog" style="width:min(820px,100%)">
+<h2 id="summaryTitle">Resumo das 3 — confere antes de confirmar</h2>
+<p class="muted">Podes mudar qualquer escolha agora. Ao confirmar, o resumo vira registro imutável, os votos travam e só aí aparece a preferência do THOR.</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador</th><th>Tua escolha</th><th></th></tr></thead><tbody id="summaryBody"></tbody></table></div>
+<div class="actions">
+<button id="confirmSummary" class="primary">Confirmar resumo e travar votos</button>
+<button id="summaryClose">Voltar e mudar</button>
+</div>
+<p class="muted" id="summaryMsg"></p>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
+const reviewerLabel=id=>REVIEWER_LABEL[id]||id.replace('avaliador-','avaliador ');
+// Player de replay leve: um lance por vez, play/pause, velocidade e busca.
+// Canvas com requestAnimationFrame + interpolação entre amostras; o campo
+// estático é pré-renderizado uma vez (offscreen) e cada quadro só desenha
+// fundo pronto + jogadores/bola — nada de redesenhar o campo inteiro nem
+// de setInterval tipo GIF travando.
+let fieldBackgroundCache=null;
+function fieldBackground(){
+ if(fieldBackgroundCache)return fieldBackgroundCache;
+ const c=document.createElement('canvas');c.width=1200;c.height=540;
+ const x=c.getContext('2d');
+ x.fillStyle='#585858';x.fillRect(0,0,1200,540);
+ x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);
+ x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+ x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
+ x.beginPath();x.arc(600,270,80,0,7);x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(600,270,4,0,7);x.fill();
+ for(const g of[-1,1]){x.strokeStyle='#fff';x.lineWidth=3;
+  x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+  for(const y of[-80,80]){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();
+   x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
+ fieldBackgroundCache=c;return c;
+}
+function drawEntities(canvas,entities,ball,focalId){
+ if(canvas.width!==1200)canvas.width=1200;
+ if(canvas.height!==540)canvas.height=540;
+ const x=canvas.getContext('2d');
+ x.drawImage(fieldBackground(),0,0);
+ const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+ x.textAlign='center';
+ for(const p of entities||[]){
+  x.fillStyle=p.team==='blue'?'#6666ff':'#ff6666';
+  x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();
+  const focal=focalId&&String(p.id)===String(focalId);
+  x.strokeStyle=focal?'#ffc95c':'#000';x.lineWidth=focal?5:2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 11px system-ui';
+  x.fillText(p.role||'',px(p.x),py(p.y)+4);
+ }
+ x.textAlign='left';
+ if(ball){x.fillStyle='#fff';x.beginPath();x.arc(px(ball.x),py(ball.y),10,0,7);
+  x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+}
+function lerp(a,b,t){return a+(b-a)*t;}
+// frames: [{tick, entities:[{id,team,role,x,y}], ball:{x,y}|null}]
+function frameAt(frames,timeMs){
+ if(!frames.length)return null;
+ const first=frames[0],last=frames[frames.length-1];
+ const tickSpan=(last.tick??frames.length-1)-(first.tick??0);
+ const durationMs=tickSpan>0?tickSpan/60*1000:frames.length*100;
+ const clamped=Math.max(0,Math.min(durationMs,timeMs));
+ const targetTick=(first.tick??0)+(durationMs?clamped/durationMs*tickSpan:0);
+ let i=0;
+ while(i<frames.length-2&&(frames[i+1].tick??i+1)<=targetTick)i++;
+ const a=frames[i],b=frames[Math.min(i+1,frames.length-1)];
+ const span=(b.tick??i+1)-(a.tick??i);
+ const t=span>0?Math.max(0,Math.min(1,(targetTick-(a.tick??i))/span)):0;
+ const byKey=new Map((b.entities||[]).map(p=>[p.team+':'+p.id,p]));
+ const entities=(a.entities||[]).map(p=>{
+  const q=byKey.get(p.team+':'+p.id);
+  return q?{...p,x:lerp(p.x,q.x,t),y:lerp(p.y,q.y,t)}:p;
+ });
+ const ball=a.ball&&b.ball?{x:lerp(a.ball.x,b.ball.x,t),y:lerp(a.ball.y,b.ball.y,t)}:a.ball;
+ return {entities,ball,index:i,durationMs,timeMs:clamped};
+}
+function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
+ // tracks: [{canvas, frames, focalId}] — 1 lance por vez (A/B sincronizados
+ // são o mesmo lance); load() para o anterior antes de trocar.
+ let raf=null,playing=false,speed=1,timeMs=0,lastStamp=null,ended=false;
+ const durationMs=()=>Math.max(0,...tracks.map(t=>{
+  const f=t.frames;if(!f.length)return 0;
+  const span=(f[f.length-1].tick??f.length-1)-(f[0].tick??0);
+  return span>0?span/60*1000:f.length*100;
+ }));
+ function render(){
+  let info=null;
+  for(const track of tracks){
+   const frame=frameAt(track.frames,timeMs);
+   if(frame){drawEntities(track.canvas,frame.entities,frame.ball,track.focalId);info=frame;}
+   else drawEntities(track.canvas,[],null,track.focalId);
+  }
+  if(onFrame)onFrame({timeMs,durationMs:durationMs(),index:info?info.index:0,playing,speed});
+ }
+ function stopRaf(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastStamp=null;}
+ function setPlaying(next){
+  playing=next;
+  if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});
+ }
+ function step(stamp){
+  if(!playing)return;
+  if(lastStamp===null)lastStamp=stamp;
+  const delta=Math.min(100,stamp-lastStamp); // aba travada não pula o lance
+  lastStamp=stamp;
+  timeMs+=delta*speed;
+  const total=durationMs();
+  if(timeMs>=total){
+   timeMs=total;render();stopRaf();setPlaying(false);
+   if(!ended){ended=true;if(onEnd)onEnd();}
+   return;
+  }
+  render();
+  raf=requestAnimationFrame(step);
+ }
+ return {
+  load(nextTracks){
+   stopRaf();setPlaying(false);timeMs=0;ended=false;
+   if(nextTracks)tracks=nextTracks;
+   render();
+  },
+  play(){
+   if(playing||!tracks.some(t=>t.frames.length))return;
+   if(timeMs>=durationMs()){timeMs=0;ended=false;}
+   setPlaying(true);lastStamp=null;raf=requestAnimationFrame(step);
+  },
+  pause(){stopRaf();setPlaying(false);render();},
+  toggle(){playing?this.pause():this.play();},
+  restart(){stopRaf();timeMs=0;ended=false;render();this.play();},
+  seek(ms){timeMs=Math.max(0,Math.min(durationMs(),Number(ms)||0));
+   if(timeMs<durationMs())ended=false;render();},
+  setSpeed(next){speed=Number(next)||1;
+   if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});},
+  get playing(){return playing;},
+  get timeMs(){return timeMs;},
+  get durationMs(){return durationMs();}
+ };
+}
+
+const CATEGORY_LABEL={com_bola:'Com a bola',sem_bola:'Sem bola',defensiva:'Defensiva'};
+let me=null,sets=[],date=null,items=[],current=null,drafts={};
+const DAYS_PER_PAGE=5;let calendarPage=0;
+const autoOpened=new Set(); // popout automático só na 1ª vez que o replay acaba
+function showLogin(msg){if(document.getElementById('loginOverlay'))return;const o=document.createElement('div');o.id='loginOverlay';o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:20px';o.innerHTML='<form id="loginForm" style="width:min(400px,100%);background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Sessão expirada</h2><p style="color:#aaa4bc;font-size:13px">'+(msg||'Entra de novo pra continuar.')+'</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';document.body.appendChild(o);fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{const sel=document.getElementById('loginSlot');if(sel&&d.evaluators?.length)sel.innerHTML=d.evaluators.map(e=>'<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>').join('');}).catch(()=>{});document.getElementById('loginPw').focus();document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Senha incorreta.');location.reload();}catch(err){document.getElementById('loginErr').textContent=err.message;}};}
+async function api(path,opts={}){let r;try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}catch(e){throw new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s). Confere a conexão e recarrega a página.':'Sem conexão com o servidor. Recarrega a página.');}const d=await r.json().catch(()=>({}));if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}if(!r.ok)throw new Error(d.error||('Erro '+r.status));return d;}
+function normalizedBranchFrames(branch){
+ return framesOf(branch).map((frame,i)=>({
+  tick:Number.isFinite(frame.tick)?frame.tick:i*6,
+  ball:frame.ball?{x:frame.ball[0],y:frame.ball[1]}:null,
+  entities:(frame.players||[]).map(([id,team,role,x,y])=>({id,team,role,x,y}))
+ }));
+}
+let branchEnded={A:false,B:false};
+function branchPlayer(branch){
+ return createReplayPlayer({
+  tracks:[],
+  onFrame:({timeMs,durationMs})=>{
+   if(branch==='A'&&durationMs>0)$('seekRange').value=String(Math.round(timeMs/durationMs*1000));
+   if(branch==='A')$('frameInfo').textContent=(timeMs/1000).toFixed(1)+'s / '+(durationMs/1000).toFixed(1)+'s';
+  },
+  onState:({playing})=>{
+   $('play'+branch).textContent=playing?'⏸ Pausar '+branch:'▶ Play '+branch;
+   $('playBtn').textContent=(players.A.playing||players.B.playing)?'⏸ Pausar A e B':'▶ Reproduzir A e B';
+  },
+  onEnd:()=>{
+   branchEnded[branch]=true;
+   if(branchEnded.A&&branchEnded.B){
+    $('frameInfo').textContent='Replay terminou.';
+    if(current&&!autoOpened.has(current.itemId)){autoOpened.add(current.itemId);openVote();}
+   }
+  }
+ });
+}
+const players={A:null,B:null};
+players.A=branchPlayer('A');players.B=branchPlayer('B');
+const replayPlayer={
+ load(){},
+ restart(){branchEnded={A:false,B:false};players.A.restart();players.B.restart();},
+ seek(ms){players.A.seek(ms);players.B.seek(ms);},
+ setSpeed(v){players.A.setSpeed(v);players.B.setSpeed(v);},
+ get durationMs(){return Math.max(players.A.durationMs,players.B.durationMs);}
+};
+function loadReplay(){
+ branchEnded={A:false,B:false};
+ players.A.load([{canvas:$('fieldA'),frames:normalizedBranchFrames('A'),focalId:current?.focalPlayerId}]);
+ players.B.load([{canvas:$('fieldB'),frames:normalizedBranchFrames('B'),focalId:current?.focalPlayerId}]);
+ $('seekRange').value='0';
+}
+function framesOf(branch){return current?.simulation?.branches?.[branch]?.representative?.frames||[];}
+
+const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function renderCalendar(){
+ const pages=Math.max(1,Math.ceil(sets.length/DAYS_PER_PAGE));
+ calendarPage=Math.max(0,Math.min(calendarPage,pages-1));
+ const pageDays=sets.slice(calendarPage*DAYS_PER_PAGE,calendarPage*DAYS_PER_PAGE+DAYS_PER_PAGE);
+ $('calendar').innerHTML=sets.length?'<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Bifurcações</th><th>Votadas por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+
+  pageDays.map(d=>{const done=d.items>0&&d.votedByMe>=d.items;
+   return '<tr class="day-row'+(d.date===date?' selected':'')+'" data-day="'+d.date+'"><td style="white-space:nowrap"><strong>'+fmtDate(d.date)+'</strong>'+(d.testOnly?' <span class="muted">(teste)</span>':'')+'</td><td>'+d.items+'</td><td>'+d.votedByMe+'/'+d.items+'</td><td>'+(done?'<span class="check">✓ Pronto</span>':'Disponível')+'</td><td><button type="button" data-open-day="'+d.date+'">'+(done?'Rever':d.votedByMe?'Continuar':'▶ Começar')+'</button></td></tr>';}).join('')+
+  '</tbody></table></div><div class="pager"><button type="button" data-page="-1" '+(calendarPage===0?'disabled':'')+'>← Dias mais recentes</button><span class="muted">Página '+(calendarPage+1)+' de '+pages+' · máx. '+DAYS_PER_PAGE+' dias por página · clica num dia pra começar · <kbd>Setas</kbd> troca sem votar · <kbd>Espaço</kbd> play/pause</span><button type="button" data-page="1" '+(calendarPage>=pages-1?'disabled':'')+'>Dias mais antigos →</button></div>'
+  :'<div class="empty">Nenhum dia gerado ainda.</div>';
+ $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
+ $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=()=>{
+  if(row.dataset.day===date)return;
+  drafts={};loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
+}
+function renderItems(){syncThorSummaryBtn();
+ $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
+ items.map((item,i)=>{const draft=drafts[item.itemId];
+  return '<tr class="'+(current?.itemId===item.itemId?'current':'')+'"><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+'</td><td class="left"></td><td class="left"></td><td>'+
+  (item.myVote?'<span class="check">✓</span> '+item.myVote.choice+' travado':draft?draft.choice+' (rascunho)':'<span class="muted">pendente</span>')+
+  '</td><td><button type="button" data-open="'+i+'">Abrir</button></td></tr>';}).join('')+'</tbody></table></div>'
+ :'<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';
+ items.forEach((item,i)=>{const tr=$('items').querySelectorAll('tbody tr')[i];
+  tr.children[3].textContent=item.options[0].label;tr.children[4].textContent=item.options[1].label;});
+ $('items').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectItem(items[Number(b.dataset.open)]));
+ const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]);
+ $('summaryBtn').disabled=!ready;
+ $('summaryBtn').textContent='Ver resumo das '+items.length+(items.some(i=>i.testOnly)?' (teste)':'');
+ const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]).length;
+ $('pendingLine').textContent=items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'';
+}
+function syncThorSummaryBtn(){
+ const answered=items.filter(item=>item.myVote).length;
+ $('thorSummaryBtn').hidden=answered===0;
+ $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
+}
+function openThorSummary(){
+ const answered=items.filter(item=>item.myVote);
+ $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
+  answered.length+' de '+items.length+' respondidas · sem spoiler nas pendentes.';
+ const body=$('thorSummaryBody');body.innerHTML='';
+ if(!items.length){body.innerHTML='<div class="empty">Nenhuma bifurcação neste dia ainda.</div>';}
+ items.forEach(item=>{
+  const card=document.createElement('div');card.className='thor-summary-card';
+  const mine=item.myVote;
+  const badge=!mine?'<span class="badge pending">pendente</span>'
+   :(item.thorPreference.preferred===mine.choice
+    ?'<span class="badge agree">✓ concordaram</span>'
+    :'<span class="badge disagree">✗ divergiram</span>');
+  const h=document.createElement('h3');
+  h.innerHTML='Bifurcação '+item.slot+' · '+CATEGORY_LABEL[item.category]+' · '+badge;
+  h.append(document.createTextNode(' '+item.focalLabel));
+  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
+  lines.textContent=!mine?'🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até votares.'
+   :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
+    (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
+  card.append(h,lines);
+  if(mine){const d=document.createElement('details');
+   const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
+   const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
+   mp.textContent=mathDetailText(item);d.append(sm,mp);card.append(d);}
+  body.append(card);
+ });
+ $('thorSummaryModal').hidden=false;
+}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+$('thorSummaryBtn').onclick=openThorSummary;
+$('thorSummaryClose').onclick=closeThorSummary;
+$('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
+function branchRevealText(item,branch){
+ if(!item.myVote)return '';
+ const st=item.simulation.branches[branch];
+ const nota=thorNota(item,branch);
+ return (item.thorPreference.preferred===branch?'★ ':'')+branch+(nota===null?'':' · Nota do THOR '+nota+'/2000')+': '+
+  st.frequentOutcome.replaceAll('_',' ')+' em '+Math.round(st.frequentShare*100)+
+  '% das '+item.simulation.repetitions+' repetições.';
+}
+const NOTA_VALOR={gol_do_time_com_a_bola:1,gol_contra:-1,posse_controlada_adversario:-0.6,tempo_esgotado:0};
+function thorNota(item,branch){
+ const counts=item.simulation.branches[branch].outcomeCounts;
+ if(!counts)return null;
+ const reps=item.simulation.repetitions||100;
+ let v=0;for(const k in NOTA_VALOR)v+=(counts[k]||0)/reps*NOTA_VALOR[k];
+ return Math.max(0,Math.min(2000,Math.round(1000+1000*v)));
+}
+function notaText(item){
+ const a=thorNota(item,'A'),b=thorNota(item,'B');
+ if(a===null||b===null)return'Nota do THOR: sem dados neste conjunto antigo.';
+ const melhor=a===b?'empate na nota':(a>b?'A na frente por '+(a-b)+' pontos':'B na frente por '+(b-a)+' pontos');
+ return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000 — '+melhor+'.\n'+
+ 'Escala grossa: 2000 é o teto (gol em todas as repetições), 1000 é neutro (nada decisivo acontece) e 0 é o chão (gol contra em todas). A nota só traduz os desfechos das repetições pra uma régua fácil de comparar; quem manda continua sendo o % de cada desfecho.';
+}
+function revealText(item){
+ if(!item.myVote)return '';
+ const pref=item.thorPreference.preferred;
+ const opt=item.options.find(o=>o.id===pref);
+ const why=item.thorPreference.explanation?.summary||
+  'sem medidas do lance guardadas neste conjunto antigo.';
+ const a=item.simulation.branches.A,b=item.simulation.branches.B;
+ const grossa='Leitura grossa: em A, o desfecho mais comum foi '+a.frequentOutcome.replaceAll('_',' ')+' ('+Math.round(a.frequentShare*100)+'% das repetições); em B, '+b.frequentOutcome.replaceAll('_',' ')+' ('+Math.round(b.frequentShare*100)+'%). '+(pref==='A'?'A':'B')+' ganha na régua porque entrega desfecho menos ruim / mais bom nas repetições — o detalhe matemático mostra % por %, fator por fator e de onde sai cada ponto da nota.';
+ return '🤖 THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+'\nPor quê: '+why+'\n'+grossa;
+}
+const OUTCOME_LABEL={gol_do_time_com_a_bola:'gol do time que tinha a bola',
+ gol_contra:'gol contra',posse_controlada_adversario:'posse controlada do adversário',
+ tempo_esgotado:'tempo esgotado (8s, sem desfecho)'};
+function wilson(count,n){if(!n)return[0,0];const z=1.96,ph=count/n,d=1+z*z/n;
+ const c=(ph+z*z/(2*n))/d,h=z*Math.sqrt(ph*(1-ph)/n+z*z/(4*n*n))/d;
+ return[Math.max(0,c-h),Math.min(1,c+h)];}
+function pctCI(count,n){const[lo,hi]=wilson(count,n);
+ return Math.round(count/n*100)+'% ('+count+' de '+n+'; faixa provável '+Math.round(lo*100)+'–'+Math.round(hi*100)+'%)';}
+function humanDist(d){if(d===null||d===undefined)return'—';const passos=Math.max(1,Math.round(d/30));
+ const perto=d<45?'colado':d<90?'perto':d<180?'meia distância':d<350?'longe':'bem longe';
+ return perto+' ('+passos+(passos===1?' passo':' passos')+', '+Math.round(d/11)+'% do campo)';}
+const SIMPLE={'progresso do destino':'avançar rumo ao ataque','folga da linha (teto 120)':'linha de passe livre','espaço no destino (teto 150)':'espaço pra quem recebe','distância do passe':'passe longo (risco)','base da pressão':'pressionar (base)','base da cobertura':'cobrir (base)','base de manter posição':'manter posição (base)'};
+function simpleName(n){return SIMPLE[n]||n.replace(/ \(teto \d+\)/,'').replace('distância focal→bola','longe da bola (risco)').replace('distância até o ponto de cobertura','caminho até cobrir (risco)');}
+function mathDetailText(item){
+ const ex=item.thorPreference.explanation||{};
+ const reps=item.simulation.repetitions;
+ const lines=[];
+ const countOf=(branch,key)=>item.simulation.branches[branch].outcomeCounts?.[key]||0;
+ const hasCounts=!!item.simulation.branches.A.outcomeCounts;
+ const diffPts=(a,b)=>' · diferença '+(a>=b?'+':'')+Math.round((a-b)/reps*100)+' pontos pra A';
+ // 0) Nota 0-2000: régua grossa traduzindo os desfechos, teto explicado.
+ lines.push('NOTA DO THOR (régua 0 a 2000) — '+notaText(item));
+ if(hasCounts)for(const branch of['A','B']){
+  const partes=Object.keys(OUTCOME_LABEL).map(k=>{
+   const c=countOf(branch,k),pts=Math.round(c/reps*NOTA_VALOR[k]*1000);
+   return OUTCOME_LABEL[k]+' '+Math.round(c/reps*100)+'% vale '+(pts>=0?'+':'')+pts+' pts';
+  });
+  lines.push('· '+branch+' = 1000 (neutro) '+(partes.join(' · '))+' = '+thorNota(item,branch)+'/2000.');
+ }
+ lines.push('Como ler a régua: gol vale o máximo (+1000 se sair em todas), gol contra vale o mínimo (−1000 se sair em todas), posse controlada do adversário pesa −600 se sair em todas e tempo esgotado é neutro (0). São valores da régua pra comparar A × B, não verdade medida — a prova são os % abaixo.');
+ lines.push('');
+ // 1) Matemática principal: o que aconteceu nas repetições, em %.
+ lines.push('O QUE ACONTECEU NAS REPETIÇÕES — simulamos '+reps+' vezes cada opção, nas mesmas condições (só muda a decisão; a física é a mesma). É isto que manda na leitura, não nota nenhuma:');
+ if(hasCounts)for(const key of Object.keys(OUTCOME_LABEL)){
+  const a=countOf('A',key),b=countOf('B',key);
+  lines.push('· '+OUTCOME_LABEL[key]+': A '+pctCI(a,reps)+' × B '+pctCI(b,reps)+diffPts(a,b));
+ }
+ const evA=item.simulation.branches.A.eventStats,evB=item.simulation.branches.B.eventStats;
+ if(evA&&evB){
+  const bin=(label,key)=>lines.push('· '+label+': A '+pctCI(evA[key],reps)+' × B '+
+   pctCI(evB[key],reps)+diffPts(evA[key],evB[key]));
+  bin('Recuperou a posse (time do focal, depois do adversário ter a bola)','recoveredPossessionCount');
+  bin('Terminou com a posse do time do focal','finalFocalPossessionCount');
+  bin('Contra-ataque (recuperou e chutou/gol em até 3s)','counterattackCount');
+  bin('Time do focal teve a posse em algum momento','focalPossessionEverCount');
+  bin('Adversário teve a posse em algum momento','opponentPossessionEverCount');
+  const rate=(done,att)=>att?Math.round(done/att*100)+'% ('+done+' de '+att+')':'sem tentativas';
+  lines.push('· Passe do time do focal certo: A '+rate(evA.passCompletedFocalTeam,evA.passAttemptsFocalTeam)+
+   ' × B '+rate(evB.passCompletedFocalTeam,evB.passAttemptsFocalTeam)+
+   ' · interceptado: A '+rate(evA.passInterceptedFocalTeam,evA.passAttemptsFocalTeam)+
+   ' × B '+rate(evB.passInterceptedFocalTeam,evB.passAttemptsFocalTeam));
+  lines.push('· Passe do adversário certo: A '+rate(evA.passCompletedOpponent,evA.passAttemptsOpponent)+
+   ' × B '+rate(evB.passCompletedOpponent,evB.passAttemptsOpponent)+
+   ' · interceptado pelo time do focal: A '+rate(evA.passInterceptedOpponent,evA.passAttemptsOpponent)+
+   ' × B '+rate(evB.passInterceptedOpponent,evB.passAttemptsOpponent));
+  lines.push('· Chutes (total nas repetições): time do focal A '+evA.shotsFocalTeam+' × B '+evB.shotsFocalTeam+
+   ' · adversário A '+evA.shotsOpponent+' × B '+evB.shotsOpponent+
+   ' · roubadas: focal A '+evA.stealsFocalTeam+' × B '+evB.stealsFocalTeam+
+   ', adversário A '+evA.stealsOpponent+' × B '+evB.stealsOpponent);
+  const mean=(label,key,unit,scale=1)=>lines.push('· '+label+' (média): A '+
+   Math.round(evA[key]*scale)+' '+unit+' × B '+Math.round(evB[key]*scale)+' '+unit+
+   ' · diferença '+Math.round((evA[key]-evB[key])*scale)+' '+unit);
+  mean('Tempo com posse do time do focal','focalPossessionShareMean','%',100);
+  mean('Tempo com posse do adversário','opponentPossessionShareMean','%',100);
+  mean('Tempo de bola solta','looseBallShareMean','%',100);
+  const meanDist=(label,key)=>lines.push('· '+label+' (média): A '+humanDist(evA[key])+' × B '+humanDist(evB[key]));
+  meanDist('Avanço máximo da bola rumo ao gol de ataque','ballAdvanceMean');
+  meanDist('Progresso final da bola','finalBallProgressMean');
+  meanDist('Menor distância da bola ao gol de ataque','minAttackGoalDistanceMean');
+  meanDist('Menor distância da bola ao gol próprio','minOwnGoalDistanceMean');
+  lines.push('· Tempo até recuperar (média de quem recuperou): A '+
+   (evA.recoverySecondsMean??'sem dados')+'s × B '+(evB.recoverySecondsMean??'sem dados')+'s');
+ }else lines.push('· Recuperação/passe/chute/contra-ataque: sem dados neste conjunto antigo (não foram medidos nas repetições guardadas; entram nos próximos conjuntos). Os desfechos acima já valem.');
+ // 2) Por que o % mudou: fatores medidos do lance, sem peso inventado.
+ const mA=ex.metrics?.A,mB=ex.metrics?.B;
+ if(mA&&mB){
+  lines.push('');
+  lines.push('POR QUE O % MUDA — o que é diferente no lance (medido, sem peso inventado):');
+  const fator=(label,va,vb,maiorMelhor)=>{
+   if(va===null||va===undefined||vb===null||vb===undefined)return;
+   const fav=va===vb?'igual nos dois':((va>vb)===maiorMelhor?'favorece A':'favorece B');
+   lines.push('· '+label+': A '+humanDist(Math.abs(va))+' × B '+humanDist(Math.abs(vb))+' — '+fav);
+  };
+  fator('Linha livre (adversário mais perto da linha da jogada)',mA.laneClearance,mB.laneClearance,true);
+  fator('Espaço no destino',mA.targetSpace,mB.targetSpace,true);
+  fator('Marcador mais perto de quem recebe / do destino',mA.pressureDistance,mB.pressureDistance,true);
+  fator('Avanço do destino rumo ao ataque',mA.progress,mB.progress,true);
+  fator('Caminho até o destino (mais curto = chega antes)',mA.moveDistance,mB.moveDistance,false);
+  fator('Destino até a bola',mA.targetBallDistance,mB.targetBallDistance,false);
+  fator('Destino até o gol de ataque',mA.targetAttackGoalDistance,mB.targetAttackGoalDistance,false);
+  if(ex.positions)lines.push('Onde cada um começa: '+ex.positions);
+  if(ex.focalPressure)lines.push('Pressão no começo: '+ex.focalPressure.label+' '+humanDist(ex.focalPressure.distance)+' de quem decide'+(ex.ballPressure?
+   '; adversário mais perto da bola: '+ex.ballPressure.label+' '+humanDist(ex.ballPressure.distance):''));
+ }
+ lines.push('');
+ lines.push(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Veio da maior dúvida: entra no treino de preferência.');
+ // 3) Fórmula antiga: só registro, sem fingir verdade.
+ if(ex.scoreA!==null&&ex.scoreA!==undefined){
+  lines.push('FÓRMULA ANTIGA (só registro, não manda em nada): ela somava partes com pesos escolhidos à mão. Esses pesos não foram medidos em jogo nenhum, por isso ela não vira nota nem probabilidade aqui — a nota 0–2000 acima vem dos desfechos simulados e os fatores medidos explicam por que o % muda.');
+  for(const branch of['A','B']){
+   const m=ex.metrics?.[branch];
+   if(m)lines.push('   Partes antigas de '+branch+' (registro): '+m.components.map(c=>simpleName(c.name)).join(' · '));
+  }
+ }
+ lines.push('Faixa provável = onde o % de verdade tende a estar, dado o nº de simulações. Diferença em pontos = A menos B, em pontos percentuais.');
+ return lines.join('\n');
+}
+function selectItem(item){
+ current=item;
+ $('stageCard').hidden=false;$('avaliarBtn').hidden=false;
+ $('stageTitle').textContent='Bifurcação '+item.slot+' de '+items.length+' · '+CATEGORY_LABEL[item.category];
+ $('stageMeta').textContent='Quem decide: '+item.focalLabel+' (anel amarelo). Origem: memória do THOR, amostra '+
+  (item.provenance?.sampleIndex??'sem dados')+'. Execução do desfecho mais frequente de cada ramo.';
+ $('labelA').textContent='A — '+item.options[0].label;
+ $('labelB').textContent='B — '+item.options[1].label;
+ loadReplay();
+ $('frameInfo').textContent='Pronto pra reproduzir (play/pause e velocidade, sem spoiler da escolha do THOR).';
+ const reveal=$('revealBox');reveal.hidden=!item.myVote;reveal.textContent=revealText(item);
+ for(const branch of['A','B']){const box=$('branchReveal'+branch);
+  box.hidden=!item.myVote;box.textContent=branchRevealText(item,branch);}
+ syncPickButtons();
+ renderItems();
+}
+function syncPickButtons(){
+ if(!current)return;
+ const choice=current.myVote?.choice||drafts[current.itemId]?.choice||null;
+ for(const branch of['A','B']){const b=$('pick'+branch);
+  b.setAttribute('aria-pressed',String(choice===branch));
+  b.disabled=!!current.myVote;
+  b.textContent=(choice===branch?'✓ ':'⭐ ')+'Escolher '+branch+' como melhor opção'+(current.myVote&&choice===branch?' (travado)':'');}
+}
+function playReplay(){
+ if(!current)return;
+ if(players.A.playing||players.B.playing){players.A.pause();players.B.pause();}
+ else{players.A.play();players.B.play();}
+}
+$('playA').onclick=()=>players.A.toggle();
+$('playB').onclick=()=>players.B.toggle();
+function openVote(preselected){
+ if(!current)return;
+ if((preselected==='A'||preselected==='B')&&!current.myVote){
+  drafts[current.itemId]={choice:preselected,comment:drafts[current.itemId]?.comment||''};
+  syncPickButtons();renderItems();}
+ $('voteTitle').textContent='Bifurcação '+current.slot+' · qual decisão era melhor?';
+ $('voteMeta').textContent=CATEGORY_LABEL[current.category]+' · '+current.focalLabel+
+  (current.myVote?' · voto já confirmado e travado':' · podes mudar até confirmar o resumo das '+items.length)+(current.testOnly?' · conjunto de teste, fora do treino':'');
+ $('choiceA').textContent='A — '+current.options[0].label;
+ $('choiceB').textContent='B — '+current.options[1].label;
+ const draft=drafts[current.itemId];
+ const choice=current.myVote?.choice||draft?.choice||null;
+ $('choiceA').setAttribute('aria-pressed',String(choice==='A'));
+ $('choiceB').setAttribute('aria-pressed',String(choice==='B'));
+ $('voteComment').value=current.myVote?.comment||draft?.comment||'';
+ $('voteComment').disabled=!!current.myVote;
+ $('choiceA').disabled=$('choiceB').disabled=!!current.myVote;
+ $('saveDraft').disabled=!!current.myVote;
+ const reveal=$('voteReveal');reveal.hidden=!current.myVote;reveal.textContent=revealText(current);
+ $('voteMsg').textContent='';
+ $('voteModal').hidden=false;
+}
+function closeVote(){$('voteModal').hidden=true;}
+for(const [id,choice] of [['choiceA','A'],['choiceB','B']])
+ $(id).onclick=()=>{drafts[current.itemId]={choice,comment:$('voteComment').value};
+  $('choiceA').setAttribute('aria-pressed',String(choice==='A'));
+  $('choiceB').setAttribute('aria-pressed',String(choice==='B'));syncPickButtons();renderItems();};
+$('voteComment').oninput=()=>{if(drafts[current.itemId])drafts[current.itemId].comment=$('voteComment').value;};
+$('saveDraft').onclick=()=>{
+ if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A ou B primeiro.';return;}
+ drafts[current.itemId].comment=$('voteComment').value;
+ closeVote();renderItems();
+ const next=items.find(item=>!item.myVote&&!drafts[item.itemId]);
+ if(next)selectItem(next);
+ else openSummary();
+};
+function openSummary(){
+ $('summaryTitle').textContent='Resumo das '+items.length+' — confere antes de confirmar';
+ $('modalSummary').textContent='Ver resumo das '+items.length;
+ const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]);
+ if(!ready){alert('Faltam escolhas: responde as '+items.length+' antes do resumo.');return;}
+ closeVote();
+ $('summaryBody').innerHTML=items.map((item,i)=>{
+  const choice=item.myVote?.choice||drafts[item.itemId].choice;
+  const option=item.options.find(o=>o.id===choice);
+  return '<tr><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+
+   '</td><td class="left"><strong>'+choice+'</strong> — </td><td>'+
+   (item.myVote?'<span class="check">✓ travado</span>':'<button type="button" data-change="'+i+'">Mudar</button>')+'</td></tr>';}).join('');
+ items.forEach((item,i)=>{const choice=item.myVote?.choice||drafts[item.itemId].choice;
+  $('summaryBody').rows[i].children[3].append(document.createTextNode(item.options.find(o=>o.id===choice).label));});
+ $('summaryBody').querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{
+  $('summaryModal').hidden=true;selectItem(items[Number(b.dataset.change)]);openVote();});
+ $('summaryMsg').textContent='';
+ $('confirmSummary').disabled=items.every(item=>item.myVote);
+ $('summaryModal').hidden=false;
+}
+$('confirmSummary').onclick=async()=>{
+ try{
+  $('confirmSummary').disabled=true;
+  const choices=items.map(item=>({itemId:item.itemId,
+   choice:item.myVote?.choice||drafts[item.itemId].choice,
+   comment:item.myVote?.comment||drafts[item.itemId]?.comment||''}));
+  const result=await api('/bifurcation/summary-confirm',{method:'POST',
+   body:JSON.stringify({date,choices})});
+  $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável. Votos travados.';
+  drafts={};
+  const fresh=await api('/bifurcation');sets=fresh.sets;
+  await loadDate(date);await loadMetrics();
+  setTimeout(()=>{$('summaryModal').hidden=true;openThorSummary();},700);
+ }catch(err){$('summaryMsg').textContent=err.message;$('confirmSummary').disabled=false;}
+};
+$('summaryBtn').onclick=openSummary;
+$('modalSummary').onclick=openSummary;
+$('summaryClose').onclick=()=>{$('summaryModal').hidden=true;};
+$('modalClose').onclick=closeVote;
+$('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
+$('playBtn').onclick=playReplay;
+$('howBtn').onclick=()=>{const b=$('howBox');b.hidden=!b.hidden;};
+$('rewatchBtn').onclick=()=>replayPlayer.restart(); // rever nunca reabre o popout sozinho
+$('pickA').onclick=()=>openVote('A'); // botão grande do ramo: marca A e abre o popout já marcado
+$('pickB').onclick=()=>openVote('B');
+$('avaliarBtn').onclick=()=>openVote(); // Avaliar fica sempre visível pra abrir manual
+$('speedSelect').onchange=e=>replayPlayer.setSpeed(e.target.value);
+$('seekRange').oninput=e=>{
+ const total=replayPlayer.durationMs;
+ if(total>0)replayPlayer.seek(Number(e.target.value)/1000*total);
+};
+async function loadDate(nextDate){
+ date=nextDate;
+ const data=await api('/bifurcation?date='+encodeURIComponent(date));
+ items=data.items;renderCalendar();
+ const keep=current&&items.find(item=>item.itemId===current.itemId);
+ selectItem(keep||items.find(item=>!item.myVote)||items[0]);
+}
+async function loadMetrics(){
+ try{
+  const m=await api('/bifurcation/metrics');
+  const pct=v=>v===null||v===undefined?'sem dados':Math.round(v*100)+'%';
+  const myPending=m.pending[me.reviewerId]?.pendingCount??0;
+  $('metrics').innerHTML=[
+   ['Concordância entre avaliadores',pct(m.concordance.agreementRate),m.concordance.pairs+' pares comparados'],
+   ['Acerto do THOR contra votos',pct(m.thorAccuracy.overall.thorAccuracy),m.thorAccuracy.overall.votes+' votos no escopo'],
+   ['Evolução (só sorteada)',m.evolution.length?pct(m.evolution.at(-1).cumulativeAccuracy):'sem dados',m.evolution.reduce((s,e)=>s+e.votes,0)+' votos sorteados'],
+   ['Pendentes pra ti',String(myPending),'votos de treino: '+m.trainingVotes+' · absorção diária às '+(m.nextAbsorption||'04:00 America/Sao_Paulo')]
+  ].map(([label,value,sub])=>'<div class="metric"><span class="muted">'+label+'</span><strong>'+value+'</strong><span class="muted">'+sub+'</span></div>').join('');
+  $('divergence').innerHTML=m.divergence.length?'<h3>Divergências interpretadas</h3>'+
+   m.divergence.slice(-5).map(d=>'<p class="muted">'+d.date+' · '+CATEGORY_LABEL[d.category]+
+    ' · A '+d.choices.A+' × B '+d.choices.B+
+    (d.comparisons.length?' · '+d.comparisons.map(c=>c.topic+': '+c.result).join('; '):'')+'</p>').join('')
+   :'<p class="muted">Sem divergência interpretada nos itens que já votaste.</p>';
+ }catch(err){$('metrics').innerHTML='<div class="empty"></div>';$('metrics').firstChild.textContent=err.message;}
+}
+document.addEventListener('keydown',e=>{
+ const tag=(e.target?.tagName||'').toLowerCase();
+ if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
+ if(e.key==='Escape'){closeVote();$('summaryModal').hidden=true;closeThorSummary();return;}
+ if(!$('voteModal').hidden||!$('summaryModal').hidden||!$('thorSummaryModal').hidden)return;
+ if(e.code==='Space'){e.preventDefault();playReplay();}
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
+  const i=items.findIndex(item=>item.itemId===current?.itemId);
+  const next=items[i+(e.key==='ArrowRight'?1:-1)];if(next)selectItem(next);}
+});
+$('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
+(async()=>{
+ me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);
+ const data=await api('/bifurcation');sets=data.sets;renderCalendar();
+ if(sets.length)await loadDate(sets[0].date);
+ else{$('items').innerHTML='<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';}
+ await loadMetrics();
+})().catch(err=>{$('who').textContent=err.message;});
+</script>
+<script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
+</body></html>

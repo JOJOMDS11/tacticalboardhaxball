@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090914"><meta name="robots" content="noindex,nofollow">
+<title>HBR2 · Avaliação humana do THOR</title>
+<style>
+:root{color-scheme:dark;--bg:#090914;--panel:#121121;--panel2:#19172e;--line:#2d2950;--text:#f6f3ff;--muted:#aaa4c4;--purple:#9b7cff;--purple2:#6f4fe4;--green:#35d99a;--yellow:#ffc95c;--red:#ff7d8a;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 420px at 50% -120px,#2a1c5e 0,transparent 65%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#cdbdff}.wrap{width:min(1320px,calc(100% - 40px));margin-inline:auto}
+header{position:sticky;top:0;z-index:20;border-bottom:1px solid #272345;background:rgba(9,9,20,.92);backdrop-filter:blur(10px)}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 0}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#a884ff,#5a38cf);font-weight:900;letter-spacing:.04em;box-shadow:0 6px 22px #6f4fe455}
+.brand strong{font-size:16px}.brand small{display:block;color:var(--muted);font-size:12px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.back{border:1px solid var(--line);padding:9px 14px;border-radius:11px;color:var(--text);background:#1e1b36;cursor:pointer;font:inherit;text-decoration:none}
+.back:hover{border-color:var(--purple)}
+.pill{font-size:12px;border:1px solid #4a4276;border-radius:999px;padding:4px 10px;color:#d3c6ff;background:#1c1933;white-space:nowrap}
+main{padding:30px 0 72px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:22px}
+.eyebrow{text-transform:uppercase;letter-spacing:.17em;color:#bda9ff;font-size:11px;font-weight:800}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.08;margin:8px 0 10px;letter-spacing:-.02em}
+.intro{color:var(--muted);max-width:720px;margin:0;font-size:16px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}.step{border:1px solid var(--line);background:#14122a;border-radius:999px;padding:8px 13px;font-size:13px;color:var(--muted)}.step b{color:#fff}
+.card{background:linear-gradient(180deg,#15132a,#10101f);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.section{margin-top:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.panel-title{font-size:17px;font-weight:850;margin:0}.panel-title .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#9b7cff,#5a38cf);font-size:13px;margin-right:8px;vertical-align:-6px}
+.muted{color:var(--muted);font-size:13px}.error{color:var(--red)}.ok{color:var(--green)}
+button,select,textarea{font:inherit;color:var(--text);background:#211d3d;border:1px solid #443b74;border-radius:11px;padding:10px 13px}
+button{cursor:pointer;transition:border-color .15s,background .15s,transform .1s}button:hover{border-color:var(--purple)}button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+button.primary{background:linear-gradient(110deg,#9d2fe0,#5b21b6);border-color:#e2b6ff;font-weight:850;padding:13px 22px;font-size:16px}
+select{min-height:46px}
+.play-picker{display:flex;gap:10px;flex-wrap:wrap}.play-picker select{flex:1;min-width:min(420px,100%);font-size:16px;background:#0f0e20}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.meta:empty{display:none}
+.field-wrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid #3a3a3a;background:#585858}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858}
+.field-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.thor{border-left:3px solid var(--purple);background:#1a1733;border-radius:0 11px 11px 0;padding:11px 14px;margin:14px 0 0;color:#ddd4ff}
+.thor:empty{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:16px;align-items:start}
+label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 9px}
+label.lab:first-of-type{margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.seg button{padding:15px 8px;font-size:16px;font-weight:800;background:#17142e;border-width:2px}
+.seg button[data-v="boa"]:hover,.seg button[data-v="bom"]:hover{border-color:var(--green)}
+.seg button[data-v="mais_ou_menos"]:hover,.seg button[data-v="neutro"]:hover{border-color:var(--yellow)}
+.seg button[data-v="ruim"]:hover{border-color:var(--red)}
+.seg button[aria-pressed="true"][data-v="boa"],.seg button[aria-pressed="true"][data-v="bom"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.seg button[aria-pressed="true"][data-v="mais_ou_menos"],.seg button[aria-pressed="true"][data-v="neutro"]{background:#3a2d10;border-color:var(--yellow);color:#ffe1a1}
+.seg button[aria-pressed="true"][data-v="ruim"]{background:#3d1620;border-color:var(--red);color:#ffb3ba}
+.stars{display:flex;gap:4px;align-items:center}
+.stars button{font-size:46px;line-height:1;padding:2px 5px;background:none;border:0;color:#45406b}
+.stars button:hover{color:#8a7a3a;transform:scale(1.12)}
+.stars button.on{color:var(--yellow);text-shadow:0 0 18px #ffc95c66}
+.stars .stars-num{margin-left:12px;font-size:15px;color:var(--muted);font-weight:700}
+.aspects{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.aspect{background:#121024;border:1px solid #2a2650;border-radius:12px;padding:10px}
+.aspect span{display:block;font-size:13px;font-weight:750;margin-bottom:8px}
+.aspect .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.aspect .mini button{padding:6px 2px;font-size:12px;border-radius:8px;background:#1b1834}
+.aspect .mini button[aria-pressed="true"][data-value="boa"]{background:#0d3527;border-color:var(--green);color:#8ff0c6}
+.aspect .mini button[aria-pressed="true"][data-value="mais_ou_menos"]{background:#3a2d10;border-color:var(--yellow);color:#ffe1a1}
+.aspect .mini button[aria-pressed="true"][data-value="ruim"]{background:#3d1620;border-color:var(--red);color:#ffb3ba}
+.teach{margin-top:22px;background:linear-gradient(180deg,#1d173f,#141126);border:1px solid #4a3d8f;border-radius:14px;padding:16px}
+.teach label{display:block;font-size:16px;font-weight:850;margin-bottom:4px}
+.teach p{margin:0 0 10px}
+textarea{width:100%;min-height:118px;background:#0c0b1a;resize:vertical;font-size:16px}
+textarea::placeholder{color:#6f6890}
+.save-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+.player{border:1px solid #2a2650;background:#121024;border-radius:14px;padding:14px;margin-bottom:11px}
+.player-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+.player-head strong{font-size:16px}
+.player .seg button{padding:10px 6px;font-size:14px}
+.player .stars button{font-size:32px}
+.empty{border:1.5px dashed #3a3468;border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+th,td{border-bottom:1px solid #26224a;padding:10px 12px;text-align:center;vertical-align:middle}
+th{background:#1a1733;color:#cfc3ff;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.comment{text-align:left;max-width:420px}
+tr:last-child td{border-bottom:0}
+details.card{padding:0;overflow:hidden}
+details.card>summary{cursor:pointer;padding:18px 20px;font-weight:850;font-size:16px;list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▸";float:right;color:var(--purple)}
+details.card[open]>summary::after{content:"▾"}
+details .details-body{padding:0 20px 20px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:#d8d0f0;background:#0c0b1a;border:1px solid #2a2650;border-radius:12px;padding:14px;max-height:420px;overflow:auto}
+pre:empty{display:none}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.aspects{grid-template-columns:repeat(2,1fr)}canvas{aspect-ratio:16/9}}
+@media(max-width:560px){.wrap{width:calc(100% - 24px)}main{padding-top:20px}.card{padding:16px}.aspects{grid-template-columns:1fr 1fr}.stars button{font-size:40px;padding:2px 3px}.seg button{font-size:14px;padding:13px 4px}button.primary{width:100%}}
+
+/* OPCAO 1 - PLANILHA: denso, quadrado, bordas, numero alinhado */
+:root{--radius:4px}body{background:#0b0b16;font-size:14px}
+.wrap{width:min(1400px,calc(100% - 24px))}main{padding:16px 0 40px}
+.hero{margin-bottom:12px}.hero h1{font-size:26px}.intro{font-size:14px}.steps{display:none}
+.card{background:#11101f;border:2px solid #3a3566;border-radius:4px;padding:14px;box-shadow:none}
+.section{margin-top:12px}.layout{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:12px}
+.panel-title{font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.panel-title .num{border-radius:3px}
+.seg{gap:0}.seg button{border-radius:0;padding:11px 6px;font-size:15px}
+.seg button+button{border-left:0}
+.stars button{font-size:38px}
+.aspects{gap:0}.aspect{border-radius:0;padding:8px}.aspect .mini button{border-radius:3px}
+.teach{border-radius:4px;padding:12px}textarea{border-radius:4px;min-height:92px}
+button,select,textarea{border-radius:4px}.pill{border-radius:3px}
+.player{border-radius:4px;padding:10px}.empty{border-radius:4px}
+th,td{border:1px solid #2d2950;text-align:center}
+.mark{border-radius:4px}.back{border-radius:4px}
+
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(5,4,12,.84)}
+.modal[hidden]{display:none}.dialog{width:min(880px,100%);max-height:96vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:12px 14px}
+.dialog h2{margin:0;font-size:18px}.dialog .muted{margin:2px 0 6px;font-size:12px}
+.dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;align-items:start}
+.dialog label.lab{margin:8px 0 4px;font-size:11px}
+.dialog .seg button{padding:7px 4px;font-size:13px}
+.dialog .stars button{font-size:26px;padding:0 3px}.dialog .stars .stars-num{font-size:12px;margin-left:6px}
+.dialog .aspects{grid-template-columns:repeat(3,1fr);gap:5px}
+.dialog .aspect{padding:5px 6px}.dialog .aspect span{font-size:11px;margin-bottom:3px}
+.dialog .aspect .mini button{padding:3px 1px;font-size:11px}
+.dialog .player{padding:6px 8px;margin-bottom:6px}
+.dialog .player-head{margin-bottom:4px}.dialog .player-head strong{font-size:13px}
+.dialog .player .seg button{padding:5px 3px;font-size:12px}
+.dialog .player .stars button{font-size:20px}
+.dialog textarea{min-height:52px;font-size:14px;padding:7px 9px}
+.dialog .save-row{position:sticky;bottom:-12px;background:#141222;padding:8px 0 2px;margin-top:8px;gap:8px}
+.dialog .save-row button{padding:8px 14px}
+@media(max-width:720px){.dialog-grid{grid-template-columns:1fr}.dialog .aspects{grid-template-columns:repeat(3,1fr)}}
+#avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
+
+/* compacto: um lance por tela, tabela menor */
+.hero h1{font-size:22px;margin:2px 0}.intro{font-size:13px;max-width:900px}
+main{padding:10px 0 28px}.card{padding:10px 12px}.section{margin-top:10px}
+.panel-head{margin-bottom:8px}.panel-title{font-size:14px}
+table{font-size:12.5px;min-width:560px}th,td{padding:5px 8px}
+th{font-size:11px}td.comment{max-width:300px}
+.top{padding:8px 0}.mark{width:34px;height:34px}
+.field-bar button{padding:7px 12px}
+#navBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#navBar .pos{font-weight:850}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.day-row{cursor:pointer}.day-row.selected td{background:#241d4a;box-shadow:inset 3px 0 0 var(--purple)}
+.day-row:hover td{background:#1d1838}.check{color:var(--green);font-weight:900}
+kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0 5px;font-size:11px;background:#1b1834}
+
+/* Resumo do THOR: botão fixo chamativo + modal tuas respostas vs opinião dele */
+#thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
+#thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
+.thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.thor-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thor-vs>div{border:1px solid #2d2950;border-radius:6px;padding:10px 12px;background:#0c0b1a;overflow-wrap:anywhere}
+.thor-vs h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#bda9ff}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;margin-left:8px;vertical-align:2px}
+.badge.agree{background:#0d3527;color:#8ff0c6;border:1px solid var(--green)}
+.badge.disagree{background:#3d1620;color:#ffb3ba;border:1px solid var(--red)}
+.badge.unknown{background:#3a2d10;color:#ffe1a1;border:1px solid var(--yellow)}
+.badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
+@media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
+.how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
+.cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
+<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill">foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+</div></header>
+<main class="wrap">
+<div class="hero">
+<div><div class="eyebrow">Ensinar o THOR</div><h1>Avalia a jogada, não só o resultado</h1>
+<p class="intro">Avaliação humana é o principal: <strong>5 lances por dia</strong> da memória do THOR. Uma decisão pode ter sido boa mesmo sem gol — marca boa/mais ou menos/ruim, dá a nota de 1 a 5, avalia cada jogador (GK/VL/PV), marca os aspectos e explica o porquê. A tua avaliação fica separada da do outro avaliador e o histórico nunca é apagado.</p></div>
+<div class="steps"><span class="step"><b>1</b> Escolhe o lance</span><span class="step"><b>2</b> Dá a nota</span><span class="step"><b>3</b> Ensina o THOR</span></div>
+</div>
+
+<section class="card">
+<div class="panel-head"><h2 class="panel-title">Avaliação humana — 5 lances por dia</h2><span class="muted">Principal · dias anteriores sempre disponíveis, um lance por vez</span><button id="calendarToggle" class="cal-toggle" type="button" aria-expanded="true" aria-controls="dayBlockBody">▾ Minimizar dias</button></div>
+<div id="dayBlockBody"><div id="calendar"></div><div id="challenges"><div class="empty">Carregando desafios…</div></div></div>
+</section>
+
+<section class="card section">
+<div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Escolhe a jogada</h2><button id="reload">↻ Atualizar lista</button></div>
+<div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
+<div id="navBar"><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
+<div class="meta" id="playMeta"></div>
+<div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
+<div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="howBtn" class="how-btn" type="button">❓ Como funciona</button><button id="rewatchBtn">↺ Rever lance</button>
+<label class="muted">Velocidade <select id="speedSelect" aria-label="Velocidade do replay"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<input id="seekRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição do replay" style="flex:1;min-width:140px">
+<span class="muted" id="frameInfo"></span></div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> assiste o lance (Espaço = play/pause, setas trocam de lance sem avaliar), marca se a jogada foi boa, mais ou menos ou ruim, dá nota de 1 a 5, avalia GK/VL/PV e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe o que o THOR achou — a opinião dele, a melhor opção e o porquê só aparecem depois de confirmares a tua avaliação. Às 4h ele absorve o que foi ensinado.</div>
+<p class="thor" id="thorBox"></p>
+</section>
+
+<section class="layout section">
+<div class="card"><h2 class="panel-title"><span class="num">2</span>Avaliação da jogada</h2>
+<label class="lab">A jogada foi…</label>
+<div class="seg" id="playRating">
+<button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
+<label class="lab">Nota de 1 a 5 — é o número que ensina o THOR</label><div class="stars" id="playStars"></div>
+<label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="aspects"></div>
+<div class="teach">
+<label for="comment">💬 Ensina o THOR — explica livremente</label><p class="muted">Chama o boneco pela função: <strong>GK</strong> goleiro, <strong>VL</strong> volante, <strong>PV</strong> pivô + <strong>vermelho/azul</strong> (ex.: “a movimentação do VL azul tá estranha”). Assim o THOR sabe de quem tu tá falando.</p>
+<p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
+<textarea id="comment" placeholder="Ex.: deveria ter passado para o companheiro livre; o chute foi precipitado porque havia opção melhor…"></textarea>
+</div>
+<div class="save-row"><button class="primary" id="save">Salvar avaliação</button><span id="saveMsg"></span></div>
+</div>
+
+<div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
+<p class="muted" style="margin-top:0">Cada jogador envolvido: bom, neutro ou ruim, com nota de 1 a 5.</p>
+<div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></div>
+</section>
+
+<section class="card section">
+<div class="panel-head"><h2 class="panel-title">Histórico, comparação e divergências</h2><button id="reportBtn">Ver relatório de aprendizado</button></div>
+<div id="history"><div class="empty">Sem jogada selecionada.</div></div>
+<pre id="report" style="margin-top:14px"></pre></section>
+
+<details class="card section" id="ownerBox" hidden>
+<summary>jojos · cadastrar jogada</summary>
+<div class="details-body">
+<p class="muted">Cola o JSON da jogada (missionId, replayId, matchId, playId, frames, players com playerKey explícito, evidence, thor, samples opcionais). Nada é inventado: jogador sem cadastro não entra.</p>
+<textarea id="playJson" placeholder='{"missionId":"v14","replayId":"...","matchId":"1","playId":"lance-1","frameStart":0,"frameEnd":120,"players":[],"evidence":[],"thor":{"summary":"...","rating":null}}'></textarea>
+<div class="save-row"><button id="register">Cadastrar jogada</button><span id="regMsg"></span></div>
+</div></details>
+</main>
+<button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
+<button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
+<div class="dialog" style="width:min(920px,100%)">
+<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<p class="muted" id="thorSummarySub"></p>
+<div id="thorSummaryBody"></div>
+<div class="save-row"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+</div></div>
+<div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
+<div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
+<p class="muted">Preenche aqui ou fecha (Esc) e usa o botão Avaliar — rever não reabre o popout.</p>
+<div class="dialog-grid"><div>
+<label class="lab">A jogada foi…</label>
+<div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
+<label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
+<label class="lab">Aspectos (opcional)</label><div class="aspects" id="modalAspects"></div>
+<label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
+<textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
+</div><div>
+<label class="lab">Jogadores — bom, neutro ou ruim, nota 1 a 5</label><div id="modalPlayers"></div>
+</div></div>
+<div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
+<button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar (Esc)</button><span id="modalMsg"></span></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},aspectState={};
+const DAYS_PER_PAGE=5;let calendarPage=0,selectedDate=null;
+const autoOpenedPlays=new Set(); // popout automático só na 1ª vez que o replay acaba
+const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
+const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
+// Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
+let REVIEWER_LABEL={'avaliador-1':'jojos','avaliador-2':'kun'};
+const reviewerLabel=id=>REVIEWER_LABEL[id]||String(id).replace('avaliador-','avaliador ');
+// Player de replay leve: um lance por vez, play/pause, velocidade e busca.
+// Canvas com requestAnimationFrame + interpolação entre amostras; o campo
+// estático é pré-renderizado uma vez (offscreen) e cada quadro só desenha
+// fundo pronto + jogadores/bola — nada de redesenhar o campo inteiro nem
+// de setInterval tipo GIF travando.
+let fieldBackgroundCache=null;
+function fieldBackground(){
+ if(fieldBackgroundCache)return fieldBackgroundCache;
+ const c=document.createElement('canvas');c.width=1200;c.height=540;
+ const x=c.getContext('2d');
+ x.fillStyle='#585858';x.fillRect(0,0,1200,540);
+ x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);
+ x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);
+ x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
+ x.beginPath();x.arc(600,270,80,0,7);x.stroke();
+ x.fillStyle='#fff';x.beginPath();x.arc(600,270,4,0,7);x.fill();
+ for(const g of[-1,1]){x.strokeStyle='#fff';x.lineWidth=3;
+  x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+  for(const y of[-80,80]){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();
+   x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
+ fieldBackgroundCache=c;return c;
+}
+function drawEntities(canvas,entities,ball,focalId){
+ if(canvas.width!==1200)canvas.width=1200;
+ if(canvas.height!==540)canvas.height=540;
+ const x=canvas.getContext('2d');
+ x.drawImage(fieldBackground(),0,0);
+ const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+ x.textAlign='center';
+ for(const p of entities||[]){
+  x.fillStyle=p.team==='blue'?'#6666ff':'#ff6666';
+  x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();
+  const focal=focalId&&String(p.id)===String(focalId);
+  x.strokeStyle=focal?'#ffc95c':'#000';x.lineWidth=focal?5:2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 11px system-ui';
+  x.fillText(p.role||'',px(p.x),py(p.y)+4);
+ }
+ x.textAlign='left';
+ if(ball){x.fillStyle='#fff';x.beginPath();x.arc(px(ball.x),py(ball.y),10,0,7);
+  x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+}
+function lerp(a,b,t){return a+(b-a)*t;}
+// frames: [{tick, entities:[{id,team,role,x,y}], ball:{x,y}|null}]
+function frameAt(frames,timeMs){
+ if(!frames.length)return null;
+ const first=frames[0],last=frames[frames.length-1];
+ const tickSpan=(last.tick??frames.length-1)-(first.tick??0);
+ const durationMs=tickSpan>0?tickSpan/60*1000:frames.length*100;
+ const clamped=Math.max(0,Math.min(durationMs,timeMs));
+ const targetTick=(first.tick??0)+(durationMs?clamped/durationMs*tickSpan:0);
+ let i=0;
+ while(i<frames.length-2&&(frames[i+1].tick??i+1)<=targetTick)i++;
+ const a=frames[i],b=frames[Math.min(i+1,frames.length-1)];
+ const span=(b.tick??i+1)-(a.tick??i);
+ const t=span>0?Math.max(0,Math.min(1,(targetTick-(a.tick??i))/span)):0;
+ const byKey=new Map((b.entities||[]).map(p=>[p.team+':'+p.id,p]));
+ const entities=(a.entities||[]).map(p=>{
+  const q=byKey.get(p.team+':'+p.id);
+  return q?{...p,x:lerp(p.x,q.x,t),y:lerp(p.y,q.y,t)}:p;
+ });
+ const ball=a.ball&&b.ball?{x:lerp(a.ball.x,b.ball.x,t),y:lerp(a.ball.y,b.ball.y,t)}:a.ball;
+ return {entities,ball,index:i,durationMs,timeMs:clamped};
+}
+function createReplayPlayer({tracks,onFrame=null,onEnd=null,onState=null}){
+ // tracks: [{canvas, frames, focalId}] — 1 lance por vez (A/B sincronizados
+ // são o mesmo lance); load() para o anterior antes de trocar.
+ let raf=null,playing=false,speed=1,timeMs=0,lastStamp=null,ended=false;
+ const durationMs=()=>Math.max(0,...tracks.map(t=>{
+  const f=t.frames;if(!f.length)return 0;
+  const span=(f[f.length-1].tick??f.length-1)-(f[0].tick??0);
+  return span>0?span/60*1000:f.length*100;
+ }));
+ function render(){
+  let info=null;
+  for(const track of tracks){
+   const frame=frameAt(track.frames,timeMs);
+   if(frame){drawEntities(track.canvas,frame.entities,frame.ball,track.focalId);info=frame;}
+   else drawEntities(track.canvas,[],null,track.focalId);
+  }
+  if(onFrame)onFrame({timeMs,durationMs:durationMs(),index:info?info.index:0,playing,speed});
+ }
+ function stopRaf(){if(raf!==null)cancelAnimationFrame(raf);raf=null;lastStamp=null;}
+ function setPlaying(next){
+  playing=next;
+  if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});
+ }
+ function step(stamp){
+  if(!playing)return;
+  if(lastStamp===null)lastStamp=stamp;
+  const delta=Math.min(100,stamp-lastStamp); // aba travada não pula o lance
+  lastStamp=stamp;
+  timeMs+=delta*speed;
+  const total=durationMs();
+  if(timeMs>=total){
+   timeMs=total;render();stopRaf();setPlaying(false);
+   if(!ended){ended=true;if(onEnd)onEnd();}
+   return;
+  }
+  render();
+  raf=requestAnimationFrame(step);
+ }
+ return {
+  load(nextTracks){
+   stopRaf();setPlaying(false);timeMs=0;ended=false;
+   if(nextTracks)tracks=nextTracks;
+   render();
+  },
+  play(){
+   if(playing||!tracks.some(t=>t.frames.length))return;
+   if(timeMs>=durationMs()){timeMs=0;ended=false;}
+   setPlaying(true);lastStamp=null;raf=requestAnimationFrame(step);
+  },
+  pause(){stopRaf();setPlaying(false);render();},
+  toggle(){playing?this.pause():this.play();},
+  restart(){stopRaf();timeMs=0;ended=false;render();this.play();},
+  seek(ms){timeMs=Math.max(0,Math.min(durationMs(),Number(ms)||0));
+   if(timeMs<durationMs())ended=false;render();},
+  setSpeed(next){speed=Number(next)||1;
+   if(onState)onState({playing,speed,timeMs,durationMs:durationMs()});},
+  get playing(){return playing;},
+  get timeMs(){return timeMs;},
+  get durationMs(){return durationMs();}
+ };
+}
+
+function showLogin(msg){if(document.getElementById('loginOverlay'))return;const o=document.createElement('div');o.id='loginOverlay';o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:20px';o.innerHTML='<form id="loginForm" style="width:min(400px,100%);background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Sessão expirada</h2><p style="color:#aaa4bc;font-size:13px">'+(msg||'Entra de novo pra continuar.')+'</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';document.body.appendChild(o);fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{const sel=document.getElementById('loginSlot');if(sel&&d.evaluators?.length)sel.innerHTML=d.evaluators.map(e=>'<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>').join('');}).catch(()=>{});document.getElementById('loginPw').focus();document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Senha incorreta.');location.reload();}catch(err){document.getElementById('loginErr').textContent=err.message;}};}
+async function api(path,opts={}){let r;try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}catch(e){throw new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s). Confere a conexão e recarrega a página.':'Sem conexão com o servidor. Recarrega a página.');}const d=await r.json().catch(()=>({}));if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}if(!r.ok)throw new Error(d.error||('Erro '+r.status));return d;}
+function starRow(el,get,set){el.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=i<=get()?'on':'';b.setAttribute('aria-label',i+' de 5 estrelas');b.onclick=()=>{set(i);starRow(el,get,set);};el.append(b);}const n=document.createElement('span');n.className='stars-num';n.textContent=get()?get()+' / 5':'sem nota';el.append(n);}
+document.querySelectorAll('#playRating .choice').forEach(b=>b.onclick=()=>{rating=b.dataset.v;document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+starRow($('playStars'),()=>playStars,v=>playStars=v);
+$('aspects').innerHTML=ASPECTS.map(([k,label])=>'<div class="aspect"><span>'+label+'</span><div class="mini">'+[['boa','Boa'],['mais_ou_menos','Médio'],['ruim','Ruim']].map(([v,l])=>'<button type="button" data-aspect="'+k+'" data-value="'+v+'" aria-pressed="false">'+l+'</button>').join('')+'</div></div>').join('');
+document.querySelectorAll('[data-aspect]').forEach(b=>b.onclick=()=>{
+ const k=b.dataset.aspect,was=aspectState[k]===b.dataset.value;
+ if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
+ document.querySelectorAll('[data-aspect="'+k+'"]').forEach(x=>x.setAttribute('aria-pressed',!was&&x===b));
+});
+// Trocar de lance limpa TUDO (jogada, nota, aspectos, texto e jogadores);
+// voltar pra um lance já avaliado restaura TUDO da última revisão salva do
+// próprio avaliador — nada vaza de um lance pro próximo, nada salvo some.
+function applySavedReview(mine){
+ rating=mine?.rating||null;
+ playStars=mine?.stars||0;
+ aspectState={...(mine?.aspects||{})};
+ $('comment').value=mine?.comment||'';
+ $('modalComment').value=mine?.comment||'';
+ $('modalMsg').textContent='';
+ $('saveMsg').innerHTML=mine
+  ?'<span class="ok">✓ Avaliação salva carregada — podes alterar e salvar de novo.</span>':'';
+ document.querySelectorAll('#playRating .choice,#modalRating .choice')
+  .forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===rating)));
+ starRow($('playStars'),()=>playStars,v=>playStars=v);
+ document.querySelectorAll('[data-aspect]').forEach(x=>
+  x.setAttribute('aria-pressed',String(aspectState[x.dataset.aspect]===x.dataset.value)));
+}
+// Função GK/VL/PV por posição média na janela (vermelho defende à esquerda,
+// azul à direita). Vale também pros desafios já publicados com slot-red/blue:
+// o rótulo muda na tela sem regenerar nem inventar nome.
+function roleLabels(play){
+ const acc=new Map();
+ for(const sm of play?.samples||[])for(const p of sm.players||[]){
+  const id=String(p.id??p.playerId??'');if(!id)continue;
+  const team=p.team==='blue'||p.team===1||p.team===2?'blue':'red';
+  const k=team+':'+id,a=acc.get(k)||{team,id,sum:0,n:0,role:p.role||null,label:p.label||null};
+  a.sum+=Number(p.x)||0;a.n++;if(p.role)a.role=p.role;if(p.label)a.label=p.label;acc.set(k,a);}
+ const out=new Map();
+ for(const team of['red','blue']){
+  const list=[...acc.values()].filter(a=>a.team===team)
+   .sort((a,b)=>((team==='red'?-1:1)*(b.sum/b.n))-((team==='red'?-1:1)*(a.sum/a.n))||a.id.localeCompare(b.id));
+  const names=list.length>=3?['GK','VL','PV']:list.length===2?['GK','PV']:['GK'];
+  list.forEach((a,i)=>{const role=a.role&&['GK','VL','PV'].includes(a.role)?a.role:names[Math.min(i,names.length-1)];
+   out.set(team+':'+a.id,{role,label:role+' '+(team==='blue'?'azul':'vermelho')});});}
+ return out;
+}
+let currentRoles=new Map();
+function normalizedFrames(play){
+ return (play?.samples||[]).map((sample,i)=>({
+  tick:Number.isFinite(sample.frame)?sample.frame:i*5,
+  ball:sample.ball?{x:sample.ball.x,y:sample.ball.y}:null,
+  entities:(sample.players||[]).map(pl=>{
+   const team=pl.team==='blue'||pl.team===1||pl.team===2?'blue':'red';
+   const id=String(pl.id??pl.playerId??'');
+   const rl=currentRoles.get(team+':'+id);
+   return {id,team,role:rl?rl.role:(pl.role||''),x:pl.x,y:pl.y};
+  })
+ }));
+}
+function draw(sample){
+ if(!sample){drawEntities($('field'),[],null);return;}
+ const frame=normalizedFrames({samples:[sample]})[0];
+ drawEntities($('field'),frame.entities,frame.ball);
+}
+const replayPlayer=createReplayPlayer({
+ tracks:[{canvas:null,frames:[]}],
+ onFrame:({timeMs,durationMs})=>{
+  if(durationMs>0)$('seekRange').value=String(Math.round(timeMs/durationMs*1000));
+  $('frameInfo').textContent=(timeMs/1000).toFixed(1)+'s / '+(durationMs/1000).toFixed(1)+'s';
+ },
+ onState:({playing})=>{
+  $('playBtn').textContent=playing?'⏸ Pausar':'▶ Reproduzir lance';
+ },
+ onEnd:()=>{
+  $('frameInfo').textContent='Replay terminou.';
+  // Popout automático só na primeira vez neste lance; rever não reabre.
+  if(current&&!autoOpenedPlays.has(current.playKey)){
+   autoOpenedPlays.add(current.playKey);openVote();
+  }
+ }
+});
+function loadReplay(){
+ replayPlayer.load([{canvas:$('field'),frames:normalizedFrames(current)}]);
+ $('seekRange').value='0';
+ $('frameInfo').textContent=current?.samples?.length
+  ?current.samples.length+' amostras · play/pause e velocidade sem lag':'';
+}
+const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+function dayChallenges(date){return challenges.filter(c=>c.date===date&&c.slot!=='teste')
+ .sort((a,b)=>(a.itemIndex||0)-(b.itemIndex||0));}
+function renderCalendar(){
+ const days=[...calendar].reverse(); // mais recente primeiro
+ const pages=Math.max(1,Math.ceil(days.length/DAYS_PER_PAGE));
+ calendarPage=Math.max(0,Math.min(calendarPage,pages-1));
+ const pageDays=days.slice(calendarPage*DAYS_PER_PAGE,calendarPage*DAYS_PER_PAGE+DAYS_PER_PAGE);
+ const labels={disponivel:'Disponível',concluido:'Pronto',avaliado:'Pronto',pendente:'Pendente'};
+ $('calendar').innerHTML=days.length?'<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Lances</th><th>Avaliados por ti</th><th>Estado</th><th></th></tr></thead><tbody>'+
+  pageDays.map(d=>{const done=d.check||(d.total>0&&d.evaluatedByMeCount>=d.total);
+   return '<tr class="day-row'+(d.date===selectedDate?' selected':'')+'" data-day="'+d.date+'"><td style="white-space:nowrap"><strong>'+fmtDate(d.date)+'</strong>'+(d.recovered?' <span class="muted">(recuperado)</span>':'')+'</td><td>'+(d.total??0)+'/'+(d.expected??5)+'</td><td>'+(d.evaluatedByMeCount??0)+'/'+(d.expected??5)+'</td><td>'+(done?'<span class="check">✓ Pronto</span>':labels[d.state]||d.state)+'</td><td>'+(d.total?'<button type="button" data-open-day="'+d.date+'">'+(done?'Rever':d.evaluatedByMeCount?'Continuar':'▶ Começar')+'</button>':'<span class="muted">aguardando geração</span>')+'</td></tr>';}).join('')+
+  '</tbody></table></div><div class="pager"><button type="button" data-page="-1" '+(calendarPage===0?'disabled':'')+'>← Dias mais recentes</button><span class="muted">Página '+(calendarPage+1)+' de '+pages+' · máx. '+DAYS_PER_PAGE+' dias por página · clica num dia pra começar os lances dele</span><button type="button" data-page="1" '+(calendarPage>=pages-1?'disabled':'')+'>Dias mais antigos →</button></div>'
+  :'<div class="empty">Nenhum dia gerado ainda.</div>';
+ $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
+ $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=e=>{
+  if(e.target.closest('button')&&!e.target.closest('[data-open-day]'))return;
+  openDay(row.dataset.day).catch(err=>alert(err.message));});
+}
+function renderDayChallenges(){syncThorSummaryBtn();
+ const list=selectedDate?dayChallenges(selectedDate):[];
+ const teste=challenges.filter(c=>c.slot==='teste'&&c.date===selectedDate);
+ const all=[...list,...teste];
+ if(!all.length){$('challenges').innerHTML='<div class="empty">'+(selectedDate?'Nenhum lance neste dia ainda.':'Clica num dia acima pra começar.')+'</div>';return;}
+ const done=list.length>0&&list.every(c=>c.evaluatedByMe);
+ $('challenges').innerHTML='<p class="muted" style="margin:4px 0 8px"><strong>'+fmtDate(selectedDate)+'</strong> · '+list.filter(c=>c.evaluatedByMe).length+'/'+list.length+' avaliados por ti'+(done?' · <span class="check">✓ Pronto</span>':'')+' · <kbd>Setas</kbd> troca de lance sem avaliar · <kbd>Espaço</kbd> play/pause</p><div class="table-wrap"><table><thead><tr><th>Lance</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
+ all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ all.forEach((c,i)=>{
+  const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
+  tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
+  tr.children[2].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
+  info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas de outro convidado só aparecem depois da tua avaliação; as do adm nunca aparecem pra convidado — independência e privacidade, sem spoiler.');
+ });
+ $('challenges').querySelectorAll('[data-open-challenge]').forEach(b=>b.onclick=async()=>{const c=all[Number(b.dataset.openChallenge)];$('plays').value=c.playKey;await selectPlay(c.playKey);renderDayChallenges();window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});});
+ $('challenges').querySelectorAll('[data-info-challenge]').forEach(b=>b.onclick=()=>{const row=$('challenges').querySelector('[data-info-row="'+b.dataset.infoChallenge+'"]');row.hidden=!row.hidden;b.setAttribute('aria-expanded',String(!row.hidden));b.textContent=row.hidden?'+ Info':'− Info';});
+}
+function thorSummaryItems(){
+ const list=selectedDate?dayChallenges(selectedDate):[];
+ const teste=challenges.filter(c=>c.slot==='teste'&&c.date===selectedDate);
+ return [...list,...teste];
+}
+function syncThorSummaryBtn(){
+ const answered=thorSummaryItems().filter(c=>c.evaluatedByMe).length;
+ $('thorSummaryBtn').hidden=answered===0;
+ $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+thorSummaryItems().length+')';
+}
+function openThorSummary(){
+ const items=thorSummaryItems();
+ const answered=items.filter(c=>c.evaluatedByMe);
+ $('thorSummarySub').textContent=(selectedDate?fmtDate(selectedDate)+' · ':'')+
+  answered.length+' de '+items.length+' respondidos · sem spoiler nos pendentes.';
+ const body=$('thorSummaryBody');body.innerHTML='';
+ if(!items.length){body.innerHTML='<div class="empty">Nenhum lance neste dia ainda.</div>';}
+ items.forEach((c,i)=>{
+  const card=document.createElement('div');card.className='thor-summary-card';
+  const mine=c.myReview,thor=c.thor||{};
+  const badge=!mine?'<span class="badge pending">pendente</span>'
+   :thor.status==='known'
+    ?(thor.rating===mine.rating?'<span class="badge agree">✓ concordaram</span>':'<span class="badge disagree">✗ divergiram</span>')
+    :'<span class="badge unknown">THOR ainda não sabe</span>';
+  const h=document.createElement('h3');
+  h.innerHTML=(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||i+1)+' de 5')+' — '+badge;
+  h.append(document.createTextNode(' '+(c.title||c.playId||'').split(' · ')[0]));
+  const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
+  if(!mine)lines.textContent='🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até responderes.';
+  else{
+   const aspects=Object.entries(mine.aspects||{}).map(([k,v])=>{
+    const label=(ASPECTS.find(a=>a[0]===k)||[])[1]||k;
+    return label+': '+(RATING_LABEL[v]||v);}).join(' · ');
+   const why=String(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
+    .split(/(?<=[.!?])\s+/)[0];
+   lines.textContent='🙋 Tu: '+(RATING_LABEL[mine.rating]||mine.rating)+' · '+'★'.repeat(mine.stars)+' '+mine.stars+'/5'+
+    (aspects?' · '+aspects:'')+(mine.comment?' “'+mine.comment+'”':'')+'\n'+
+    (thor.status==='known'
+     ?'🤖 THOR: '+(RATING_LABEL[thor.rating]||thor.rating)+
+      (thor.bestOption?' · melhor opção: '+thor.bestOption:'')+'\nPor quê: '+why
+     :'🤖 THOR: ainda não sabe — sem opinião registrada neste lance.');
+  }
+  card.append(h,lines);
+  if(mine&&thor.status==='known'){const d=document.createElement('details');
+   const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
+   const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
+   mp.textContent='Nota dele: '+(RATING_LABEL[thor.rating]||thor.rating)+
+    (thor.bestOption?'\nMelhor opção pra ele: '+thor.bestOption:'')+
+    '\nJustificativa completa: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.');
+   d.append(sm,mp);card.append(d);}
+  body.append(card);
+ });
+ $('thorSummaryModal').hidden=false;
+}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+$('thorSummaryBtn').onclick=openThorSummary;
+$('thorSummaryClose').onclick=closeThorSummary;
+$('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
+async function openDay(date){
+ selectedDate=date;renderCalendar();renderDayChallenges();
+ const list=dayChallenges(date);
+ const first=list.find(c=>!c.evaluatedByMe)||list[0];
+ if(first){$('plays').value=first.playKey;await selectPlay(first.playKey);renderDayChallenges();
+  window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});}
+}
+async function loadChallenges(){
+ try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];calendar=[];}
+ if(!selectedDate||!calendar.some(d=>d.date===selectedDate)){
+  const withPlays=[...calendar].reverse().find(d=>d.total>0);
+  selectedDate=withPlays?.date||calendar.at(-1)?.date||null;
+  const days=[...calendar].reverse();const idx=days.findIndex(d=>d.date===selectedDate);
+  if(idx>=0)calendarPage=Math.floor(idx/DAYS_PER_PAGE);
+ }
+ renderCalendar();renderDayChallenges();
+}
+async function loadPlays(){
+ const d=await api('/plays');plays=d.plays;
+ $('plays').innerHTML=plays.length?plays.map(p=>'<option value="'+p.playKey+'">'+(p.title||p.playId)+' · '+p.replayId+' · missão '+p.missionId+'</option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
+ if(plays.length){const day=selectedDate?dayChallenges(selectedDate):[];const first=day.find(c=>!c.evaluatedByMe)||day[0];await selectPlay(plays.some(p=>p.playKey===first?.playKey)?first.playKey:plays[0].playKey);renderDayChallenges();}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
+}
+async function selectPlay(key){
+ const d=await api('/plays/'+key);current=d.play;$('avaliarBtn').hidden=false;reviews=d.reviews;playerState={};currentRoles=roleLabels(current);
+ const mine=reviews.filter(r=>r.reviewerId===me?.reviewerId).at(-1)||null;
+ applySavedReview(mine); // sem salvo: limpa tudo; com salvo: restaura tudo
+ const savedPlayers=new Map((mine?.playerRatings||[]).map(p=>[p.playerKey,p]));
+ $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
+ [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
+ const thor=current.thor||{};
+ $('thorBox').textContent=thor.status==='known'
+  ?'🤖 Opinião do THOR (revelada depois do teu voto): ele achou a jogada '+(RATING_LABEL[thor.rating]||thor.rating)+'.'+(thor.bestOption?' Melhor opção pra ele: '+thor.bestOption+'.':'')+' Por quê: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
+  :thor.status==='unknown'
+   ?'🤖 '+(thor.message||'THOR ainda não sabe: não há opinião registrada dele para este lance.')
+   :'🤖 Opinião do THOR escondida até confirmares a tua avaliação — sem spoiler.';
+ loadReplay(); // um lance por vez: trocar para o anterior e volta ao início
+ $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
+ for(const p of current.players||[]){
+  const saved=savedPlayers.get(p.playerKey);
+  playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
+  const div=document.createElement('div');div.className='player';
+  const head=document.createElement('div');head.className='player-head';
+  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));head.append(name);
+  for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
+  const seg=document.createElement('div');seg.className='seg';
+  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
+  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
+  starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
+  div.append(head,seg,st);$('players').append(div);
+ }
+ renderHistory();updateNav();
+}
+function renderHistory(){
+ if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
+ $('history').innerHTML='<div class="table-wrap"><table><thead><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Nota</th><th>Comentário original</th><th>Quando</th></tr></thead><tbody>'+
+ reviews.map(r=>'<tr><td>'+reviewerLabel(r.reviewerId)+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
+ [...$('history').querySelectorAll('tbody tr')].forEach((tr,i)=>{tr.children[4].textContent=reviews[i].comment||'—';});
+}
+$('plays').onchange=e=>selectPlay(e.target.value).catch(err=>alert(err.message));
+$('reload').onclick=()=>loadPlays().catch(err=>alert(err.message));
+function playReplay(){
+ if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
+ replayPlayer.toggle(); // play/pause no mesmo botão
+}
+$('playBtn').onclick=playReplay;
+$('howBtn').onclick=()=>{const b=$('howBox');b.hidden=!b.hidden;};
+$('rewatchBtn').onclick=()=>{ // rever do início, nunca reabre o popout sozinho
+ if(!current?.samples?.length)return alert('Sem amostras cadastradas para reproduzir.');
+ replayPlayer.restart();
+};
+$('speedSelect').onchange=e=>replayPlayer.setSpeed(e.target.value);
+$('seekRange').oninput=e=>{
+ const total=replayPlayer.durationMs;
+ if(total>0)replayPlayer.seek(Number(e.target.value)/1000*total);
+};
+function buildModalOptions(){
+ // Popout com TODAS as opções, sincronizado com o formulário da página:
+ // boa/mais ou menos/ruim, nota 1-5, aspectos, jogadores e texto livre.
+ $('modalAspects').innerHTML=ASPECTS.map(([k,label])=>'<div class="aspect"><span>'+label+'</span><div class="mini">'+[['boa','Boa'],['mais_ou_menos','Médio'],['ruim','Ruim']].map(([v,l])=>'<button type="button" data-modal-aspect="'+k+'" data-value="'+v+'" aria-pressed="'+String(aspectState[k]===v)+'">'+l+'</button>').join('')+'</div></div>').join('');
+ $('modalAspects').querySelectorAll('[data-modal-aspect]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.modalAspect,was=aspectState[k]===b.dataset.value;
+  if(was)delete aspectState[k];else aspectState[k]=b.dataset.value;
+  document.querySelectorAll('[data-aspect="'+k+'"],[data-modal-aspect="'+k+'"]')
+   .forEach(x=>x.setAttribute('aria-pressed',String(!was&&x.dataset.value===b.dataset.value)));
+ });
+ const box=$('modalPlayers');box.innerHTML='';
+ if(!(current?.players||[]).length){
+  box.innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
+ }
+ for(const pl of current?.players||[]){
+  if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
+  const state=playerState[pl.playerKey];
+  const div=document.createElement('div');div.className='player';
+  const head=document.createElement('div');head.className='player-head';
+  const rl=[...currentRoles.values()].find(v=>pl.role&&v.role===pl.role&&(pl.team==='blue')===(v.label.endsWith('azul')));
+  const name=document.createElement('strong');
+  name.textContent=(pl.label&&!/slot-/.test(pl.label)?pl.label:(rl?rl.label:(pl.role?pl.role+' '+(pl.team==='blue'?'azul':'vermelho'):pl.playerKey)));
+  head.append(name);
+  for(const t of [pl.team||'time sem dados',pl.role].filter(Boolean)){
+   const sp=document.createElement('span');sp.className='pill';sp.textContent=t;head.append(sp);
+  }
+  const seg=document.createElement('div');seg.className='seg';
+  for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){
+   const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;
+   b.setAttribute('aria-pressed',String(state.rating===v));
+   b.onclick=()=>{state.rating=v;
+    seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};
+   seg.append(b);
+  }
+  const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
+  starRow(st,()=>state.stars,v=>state.stars=v);
+  div.append(head,seg,st);box.append(div);
+ }
+}
+function openVote(){
+ $('modalComment').value=$('comment').value;
+ document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));
+ starRow($('modalStars'),()=>playStars,v=>{playStars=v;starRow($('playStars'),()=>playStars,x=>playStars=x);});
+ buildModalOptions();
+ $('modalMsg').textContent='';$('voteModal').hidden=false;
+}
+$('avaliarBtn').onclick=openVote; // Avaliar fica sempre visível pra abrir manual
+function closeVote(){$('comment').value=$('modalComment').value;$('voteModal').hidden=true;}
+$('modalClose').onclick=closeVote;
+$('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('thorSummaryModal').hidden)closeThorSummary();else if(!$('voteModal').hidden)closeVote();}});
+$('voteModal').addEventListener('click',e=>{if(e.target===$('voteModal'))closeVote();});
+document.querySelectorAll('#modalRating .choice').forEach(b=>b.onclick=()=>{
+ rating=b.dataset.v;
+ document.querySelectorAll('#modalRating .choice').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.querySelectorAll('#playRating .choice').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===rating));});
+$('modalSave').onclick=async()=>{
+ $('comment').value=$('modalComment').value;
+ await $('save').onclick();
+ if($('saveMsg').textContent.includes('Salvo'))$('voteModal').hidden=true;
+ else $('modalMsg').textContent=$('saveMsg').textContent;
+};
+$('save').onclick=async()=>{
+ try{
+  if(!current)throw new Error('Escolhe uma jogada.');
+  if(!rating||!playStars)throw new Error('Marca se foi boa, mais ou menos ou ruim — e dá a nota de 1 a 5.');
+  const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
+  const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
+  await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
+  await selectPlay(current.playKey);await loadChallenges();
+  const day=selectedDate?dayChallenges(selectedDate):[];
+  const next=day.find(c=>!c.evaluatedByMe);
+  if(next&&next.playKey!==current.playKey){$('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();}
+  // Mensagem depois de trocar de lance: selectPlay limpa/restaura o formulário.
+  if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';openThorSummary();}
+  else $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
+ }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
+};
+$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
+$('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
+
+function navList(){
+ const official=challenges.filter(c=>c.slot!=='teste');
+ const cur=official.find(c=>c.playKey===current?.playKey);
+ const date=selectedDate||cur?.date;
+ const sameDay=date?dayChallenges(date):[];
+ return sameDay.length?sameDay:official;
+}
+function updateNav(){
+ const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
+ $('navPos').textContent=i>=0?((selectedDate?fmtDate(selectedDate)+' · ':'')+'Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
+ $('prevBtn').disabled=i<=0;$('nextBtn').disabled=i<0||i>=list.length-1;
+}
+async function goNav(delta){
+ const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
+ const next=list[i+delta];if(!next)return;
+ $('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();
+}
+$('prevBtn').onclick=()=>goNav(-1).catch(e=>alert(e.message));
+$('nextBtn').onclick=()=>goNav(1).catch(e=>alert(e.message));
+document.addEventListener('keydown',e=>{
+ const tag=(e.target?.tagName||'').toLowerCase();
+ if(tag==='textarea'||tag==='input'||tag==='select'||e.target?.isContentEditable)return;
+ if(!$('voteModal').hidden||!$('thorSummaryModal').hidden)return; // Esc já fecha o popout/resumo
+ if(e.code==='Space'){e.preventDefault();playReplay();}
+ else if(e.key==='ArrowRight'){e.preventDefault();goNav(1).catch(()=>{});}
+ else if(e.key==='ArrowLeft'){e.preventDefault();goNav(-1).catch(()=>{});}
+});
+$('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
+(async()=>{me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
+ try{const f=await api('/focus');$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
+  if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
+   $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
+    $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}
+ await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+</script>
+<script>(function(){var KEY='thor-avaliacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
+</body></html>
