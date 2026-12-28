@@ -23,6 +23,8 @@ import { createHash } from 'node:crypto';
 import { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks,
   perceivedState, detectMechanicsSignals, mechanicsSpeech,
   mechanicsKnowledge, MECHANICS_VERSION } from './mechanics.mjs';
+import { nota2000, bothBad, truncatedShare } from './preference.mjs';
+export { nota2000, bothBad, truncatedShare };
 export { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks, perceivedState,
   detectMechanicsSignals, mechanicsSpeech, mechanicsKnowledge,
   MECHANICS_VERSION };
@@ -1171,7 +1173,11 @@ export function bifurcationChoiceExplanation(item) {
   const mech = mechanicsSpeech(item.mechanicsSignals);
   if (mech) parts.push(mech.replace(/\.$/, ''));
   const sentence1 = parts.join('. ') + '.';
-  const sentence2 = 'Por isso ' + preferred + ' foi a melhor opção.';
+  const duasRuins = bothBad(item);
+  const sentence2 = duasRuins
+    ? 'As duas opções são ruins (nota abaixo de 1000 nas duas): ' +
+      preferred + ' é só a menos ruim.'
+    : 'Por isso ' + preferred + ' foi a melhor opção.';
   // Stats na fala (só diferença >=5 pontos nas repetições guardadas):
   // contra-ataque, passe cortado, bola nas costas, em linguagem de jogo.
   let statsSpeech = '';
@@ -1202,6 +1208,12 @@ export function bifurcationChoiceExplanation(item) {
     addStat('tomou bola nas costas e o adversário ficou com a posse em',
       pctOc(preferred, 'posse_controlada_adversario'), pctOc(other, 'posse_controlada_adversario'), true);
     addStat('tomou gol em', pctOc(preferred, 'gol_contra'), pctOc(other, 'gol_contra'), true);
+    const trunc = truncatedShare(item);
+    if (trunc && (trunc.A > 0 || trunc.B > 0))
+      facts.push({ diff: 0, text: 'gol contra depois do corte de ' +
+        trunc.horizonSeconds + 's fica truncado e não foi contado (' +
+        Math.round(trunc[preferred] * 100) + '% das repetições em ' + preferred +
+        ' bateram no corte)' });
     const top = facts.sort((x, y) => y.diff - x.diff).slice(0, 3);
     if (top.length) statsSpeech = ' Nas ' + reps + ' repetições, ' +
       top.map(f => f.text).join(', ') + '.';
@@ -1212,7 +1224,7 @@ export function bifurcationChoiceExplanation(item) {
     (1 - probabilityA) * Math.log2(1 - probabilityA || 1e-9));
   return {
     bestOption: preferred,
-    summary: sentence1.replace(/ Por isso [AB] foi a melhor opção\.$/, '') + statsSpeech + ' ' + sentence2,
+    summary: sentence1 + statsSpeech + ' ' + sentence2,
     metrics,
     positions,
     focalLabel: roleLabel(focal),

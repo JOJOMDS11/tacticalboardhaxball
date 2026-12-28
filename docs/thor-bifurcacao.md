@@ -172,3 +172,18 @@ sem peso, por partida inteira); a leitura da memória é em streaming.
   entrou, concordância/divergência, temas dos comentários incluindo
   fake shot/parede/trave/extra, com o limite do replay declarado) e a
   página de modelos pagina o diário de 5 em 5 dias.
+
+## Azul vivo, candidato aprovado, retrucar e revisão na absorção (28/12/2026)
+- Desafio JOJO: azul pressiona/cobre/GK acompanha desde o 1º frame
+  (carregada e espera inclusas); não vê o passe planejado, atraso de
+  percepção só atrasa interceptação, nunca congela. Jogadas de teste:
+  `desafio-v24.html?jogadaTeste=1|2|3` (fora do ranking).
+- Candidato da absorção traz pesos de preferência; aprovação do João
+  vira versão nova (v1, v2…) que influencia a decisão dos próximos
+  conjuntos; rollback cria versão nova com pesos anteriores/base.
+  Antes×depois medido só nas sorteadas.
+- Nota A e B abaixo de 1000: as duas são ruins, escolhida é a menos
+  ruim. Gol contra depois do corte de 8s é truncado e declarado.
+- Retrucar o THOR só depois do voto; texto entra na absorção 04:00.
+- Revisão junto da absorção 04:00 (sem horário separado) confere comentário/retrucada: tinha razão / não tinha /
+  não confere; lição citada pós-voto em lance parecido.

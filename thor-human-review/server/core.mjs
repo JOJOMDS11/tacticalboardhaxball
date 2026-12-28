@@ -2,9 +2,12 @@
 // Identidade vem só da sessão assinada; o navegador nunca prova quem é.
 // Registros guardam apenas IDs internos (avaliador-1/2), nunca nome/e-mail.
 // Histórico append-only: nenhuma rota apaga ou sobrescreve avaliação.
-// Nada aqui toca modelo ativo, missão, física ou tactical-knowledge.json.
+// Modelo de preferência só muda com aprovação do João (versão nova +
+// rollback); missão, física e tactical-knowledge.json intactos.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
+import { derivePreferenceWeights, applyPreferenceModel,
+  sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
 import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
   CHALLENGE_SLOTS, DAILY_REVIEW_COUNT, isOfficialReviewSlot, reviewItemIndex,
   isNearDuplicateExperience } from '../challenge/from-memory.mjs';
@@ -544,6 +547,38 @@ export function createHandler({ store, env }) {
       };
       // Conjunto legado de 5 (v1, já gerado) é TESTE: pode votar, mas
       // nunca treina nem mede evolução.
+      // Versões do modelo de preferência (append-only): ativa = última.
+      const modelVersions = async () => {
+        const out = [];
+        for (const k of await store.list('thor-model-versions/')) {
+          const v = await store.get(k); if (v) out.push(v);
+        }
+        return out.sort((a, b) => a.version - b.version);
+      };
+      const activeModel = async () => (await modelVersions()).at(-1) || null;
+      const thorLessons = async () => {
+        const out = [];
+        for (const k of await store.list('thor-lessons/')) {
+          const l = await store.get(k); if (l) out.push(l);
+        }
+        return out.sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt));
+      };
+      const attachSimilarLessons = async (item, pub, date) => {
+        if (!pub.myVote) return pub;
+        const similar = (await thorLessons()).filter(l =>
+          l.category === item.category &&
+          !(l.date === date && l.itemId === item.itemId)).slice(-2);
+        return similar.length ? { ...pub, similarLessons: similar.map(l => ({
+          date: l.date, verdict: l.verdict, lesson: l.lesson,
+          citation: 'Lição de lance parecido (' + l.date + '): ' + l.lesson })) } : pub;
+      };
+      const bifurcationReplies = async () => {
+        const out = [];
+        for (const k of await store.list('bifurcation-replies/')) {
+          const r = await store.get(k); if (r) out.push(r);
+        }
+        return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+      };
       const isLegacyBifurcationSet = set => !!set &&
         (set.items?.length !== 3 || set.bifurcationVersion === 'thor-bifurcation-v1' ||
          set.testOnly === true);
@@ -559,9 +594,14 @@ export function createHandler({ store, env }) {
           // Resumo regenerado do estado guardado: conjunto antigo ganha o
           // porquê com números do lance, sem mudar voto nem preferência.
           const specific = bifurcationChoiceExplanation(item);
+          const stored = item.thorPreference.explanation || {};
           return { ...item, ...eligibility, myVote,
             thorPreference: specific ? { ...item.thorPreference,
-              explanation: { ...(item.thorPreference.explanation || {}), ...specific } }
+              explanation: { ...stored, ...specific,
+                // Versão aprovada já decidiu: resumo/preferência guardados mandam.
+                ...(item.thorPreference.modelVersion
+                  ? { summary: stored.summary, bestOption: item.thorPreference.preferred }
+                  : {}) } }
               : item.thorPreference };
         }
         // mechanicsSignals (parede/trave/fake candidato) só depois do voto:
@@ -610,8 +650,19 @@ export function createHandler({ store, env }) {
           controllerVersion: set.controllerVersion, generatedAt: set.generatedAt,
           quota: set.quota, evolution, testOnly: isLegacyBifurcationSet(set),
           bifurcationVersion: set.bifurcationVersion || null,
-          items: set.items.map(item => publicBifurcationItem(item,
-            mine.find(v => v.date === date && v.itemId === item.itemId) || null, set)) });
+          items: await (async () => {
+            const lessons = await thorLessons();
+            return set.items.map(item => {
+              const myVote = mine.find(v => v.date === date && v.itemId === item.itemId) || null;
+              const pub = publicBifurcationItem(item, myVote, set);
+              if (!myVote) return pub; // lição só pós-voto, sem spoiler
+              const similar = lessons.filter(l => l.category === item.category &&
+                !(l.date === date && l.itemId === item.itemId)).slice(-2);
+              return similar.length ? { ...pub, similarLessons: similar.map(l => ({
+                date: l.date, verdict: l.verdict, lesson: l.lesson,
+                citation: 'Lição de lance parecido (' + l.date + '): ' + l.lesson })) } : pub;
+            });
+          })() });
       }
       // Validação completa de um conjunto novo de 3 (cota, distintas,
       // A/B visualmente diferentes, física do motor, origem real).
@@ -720,9 +771,13 @@ export function createHandler({ store, env }) {
         if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
         const valid = await validateBifurcationSet(body, date);
         if (!valid.ok) return json({ error: valid.error }, valid.status || 400);
-        const record = { ...body, date, testOnly: false,
+        const model = await activeModel();
+        const items = body.items.map(item => applyPreferenceModel(item, model));
+        const record = { ...body, items, date, testOnly: false,
+          modelVersion: model?.versionLabel || 'base',
           registeredAt: new Date().toISOString(),
-          registeredBy: me.reviewerId, trainingStarted: false, modelTouched: false };
+          registeredBy: me.reviewerId, trainingStarted: false,
+          modelTouched: !!model };
         const ok = await store.setNew('bifurcations/' + date + '.json', record);
         if (!ok) return json({ ok: true, created: false, date, items: 3 });
         return json({ ok: true, created: true, date, items: 3 }, 201);
@@ -763,7 +818,10 @@ export function createHandler({ store, env }) {
         const archived = await store.setNew(archiveKey, { archivedAt: replacedAt,
           replacedBy: me.reviewerId, reason: 'substituicao-adm', set: existing });
         if (!archived) return json({ error: 'Conflito ao arquivar o conjunto velho; nada trocado.' }, 409);
-        const record = { ...set, date, testOnly: false,
+        const model = await activeModel();
+        const record = { ...set, items: set.items.map(item =>
+            applyPreferenceModel(item, model)), date, testOnly: false,
+          modelVersion: model?.versionLabel || 'base',
           registeredAt: replacedAt, registeredBy: me.reviewerId,
           replacedAt, replacesPlayIds: (existing.items || []).map(i => i.playId),
           trainingStarted: false, modelTouched: false };
@@ -811,6 +869,7 @@ export function createHandler({ store, env }) {
           ...voteEligibility(set, item),
           reviewerId: me.reviewerId, choice: body.choice, comment,
           thorPreferred: item.thorPreference.preferred,
+          modelVersion: item.thorPreference.modelVersion || 'base',
           thorProbabilityA: item.thorPreference.probabilityA,
           recordedAt: new Date().toISOString(), locked: true,
           snapshot: { initialState: item.initialState, focalPlayerId: item.focalPlayerId,
@@ -862,6 +921,7 @@ export function createHandler({ store, env }) {
             ...voteEligibility(set, item),
             reviewerId: me.reviewerId, choice: choice.choice, comment: choice.comment,
             thorPreferred: item.thorPreference.preferred,
+          modelVersion: item.thorPreference.modelVersion || 'base',
             thorProbabilityA: item.thorPreference.probabilityA,
             recordedAt: new Date().toISOString(), locked: true, summaryHash,
             snapshot: { initialState: item.initialState, focalPlayerId: item.focalPlayerId,
@@ -895,10 +955,49 @@ export function createHandler({ store, env }) {
           }
         }
         return json({ ok: true, summary, results,
-          reveal: set.items.map(item => publicBifurcationItem(item,
-            results.find(r => r.itemId === item.itemId)?.vote || null, set)),
+          reveal: await Promise.all(set.items.map(item => attachSimilarLessons(item,
+            publicBifurcationItem(item,
+              results.find(r => r.itemId === item.itemId)?.vote || null, set), date))),
           candidate: null,
           absorption: { nextRun: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE } }, existingSummary ? 200 : 201);
+      }
+      // Retrucar o THOR: só DEPOIS do próprio voto (sem spoiler antes),
+      // texto livre append-only; entra na absorção das 04:00.
+      if (route === '/bifurcation/reply' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const date = typeof body.date === 'string' ? body.date : '';
+        const set = /^\d{4}-\d{2}-\d{2}$/.test(date) ? await bifurcationSetOf(date) : null;
+        const item = set?.items.find(i => i.itemId === body.itemId);
+        if (!item) return json({ error: 'Bifurcação não encontrada.' }, 404);
+        const myVote = (await bifurcationVotes()).find(v =>
+          v.date === date && v.itemId === item.itemId && v.reviewerId === me.reviewerId);
+        if (!myVote) return json({ error: 'Retrucar só depois de votar (sem spoiler).' }, 403);
+        const replyText = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
+        if (!replyText) return json({ error: 'Escreve a retrucada.' }, 400);
+        const keys = await store.list('bifurcation-replies/' + date + '/' +
+          item.itemId + '/' + me.reviewerId + '/');
+        const record = { replyId: await sha(JSON.stringify([date, item.itemId,
+            me.reviewerId, keys.length + 1, replyText])),
+          date, itemId: item.itemId, category: item.category,
+          reviewerId: me.reviewerId, choice: myVote.choice,
+          thorPreferred: item.thorPreference.preferred,
+          text: replyText, recordedAt: new Date().toISOString(),
+          trainingEligible: !!myVote.trainingEligible && !myVote.measuredOnly,
+          measuredOnly: !!myVote.measuredOnly, testOnly: !!myVote.testOnly };
+        const ok = await store.setNew('bifurcation-replies/' + date + '/' +
+          item.itemId + '/' + me.reviewerId + '/' +
+          String(keys.length + 1).padStart(6, '0') + '.json', record);
+        if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        return json({ ok: true, reply: record,
+          absorption: { nextRun: '04:00 America/Sao_Paulo',
+            note: 'Retrucada entra na absorção das 04:00.' } }, 201);
+      }
+      if (route === '/bifurcation/replies' && request.method === 'GET') {
+        const date = url.searchParams.get('date'), itemId = url.searchParams.get('itemId');
+        const mine = (await bifurcationReplies()).filter(r =>
+          r.reviewerId === me.reviewerId &&
+          (!date || r.date === date) && (!itemId || r.itemId === itemId));
+        return json({ replies: mine });
       }
       // Métricas: concordância entre avaliadores, acerto do THOR contra os
       // votos, evolução só pela sorteada, pendentes e divergência
@@ -1012,8 +1111,11 @@ export function createHandler({ store, env }) {
         for (const k of await store.list('bifurcation-approvals/')) {
           const a = await store.get(k); if (a) approvals.push(a);
         }
+        const versions = await modelVersions();
         return json({ candidates: out.map(c => ({ ...c,
-          approval: approvals.find(a => a.candidateId === c.candidateId) || null })) });
+            approval: approvals.find(a => a.candidateId === c.candidateId) || null })),
+          activeModel: versions.at(-1) || null, modelVersions: versions,
+          sorteadaBeforeAfter: sorteadaBeforeAfter(await bifurcationVotes(), versions) });
       }
       if (route === '/bifurcation/candidates/approve' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o João aprova candidato.' }, 403);
@@ -1021,12 +1123,55 @@ export function createHandler({ store, env }) {
         const candidate = typeof body.candidateId === 'string'
           ? await store.get('bifurcation-candidates/' + body.candidateId + '.json') : null;
         if (!candidate) return json({ error: 'Candidato não encontrado.' }, 404);
+        const weights = candidate.preferenceWeights ||
+          derivePreferenceWeights(await bifurcationVotes());
+        const versions = await modelVersions();
+        const version = versions.length + 1;
+        const model = { version, versionLabel: 'v' + version,
+          candidateId: candidate.candidateId, weights: weights.weights,
+          votesUsed: weights.votesUsed, status: 'active',
+          previousVersion: versions.at(-1)?.versionLabel || 'base',
+          approvedBy: me.reviewerId, approvedAt: new Date().toISOString(),
+          note: 'Versão nova aprovada pelo João: influencia a decisão dos próximos conjuntos. Rollback volta sem apagar histórico.' };
         const approval = { candidateId: candidate.candidateId, approvedBy: me.reviewerId,
-          approvedAt: new Date().toISOString(), appliedToModel: false,
-          note: 'Aprovado pelo João; aplicar ao modelo ativo é passo separado, nada foi alterado aqui.' };
+          approvedAt: model.approvedAt, appliedToModel: true,
+          modelVersion: model.versionLabel,
+          note: 'Aprovado e aplicado como ' + model.versionLabel + '.' };
         const ok = await store.setNew('bifurcation-approvals/' + candidate.candidateId + '.json', approval);
         if (!ok) return json({ error: 'Candidato já aprovado.' }, 409);
-        return json({ ok: true, approval }, 201);
+        const okModel = await store.setNew('thor-model-versions/' +
+          String(version).padStart(6, '0') + '.json', model);
+        if (!okModel) return json({ error: 'Conflito de versão, tente de novo.' }, 409);
+        return json({ ok: true, approval, model }, 201);
+      }
+      if (route === '/bifurcation/model' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o modelo.' }, 403);
+        const versions = await modelVersions();
+        return json({ activeModel: versions.at(-1) || null, modelVersions: versions,
+          sorteadaBeforeAfter: sorteadaBeforeAfter(await bifurcationVotes(), versions) });
+      }
+      if (route === '/bifurcation/model/rollback' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o João faz rollback.' }, 403);
+        const versions = await modelVersions();
+        if (!versions.length) return json({ error: 'Sem versão aprovada pra voltar.' }, 409);
+        const body = await request.json().catch(() => ({}));
+        const target = Number.isInteger(body.toVersion)
+          ? versions.find(v => v.version === body.toVersion)
+          : versions.at(-2) || null;
+        const version = versions.length + 1;
+        const model = { version, versionLabel: 'v' + version,
+          candidateId: target?.candidateId || null,
+          weights: target?.weights || {}, votesUsed: target?.votesUsed || 0,
+          status: 'active', rollbackOf: versions.at(-1).versionLabel,
+          rollbackTo: target?.versionLabel || 'base',
+          previousVersion: versions.at(-1).versionLabel,
+          approvedBy: me.reviewerId, approvedAt: new Date().toISOString(),
+          note: 'Rollback do João pra ' + (target?.versionLabel || 'base') +
+            '; histórico preservado, próximos conjuntos usam esta versão.' };
+        const ok = await store.setNew('thor-model-versions/' +
+          String(version).padStart(6, '0') + '.json', model);
+        if (!ok) return json({ error: 'Conflito de versão, tente de novo.' }, 409);
+        return json({ ok: true, model }, 201);
       }
       // Sincronização VPS + repositório privado de dados: exportação só do
       // proprietário; confirmação de publicação é registro append-only, o
@@ -1190,6 +1335,7 @@ export function createHandler({ store, env }) {
         const previous = await absorptionRecords();
         const absorbedReviewKeys = new Set(previous.flatMap(r => r.absorbedReviewKeys || []));
         const absorbedVoteIds = new Set(previous.flatMap(r => r.absorbedVoteIds || []));
+        const absorbedReplyIds = new Set(previous.flatMap(r => r.absorbedReplyIds || []));
         const reviews = await allReviews();
         const latestByPlayReviewer = new Map();
         for (const r of reviews) latestByPlayReviewer.set(r.playKey + '/' + r.reviewerId, r);
@@ -1199,7 +1345,12 @@ export function createHandler({ store, env }) {
         const votes = await bifurcationVotes();
         const newVotes = votes.filter(v => v.trainingEligible && !v.testOnly &&
           !v.measuredOnly && !absorbedVoteIds.has(v.voteId));
-        if (!newReviews.length && !newVotes.length)
+        const newReplies = (await bifurcationReplies())
+          .filter(r => !r.testOnly && !absorbedReplyIds.has(r.replyId));
+        const reviewedKeys0 = new Set(previous.flatMap(r => r.reviewedKeys || []));
+        const hasUnreviewed = votes.some(v => v.comment?.trim() &&
+          !reviewedKeys0.has('vote:' + v.voteId));
+        if (!newReviews.length && !newVotes.length && !newReplies.length && !hasUnreviewed)
           return json({ ok: true, created: false,
             message: 'Nada novo pra absorver; diário sem duplicar.',
             latestCandidate: previous.at(-1)?.candidate || null });
@@ -1229,8 +1380,8 @@ export function createHandler({ store, env }) {
           .map(([topic, count]) => topic + ' (' + count + 'x)');
         // Diário em fala normal: o que entrou, onde concordou/divergiu e
         // o que os comentários ensinaram — sem fingir aprendizado medido.
-        const commentText = [...newReviews, ...newVotes]
-          .map(x => String(x.comment || '')).join(' \n').toLowerCase();
+        const commentText = [...newReviews, ...newVotes, ...newReplies]
+          .map(x => String(x.comment || x.text || '')).join(' \n').toLowerCase();
         const mechThemes = [
           [/fake|finta|engano/, 'fake shot/finta'],
           [/parede|tabela na parede/, 'drible/tabela na parede'],
@@ -1258,20 +1409,61 @@ export function createHandler({ store, env }) {
         if (mechThemes.length) lessons.push('Nos comentários apareceu: ' +
           mechThemes.join(', ') + '. Fake shot e uso de cliente/OS eu não consigo ' +
           'confirmar pelo replay — guardo como ensino de vocês, não como fato medido.');
+        if (newReplies.length) lessons.push('Li ' + newReplies.length +
+          ' retrucada(s) de vocês depois do voto — texto entra no candidato, ' +
+          'não vira verdade sozinho.');
         lessons.push('Minha visão nova ficou no candidato, esperando aprovação do João. ' +
           'Modelo ativo não mudou sozinho.');
+        // Revisão junto da absorção 04:00 (sem horário separado): confere
+        // comentário/retrucada, veredito e lição guardada pra citar depois.
+        const reviewedKeys = new Set(previous.flatMap(r => r.reviewedKeys || []));
+        const reviewEntries = [
+          ...votes.filter(v => v.comment?.trim()).map(v => ({
+            key: 'vote:' + v.voteId, date: v.date, itemId: v.itemId,
+            category: v.category, reviewerId: v.reviewerId, choice: v.choice,
+            thorPreferred: v.thorPreferred, text: v.comment })),
+          ...(await bifurcationReplies()).map(r => ({
+            key: 'reply:' + r.replyId, date: r.date, itemId: r.itemId,
+            category: r.category, reviewerId: r.reviewerId, choice: r.choice,
+            thorPreferred: r.thorPreferred, text: r.text }))
+        ].filter(e => !reviewedKeys.has(e.key));
+        const verdicts = [];
+        for (const entry of reviewEntries) {
+          const set = await bifurcationSetOf(entry.date);
+          const item = set?.items.find(i => i.itemId === entry.itemId) || null;
+          const reading = reviewComment({ text: entry.text, choice: entry.choice,
+            thorPreferred: entry.thorPreferred, item });
+          const verdict = { ...entry, ...reading,
+            reviewedAt: new Date().toISOString(),
+            verdictLabel: reading.verdict === 'tinha_razao' ? 'tinha razão'
+              : reading.verdict === 'nao_tinha_razao' ? 'não tinha razão'
+              : 'não confere' };
+          verdicts.push(verdict);
+          await store.setNew('thor-lessons/' + entry.date + '-' + entry.itemId +
+            '-' + entry.reviewerId + '-' +
+            (await sha(entry.key)).slice(0, 8) + '.json', verdict);
+        }
+        if (verdicts.length) lessons.push('Conferi os comentários: ' +
+          verdicts.map(v => v.itemId + ' — ' + v.verdictLabel + '. ' + v.reason).join(' '));
+        const preferenceWeights = derivePreferenceWeights(votes);
         const candidate = { candidateId: 'absorcao-' + date + '-' + (previous.length + 1),
           status: 'aguardando_aprovacao_do_joao', appliedToModel: false,
+          preferenceWeights,
           trainingStarted: false, modelTouched: false,
           totalAbsorbedReviews: totalReviews, totalAbsorbedBifurcationVotes: totalVotes,
           note: ABSORPTION_NOTE };
         const record = { absorptionId: candidate.candidateId, date,
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
-          counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length },
+          counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length,
+            replies: newReplies.length },
           ratingCounts, aspectCounts, themeCounts, byCategory,
           absorbedReviewKeys: newReviews.map(reviewKey),
           absorbedVoteIds: newVotes.map(v => v.voteId),
+          absorbedReplyIds: newReplies.map(r => r.replyId),
+          reviewedKeys: reviewEntries.map(e => e.key), verdicts,
+          replies: newReplies.map(r => ({ replyId: r.replyId, date: r.date,
+            itemId: r.itemId, reviewerId: r.reviewerId, text: r.text })),
           diary: { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons },
           candidate, trainingStarted: false, modelTouched: false };
         const ok = await store.setNew('absorption/' + String(previous.length + 1).padStart(6, '0') +

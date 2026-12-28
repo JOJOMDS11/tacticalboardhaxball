@@ -119,6 +119,8 @@
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): todo voto novo de avaliação e bifurcação entra no diário e no candidato, sem esperar 50. Modelo ativo só muda com tua aprovação. Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
+      <h3>Modelo de preferência (candidato aprovado influencia a decisão)</h3>
+      <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
       <button type="button" id="adminCommentsBtn">👀 Ver comentários dos avaliadores</button>
@@ -884,6 +886,64 @@
           root.replaceChildren(node("div", "empty", "Entra como jojos (adm) pra ver os comentários dos avaliadores."));
         }
       });
+      async function loadModel() {
+        const root = $("modelBox");
+        try {
+          const r = await fetch("/api/thor-review/bifurcation/candidates?v=" + Date.now(),
+            { credentials: "same-origin", cache: "no-store" });
+          if (!r.ok) throw new Error("sem sessão adm");
+          const d = await r.json();
+          root.replaceChildren();
+          const active = d.activeModel;
+          root.append(node("p", "stat-sub", active
+            ? "Versão ativa: " + active.versionLabel + " (candidato " + active.candidateId +
+              ", " + (active.votesUsed || 0) + " votos de treino). Influencia a decisão dos próximos conjuntos."
+            : "Versão ativa: base (nenhum candidato aprovado ainda)."));
+          const ba = d.sorteadaBeforeAfter;
+          if (ba) root.append(node("p", "stat-sub",
+            "Antes × depois nas sorteadas (só medem, nunca treinaram): antes " +
+            (ba.before.accuracy === null ? "sem dados" : Math.round(ba.before.accuracy * 100) + "% (" + ba.before.thorMatch + "/" + ba.before.votes + ")") +
+            " · depois " +
+            (ba.after.accuracy === null ? "sem dados" : Math.round(ba.after.accuracy * 100) + "% (" + ba.after.thorMatch + "/" + ba.after.votes + ")") +
+            ". Amostra pequena não prova melhora."));
+          for (const c of [...(d.candidates || [])].reverse()) {
+            const row = node("div", "stat-sub",
+              c.candidateId + " · " + (c.preferenceWeights?.votesUsed ?? c.trainingVotes ?? 0) +
+              " votos · " + (c.approval ? "aprovado como " + (c.approval.modelVersion || "") : "aguardando aprovação"));
+            if (!c.approval) {
+              const btn = node("button", "", "Aprovar e virar versão nova");
+              btn.type = "button";
+              btn.addEventListener("click", async () => {
+                const rr = await fetch("/api/thor-review/bifurcation/candidates/approve",
+                  { method: "POST", credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ candidateId: c.candidateId }) });
+                if (rr.ok) await loadModel();
+                else row.append(" Erro: " + ((await rr.json().catch(() => ({}))).error || rr.status));
+              });
+              row.append(" ", btn);
+            }
+            root.append(row);
+          }
+          if (active) {
+            const rb = node("button", "", "Rollback pra versão anterior");
+            rb.type = "button";
+            rb.addEventListener("click", async () => {
+              const rr = await fetch("/api/thor-review/bifurcation/model/rollback",
+                { method: "POST", credentials: "same-origin",
+                  headers: { "Content-Type": "application/json" }, body: "{}" });
+              if (rr.ok) await loadModel();
+            });
+            root.append(rb);
+          }
+          if ((d.modelVersions || []).length)
+            root.append(node("p", "stat-sub", "Histórico: " +
+              d.modelVersions.map(v => v.versionLabel +
+                (v.rollbackTo ? " (rollback pra " + v.rollbackTo + ")" : "")).join(" → ")));
+        } catch {
+          root.replaceChildren(node("div", "empty", "Entra como jojos (adm) pra ver o modelo."));
+        }
+      }
       async function loadAdmin() {
         const diaryRoot = $("absorptionDiary"), reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
         try {
@@ -924,6 +984,7 @@
             }
           };
           renderDiaryPage();
+          await loadModel();
           listRoot.replaceChildren();
           const ul = node("ul", "beta-list");
           for (const e of ev.evaluators) {

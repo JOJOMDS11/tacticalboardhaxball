@@ -398,7 +398,7 @@ function openThorSummary(){
    :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
     (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
   card.append(h,lines);
-  if(mine)card.append(statsTable(item));
+  if(mine)card.append(statsTable(item),replyBox(item));
   body.append(card);
  });
  $('thorSummaryModal').hidden=false;
@@ -424,7 +424,9 @@ function thorNota(item,branch){
 function notaText(item){
  const a=thorNota(item,'A'),b=thorNota(item,'B');
  if(a===null||b===null)return'Nota do THOR: sem dados neste conjunto antigo.';
- return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000.';
+ return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000.'+
+  (a<1000&&b<1000?' As duas opções são ruins (abaixo de 1000): '+
+   item.thorPreference.preferred+' é só a menos ruim.':'');
 }
 const OUTCOME_LABEL={gol_do_time_com_a_bola:'gol',gol_contra:'gol contra',
  posse_controlada_adversario:'posse do adversário',tempo_esgotado:'sem desfecho'};
@@ -446,8 +448,12 @@ function outcomesText(item){
  }
  const pct=(branch,key)=>Math.round(
   (item.simulation.branches[branch].outcomeCounts[key]||0)/reps*100)+'%';
+ const truncA=Math.round((item.simulation.branches.A.outcomeCounts.tempo_esgotado||0)/reps*100);
+ const truncB=Math.round((item.simulation.branches.B.outcomeCounts.tempo_esgotado||0)/reps*100);
  return'Desfechos em '+reps+' repetições: '+outcomeKeys(item).slice(0,3)
-  .map(key=>OUTCOME_LABEL[key]+' A '+pct('A',key)+' × B '+pct('B',key)).join(' · ')+'.';
+  .map(key=>OUTCOME_LABEL[key]+' A '+pct('A',key)+' × B '+pct('B',key)).join(' · ')+'.'+
+  ((truncA||truncB)?' Gol contra depois do corte de 8s fica truncado e não foi contado'+
+   ' (bateram no corte: A '+truncA+'% × B '+truncB+'%).':'');
 }
 function revealText(item){
  if(!item.myVote)return '';
@@ -456,7 +462,9 @@ function revealText(item){
  const why=item.thorPreference.explanation?.summary||
   'Sem medidas do lance guardadas neste conjunto antigo.';
  return '🤖 THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+
-  '\nPor quê: '+why+'\n'+outcomesText(item);
+  '\nPor quê: '+why+'\n'+outcomesText(item)+
+  ((item.similarLessons||[]).length
+    ? '\n📚 '+item.similarLessons.map(l=>l.citation).join('\n📚 ') : '');
 }
 function statsRows(item){
  const reps=item.simulation.repetitions||100;
@@ -552,6 +560,33 @@ function statsTable(item){
   +(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Entra no treino de preferência.');
  wrap.append(table,note);return wrap;
 }
+function replyBox(item){
+ const wrap=document.createElement('div');wrap.style.marginTop='10px';
+ const title=document.createElement('b');title.textContent='Retrucar o THOR';
+ const hint=document.createElement('p');hint.className='muted';hint.style.margin='4px 0';
+ hint.textContent='Depois do voto podes retrucar quantas vezes quiser; o texto entra na absorção das 04:00.';
+ const list=document.createElement('div');
+ const ta=document.createElement('textarea');ta.rows=3;ta.maxLength=4000;
+ ta.placeholder='Discorda? Explica pro THOR onde ele errou…';
+ ta.style.cssText='width:100%;box-sizing:border-box';
+ const btn=document.createElement('button');btn.type='button';btn.textContent='Enviar retrucada';
+ const msg=document.createElement('span');msg.className='muted';msg.style.marginLeft='8px';
+ const render=listData=>{list.innerHTML='';for(const r of listData){
+   const p=document.createElement('p');p.style.margin='6px 0';
+   p.textContent='🗣️ '+r.text;list.append(p);}};
+ api('/bifurcation/replies?date='+encodeURIComponent(date)+
+   '&itemId='+encodeURIComponent(item.itemId))
+   .then(d=>render(d.replies||[])).catch(()=>{});
+ btn.onclick=async()=>{const text=ta.value.trim();if(!text){msg.textContent='Escreve algo primeiro.';return;}
+  btn.disabled=true;msg.textContent='Enviando…';
+  try{await api('/bifurcation/reply',{method:'POST',
+    body:JSON.stringify({date,itemId:item.itemId,text})});
+   ta.value='';msg.textContent='Retrucada guardada — entra na absorção das 04:00.';
+   const d=await api('/bifurcation/replies?date='+encodeURIComponent(date)+
+     '&itemId='+encodeURIComponent(item.itemId));render(d.replies||[]);
+  }catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}};
+ wrap.append(title,hint,list,ta,btn,msg);return wrap;
+}
 function selectItem(item){
  current=item;
  $('stageCard').hidden=false;$('avaliarBtn').hidden=false;
@@ -564,7 +599,7 @@ function selectItem(item){
  $('frameInfo').textContent='Pronto pra reproduzir (play/pause e velocidade, sem spoiler da escolha do THOR).';
  const reveal=$('revealBox');reveal.hidden=!item.myVote;reveal.textContent='';
  if(item.myVote){const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';rp.style.margin='0';
-  rp.textContent=revealText(item);reveal.append(rp,statsTable(item));}
+  rp.textContent=revealText(item);reveal.append(rp,statsTable(item),replyBox(item));}
  for(const branch of['A','B']){const box=$('branchReveal'+branch);
   box.hidden=!item.myVote;box.textContent=branchRevealText(item,branch);}
  syncPickButtons();

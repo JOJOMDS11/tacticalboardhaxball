@@ -106,7 +106,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
     <ol>
       <li><b>Escolha quem.</b> Clique num vermelho ou use <b><span data-tecla="j1"></span> <span data-tecla="j2"></span> <span data-tecla="j3"></span></b>. O contorno dele fica na cor da ação escolhida.</li>
       <li><b>✥ Mover (<span data-tecla="mover"></span>).</b> Arraste o jogador, ou aperte a tecla e clique no lugar. O <b>THOR decide o limite de cada lance</b>: de <b>3 a 5 movimentos</b>.</li>
-      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>. Depois de marcar o passe, use <b>⏱ Esperar movimento</b> pra segurar a bola até o companheiro chegar no ponto futuro — o fantasma mostra só o receptor e a trajetória da bola. <b>Força do passe</b> ajusta a velocidade: fraca o azul intercepta, forte o receptor pode não dominar. O azul <b>não vê o passe planejado</b> e sem fantasma: só reage depois que a bola sai, com atraso de percepção — esperar é risco.</li>
+      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>. Depois de marcar o passe, use <b>⏱ Esperar movimento</b> pra segurar a bola até o companheiro chegar no ponto futuro — o fantasma mostra só o receptor e a trajetória da bola. <b>Força do passe</b> ajusta a velocidade: fraca o azul intercepta, forte o receptor pode não dominar. O azul <b>não vê o passe planejado</b> e sem fantasma, mas <b>pressiona e cobre o lance inteiro</b>: só a interceptação atrasa depois que a bola sai — esperar é risco.</li>
       <li><b>➜ Carregar (<span data-tecla="carregar"></span>), contorno verde.</b> Depois do passe, quem recebe pode levar a bola um pouco (conta como movimento).</li>
       <li><b>⚽ CHUTE (<span data-tecla="chute"></span>), contorno laranja.</b> Clique ou arraste na direção do gol.</li>
       <li><b>Jogar lance (<span data-tecla="jogar"></span>).</b> No Lance 1, corridas e passe saem juntos. Se a bola continuar com você, planeje o próximo passe.</li>
@@ -151,7 +151,7 @@ if(!seen)show();
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
-<div class="r" id="passWaitRow" hidden style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, reage depois sem fantasma</small></div>
+<div class="r" id="passWaitRow" hidden style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, mas pressiona sem fantasma</small></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again" hidden>Jogar de novo</button><button id="nx">Próximo desafio</button></p></div>
@@ -407,6 +407,7 @@ function simBase(S0,o,def){
  const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null,rec:[],dep:o.dep||[]};
  let cd=0,kicked=0,last=null,turn=0,hold=0,lastKickFrame=-9999;
  const blueHome=s.d.map(p=>({x:p.x,y:p.y}));
+ const blueLastTarget=s.d.map(p=>({x:p.x,y:p.y}));
  ev.bluePerceptionDelay=BLUE_PERCEPTION_DELAY_FRAMES;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const chain=chainOf(o);
@@ -434,10 +435,15 @@ function simBase(S0,o,def){
   const ballPath=predictBallPath(b,90);
   s.d.forEach((p,i)=>{
     if(p.fix||(s.passador===i&&t<40))return;
-   // Azul não vê o passe planejado: antes da soltura fica na posição base;
-   // depois que a bola sai, ainda tem atraso de percepção antes de reagir.
-   if(kicked===0){run(p,blueHome[i],HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));return}
-   if(t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES)return;
+   // Azul não vê o passe PLANEJADO (sem fantasma), mas enxerga o jogo:
+   // desde o 1º frame pressiona quem tem a bola, cobre a opção e o GK
+   // acompanha — inclusive durante carregada e espera do passe. Depois que
+   // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
+   // ele continua correndo pro último alvo, nunca congela.
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65);
+   if(s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
+    run(p,blueLastTarget[i],acc);return;
+   }
    let target;
    if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
    else if(s.own!=null){
@@ -448,7 +454,8 @@ function simBase(S0,o,def){
     }
    }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
    target=window.azulDoCriador?.(p,i,target,ballPath)??target;
-   run(p,target,HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));
+   blueLastTarget[i]={x:target.x,y:target.y};
+   run(p,target,acc);
   });
   const players=[...s.a,...s.d];
   players.forEach((p,index)=>{
@@ -944,6 +951,40 @@ const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
 function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,seq:[],to:null});
 function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(n!=5){GEN={name:'Desafio',s:copia(s)};GEN.sol=solve(s)}if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;$('win').style.display='none';draw()}
+// Jogadas de teste do azul (pro jojos conferir antes de valer):
+// ?jogadaTeste=1 carregada sob pressão · 2 passe com espera · 3 azul rouba.
+// Ordem já montada: é só apertar Jogar lance e ver o azul mexer/reagir.
+const TEST_PLAYS=[
+ {name:'Teste azul 1 · carregada sob pressão',
+  s:{a:[{x:-250,y:120,vx:0,vy:0},{x:-40,y:150,vx:0,vy:0},{x:0,y:-150,vx:0,vy:0}],
+     d:[{x:505,y:0,vx:0,vy:0},{x:210,y:-90,vx:0,vy:0},{x:330,y:130,vx:0,vy:0}],
+     b:{x:21,y:-150,vx:0,vy:0},own:2,ang:0},
+  order:()=>{const q=empty();q.mv[2]={x:130,y:-30};q.mv[1]={x:120,y:60};return q},
+  hint:'PV carrega pro meio: BLUE 2 tem que sair na pressão e BLUE 3 cobrir, GK acompanhar. Aperta Jogar lance.'},
+ {name:'Teste azul 2 · passe com espera',
+  s:{a:[{x:-220,y:80,vx:0,vy:0},{x:-60,y:0,vx:0,vy:0},{x:60,y:-140,vx:0,vy:0}],
+     d:[{x:505,y:0,vx:0,vy:0},{x:120,y:60,vx:0,vy:0},{x:340,y:150,vx:0,vy:0}],
+     b:{x:-39,y:0,vx:0,vy:0},own:1,ang:0},
+  order:()=>{const q=empty();q.mv[2]={x:150,y:-40};
+    q.k={i:1,t:'passe',x:150,y:-40,h:72,manualTarget:true};q.to=2;return q},
+  hint:'Passe segura 1,2s: azul não vê o plano, mas pressiona/cobre durante a espera. Aperta Jogar lance.'},
+ {name:'Teste azul 3 · azul rouba a carregada reta',
+  s:{a:[{x:-200,y:-120,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-120,y:140,vx:0,vy:0}],
+     d:[{x:505,y:0,vx:0,vy:0},{x:54,y:-29,vx:0,vy:0},{x:320,y:120,vx:0,vy:0}],
+     b:{x:1,y:0,vx:0,vy:0},own:1,ang:0},
+  order:()=>{const q=empty();q.mv[1]={x:200,y:0};return q},
+  hint:'VL carrega reto na cara do BLUE 2: azul tem que encostar e roubar. Aperta Jogar lance.'}
+];
+function loadTestPlay(k){
+ const play=TEST_PLAYS[k-1];if(!play)return false;
+ n=5;DIA=false;lives=3;cancelAnimationFrame(raf);
+ GEN={name:play.name,s:copia(play.s),sol:[],stageBudgets:[{stage:1,movementLimit:5,passLimit:4,decidedBy:'THOR'}],testPlay:k};
+ s=copia(play.s);o=play.order();sel=null;selectedOrder=null;hs=[];plans=[];
+ real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;
+ $('lose').style.display='none';$('win').style.display='none';
+ draw();say(play.name+' — '+play.hint+' (teste, fora do ranking)');
+ return true;
+}
 function circ(px,py,r,f,st='#111'){x.beginPath();x.arc(600+px,270+py,r,0,7);if(f){x.fillStyle=f;x.fill()}x.lineWidth=3;x.strokeStyle=st;x.stroke()}
 function line(a,b,col,head){x.strokeStyle=x.fillStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(600+a[0],270+a[1]);x.lineTo(600+b[0],270+b[1]);x.stroke();if(!head)return;const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(600+b[0],270+b[1]);for(const d of[-.45,.45])x.lineTo(600+b[0]-15*Math.cos(g+d),270+b[1]-15*Math.sin(g+d));x.fill()}
 function drawBallTrajectory(k,color){
@@ -1026,7 +1067,7 @@ const max=()=>stageBudget().movementLimit;
 const passMax=()=>stageBudget().passLimit;
 const say=t=>$('msg').textContent=t;
 let actionEndpointMouseEnabled=true;
-const passWaitInput=$('passWait');if(passWaitInput)passWaitInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.h=Number(passWaitInput.value)||0;draw();say(o.k.h?'Passe segura '+(o.k.h/60).toFixed(1).replace('.',',')+'s esperando o movimento. O azul não vê o plano e só reage depois que a bola sai: esperar é risco.':'Passe solta já, sem esperar o movimento.')});
+const passWaitInput=$('passWait');if(passWaitInput)passWaitInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.h=Number(passWaitInput.value)||0;draw();say(o.k.h?'Passe segura '+(o.k.h/60).toFixed(1).replace('.',',')+'s esperando o movimento. O azul não vê o plano, mas pressiona durante a espera: esperar é risco.':'Passe solta já, sem esperar o movimento.')});
 const passForceInput=$('passForce');if(passForceInput)passForceInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.force=(Number(passForceInput.value)||100)/100;draw();say('Força do passe '+Math.round(o.k.force*100)+'%: '+(o.k.force<.85?'fraca, o azul pode interceptar depois que ela sair.':o.k.force>1.1?'forte, o receptor pode não dominar.':'velocidade normal de domínio.'))});
 const lineDragToggle=$('lineDragToggle');
 if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;selectedOrder=null;drag=null;mode=null;if(!busy)draw();refreshLineDragToggle()});refreshLineDragToggle()}
@@ -1164,6 +1205,7 @@ $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carrega
 $('msg').textContent='Clique num vermelho pra escolher, arraste pra correr. Use PASSE pra passar. Toque no gol pra chutar.';
 $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(!window.HBR2_DAILY_CANDIDATE||n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';hbr2ResetCheckpoints();close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
 $('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(DIA){lives=3;load();return}if(n!=5){n=0;lives=3;void startChallengeSeriesRun();load();return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();if(n===0)void startChallengeSeriesRun()};lives=3;load();void initChallengeRanking();
+{const tp=Number(new URLSearchParams(location.search).get('jogadaTeste'));if(tp>=1&&tp<=3)loadTestPlay(tp);}
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
@@ -1220,6 +1262,18 @@ testMovementEndpointDrag:()=>{
  canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:501,pointerType:'mouse',...to}));
  return{dragStarted,before:start,after};
 },
+    loadTestPlay:k=>loadTestPlay(k),
+    simulateBlueMovement:()=>TEST_PLAYS.map((play,idx)=>{
+      const result=sim(copia(play.s),play.order(),true);
+      const disp=i=>result.F.length?Math.round(Math.max(...result.F.map(f=>
+        Math.hypot(f.d[i][0]-result.F[0].d[i][0],f.d[i][1]-result.F[0].d[i][1])))):0;
+      const pre=result.F.filter(f=>f.kn===0);
+      const preDisp=i=>pre.length?Math.round(Math.max(...pre.map(f=>
+        Math.hypot(f.d[i][0]-pre[0].d[i][0],f.d[i][1]-pre[0].d[i][1])))):0;
+      return{play:idx+1,name:play.name,frames:result.F.length,end:result.ev.end,
+        blueDisplacement:[disp(0),disp(1),disp(2)],
+        blueBeforeKick:[preDisp(0),preDisp(1),preDisp(2)]};
+    }),
     simulateBlueTouch:()=>{const source=JSON.parse(JSON.stringify(s));source.d[0].x=source.b.x;source.d[0].y=source.b.y;const result=sim(source,empty(),true);return{end:result.ev.end,who:result.ev.who}},
     startInfinite:()=>{n=5;lives=3;streak=0;novo();return true},
     prepareRollbackHistory:()=>{

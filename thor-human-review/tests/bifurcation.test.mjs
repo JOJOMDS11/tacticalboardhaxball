@@ -326,14 +326,14 @@ test('11: sem esperar 50 — absorção diária 04:00 gera candidato e diário',
   assert.equal(again.created, false);
   const diary = await (await handler(req('/absorption', owner))).json();
   assert.equal(diary.diary.length, 1);
-  // Aprovação continua só do João e não toca modelo ativo.
+  // Aprovação só do João; vira versão nova do modelo de preferência.
   let r = await handler(req('/bifurcation/candidates/approve', guest,
     { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 403);
   r = await handler(req('/bifurcation/candidates/approve', owner,
     { candidateId: absorption.candidate.candidateId }));
   assert.equal(r.status, 201);
-  assert.equal((await r.json()).approval.appliedToModel, false);
+  assert.equal((await r.json()).approval.appliedToModel, true);
   // Timer/script da VPS às 04:00.
   const timer = fs.readFileSync(new URL('../../deploy/systemd/jojo-thor-absorption.timer', import.meta.url), 'utf8');
   assert.match(timer, /04:00:00 America\/Sao_Paulo/);
