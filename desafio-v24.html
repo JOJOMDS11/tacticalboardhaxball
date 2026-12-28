@@ -106,7 +106,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
     <ol>
       <li><b>Escolha quem.</b> Clique num vermelho ou use <b><span data-tecla="j1"></span> <span data-tecla="j2"></span> <span data-tecla="j3"></span></b>. O contorno dele fica na cor da ação escolhida.</li>
       <li><b>✥ Mover (<span data-tecla="mover"></span>).</b> Arraste o jogador, ou aperte a tecla e clique no lugar. O <b>THOR decide o limite de cada lance</b>: de <b>3 a 5 movimentos</b>.</li>
-      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>.</li>
+      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>. Depois de marcar o passe, use <b>⏱ Esperar movimento</b> pra segurar a bola até o companheiro chegar no ponto futuro — o fantasma mostra só o receptor e a trajetória da bola. <b>Força do passe</b> ajusta a velocidade: fraca o azul intercepta, forte o receptor pode não dominar. O azul <b>não vê o passe planejado</b> e sem fantasma: só reage depois que a bola sai, com atraso de percepção — esperar é risco.</li>
       <li><b>➜ Carregar (<span data-tecla="carregar"></span>), contorno verde.</b> Depois do passe, quem recebe pode levar a bola um pouco (conta como movimento).</li>
       <li><b>⚽ CHUTE (<span data-tecla="chute"></span>), contorno laranja.</b> Clique ou arraste na direção do gol.</li>
       <li><b>Jogar lance (<span data-tecla="jogar"></span>).</b> No Lance 1, corridas e passe saem juntos. Se a bola continuar com você, planeje o próximo passe.</li>
@@ -151,6 +151,7 @@ if(!seen)show();
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
+<div class="r" id="passWaitRow" hidden style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, reage depois sem fantasma</small></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again" hidden>Jogar de novo</button><button id="nx">Próximo desafio</button></p></div>
@@ -199,6 +200,8 @@ const HAXBALL_FIELD=Object.freeze({
 });
 const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS.ball.radius;
 const HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS.player.kickStrength*HAXBALL_PHYSICS.ball.invMass;
+const PASS_FORCE_MIN=.55,PASS_FORCE_MAX=1.25,BLUE_PERCEPTION_DELAY_FRAMES=12,RED_CONTROL_MAX_SPEED=7.2;
+const passForceOf=action=>action?.t==='passe'?Math.max(PASS_FORCE_MIN,Math.min(PASS_FORCE_MAX,Number(action.force)||1)):1;
 const PLAYER_MAX_SPEED=HAXBALL_PHYSICS.player.acceleration/(1-HAXBALL_PHYSICS.player.damping);
 const PLAYER_LIMIT_X=HAXBALL_FIELD.playerHalfWidth-HAXBALL_PHYSICS.player.radius;
 const PLAYER_LIMIT_Y=HAXBALL_FIELD.playerHalfHeight-HAXBALL_PHYSICS.player.radius;
@@ -225,10 +228,10 @@ function projectPlayer(p,target,frames,acc=HAXBALL_PHYSICS.player.acceleration){
  }
  return q;
 }
-function ballFlightFrames(from,to,passer){
+function ballFlightFrames(from,to,passer,force=1){
  const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);
  if(d<1)return 1;
- const speed=Math.max(2,HAXBALL_KICK_IMPULSE+(passer.vx*dx+passer.vy*dy)/d);
+ const speed=Math.max(2,HAXBALL_KICK_IMPULSE*force+(passer.vx*dx+passer.vy*dy)/d);
  const ratio=1-d*(1-HAXBALL_PHYSICS.ball.damping)/speed;
  if(ratio<=0)return 120;
  return Math.max(1,Math.min(120,Math.ceil(Math.log(ratio)/Math.log(HAXBALL_PHYSICS.ball.damping))));
@@ -243,7 +246,7 @@ function passFutureTarget(S0,o,receiver){
   const aimAngle=Math.atan2(projected.y-S0.b.y,projected.x-S0.b.x);
   const turnAngle=Math.atan2(Math.sin(aimAngle-(S0.ang||0)),Math.cos(aimAngle-(S0.ang||0)));
   const turnFrames=Math.ceil(Math.abs(turnAngle)/0.4)+(o.k.h||0);
-  frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer);
+  frames=approachFrames+turnFrames+ballFlightFrames(S0.b,projected,passer,passForceOf(o.k));
  }
  return{x:projected.x,y:projected.y,frames};
 }
@@ -315,7 +318,7 @@ function predictBallPath(b,maxFrames=90){
  return predictBallTrajectory(b,maxFrames,true).path;
 }
 function predictKickTrajectory(k,maxFrames=170){
- const impulse=HAXBALL_KICK_IMPULSE;
+ const impulse=k.impulse||HAXBALL_KICK_IMPULSE;
  return predictBallTrajectory({
   x:k.x,y:k.y,
   vx:(k.vx||0)+Math.cos(k.a)*impulse,
@@ -372,16 +375,17 @@ function blueContact(px,py,b,blues){
  return best;
 }
 function sim(S0,o,def){
- let cur=o,r=simBase(S0,cur,def);
+ const esperarMovimento=o.k?.t==='passe'&&(o.k.h||0)>0;
+ let cur=esperarMovimento?{...o,dep:[false,false,false]}:o,r=simBase(S0,cur,def);
  if(o.k?.t!=='passe'||r.ev.end==='gol')return r;
  const sozinho=(base,i,fica)=>simBase(S0,{...base,k:{...o.k},mv:base.mv.map((q,j)=>j===i?null:q),...fica},def).ev.rec[i];
- if(!r.ev.rec.some(Boolean)){
+ if(!esperarMovimento&&!r.ev.rec.some(Boolean)){
   const dep=[false,false,false];
   o.mv.forEach((m,i)=>{if(m)dep[i]=!!sozinho(o,i,{f:null,c:null})});
   if(dep.some(Boolean)){cur={...o,dep};r=simBase(S0,cur,def)}
  }
  const j=o.f?.t==='passe'?o.f.to:null;
- if(Number.isInteger(j)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
+ if(!esperarMovimento&&Number.isInteger(j)&&cur.mv[j]&&!cur.dep?.[j]&&r.ev.end!=='gol'&&r.ev.pass<2&&!r.ev.rec[j]&&sozinho(cur,j,{})){
   const dep=[...(cur.dep||[false,false,false])];dep[j]=true;
   r=simBase(S0,{...cur,dep},def);
  }
@@ -394,7 +398,9 @@ function simBase(S0,o,def){
  }
  const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[];
  const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null,rec:[],dep:o.dep||[]};
- let cd=0,kicked=0,last=null,turn=0,hold=0;
+ let cd=0,kicked=0,last=null,turn=0,hold=0,lastKickFrame=-9999;
+ const blueHome=s.d.map(p=>({x:p.x,y:p.y}));
+ ev.bluePerceptionDelay=BLUE_PERCEPTION_DELAY_FRAMES;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
  const kickOrder=o.k?{...o.k}:null;
  if(passReceiver>=0){
@@ -419,6 +425,11 @@ function simBase(S0,o,def){
   });
   const ballPath=predictBallPath(b,90);
   s.d.forEach((p,i)=>{
+    if(p.fix||(s.passador===i&&t<40))return;
+   // Azul não vê o passe planejado: antes da soltura fica na posição base;
+   // depois que a bola sai, ainda tem atraso de percepção antes de reagir.
+   if(kicked===0){run(p,blueHome[i],HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));return}
+   if(t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES)return;
    let target;
    if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
    else if(s.own!=null){
@@ -428,7 +439,7 @@ function simBase(S0,o,def){
      target=cover?{x:cl(b.x+85,590),y:cl((b.y+cover.y)*0.5,245)}:{x:cl(b.x+65,590),y:cl(b.y,245)};
     }
    }else target=blueInterceptTarget(p,ballPath,i===1?0:6);
-   if(p.fix||(s.passador===i&&t<40))return;target=window.azulDoCriador?.(p,i,target,ballPath)??target;
+   target=window.azulDoCriador?.(p,i,target,ballPath)??target;
    run(p,target,HAXBALL_PHYSICS.player.acceleration*(i===0?.85:.65));
   });
   const players=[...s.a,...s.d];
@@ -455,12 +466,12 @@ function simBase(S0,o,def){
     b.vy=p.vy+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE*angleStep;
     if(Math.abs(difference)<=0.4){
      if(hold++>=(action.h||0)){
-      const direction=s.ang,record={x:b.x,y:b.y,a:direction,vx:p.vx,vy:p.vy,player:s.own,playerX:p.x,playerY:p.y,kind:action.t};
+      const direction=s.ang,force=passForceOf(action),impulse=HAXBALL_KICK_IMPULSE*force,record={x:b.x,y:b.y,a:direction,vx:p.vx,vy:p.vy,player:s.own,playerX:p.x,playerY:p.y,kind:action.t,frame:t,hold:action.h||0,force,impulse,redAtRelease:s.a.map(q=>[q.x,q.y])};
       ev.kicks.push(record);ev.kick??=record;
       hold=0;b.vx=p.vx;b.vy=p.vy;
-      b.vx+=Math.cos(direction)*HAXBALL_KICK_IMPULSE;
-      b.vy+=Math.sin(direction)*HAXBALL_KICK_IMPULSE;
-      s.own=null;kicked++;turn=0;cd=2;last=action.i;
+      b.vx+=Math.cos(direction)*impulse;
+      b.vy+=Math.sin(direction)*impulse;
+      s.own=null;kicked++;turn=0;cd=2;last=action.i;lastKickFrame=t;
      }else turn=1;
     }else{hold=0;turn=1;}
    }else{
@@ -491,6 +502,10 @@ function simBase(S0,o,def){
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
     if(first?.team==='blue'&&Math.hypot(b.vx,b.vy)<=3.5){ev.end='perdeu';ev.who=first.i;}
+    else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx,b.vy)>RED_CONTROL_MAX_SPEED){
+     const q=s.a[first.i];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
+     ev.rebote??={x:b.x,y:b.y};ev.strongPassBounce=first.i;last=first.i;cd=8;
+     }
     else if(first?.team==='red'){
      if(kicked===1&&o.k&&o.k.t==='passe'&&(passReceiver<0||first.i===passReceiver))ev.pass=1;
      if(!kicked)ev.dom=1;
@@ -962,6 +977,12 @@ if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
  if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
  point(target,color);
+ if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
+  const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
+  const ghost=release.redAtRelease[receiver];
+  if(ghost){x.save();x.globalAlpha=.45;circ(ghost[0],ghost[1],HAXBALL_PHYSICS.player.radius,'#e53935',COR_J[receiver]);x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText(NM[receiver],600+ghost[0],274+ghost[1]);x.restore();
+   const label=NM[receiver]+' QUANDO SOLTAR',w=x.measureText(label).width+14,tx=Math.max(50+w/2,Math.min(1150-w/2,600+ghost[0])),ty=vaga(tx,Math.max(48,Math.min(490,270+ghost[1]-34)),w,18);x.fillStyle='#17151c';x.fillRect(tx-w/2,ty-10,w,18);x.fillStyle=COR_J[receiver];x.fillText(label,tx,ty+3)}
+ }
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
 if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')
@@ -973,6 +994,7 @@ $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar')
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
+const waitRow=$('passWaitRow'),waitInput=$('passWait'),waitOut=$('passWaitOut');if(waitRow){const showWait=!busy&&o.k?.t==='passe';waitRow.hidden=!showWait;if(showWait){const hold=Math.max(0,Math.min(120,o.k.h||0));if(document.activeElement!==waitInput)waitInput.value=hold;waitOut.textContent=hold?'espera '+(hold/60).toFixed(1).replace('.',',')+'s':'solta já';const forceInput=$('passForce'),forceOut=$('passForceOut');if(forceInput&&forceOut){const forcePct=Math.round(passForceOf(o.k)*100);if(document.activeElement!==forceInput)forceInput.value=forcePct;forceOut.textContent=forcePct+'%'}}}
 $('ord').textContent='';const tag=(t,key,details,del)=>{
  const frio=congelado(key),cor=COR_J[details.player]||'#59446a';
  const wrap=document.createElement('span');wrap.className='order-action'+(frio?' frio':'');wrap.style.setProperty('--cor',cor);
@@ -987,7 +1009,7 @@ $('ord').textContent='';const tag=(t,key,details,del)=>{
  wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
 let c=0;o.mv.forEach((m,i)=>m&&tag('#'+(++c)+' MOVIMENTO - MOVER '+NM[i],'move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
-if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
+if(o.k)tag('#'+lance+' '+(o.k.t=='passe'?'PASSE - '+NM[o.k.i]+(Number.isInteger(o.to)?' → '+NM[o.to]:'')+((o.k.h||0)>0?' · espera '+(o.k.h/60).toFixed(1).replace('.',',')+'s':'')+(o.k.t==='passe'&&passForceOf(o.k)!==1?' · força '+Math.round(passForceOf(o.k)*100)+'%':''):'CHUTE - '+NM[o.k.i]),'primary',{type:o.k.t==='passe'?'pass':'shot',slot:'k',player:o.k.i},()=>{o.k=o.f=o.c=null;o.to=null});
 if(o.c)tag('CARREGA - '+NM[o.c.i],'carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);
 if(o.f)tag((o.f.t==='passe'?'TABELA - '+NM[o.f.i]+' → '+NM[o.f.to]:'CHUTE - '+NM[o.f.i]+' (depois do passe)'),'secondary',{type:o.f.t==='passe'?'pass':'shot',slot:'f',player:o.f.i},()=>o.f=null);}
 const stageBudgetHash=text=>{let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
@@ -997,6 +1019,8 @@ const max=()=>stageBudget().movementLimit;
 const passMax=()=>stageBudget().passLimit;
 const say=t=>$('msg').textContent=t;
 let actionEndpointMouseEnabled=true;
+const passWaitInput=$('passWait');if(passWaitInput)passWaitInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.h=Number(passWaitInput.value)||0;draw();say(o.k.h?'Passe segura '+(o.k.h/60).toFixed(1).replace('.',',')+'s esperando o movimento. O azul não vê o plano e só reage depois que a bola sai: esperar é risco.':'Passe solta já, sem esperar o movimento.')});
+const passForceInput=$('passForce');if(passForceInput)passForceInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.force=(Number(passForceInput.value)||100)/100;draw();say('Força do passe '+Math.round(o.k.force*100)+'%: '+(o.k.force<.85?'fraca, o azul pode interceptar depois que ela sair.':o.k.force>1.1?'forte, o receptor pode não dominar.':'velocidade normal de domínio.'))});
 const lineDragToggle=$('lineDragToggle');
 if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;selectedOrder=null;drag=null;mode=null;if(!busy)draw();refreshLineDragToggle()});refreshLineDragToggle()}
 const pt=e=>{const r=$('c').getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*1200,sy=(e.clientY-r.top)/r.height*540;return{x:(sx-600-fieldPanX)/fieldZoom,y:(sy-270-fieldPanY)/fieldZoom}};
@@ -1146,6 +1170,19 @@ if(new URLSearchParams(location.search).has('challengeE2E')){
     simulateCarry:(i,x,y)=>{const source=JSON.parse(JSON.stringify(s));const order=empty();order.mv[i]={x,y};const result=sim(source,order,false);return{before:{x:s.a[i].x,y:s.a[i].y,bx:s.b.x,by:s.b.y},after:{x:result.s.a[i].x,y:result.s.a[i].y,bx:result.s.b.x,by:result.s.b.y},ballAngle:Math.atan2(result.s.b.y-result.s.a[i].y,result.s.b.x-result.s.a[i].x),targetAngle:Math.atan2(y-source.a[i].y,x-source.a[i].x),possessor:result.s.own,ended:result.ev.end}},
     simulateDirectedPass:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h:0};order.to=1;const result=sim(source,order,true);return{pass:result.ev.pass,end:result.ev.end,possessor:result.s.own,aim:result.ev.aim}},
     simulateMovingReceiverPass:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const stationary=empty();stationary.k={i:0,t:'passe',x:-20,y:0,h:0};stationary.to=1;const staticResult=sim(source,stationary,true);const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h:0};order.to=1;order.mv[1]={x:-20,y:100};const result=sim(source,order,true);return{pass:result.ev.pass,end:result.ev.end,possessor:result.s.own,aimY:result.ev.aim?.y||0,staticAimY:staticResult.ev.aim?.y||0,receiverY:result.s.a[1].y}},
+    simulateWaitingFuturePointPass:()=>{const source={a:[{x:120,y:80,vx:0,vy:0},{x:-40,y:120,vx:0,vy:0},{x:60,y:-140,vx:0,vy:0}],d:[{x:505,y:0,vx:0,vy:0},{x:300,y:160,vx:0,vy:0},{x:340,y:-160,vx:0,vy:0}],b:{x:39,y:-140,vx:0,vy:0},own:2,ang:Math.PI};const mk=h=>{const order=empty();order.mv[0]={x:-40,y:-40};order.k={i:2,t:'passe',x:-40,y:-40,h,manualTarget:true};return sim(source,order,true)};const now=mk(0),wait=mk(72);return{nowPass:now.ev.pass,waitPass:wait.ev.pass,nowFrame:now.ev.kicks[0]?.frame,waitFrame:wait.ev.kicks[0]?.frame,receiverAtRelease:wait.ev.kicks[0]?.redAtRelease?.[0],receiverStart:{x:source.a[0].x,y:source.a[0].y},end:wait.ev.end,possessor:wait.s.own}},
+    simulatePassForceAndBlueDelay:()=>{
+  const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:505,y:0,vx:0,vy:0},{x:-90,y:55,vx:0,vy:0},{x:340,y:-160,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};
+  const mk=(force,h=0)=>{const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h,force};order.to=1;return sim(JSON.parse(JSON.stringify(source)),order,true)};
+  const weak=mk(.55),normal=mk(1),strong=mk(1.25);
+  const waitSource={a:[{x:120,y:80,vx:0,vy:0},{x:-40,y:120,vx:0,vy:0},{x:60,y:-140,vx:0,vy:0}],d:[{x:505,y:0,vx:0,vy:0},{x:0,y:60,vx:0,vy:0},{x:340,y:-160,vx:0,vy:0}],b:{x:39,y:-140,vx:0,vy:0},own:2,ang:Math.PI};
+  const waitOrder=empty();waitOrder.mv[0]={x:-40,y:-40};waitOrder.k={i:2,t:'passe',x:-40,y:-40,h:72,manualTarget:true};
+  const waited=sim(JSON.parse(JSON.stringify(waitSource)),waitOrder,true);
+  const releaseFrame=waited.ev.kicks[0]?.frame||0;
+  const blueBeforeRelease=waited.F[Math.max(0,releaseFrame-1)]?.d?.[1];
+  const blueAfterDelay=waited.F[Math.min(waited.F.length-1,releaseFrame+BLUE_PERCEPTION_DELAY_FRAMES+6)]?.d?.[1];
+  return{weakPass:weak.ev.pass,weakEnd:weak.ev.end,normalPass:normal.ev.pass,strongPass:strong.ev.pass,strongBounce:strong.ev.strongPassBounce??null,impulses:[weak,normal,strong].map(r=>r.ev.kicks[0]?.impulse),blueHome:{x:waitSource.d[1].x,y:waitSource.d[1].y},blueBeforeRelease,blueAfterDelay,releaseFrame,delay:BLUE_PERCEPTION_DELAY_FRAMES};
+ },
     simulateBlueInterceptionOfPass:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:-90,y:0,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.k={i:0,t:'passe',x:-20,y:0,h:0};order.to=1;const result=sim(source,order,true);return{end:result.ev.end,who:result.ev.who,pass:result.ev.pass}},
     simulateMoveThenShoot:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:100,y:50};order.k={i:0,t:'chute',x:550,y:0};order.junto=true;const result=sim(source,order,true);return{kick:result.ev.kick,final:result.s.a[0],target:order.mv[0],end:result.ev.end}},
     simulateCarryAndPassWhileMoving:()=>{const source={a:[{x:-180,y:0,vx:0,vy:0},{x:-20,y:0,vx:0,vy:0},{x:-80,y:140,vx:0,vy:0}],d:[{x:530,y:220,vx:0,vy:0},{x:530,y:-220,vx:0,vy:0},{x:500,y:200,vx:0,vy:0}],b:{x:-159,y:0,vx:0,vy:0},own:0,ang:0};const order=empty();order.mv[0]={x:-80,y:100};order.k={i:0,t:'passe',x:-20,y:0,h:10};order.to=1;const result=sim(source,order,true);return{kick:result.ev.kick,kickX:result.ev.kick?.playerX||source.a[0].x,startX:source.a[0].x}},
