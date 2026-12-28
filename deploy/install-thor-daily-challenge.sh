@@ -56,7 +56,7 @@ node --check "$AGENT_DIR/scripts/generate-thor-daily-challenge.mjs"
 systemctl daemon-reload
 systemctl enable --now jojo-thor-daily-challenge.timer
 
-echo "Desafio diário do THOR instalado (timer 08:00 America/Sao_Paulo, Persistent=true)."
+echo "Desafio diário do THOR instalado (timer 18:00 America/Sao_Paulo, Persistent=true)."
 echo "Para registrar na avaliação humana, crie /etc/default/jojo-thor-daily-challenge (0600) com:"
 echo "  THOR_REVIEW_API_URL=https://<site-netlify>"
 echo "  THOR_REVIEW_PASSWORD_1=<senha do avaliador 1, a mesma do Netlify>"

@@ -127,7 +127,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 
 <section class="card">
 <div class="panel-head"><h2 class="panel-title">Desafios diários da memória do THOR</h2><span class="muted">Um lance real por dia, dias anteriores sempre disponíveis</span></div>
-<div id="challenges"><div class="empty">Carregando desafios…</div></div>
+<div id="calendar"></div><div id="challenges"><div class="empty">Carregando desafios…</div></div>
 </section>
 
 <section class="card section">
@@ -174,7 +174,7 @@ th,td{border:1px solid #2d2950;text-align:center}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let me=null,plays=[],challenges=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
+let me=null,plays=[],challenges=[],calendar=[],current=null,reviews=[],rating=null,playStars=0,playerState={},timer=null,aspectState={};
 const ASPECTS=[['passes','Passes'],['finalizacao','Finalização'],['posicionamento','Posicionamento'],['movimentacao','Movimentação'],['tatica','Escolha tática'],['cobertura','Cobertura'],['oportunidades','Oportunidades'],['decisao','Decisão'],['resultado','Resultado']];
 const RATING_LABEL={boa:'Boa',mais_ou_menos:'Mais ou menos',ruim:'Ruim',bom:'Bom',neutro:'Neutro'};
 // Só exibição: IDs internos/auth/registros seguem avaliador-1/2, sem nome/e-mail gravado.
@@ -212,14 +212,17 @@ function draw(sample){
  if(sample.ball){x.fillStyle='#fff';x.beginPath();x.arc(px(sample.ball.x),py(sample.ball.y),10,0,7);x.fill();x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
 }
 async function loadChallenges(){
- try{const d=await api('/challenges');challenges=d.challenges||[];}catch(e){challenges=[];}
+ try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];}
+ const labels={disponivel:'Disponível',concluido:'Concluído',avaliado:'Avaliado',pendente:'Pendente'};
+ $('calendar').innerHTML=calendar.length?'<div class="table-wrap"><table><thead><tr><th>Calendário</th><th>Estado</th><th></th></tr></thead><tbody>'+calendar.map(d=>'<tr><td>'+d.date+(d.recovered?' (recuperado)':'')+'</td><td>'+(d.check?'<span style="color:var(--green);font-weight:900">✓ </span>':'')+labels[d.state]+'</td><td>'+(d.playKey?'<button type="button" data-cal="'+d.playKey+'">Abrir</button>':'<span class="muted">aguardando geração/recuperação</span>')+'</td></tr>').join('')+'</tbody></table></div><p class="muted">Desafios não expiram: dias antigos ficam disponíveis e podem ser avaliados fora de ordem.</p>':'';
+ $('calendar').querySelectorAll('[data-cal]').forEach(b=>b.onclick=async()=>{$('plays').value=b.dataset.cal;await selectPlay(b.dataset.cal);});
  if(!challenges.length){$('challenges').innerHTML='<div class="empty">Nenhum desafio diário gerado ainda. O gerador roda na VPS sobre a memória do THOR (replay-features.jsonl); sem memória acessível, nada é fabricado.</div>';return;}
- $('challenges').innerHTML='<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
- challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este dia">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
+ $('challenges').innerHTML='<div class="table-wrap"><table><thead><tr><th>Dia</th><th>Tipo</th><th>Desafio</th><th>Origem na memória</th><th>Avaliado por ti</th><th></th><th></th></tr></thead><tbody>'+
+ challenges.map((c,i)=>'<tr><td style="white-space:nowrap">'+c.date+'</td><td>'+((c.slot||'oficial-18h')==='teste'?'🧪 Teste':'⭐ Oficial 18h')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span style="color:var(--green);font-weight:900" title="Já avaliaste este dia">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="7" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  challenges.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
-  tr.children[1].textContent=c.title||c.playId;
-  tr.children[2].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  tr.children[2].textContent=c.title||c.playId;
+  tr.children[3].textContent=(c.provenance?.source||'memória')+' · '+(c.provenance?.matchKey||'')+' · amostra '+(c.provenance?.sampleIndex??'sem dados');
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
   info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):'Ainda sem notas registradas neste dia.';
  });

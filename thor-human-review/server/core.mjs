@@ -12,6 +12,26 @@ const PLAY_RATINGS = new Set(['boa', 'mais_ou_menos', 'ruim']);
 const PLAYER_RATINGS = new Set(['bom', 'neutro', 'ruim']);
 const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tatica', 'cobertura', 'oportunidades', 'decisao', 'resultado'];
 
+
+export function challengeCalendar(challenges, today) {
+  const official = challenges.filter(c => (c.slot || 'oficial-18h') === 'oficial-18h');
+  const byDate = new Map(official.map(c => [c.date, c]));
+  const start = official.length ? official.map(c=>c.date).sort()[0] : today;
+  const end = today >= start ? today : start;
+  const out = [];
+  for (let d = new Date(start+'T12:00:00Z'); d.toISOString().slice(0,10) <= end; d.setUTCDate(d.getUTCDate()+1)) {
+    const date = d.toISOString().slice(0,10), c = byDate.get(date);
+    if (!c) { out.push({date, slot:'oficial-18h', state:'pendente', check:false}); continue; }
+    const both = (c.evaluatedBy||[]).length >= 2;
+    out.push({date, slot:'oficial-18h', playKey:c.playKey, playId:c.playId,
+      state: both ? 'concluido' : c.evaluatedByMe ? 'avaliado' : 'disponivel',
+      check: !!(c.evaluatedByMe || both),
+      recovered: !!c.generatedAt && c.generatedAt.slice(0,10) > date});
+  }
+  return out;
+}
+function todaySaoPaulo(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=t=>p.find(x=>x.type===t)?.value;return v('year')+'-'+v('month')+'-'+v('day');}
+
 export function memoryStore() {
   const data = new Map();
   return {
@@ -191,6 +211,9 @@ export function createHandler({ store, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário cadastra jogadas.' }, 403);
         const play = validatePlay(await request.json().catch(() => ({})));
         const playKey = await playKeyOf(play);
+        const sameDay = [];
+        for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c?.date===date) sameDay.push(c); }
+        if (sameDay.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio deste dia; teste e oficial precisam ser distintos.' },409);
         const versions = await store.list('plays/' + playKey + '/');
         const record = { ...play, playKey, version: versions.length + 1, registeredAt: new Date().toISOString(), registeredBy: me.reviewerId };
         const ok = await store.setNew('plays/' + playKey + '/' + String(record.version).padStart(6, '0') + '.json', record);
@@ -240,15 +263,18 @@ export function createHandler({ store, env }) {
             notes: latest.map(r => ({ reviewerId: r.reviewerId, revision: r.revision,
               rating: r.rating, stars: r.stars, comment: r.comment, recordedAt: r.recordedAt })) });
         }
-        out.sort((a, b) => a.date.localeCompare(b.date));
-        return json({ challenges: out });
+        out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
+        return json({ challenges: out, calendar: challengeCalendar(out, todaySaoPaulo()) });
       }
       if (route === '/challenges' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o proprietário gera desafio diário.' }, 403);
         const body = await request.json().catch(() => ({}));
         const date = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null;
         if (!date) return json({ error: 'Desafio precisa de date AAAA-MM-DD.' }, 400);
-        const existing = await store.get('challenges/' + date + '.json');
+        const slot = body.slot === undefined ? 'oficial-18h' : body.slot;
+        if (!['teste','oficial-18h'].includes(slot)) return json({ error: 'Slot inválido. Use teste ou oficial-18h.' }, 400);
+        const challengeKey = 'challenges/' + date + '-' + slot + '.json';
+        const existing = await store.get(challengeKey) || (slot==='oficial-18h' ? await store.get('challenges/' + date + '.json') : null);
         if (existing) return json({ ok: true, created: false, challenge: existing });
         const play = validatePlay(body.play || {});
         if (play.origin?.kind !== 'thor_memory' || !play.origin.sourceReplayId ||
@@ -257,6 +283,9 @@ export function createHandler({ store, env }) {
         if (!Array.isArray(play.samples) || play.samples.length < 20)
           return json({ error: 'Desafio diário exige a janela de amostras reais da memória (mínimo 20).' }, 400);
         const playKey = await playKeyOf(play);
+        const sameDay = [];
+        for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c?.date===date) sameDay.push(c); }
+        if (sameDay.some(c=>c.playId===play.playId)) return json({ error:'Experiência já usada em outro desafio deste dia; teste e oficial precisam ser distintos.' },409);
         const versions = await store.list('plays/' + playKey + '/');
         if (!versions.length) {
           const record = { ...play, playKey, version: 1,
@@ -264,12 +293,12 @@ export function createHandler({ store, env }) {
           const okPlay = await store.setNew('plays/' + playKey + '/000001.json', record);
           if (!okPlay) return json({ error: 'Conflito ao registrar a jogada do desafio.' }, 409);
         }
-        const challenge = { date, playKey, playId: play.playId, title: play.title,
+        const challenge = { date, slot, scheduledTime: slot==='oficial-18h'?'18:00':null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste':'Desafio oficial das 18h', playKey, playId: play.playId, title: play.title,
           provenance: play.origin, generatedAt: new Date().toISOString(),
           generator: text(body.generator, 80) || 'thor-daily-challenge-v1' };
-        const ok = await store.setNew('challenges/' + date + '.json', challenge);
+        const ok = await store.setNew(challengeKey, challenge);
         if (!ok) {
-          const winner = await store.get('challenges/' + date + '.json');
+          const winner = await store.get(challengeKey);
           return json({ ok: true, created: false, challenge: winner });
         }
         return json({ ok: true, created: true, challenge }, 201);

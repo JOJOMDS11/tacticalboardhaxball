@@ -94,7 +94,7 @@ incompleto é rejeitado com motivo. Persiste
 `THOR_REVIEW_PASSWORD_1` estão no ambiente privado do serviço.
 
 Diário e independente do usuário: timer systemd
-`jojo-thor-daily-challenge.timer` (08:00 America/Sao_Paulo,
+`jojo-thor-daily-challenge.timer` (18:00 America/Sao_Paulo, slot oficial-18h; slot teste é manual e separado,
 `Persistent=true` — dia perdido por máquina desligada é gerado ao voltar).
 Instalar na VPS: `sudo bash deploy/install-thor-daily-challenge.sh`, criar
 `/etc/default/jojo-thor-daily-challenge` (0600) com a URL e a senha do

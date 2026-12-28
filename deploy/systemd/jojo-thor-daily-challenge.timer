@@ -2,7 +2,7 @@
 Description=Generate the THOR human-review challenge every day
 
 [Timer]
-OnCalendar=*-*-* 08:00:00 America/Sao_Paulo
+OnCalendar=*-*-* 18:00:00 America/Sao_Paulo
 Persistent=true
 Unit=jojo-thor-daily-challenge.service
 

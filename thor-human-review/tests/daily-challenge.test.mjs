@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import {
   parseReplayFeatures, auditMemory, extractExperiences, buildDailyChallenge
 } from '../challenge/from-memory.mjs';
-import { createHandler, memoryStore } from '../server/core.mjs';
+import { createHandler, memoryStore, challengeCalendar } from '../server/core.mjs';
 
 function memoryRow(matchIndex) {
   const samples = [];
@@ -147,4 +147,31 @@ test('7: geração não altera memória, modelo ativo nem tactical-knowledge', a
   assert.ok(keys.every(k => k.startsWith('challenges/') || k.startsWith('plays/')),
     'só desafios/jogadas são gravados: ' + keys.join(','));
   assert.ok(!keys.some(k => /tactical-knowledge|active|model/.test(k)));
+});
+
+test('8: teste e oficial-18h no mesmo dia, distintos, sem sobrescrever', async () => {
+  const store = memoryStore(); const handler = createHandler({ store, env });
+  const owner = await login(handler, '1', env.THOR_REVIEW_PASSWORD_1);
+  const teste = buildDailyChallenge({ rows, date:'2026-12-27', slot:'teste' });
+  const oficial = buildDailyChallenge({ rows, date:'2026-12-27', slot:'oficial-18h', usedPlayIds:[teste.challenge.playId] });
+  assert.equal(teste.challenge.label,'Desafio de teste');
+  assert.equal(oficial.challenge.scheduledTime,'18:00');
+  assert.notEqual(teste.challenge.playId, oficial.challenge.playId);
+  let r=await handler(req('/challenges',owner,{date:teste.date,slot:'teste',play:teste.play})); assert.equal(r.status,201);
+  r=await handler(req('/challenges',owner,{date:oficial.date,slot:'oficial-18h',play:oficial.play})); assert.equal(r.status,201);
+  r=await handler(req('/challenges',owner,{date:teste.date,slot:'teste',play:oficial.play}));
+  assert.equal((await r.json()).challenge.playId, teste.challenge.playId);
+  const list=await (await handler(req('/challenges',owner))).json();
+  assert.equal(list.challenges.length,2);
+  assert.deepEqual(list.challenges.map(c=>c.slot).sort(),['oficial-18h','teste']);
+});
+
+test('9: calendário não expira, estados e pendente entre dias', () => {
+  const cal = challengeCalendar([
+    {date:'2026-12-27',slot:'oficial-18h',playKey:'a',evaluatedByMe:true,evaluatedBy:['avaliador-1'],generatedAt:'2026-12-27T21:00:00Z'},
+    {date:'2026-12-29',slot:'oficial-18h',playKey:'b',evaluatedByMe:false,evaluatedBy:[],generatedAt:'2026-12-30T21:00:00Z'},
+    {date:'2026-12-30',slot:'oficial-18h',playKey:'c',evaluatedByMe:true,evaluatedBy:['avaliador-1','avaliador-2']}
+  ], '2026-12-30');
+  assert.deepEqual(cal.map(d=>d.state), ['avaliado','pendente','disponivel','concluido']);
+  assert.equal(cal[0].check, true); assert.equal(cal[2].recovered, true);
 });

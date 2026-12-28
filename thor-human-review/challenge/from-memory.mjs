@@ -211,21 +211,23 @@ export function auditMemory(rows, invalidLines = 0) {
 
 // Seleção determinística do dia, sem repetir experiência já usada em desafio
 // anterior. Esgotou a memória elegível: retorna null, nunca recicla em silêncio.
-export function selectDailyExperience(experiences, date, usedPlayIds = []) {
+export const CHALLENGE_SLOTS = ['teste','oficial-18h'];
+export function selectDailyExperience(experiences, date, usedPlayIds = [], slot='oficial-18h') {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) throw new Error('Data inválida. Use AAAA-MM-DD.');
   const used = new Set(usedPlayIds);
   const fresh = (experiences || []).filter(e => !used.has(e.playId));
   if (!fresh.length) return null;
-  const index = parseInt(sha('thor-desafio:' + date).slice(0, 8), 16) % fresh.length;
+  const index = parseInt(sha('thor-desafio:' + date + ':' + slot).slice(0, 8), 16) % fresh.length;
   return fresh[index];
 }
 
-export function buildDailyChallenge({ rows, invalidLines = 0, date, usedPlayIds = [], generatedAt }) {
+export function buildDailyChallenge({ rows, invalidLines = 0, date, slot='oficial-18h', usedPlayIds = [], generatedAt }) {
+  if (!CHALLENGE_SLOTS.includes(slot)) throw new Error('Slot inválido. Use teste ou oficial-18h.');
   const audit = auditMemory(rows, invalidLines);
-  const selected = selectDailyExperience(audit.experiences, date, usedPlayIds);
+  const selected = selectDailyExperience(audit.experiences, date, usedPlayIds, slot);
   if (!selected) {
     return {
-      ok: false, date,
+      ok: false, date, slot,
       reason: audit.eligibleExperiences === 0
         ? 'Nenhuma experiência elegível na memória: faltam registros com origem (sourceReplayId+matchIndex), stateSamples com bola e 6 jogadores identificáveis e um ponto de decisão detectável.'
         : 'Todas as experiências elegíveis já viraram desafio em dias anteriores; nada foi reciclado nem sobrescrito.',
@@ -233,9 +235,9 @@ export function buildDailyChallenge({ rows, invalidLines = 0, date, usedPlayIds 
     };
   }
   return {
-    ok: true, date,
+    ok: true, date, slot,
     challenge: {
-      date, playId: selected.playId, kind: selected.kind,
+      date, slot, scheduledTime: slot==='oficial-18h'?'18:00':null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste':'Desafio oficial das 18h', playId: selected.playId, kind: selected.kind,
       provenance: selected.provenance,
       generatedAt: generatedAt || new Date().toISOString(),
       generator: 'thor-daily-challenge-v1',
