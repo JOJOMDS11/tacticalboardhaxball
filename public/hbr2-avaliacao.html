@@ -784,7 +784,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
    $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
     $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}
- await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+ const q=new URLSearchParams(location.search);if(q.get('date'))selectedDate=q.get('date');await loadChallenges();await loadPlays();const pk=q.get('playKey');if(pk&&plays.some(p=>p.playKey===pk)){$('plays').value=pk;await selectPlay(pk);renderDayChallenges();window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});}})().catch(err=>{$('who').textContent=err.message;draw(null);});
 </script>
 <script>(function(){var KEY='thor-avaliacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
 
@@ -830,7 +830,8 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
     document.getElementById('thorInboxCount').textContent=pending?('· '+pending+' pra confirmar'):'· tudo confirmado';
     list.innerHTML=d.receipts.slice(0,20).map(function(r){
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div><div style="margin:6px 0">'+esc(r.text||'')+'</div>';
+      var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+' · status: '+esc(r.status||'ainda não testado')+'</div>'+lance+'<div style="margin:6px 0">'+esc(r.text||'')+'</div>';
       if(r.confirmed)return head+'<div style="font-size:13px;color:#8fe3b0">Confirmado: '+(r.confirmation&&r.confirmation.answer==='sim'?'sim, é isso':'não, quis dizer outra coisa')+(r.confirmation&&r.confirmation.text?' — “'+esc(r.confirmation.text)+'”':'')+'</div></div>';
       return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="Se não foi isso, escreve aqui o que tu quis dizer..."></textarea>'
         +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-inbox-sim="'+esc(r.receiptId)+'" style="padding:9px 15px;background:#2e7d4f;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Sim, é isso</button>'

@@ -636,6 +636,51 @@ export function createHandler({ store, env }) {
       };
       const clearNeuralOpinions = async () =>
         store.delete(NEURAL_OPINIONS_KEY);
+
+      // Inbox: qual lance é o recibo (rótulo + link pra ver o lance).
+      const LANCE_CAT = { com_bola: 'Com a bola', sem_bola: 'Sem bola',
+        defensiva: 'Defensiva' };
+      const lanceDataBR = d => { const p = String(d || '').split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (d || ''); };
+      const lanceMaps = async () => {
+        const challengeByPlayKey = new Map();
+        for (const k of await store.list('challenges/')) {
+          const c = await store.get(k);
+          if (c?.playKey) challengeByPlayKey.set(c.playKey, c);
+        }
+        const itemByDateItem = new Map();
+        for (const k of await store.list('bifurcations/')) {
+          const set = await store.get(k);
+          for (const item of set?.items || [])
+            itemByDateItem.set(set.date + '/' + item.itemId,
+              { ...item, date: set.date, total: set.items.length });
+        }
+        return { challengeByPlayKey, itemByDateItem };
+      };
+      const lanceAvaliacao = (playKey, playId, date, maps) => {
+        const c = maps.challengeByPlayKey.get(playKey);
+        const dia = c?.date || date;
+        return { kind: 'avaliacao', date: dia, playKey, playId: playId || c?.playId || null,
+          itemIndex: c?.itemIndex ?? null,
+          label: 'Avaliação humana' +
+            (c?.itemIndex ? ' · lance ' + c.itemIndex + ' de ' + (c.dailyTotal || 5) : '') +
+            (dia ? ' · ' + lanceDataBR(dia) : ''),
+          href: '/hbr2-avaliacao.html?date=' + encodeURIComponent(dia || '') +
+            '&playKey=' + encodeURIComponent(playKey || '') };
+      };
+      const lanceBifurcacao = (date, itemId, category, maps) => {
+        const item = maps.itemByDateItem.get(date + '/' + itemId);
+        const cat = LANCE_CAT[category || item?.category] || category || '';
+        return { kind: 'bifurcacao', date, itemId, category: category || item?.category || null,
+          slot: item?.slot ?? null,
+          label: 'Bifurcação' +
+            (item?.slot ? ' ' + item.slot + ' de ' + (item.total || 3) : '') +
+            (cat ? ' · ' + cat : '') +
+            (item?.focalLabel ? ' · ' + item.focalLabel : '') +
+            (date ? ' · ' + lanceDataBR(date) : ''),
+          href: '/hbr2-bifurcacao.html?date=' + encodeURIComponent(date || '') +
+            '&itemId=' + encodeURIComponent(itemId || '') };
+      };
       const isLegacyBifurcationSet = set => !!set &&
         (set.items?.length !== 3 || set.bifurcationVersion === 'thor-bifurcation-v1' ||
          set.testOnly === true);
@@ -2165,20 +2210,24 @@ export function createHandler({ store, env }) {
           const curto = frase.length > 180 ? frase.slice(0, 177).trim() + '…' : frase;
           return curto.charAt(0).toLowerCase() + curto.slice(1);
         };
+        const inboxLanceMaps = await lanceMaps();
         const receiptSources = [
           ...newReviews.map(r => ({ sourceType: 'avaliacao',
             sourceKey: 'review:' + reviewKey(r), reviewerId: r.reviewerId,
             date: dateSaoPauloOf(r.recordedAt), stars: r.stars,
+            lance: lanceAvaliacao(r.playKey, r.playId, dateSaoPauloOf(r.recordedAt), inboxLanceMaps),
             resumo: resumoLance(r.comment) ||
               ('tu deste ' + (r.stars ?? '?') + '/5 nesse lance') })),
           ...newVotes.map(v => ({ sourceType: 'bifurcacao',
             sourceKey: 'vote:' + v.voteId, reviewerId: v.reviewerId,
             date: v.date, choice: v.choice,
+            lance: lanceBifurcacao(v.date, v.itemId, v.category, inboxLanceMaps),
             resumo: resumoLance(v.comment) ||
               ('tu escolheste a opção ' + v.choice + ' nesse lance') })),
           ...newReplies.map(r => ({ sourceType: 'retrucada',
             sourceKey: 'reply:' + r.replyId, reviewerId: r.reviewerId,
-            date: r.date, resumo: resumoLance(r.text) ||
+            date: r.date, lance: lanceBifurcacao(r.date, r.itemId, r.category, inboxLanceMaps),
+            resumo: resumoLance(r.text) ||
               'tu retrucaste nesse lance' }))
         ];
         let inboxCreated = 0;
@@ -2190,6 +2239,7 @@ export function createHandler({ store, env }) {
             reviewerId: src.reviewerId, name, sourceType: src.sourceType,
             sourceKey: src.sourceKey, date: src.date,
             stars: src.stars ?? null, choice: src.choice ?? null,
+            lance: src.lance || null,
             absorptionId: record.absorptionId,
             createdAt: new Date().toISOString(),
             schedule: '04:00 America/Sao_Paulo',
@@ -2225,6 +2275,25 @@ export function createHandler({ store, env }) {
         for (const k of await store.list('inbox-confirm/')) {
           const c = await store.get(k);
           if (c && (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
+        }
+        if (receipts.some(r => !r.lance)) {
+          const maps = await lanceMaps();
+          const reviewByKey = new Map((await allReviews()).map(r =>
+            ['review:' + r.playKey + '/' + r.reviewerId + '/' + r.revision, r]));
+          const voteById = new Map((await bifurcationVotes()).map(v =>
+            ['vote:' + v.voteId, v]));
+          const replyById = new Map((await bifurcationReplies()).map(r =>
+            ['reply:' + r.replyId, r]));
+          for (const r of receipts) {
+            if (r.lance) continue;
+            const rev = reviewByKey.get(r.sourceKey);
+            const vote = voteById.get(r.sourceKey);
+            const reply = replyById.get(r.sourceKey);
+            r.lance = rev ? lanceAvaliacao(rev.playKey, rev.playId, r.date, maps)
+              : vote ? lanceBifurcacao(vote.date, vote.itemId, vote.category, maps)
+              : reply ? lanceBifurcacao(reply.date, reply.itemId, reply.category, maps)
+              : null;
+          }
         }
         receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
