@@ -54,7 +54,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 #thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
 .thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
 .thor-summary-card h3{margin:0 0 8px;font-size:15px}
-.stats-wrap{overflow-x:auto;margin-top:10px}.stats-table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
+.stats-wrap{margin-top:10px}.stats-wrap>summary{cursor:pointer;font-weight:900;color:#ffe08a;background:#1a1733;border:2px solid #3a3566;border-radius:6px;padding:8px 10px;list-style-position:inside}.stats-wrap>summary:hover{filter:brightness(1.25)}.stats-wrap>summary .stats-hint{color:#aaa4c4;font-weight:700;font-size:12px}.stats-wrap[open]>summary{border-radius:6px 6px 0 0}.stats-scroll{overflow-x:auto}.stats-table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
 .stats-table th,.stats-table td{border:2px solid #3a3566;padding:6px 8px;text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
 .stats-table th{background:#1a1733;color:#cfc3ff}.stats-table td:first-child{text-align:left}
 .stats-table tr.group td{background:#241f4d;color:#ffe08a;font-weight:900;text-align:left;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
@@ -69,14 +69,6 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .badge.pending{background:#1c1933;color:#aaa4c4;border:1px solid #4a4276}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
-
-.how-box h3{margin:0 0 4px;font-size:17px;color:#ffe08a}.how-box .how-sub{margin:0 0 10px;color:#ffdf9e}
-.how-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0;margin:0;padding:0;list-style:none;border:2px solid #ffb020}
-.how-steps li{padding:10px 12px;border:1px solid #8a6414;background:#1d1403;color:#fff3d6}
-.how-steps b{display:block;color:#ffe08a;margin-bottom:3px}.how-note{margin:10px 0 0;color:#ffdf9e}
-.human-pending{border:3px solid #ffb020;background:linear-gradient(135deg,#3a2d10,#241a05);color:#ffe9b0;border-radius:8px;padding:14px 16px;margin:10px 0 4px;font-size:16px;line-height:1.5}
-.human-pending[hidden]{display:none}.human-pending strong{color:#ffe08a}
-.human-pending a{display:inline-block;margin-top:8px;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;font-weight:900;text-decoration:none;border:2px solid #ffe08a;border-radius:999px;padding:9px 16px}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
 </style>
 </head>
@@ -116,7 +108,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <span class="muted" id="frameInfo"></span>
 <span class="muted">Escolhe direto no botão grande de cada ramo (abre o popout já marcado) ou usa o botão Avaliar. Rever não reabre o popout.</span>
 </div>
-<div class="how-box" id="howBox" hidden><h3>❓ Como funciona — da bifurcação até retrucar o THOR</h3><p class="how-sub">Bifurcação é o sistema <strong>secundário</strong> (3/dia, às 18:00): a avaliação humana, com 5 lances, é a principal. Aqui é o mesmo lance com duas decisões — e o THOR defendendo a dele.</p><ol class="how-steps"><li><b>1 · Assiste A e B</b>Mesmo lance, só um jogador muda a decisão e os seis reagem nos dois ramos. Play em cada ramo, Espaço pausa, setas trocam sem votar.</li><li><b>2 · Escolhe sem spoiler</b>Tu não sabe qual ramo o THOR prefere. Escolhe A ou B e escreve o porquê se quiser (GK/VL/PV + vermelho/azul).</li><li><b>3 · Confere o resumo das 3</b>Dá pra mudar qualquer escolha antes de confirmar. Confirmou, os votos travam e viram registro.</li><li><b>4 · Revela o Resumo do THOR</b>Só aí aparece a preferência dele, a nota de cada ramo e o porquê — inclusive quando as duas opções são ruins e uma é só a menos ruim. Se tu ainda não fez a avaliação humana do dia, o aviso aparece bem em cima do resumo.</li><li><b>5 · Retruca o THOR</b>Depois do voto, retruca quantas vezes quiser em cada bifurcação: explica onde ele errou ou por que tu concorda. A retrucada entra na absorção das 04:00.</li><li><b>6 · Às 04:00 ele reflete</b>Ele lê todo o backlog pendente (avaliação + bifurcação + retrucadas, sem expirar), pode concordar ou te retrucar, revisa o cofre e atualiza a cabeça sozinho. A bifurcação sorteada só mede evolução, nunca treina.</li></ol><p class="how-note">Feedback não é verdade absoluta pra ele: é material de reflexão. Ele pode mudar de ideia — ou achar que o professor falou merda e defender a dele no diário das 18:00.</p></div>
+<div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> é o mesmo lance com duas decisões diferentes — ramo A e ramo B, só um jogador muda e os seis reagem. Assiste os dois (play em cada ramo, Espaço pausa), escolhe a melhor opção e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe qual o THOR prefere — a escolha dele, a melhor opção e o porquê de cada ramo só aparecem depois de confirmares o voto. Às 4h ele absorve o que foi ensinado.</div>
 <div class="reveal" id="revealBox" hidden></div>
 </section>
 
@@ -132,7 +124,6 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
 <div class="dialog" style="width:min(920px,100%)">
 <h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
-<div class="human-pending" id="humanPendingBanner" hidden></div>
 <p class="muted" id="thorSummarySub"></p>
 <div id="thorSummaryBody"></div>
 <div class="actions"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
@@ -386,26 +377,8 @@ function syncThorSummaryBtn(){
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
 }
-async function checkHumanPendingBanner(bifAnswered){
- const banner=$('humanPendingBanner');banner.hidden=true;banner.innerHTML='';
- // Aviso só quando a bifurcação terminou (resumo completo).
- if(!items.length||bifAnswered<items.length)return;
- try{
-  const d=await api('/challenges');
-  const day=(d.challenges||[]).filter(c=>c.date===date&&c.slot!=='teste');
-  if(!day.length)return; // sem avaliação gerada neste dia: nada a cobrar
-  const done=day.filter(c=>c.evaluatedByMe).length;
-  if(done>=day.length)return; // já fez: ignora, sem aviso
-  banner.innerHTML='<strong>⚠️ Você ainda não fez a avaliação humana de hoje</strong> ('+done+'/'+day.length+' lances). Ela é a principal — a bifurcação é a secundária.<br><a href="/hbr2-avaliacao.html">⭐ Ir para a avaliação humana</a>';
-  banner.hidden=false;
- }catch(e){
-  banner.innerHTML='<strong>⚠️ Não consegui conferir a avaliação humana de hoje.</strong> Se você já fez, ignora este aviso.<br><a href="/hbr2-avaliacao.html">⭐ Conferir a avaliação humana</a>';
-  banner.hidden=false;
- }
-}
-async function openThorSummary(){
+function openThorSummary(){
  const answered=items.filter(item=>item.myVote);
- await checkHumanPendingBanner(answered.length);
  $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
   answered.length+' de '+items.length+' respondidas · sem spoiler nas pendentes.';
  const body=$('thorSummaryBody');body.innerHTML='';
@@ -425,7 +398,7 @@ async function openThorSummary(){
    :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
     (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
   card.append(h,lines);
-  if(mine)card.append(statsTable(item),replyBox(item));
+  if(mine)card.append(statsTable(item));
   body.append(card);
  });
  $('thorSummaryModal').hidden=false;
@@ -451,9 +424,7 @@ function thorNota(item,branch){
 function notaText(item){
  const a=thorNota(item,'A'),b=thorNota(item,'B');
  if(a===null||b===null)return'Nota do THOR: sem dados neste conjunto antigo.';
- return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000.'+
-  (a<1000&&b<1000?' As duas opções são ruins (abaixo de 1000): '+
-   item.thorPreference.preferred+' é só a menos ruim.':'');
+ return'Nota do THOR: A '+a+'/2000 × B '+b+'/2000.';
 }
 const OUTCOME_LABEL={gol_do_time_com_a_bola:'gol',gol_contra:'gol contra',
  posse_controlada_adversario:'posse do adversário',tempo_esgotado:'sem desfecho'};
@@ -475,12 +446,8 @@ function outcomesText(item){
  }
  const pct=(branch,key)=>Math.round(
   (item.simulation.branches[branch].outcomeCounts[key]||0)/reps*100)+'%';
- const truncA=Math.round((item.simulation.branches.A.outcomeCounts.tempo_esgotado||0)/reps*100);
- const truncB=Math.round((item.simulation.branches.B.outcomeCounts.tempo_esgotado||0)/reps*100);
  return'Desfechos em '+reps+' repetições: '+outcomeKeys(item).slice(0,3)
-  .map(key=>OUTCOME_LABEL[key]+' A '+pct('A',key)+' × B '+pct('B',key)).join(' · ')+'.'+
-  ((truncA||truncB)?' Gol contra depois do corte de 8s fica truncado e não foi contado'+
-   ' (bateram no corte: A '+truncA+'% × B '+truncB+'%).':'');
+  .map(key=>OUTCOME_LABEL[key]+' A '+pct('A',key)+' × B '+pct('B',key)).join(' · ')+'.';
 }
 function revealText(item){
  if(!item.myVote)return '';
@@ -489,9 +456,7 @@ function revealText(item){
  const why=item.thorPreference.explanation?.summary||
   'Sem medidas do lance guardadas neste conjunto antigo.';
  return '🤖 THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+
-  '\nPor quê: '+why+'\n'+outcomesText(item)+
-  ((item.similarLessons||[]).length
-    ? '\n📚 '+item.similarLessons.map(l=>l.citation).join('\n📚 ') : '');
+  '\nPor quê: '+why+'\n'+outcomesText(item);
 }
 function statsRows(item){
  const reps=item.simulation.repetitions||100;
@@ -558,10 +523,15 @@ function fmtStat(v,fmt){
  return (Math.round(v*100)/100).toString().replace('.',',')+'×';
 }
 function statsTable(item){
- const wrap=document.createElement('div');wrap.className='stats-wrap';
+ // Minimizada por padrão: só abre se clicar (details sem 'open').
+ const wrap=document.createElement('details');wrap.className='stats-wrap';
+ const sum=document.createElement('summary');
+ sum.textContent='Estatísticas completas A × B ';
+ const hint=document.createElement('span');hint.className='stats-hint';
+ hint.textContent='(minimizado — clica pra expandir)';
+ sum.append(hint);wrap.append(sum);
+ const scroll=document.createElement('div');scroll.className='stats-scroll';
  const table=document.createElement('table');table.className='stats-table';
- const cap=document.createElement('caption');cap.textContent='Estatísticas completas A × B';
- cap.style.cssText='text-align:left;font-weight:900;color:#ffe08a;padding:4px 0';table.append(cap);
  const head=document.createElement('tr');
  for(const t of ['Estatística','A','B','Diferença A − B']){
   const th=document.createElement('th');th.textContent=t;head.append(th);}
@@ -585,34 +555,7 @@ function statsTable(item){
  const note=document.createElement('p');note.className='muted';note.style.margin='6px 0 0';
  note.textContent=(item.simulation.branches.A.eventStats?'':'Conjunto antigo: passe, recuperação e contra-ataque não foram medidos nas repetições guardadas — entram nos próximos. ')
   +(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Entra no treino de preferência.');
- wrap.append(table,note);return wrap;
-}
-function replyBox(item){
- const wrap=document.createElement('div');wrap.style.marginTop='10px';
- const title=document.createElement('b');title.textContent='Retrucar o THOR';
- const hint=document.createElement('p');hint.className='muted';hint.style.margin='4px 0';
- hint.textContent='Depois do voto podes retrucar quantas vezes quiser; o texto entra na absorção das 04:00.';
- const list=document.createElement('div');
- const ta=document.createElement('textarea');ta.rows=3;ta.maxLength=4000;
- ta.placeholder='Discorda? Explica pro THOR onde ele errou…';
- ta.style.cssText='width:100%;box-sizing:border-box';
- const btn=document.createElement('button');btn.type='button';btn.textContent='Enviar retrucada';
- const msg=document.createElement('span');msg.className='muted';msg.style.marginLeft='8px';
- const render=listData=>{list.innerHTML='';for(const r of listData){
-   const p=document.createElement('p');p.style.margin='6px 0';
-   p.textContent='🗣️ '+r.text;list.append(p);}};
- api('/bifurcation/replies?date='+encodeURIComponent(date)+
-   '&itemId='+encodeURIComponent(item.itemId))
-   .then(d=>render(d.replies||[])).catch(()=>{});
- btn.onclick=async()=>{const text=ta.value.trim();if(!text){msg.textContent='Escreve algo primeiro.';return;}
-  btn.disabled=true;msg.textContent='Enviando…';
-  try{await api('/bifurcation/reply',{method:'POST',
-    body:JSON.stringify({date,itemId:item.itemId,text})});
-   ta.value='';msg.textContent='Retrucada guardada — entra na absorção das 04:00.';
-   const d=await api('/bifurcation/replies?date='+encodeURIComponent(date)+
-     '&itemId='+encodeURIComponent(item.itemId));render(d.replies||[]);
-  }catch(e){msg.textContent=e.message;}finally{btn.disabled=false;}};
- wrap.append(title,hint,list,ta,btn,msg);return wrap;
+ scroll.append(table);wrap.append(scroll,note);return wrap;
 }
 function selectItem(item){
  current=item;
@@ -626,7 +569,7 @@ function selectItem(item){
  $('frameInfo').textContent='Pronto pra reproduzir (play/pause e velocidade, sem spoiler da escolha do THOR).';
  const reveal=$('revealBox');reveal.hidden=!item.myVote;reveal.textContent='';
  if(item.myVote){const rp=document.createElement('p');rp.style.whiteSpace='pre-wrap';rp.style.margin='0';
-  rp.textContent=revealText(item);reveal.append(rp,statsTable(item),replyBox(item));}
+  rp.textContent=revealText(item);reveal.append(rp,statsTable(item));}
  for(const branch of['A','B']){const box=$('branchReveal'+branch);
   box.hidden=!item.myVote;box.textContent=branchRevealText(item,branch);}
  syncPickButtons();

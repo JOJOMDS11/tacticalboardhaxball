@@ -119,7 +119,7 @@
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <h3>THOR neural (rede treinada no teu feedback; candidato aprovado influencia a decisão)</h3>
+      <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
@@ -901,7 +901,7 @@
               (active.neural ? ", rede neural " + active.neural.version +
                 " com teto ±" + active.neural.influenceCap : ", sem rede neural") +
               "). Influencia a decisão dos próximos conjuntos."
-            : "Versão ativa: base (nenhum candidato aprovado ainda)."));
+            : "Versão ativa: base (ainda não transcendi)."));
           const ba = d.sorteadaBeforeAfter;
           if (ba) root.append(node("p", "stat-sub",
             "Antes × depois nas sorteadas (só medem, nunca treinaram): antes " +

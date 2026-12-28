@@ -1565,8 +1565,34 @@ export function createHandler({ store, env }) {
       if (route === '/absorption' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o diário de aprendizado.' }, 403);
         const records = await absorptionRecords();
+        // Diário refeito no rerun (thor-diary/*-rerun-*) manda na tela:
+        // é a versão bonita, com a cabeça de agora. Registro antigo
+        // continua no store, mas texto velho de candidato/aprovação
+        // nunca mais aparece — ele transcende sozinho.
+        const refeitos = new Map();
+        for (const k of await store.list('thor-diary/')) {
+          if (!k.includes('-rerun-')) continue;
+          const d0 = await store.get(k);
+          if (d0?.date && (!refeitos.get(d0.date) ||
+              String(d0.writtenAt) > String(refeitos.get(d0.date).writtenAt)))
+            refeitos.set(d0.date, d0);
+        }
+        const limpaLinha = l => /candidato|aprovação do João|modelo ativo só muda/i.test(l)
+          ? 'Transcendi sozinho: minha cabeça ativa muda sem aprovação ' +
+            'de ninguém. Rollback manual continua, se eu fizer muita bosta.'
+          : l;
+        const diary = records.map(r => {
+          const refeito = refeitos.get(r.rerun?.date || r.diary?.date);
+          const lessons = [...new Set((r.diary?.lessons || []).map(limpaLinha))];
+          if (!refeito) return { ...r.diary, lessons };
+          const [yy, mm, dd] = refeito.date.split('-');
+          return { date: refeito.date,
+            title: dd + '/' + mm + '/' + yy +
+              ' — diário refeito, com a cabeça de agora',
+            lessons: [...(refeito.lines || []), ...lessons] };
+        });
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
-          diary: records.map(r => r.diary), absorptions: records,
+          diary, absorptions: records,
           latestCandidate: records.at(-1)?.candidate || null });
       }
       if (route === '/absorption/run' && request.method === 'POST') {
@@ -1729,8 +1755,8 @@ export function createHandler({ store, env }) {
           mechThemes.join(', ') + '. Fake shot e uso de cliente/OS eu não consigo ' +
           'confirmar pelo replay — guardo como ensino de vocês, não como fato medido.');
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
-          ' retrucada(s) de vocês depois do voto — texto entra no candidato, ' +
-          'não vira verdade sozinho.');
+          ' retrucada(s) de vocês depois do voto — texto entra na minha ' +
+          'reflexão, não vira verdade sozinho. Posso retrucar de volta.');
         lessons.push('Hoje eu transcendo sozinho às 04:00: sem esperar ' +
           'aprovação de ninguém.');
         if (backlogDays.length > 1 || (backlogDays[0] && backlogDays[0] < todaySaoPaulo()))
@@ -2003,6 +2029,29 @@ export function createHandler({ store, env }) {
           modelTouched: !!transcendedModel,
           totalAbsorbedReviews: totalReviews, totalAbsorbedBifurcationVotes: totalVotes,
           note: ABSORPTION_NOTE };
+        // Rerun: diário de ontem REESCRITO bonito, com a personalidade
+        // e a cabeça de agora (reflexão + opinião específica dele),
+        // e é ESSE texto que aparece na tela — não o burocrático.
+        let diaryRefeito = null;
+        if (rerunDate) {
+          const original = await store.get('thor-diary/' + rerunDate + '.json');
+          const seq = (await store.list('thor-diary/' + rerunDate + '-rerun-')).length + 1;
+          diaryRefeito = await buildDiary(rerunDate, {
+            rerun: { de: rerunDate, refeitoEm: new Date().toISOString(),
+              versao: seq, versaoAnteriorPreservada: !!original,
+              semReset: true, semRecriarAvaliacaoBifurcacao: true,
+              absorptionId: candidate.candidateId,
+              motivo: 'releu o feedback de ' + rerunDate +
+                ' e reescreveu o diário com a memória de agora' } });
+          diaryRefeito._seq = seq;
+        }
+        const [ry, rm, rd] = (rerunDate || date).split('-');
+        const diaryEntry = diaryRefeito
+          ? { date: rerunDate,
+              title: rd + '/' + rm + '/' + ry +
+                ' — diário refeito, com a cabeça de agora',
+              lessons: [...(diaryRefeito.lines || []), ...lessons] }
+          : { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons };
         const record = { absorptionId: candidate.candidateId, date,
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
@@ -2015,7 +2064,7 @@ export function createHandler({ store, env }) {
           reviewedKeys: reviewEntries.map(e => e.key), verdicts,
           replies: newReplies.map(r => ({ replyId: r.replyId, date: r.date,
             itemId: r.itemId, reviewerId: r.reviewerId, text: r.text })),
-          diary: { date, title: d + '/' + m + '/' + y + ' — aprendi', lessons },
+          diary: diaryEntry,
           backlog,
           rerun: rerunDate ? { date: rerunDate, refeitoEm: new Date().toISOString(),
             semReset: true, semRecriarAvaliacaoBifurcacao: true,
@@ -2034,22 +2083,14 @@ export function createHandler({ store, env }) {
         if (neural.weights && !semTreinoNovo) await clearNeuralOpinions();
         await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json',
           { ...candidate, trainingVotes: totalVotes, createdAt: record.absorbedAt });
-        // Rerun refaz o diário da data relida (versão nova, original
-        // preservado no store; GET /diary mostra a refeita). Sem reset:
+        // Rerun: grava o diário refeito (versão nova, original
+        // preservado no store; tela mostra a refeita). Sem reset:
         // cofre, versões do modelo e histórico continuam os mesmos.
-        let diaryRefeito = null;
-        if (rerunDate) {
-          const original = await store.get('thor-diary/' + rerunDate + '.json');
-          const seq = (await store.list('thor-diary/' + rerunDate + '-rerun-')).length + 1;
-          diaryRefeito = await buildDiary(rerunDate, {
-            rerun: { de: rerunDate, refeitoEm: new Date().toISOString(),
-              versao: seq, versaoAnteriorPreservada: !!original,
-              semReset: true, semRecriarAvaliacaoBifurcacao: true,
-              absorptionId: record.absorptionId,
-              motivo: 'releu o feedback de ' + rerunDate +
-                ' e reescreveu o diário com a memória de agora' } });
+        if (diaryRefeito) {
+          const { _seq, ...refeitoLimpo } = diaryRefeito;
+          diaryRefeito = refeitoLimpo;
           await store.setNew('thor-diary/' + rerunDate + '-rerun-' +
-            String(seq).padStart(3, '0') + '.json', diaryRefeito);
+            String(_seq).padStart(3, '0') + '.json', diaryRefeito);
         }
         await releaseLock();
         return json({ ok: true, created: true, absorption: record,
