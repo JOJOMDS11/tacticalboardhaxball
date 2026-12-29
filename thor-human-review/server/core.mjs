@@ -782,6 +782,80 @@ export function decidirJogadaCofre(e) {
     duvidaMotivo: marca === 'duvida' ? criterio : null };
 }
 export const decidirCofre = entries => (entries || []).map(decidirJogadaCofre);
+// Forca duvida PROPRIA com replay (jojos 29/12): entrada do estudo de
+// replay guarda numeros (bola, 6 jogadores, opcoes A/B com alvo). A cena
+// e RECONSTRUIDA desse estado guardado - rotulada assim, nunca fingindo
+// frame original nem pegando bifurcacao/desafio/avaliacao.
+export const ROTULO_OPCAO_COFRE = { pass:'passar a bola', passe:'passar a bola',
+  shoot:'chutar', chute:'chutar', run:'correr com a bola', dribble:'driblar',
+  press:'pressionar quem tá com a bola', cover:'cobrir a linha do gol',
+  hold:'segurar a posicao', support:'dar apoio', clear:'tirar a bola da area',
+  wall:'usar a parede', recuo:'recuar pra reorganizar' };
+export const rotuloOpcaoCofre = o => {
+  const kind = Array.isArray(o) ? o[0] : o;
+  return ROTULO_OPCAO_COFRE[String(kind||'').toLowerCase()] || String(kind||'opcao').replace(/_/g,' ');
+};
+export function cenaReconstruidaCofre(e) {
+  const n = e?.numbers || {};
+  const bola = Array.isArray(n.bola) ? n.bola : null;
+  const jogs = Array.isArray(n.jogadores) ? n.jogadores : [];
+  const ops = Array.isArray(n.opcoes) ? n.opcoes : [];
+  if (!bola || jogs.length !== 6 || ops.length < 2) return null;
+  // GK/VL/PV por time pela distancia ao proprio gol (sempre 3, nunca 2 PV)
+  const base = [];
+  for (const team of [1,2]) {
+    const golX = team === 1 ? -550 : 550;
+    const doTime = jogs.map((j,i)=>({j,i})).filter(x=>Number(x.j[0])===team)
+      .sort((a,b)=>Math.abs(a.j[1]-golX)-Math.abs(b.j[1]-golX));
+    if (doTime.length !== 3) return null;
+    doTime.forEach((x,k)=>base.push({ id:x.i, team:team===2?'blue':'red',
+      role:['GK','VL','PV'][k], x:Number(x.j[1])||0, y:Number(x.j[2])||0 }));
+  }
+  const focal = [...base].sort((a,b)=>
+    Math.hypot(a.x-bola[0],a.y-bola[1])-Math.hypot(b.x-bola[0],b.y-bola[1]))[0];
+  const framesDe = op => {
+    const kind = String(Array.isArray(op)?op[0]:op||'').toLowerCase();
+    const alvo = { x:Number(op?.[1])||0, y:Number(op?.[2])||0 };
+    const bolaVai = /pass|shoot|chut|clear|wall|drib|run/.test(kind);
+    const frames = [];
+    for (let t=0;t<=180;t+=3) {
+      const u = t/180, ease = 1-Math.pow(1-u,2);
+      const bx = bola[0]+(bolaVai?(alvo.x-bola[0])*ease:0);
+      const by = bola[1]+(bolaVai?(alvo.y-bola[1])*ease:0);
+      frames.push({ tick:t, ball:[Math.round(bx),Math.round(by)],
+        players: base.map(q=>{
+          let x=q.x, y=q.y;
+          if (q.id===focal.id) { const f=bolaVai?0.45:1;
+            x+=(alvo.x-q.x)*ease*f; y+=(alvo.y-q.y)*ease*f; }
+          else { x+=(bx-q.x)*0.08*ease; y+=(by-q.y)*0.08*ease; }
+          return [q.id,q.team,q.role,Math.round(x),Math.round(y)];
+        }) });
+    }
+    return frames;
+  };
+  return { focalId:focal.id, reconstruida:true,
+    opcoes:ops.slice(0,2).map(rotuloOpcaoCofre),
+    A:framesDe(ops[0]), B:framesDe(ops[1]) };
+}
+// Motivo da duvida variado: categoria + opcoes + convicção + o que falta
+// separar muda por tipo de lance. Nada de mesma frase pra todo mundo.
+export function motivoDuvidaCofre(e) {
+  const ops = (e?.numbers?.opcoes||[]).map(rotuloOpcaoCofre);
+  const pref = e?.opiniao?.preferred==='B'?'B':'A';
+  const pA = Number.isFinite(e?.opiniao?.probabilityA)?e.opiniao.probabilityA:0.5;
+  const conv = Math.round((pref==='A'?pA:1-pA)*100);
+  const cat = String(e?.category||'lance').replace(/_/g,' ');
+  const falta = { 'com bola':'se o passe sai limpo ou se ele devia ter chutado antes',
+    'sem bola':'se ele fecha a linha certa ou só corre atrás da jogada',
+    'defensiva':'se pressionar abre o gol ou se cobrir deixa o chute livre' }[cat]
+    || 'qual das duas leituras o replay sustenta melhor';
+  const a = ops[0]||'opção A', b = ops[1]||'opção B';
+  return 'Eu tô em dúvida de verdade aqui ('+cat+'): de um lado, '+a+
+    '; do outro, '+b+'. Eu prefiro o '+pref+', mas com só '+conv+
+    '% de convicção, entao quase empatou na minha cabeça. Minha dúvida é '+
+    falta+'. Assiste o A e o B separados e me diz onde eu li errado.';
+}
+
 // Jogador: alguns em bom/ruim, sem rating externo. Limiar da nota THOR
 // manda primeiro (>=6,2 bom, <=4,8 ruim). Se a lista atual ficar toda
 // no meio, top/bottom 15% (mínimo 1 de cada, com pelo menos 4 notas)
@@ -844,9 +918,23 @@ export function classificarJogadoresThor(lista) {
       .map(([c,v]) => (j.criterios?.[c]?.rotulo || {passe:'passa bem',decisao:'chuta/decide perto do gol',gk:'fecha o gol',posicao:'segura o contexto'}[c]||c) + ' ' + v + '/10').join(' · ');
     const amostra = partidasN + ' partida(s)' +
       (partidasN < 10 ? ' — amostra curta, olho com desconfiança' : '');
+    // Motivo variado (jojos: mesma resposta pra todos = preguica): lidera
+    // pelo criterio mais alto DELE e frase muda pelo nome/fato.
+    const ordemCrit = Object.entries(crit).sort((a,b)=>b[1]-a[1]).map(([c])=>c);
+    const fraseForte = { passe:fortes.find(f=>f.startsWith('passa')),
+      decisao:fortes.find(f=>f.startsWith('chuta')||f.startsWith('deixa')),
+      gk:fortes.find(f=>f.startsWith('fecha')), posicao:fortes.find(f=>f.startsWith('segura')) };
+    const fortesOrd = [...new Set(ordemCrit.map(c=>fraseForte[c]).filter(Boolean)
+      .concat(fortes))];
+    const semente = [...String(j.nome||'')].reduce((a,c)=>a+c.charCodeAt(0),0);
+    const fatoLider = ordemCrit[0]==='decisao'
+      ? porPartida((Number(f.gols)||0)+(Number(f.assistencias)||0)).toFixed(2)+' gol+assist/partida'
+      : ordemCrit[0]==='gk' ? porPartida(f.defesas).toFixed(1)+' defesas/partida'
+      : porPartida(f.passes).toFixed(1)+' passes/partida';
+    const aberturas = ['bom porque ','bom: ','rende porque '];
     let motivo = classe === 'bom'
-      ? 'bom porque ' + (fortes.slice(0,3).join('; ') || 'os critérios dele rendem acima do meio') +
-        ' (' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')'
+      ? aberturas[semente%3] + (fortesOrd.slice(0,2).join('; ') || 'os critérios dele rendem acima do meio') +
+        ' ['+fatoLider+'] (' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')'
       : classe === 'ruim'
         ? 'ruim porque ' + (fracos.slice(0,3).join('; ') || 'os critérios dele rendem abaixo do meio') +
           ' (' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')'
@@ -2701,7 +2789,7 @@ export function createHandler({ store: storeRaw, env }) {
           diary: await store.get('thor-diary/' + date + '.json') });
         return json({ ok: true, created: true, diary }, 201);
       }
-      // Rerun SO do diario de hoje: reescreve com a cabeca de agora,
+      // Rerun SO do diario de hoje: reescreve com a cabeça de agora,
       // versao nova preservando a antiga. NAO recria avaliacao nem
       // bifurcacao, NAO reseta nada, NAO treina.
       if (route === '/diary/rerun-today' && request.method === 'POST') {
@@ -2915,18 +3003,17 @@ export function createHandler({ store: storeRaw, env }) {
               heuristicB: numbers?.heuristicB, opcoes: numbers?.opcoes } })) });
       }
 
-      // Cofre manda 3 duvidas PROPRIAS: regra do jojos (29/12) - nunca
-      // coisa de bifurcacao, desafio do dia ou avaliacao humana. So
-      // entrada do estudo de replay do cofre (origem estudo-replay) com
-      // cena propria gravada; nada de completar com item de bifurcacao.
-      if (route === '/cofre/duvidas' && request.method === 'GET') {
-        if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
+      // Cofre manda 3 duvidas PROPRIAS com replay, FORCADO (jojos
+      // 29/12): nunca bifurcacao/desafio/avaliacao. Entrada do estudo de
+      // replay sem cena gravada ganha cena reconstruida dos numeros do
+      // cofre (bola+6 jogadores+alvos A/B), gravada na entrada. GET ja
+      // forca; POST /cofre/duvidas/forcar e o comando da VPS.
+      const gerarDuvidasCofre = async () => {
         const entries = decidirCofre(await cofreEntries());
         const fbs = [];
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
         const respondidas = new Set(fbs.map(f => f.entryId));
-        // IDs ja usados em bifurcacao/desafio/avaliacao: fora, sempre.
         const usadosFora = new Set();
         const colheIds = (v, prof=0) => {
           if (!v || prof > 4) return;
@@ -2945,32 +3032,58 @@ export function createHandler({ store: storeRaw, env }) {
         const opcoesDistintas = ops => {
           const kinds = (ops || []).map(o => Array.isArray(o) ? o[0] : o)
             .filter(Boolean);
-          return kinds.length < 2 || kinds[0] !== kinds[1];
+          return kinds.length >= 2 && kinds[0] !== kinds[1];
         };
-        const proprias = entries.filter(e => e.marca === 'duvida' &&
+        const candidatas = entries.filter(e =>
             e.origem === 'estudo-replay' &&
-            (e.cena?.A?.length || e.cena?.B?.length) &&
             !respondidas.has(e.entryId) &&
             !usadosFora.has(String(e.playId)) &&
             !usadosFora.has(String(e.entryId)) &&
-            opcoesDistintas(e.numbers?.opcoes))
+            opcoesDistintas(e.numbers?.opcoes) &&
+            (e.cena?.A?.length || e.cena?.B?.length || cenaReconstruidaCofre(e)))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
-        const duvidas = proprias.slice(0, 3)
-          .map(e => ({ entryId: e.entryId, playId: e.playId, date: e.date || null,
-            category: e.category || null, marca: e.marca, notaThor: e.notaThor,
-            criterio: e.criterioDecisao, duvidaMotivo: e.duvidaMotivo,
-            preferred: e.opiniao?.preferred || null,
-            probabilityA: e.opiniao?.probabilityA ?? null,
-            opcoes: e.numbers?.opcoes || null, cena: e.cena,
-            resultado: e.cena?.resultado || null,
-            frame: e.frame || e.state || null,
-            replay: e.replay || e.replayFile || e.sourceReplay || null,
-            origem: 'cofre-proprio' }));
-        return json({ ok: true, duvidas, totalDuvidas: proprias.length,
-          respondidas: respondidas.size,
+        // Diversifica categoria: nao manda 3 iguais.
+        const escolhidas = [], cats = new Set();
+        for (const e of candidatas) {
+          if (escolhidas.length >= 3) break;
+          if (cats.has(e.category) && candidatas.length > 3) continue;
+          escolhidas.push(e); cats.add(e.category);
+        }
+        for (const e of candidatas) {
+          if (escolhidas.length >= 3) break;
+          if (!escolhidas.includes(e)) escolhidas.push(e);
+        }
+        // Grava a cena reconstruida na entrada (estavel, nao regenera).
+        const gravar = escolhidas.filter(e => !(e.cena?.A?.length || e.cena?.B?.length));
+        if (gravar.length) {
+          const porId = new Map(gravar.map(e => [e.entryId, cenaReconstruidaCofre(e)]));
+          const todas = await cofreEntries();
+          await saveCofre(todas.map(e => porId.has(e.entryId)
+            ? { ...e, cena: porId.get(e.entryId) } : e), []);
+          for (const e of gravar) e.cena = porId.get(e.entryId);
+        }
+        const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
+          playId: e.playId, date: e.date || todaySaoPaulo(),
+          category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
+          criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
+          preferred: e.opiniao?.preferred || null,
+          probabilityA: e.opiniao?.probabilityA ?? null,
+          opcoes: (e.numbers?.opcoes || []).map(rotuloOpcaoCofre),
+          cena: e.cena, resultado: e.cena?.resultado || null,
+          origem: 'cofre-proprio' }));
+        return { ok: true, duvidas, totalDuvidas: candidatas.length,
+          respondidas: respondidas.size, forcado: true,
           note: duvidas.length >= 3
-            ? '3 dúvidas próprias do cofre (nunca bifurcação/desafio/avaliação); renova no ciclo 04:00. Teu veredito vira reflexão, não ordem.'
-            : 'Só ' + duvidas.length + ' dúvida(s) própria(s) do cofre com replay gravado agora; não completo com bifurcação/desafio/avaliação. O estudo de replay guarda a cena nas próximas e completa as 3.' });
+            ? '3 duvidas proprias do cofre com replay (cena reconstruida dos numeros guardados quando nao havia frame; nunca bifurcacao/desafio/avaliacao). Teu veredito vira reflexao das 04:00, nao ordem.'
+            : 'So ' + duvidas.length + ' entrada(s) propria(s) do estudo de replay no cofre agora; nao completo com bifurcacao/desafio/avaliacao. Roda o estudo de replay na VPS pra ele guardar mais.' };
+      };
+      if (route === '/cofre/duvidas' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
+        return json(await gerarDuvidasCofre());
+      }
+      if (route === '/cofre/duvidas/forcar' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm força dúvida do cofre.' }, 403);
+        return json(await gerarDuvidasCofre());
       }
       if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
@@ -3037,6 +3150,11 @@ export function createHandler({ store: storeRaw, env }) {
           .slice(0, 60).filter(x => x?.playId);
         const before = await cofreEntries();
         const merged = mergeCofre(before, novas, { date: todaySaoPaulo() });
+        // Cena que chega depois gruda na entrada que ja existia.
+        const cenaNova = new Map(novas.filter(e=>e.cena).map(e=>[e.playId,e.cena]));
+        merged.entries = merged.entries.map(e =>
+          cenaNova.has(e.playId) && !(e.cena?.A?.length||e.cena?.B?.length)
+            ? { ...e, cena: cenaNova.get(e.playId) } : e);
         const excluirIds = new Set(excluir.map(x => x.playId));
         const kept = merged.entries.filter(e => !excluirIds.has(e.playId));
         const removedByStudy = merged.entries

@@ -286,8 +286,16 @@ function classificarJogadores(jogadores) {
       : j.notaThor >= 6.2 ? 'bom' : j.notaThor <= 4.8 ? 'ruim' : 'duvida';
     const rotulos = Object.values(j.criterios || {})
       .sort((a, b) => b.nota - a.nota).map(v => v.rotulo).filter(Boolean);
+    const semente = [...String(j.nome||'')].reduce((a,c)=>a+c.charCodeAt(0),0);
+    const fato = rotulos[0] && rotulos[0].includes('chuta')
+      ? ((j.gols+j.assistencias)/j.partidas).toFixed(2)+' gol+assist/partida'
+      : rotulos[0] && rotulos[0].includes('fecha')
+      ? (j.defesas/j.partidas).toFixed(1)+' defesas/partida'
+      : (j.passes/j.partidas).toFixed(1)+' passes/partida';
     let classeMotivo = classe === 'bom'
-      ? 'bom porque ' + (rotulos.slice(0, 2).join(' e ') || 'rende acima do meio') +
+      ? ['bom porque ','bom: ','rende porque '][semente%3] +
+        (rotulos.slice(0, 2).join(' e ') || 'rende acima do meio') +
+        ' ['+fato+']; ' +
         ' (' + j.partidas + ' partida(s); nota THOR ' + j.notaThor.toFixed(1) + ' é só o resumo)'
       : classe === 'ruim'
         ? 'ruim porque ' + (rotulos.slice(-2).join(' e ') || 'rende abaixo do meio') +
