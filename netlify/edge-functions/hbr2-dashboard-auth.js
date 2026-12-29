@@ -154,7 +154,8 @@ export default async function hbr2DashboardAuth(request, context) {
   }
 
   const isPrivateLab = url.pathname === "/hbr2-desafio" || url.pathname.startsWith("/hbr2-desafio/");
-  if (url.pathname === "/hbr2-modelos.html" || isPrivateLab) {
+  if (url.pathname === "/hbr2-desafio/versions.json" && (request.method === "GET" || request.method === "HEAD")) return context.next(); // so indice de versoes; paginas do lab seguem so adm
+  if (isPrivateLab) {
     if (!configured) return notConfiguredPage();
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "GET, HEAD" }) });
     if (await isValidSession(cookieValue(request, COOKIE_NAME), sessionSecret)) return context.next();
@@ -163,4 +164,4 @@ export default async function hbr2DashboardAuth(request, context) {
   return context.next();
 }
 
-export const config = { path: ["/hbr2-modelos.html", "/hbr2-desafio", "/hbr2-desafio/*", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };
+export const config = { path: ["/hbr2-desafio", "/hbr2-desafio/*", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };

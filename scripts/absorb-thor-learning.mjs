@@ -5,8 +5,8 @@
 // sem esperar 50 votos. Sorteada nunca treina; modelo ativo intacto,
 // só muda com aprovação do João. Senha vem do ambiente privado do
 // serviço (/etc/default/jojo-thor-daily-challenge), nunca do código.
-const API_URL = (process.env.THOR_REVIEW_API_URL || '').replace(/\/$/, '');
-const OWNER_PASSWORD = process.env.THOR_REVIEW_PASSWORD_1 || '';
+const API_URL = (process.env.THOR_REVIEW_API_URL || process.env.THOR_API_BASE || 'https://haxballboard.netlify.app').replace(/\/api\/thor-review\/?$/, '').replace(/\/$/, '');
+const OWNER_PASSWORD = process.env.THOR_REVIEW_PASSWORD_1 || process.env.THOR_OWNER_PASSWORD || '';
 
 if (!API_URL || !OWNER_PASSWORD) {
   console.error('Absorção não rodou: THOR_REVIEW_API_URL e/ou THOR_REVIEW_PASSWORD_1 ' +
@@ -25,7 +25,7 @@ if (!login.ok) {
 const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
 const response = await fetch(API_URL + '/api/thor-review/absorption/run', {
   method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
-  body: '{}', signal: AbortSignal.timeout(30000)
+  body: JSON.stringify(process.env.THOR_ABSORPTION_RERUN_DATE ? { rerunDate: process.env.THOR_ABSORPTION_RERUN_DATE } : {}), signal: AbortSignal.timeout(180000)
 });
 const data = await response.json().catch(() => ({}));
 if (!response.ok) {

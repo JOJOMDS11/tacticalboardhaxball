@@ -7,6 +7,7 @@
 // missão, física e tactical-knowledge.json intactos.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
 import { concordanciaMemoriaDiario } from './concordancia-diario.mjs';
+import { diarioAbsorcao } from './diario-absorcao.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
@@ -3316,16 +3317,16 @@ export function createHandler({ store: storeRaw, env }) {
       // ate o desfecho, teto 30s, velocidade normal, campo maior.
       // 3 todo dia: GET ja forca, renova 04:00, respondida sai e
       // entra a proxima. POST /cofre/duvidas/forcar = comando VPS.
-      const gerarDuvidasCofre = async (entriesProntas = null) => {
+      const gerarDuvidasCofre = async (entriesProntas = null) => { const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
         const entries = decidirCofre(entriesProntas || await cofreEntries());
         const fbs = [];
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
-        const respondidas = new Set(fbs.map(f => f.entryId));
+        const minhasFbs = fbs.filter(ehMinha); const respondidas = new Set(minhasFbs.map(f => f.entryId));
         // Respondida nao volta (jojos 29/12: enviou e parecia ter que
         // digitar tudo de novo): casa tambem por playId, porque o
         // entryId muda quando o estudo reposta a mesma jogada.
-        const respondidasPlay = new Set(fbs.map(f => f.playId).filter(Boolean).map(String));
+        const respondidasPlay = new Set(minhasFbs.map(f => f.playId).filter(Boolean).map(String));
         const usadosFora = new Set();
         const colheIds = (v, prof=0) => {
           if (!v || prof > 4) return;
@@ -3413,10 +3414,10 @@ export function createHandler({ store: storeRaw, env }) {
         return { ok: true, duvidas, totalDuvidas: candidatas.length,
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
-          jaFeitasHoje: new Set(fbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
+          jaFeitasHoje: new Set(minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
           // Feitas hoje com o texto dele (so leitura na pagina): ele ve
           // que ja enviou e nao precisa responder a mesma de novo.
-          feitasHoje: fbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito))
+          feitasHoje: minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito))
             .sort((a,b)=>String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')))
             .map(f=>({entryId:f.entryId,playId:f.playId||null,veredito:f.veredito,
               categoria:f.categoria||null,recordedAt:f.recordedAt||null,
@@ -3426,16 +3427,28 @@ export function createHandler({ store: storeRaw, env }) {
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
       };
-      if (route === '/cofre/duvidas' && request.method === 'GET') {
-        if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
+      if (route === '/pendencias' && request.method === 'GET') {
+        const diasDe = async (prefixo) => { const set=new Set();
+          for (const k of await store.list(prefixo)) { const v=await store.get(k).catch(()=>null);
+            const d=v?.date||v?.data||String(k).match(/\d{4}-\d{2}-\d{2}/)?.[0]; if(d) set.add(d); } return set; };
+        const [plays,bifs] = await Promise.all([diasDe('plays/'),diasDe('bifurcations/')]);
+        const minhas = async (prefixo) => { const set=new Set();
+          for (const k of await store.list(prefixo)) { const v=await store.get(k).catch(()=>null);
+            if ((v?.reviewerId||'')===me.reviewerId && (v?.date||v?.data)) set.add(v.date||v.data); } return set; };
+        const [rev,votos] = await Promise.all([minhas('reviews/'),minhas('bifurcation-votes/')]);
+        let cofreAbertas = 0;
+        try { cofreAbertas = (await gerarDuvidasCofre()).duvidas.length; } catch {}
+        return json({ ok:true, avaliacaoDias:[...plays].filter(d=>!rev.has(d)).length,
+          bifurcacaoDias:[...bifs].filter(d=>!votos.has(d)).length, cofreAbertas });
+      }
+      if (route === '/cofre/duvidas' && request.method === 'GET') { // todos avaliadores, isolado por pessoa
         return json(await gerarDuvidasCofre());
       }
       if (route === '/cofre/duvidas/forcar' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm força dúvida do cofre.' }, 403);
         return json(await gerarDuvidasCofre());
       }
-      if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
-        if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
+      if (route === '/cofre/duvidas/feedback' && request.method === 'POST') { // todos avaliadores
         const b = await request.json().catch(() => ({}));
         const veredito = ['bom','ruim','duvida','retrucada','continuacao'].includes(b.veredito) ? b.veredito : null;
         const botoesMarcados = (Array.isArray(b.botoesMarcados)?b.botoesMarcados:[]).map(x=>String(x).slice(0,120)).slice(0,10);
@@ -4129,9 +4142,12 @@ export function createHandler({ store: storeRaw, env }) {
         const absorbedCofreDuvidaIds = new Set(previous.flatMap(r =>
           r.absorbedCofreDuvidaIds || []));
         const cofreDuvidaFbs = [];
+        const cofreIdsRerun = new Set(previous.filter(r => r.date === rerunDate)
+          .flatMap(r => r.absorbedCofreDuvidaIds || []));
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k);
-          if (v && v.feedbackId && !absorbedCofreDuvidaIds.has(v.feedbackId))
+          if (v && v.feedbackId && (!absorbedCofreDuvidaIds.has(v.feedbackId) ||
+              cofreIdsRerun.has(v.feedbackId)))
             cofreDuvidaFbs.push(v);
         }
         // Backlog pendente das 04:00: tudo que nunca foi absorvido, de
@@ -4789,27 +4805,37 @@ export function createHandler({ store: storeRaw, env }) {
           diaryRefeito._seq = seq;
         }
         const [ry, rm, rd] = (rerunDate || date).split('-');
-        const seenDiaryLines = new Set();
-        const diarySections = [
-          ...(diaryRefeito?.lines?.length
-            ? [{ title: 'Minha reflexão', lines: diaryRefeito.lines }] : []),
-          { title: 'O que absorvi e o que eu acho', lines: lessons }]
-          .map(sec => ({ ...sec, lines: [...new Set(sec.lines)]
-            .filter(l => !seenDiaryLines.has(l) && seenDiaryLines.add(l)) }))
-          .filter(sec => sec.lines.length);
+        // Diario absorcao forma 7,5+ (jojos 29/12): resumo por tema,
+        // defesa + % concordancia, uma citacao curta, zero molde/lista.
+        const diarioNovo = diarioAbsorcao({ date: rerunDate || date,
+          reviews: newReviews.length,
+          mediaReviews: newReviews.length ? (starsSum / newReviews.length).toFixed(1) : null,
+          votes: newVotes.length,
+          votesMatch: newVotes.filter(v => v.choice === v.thorPreferred).length,
+          temas: mechThemes, desafios: newThorDesafios,
+          cofre: cofreDuvidaFbs.length,
+          cofreVereditos: cofreDuvidaFbs.map(f => f.veredito),
+          anexos: anexosNestaRodada, replies: newReplies.length,
+          neural: neural.weights && !semTreinoNovo
+            ? 'Minha rede treinou só no voto de treino novo e nas minhas opiniões que saíram do cofre.'
+            : 'Sem voto de treino novo, não retreinei o mesmo voto antigo.',
+          transcendencia: transcendedModel
+            ? 'Transcendi pra ' + transcendedModel.versionLabel + ' sozinho, sem aprovação.'
+            : 'Transcendência de hoje foi 0%: cabeça ativa continua ' + (activeBefore?.versionLabel || 'base') + '.',
+          backlogDias: backlogDays.length });
+        const diarySections = [{ title: 'O que absorvi e o que eu acho',
+          lines: diarioNovo.paragrafos }];
         // A seção 'Ressalva sobre os avaliadores' é o quadro/tabela
         // (nome, opinião dele, concorda ou não) em diaryEntry.avaliadores.
         const diaryEntry = diaryRefeito
           ? { date: rerunDate,
               title: rd + '/' + rm + '/' + ry +
                 ' — diário refeito, com a cabeça de agora',
-              lessons: [...new Set([...(diaryRefeito.lines || []),
-                ...lessons, ...avaliadoresOpiniao.diaryLines])],
+              lessons: diarioNovo.paragrafos, concordanciaPct: diarioNovo.concordanciaPct,
               sections: diarySections,
               avaliadores: avaliadoresOpiniao.rows }
           : { date, title: d + '/' + m + '/' + y + ' — aprendi',
-              lessons: [...new Set([...lessons,
-                ...avaliadoresOpiniao.diaryLines])],
+              lessons: diarioNovo.paragrafos, concordanciaPct: diarioNovo.concordanciaPct,
               sections: diarySections,
               avaliadores: avaliadoresOpiniao.rows };
         const record = { absorptionId: candidate.candidateId, date,

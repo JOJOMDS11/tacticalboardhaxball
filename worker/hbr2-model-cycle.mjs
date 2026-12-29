@@ -239,7 +239,8 @@ export function getOrCreateCandidateVersion(index, candidate) {
   const items = Array.isArray(index?.items) ? index.items.slice() : [];
   let entry = items.find(item => item.modelId === candidate.modelId);
   if (!entry) {
-    const version = items.reduce((maximum, item) => Math.max(maximum, Number(item.version) || 0), 0) + 1;
+    const minimum = candidate.date >= '2026-12-29' ? 5 : 1; // v5 e o padrao do laboratorio privado a partir de 29/12
+    const version = Math.max(minimum, items.reduce((maximum, item) => Math.max(maximum, Number(item.version) || 0), 0) + 1);
     entry = {
       version,
       date: candidate.date,
@@ -1525,14 +1526,14 @@ async function status() {
 
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
-  if (command === 'prepare') return prepare(date);
+  if (command === 'prepare' || command === 'lab' || command === 'prepare-lab') return prepare(date); // lab: gera candidata privada padrao (v5+) sem promover site publico
   if (command === 'summary') return summarize(date);
   if (command === 'sync') return syncLatestKnowledge(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
   if (command === 'feedback') return feedback(date, reason.join(' '));
   if (command === 'status') return status();
-  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | sync [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo] | feedback AAAA-MM-DD texto]');
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare|lab [AAAA-MM-DD] | summary [AAAA-MM-DD] | sync [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo] | feedback AAAA-MM-DD texto]');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });
