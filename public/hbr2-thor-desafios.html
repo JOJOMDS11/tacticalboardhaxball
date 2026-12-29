@@ -120,7 +120,15 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
  <div style="width:min(640px,100%);max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:16px;padding:18px;color:#f5f2ff;box-shadow:0 18px 50px #000c">
   <h2 style="margin:0 0 8px">🧠 Opinião do THOR</h2>
   <div id="thorOpiniaoTxt" style="line-height:1.55;white-space:pre-wrap"></div>
-  <div style="color:#aaa4bc;font-size:13px;margin-top:10px">Retruca embaixo da resposta dele na página. Depois da absorção das 04:00, o recibo cai no 📥 Inbox do THOR.</div>
+  <div style="color:#aaa4bc;font-size:13px;margin-top:10px">Um toque já responde, sem retrucar. Chips de motivo são opcionais. Depois da absorção das 04:00, o recibo cai no 📥 Inbox do THOR.</div>
+  <div id="thorOpiniaoChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+   <button type="button" data-opiniao-veredito="concordo" style="flex:1 1 120px;padding:11px;background:#14532d;color:#fff;border:1px solid #22c55e;border-radius:10px;font-weight:900;cursor:pointer">Concordo</button>
+   <button type="button" data-opiniao-veredito="concordo_parte" style="flex:1 1 140px;padding:11px;background:#713f12;color:#fff;border:1px solid #eab308;border-radius:10px;font-weight:900;cursor:pointer">Concordo em parte</button>
+   <button type="button" data-opiniao-veredito="discordo" style="flex:1 1 120px;padding:11px;background:#7f1d1d;color:#fff;border:1px solid #ef4444;border-radius:10px;font-weight:900;cursor:pointer">Discordo</button>
+   <button type="button" data-opiniao-veredito="nao_entendi" style="flex:1 1 120px;padding:11px;background:#374151;color:#fff;border:1px solid #9ca3af;border-radius:10px;font-weight:900;cursor:pointer">Não entendi</button>
+  </div>
+  <div id="thorOpiniaoStatus" style="font-size:13px;margin-top:8px" aria-live="polite"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
    <button type="button" id="thorOpiniaoRetrucar" style="flex:1 1 160px;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:900;cursor:pointer">💬 Retrucar agora</button>
    <button type="button" id="thorOpiniaoProximo" style="flex:1 1 160px;padding:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:10px;font-weight:900;cursor:pointer">Próximo desafio ›</button>
@@ -860,27 +868,50 @@ async function render(){
   /* Mente simples, termos bem simples: o que ele ACHOU que ia dar
      certo em cada acao. Nada de "tentei X vezes", nada de lista
      tecnica com espera/forca. So a ideia, curta. */
+  /* Defesa da jogada inteira (jojos 29/12): comeco/meio/fim, sem
+     repetir "achei que ia dar certo" por acao. Intencao, o que o
+     azul fez, onde quebrou e o que aprendeu. */
   const menteSimples=()=>{
-    const frases=[];
-    for(const o of sol.ordens){
-      const t=o.replace(/^#\d+ Lance \d+ · /,'');
-      let m;
-      if((m=t.match(/^(GK|VL|PV) corre$/))) frases.push('Achei que o '+m[1]+' correndo ia abrir espaço.');
-      else if((m=t.match(/^tabela (GK|VL|PV) → (GK|VL|PV)/))) frases.push('Achei que a tabela do '+m[1]+' pro '+m[2]+' ia dar certo.');
-      else if((m=t.match(/^(GK|VL|PV) → (GK|VL|PV)/))) frases.push('Achei que o passe do '+m[1]+' pro '+m[2]+' ia dar certo.');
-      else if((m=t.match(/^chute (GK|VL|PV)/))) frases.push('Achei que o chute do '+m[1]+' ia entrar.');
-    }
-    if(!frases.length) return 'Não achei nenhuma jogada boa aqui. Travei mesmo — me ensina onde eu errei.';
-    let fim='';
-    const chutou=sol.ordens.some(o=>/chute (GK|VL|PV)/.test(o));
-    if(!chutou) fim+=' Não chutei porque achei que ainda dava pra melhorar a jogada com passe — fiquei esperando abrir mais. Se era pra chutar, eu errei feio.';
-    if(!sol.resultadoEscondido) fim+=sol.gol?' E deu gol.':' Mas não deu gol — se a ideia foi burra, retruca aí embaixo.';
-    return frases.join(' ')+fim;
+    const acoes=sol.ordens.map(o=>o.replace(/^#\d+ Lance \d+ · /,''));
+    if(!acoes.length) return 'Não achei nenhuma jogada boa aqui. Travei mesmo — me ensina onde eu errei.';
+    const correu=acoes.find(a=>/^(GK|VL|PV) corre$/.test(a));
+    const tabela=acoes.some(a=>/^tabela /.test(a));
+    const passes=acoes.filter(a=>/^(GK|VL|PV) → (GK|VL|PV)/.test(a));
+    const chute=acoes.find(a=>/^chute (GK|VL|PV)/.test(a));
+    const perdeu=resultadoLanceRef.some(r=>/perdeu a bola/.test(r));
+    let txt='';
+    if(correu) txt+='Minha ideia foi fazer o '+correu.split(' ')[0]+' correr pra puxar o marcador e abrir a linha do passe. ';
+    else if(tabela) txt+='Minha ideia foi usar a parede pra sair da marcação sem forçar pelo meio. ';
+    else if(passes.length) txt+='Minha ideia foi tocar rápido de pé em pé antes do azul fechar as linhas. ';
+    if(passes.length>1) txt+='Depois eu quis devolver a bola pro companheiro livre, porque achei que o azul ia acompanhar o primeiro passe e atrasar no segundo. ';
+    else if(passes.length===1&&chute) txt+='Com um passe só eu já quis deixar o chute de frente pro gol. ';
+    if(sol.gol) txt+='O azul não fechou a tempo e a jogada terminou em gol — a ideia funcionou, mas não sei se funciona contra marcação fechada. ';
+    else if(perdeu) txt+='Onde quebrou: o azul leu o passe e cortou antes do companheiro dominar. Eu subestimei o tempo de reação dele. ';
+    else if(chute) txt+='Onde quebrou: quando o chute saiu, o GK azul já tava no ângulo. Não foi falta de ideia, foi timing — um toque a mais antes de chutar. ';
+    else txt+='Onde quebrou: fiquei esperando abrir mais e não chutei. Se era pra chutar, errei feio. ';
+    const notaNum=Number(sol.nota);
+    const pct=Number.isFinite(notaNum)&&notaNum>0
+      ?Math.max(35,Math.min(90,Math.round(35+(notaNum/2000)*55)+(sol.gol?5:-5)))
+      :(sol.gol?68:52);
+    txt+='Hoje eu concordo '+pct+'% com a minha própria escolha — concordância minha, não probabilidade de verdade. O que eu testo na próxima é decidir um tempo antes quando o azul já tá fechando.';
+    return txt;
+  };
+  /* Chips de motivo gerados da cena, regra local, sem LLM. */
+  const chipsCena=()=>{
+    const acoes=sol.ordens.join(' ');
+    const chips=[['azul_realista','azul realista']];
+    if(/tabela/.test(acoes)) chips.push(['parede_boa','parede bem usada']);
+    else chips.push(['faltou_parede','faltou parede']);
+    if(resultadoLanceRef.some(r=>/perdeu a bola/.test(r))) chips.push(['passe_cortado','passe cortado']);
+    if(/chute/.test(acoes)&&!sol.gol) chips.push(['faltou_x','faltou o x'],['timing','timing']);
+    if(sol.gol) chips.push(['boa_ideia_execucao_ruim','boa ideia, execução ruim']);
+    chips.push(['gk_azul_mal','GK azul mal posicionado'],['passe_sem_sentido','passe sem sentido']);
+    return chips;
   };
   /* Resultado de CADA lance, do lado do lance: gol / perdeu a bola /
      passe certo / nao chutou. Calculado re-simulando a sequencia.
      Antes da estrela fica escondido (estrela primeiro). */
-  const resultadoLance=[];
+  const resultadoLance=[];const resultadoLanceRef=resultadoLance;
   {let st=copia(sol.s0);
    for(let li=0;li<sol.path.length;li++){
      const r=sim(st,copia(sol.path[li]),true);st=r.s;
@@ -1226,7 +1257,7 @@ async function render(){
     if(!ratingValue||!starsSel){st.innerHTML='<span class="error">Escolhe a nota da solução: muito boa, boa, mais ou menos, ruim ou muito ruim.</span>';return}
     $('save').disabled=true;st.textContent='Salvando…';
     try{
-      const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify({
+      const payloadBase={
         date,desafio,rating,ratingValue,scaleVersion:'escala-unificada-v1',scaleLabel:ESCALA_SOLUCAO[ratingValue],stars:starsSel,
         retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',
         blueTotal:collectBlueTotal(),playerRatings:[],
@@ -1238,18 +1269,43 @@ async function render(){
           scaleVersion:!acaoSemNota[num]&&acaoStars[num]?'escala-unificada-v1':null,scaleLabel:!acaoSemNota[num]&&acaoStars[num]?ESCALA_ACAO[acaoStars[num]]:null,
           comment:(panel.querySelector('[data-acao-comment="'+num+'"]')?.value||'').trim()};}),
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
-          movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}})});
+          movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}};
+      const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify(payloadBase)});
       feedbacks[desafio]=d.feedback;
       /* So limpa depois do servidor confirmar. Primeiro envio limpa
          a etapa 1 e preserva a etapa 2; segundo envio tambem leva
          a etapa 1 revisada no mesmo payload, entao limpa as duas. */
       clearDraftStages(fb?['stage2','stage1']:['stage1']);
       st.innerHTML='<span class="ok">✓ Salvo — '+(fb?'retrucada e azul guardados pra reflexão das 04:00.':'agora o resultado, a mente dele e a prova selada abrem; retrucar e julgar o azul aparecem embaixo.')+'</span>';
-      const opiniaoTxt=(fb?'Retrucada guardada. ':'')+menteSimples()+'\n\nNota dele: '+sol.nota+(sol.gol?' · achou gol':' · não achou gol');
+      const opiniaoTxt=(fb?'Retrucada guardada. ':'')+menteSimples()
+        +(Number.isFinite(Number(sol.nota))?'\n\nNota dele: '+sol.nota:'')
+        +(sol.gol?' · achou gol':' · não achou gol');
       await loadDay();
       const om=document.getElementById('thorOpiniaoModal');
       document.getElementById('thorOpiniaoTxt').textContent=opiniaoTxt;
       om.style.display='flex';
+      const motivosSel=new Set();
+      const chipsBox=document.getElementById('thorOpiniaoChips');
+      chipsBox.innerHTML=chipsCena().map(([v,rot])=>'<button type="button" data-opiniao-motivo="'+v+'" aria-pressed="false" style="padding:7px 11px;background:#241f3d;color:#cdbdff;border:1px solid #4b4269;border-radius:999px;font-weight:800;cursor:pointer">'+rot+'</button>').join('');
+      chipsBox.querySelectorAll('[data-opiniao-motivo]').forEach(b=>b.onclick=()=>{
+        const v=b.dataset.opiniaoMotivo;
+        motivosSel.has(v)?motivosSel.delete(v):motivosSel.add(v);
+        b.setAttribute('aria-pressed',String(motivosSel.has(v)));
+        b.style.background=motivosSel.has(v)?'#7655dd':'#241f3d';b.style.color='#fff';});
+      const opiniaoStatus=document.getElementById('thorOpiniaoStatus');
+      om.querySelectorAll('[data-opiniao-veredito]').forEach(b=>b.onclick=async()=>{
+        om.querySelectorAll('[data-opiniao-veredito]').forEach(x=>x.disabled=true);
+        opiniaoStatus.textContent='Enviando…';
+        try{
+          const r=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify(
+            {...payloadBase,opiniaoResposta:{veredito:b.dataset.opiniaoVeredito,motivos:[...motivosSel]}})});
+          opiniaoStatus.textContent=r.receipt?.confirmed
+            ?'✓ Recibo do servidor: resposta gravada e relida. Entra na reflexão das 04:00.'
+            :'Enviado, mas sem recibo confirmado — confere antes de repetir.';
+          feedbacks[desafio]=r.feedback;
+        }catch(e){opiniaoStatus.textContent=e.message;
+          om.querySelectorAll('[data-opiniao-veredito]').forEach(x=>x.disabled=false);}
+      });
       document.getElementById('thorOpiniaoFechar').onclick=()=>{om.style.display='none';};
       document.getElementById('thorOpiniaoRetrucar').onclick=()=>{om.style.display='none';const t=document.getElementById('retrucada');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();}};
       document.getElementById('thorOpiniaoProximo').onclick=()=>{om.style.display='none';const prox=[1,2,3,4,5].find(n=>!feedbacks[n]);if(prox){desafio=prox;render();window.scrollTo({top:0,behavior:'smooth'});}};
@@ -1858,6 +1914,74 @@ textarea[data-acao-comment]{width:100%!important;max-width:760px!important;margi
   });
  },700);
  window.__thorCaixaFit=fit;
+})();
+</script>
+<script>
+/* Cadeado nos textos (jojos 29/12): trancar o rascunho pra clique,
+   troca de pagina ou F5 nao apagar nem navegar. Valor salvo local,
+   restaurado ao reabrir, readOnly enquanto trancado. Destranca no
+   mesmo botao; envio com recibo continua manual/opcional. */
+(function(){
+  var KEY='thor-cadeado-textos-v1';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return{};}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  function chave(el,i){
+    return location.pathname+'|'+(el.id||el.name||el.getAttribute('data-acao-comment')||el.getAttribute('placeholder')||'texto')+'|'+i;
+  }
+  function elegivel(el){
+    if(el.tagName==='TEXTAREA')return true;
+    if(el.tagName!=='INPUT')return false;
+    var t=(el.type||'text').toLowerCase();
+    if(t!=='text')return false;
+    var ph=(el.placeholder||'').toLowerCase();
+    return /coment|retruc|escrev|opiniao|opinião/.test(ph);
+  }
+  function aplicar(el,i){
+    if(el.dataset.thorCadeado)return;
+    el.dataset.thorCadeado='1';
+    var k=chave(el,i), estado=load(), reg=estado[k]||{};
+    if(reg.value&&!el.value){el.value=reg.value;el.dispatchEvent(new Event('input',{bubbles:true}));}
+    var wrap=document.createElement('span');
+    wrap.style.cssText='position:relative;display:block';
+    el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.style.cssText='position:absolute;top:6px;right:6px;z-index:5;padding:5px 10px;background:#241f3d;color:#cdbdff;border:1px solid #7655dd;border-radius:999px;font-weight:900;cursor:pointer;font-size:12px';
+    wrap.appendChild(btn);
+    function pintar(){
+      var r=load()[k]||{};
+      btn.textContent=r.locked?'🔒 trancado · salvo':'🔓 trancar';
+      btn.title=r.locked?'Texto trancado e salvo neste navegador. Clica pra destrancar.':'Tranca o texto: clique, troca de página e F5 não apagam.';
+      btn.setAttribute('aria-pressed',String(!!r.locked));
+      el.readOnly=!!r.locked;
+      el.style.outline=r.locked?'2px solid #7655dd':'';
+    }
+    btn.onclick=function(ev){
+      ev.preventDefault();ev.stopPropagation();
+      var o=load(),r=o[k]||{};
+      r.locked=!r.locked;r.value=el.value;r.at=Date.now();o[k]=r;save(o);pintar();
+      if(!r.locked)el.focus();
+    };
+    el.addEventListener('input',function(){
+      var o=load(),r=o[k]||{};r.value=el.value;r.at=Date.now();o[k]=r;save(o);
+    });
+    el.addEventListener('click',function(ev){
+      var r=load()[k]||{};
+      if(r.locked){ev.preventDefault();ev.stopPropagation();}
+    },true);
+    pintar();
+  }
+  function varrer(){
+    var els=[].slice.call(document.querySelectorAll('textarea,input')).filter(elegivel);
+    els.forEach(aplicar);
+  }
+  varrer();
+  new MutationObserver(function(){varrer();}).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('beforeunload',function(ev){
+    var o=load(),tem=Object.keys(o).some(function(k){
+      return k.indexOf(location.pathname+'|')===0&&o[k].locked&&o[k].value;});
+    if(tem){ev.preventDefault();ev.returnValue='';}
+  });
 })();
 </script>
 </body>

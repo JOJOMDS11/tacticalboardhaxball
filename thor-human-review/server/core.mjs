@@ -3892,6 +3892,25 @@ export function createHandler({ store: storeRaw, env }) {
           blueRealism = previousFb?.blueRealism || null;
         const retrucadaFinal = body.retrucada === undefined
           ? (previousFb?.retrucada || '') : retrucada;
+        // Resposta do jojos a opiniao dele, um toque, sem retrucar:
+        // Concordo/Concordo em parte/Discordo/Nao entendi + chips de
+        // motivo gerados da cena. Reflexao das 04:00, nao treina direto.
+        const OPINIAO_VEREDITOS = new Set(['concordo','concordo_parte','discordo','nao_entendi']);
+        const OPINIAO_MOTIVOS = new Set(['azul_realista','faltou_parede','parede_boa',
+          'gk_azul_mal','passe_cortado','faltou_x','boa_ideia_execucao_ruim',
+          'passe_sem_sentido','timing']);
+        let opiniaoResposta = previousFb?.opiniaoResposta || null;
+        if (body.opiniaoResposta !== undefined) {
+          const o = body.opiniaoResposta;
+          if (!o || typeof o !== 'object' || Array.isArray(o) ||
+              !OPINIAO_VEREDITOS.has(o.veredito) ||
+              !Array.isArray(o.motivos || []) ||
+              (o.motivos || []).some(m => !OPINIAO_MOTIVOS.has(m)))
+            return json({ error: 'opiniaoResposta inválida.' }, 400);
+          opiniaoResposta = { veredito: o.veredito,
+            motivos: [...new Set(o.motivos || [])].slice(0, 9),
+            trainsNetwork: false, recordedAt: new Date().toISOString() };
+        }
         const record = { kind: 'thor-desafio', date, desafio,
           desafioVersao: diaAtual._versao || 1,
           avaliadoAntesDoResultado: revision === 1,
@@ -3905,14 +3924,24 @@ export function createHandler({ store: storeRaw, env }) {
           stars: playStars, retrucada: retrucadaFinal + momentosTexto(cleanMomentos(body.momentos)),
           momentos: cleanMomentos(body.momentos),
           blueRealism, blueTotal, playerRatings, acoes: acoesFb, solucao, revision,
+          opiniaoResposta,
           recordedAt: new Date().toISOString(),
-          note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
+          note: 'Só adm respondeu; recibo relido do servidor. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
-        const ok = await store.setNew('thor-desafio-feedback/' + date +
-          '-' + desafio + '-' + String(revision).padStart(4, '0') +
-          '.json', record);
+        const recordKey = 'thor-desafio-feedback/' + date +
+          '-' + desafio + '-' + String(revision).padStart(4, '0') + '.json';
+        const ok = await store.setNew(recordKey, record);
         if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
-        return json({ ok: true, feedback: record }, 201);
+        // Recibo do servidor: rele a gravacao antes de confirmar.
+        const relido = await store.get(recordKey);
+        const receipt = { confirmed: !!relido && relido.revision === revision &&
+            (relido.opiniaoResposta?.veredito || null) ===
+              (opiniaoResposta?.veredito || null),
+          revision, veredito: opiniaoResposta?.veredito || null,
+          motivos: opiniaoResposta?.motivos || [] };
+        if (!receipt.confirmed)
+          return json({ error: 'Gravou mas não consegui reler o recibo — confere antes de reenviar.', receipt }, 502);
+        return json({ ok: true, feedback: record, receipt }, 201);
       }
       if (route === '/conexao' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê a conexão.' }, 403);
@@ -4040,20 +4069,32 @@ export function createHandler({ store: storeRaw, env }) {
         // Lock: timer 04:00 + rerun manual ao mesmo tempo não podem
         // treinar/apagar cofre em paralelo (opinião se perdia no conflito).
         const LOCK_KEY = 'thor-locks/absorption.json';
+        const absBody0 = await request.json().catch(() => ({}));
         const lockAtual = await store.get(LOCK_KEY);
-        if (lockAtual && Date.now() - Date.parse(lockAtual.at || 0) < 600000)
-          return json({ error: 'Absorção já rodando; espera terminar.' }, 409);
+        const lockIdade = lockAtual ? Date.now() - Date.parse(lockAtual.at || 0) : Infinity;
+        // Trava presa de rodada que quebrou: lock velho/invalido expira
+        // e recupera sem apagar backlog. forceUnlock (so adm) destrava
+        // na hora depois de conferir o log, declarado na resposta.
+        const lockPreso = lockAtual && (!Number.isFinite(lockIdade) || lockIdade >= 600000);
+        if (lockAtual && !lockPreso && absBody0.forceUnlock !== true)
+          return json({ error: 'Absorção já rodando; espera terminar.', lockAgeMs: lockIdade }, 409);
         if (lockAtual) await store.delete(LOCK_KEY);
-        if (!await store.setNew(LOCK_KEY, { at: new Date().toISOString(), by: me.reviewerId }))
+        const lockId = me.reviewerId + '-' + Date.now();
+        if (!await store.setNew(LOCK_KEY, { at: new Date().toISOString(), by: me.reviewerId, lockId,
+            recuperouLockPreso: !!lockPreso, forceUnlock: absBody0.forceUnlock === true }))
           return json({ error: 'Absorção já rodando; espera terminar.' }, 409);
-        const releaseLock = async () => { await store.delete(LOCK_KEY); };
+        const releaseLock = async () => {
+          const atual = await store.get(LOCK_KEY).catch(() => null);
+          if (!atual || atual.lockId === lockId) await store.delete(LOCK_KEY);
+        };
+        try {
         // Rerun (ex.: hoje 13:00 reler ontem): força releitura do feedback
         // da data + refaz o diário dela, SEM recriar avaliação/bifurcação
         // e SEM reset (warm start, histórico append-only). Sem rerunDate
         // é a absorção normal das 04:00 — que lê TODO o backlog pendente:
         // dia sem resposta não expira; se responderem tudo de uma vez,
         // entra tudo na próxima 04:00, nada fica pra trás.
-        const absBody = await request.json().catch(() => ({}));
+        const absBody = absBody0;
         const rerunDate = absBody.rerun === true ? yesterdaySaoPaulo()
           : (typeof absBody.rerunDate === 'string' &&
              /^\d{4}-\d{2}-\d{2}$/.test(absBody.rerunDate)
@@ -4083,6 +4124,16 @@ export function createHandler({ store: storeRaw, env }) {
         const allThorDesafios = await thorDesafioLatest();
         const backlogThorDesafios = allThorDesafios.filter(r =>
           !absorbedThorDesafioKeys.has(thorDesafioKey(r)));
+        // Feedback das duvidas do cofre no escopo da absorcao (bug
+        // 29/12: so existia em /conexao e quebrava as 04:00).
+        const absorbedCofreDuvidaIds = new Set(previous.flatMap(r =>
+          r.absorbedCofreDuvidaIds || []));
+        const cofreDuvidaFbs = [];
+        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const v = await store.get(k);
+          if (v && v.feedbackId && !absorbedCofreDuvidaIds.has(v.feedbackId))
+            cofreDuvidaFbs.push(v);
+        }
         // Backlog pendente das 04:00: tudo que nunca foi absorvido, de
         // qualquer dia (sem corte de data). Rerun soma a releitura da
         // data pedida mesmo se já absorvida, sem duplicar contagem.
@@ -4946,6 +4997,7 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ ok: true, created: true, absorption: record, anexosTrechoApagados, inbox: { created: inboxCreated, schedule: '04:00 America/Sao_Paulo', rerunDate: rerunDate || null, recibosDeOntem: rerunDate ? inboxCreated : 0 },
           backlog, diaryRefeito,
           semRecriar: record.semRecriar }, 201);
+        } finally { await releaseLock(); }
       }
 
       // Inbox do avaliador: recibo curto das 04:00 (gerado na absorção).

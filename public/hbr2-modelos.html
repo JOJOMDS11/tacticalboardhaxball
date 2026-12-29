@@ -2462,5 +2462,73 @@ textarea[data-acao-comment]{width:100%!important;max-width:760px!important;margi
  window.__thorCaixaFit=fit;
 })();
 </script>
+<script>
+/* Cadeado nos textos (jojos 29/12): trancar o rascunho pra clique,
+   troca de pagina ou F5 nao apagar nem navegar. Valor salvo local,
+   restaurado ao reabrir, readOnly enquanto trancado. Destranca no
+   mesmo botao; envio com recibo continua manual/opcional. */
+(function(){
+  var KEY='thor-cadeado-textos-v1';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return{};}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+  function chave(el,i){
+    return location.pathname+'|'+(el.id||el.name||el.getAttribute('data-acao-comment')||el.getAttribute('placeholder')||'texto')+'|'+i;
+  }
+  function elegivel(el){
+    if(el.tagName==='TEXTAREA')return true;
+    if(el.tagName!=='INPUT')return false;
+    var t=(el.type||'text').toLowerCase();
+    if(t!=='text')return false;
+    var ph=(el.placeholder||'').toLowerCase();
+    return /coment|retruc|escrev|opiniao|opinião/.test(ph);
+  }
+  function aplicar(el,i){
+    if(el.dataset.thorCadeado)return;
+    el.dataset.thorCadeado='1';
+    var k=chave(el,i), estado=load(), reg=estado[k]||{};
+    if(reg.value&&!el.value){el.value=reg.value;el.dispatchEvent(new Event('input',{bubbles:true}));}
+    var wrap=document.createElement('span');
+    wrap.style.cssText='position:relative;display:block';
+    el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.style.cssText='position:absolute;top:6px;right:6px;z-index:5;padding:5px 10px;background:#241f3d;color:#cdbdff;border:1px solid #7655dd;border-radius:999px;font-weight:900;cursor:pointer;font-size:12px';
+    wrap.appendChild(btn);
+    function pintar(){
+      var r=load()[k]||{};
+      btn.textContent=r.locked?'🔒 trancado · salvo':'🔓 trancar';
+      btn.title=r.locked?'Texto trancado e salvo neste navegador. Clica pra destrancar.':'Tranca o texto: clique, troca de página e F5 não apagam.';
+      btn.setAttribute('aria-pressed',String(!!r.locked));
+      el.readOnly=!!r.locked;
+      el.style.outline=r.locked?'2px solid #7655dd':'';
+    }
+    btn.onclick=function(ev){
+      ev.preventDefault();ev.stopPropagation();
+      var o=load(),r=o[k]||{};
+      r.locked=!r.locked;r.value=el.value;r.at=Date.now();o[k]=r;save(o);pintar();
+      if(!r.locked)el.focus();
+    };
+    el.addEventListener('input',function(){
+      var o=load(),r=o[k]||{};r.value=el.value;r.at=Date.now();o[k]=r;save(o);
+    });
+    el.addEventListener('click',function(ev){
+      var r=load()[k]||{};
+      if(r.locked){ev.preventDefault();ev.stopPropagation();}
+    },true);
+    pintar();
+  }
+  function varrer(){
+    var els=[].slice.call(document.querySelectorAll('textarea,input')).filter(elegivel);
+    els.forEach(aplicar);
+  }
+  varrer();
+  new MutationObserver(function(){varrer();}).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('beforeunload',function(ev){
+    var o=load(),tem=Object.keys(o).some(function(k){
+      return k.indexOf(location.pathname+'|')===0&&o[k].locked&&o[k].value;});
+    if(tem){ev.preventDefault();ev.returnValue='';}
+  });
+})();
+</script>
 </body>
 </html>
