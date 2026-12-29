@@ -843,7 +843,7 @@ export function motivoDuvidaCofre(e) {
     cenaTxt+' '+travou+' Dei nota '+(nota??'sem dados')+'/10 pra jogada, com só '+
     conv+'% de convicção — ou seja, quase empatou na minha cabeça e eu não '+
     'consigo separar sozinho se foi escolha errada, tempo errado ou posição '+
-    'anterior errada. Assiste a jogada inteira (um replay só, sem ramo A/B) '+
+    'anterior errada.'+(e?.temaDuvida?' O que eu fico pensando durante o dia e: '+e.temaDuvida+'.':'')+' Assiste a jogada inteira (um replay só, sem ramo A/B) '+
     'e me diz: foi bom, foi ruim ou é dúvida mesmo? E me explica onde eu li errado.';
 }
 
@@ -2748,7 +2748,7 @@ export function createHandler({ store: storeRaw, env }) {
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
-          diaryLines: [...new Set([...focusLine,
+          diaryLines: [...new Set(['Mente do dia: fico pensando nas 3 duvidas do meu cofre enquanto estudo replay (uma jogada real cada, sem A/B, ate 30s) — nem que seja duvida de drible, eu trago 3 todo dia pro jojos julgar. Nao e ordem pra mim, e reflexao.',...focusLine,
             'Decidi meu cofre com nota minha: ' + decisaoCofre.marcas.bom +
             ' boa(s), ' + decisaoCofre.marcas.duvida + ' em dúvida explicada, ' +
             decisaoCofre.marcas.ruim + ' ruim(ns), nota média ' +
@@ -3147,7 +3147,7 @@ export function createHandler({ store: storeRaw, env }) {
         // Cena que chega depois gruda na entrada que ja existia.
         const cenaNova = new Map(novas.filter(e=>e.cena).map(e=>[e.playId,e.cena]));
         merged.entries = merged.entries.map(e =>
-          cenaNova.has(e.playId) && !jogadaRealCofre(e)
+          cenaNova.has(e.playId)
             ? { ...e, cena: cenaNova.get(e.playId) } : e);
         const excluirIds = new Set(excluir.map(x => x.playId));
         const kept = merged.entries.filter(e => !excluirIds.has(e.playId));
