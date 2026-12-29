@@ -41,6 +41,17 @@ if (!data.created) {
   console.log(a.diary.title + ': ' + a.diary.lessons.join(' '));
   console.log('Candidato ' + a.candidate.candidateId +
     ' aguardando aprovação do João; modelo ativo intacto.');
+  // Teste 04:00 de verdade: declara o que rodou (simulacao simples,
+  // dois ramos, resultado no inbox) e o que nao rodou com motivo.
+  const testes04 = Array.isArray(a.testes04) ? a.testes04 : [];
+  const rodaram = testes04.filter(t => t.rodou);
+  console.log('Testes 04:00: ' + rodaram.length + ' resultado(s) no inbox' +
+    (rodaram.length ? ' (' + rodaram.map(t => t.date + '/' + t.itemId +
+      ' vencedor ' + t.vencedor + ' em ' + t.repeticoes + ' repetições/ramo')
+      .join('; ') + ')' : '') + '.');
+  for (const t of testes04.filter(t => !t.rodou))
+    console.log('Teste 04:00 NÃO rodou pra ' + t.origem + ': ' +
+      (t.motivoNaoRodou || 'cena incompleta') + ' (declarado no inbox).');
 }
 
 // Fundamentos: depois da absorção, coleta contagens reais da memória

@@ -1,0 +1,11 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const core=readFileSync('thor-human-review/server/core.mjs','utf8');
+const modelos=readFileSync('public/hbr2-modelos.html','utf8');
+const tpl=readFileSync('templates/desafio-base.html','utf8');
+for(const t of ['pendente-04','refletida-04','reciboEnvio','versaoThor','dificuldadeAzul','alternativaThor','/jogadas-salvas/editar','/jogadas-salvas/apagar','/jogadas-salvas/duplicar','absorbedReplyIds']) assert(core.includes(t),'core sem '+t);
+assert(core.includes("status: 'pendente-04'"),'recibo sem status pendente');
+assert(core.includes('Já mandada pro'),'editar/apagar apos enviar nao bloqueia');
+for(const t of ['refletida às 04:00','pendente da reflexão','recibo de envio','Duplicar','Apagar','Salvar edição','Lado a lado','versão do THOR','dificuldade do azul']) assert(modelos.includes(t),'modelos sem '+t);
+for(const t of ['versaoThor','dificuldadeAzul','alternativaThor','GEN.sol']) assert(tpl.includes(t),'template sem '+t);
+console.log('RESUMO: pingos replay salvo OK status pendente/refletido recibo editar/apagar/duplicar versao dificuldade alternativa lado-a-lado');

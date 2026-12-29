@@ -385,29 +385,58 @@ export function buildThorReflection(candidate, comparison, evaluation, previous 
   };
 }
 
+// Monologo do laboratorio (jojos 29/12): escrita de nerd de
+// Moneyball SO neste texto — fala bonito mas da pra entender, todo
+// numero com denominador/comparacao e o que ele significa (e o que
+// nao prova). Resto do THOR mantem a escrita atual; isto nao e voz.
 export function renderThorReflection(reflection) {
-  const lines = ['## Diário de reflexão do THOR', '', '**O que percebi de novo**'];
-  if (reflection.newDiscoveries?.length) {
-    for (const item of reflection.newDiscoveries) lines.push('- ' + item.feature + ': ' + item.previous + ' → ' + item.current + ' (+' + item.delta + ').');
-  } else lines.push('- Nesta rodada não identifiquei novas evidências táticas comprovadas nos replays. Não vou chamar aumento de métrica de aprendizado tático.');
-  lines.push('', '**O que melhorei no gerador**');
-  for (const item of reflection.improvements || []) lines.push('- ' + item);
-  lines.push('', '**O que considero crítico ou ruim**');
-  for (const item of reflection.problems || []) lines.push('- ' + item);
-  lines.push('', '**Minha opinião sobre a movimentação**', '- ' + (reflection.movementSnapshot?.reason || 'Sem avaliação disponível.'), '- Veredito atual: `' + (reflection.movementSnapshot?.verdict || 'indisponível') + '`.');
-  const movementCounts = Object.entries(reflection.movementSnapshot?.counts || {}).filter(([, count]) => Number(count) > 0);
-  if (movementCounts.length) lines.push('- Registros observados: ' + movementCounts.map(([name, count]) => name + ' (' + count + ')').join('; ') + '.');
-  lines.push('', '**Opiniões que revisei desde a avaliação anterior**');
-  if (reflection.previousReflectionDate && reflection.revisions?.length) {
-    for (const item of reflection.revisions) lines.push('- ' + item.topic + ': antes eu classificava como `' + item.previous + '`; agora classifico como `' + item.current + '`. Motivo: ' + item.reason);
-  } else if (reflection.previousReflectionDate) {
-    lines.push('- Não mudei os vereditos principais em relação a ' + reflection.previousReflectionDate + '; vou rever essa posição quando surgirem evidências novas ou regressões.');
+  const nl = String.fromCharCode(10);
+  const paragrafos = ['## Diário de reflexão do THOR'];
+  const descobertas = reflection.newDiscoveries || [];
+  if (descobertas.length) {
+    const totalDelta = descobertas.reduce((t, i) => t + (Number(i.delta) || 0), 0);
+    paragrafos.push('Eu passo o dia contando o que os outros acham que não vale contar, então deixa eu começar pelo placar que importa pra mim: nesta rodada apareceram ' +
+      descobertas.length + ' padrão(ões) com evidência nova ou maior nos replays, somando +' + totalDelta +
+      ' registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi ' +
+      descobertas.map(item => item.feature + ' (' + item.previous + ' → ' + item.current + ', +' + item.delta + ')').join(', ') +
+      '. Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído.');
   } else {
-    lines.push('- Esta é minha primeira autoavaliação registrada. Nas próximas versões vou comparar minhas opiniões com este registro e poderei discordar delas quando os dados justificarem.');
+    paragrafos.push('Hoje eu não achei padrão tático novo comprovado nos replays, e prefiro dizer isso limpo a vender fumaça: zero evidência nova não é fracasso, é o denominador me lembrando que métrica de gerador não substitui replay. Quem confunde as duas coisas compra jogador pelo highlight.');
   }
-  lines.push('', '**Próxima coisa que preciso provar**', '- Aumentar partidas independentes, reduzir repetição de fingerprints, melhorar validação técnica e observar movimentação em partidas completas separadas do treino.');
-  lines.push('', '_' + (reflection.note || 'Autoavaliação baseada nos dados disponíveis.') + '_');
-  return lines.join(String.fromCharCode(10));
+  const melhorias = reflection.improvements || [];
+  if (melhorias.length) paragrafos.push('No gerador, o que eu leio é o seguinte: ' +
+    melhorias.join(' ') +
+    ' Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.');
+  const problemas = reflection.problems || [];
+  if (problemas.length) paragrafos.push('Agora a parte que dói, porque é nela que mora o desconto: ' +
+    problemas.join(' ') +
+    ' É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.');
+  const mov = reflection.movementSnapshot || {};
+  const movCounts = Object.entries(mov.counts || {}).filter(([, c]) => Number(c) > 0);
+  const movTotal = movCounts.reduce((t, [, c]) => t + Number(c), 0);
+  paragrafos.push('Sobre movimentação — meu fundamento favorito de subestimar — meu veredito hoje é "' +
+    String(mov.verdict || 'indisponível').replace(/_/g, ' ') + '". ' + (mov.reason || 'Sem avaliação disponível.') +
+    (movCounts.length
+      ? ' O que eu vi de verdade foram ' + movTotal + ' registro(s): ' +
+        movCounts.map(([name, count]) => name + ' (' + count + ', ' +
+          Math.round(Number(count) / movTotal * 100) + '% do total)').join('; ') +
+        '. Percentual sem denominador é torcida; com denominador, vira decisão.'
+      : ' Sem registro contado, eu não invento percentual pra enfeitar a frase.'));
+  if (reflection.previousReflectionDate && reflection.revisions?.length) {
+    paragrafos.push('E eu mudei de ideia, que é o que gente honesta faz quando o número manda: ' +
+      reflection.revisions.map(item => 'em ' + item.topic + ' eu classificava como "' +
+        String(item.previous).replace(/_/g, ' ') + '" e agora classifico como "' +
+        String(item.current).replace(/_/g, ' ') + '" (' + item.reason + ')').join('; ') +
+      '. Teimosia é virtude até o dado cobrar a conta.');
+  } else if (reflection.previousReflectionDate) {
+    paragrafos.push('Não mudei os vereditos principais desde ' + reflection.previousReflectionDate +
+      ' — não por orgulho, mas porque nenhuma evidência nova pagou o preço de me fazer mudar. Quando pagar, eu mudo e deixo registrado.');
+  } else {
+    paragrafos.push('Esta é minha primeira autoavaliação registrada: a partir daqui, cada opinião minha tem um preço de ontem pra comparar. Sem histórico, qualquer um parece gênio.');
+  }
+  paragrafos.push('A próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.');
+  paragrafos.push('_' + (reflection.note || 'Autoavaliação baseada nos dados disponíveis.') + '_');
+  return paragrafos.join(nl + nl);
 }
 
 async function recordThorReflection(candidate, comparison, evaluation) {
@@ -426,49 +455,62 @@ async function recordThorReflection(candidate, comparison, evaluation) {
   await fs.writeFile(path.join(folder, 'resumo-thor.md'), narrative, { mode: 0o640 });
   return { reflection, narrative, historyPath };
 }
+// Mesmo monologo Moneyball do laboratorio (fallback sem reflexao
+// registrada): numero sempre com denominador, comparacao e sentido.
 export function renderThorSelfAssessment(candidate, comparison, evaluation) {
-  const lines = ['## Autoavaliação do THOR', '', '**Minha leitura dos dados:**'];
+  const nl = String.fromCharCode(10);
   const accepted = Number(candidate?.acceptedMatchCount) || 0;
   const target = Number(candidate?.dataQuality?.minimumSuggestedMatches) || 50;
   const technical = candidate?.technicalReportSummary || {};
   const percent = value => (Number(value || 0) * 100).toFixed(1).replace('.', ',') + '%';
   const fmt = value => Number(value || 0).toFixed(3).replace('.', ',');
+  const paragrafos = ['## Autoavaliação do THOR'];
   if (comparison?.hasNewEvidence === true) {
-    lines.push('Encontrei novas evidências táticas mensuráveis em relação à referência anterior.');
-    for (const item of [...(comparison.newEvidence || []), ...(comparison.increased || [])].slice(0, 6)) lines.push('- ' + item.feature + ': ' + item.previous + ' → ' + item.current + ' (+' + item.delta + ').');
+    const itens = [...(comparison.newEvidence || []), ...(comparison.increased || [])].slice(0, 6);
+    paragrafos.push('Eu trabalho com o que o mercado ignora, e hoje o mercado piscou: apareceram evidências táticas mensuráveis novas em relação à referência anterior — ' +
+      itens.map(item => item.feature + ' (' + item.previous + ' → ' + item.current + ', +' + item.delta + ')').join(', ') +
+      '. Contagem subindo é convite pra olhar, não prova de aprendizado; prova é o padrão voltar em partida que eu nunca vi.');
   } else {
-    const unchanged = Number(comparison?.unchanged) || 0;
-    lines.push('Não identifiquei novos padrões táticos comprovados nesta comparação. ' + unchanged + ' características permaneceram iguais; não devo afirmar que aprendi uma nova jogada a partir destes dados.');
+    paragrafos.push('Nenhum padrão tático novo comprovado nesta comparação: ' + (Number(comparison?.unchanged) || 0) +
+      ' característica(s) ficaram iguais. Eu não vou chamar estabilidade de evolução só porque a frase fica bonita — quem faz isso paga salário de craque pra jogador mediano.');
   }
   const before = evaluation?.baseline;
   const after = evaluation?.proposed;
   if (before && after) {
-    lines.push('', '**O que mostrou sinal positivo no playtest:**');
-    lines.push('- Soluções válidas: ' + before.generated + '/' + before.attempts + ' → ' + after.generated + '/' + after.attempts + '.');
-    lines.push('- Média de passes por jogada: ' + fmt(before.averagePasses) + ' → ' + fmt(after.averagePasses) + '.');
-    lines.push('- Média de movimentações: ' + fmt(before.averageMovements) + ' → ' + fmt(after.averageMovements) + '.');
-    lines.push('- Diversidade de categorias: ' + before.categoryDiversity + ' → ' + after.categoryDiversity + '.');
-    lines.push('- Uso de orientação técnica: ' + percent(before.technicalGuidanceShare) + ' → ' + percent(after.technicalGuidanceShare) + '.');
-    lines.push('- Participação dos três atacantes: ' + percent(before.threePlayerShare) + ' → ' + percent(after.threePlayerShare) + '.');
     const baseSamples = Array.isArray(before.samples) ? before.samples : [];
     const candidateSamples = Array.isArray(after.samples) ? after.samples : [];
     const baseByIndex = new Map(baseSamples.filter(sample => Number.isInteger(sample.index)).map(sample => [sample.index, sample.fingerprint]));
     const paired = candidateSamples.filter(sample => baseByIndex.has(sample.index) && sample.fingerprint);
     const identical = paired.filter(sample => baseByIndex.get(sample.index) === sample.fingerprint).length;
-    if (paired.length) lines.push('- Nos pares de mesmo índice, ' + identical + '/' + paired.length + ' cenários repetiram exatamente o fingerprint da referência; isso ainda não comprova a meta de 85% de jogadas originais.');
-    if (evaluation.qualityScore?.baseline != null && evaluation.qualityScore?.proposed != null) lines.push('- Índice composto do benchmark: ' + fmt(evaluation.qualityScore.baseline) + ' → ' + fmt(evaluation.qualityScore.proposed) + '.');
-    if (evaluation.status === 'melhora_detectada' && evaluation.approvalEligible === true) lines.push('', '**Conclusão:** o benchmark encontrou uma melhora segura e o candidato pode seguir para revisão humana. Isso não ativa o modelo automaticamente.');
-    else lines.push('', '**Conclusão:** estes resultados são sinais de playtest, não uma melhora tática comprovada. Não recomendo promover este candidato; o modelo ativo deve permanecer protegido.');
+    paragrafos.push('No playtest, o placar foi este: soluções válidas ' + before.generated + '/' + before.attempts +
+      ' → ' + after.generated + '/' + after.attempts + ' (é taxa de acerto com denominador, não impressão); média de passes por jogada ' +
+      fmt(before.averagePasses) + ' → ' + fmt(after.averagePasses) + ', ou seja, construção ' +
+      (Number(after.averagePasses) >= Number(before.averagePasses) ? 'mais longa' : 'mais curta') +
+      ' antes do chute; movimentações por jogada ' + fmt(before.averageMovements) + ' → ' + fmt(after.averageMovements) +
+      '; diversidade de categorias ' + before.categoryDiversity + ' → ' + after.categoryDiversity +
+      '; orientação técnica em ' + percent(before.technicalGuidanceShare) + ' → ' + percent(after.technicalGuidanceShare) +
+      ' dos cenários; os três atacantes participando em ' + percent(before.threePlayerShare) + ' → ' + percent(after.threePlayerShare) + ' das jogadas.' +
+      (paired.length ? ' Nos ' + paired.length + ' pares comparáveis, ' + identical +
+        ' repetiram exatamente o desenho da referência (' + Math.round(identical / paired.length * 100) +
+        '% de repetição) — a meta de 85% de jogadas originais continua não demonstrada, e originalidade é onde mora o desconto que ninguém quer pagar.' : '') +
+      (evaluation.qualityScore?.baseline != null && evaluation.qualityScore?.proposed != null
+        ? ' O índice composto do benchmark foi de ' + fmt(evaluation.qualityScore.baseline) + ' pra ' + fmt(evaluation.qualityScore.proposed) + ', número útil pra ordenar, perigoso pra idolatrar.' : ''));
+    paragrafos.push(evaluation.status === 'melhora_detectada' && evaluation.approvalEligible === true
+      ? 'Minha conclusão, sem romantismo: o benchmark encontrou melhora segura o bastante pra candidata seguir pra revisão humana. Isso não ativa modelo nenhum sozinho — no meu mundo, quem assina o cheque ainda confere a planilha.'
+      : 'Minha conclusão, sem romantismo: isto é sinal de playtest, não melhora tática comprovada. Não recomendo promover a candidata; o modelo ativo continua protegido até o número merecer a promoção.');
   } else {
-    lines.push('', 'O benchmark comparativo não está disponível; não posso declarar melhora do gerador.');
+    paragrafos.push('O benchmark comparativo não está disponível, então eu não declaro melhora do gerador. Sem jogo, sem scout; sem scout, sem opinião cara.');
   }
-  lines.push('', '**O que ainda me limita:**');
-  lines.push('- Base tática: ' + accepted + '/' + target + ' partidas independentes aceitas (' + Math.max(0, target - accepted) + ' ainda faltam para a referência inicial).');
-  lines.push('- Modelo técnico: acurácia ' + (technical.validationAccuracy == null ? 'indisponível' : percent(technical.validationAccuracy)) + ', balanceada ' + (technical.validationBalancedAccuracy == null ? 'indisponível' : percent(technical.validationBalancedAccuracy)) + '; partidas de validação: ' + (Number(technical.validationMatches) || 0) + '/10.');
-  lines.push('- Meta técnica de 80% comprovada: ' + (technical.achieved80 === true ? 'sim' : 'não') + '.');
-  lines.push('- Ainda preciso de evidências explícitas de terceiro homem, passe em profundidade, virada de jogo, finalizações, goleiro e cobertura.');
-  lines.push('', '**Próximo foco:** ampliar a amostra com partidas distintas, validar em partidas inteiras separadas do treino e aumentar a diversidade real dos cenários. Campo e física Bazinga x3 permanecem inalterados.');
-  return lines.join(String.fromCharCode(10));
+  paragrafos.push('O que ainda me limita é aritmética simples: minha base tem ' + accepted + ' de ' + target +
+    ' partidas independentes aceitas pra referência inicial — faltam ' + Math.max(0, target - accepted) +
+    ', e amostra pequena faz qualquer percentual parecer mais certo do que é. O modelo técnico está em acurácia ' +
+    (technical.validationAccuracy == null ? 'indisponível' : percent(technical.validationAccuracy)) + ' (balanceada ' +
+    (technical.validationBalancedAccuracy == null ? 'indisponível' : percent(technical.validationBalancedAccuracy)) +
+    ') em ' + (Number(technical.validationMatches) || 0) + '/10 partidas de validação; a meta de 80% está ' +
+    (technical.achieved80 === true ? 'comprovada' : 'não comprovada') +
+    '. E ainda me faltam evidências explícitas de terceiro homem, passe em profundidade, virada de jogo, finalizações, goleiro e cobertura — seis buracos que eu prefiro nomear a esconder.');
+  paragrafos.push('Meu próximo foco é o de sempre, porque é o único que funciona: ampliar a amostra com partidas distintas, validar em partidas inteiras separadas do treino e aumentar a diversidade real dos cenários. Campo e física Bazinga x3 permanecem inalterados — eu mudo minha leitura, não a régua.');
+  return paragrafos.join(nl + nl);
 }
 export function buildDailySummary(candidate, comparison, evaluation, reflection = null) {
   const features = Object.entries(candidate?.categories || {}).flatMap(([category, data]) =>
@@ -845,7 +887,8 @@ function enforceActionEndpointEditing(html) {
 }
 function enforceActionColors(html) {
   const trajectory = /pv\.ev\.kicks\.forEach\(\(k,n\)=>\{[^}]*drawBallTrajectory\(k,[^;]*\)\}\);/;
-  const coloredTrajectory = "pv.ev.kicks.forEach(k=>drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4'));";
+  // Difícil: chute sem prévia de onde bate; passe mantém a prévia.
+  const coloredTrajectory = "pv.ev.kicks.forEach(k=>{if(hard&&k.kind==='chute')return;drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4')});";
   if (trajectory.test(html)) html = html.replace(trajectory, coloredTrajectory);
   else if (!html.includes(coloredTrajectory)) throw new Error('Template HBR2: cores das trajetórias não reconhecidas.');
   const oldMoveLine = /line\(\[s\.a\[i\]\.x,s\.a\[i\]\.y\],\[m\.x,m\.y\],(?:chosen\?'#ffe14a':'#fff'|'#fff'),1\)/g;

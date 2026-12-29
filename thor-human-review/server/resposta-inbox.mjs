@@ -14,6 +14,85 @@ const quemTxt = nome => {
   return n && !/^avaliador-\d+$/.test(n) ? n + ', ' : '';
 };
 
+// Anexo PROVADO (jojos 29/12): resposta com anexo diz que viu e O QUE
+// leu, so com dado guardado do trecho (tempo, amostras, bola inicio/
+// fim, quem tava perto no fim). Print sem posicao = declara sem
+// posicao, nunca inventa onde cada um tava. Aceita o anexo inteiro
+// (frames/posicoes) e o resumo leve guardado no recibo depois que o
+// pesado apaga na reflexao (resumo/bolaInicio/bolaFim/amostras).
+const fmtSeg = v => Number(v).toFixed(1).replace('.', ',');
+const fmtPt = q => q && Number.isFinite(Number(q.x)) && Number.isFinite(Number(q.y))
+  ? '(' + Math.round(Number(q.x)) + ',' + Math.round(Number(q.y)) + ')' : null;
+const nomeJogadorAnexo = q => {
+  const papel = String(q?.role || '').toUpperCase();
+  const cor = q?.team === 'blue' ? ' azul' : q?.team === 'red' ? ' vermelho' : '';
+  return papel ? papel + cor : null;
+};
+export function provaAnexoInbox(momentos) {
+  const lista = (Array.isArray(momentos) ? momentos : [])
+    .filter(m => m && typeof m === 'object');
+  if (!lista.length) return '';
+  const frases = lista.slice(0, 2).map((m, i) => {
+    const frames = Array.isArray(m.frames) ? m.frames.filter(f => f?.posicoes) : [];
+    const amostras = frames.length || Number(m.amostras) || 0;
+    const bolaIni = frames[0]?.posicoes?.bola || m.bolaInicio || m.posicoes?.bola || null;
+    const bolaFim = frames.at(-1)?.posicoes?.bola || m.bolaFim || null;
+    const jogadoresFim = frames.at(-1)?.posicoes?.jogadores ||
+      m.posicoes?.jogadores || [];
+    const tempo = m.inicio != null && m.fim != null
+      ? 'trecho de ' + fmtSeg(m.inicio) + '–' + fmtSeg(m.fim) + 's'
+      : m.segundo != null ? 'momento em ' + fmtSeg(m.segundo) + 's'
+      : 'trecho sem tempo guardado';
+    const partes = ['Vi teu anexo ' + (i + 1) + ' (' + tempo +
+      (amostras ? ', ' + amostras + ' amostra' + (amostras === 1 ? '' : 's') +
+        ' de posição' : '') + ')'];
+    if (bolaIni && bolaFim && fmtPt(bolaIni) !== fmtPt(bolaFim)) {
+      const dist = Math.round(Math.hypot(Number(bolaFim.x) - Number(bolaIni.x),
+        Number(bolaFim.y) - Number(bolaIni.y)));
+      partes.push('a bola saiu de ' + fmtPt(bolaIni) + ' e terminou em ' +
+        fmtPt(bolaFim) + ' (' + dist + ' de distância no campo)');
+    } else if (bolaIni) partes.push('a bola tava em ' + fmtPt(bolaIni));
+    const perto = jogadoresFim
+      .filter(q => nomeJogadorAnexo(q) && fmtPt(q) && bolaFim)
+      .map(q => ({ nome: nomeJogadorAnexo(q), pos: fmtPt(q),
+        d: Math.hypot(Number(q.x) - Number(bolaFim.x),
+          Number(q.y) - Number(bolaFim.y)) }))
+      .sort((a, b) => a.d - b.d).slice(0, 2);
+    if (perto.length)
+      partes.push('no fim quem tava mais perto da bola era ' +
+        perto.map(q => q.nome + ' em ' + q.pos).join(' e '));
+    else if (jogadoresFim.length)
+      partes.push('guardei a posição de ' + jogadoresFim.length +
+        ' jogador(es) no trecho');
+    if (!bolaIni && !jogadoresFim.length && !amostras)
+      partes.push(m.print
+        ? 'vi o print, mas sem posições guardadas eu não vou inventar onde cada um tava'
+        : 'sem posições guardadas nesse anexo, então não vou inventar o que não li');
+    return partes[0] + (partes.length > 1 ? ': ' + partes.slice(1).join('; ') : '') + '.';
+  });
+  return frases.join(' ');
+}
+
+// Auditoria KO das promessas (jojos 29/12): "vou testar as 04:00" so
+// sai se o teste esta AGENDADO de verdade (cena clonavel guardada e
+// simulacao rodada na absorcao com resultado no inbox). Sem agendar,
+// a frase vira reflexao/releitura — que e o que a absorcao faz mesmo.
+const REFLEXAO_SEM_TESTE = 'Isso entra na reflexão das 04:00 pra eu ' +
+  'reler esse lance com teu sinal do lado, sem prometer teste de ' +
+  'física: não tenho os dois ramos dessa cena guardados pra rodar.';
+// Sem teste agendado, mantem o TEMA da frase mas troca a promessa de
+// testar por releitura na reflexao (que a absorcao faz de verdade).
+const testeOuReflexao = (teste, agendado) => {
+  if (!teste) return REFLEXAO_SEM_TESTE;
+  if (agendado) return teste;
+  const relido = String(teste)
+    .replace(/^Na absorção das 04:00 vou testar\s+/i,
+      'Na reflexão das 04:00 vou reler esse lance pensando em ')
+    .replace(/^Na absorção das 04:00 vou (separar|marcar)\s+/i,
+      'Na reflexão das 04:00 vou reler esse lance $1ndo ');
+  return relido !== teste ? relido : REFLEXAO_SEM_TESTE;
+};
+
 // Stats reais da simulacao guardada (outcomeCounts/eventStats por ramo).
 // So diferenca que importa (>=5pp), em linguagem de jogo, com n.
 const ROTULO_DESFECHO = {
@@ -158,16 +237,22 @@ export function respostaBifurcacaoInbox(d = {}) {
     partes.push('Hoje eu concordo ' + concorda + '% contigo (' + porque +
       ') — concordância minha, não probabilidade de verdade.');
 
+  const provaAnexo = provaAnexoInbox(d.momentos);
+  if (provaAnexo) partes.push(provaAnexo);
+
   // Aprendizado/teste das 04:00: tema especifico ou categoria+opcoes.
-  if (d.tema?.teste) partes.push(d.tema.teste);
-  else if (thor)
+  // Promessa de teste SO com teste agendado (cena clonavel); senao KO.
+  if (d.tema?.teste) partes.push(testeOuReflexao(d.tema.teste,
+    d.teste04Agendado === true));
+  else if (thor && d.teste04Agendado === true)
     partes.push('O que eu levo daqui: na absorção das 04:00 vou testar ' +
       rotuloOpcao(thor) + ' contra ' + rotuloOpcao(thor === 'A' ? 'B' : 'A') +
       ' de novo, ' + (TESTE_CATEGORIA[lance.category] ||
         'separando posição, tempo e execução') +
       (choice && choice !== 'nenhuma' && choice !== thor
-        ? ', com teu lado como hipótese rival — se ele ganhar nas repetições, mudo de ideia e te conto'
-        : ', e te conto no inbox se minha leitura mudar') + '.');
+        ? ', com teu lado como hipótese rival — se ele ganhar nas repetições, mudo de ideia e te conto no inbox'
+        : ', e te conto no inbox o resultado') + '.');
+  else partes.push(REFLEXAO_SEM_TESTE);
   if (d.fechamento) partes.push(d.fechamento);
   return partes.join(' ');
 }
@@ -252,7 +337,11 @@ export function respostaAvaliacaoInbox(d = {}) {
   partes.push('Hoje eu concordo ' + concorda + '% contigo (' + porque +
     ') — concordância minha, não probabilidade de verdade.');
 
-  if (d.tema?.teste) partes.push(d.tema.teste);
+  const provaAnexo = provaAnexoInbox(d.momentos);
+  if (provaAnexo) partes.push(provaAnexo);
+
+  if (d.tema?.teste) partes.push(testeOuReflexao(d.tema.teste,
+    d.teste04Agendado === true));
   else {
     const pior = jogadores.filter(p => p.stars)
       .sort((a, b) => a.stars - b.stars)[0];

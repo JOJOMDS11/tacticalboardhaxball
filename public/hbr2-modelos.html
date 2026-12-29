@@ -269,6 +269,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <option value="fundamentos">🧠 Fundamentos</option>
         <option value="modelo">🤖 Modelo</option>
         <option value="historico">🗂 Histórico</option>
+        <option value="replays">🎬 Meus replays salvos</option>
       </select>
       <span class="stat-sub">Uma página só: escolhe na caixinha o que tu queres ver. Diário é texto com alma; stat é planilha.</span>
     </section>
@@ -321,6 +322,10 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
       <button type="button" id="adminCommentsBtn">👀 Ver comentários dos avaliadores</button>
       <div id="adminReviews" hidden><div class="empty">Clica no botão pra ver.</div></div>
+      <h3>📱 Fofoqueiro (só adm) + ☁️ Nuvem de termos da mente</h3>
+      <p class="stat-sub">Celular do THOR, somente leitura: DMs de cada avaliador com badge nova/vista <b>pra ti</b>. Abrir não responde nem marca lida por eles. Kun não vê nada disso. Na nuvem, palavra maior = aparece mais no diário, inbox e cofre; clica pra filtrar o tema.</p>
+      <button type="button" id="fofoqueiroBtn">📱 Abrir fofoqueiro + nuvem</button>
+      <div id="fofoqueiroBox" hidden><div class="empty">Clica no botão pra ver.</div></div>
       <h3>Avaliadores (limite 8)</h3>
       <div id="evaluatorsList"><div class="empty">Carregando avaliadores…</div></div>
       <form id="evaluatorForm">
@@ -443,6 +448,20 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <div class="report-dialog-content"><pre id="reportModalContent">Carregando relatório…</pre></div>
       </section>
     </div>
+    <section class="card section" data-view="replays" id="meus-replays" aria-label="Meus replays salvos">
+      <h2 class="panel-title">🎬 Meus replays salvos (só adm)</h2>
+      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, marca os quadradinhos e ele responde na hora. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
+      <div id="mrStatus" class="stat-sub" role="status">Carregando jogadas salvas…</div>
+      <div id="mrLista"></div>
+      <div id="mrDetalhe"></div>
+    </section>
+    <section class="card section" data-view="replays modelo" id="cofre-timeline" aria-label="Timeline do cofre do THOR">
+      <h2 class="panel-title">🗄️ Timeline do cofre (só adm, sem inbox)</h2>
+      <p class="stat-sub">O que ele apagou/salvou do cofre, com marca, nota, motivo e contagem de feedback quando existe. Apagar = já incorporou a opinião na neural, não é esquecer.</p>
+      <div id="ctStatus" class="stat-sub" role="status">Carregando timeline…</div>
+      <div id="ctContagens"></div>
+      <div id="ctTabela"></div>
+    </section>
     <section class="section" id="rollbackLab">
       <div class="section-head">
         <div><h2>Laboratório de retorno da jogada</h2><p>Teste a restauração do estado real da etapa e a recuperação do desenho anterior, sem reiniciar o cenário.</p></div>
@@ -3340,6 +3359,381 @@ header .back{font-size:14px!important;padding:9px 12px!important}
     if(a&&par[1]){a.classList.add('thor-devendo');
      a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+par[1]+')';}});
   }).catch(function(){});
+})();
+</script>
+<style id="mr-css">
+.mr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.mr-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #3a3450;border-radius:8px;margin:6px 0;background:#1c1929}
+.mr-item.sel{border-color:#b917ff}
+.mr-canvas{width:100%;height:auto;border-radius:8px;background:#6e6e6e}
+.mr-lance{border:1px solid #3a3450;border-radius:10px;padding:10px 12px;margin:10px 0;background:#1c1929}
+.mr-lance h3{margin:0 0 6px}
+.mr-quad{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mr-quad button{padding:7px 10px;border-radius:8px;border:1px solid #554a63;background:#2a2532;color:#eee;cursor:pointer;font-weight:700}
+.mr-quad button.on{background:#8d12c9;border-color:#e9b7ff;color:#fff}
+.mr-resposta{white-space:pre-line;background:#241335;border:1px solid #7d2aa8;border-radius:8px;padding:10px 12px;margin:8px 0}
+.mr-lance textarea,.mr-geral textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:8px;padding:9px;background:#100d14;color:#fff;border:1px solid #554a63;font:inherit}
+.mr-geral{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+.mr-geral label{display:grid;gap:5px;font-weight:700}
+.mr-geral select{min-height:40px;border-radius:8px;background:#100d14;color:#fff;border:1px solid #554a63;font:inherit}
+.mr-enviar{background:#22c55e;color:#052e16;border:0;border-radius:9px;padding:13px 20px;font-weight:900;cursor:pointer}
+.ct-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ct-table th,.ct-table td{border:2px solid #4a4458;padding:7px 9px;text-align:left;vertical-align:middle}
+.ct-chip{display:inline-block;padding:5px 10px;border:1px solid #554a63;border-radius:7px;margin:2px 4px 2px 0;background:#221d29}
+</style>
+<script>
+// Meus replays salvos + timeline do cofre (jojos 29/12). Explicação
+// por lance completo; quadradinhos por lance com resposta realtime.
+(()=>{const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);
+ if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const api=async(path,body)=>{const r=await fetch('/api/thor-review'+path,
+ {method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',
+  headers:body?{'Content-Type':'application/json'}:undefined,
+  body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d};
+let jogadas=[],locais=[],quadradinhos={},sel=null,pagina=0,timer=null;
+const NM=['GK','VL','PV'];
+function locaisSalvas(){try{return JSON.parse(
+ localStorage.getItem('jojoJogadasSalvasV1')||'[]')}catch(_){return[]}}
+async function carrega(){try{const d=await api('/jogadas-salvas');
+  jogadas=d.jogadas||[];quadradinhos=d.quadradinhos||{};
+  const noServidor=new Set(jogadas.map(j=>j.clientId));
+  locais=locaisSalvas().filter(j=>!noServidor.has(j.clientId));
+  $('mrStatus').textContent=jogadas.length+' jogada(s) em Modelos'+
+   (locais.length?' · '+locais.length+' só neste aparelho (dá pra subir)':'')+'.';
+ }catch(e){jogadas=[];locais=locaisSalvas();
+  $('mrStatus').textContent='Servidor não respondeu ('+e.message+
+   '); mostrando só as deste aparelho: '+locais.length+'.'}
+ pintaLista();if(sel)pintaDetalhe()}
+function pintaLista(){const box=$('mrLista');box.replaceChildren();
+ const todos=[...jogadas.map(j=>({j,local:false})),
+  ...locais.map(j=>({j,local:true}))];
+ if(!todos.length){box.append(el('div','empty',
+  'Nenhuma jogada salva ainda. Termina um infinito/desafio e aperta “Salvar jogada”.'));return}
+ const porPagina=10,paginas=Math.max(1,Math.ceil(todos.length/porPagina));
+ pagina=Math.min(pagina,paginas-1);
+ todos.slice(pagina*porPagina,pagina*porPagina+porPagina)
+  .forEach(({j,local})=>{const item=el('div','mr-item'+
+   (sel?.id===j.id||sel?.clientId===j.clientId?' sel':''));
+   const rotStatus=local?' · só neste aparelho':
+    j.status==='refletida-04'?' · ✅ refletida às 04:00':
+    (j.status==='pendente-04'||j.status==='enviada-thor')
+     ?' · ⏳ pendente da reflexão das 04:00':' · salva (não mandada)';
+   const info=el('span','',j.titulo+' · '+j.passos.length+' lance(s) · '+
+    j.modo+' · THOR '+(j.versaoThor||'sem versão')+
+    ' · azul '+(j.dificuldadeAzul||'normal')+rotStatus);
+   const botoes=el('span','mr-row');
+   const ver=el('button','','▶ Rever / explicar');
+   ver.onclick=()=>{sel=j;pintaLista();pintaDetalhe()};
+   botoes.append(ver);
+   if(!local){const dup=el('button','','⧉ Duplicar');
+    dup.onclick=async()=>{dup.disabled=true;
+     try{const d=await api('/jogadas-salvas/duplicar',{id:j.id});
+      sel=d.jogada;await carrega();
+      $('mrStatus').textContent='✅ '+(d.receipt?.note||'Duplicada.')}
+     catch(e){dup.disabled=false;$('mrStatus').textContent='Não duplicou: '+e.message}};
+    botoes.append(dup);
+    if(!j.enviadaEm){const ap=el('button','','🗑 Apagar');
+     ap.onclick=async()=>{ap.disabled=true;
+      try{const d=await api('/jogadas-salvas/apagar',{id:j.id});
+       if(sel?.id===j.id)sel=null;await carrega();
+       $('mrStatus').textContent='✅ '+(d.receipt?.note||'Apagada.')}
+      catch(e){ap.disabled=false;$('mrStatus').textContent='Não apagou: '+e.message}};
+     botoes.append(ap)}}
+   if(local){const subir=el('button','','⬆ Subir pra Modelos');
+    subir.onclick=async()=>{subir.disabled=true;
+     try{const d=await api('/jogadas-salvas',{jogada:j});
+      sel=d.jogada;await carrega();
+      $('mrStatus').textContent='✅ '+(d.receipt?.note||'Subiu pra Modelos.')}
+     catch(e){subir.disabled=false;
+      $('mrStatus').textContent='Não subiu: '+e.message}};
+    botoes.append(subir)}
+   item.append(info,botoes);box.append(item)});
+ if(paginas>1){const nav=el('div','mr-row');
+  const ant=el('button','','‹ Anterior');ant.disabled=pagina===0;
+  ant.onclick=()=>{pagina--;pintaLista()};
+  const prox=el('button','','Próxima ›');prox.disabled=pagina>=paginas-1;
+  prox.onclick=()=>{pagina++;pintaLista()};
+  nav.append(ant,el('span','','Página '+(pagina+1)+'/'+paginas),prox);
+  box.append(nav)}}
+function desenha(cv,f){const g=cv.getContext('2d');
+ g.fillStyle='#585858';g.fillRect(0,0,1200,540);
+ g.fillStyle='#6e6e6e';g.fillRect(50,30,1100,480);
+ g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(50,30,1100,480);
+ g.beginPath();g.moveTo(600,30);g.lineTo(600,510);g.stroke();
+ g.beginPath();g.arc(600,270,80,0,7);g.stroke();
+ const disco=(p,cor,r)=>{g.beginPath();g.arc(600+p[0],270+p[1],15,0,7);
+  g.fillStyle=cor;g.fill();g.strokeStyle='#111';g.stroke();
+  g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';
+  g.fillText(r,600+p[0],274+p[1])};
+ f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','B2','B3'][i]));
+ f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
+ g.beginPath();g.arc(600+f.b[0],270+f.b[1],7,0,7);
+ g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke()}
+function feedbackAtual(){return sel?.feedbackDraft||sel?.feedback||{lances:[]}}
+function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
+ if(timer){clearInterval(timer);timer=null}
+ if(!sel)return;const j=sel,fb=feedbackAtual();
+ box.append(el('h3','',j.titulo));
+ const rotStatus=j.status==='refletida-04'?'✅ refletida às 04:00':
+  (j.status==='pendente-04'||j.status==='enviada-thor')
+   ?'⏳ pendente da reflexão das 04:00':'salva, ainda não mandada';
+ box.append(el('p','stat-sub','Status: '+rotStatus+
+  ' · versão do THOR: '+(j.versaoThor||'sem versão registrada')+
+  ' · dificuldade do azul: '+(j.dificuldadeAzul||'normal')+
+  (j.reciboEnvio?' · recibo de envio: '+j.reciboEnvio.id+
+   ' em '+new Date(j.reciboEnvio.enviadaEm).toLocaleString('pt-BR')+
+   ' — '+j.reciboEnvio.note:'')));
+ if(j.id&&!j.enviadaEm){const linhaEd=el('div','mr-row');
+  const tit=document.createElement('input');tit.value=j.titulo;
+  tit.setAttribute('aria-label','Editar título da jogada salva');
+  tit.style.flex='1';tit.style.minWidth='180px';
+  const salvarEd=el('button','','✏️ Salvar edição');
+  salvarEd.onclick=async()=>{salvarEd.disabled=true;
+   try{const d=await api('/jogadas-salvas/editar',
+     {id:j.id,titulo:tit.value});
+    sel=d.jogada;await carrega();
+    $('mrStatus').textContent='✅ '+(d.receipt?.note||'Editada.')}
+   catch(e){salvarEd.disabled=false;
+    $('mrStatus').textContent='Não editou: '+e.message}};
+  linhaEd.append(tit,salvarEd);box.append(linhaEd)}
+ if(j.alternativaThor){const alt=el('div','mr-lance');
+  alt.append(el('h3','','Lado a lado: tua jogada × alternativa do THOR'));
+  if(j.alternativaThor.resumo)
+   alt.append(el('p','stat-sub',j.alternativaThor.resumo));
+  const grade=el('div','mr-row');grade.style.alignItems='flex-start';
+  const colTua=el('div','');colTua.style.flex='1';colTua.style.minWidth='220px';
+  colTua.append(el('b','','Tua jogada'));
+  j.passos.forEach(p2=>colTua.append(el('p','',
+   'Lance '+p2.passo+': '+p2.resumo+(p2.fim?' ('+p2.fim+')':''))));
+  const colThor=el('div','');colThor.style.flex='1';colThor.style.minWidth='220px';
+  colThor.append(el('b','','Alternativa do THOR'));
+  (j.alternativaThor.lances||[]).forEach(l=>colThor.append(el('p','',
+   'Lance '+l.passo+': '+l.resumo)));
+  grade.append(colTua,colThor);alt.append(grade);box.append(alt)}
+ const frames=j.passos.flatMap(p=>p.frames.map(frame=>
+  ({passo:p.passo,resumo:p.resumo,fim:p.fim,frame})));
+ const rotulo=el('div','mr-row'),onde=el('b','','');
+ const play=el('button','','▶'),scrub=document.createElement('input');
+ scrub.type='range';scrub.min=0;scrub.max=Math.max(0,frames.length-1);
+ scrub.value=0;scrub.style.flex='1';scrub.style.minWidth='140px';
+ scrub.setAttribute('aria-label','Avançar o replay');
+ rotulo.append(onde,play,scrub);
+ j.passos.forEach(p=>{const b=el('button','','Lance '+p.passo);
+  b.onclick=()=>mostra(frames.findIndex(f=>f.passo===p.passo));
+  rotulo.append(b)});
+ const cv=document.createElement('canvas');cv.width=1200;cv.height=540;
+ cv.className='mr-canvas';box.append(rotulo,cv);
+ let idx=0;const mostra=i=>{idx=Math.max(0,Math.min(frames.length-1,i));
+  scrub.value=idx;const it=frames[idx];
+  onde.textContent='Lance '+it.passo+'/'+j.passos.length+' · '+it.resumo+
+   (it.fim?' · '+it.fim:'');desenha(cv,it.frame)};
+ scrub.oninput=()=>{if(timer){clearInterval(timer);timer=null;
+  play.textContent='▶'}mostra(Number(scrub.value))};
+ play.onclick=()=>{if(timer){clearInterval(timer);timer=null;
+   play.textContent='▶';return}
+  if(idx>=frames.length-1)mostra(0);play.textContent='⏸';
+  timer=setInterval(()=>{if(idx>=frames.length-1){clearInterval(timer);
+   timer=null;play.textContent='▶';return}mostra(idx+1)},50)};
+ mostra(0);
+ const semServidor=!j.id;
+ if(semServidor)box.append(el('p','stat-sub',
+  'Esta ainda está só neste aparelho: sobe pra Modelos pra explicar por lance e mandar pro THOR.'));
+ const respostas={};
+ j.passos.forEach(p=>{const card=el('div','mr-lance');
+  card.append(el('h3','','Lance '+p.passo+' inteiro — '+p.resumo+
+   (p.fim?' ('+p.fim+')':'')));
+  const lanceFb=(fb.lances||[]).find(l=>l.passo===p.passo)||
+   {explicacao:'',quadradinhos:[]};
+  const quad=el('div','mr-quad');
+  Object.entries(quadradinhos).forEach(([id,rot])=>{
+   const b=el('button',lanceFb.quadradinhos.includes(id)?'on':'',rot);
+   b.disabled=semServidor;
+   b.onclick=async()=>{if(b.classList.contains('on'))return;
+    b.disabled=true;
+    try{const d=await api('/jogadas-salvas/quadradinho',
+      {id:j.id,passo:p.passo,quadradinho:id,
+       texto:ta.value.trim()||undefined});
+     sel=d.jogada;b.classList.add('on');
+     respostas[p.passo].textContent='🧠 THOR: '+d.respostaThor+
+      '\n'+(d.receipt?.note||'');respostas[p.passo].hidden=false}
+    catch(e){respostas[p.passo].textContent='Não marcou: '+e.message;
+     respostas[p.passo].hidden=false}
+    b.disabled=false};
+   quad.append(b)});
+  const ta=document.createElement('textarea');
+  ta.placeholder='Explica o lance '+p.passo+' inteiro: o que tu quiseste fazer, o que o azul fez, onde a jogada ganhou/perdeu…';
+  ta.value=lanceFb.explicacao||'';ta.disabled=semServidor;
+  ta.dataset.passo=p.passo;ta.className='mr-explicacao';
+  const responder=el('button','','🧠 Responder esse lance');
+  responder.disabled=semServidor;
+  const resp=el('div','mr-resposta');resp.hidden=true;
+  respostas[p.passo]=resp;
+  responder.onclick=async()=>{responder.disabled=true;
+   try{const marcados=[...quad.querySelectorAll('button.on')]
+     .map(b=>Object.keys(quadradinhos)
+      .find(k=>quadradinhos[k]===b.textContent));
+    const d=await api('/jogadas-salvas/lance',{id:j.id,
+     lance:{passo:p.passo,explicacao:ta.value.trim(),
+      quadradinhos:marcados}});
+    sel=d.jogada;resp.textContent='🧠 THOR: '+d.respostaThor+
+     '\n'+(d.receipt?.note||'');resp.hidden=false}
+   catch(e){resp.textContent='Não respondeu: '+e.message;resp.hidden=false}
+   responder.disabled=false};
+  card.append(quad,ta,el('div','mr-row'),resp);
+  card.querySelector('.mr-row').append(responder);box.append(card)});
+ const geral=el('div','mr-geral');
+ const campo=(rotulo,id,opcoes,valor)=>{const lab=el('label','',rotulo);
+  const s=document.createElement('select');s.id=id;s.disabled=semServidor;
+  opcoes.forEach(([v,t])=>{const o=el('option','',t);o.value=v;
+   if(v===(valor||''))o.selected=true;s.append(o)});
+  lab.append(s);geral.append(lab);return s};
+ campo('Facilidade','mrFacilidade',[['','—'],['muito-facil','Muito fácil'],
+  ['facil','Fácil'],['ok','Na medida'],['dificil','Difícil']],fb.facilidade);
+ campo('Azul marcou bem?','mrAzul',[['','—'],['sim','Sim'],
+  ['mais-ou-menos','Mais ou menos'],['nao','Não']],fb.azulMarcouBem);
+ campo('Gostou da jogada?','mrGostou',[['','—'],['sim','Sim'],
+  ['nao','Não']],fb.gostou);
+ campo('Escolha em foco','mrEscolha',[['','—'],['passe','Passe'],
+  ['chute','Chute'],['movimentacao','Movimentação'],
+  ['marcacao-azul','Marcação do azul'],['outra','Outra']],fb.escolha);
+ box.append(geral);
+ const textoGeral=document.createElement('textarea');
+ textoGeral.id='mrTexto';textoGeral.disabled=semServidor;
+ textoGeral.placeholder='No geral, o que essa jogada ensina? (opcional)';
+ textoGeral.value=fb.texto||'';
+ const wrapTexto=el('div','mr-lance');wrapTexto.append(textoGeral);
+ box.append(wrapTexto);
+ const enviar=el('button','mr-enviar',
+  j.enviadaEm?'🧠 Mandar pro THOR de novo (nova leitura)'
+   :'🧠 Mandar essa jogada pro THOR');
+ enviar.disabled=semServidor;
+ const respFinal=el('div','mr-resposta');
+ if(j.respostaThor)respFinal.textContent='🧠 THOR: '+j.respostaThor;
+ else respFinal.hidden=true;
+ enviar.onclick=async()=>{enviar.disabled=true;
+  const lances=j.passos.map(p=>{const ta=box.querySelector(
+    'textarea.mr-explicacao[data-passo="'+p.passo+'"]');
+   const card=ta.closest('.mr-lance');
+   const marcados=[...card.querySelectorAll('.mr-quad button.on')]
+    .map(b=>Object.keys(quadradinhos)
+     .find(k=>quadradinhos[k]===b.textContent)).filter(Boolean);
+   return{passo:p.passo,explicacao:ta.value.trim(),
+    quadradinhos:marcados}});
+  try{const d=await api('/jogadas-salvas/enviar',{id:j.id,feedback:{
+    facilidade:$('mrFacilidade').value||null,
+    azulMarcouBem:$('mrAzul').value||null,
+    gostou:$('mrGostou').value||null,
+    escolha:$('mrEscolha').value||null,
+    lances,texto:textoGeral.value.trim()}});
+   sel=d.jogada;$('mrStatus').textContent='✅ '+(d.receipt?.note||'');
+   await carrega()}
+  catch(e){respFinal.textContent='Não mandou: '+e.message;
+   respFinal.hidden=false}
+  enviar.disabled=false};
+ const linhaEnviar=el('div','mr-row');linhaEnviar.append(enviar);
+ box.append(linhaEnviar,respFinal)}
+// Timeline do cofre
+let ctEventos=[],ctPagina=0;
+const MOTIVO_CT={'excluiu_sozinho_estudando':'excluiu sozinho estudando',
+ 'removida na revisão do cofre (motivo não gravado na entrada)':
+  'removida na revisão (motivo antigo não gravado)'};
+async function carregaTimeline(){try{const d=await api('/cofre');
+  const tl=d.timeline;if(!tl)throw new Error('timeline ainda não veio do servidor');
+  ctEventos=tl.eventos||[];const c=tl.contagens||{};
+  $('ctStatus').textContent=tl.note||'';
+  const box=$('ctContagens');box.replaceChildren(
+   el('span','ct-chip','apagou: '+(c.apagou||0)),
+   el('span','ct-chip','salvou: '+(c.salvou||0)),
+   el('span','ct-chip','salvou após feedback: '+(c.salvouAposFeedback||0)),
+   ...Object.entries(c.porMotivo||{}).map(([m,n])=>
+    el('span','ct-chip',(MOTIVO_CT[m]||m)+': '+n)));
+  pintaTimeline();
+ }catch(e){$('ctStatus').textContent=
+  'Timeline indisponível agora: '+e.message}}
+function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
+ if(!ctEventos.length){box.append(el('div','empty',
+  'Nenhum evento de cofre gravado ainda — nasce na próxima revisão/estudo.'));return}
+ const porPagina=10,paginas=Math.ceil(ctEventos.length/porPagina);
+ ctPagina=Math.min(ctPagina,paginas-1);
+ const tabela=el('table','ct-table'),thead=el('thead'),tr=el('tr');
+ ['Quando','O que fez','Marca / nota','Motivo','Feedback']
+  .forEach(t=>tr.append(el('th','',t)));
+ thead.append(tr);tabela.append(thead);
+ const tbody=el('tbody');
+ ctEventos.slice(ctPagina*porPagina,ctPagina*porPagina+porPagina)
+  .forEach(e=>{const linha=el('tr');
+   const quando=e.at?new Date(e.at).toLocaleString('pt-BR'):(e.date||'—');
+   const tipo=e.tipo==='apagou'?'🗑️ apagou'
+    :e.tipo==='salvou-apos-feedback'?'💾 salvou após feedback':'💾 salvou';
+   const f=e.feedback;
+   const fbTxt=!f?'sem contagem gravada'
+    :[f.votos!=null?f.votos+' voto(s)':null,
+      f.concordam!=null?f.concordam+' concordam':null,
+      f.divergem!=null?f.divergem+' divergem':null,
+      f.retrucadas?f.retrucadas+' retrucada(s)':null,
+      f.veredito?'veredito: '+f.veredito:null].filter(Boolean).join(' · ')
+      ||'sem feedback';
+   [quando,tipo,(e.marca||'—')+(e.notaThor!=null?' · '+e.notaThor+'/10':''),
+    MOTIVO_CT[e.motivo]||e.motivo||'sem motivo gravado',fbTxt]
+    .forEach(t=>linha.append(el('td','',t)));
+   tbody.append(linha)});
+ tabela.append(tbody);box.append(tabela);
+ if(paginas>1){const nav=el('div','mr-row');
+  const ant=el('button','','‹ Anterior');ant.disabled=ctPagina===0;
+  ant.onclick=()=>{ctPagina--;pintaTimeline()};
+  const prox=el('button','','Próxima ›');
+  prox.disabled=ctPagina>=paginas-1;
+  prox.onclick=()=>{ctPagina++;pintaTimeline()};
+  nav.append(ant,el('span','','Página '+(ctPagina+1)+'/'+paginas),prox);
+  box.append(nav)}}
+carrega();carregaTimeline();
+if(location.hash==='#meus-replays'){const vs=$('viewSelect');
+ if(vs){vs.value='replays';vs.dispatchEvent(new Event('change'))}
+ setTimeout(()=>$('meus-replays')?.scrollIntoView(),300)}
+})();
+</script>
+
+<script>
+(()=>{const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let dados=null,aberto=false,avaliadorSel='todos',temaSel='';
+async function carrega(tema=''){const r=await fetch('/api/thor-review/admin/mente-dms'+(tema?'?tema='+encodeURIComponent(tema):''),{credentials:'same-origin',cache:'no-store'});
+ if(!r.ok)throw new Error('sem sessão adm');dados=await r.json();temaSel=tema;pinta()}
+function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
+ box.append(el('p','stat-sub',dados.regra+' Fontes da nuvem: diário '+dados.fontes.diario+' · inbox '+dados.fontes.inbox+' · cofre '+dados.fontes.cofre+' textos.'));
+ const nuvem=el('div','');nuvem.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:14px;border:1px solid #4b4269;border-radius:12px;background:#141126';
+ const max=Math.max(1,...dados.nuvem.map(t=>t.total));
+ if(!dados.nuvem.length)nuvem.append(el('span','empty','Sem termos repetidos ainda.'));
+ dados.nuvem.forEach(t=>{const b=el('button','',t.termo+' '+t.total);b.type='button';
+  b.title=Object.entries(t.fontes).map(([f,n])=>f+' '+n).join(' · ');
+  b.style.cssText='border:0;background:transparent;color:'+(temaSel===t.termo?'#ffd34d':'#d8ccff')+';font-weight:900;cursor:pointer;font-size:'+Math.round(13+29*Math.sqrt(t.total/max))+'px;line-height:1.1';
+  b.onclick=()=>carrega(temaSel===t.termo?'':t.termo);nuvem.append(b)});
+ box.append(el('h4','','☁️ Nuvem de termos — clica pra filtrar tema'),nuvem);
+ if(temaSel){box.append(el('h4','','Tema: '+temaSel));
+  dados.temaTrechos.forEach(x=>box.append(el('p','stat-sub','['+x.fonte+(x.data?' '+x.data:'')+(x.avaliador?' · '+x.avaliador:'')+'] '+x.trecho)));
+  if(!dados.temaTrechos.length)box.append(el('p','empty','Nenhum trecho com esse tema.'))}
+ const linha=el('div','');linha.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:14px 0';
+ const todos=el('button','','Todos');todos.onclick=()=>{avaliadorSel='todos';pinta()};linha.append(todos);
+ dados.avaliadores.forEach(a=>{const b=el('button','',a.nome+(a.novasProAdm?' 🔴 '+a.novasProAdm+' nova(s)':' ✓ vista')+' · '+a.total);
+  b.onclick=async()=>{avaliadorSel=a.reviewerId;pinta();
+   const ids=dados.dms.filter(d=>d.reviewerId===a.reviewerId&&d.novaProAdm).map(d=>d.receiptId);
+   if(ids.length){await fetch('/api/thor-review/admin/mente-dms/visto',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptIds:ids})});
+    dados.dms.forEach(d=>{if(ids.includes(d.receiptId))d.novaProAdm=false});
+    const av=dados.avaliadores.find(x=>x.reviewerId===a.reviewerId);if(av)av.novasProAdm=0;pinta()}};
+  linha.append(b)});
+ box.append(el('h4','','📱 DMs por avaliador — somente leitura'),linha);
+ const lista=dados.dms.filter(d=>avaliadorSel==='todos'||d.reviewerId===avaliadorSel).slice(0,50);
+ if(!lista.length)box.append(el('p','empty','Nenhuma DM aqui ainda.'));
+ lista.forEach(d=>{const card=el('article','');card.style.cssText='border-top:1px solid #332b52;padding:12px 0';
+  card.append(el('strong','',d.reviewerName+' · '+(d.date||'')+' · '+d.sourceType+(d.novaProAdm?' · 🔴 nova pra ti':' · ✓ já viste')+(d.lidaPeloAvaliador?' · lida por ele':' · não lida por ele')));
+  if(d.comentario)card.append(el('p','stat-sub','Ele escreveu: '+d.comentario));
+  card.append(el('p','','🤖 '+d.thorResponde));box.append(card)})}
+$('fofoqueiroBtn').addEventListener('click',async()=>{aberto=!aberto;$('fofoqueiroBox').hidden=!aberto;
+ $('fofoqueiroBtn').textContent=aberto?'🙈 Fechar fofoqueiro + nuvem':'📱 Abrir fofoqueiro + nuvem';
+ if(!aberto)return;$('fofoqueiroBox').replaceChildren(el('div','empty','Carregando celular do THOR…'));
+ try{await carrega()}catch(e){$('fofoqueiroBox').replaceChildren(el('div','empty','Entra como jojos (adm) pra ver.'))}});
 })();
 </script>
 </body>

@@ -27,6 +27,7 @@ const fechamento = 'Se eu entendi errado, corrige aí embaixo.';
 const casos = [
   ['1) BIFURCACAO CONCORDA', respostaBifurcacaoInbox({
     nome: 'jojos', choice: 'B', thorChoice: 'B', lance: lanceDefensivo,
+    teste04Agendado: true, // cena clonavel: promessa de teste vale
     comentario: 'fechar o meio era o certo, sair na bola abria o gol',
     tema: { entendimento: 'entendi: o problema é a linha do passe. Se quem cobre fica fora dela, o passe entra limpo; se fecha a linha, obriga o atacante a voltar ou forçar.',
             teste: 'Na absorção das 04:00 vou testar fechar a linha do passe antes de pressionar quem tá com a bola.' },
@@ -86,6 +87,10 @@ assert.ok(casos[2][1].includes('não dava pra escolher'));
 assert.ok(casos[2][1].includes('Por que eu fui de B'),
   'explica a escolha dele mesmo sem escolha do avaliador');
 assert.ok(casos[2][1].includes('concordo 50%'));
+assert.ok(casos[0][1].includes('vou testar fechar a linha'),
+  'teste agendado de verdade pode prometer');
+assert.ok(!/vou testar/.test(casos[3][1]),
+  'KO: avaliacao sem dois ramos nao promete teste fisico');
 assert.ok(casos[3][1].includes('GK vermelho 5/5'));
 assert.ok(casos[3][1].includes('concordo 85%'));
 assert.ok(casos[4][1].includes('Sem comentário escrito'));

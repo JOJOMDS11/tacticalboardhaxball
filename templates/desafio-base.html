@@ -113,7 +113,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
       <li><b>Desfazer (<span data-tecla="desfazer"></span> ou Ctrl+Z)</b> volta um passo e <b><span data-tecla="limpar"></span></b> limpa o lance. A defesa azul intercepta, e no Infinito são <b>3 vidas</b>.</li>
       <li><b>Teclas do seu jeito.</b> Use <b>⚙ Mudar hotkeys</b>, aqui ou ao lado do título.</li>
     </ol>
-    <div class="how-tip"><b>Fácil e Difícil</b> usam as mesmas ações; no Difícil a pontuação vale mais e a sequência diária tem 90s. Faça gols economizando lances para pontuar mais.</div>
+    <div class="how-tip"><b>Fácil e Difícil</b> usam as mesmas ações; no Difícil a pontuação vale mais, a sequência diária tem 90s e o chute não mostra prévia de onde bate (o passe continua mostrando). Faça gols economizando lances para pontuar mais.</div>
     <div id="howToPlayActions"><button type="button" id="howToPlayClose">Entendi, vamos jogar!</button></div>
   </section>
 </div>
@@ -1016,7 +1016,7 @@ for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190
 pv=busy?null:sim(s,(o.junto=lance===1,o),false);
 if(pv){
  // mira reta: só a direção escolhida, sem rebote nem defesa
- pv.ev.kicks.forEach(k=>drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4'));
+ pv.ev.kicks.forEach(k=>{if(hard&&k.kind==='chute')return;drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4')}); // Difícil: chute sem prévia de onde bate; passe mantém a prévia
  
  o.mv.forEach((m,i)=>{if(m){const chosen=selectedOrder?.type==='move'&&selectedOrder.player===i;const q=pv.ev.dep[i]&&pv.F.find(f=>f.kn>0&&f.own===i),de=q?q.a[i]:[s.a[i].x,s.a[i].y];line(de,[m.x,m.y],'#ffe14a',1);if(chosen||actor()===i)line(de,[m.x,m.y],COR_J[i],1);x.globalAlpha=chosen ? .95 : .4;circ(m.x,m.y,18,COR_J[i],'#fff');x.globalAlpha=1}});
 }
@@ -1032,8 +1032,8 @@ const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x
 const point=(target,color,rotulo='alvo')=>{circ(target.x,target.y,10,'rgba(255,184,103,.16)',color);x.font='bold 10px Arial';x.textAlign='center';const label=rotulo,width=x.measureText(label).width+14,tx=Math.max(50+width/2,Math.min(1150-width/2,600+target.x)),ty=vaga(tx,Math.max(48,Math.min(490,270+target.y-25)),width,18);x.fillStyle='#17151c';x.fillRect(tx-width/2,ty-10,width,18);x.fillStyle=color;x.fillText(label,tx,ty+3)};
 if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
- if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
- point(target,color,(o.k.t==='passe'?'1 · ':'')+'alvo');
+ if(!(hard&&o.k.t==='chute')){if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
+ point(target,color,(o.k.t==='passe'?'1 · ':'')+'alvo');}
  if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
   const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
   const ghost=release.redAtRelease[receiver];
@@ -1042,7 +1042,7 @@ if(!busy&&o.k){
  }
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
-if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>point(a,a.t==='passe'?'#35d9ff':'#ff48c4',(idx+2)+' · alvo'))
+if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>{if(hard&&a.t==='chute')return;point(a,a.t==='passe'?'#35d9ff':'#ff48c4',(idx+2)+' · alvo')})
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
@@ -1376,7 +1376,7 @@ draw=function(f){desenhaSemBola(f);if(busy||f||!pv)return;
  x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.textAlign='center';
  const bola=(px,py)=>{const r=HAXBALL_PHYSICS.ball.radius+3;x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='#9b10e0';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()};
  const nome=(px,py,t,fundo,cor)=>{x.font='bold 12px Arial';const w=x.measureText(t).width+10,ty=vaga(600+px,270+py,w,18)-270;x.fillStyle=fundo;x.fillRect(px-w/2,ty-9,w,18);x.fillStyle=cor;x.fillText(t,px,ty+4)};
- pv.ev.kicks.forEach((k,n)=>{
+ pv.ev.kicks.forEach((k,n)=>{if(hard&&k.kind=='chute')return;
   x.globalAlpha=.45;x.beginPath();x.arc(k.playerX,k.playerY,HAXBALL_PHYSICS.player.radius,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
   x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[k.player]||'',k.playerX,k.playerY+5);
   bola(k.x,k.y);nome(k.x,k.y+30,k.kind=='chute'?'CHUTA':(n+1)+'º PASSA','#fff','#4a0670')});
@@ -1894,6 +1894,149 @@ for(const [lang,flag,label,title] of [['pt','br','PT','Português'],['en','us','
 document.body.append(footerLanguages);
 if(window.jojoSetChallengeLanguage)window.jojoSetChallengeLanguage(document.documentElement.lang.slice(0,2),false);
 
+</script>
+<style id="jogada-salva-css">
+#jogadaSalvaBox{margin:8px 0;padding:10px 12px;border:2px solid #7d2aa8;border-radius:10px;background:#201b27}
+#jogadaSalvaBox[hidden]{display:none}
+#jogadaSalvaBox .js-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+#jogadaSalvaBox button{padding:9px 14px}
+#jogadaSalvaBox .js-salvar{background:#22c55e;color:#052e16;border-color:#bbf7d0;font-weight:900}
+#jogadaSalvaStatus{color:#ffd28d;font-size:13px}
+#jogadaSalvaCanvas{width:100%;height:auto;border-radius:8px;background:#6e6e6e}
+#jogadaSalvaBox input[type=range]{flex:1;min-width:140px}
+#jogadaSalvaLance{font-weight:800;color:#e9b3ff}
+</style>
+<script>
+// SALVAR JOGADA (jojos 29/12): no fim do infinito/desafio, salvar a
+// jogada passo a passo (lance 1/2/3...), rever aqui e enviar pra
+// Modelos > Meus replays salvos, onde ele explica cada lance
+// inteiro e escolhe mandar pro THOR. Template: vale pra última
+// versão e pras futuras geradas deste base.
+(()=>{const CHAVE='jojoJogadasSalvasV1';
+let passos=[],pendente=null,ultima=null,reverTimer=null,reverIdx=0,reverFrames=[];
+const box=make_('section');box.id='jogadaSalvaBox';box.hidden=true;
+box.innerHTML='<b>🎬 Jogada terminou — quer guardar?</b>'+
+ '<div class="js-row"><button type="button" class="js-salvar" id="jsSalvar">💾 Salvar jogada</button>'+
+ '<button type="button" id="jsRever">▶ Rever passo a passo</button>'+
+ '<button type="button" id="jsModelos">Enviar pra Modelos (Meus replays salvos)</button>'+
+ '<button type="button" id="jsFechar">Agora não</button></div>'+
+ '<div id="jogadaSalvaStatus" role="status"></div>'+
+ '<div id="jsReverBox" hidden><div class="js-row"><span id="jogadaSalvaLance"></span>'+
+ '<button type="button" id="jsPlay">▶</button>'+
+ '<input type="range" id="jsScrub" min="0" max="0" value="0" aria-label="Avançar o replay da jogada salva"></div>'+
+ '<canvas id="jogadaSalvaCanvas" width="1200" height="540"></canvas></div>';
+$('msg').after(box);
+const status=t=>{$('jogadaSalvaStatus').textContent=t};
+const resumoOrdem=ordem=>{const partes=[];
+ (ordem.mv||[]).forEach((m,i)=>{if(m)partes.push(NM[i]+' corre')});
+ chainOf(ordem).forEach(a=>partes.push(a.t==='passe'
+   ?NM[a.i]+' passa'+(Number.isInteger(a.to)?' → '+NM[a.to]:'')
+   :NM[a.i]+' chuta'));
+ if(ordem.c)partes.push(NM[ordem.c.i]+' carrega');
+ return partes.join(' · ')||'lance sem ordem'};
+const amostras=F=>{const out=[];const r=v=>Math.round(v*10)/10;
+ for(let i=0;i<F.length;i+=3)out.push(F[i]);
+ if(F.length&&out.at(-1)!==F.at(-1))out.push(F.at(-1));
+ return out.map(f=>({a:f.a.map(p=>[r(p[0]),r(p[1])]),
+   d:f.d.map(p=>[r(p[0]),r(p[1])]),b:[r(f.b[0]),r(f.b[1])],
+   own:f.own??null}))};
+const loadAntes=load;load=function(){passos=[];pendente=null;return loadAntes()};
+const goAntes=$('go').onclick;
+$('go').onclick=function(){if(!busy&&lives&&o?.k)
+  pendente={passo:lance,ordem:copia(o)};return goAntes?.call(this)};
+const animaAntes=anima;
+anima=function(result,then){if(pendente&&result?.F?.length){
+  passos.push({passo:pendente.passo,ordem:pendente.ordem,
+    resumo:resumoOrdem(pendente.ordem),frames:amostras(result.F),
+    fim:result.ev?.end==='gol'?'gol':result.ev?.end==='perdeu'?'perdeu':null});
+  pendente=null}return animaAntes(result,then)};
+function snapshot(resultado){if(!passos.length)return null;
+ const origem=window.HBR2_DAILY_CANDIDATE?'laboratorio'
+   :(typeof SEQ!=='undefined'&&SEQ)||DIA?'desafio-dia'
+   :n===5?'infinito':'desafio';
+ const nome=GEN?.name||(origem==='infinito'?'Infinito':'Desafio');
+ return{clientId:'js-'+Date.now().toString(36)+'-'+
+   Math.random().toString(36).slice(2,8),
+  titulo:nome+' · '+resultado+' · '+new Date().toLocaleString('pt-BR'),
+  origem,modo:hard?'dificil':'facil',resultado,
+  versaoThor:window.HBR2_DAILY_CANDIDATE?.modelId||GEN?.id||
+   GEN?.name||'desafio-base',
+  dificuldadeAzul:hard?'dificil':'normal',
+  alternativaThor:Array.isArray(GEN?.sol)&&GEN.sol.length?{
+   resumo:'Solução que o THOR tinha guardada pra esta cena.',
+   lances:GEN.sol.map((ordem,i)=>({passo:i+1,
+    resumo:resumoOrdem(ordem)}))}:null,
+  passos:copia(passos)}}
+function oferece(resultado){const j=snapshot(resultado);if(!j)return;
+ ultima=j;box.hidden=false;$('jsReverBox').hidden=true;
+ status(j.passos.length+' lance(s) capturado(s) passo a passo. '+
+  'Salvar guarda neste aparelho; enviar pra Modelos precisa estar '+
+  'logado como adm neste site.')}
+const winAntes=win;win=function(){const r=winAntes();oferece('gol');return r};
+const popupAntes=popup;popup=function(t){const r=popupAntes(t);
+ oferece('perdeu');return r};
+function salvaLocal(j){let lista=[];try{lista=JSON.parse(
+  localStorage.getItem(CHAVE)||'[]')}catch(_){}
+ lista=[j,...lista.filter(x=>x.clientId!==j.clientId)].slice(0,20);
+ try{localStorage.setItem(CHAVE,JSON.stringify(lista));return true}
+ catch(_){return false}}
+async function enviaModelos(j){const r=await fetch(
+  '/api/thor-review/jogadas-salvas',{method:'POST',
+   credentials:'same-origin',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({jogada:j})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d}
+$('jsSalvar').onclick=()=>{if(!ultima)return;
+ status(salvaLocal(ultima)
+  ?'💾 Salva neste aparelho ('+ultima.passos.length+' lance(s)). '+
+   'Em Modelos > Meus replays salvos ela aparece quando enviares.'
+  :'Não coube no armazenamento deste aparelho.')};
+$('jsModelos').onclick=async()=>{if(!ultima)return;salvaLocal(ultima);
+ status('Enviando pra Modelos…');
+ try{const d=await enviaModelos(ultima);
+  status('✅ '+(d.receipt?.note||'Enviada pra Modelos.'))}
+ catch(e){status('Salva neste aparelho, mas não entrou em Modelos: '+
+  e.message+' Abre Modelos logado como adm e importa daqui, ou '+
+  'tenta de novo neste site logado.')}};
+$('jsFechar').onclick=()=>{box.hidden=true;paraRever()};
+function paraRever(){if(reverTimer)clearInterval(reverTimer);
+ reverTimer=null;$('jsPlay').textContent='▶'}
+function desenhaFrame(f){const cv=$('jogadaSalvaCanvas'),g=cv.getContext('2d');
+ g.fillStyle='#585858';g.fillRect(0,0,1200,540);
+ g.fillStyle='#6e6e6e';g.fillRect(50,30,1100,480);
+ g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(50,30,1100,480);
+ g.beginPath();g.moveTo(600,30);g.lineTo(600,510);g.stroke();
+ g.beginPath();g.arc(600,270,80,0,7);g.stroke();
+ const disco=(p,cor,rotulo)=>{g.beginPath();g.arc(600+p[0],270+p[1],15,0,7);
+  g.fillStyle=cor;g.fill();g.lineWidth=3;g.strokeStyle='#111';g.stroke();
+  g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';
+  g.fillText(rotulo,600+p[0],274+p[1])};
+ f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','B2','B3'][i]));
+ f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
+ g.beginPath();g.arc(600+f.b[0],270+f.b[1],7,0,7);
+ g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke()}
+function mostraRever(i){if(!reverFrames.length)return;
+ reverIdx=Math.max(0,Math.min(reverFrames.length-1,i));
+ const item=reverFrames[reverIdx];
+ $('jsScrub').value=reverIdx;
+ $('jogadaSalvaLance').textContent='Lance '+item.passo+'/'+
+  ultima.passos.length+' · '+item.resumo+
+  (item.fim?' · '+item.fim:'');
+ desenhaFrame(item.frame)}
+$('jsRever').onclick=()=>{if(!ultima)return;
+ reverFrames=ultima.passos.flatMap(p=>p.frames.map(frame=>
+  ({passo:p.passo,resumo:p.resumo,fim:p.fim,frame})));
+ $('jsReverBox').hidden=false;
+ $('jsScrub').max=Math.max(0,reverFrames.length-1);
+ mostraRever(0);$('jogadaSalvaCanvas').scrollIntoView({block:'nearest'})};
+$('jsScrub').oninput=e=>{paraRever();mostraRever(Number(e.target.value))};
+$('jsPlay').onclick=()=>{if(reverTimer)return paraRever();
+ if(reverIdx>=reverFrames.length-1)mostraRever(0);
+ $('jsPlay').textContent='⏸';
+ reverTimer=setInterval(()=>{if(reverIdx>=reverFrames.length-1)
+   return paraRever();mostraRever(reverIdx+1)},50)};
+window.jojoJogadaSalva={ultima:()=>ultima,passos:()=>copia(passos)};
+})();
 </script>
 <script src="/community-editor.js"></script>
 <script src="/community-challenges.js"></script>
