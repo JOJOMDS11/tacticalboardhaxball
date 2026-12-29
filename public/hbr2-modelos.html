@@ -526,9 +526,15 @@
           card.append(list); root.append(card);
         }
       }
-      function renderFundamentos(model) {
+      async function renderFundamentos(model) {
         const root = $("fundamentosLista"); if (!root) return;
         root.replaceChildren();
+        // Coleta real da VPS (memoria/cofre) postada em /fundamentos;
+        // sem coleta, cai pras categorias do modelo. Sem inventar.
+        let coleta = null;
+        try { const r = await fetch("/api/thor-review/fundamentos?v=" + Date.now(),
+          { credentials: "same-origin", cache: "no-store" });
+          if (r.ok) coleta = (await r.json()).fundamentos || null; } catch {}
         const cats = model?.categories || {};
         const conta = termo => {
           let total = 0, achou = false;
@@ -545,13 +551,17 @@
           ["GK saindo pra abafar", "antecipacao"], ["Corpo / bloqueio", "corpo"],
           ["Contra-ataque", "contra"], ["Recuo pro GK", "recuo"]];
         for (const [nome, termo] of itens) {
-          const n = conta(termo);
+          const daColeta = coleta && coleta.counts &&
+            Number.isFinite(Number(coleta.counts[nome])) ? Number(coleta.counts[nome]) : null;
+          const n = daColeta !== null ? daColeta : conta(termo);
           const tile = node("div", "understanding-tile");
           tile.append(node("small", "", nome),
             node("strong", "", n === null ? "sem dados" : fmt(n)),
             node("p", "", n === null
-              ? "Sem contagem real nos dados ainda."
-              : "Registros observados — evidência, não entendimento."));
+              ? "Sem contagem real nos dados ainda — roda a coleta na VPS."
+              : "Registros observados — evidência, não entendimento." +
+                (coleta && coleta.updatedAt ? " Coleta da VPS em " +
+                  new Date(coleta.updatedAt).toLocaleString("pt-BR") + "." : "")));
           root.append(tile);
         }
       }
@@ -644,6 +654,35 @@
           ? "Último HTML publicado: " + dateFmt(latest.date) + " · V" + fmt(latest.version) + " · " + (latest.modelId || "modelo candidato")
           : "Índice de versões sem uma candidata publicada; abrindo o endereço latest.");
       }
+      // Diario de reflexao SEM log cru: numero dentro da frase,
+      // sem passes./movement./codigo. So reescreve o que ja existe.
+      function humanizaDiarioTexto(txt) {
+        const nomes = { "terceiro homem": "o terceiro homem", apoio: "o apoio sem bola",
+          "atração de pressão": "a atração de pressão", "corrida sem bola": "a corrida sem bola",
+          "passe sob pressão": "o passe sob pressão", "tabelinha / devolução": "a tabelinha e a devolução",
+          "passe em profundidade": "o passe em profundidade", "virada de jogo": "a virada de jogo" };
+        return String(txt || "").split("\n").map(linha => {
+          let l = linha.trim();
+          const bullet = l.startsWith("- ") || l.startsWith("• ");
+          if (bullet) l = l.slice(2).trim();
+          const m = l.match(/^(?:passes|movement|finalizacao|goleiro|defesa|ataque)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)(?:\s*\(\+?[\d.,]+\))?\.?$/i);
+          if (m) { const nome = nomes[m[1].trim().toLowerCase()] || m[1].trim();
+            l = "Hoje eu notei " + nome + " bem mais: saiu de " + m[2] + " pra " + m[3] +
+              " registros no que eu estudei. Ver mais não prova que eu escolhi bem, mas eu tô enxergando o jogo com outros olhos."; }
+          l = l.replace(/promissora_mas_nao_comprovada/g, "promissora, mas não comprovada")
+            .replace(/repeticao_acima_do_aceitavel/g, "repetição acima do aceitável")
+            .replace(/originalidade_nao_comprovada/g, "originalidade ainda não comprovada")
+            .replace(/\boriginality\b/g, "originalidade")
+            .replace(/\bfingerprints?\b/g, "desenho repetido da jogada")
+            .replace(/solução\(ões\)/g, "solução a mais")
+            .replace(/^(?:passes|movement|finalizacao|goleiro)\./i, "")
+            .replace(/Veredito atual:\s*/i, "Meu veredito sobre mim mesmo: ")
+            .replace(/Registros observados:\s*/i, "O que eu vi de verdade: ")
+            .replace(/Autoavaliação gerada por regras explícitas[^.]*\./i,
+              "Isso eu escrevi a partir dos números que eu tenho hoje, sem inventar o resto.");
+          return (bullet ? "- " : "") + l;
+        }).join("\n");
+      }
       function renderNewBeta(index) {
         const card = $("newBetaCard");
         const latest = index && index.latest || (Array.isArray(index && index.items) ? index.items.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] : null);
@@ -665,7 +704,7 @@
         const comparison = summary.comparison || {};
         const benchmark = summary.benchmark || {};
         const assessment = summary.assessment || {};
-        renderMarkdown($("newBetaSelfAssessment"), String(summary.selfAssessment || "O THOR ainda não publicou sua autoavaliação para esta versão."));
+        renderMarkdown($("newBetaSelfAssessment"), humanizaDiarioTexto(String(summary.selfAssessment || "O THOR ainda não publicou sua autoavaliação para esta versão.")));
         const verdict = assessment.status || benchmark.status || "nao_executado";
         const improved = verdict === "melhora_detectada" && assessment.approvalEligible === true;
         const status = $("newBetaStatus");
@@ -843,7 +882,8 @@
           : "Entendimento validado por humanos"));
         note.className = "understanding-note" + (verified === null ? "" : " good");
         note.textContent = report
-          ? (validation.reason || "Cobertura e validação atualizadas.") +
+          ? ((/Need at least|Cohen kappa/i.test(validation.reason || "")
+              ? "Pra validar de verdade faltam decisões revisadas por humanos em partidas separadas, com dois avaliadores concordando o bastante. " : (validation.reason || "Cobertura e validação atualizadas."))) +
             " A cobertura observada mede presença de evidências, não compreensão. Os acertos provisórios usam rótulos automáticos de execução em partidas reservadas para teste; não são validação humana nem nota permanente de habilidade do atleta."
           : "Não há resumo de entendimento publicado para esta versão. O percentual tático não será estimado nem substituído pela acurácia técnica.";
         const root = $("understandingDomains");
@@ -1161,7 +1201,7 @@
               const secBox = node("section", "diary-sec");
               if (sec.title) secBox.append(node("h4", "", sec.title));
               const ul = node("ul", "beta-list");
-              for (const lesson of lines) ul.append(mdInline(node("li"), lesson));
+              for (const lesson of lines) ul.append(mdInline(node("li"), humanizaDiarioTexto(lesson)));
               secBox.append(ul); box.append(secBox);
             }
             // Quadro: Ressalva sobre os avaliadores — nome: debate
@@ -1251,7 +1291,7 @@
             ul.append(node("li", "", (focusWords.test(item) ? "⭐ foco secundário · " : "") + item));
           box.append(ul);
           const problems = reflexao.problems || [];
-          if (problems.length) box.append(node("p", "stat-sub", "Ainda crítico: " + problems.join(" ")));
+          if (problems.length) box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + problems.join(" "))));
           root.append(box);
         }
         if (!any) root.append(node("div", "empty", "Nenhum diário (reflexao.json) publicado ainda nas datas encontradas."));

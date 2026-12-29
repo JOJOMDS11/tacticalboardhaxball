@@ -35,10 +35,20 @@ tr.current td{background:#1d1838}td.left{text-align:left}
 .chip-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .chip{padding:5px 8px;font-size:12px;border-radius:999px}
 .chip[aria-pressed="true"]{background:#0d3527;border-color:var(--green);color:#8ff0c6;font-weight:900}
-.player-row{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;padding:8px 0;border-top:1px solid #2d2950}
-.player-row strong{font-size:13px;padding-top:4px}
-.player-sub{grid-column:2}
-@media(max-width:640px){.player-row{grid-template-columns:1fr}.player-sub{grid-column:1}}
+/* RED esquerda x BLUE direita, divisao no meio, compacto */
+#bifPlayers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:8px;border:2px solid #3a3566;border-radius:8px;overflow:hidden}
+.team-col{min-width:0;padding:8px}
+.team-col.red{background:linear-gradient(180deg,#2a1018,#17101f);border-right:3px solid #6650aa}
+.team-col.blue{background:linear-gradient(180deg,#0d1830,#10101f)}
+.team-head{font-weight:900;letter-spacing:.08em;font-size:13px;margin:0 0 6px}
+.team-col.red .team-head{color:#ff9d9d}.team-col.blue .team-head{color:#9dc4ff}
+.player-row{padding:6px 0;border-top:1px solid #ffffff22;min-width:0}
+.player-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.player-row strong{font-size:13px;min-width:30px}
+.player-sub{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.player-sub .muted{font-size:11px}
+#bifPlayers .chip{padding:3px 7px;font-size:11px;line-height:1.35;max-width:100%}
+@media(max-width:640px){.team-col{padding:6px}.player-row strong{font-size:12px;min-width:26px}#bifPlayers .chip{padding:3px 5px;font-size:10px}.dialog{padding:12px}}
 .branch h3{margin:0 0 8px;font-size:16px}.branch .option-label{color:#d8d0f0;min-height:42px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858;border:1px solid #3a3a3a}
 .field-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -708,10 +718,15 @@ function renderBifExtras(){
   $('confidenceRow').append(b);}
  const ratings=src.playerRatings||[];
  $('bifPlayers').innerHTML='';
- for(const [playerKey,label] of BIF_PLAYERS){
+ // RED esquerda, BLUE direita, divisao no meio; GK/VL/PV compacto.
+ for(const [team,head,keys] of [['red','🔴 RED',[['GK-vermelho','GK'],['VL-vermelho','VL'],['PV-vermelho','PV']]],['blue','🔵 BLUE',[['GK-azul','GK'],['VL-azul','VL'],['PV-azul','PV']]]]){
+  const col=document.createElement('div');col.className='team-col '+team;
+  const h=document.createElement('div');h.className='team-head';h.textContent=head;col.append(h);
+  for(const [playerKey,label] of keys){
   const pr=ratings.find(p=>p.playerKey===playerKey)||{};
   const row=document.createElement('div');row.className='player-row';
-  const name=document.createElement('strong');name.textContent=label;row.append(name);
+  const top=document.createElement('div');top.className='player-top';
+  const name=document.createElement('strong');name.textContent=label;top.append(name);
   const stars=document.createElement('div');stars.className='chip-row';
   for(let n=1;n<=5;n++){const b=document.createElement('button');b.type='button';b.className='chip';
    b.textContent=String(n);b.title=n+'/5';b.disabled=locked;
@@ -722,8 +737,8 @@ function renderBifExtras(){
   ns.textContent='Não sei';ns.disabled=locked;
   ns.setAttribute('aria-pressed',String(!!pr.naoSeiAvaliar));
   ns.onclick=()=>setPlayerRating(playerKey,{stars:null,naoSeiAvaliar:!pr.naoSeiAvaliar});
-  stars.append(ns);row.append(stars);
-  const best=document.createElement('div');best.className='chip-row player-sub';
+  stars.append(ns);top.append(stars);row.append(top);
+  const best=document.createElement('div');best.className='player-sub';
   const bl=document.createElement('span');bl.className='muted';bl.textContent='Melhor:';best.append(bl);
   for(const [v,lab] of BIF_BEST){const b=document.createElement('button');b.type='button';b.className='chip';
    b.textContent=lab;b.disabled=locked;
@@ -732,14 +747,16 @@ function renderBifExtras(){
     setPlayerRating(playerKey,{best:[...cur]});};
    best.append(b);}
   row.append(best);
-  const err=document.createElement('div');err.className='chip-row player-sub';
-  const el=document.createElement('span');el.className='muted';el.textContent='Erro principal:';err.append(el);
+  const err=document.createElement('div');err.className='player-sub';
+  const el=document.createElement('span');el.className='muted';el.textContent='Erro:';err.append(el);
   for(const [v,lab] of BIF_ERRORS){const b=document.createElement('button');b.type='button';b.className='chip';
    b.textContent=lab;b.disabled=locked;
    b.setAttribute('aria-pressed',String(pr.mainError===v));
    b.onclick=()=>setPlayerRating(playerKey,{mainError:pr.mainError===v?null:v});
    err.append(b);}
-  row.append(err);$('bifPlayers').append(row);
+  row.append(err);col.append(row);
+  }
+  $('bifPlayers').append(col);
  }
 }
 function openVote(preselected){

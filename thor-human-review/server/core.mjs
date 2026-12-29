@@ -655,7 +655,13 @@ export function humanizaLinhaDiario(linha) {
     .replace(/repeticao_acima_do_aceitavel/g, 'repetição acima do aceitável')
     .replace(/originalidade_nao_comprovada/g, 'originalidade ainda não comprovada')
     .replace(/\b(originality)\b/g, 'originalidade')
-    .replace(/\b(fingerprint|fingerprints)\b/g, 'desenho repetido da jogada');
+    .replace(/\b(fingerprint|fingerprints)\b/g, 'desenho repetido da jogada')
+    .replace(/solução\(ões\)/g, 'solução a mais')
+    .replace(/^(?:passes|movement|finalizacao|goleiro)\./i, '')
+    .replace(/Veredito atual:\s*/i, 'Meu veredito sobre mim mesmo: ')
+    .replace(/Registros observados:\s*/i, 'O que eu vi de verdade: ')
+    .replace(/Autoavaliação gerada por regras explícitas[^.]*\./i,
+      'Isso eu escrevi a partir dos números que eu tenho hoje, sem inventar o resto.');
   return l;
 }
 // Stats DELE no inbox: so se houver contagem real de simulacao no
@@ -2412,6 +2418,26 @@ export function createHandler({ store, env }) {
       if (route === '/memoria' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê a memória.' }, 403);
         const ks = (await store.list('thor-memoria/')).sort(); return json({ ok: true, memoria: ks.length ? await store.get(ks.at(-1)) : null });
+      }
+      // Fundamentos: coleta real da VPS (streaming replay-features +
+      // cofre) posta contagens; site so mostra. Sem coleta = sem dados.
+      if (route === '/fundamentos' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm posta fundamentos.' }, 403);
+        const b = await request.json().catch(() => ({}));
+        const counts = {};
+        for (const [k, v] of Object.entries(b.counts || {}))
+          if (Number.isFinite(Number(v))) counts[String(k).slice(0, 60)] = Math.max(0, Number(v));
+        const fundamentos = { counts, records: Math.max(0, Number(b.records) || 0),
+          source: String(b.source || 'vps-coleta').slice(0, 120),
+          updatedAt: new Date().toISOString() };
+        await store.setNew('thor-fundamentos/' +
+          fundamentos.updatedAt.replace(/[:.]/g, '-') + '.json', fundamentos);
+        return json({ ok: true, fundamentos });
+      }
+      if (route === '/fundamentos' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê fundamentos.' }, 403);
+        const ks = (await store.list('thor-fundamentos/')).sort();
+        return json({ ok: true, fundamentos: ks.length ? await store.get(ks.at(-1)) : null });
       }
       // 🧠 Solução do THOR nos desafios de hoje (fácil): página nova
       // só do adm. Nota/solução dele NÃO aparece no desafio público.
