@@ -1608,10 +1608,39 @@ async function status() {
   process.stdout.write(JSON.stringify({ active: active ? { modelId: active.modelId, date: active.date, status: active.status } : null, candidates: candidates.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15) }, null, 2) + '\n');
 }
 
+// Regenera SO o relatorio/texto Moneyball + avaliadores do dia ja
+// gravados, sem absorcao, sem treino, sem mexer no cofre (jojos 29/12).
+async function regenerarRelatorio(dateArg) {
+  const date = dateArg ? validDate(dateArg) : todayInSaoPaulo();
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'), null);
+  if (!candidate) throw new Error('Sem modelo.json em ' + folder + ' — nada pra regenerar.');
+  const artifact = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
+  const recorded = await recordThorReflection(candidate, artifact?.comparison, artifact?.evaluation);
+  const summary = buildDailySummary(candidate, artifact?.comparison, artifact?.evaluation, recorded.reflection);
+  const report = renderDailyReport(candidate, artifact?.comparison, artifact?.evaluation, recorded.reflection) + String.fromCharCode(10);
+  await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
+  const indexPath = path.join(MODELS_DIR, 'html-versions.json');
+  const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
+  const entry = (index.items || []).filter(i => i.date === date)
+    .sort((a, b) => Number(b.version || 0) - Number(a.version || 0))[0] || null;
+  let publicado = null;
+  if (entry) {
+    entry.summary = summary;
+    await writeJsonAtomic(indexPath, index);
+    const html = await fs.readFile(path.join(folder, 'desafio-v' + entry.version + '.html'), 'utf8').catch(() => null);
+    if (html) publicado = await publicarLabSite(entry, html, report, index.items);
+  }
+  process.stdout.write('RESUMO: relatorio regenerado ' + date +
+    ' | Moneyball sem repeticao | sem absorcao/treino | publicado=' +
+    JSON.stringify(publicado) + String.fromCharCode(10));
+  process.stdout.write(recorded.narrative + String.fromCharCode(10));
+}
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
   if (command === 'prepare' || command === 'lab' || command === 'prepare-lab') return prepare(date); // lab: gera candidata privada padrao (v5+) sem promover site publico
   if (command === 'summary') return summarize(date);
+  if (command === 'regenerar-relatorio') return regenerarRelatorio(date);
   if (command === 'sync') return syncLatestKnowledge(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));

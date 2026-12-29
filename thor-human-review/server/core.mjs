@@ -13,6 +13,7 @@ import { respostaBifurcacaoInbox, respostaAvaliacaoInbox, provaAnexoInbox }
 import { cenaTeste04, simularTeste04, textoResultadoTeste04 }
   from './teste04-simulacao.mjs';
 import { termosDaMente, filtrarTema } from './mente-thor.mjs';
+import { criticaThorLance } from './critica-jogada.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
@@ -946,7 +947,7 @@ export function humanizaLinhaDiario(linha) {
       'O número subiu; minha dúvida é se a escolha melhorou junto.',
       'É um padrão que eu quero conferir nos próximos replays.',
       'Pra mim isso é pista, não prova — e pista boa eu guardo.'];
-    return 'Hoje eu notei ' + nome + ' bem mais: saiu de ' + m[2] +
+    return nome.charAt(0).toUpperCase() + nome.slice(1) + ' ganhou evidência: saiu de ' + m[2] +
       ' pra ' + m[3] + ' registros no que eu estudei. ' +
       finais[(nome.length + Number(m[3].replace(/\D/g,''))) % finais.length];
   }
@@ -2043,6 +2044,27 @@ export function createHandler({ store: storeRaw, env }) {
               motivo: rem.motivo || null, feedback: null,
               fonte: 'absorcao-antiga' });
           }
+        }
+        // Motivo especifico mesmo sem ver o lance (jojos 29/12):
+        // codigo cru vira frase com nota/criterio/feedback reais.
+        for (const e of eventos) {
+          const fb = e.feedback;
+          const fbTxt = fb ? [fb.votos != null ? fb.votos + ' voto(s)' : null,
+            fb.concordam != null ? fb.concordam + ' concordam' : null,
+            fb.divergem != null ? fb.divergem + ' divergem' : null,
+            fb.veredito ? 'veredito ' + fb.veredito : null]
+            .filter(Boolean).join(', ') : 'sem feedback humano gravado nesta entrada';
+          const base = {
+            reviu_sozinho_mudou_de_ideia: 'Reviu sozinho, sem feedback novo, e mudou de ideia: a opinião nova dele já entrou na neural antes de apagar',
+            duvida_resolvida: 'A dúvida se resolveu na revisão dele: ele fechou a leitura e tirou do cofre, opinião capturada antes do delete',
+            aprendeu: 'Ele marcou que aprendeu com esta jogada e incorporou na neural, por isso saiu do cofre',
+            excluiu_sozinho_estudando: 'Excluiu sozinho estudando replay: julgou que a jogada não precisava mais ficar guardada'
+          }[e.motivo] || e.motivo || 'Saiu na revisão do cofre (motivo antigo não gravado na entrada)';
+          e.motivoDetalhe = base +
+            (e.marca ? ' · marca dele: ' + e.marca : '') +
+            (e.notaThor != null ? ' · nota dele ' + e.notaThor + '/10' : '') +
+            (e.criterio ? ' · critério: ' + e.criterio : '') +
+            ' · feedback: ' + fbTxt + '.';
         }
         eventos.sort((a, b) => String(b.at || b.date || '')
           .localeCompare(String(a.at || a.date || '')));
@@ -4131,7 +4153,10 @@ export function createHandler({ store: storeRaw, env }) {
         const passo = jogada.passos.find(p => p.passo === lanceFb.passo);
         const resumo = passo?.resumo || ('lance ' + lanceFb.passo);
         const qs = lanceFb.quadradinhos || [];
-        const frases = [];
+        // Crítica própria primeiro: ele refuta o LANCE desenhado
+        // (cena/ordens/alternativa), não a resposta nas caixinhas.
+        const critica = passo ? criticaThorLance(jogada, passo) : null;
+        const frases = critica ? [critica.texto] : [];
         if (qs.includes('gostei-passe'))
           frases.push('o passe desse lance eu guardo como referência: ' +
             'sair da pressão tocando, não carregando na marcação');
@@ -4142,7 +4167,7 @@ export function createHandler({ store: storeRaw, env }) {
           frases.push('a movimentação sem bola é o que abre a linha — ' +
             'isso eu quero copiar');
         if (qs.includes('nao-entendi-movimentacao'))
-          frases.push('tu não entendeste a movimentação aqui: vou ' +
+          frases.push('do que tu marcaste: tu não entendeste a movimentação aqui; vou ' +
             'reler esse lance inteiro às 04:00 e te respondo no ' +
             'inbox o que eu acho que cada corrida fez');
         if (qs.includes('nao-entendi-escolha'))
@@ -4156,7 +4181,7 @@ export function createHandler({ store: storeRaw, env }) {
             'não vou tratar esse lance como prova de que a jogada ' +
             'funciona contra defesa boa');
         if (qs.includes('refutar'))
-          frases.push('tu refutaste esse lance: defendo minha leitura ' +
+          frases.push('do que tu marcaste: tu refutaste esse lance; defendo minha leitura ' +
             'na reflexão das 04:00 e te conto se mudei de ideia');
         if (qs.includes('duvida'))
           frases.push('dúvida marcada nesse lance: entra no meu ' +
@@ -4167,10 +4192,12 @@ export function createHandler({ store: storeRaw, env }) {
             'teste de física dessa cena e sem só concordar');
         if (lanceFb.explicacao)
           frases.push('tua explicação do lance inteiro eu li: “' +
-            lanceFb.explicacao.slice(0, 280) + '”');
+            lanceFb.explicacao.slice(0, 280) + '” — ela entra na ' +
+            'minha reflexão, mas não apaga minha crítica acima se a ' +
+            'cena não sustentar a jogada');
         if (!frases.length)
-          frases.push('lance guardado; marca um quadradinho ou ' +
-            'explica o lance que eu respondo na hora');
+          frases.push('lance guardado; aperta responder que eu ' +
+            'critico o lance na hora, mesmo sem quadradinho');
         return 'Lance ' + lanceFb.passo + ' (' + resumo + '): ' +
           frases.join('; ') + '.';
       };
@@ -4330,9 +4357,15 @@ export function createHandler({ store: storeRaw, env }) {
         if (!jogada) return json({ error: 'Jogada salva não encontrada.' }, 404);
         const fb = limparFeedbackJogada(
           { lances: [body?.lance] }, jogada.passos.length);
-        if (!fb.lances.length) return json(
-          { error: 'Marca um quadradinho ou explica o lance.' }, 400);
-        const lanceFb = fb.lances[0];
+        // Sem caixinha também responde: a crítica é ao lance
+        // desenhado, não depende da resposta do jojos.
+        const passoPedido = Number(body?.lance?.passo);
+        const lanceFb = fb.lances[0] || (Number.isInteger(passoPedido) &&
+          passoPedido >= 1 && passoPedido <= jogada.passos.length
+          ? { passo: passoPedido, explicacao: '', quadradinhos: [] }
+          : null);
+        if (!lanceFb) return json(
+          { error: 'Lance inválido.' }, 400);
         const draft = limparFeedbackJogada(
           jogada.feedbackDraft || jogada.feedback || {},
           jogada.passos.length);

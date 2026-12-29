@@ -151,6 +151,15 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 .cal-legenda .g{background:#2fbf71}.cal-legenda .r{background:#e5484d}.cal-legenda .n{background:#55506e}
 .history-item.compacta{padding:7px 10px;margin:5px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
 @media(max-width:480px){.history-cal.cal-compacto{max-width:100%}.cal-compacto .history-day{width:38px;height:38px}}
+</style><style id="modelos-celular-planilha-1214">
+@media(max-width:700px){.wrap{width:calc(100% - 16px)}main{padding-top:14px}.card{padding:12px;border-radius:12px}h1{font-size:28px}
+table,.sheet,.ct-table,.aval-table,.comments-table{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse}
+th,td{white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle!important;padding:7px 6px!important;font-size:12px}
+td:last-child{min-width:0!important}.table-scroll,.aval-wrap,.comments-scroll{overflow-x:hidden!important;max-height:none}
+button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{display:grid!important;gap:8px}.mr-row{flex-wrap:wrap}
+.dm-card{border:2px solid #4a4066;border-radius:12px;padding:12px;margin:10px 0;background:#12111f}.dm-resposta{font-size:15px;line-height:1.6}
+.dm-pergunta{border-left:4px solid #ffd34d;padding:8px 10px;background:#211d37;border-radius:8px}.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0}
+.mr-abrir{cursor:pointer;text-align:left;width:100%;font-weight:800}.nuvem button{max-width:100%}}
 </style></head>
 <body>
 <script>
@@ -450,7 +459,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
     </div>
     <section class="card section" data-view="replays" id="meus-replays" aria-label="Meus replays salvos">
       <h2 class="panel-title">🎬 Meus replays salvos (só adm)</h2>
-      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, marca os quadradinhos e ele responde na hora. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
+      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, marca os quadradinhos e ele responde na hora — criticando o lance desenhado, podendo refutar passe/movimentação/azul, não só reagindo às caixinhas. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
       <div id="mrStatus" class="stat-sub" role="status">Carregando jogadas salvas…</div>
       <div id="mrLista"></div>
       <div id="mrDetalhe"></div>
@@ -967,6 +976,19 @@ const coleta = coletaData?.fundamentos || null;
       // Diario de reflexao SEM log cru: numero dentro da frase,
       // sem passes./movement./codigo. So reescreve o que ja existe.
       function humanizaDiarioTexto(txt) {
+        // Relatorio velho gravado: agrega TODAS as linhas repetidas
+        // num paragrafo Moneyball so (jojos 29/12), sem "Hoje eu notei" x6.
+        const linhas0=String(txt||"").split("\n");const achados=[];const resto=[];
+        for(const linha0 of linhas0){const t=linha0.trim().replace(/^-\s*/,"");
+          let m=t.match(/^Hoje eu notei (.+?) bem mais: saiu de ([\d.,]+) pra ([\d.,]+) registros/i)
+            ||t.match(/^(?:passes|movement|finalizacao|goleiro|defesa|ataque)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)/i);
+          if(m){achados.push({nome:m[1].trim(),de:m[2],pra:m[3]});continue}
+          if(/^O que percebi de novo$/i.test(t))continue;
+          resto.push(linha0)}
+        if(achados.length>1){const total=achados.reduce((a,x)=>a+(Number(String(x.pra).replace(/\D/g,""))||0),0);
+          const lista=achados.map(x=>x.nome+" ("+x.de+" → "+x.pra+")").join(", ");
+          const para="Eu conto o que o olho preguiçoso descarta, então olha o placar sem enfeite: "+achados.length+" padrões ganharam evidência — "+lista+". Somando o lado de cá são "+total.toLocaleString("pt-BR")+" registros, mas registro é denominador, não medalha: contagem subindo só diz onde olhar, não prova que escolhi melhor. O desconto mora aí — se o padrão não voltar em partida que eu nunca vi, eu paguei caro por ruído com boa assessoria de imprensa.";
+          txt=[para,...resto].join("\n")}
         const nomes = { "terceiro homem": "o terceiro homem", apoio: "o apoio sem bola",
           "atração de pressão": "a atração de pressão", "corrida sem bola": "a corrida sem bola",
           "passe sob pressão": "o passe sob pressão", "tabelinha / devolução": "a tabelinha e a devolução",
@@ -984,7 +1006,7 @@ const coleta = coletaData?.fundamentos || null;
           if (bullet) l = l.slice(2).trim();
           const m = l.match(/^(?:passes|movement|finalizacao|goleiro|defesa|ataque)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)(?:\s*\(\+?[\d.,]+\))?\.?$/i);
           if (m) { const nome = nomes[m[1].trim().toLowerCase()] || m[1].trim();
-            l = "Hoje eu notei " + nome + " bem mais: saiu de " + m[2] + " pra " + m[3] +
+            l = nome.charAt(0).toUpperCase()+nome.slice(1) + " ganhou evidência: " + m[2] + " → " + m[3] +
               " registros no que eu estudei. " + finais[variante++ % finais.length]; }
           l = l.replace(/A base tem \d+ partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena\./g,
               state.memoria?.records ? ("A memória atual tem " + fmt(state.memoria.records) + " registros em " + fmt(state.memoria.distinctMatches) + " partidas distintas; a versão publicada antiga tinha 43 partidas aceitas, então não uso 43 como base de hoje.") : "A base da versão publicada antiga era 43 partidas aceitas; a memória atual ainda não foi conferida nesta tela, então não trato 43 como número de hoje.")
@@ -1711,6 +1733,19 @@ const coleta = coletaData?.fundamentos || null;
           }
           if ((entry.problems || []).length)
             box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + entry.problems.join(" "))));
+          const avSec=node("section","diary-sec");
+          avSec.append(node("h4","","🧠 O que eu pensei dos avaliadores neste dia"));
+          const avs=Array.isArray(entry.avaliadores)?entry.avaliadores:[];
+          if(!avs.length)avSec.append(node("p","diary-p","Ninguém avaliou neste dia — sem feedback de avaliador, eu não invento concordância nem discordância. Quando alguém avaliar, aqui entra nome a nome: onde concordei, onde discordei e a pulga que ficou."));
+          else{const wrap=node("div","aval-wrap"),tab=node("table","aval-table"),thead=node("thead"),hr=node("tr");
+            ["Avaliador","Concordo?","O que fez sentido pra mim","Pulga atrás da orelha"].forEach(t=>hr.append(node("th","",t)));
+            thead.append(hr);tab.append(thead);const tb=node("tbody");
+            avs.forEach(a=>{const tr=node("tr");
+              const conc=a.concorda===true?"✅ concordo":a.concorda===false?"❌ discordo":(a.veredito||a.opiniao||"🤔 meio-termo / dúvida");
+              [a.nome||a.reviewerId||"avaliador",conc,a.fezSentido||a.feedback||a.pensamento||"—",a.pulga||"—"].forEach(t=>tr.append(node("td","",String(t))));
+              tb.append(tr)});
+            tab.append(tb);wrap.append(tab);avSec.append(wrap)}
+          box.append(avSec);
           root.append(box);
         };
         paint();
@@ -3421,10 +3456,10 @@ function pintaLista(){const box=$('mrLista');box.replaceChildren();
     j.status==='refletida-04'?' · ✅ refletida às 04:00':
     (j.status==='pendente-04'||j.status==='enviada-thor')
      ?' · ⏳ pendente da reflexão das 04:00':' · salva (não mandada)';
-   const info=el('span','',j.titulo+' · '+j.passos.length+' lance(s) · '+
+   const info=el('button','mr-abrir',j.titulo+' · '+j.passos.length+' lance(s) · '+
     j.modo+' · THOR '+(j.versaoThor||'sem versão')+
     ' · azul '+(j.dificuldadeAzul||'normal')+rotStatus);
-   const botoes=el('span','mr-row');
+   info.type='button';info.title='Abrir esta jogada';info.onclick=()=>{sel=j;pintaLista();pintaDetalhe();$('mrDetalhe').scrollIntoView({behavior:'smooth'})};const botoes=el('span','mr-row');
    const ver=el('button','','▶ Rever / explicar');
    ver.onclick=()=>{sel=j;pintaLista();pintaDetalhe()};
    botoes.append(ver);
@@ -3567,7 +3602,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
   ta.placeholder='Explica o lance '+p.passo+' inteiro: o que tu quiseste fazer, o que o azul fez, onde a jogada ganhou/perdeu…';
   ta.value=lanceFb.explicacao||'';ta.disabled=semServidor;
   ta.dataset.passo=p.passo;ta.className='mr-explicacao';
-  const responder=el('button','','🧠 Responder esse lance');
+  const responder=el('button','','🧠 THOR, critica esse lance');
   responder.disabled=semServidor;
   const resp=el('div','mr-resposta');resp.hidden=true;
   respostas[p.passo]=resp;
@@ -3677,7 +3712,7 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
       f.veredito?'veredito: '+f.veredito:null].filter(Boolean).join(' · ')
       ||'sem feedback';
    [quando,tipo,(e.marca||'—')+(e.notaThor!=null?' · '+e.notaThor+'/10':''),
-    MOTIVO_CT[e.motivo]||e.motivo||'sem motivo gravado',fbTxt]
+    e.motivoDetalhe||MOTIVO_CT[e.motivo]||e.motivo||'sem motivo gravado',fbTxt]
     .forEach(t=>linha.append(el('td','',t)));
    tbody.append(linha)});
  tabela.append(tbody);box.append(tabela);
@@ -3698,7 +3733,7 @@ if(location.hash==='#meus-replays'){const vs=$('viewSelect');
 
 <script>
 (()=>{const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-let dados=null,aberto=false,avaliadorSel='todos',temaSel='';
+let dados=null,aberto=false,avaliadorSel='todos',temaSel='',dmPagina=0;
 async function carrega(tema=''){const r=await fetch('/api/thor-review/admin/mente-dms'+(tema?'?tema='+encodeURIComponent(tema):''),{credentials:'same-origin',cache:'no-store'});
  if(!r.ok)throw new Error('sem sessão adm');dados=await r.json();temaSel=tema;pinta()}
 function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
@@ -3715,21 +3750,28 @@ function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
   dados.temaTrechos.forEach(x=>box.append(el('p','stat-sub','['+x.fonte+(x.data?' '+x.data:'')+(x.avaliador?' · '+x.avaliador:'')+'] '+x.trecho)));
   if(!dados.temaTrechos.length)box.append(el('p','empty','Nenhum trecho com esse tema.'))}
  const linha=el('div','');linha.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:14px 0';
- const todos=el('button','','Todos');todos.onclick=()=>{avaliadorSel='todos';pinta()};linha.append(todos);
+ const todos=el('button','','Todos');todos.onclick=()=>{avaliadorSel='todos';dmPagina=0;pinta()};linha.append(todos);
  dados.avaliadores.forEach(a=>{const b=el('button','',a.nome+(a.novasProAdm?' 🔴 '+a.novasProAdm+' nova(s)':' ✓ vista')+' · '+a.total);
-  b.onclick=async()=>{avaliadorSel=a.reviewerId;pinta();
+  b.onclick=async()=>{avaliadorSel=a.reviewerId;dmPagina=0;pinta();
    const ids=dados.dms.filter(d=>d.reviewerId===a.reviewerId&&d.novaProAdm).map(d=>d.receiptId);
    if(ids.length){await fetch('/api/thor-review/admin/mente-dms/visto',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptIds:ids})});
     dados.dms.forEach(d=>{if(ids.includes(d.receiptId))d.novaProAdm=false});
     const av=dados.avaliadores.find(x=>x.reviewerId===a.reviewerId);if(av)av.novasProAdm=0;pinta()}};
   linha.append(b)});
  box.append(el('h4','','📱 DMs por avaliador — somente leitura'),linha);
- const lista=dados.dms.filter(d=>avaliadorSel==='todos'||d.reviewerId===avaliadorSel).slice(0,50);
+ const todas=dados.dms.filter(d=>avaliadorSel==='todos'||d.reviewerId===avaliadorSel);
+ const porPagina=5,paginas=Math.max(1,Math.ceil(todas.length/porPagina));dmPagina=Math.min(dmPagina,paginas-1);
+ const lista=todas.slice(dmPagina*porPagina,dmPagina*porPagina+porPagina);
  if(!lista.length)box.append(el('p','empty','Nenhuma DM aqui ainda.'));
- lista.forEach(d=>{const card=el('article','');card.style.cssText='border-top:1px solid #332b52;padding:12px 0';
+ lista.forEach(d=>{const card=el('article','dm-card');
   card.append(el('strong','',d.reviewerName+' · '+(d.date||'')+' · '+d.sourceType+(d.novaProAdm?' · 🔴 nova pra ti':' · ✓ já viste')+(d.lidaPeloAvaliador?' · lida por ele':' · não lida por ele')));
   if(d.comentario)card.append(el('p','stat-sub','Ele escreveu: '+d.comentario));
-  card.append(el('p','','🤖 '+d.thorResponde));box.append(card)})}
+  card.append(el('p','dm-resposta','🤖 '+d.thorResponde));
+  card.append(el('p','dm-pergunta','❓ Pergunta dele no fim: corrige aí se a leitura dele não foi bem essa — ele quer saber onde quebrou.'));
+  box.append(card)});
+ if(paginas>1){const nav=el('div','pager');const ant=el('button','','‹ Anterior');ant.disabled=dmPagina===0;ant.onclick=()=>{dmPagina--;pinta()};
+  const prox=el('button','','Próxima ›');prox.disabled=dmPagina>=paginas-1;prox.onclick=()=>{dmPagina++;pinta()};
+  nav.append(ant,el('span','','Página '+(dmPagina+1)+'/'+paginas+' · '+todas.length+' DM(s)'),prox);box.append(nav)}}
 $('fofoqueiroBtn').addEventListener('click',async()=>{aberto=!aberto;$('fofoqueiroBox').hidden=!aberto;
  $('fofoqueiroBtn').textContent=aberto?'🙈 Fechar fofoqueiro + nuvem':'📱 Abrir fofoqueiro + nuvem';
  if(!aberto)return;$('fofoqueiroBox').replaceChildren(el('div','empty','Carregando celular do THOR…'));
