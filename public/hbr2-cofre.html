@@ -211,9 +211,6 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
       <section id="cofreDuvidasBox"><h3>🤔 Dúvidas do cofre — página própria (só adm)</h3><p class="stat-sub">3 dúvidas reais por dia, uma jogada cada, sem A/B. Perguntas dele depois do envio são <strong>tempo real</strong> e têm muito valor, mas responder é <strong>opcional</strong> — pode só marcar as caixinhas, escrever, os dois, ou deixar em branco.</p><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. As 3 novas só são criadas/selecionadas <strong>depois da reflexão das 04:00</strong> (timer 04:20, espera a reflexão acabar) — assim ele usa o que aprendeu contigo antes de escolher. Pode vir <strong>dúvida besta</strong> também: aquecimento, jogador parado, lance que nem valia. Isso é normal no começo; marca <strong>Ruim</strong> e explica, que ele aprende a não guardar esse tipo.</p><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div class="cofre-top">
 <button type="button" id="cofreComoBtn">❓ Como funciona</button>
 <button type="button" id="cofreTrechoBtn">🎬 Aprenda sobre o gravar trecho</button>
-<a class="back" href="/hbr2-avaliacao.html">⭐ Avaliação humana</a>
-<a class="back" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a>
-<a class="back" href="/hbr2-modelos.html">📊 Modelos</a>
 </div><div id="cofreFeitas" class="stat-sub"></div><div id="cofreDuvidasList"><div class="empty">Carregando dúvidas do cofre…</div></div></section>
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
@@ -2525,6 +2522,11 @@ header .back{padding:7px 10px!important;font-size:12px!important}
   box.appendChild(a);
  });
  nav.insertBefore(box,nav.firstChild);
+ // Uma fileira grande so: apaga link repetido pras 3 paginas fora dela
+ // (ex.: "Ir para Avaliacao Humana" que ficava do lado da fileira grande).
+ document.querySelectorAll('a[href="/hbr2-avaliacao.html"],a[href="/hbr2-bifurcacao.html"],a[href="/hbr2-cofre.html"]').forEach(function(a){
+  if(!box.contains(a))a.remove();
+ });
  function badge(href,n,rotulo){
   var a=box.querySelector('a[href="'+href+'"]');if(!a||!n)return;
   a.classList.add('thor-devendo');

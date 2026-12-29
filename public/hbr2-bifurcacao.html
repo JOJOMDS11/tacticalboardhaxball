@@ -1583,6 +1583,11 @@ header .back{padding:7px 10px!important;font-size:12px!important}
   box.appendChild(a);
  });
  nav.insertBefore(box,nav.firstChild);
+ // Uma fileira grande so: apaga link repetido pras 3 paginas fora dela
+ // (ex.: "Ir para Avaliacao Humana" que ficava do lado da fileira grande).
+ document.querySelectorAll('a[href="/hbr2-avaliacao.html"],a[href="/hbr2-bifurcacao.html"],a[href="/hbr2-cofre.html"]').forEach(function(a){
+  if(!box.contains(a))a.remove();
+ });
  function badge(href,n,rotulo){
   var a=box.querySelector('a[href="'+href+'"]');if(!a||!n)return;
   a.classList.add('thor-devendo');

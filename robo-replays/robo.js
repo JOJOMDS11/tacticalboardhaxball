@@ -16,10 +16,6 @@
 //    Playwright vira fallback, com --no-sandbox/--disable-dev-shm-usage
 //    (VPS pequena, /dev/shm curto). Download também é fetch puro.
 // 4. Duplicata por sha é detectada antes de parsear/enfileirar.
-// 5. HBRA 3v3 Futsal LatAm é perfil de rating externo: NÃO é fonte nem
-//    filtro daqui e rating nunca entra. Fonte continua thehax.pl;
-//    quem decide x3 Bazinga é dimensão+física no filtro, nome nunca.
-//    Teto padrão 30 downloads/rodada pra não baixar o mundo.
 'use strict';
 
 const fs = require('node:fs');
@@ -32,9 +28,9 @@ const ROOT = __dirname;
 const BASE = process.env.BASE || 'https://replay.thehax.pl';
 const FILA = process.env.FILA_DIR || path.join(ROOT, 'fila');
 const ACEITOS_POR_RODADA = Number(process.env.ACEITOS_POR_RODADA) || 10;
-const MAX_DOWNLOADS_RODADA = Math.min(60, Number(process.env.MAX_DOWNLOADS_RODADA) || 30);
+const MAX_DOWNLOADS_RODADA = Number(process.env.MAX_DOWNLOADS_RODADA) || 60;
 const INTERVALO = 15 * 60 * 1000;
-const MAX_PAGINAS = Math.min(20, Number(process.env.MAX_PAGINAS) || 10);
+const MAX_PAGINAS = 50;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const espera = ms => new Promise(resolve => setTimeout(resolve, ms));
 const VISTOS_PATH = path.join(ROOT, 'vistos.json');
@@ -52,15 +48,21 @@ function carregarVistos() {
   }
 }
 
-const vistos = carregarVistos();
-const releaseLock = acquireProcessLock(path.join(FILA, '.collector.lock'));
-process.once('exit', releaseLock);
-process.once('SIGINT', () => { releaseLock(); process.exit(130); });
-process.once('SIGTERM', () => { releaseLock(); process.exit(143); });
-
-// sha -> id, pra duplicata não custar parse nem fila.
+// Inicializacao (vistos + lock) fica dentro do try principal: se falhar,
+// sai RESUMO com motivo em vez de crash silencioso sem linha nenhuma
+// (foi assim que a rodada de 29/12 falhou e ninguem soube por que).
+let vistos = {};
+let releaseLock = () => {};
 const shaConhecido = new Map();
-for (const [id, v] of Object.entries(vistos)) if (v?.sha) shaConhecido.set(v.sha, id);
+function inicializar() {
+  vistos = carregarVistos();
+  releaseLock = acquireProcessLock(path.join(FILA, '.collector.lock'));
+  process.once('exit', releaseLock);
+  process.once('SIGINT', () => { releaseLock(); process.exit(130); });
+  process.once('SIGTERM', () => { releaseLock(); process.exit(143); });
+  // sha -> id, pra duplicata não custar parse nem fila.
+  for (const [id, v] of Object.entries(vistos)) if (v?.sha) shaConhecido.set(v.sha, id);
+}
 
 function salvarVistos() {
   atomicWriteFile(VISTOS_PATH, Buffer.from(`${JSON.stringify(vistos, null, 1)}\n`, 'utf8'));
@@ -82,15 +84,21 @@ async function listarViaFetch() {
   const ids = new Set();
   const response = await fetch(`${BASE}/lastReplays`, { headers: HEADERS });
   if (response.status === 429 || response.status === 403) {
-    throw Object.assign(new Error(`site recusou: HTTP ${response.status()}`), { parar: true, code: `HTTP_${response.status()}` });
+    throw Object.assign(new Error(`site recusou: HTTP ${response.status}`), { parar: true, code: `HTTP_${response.status}` });
   }
-  if (!response.ok) throw new Error(`HTTP ${response.status()}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   catarIds(await response.text(), ids);
   return ids;
 }
 
 async function listarViaPlaywright() {
-  const { chromium } = require('playwright');
+  let chromium;
+  try { ({ chromium } = require('playwright')); }
+  catch {
+    throw Object.assign(
+      new Error('playwright nao instalado do lado do coletor e a listagem via fetch nao trouxe pendentes (pagina do TheHax e SPA)'),
+      { code: 'PLAYWRIGHT_AUSENTE' });
+  }
   const browser = await chromium.launch({
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
   });
@@ -104,7 +112,7 @@ async function listarViaPlaywright() {
       const tipo = response.headers()['content-type'] || '';
       if (!/json|html/i.test(tipo)) return;
       lendo.push(response.text().then(texto => {
-        log.push({ url: response.url(), status: response.status(), inicio: texto.slice(0, 1500) });
+        log.push({ url: response.url(), status: response.status, inicio: texto.slice(0, 1500) });
         catarIds(texto, ids);
       }).catch(() => {}));
     };
@@ -155,9 +163,9 @@ async function listar() {
 async function baixar(replayId) {
   const response = await fetch(`${BASE}/${replayId}/download`, { headers: HEADERS });
   if (response.status === 429 || response.status === 403) {
-    throw Object.assign(new Error(`site recusou: HTTP ${response.status()}`), { parar: true, code: `HTTP_${response.status()}` });
+    throw Object.assign(new Error(`site recusou: HTTP ${response.status}`), { parar: true, code: `HTTP_${response.status}` });
   }
-  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status()}`), { code: `HTTP_${response.status()}` });
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { code: `HTTP_${response.status}` });
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -201,11 +209,39 @@ async function processar(replayId) {
   };
 }
 
+const statsRodada = {
+  discovered: 0, downloaded: 0, queued: 0, descartadosMapa: 0,
+  duplicateFiles: 0, inconclusivos: 0, errors: 0,
+};
+function imprimirResumo(motivo) {
+  const st = statsRodada;
+  console.log('RESUMO: rodada baixou', st.downloaded,
+    '| Bazinga enfileirado', st.queued,
+    '| descartado outro mapa', st.descartadosMapa,
+    '| repetido', st.duplicateFiles,
+    '| inconclusivo fail-open', st.inconclusivos,
+    '| erro', st.errors,
+    ...(motivo ? ['| motivo=' + motivo] : []));
+}
+function motivoDe(error) {
+  if (!error) return null;
+  if (error.code === 'LOCK_OCUPADO') return 'lock_ocupado';
+  if (error.code === 'PLAYWRIGHT_AUSENTE') return 'playwright_ausente';
+  if (/^HTTP_\d+$/.test(error.code || '')) return error.code.toLowerCase();
+  if (/vistos\.json/.test(error.message || '')) return 'vistos_invalido';
+  if (/Cannot find module/.test(error.message || '')) return 'modulo_ausente';
+  if (/Executable doesn.t exist|browserType\.launch/.test(error.message || '')) return 'chromium_ausente';
+  return 'erro_coletor';
+}
+
+let motivoParada = null;
 async function rodada() {
-  const stats = {
+  motivoParada = null;
+  const stats = statsRodada;
+  Object.assign(stats, {
     discovered: 0, downloaded: 0, queued: 0, descartadosMapa: 0,
     duplicateFiles: 0, inconclusivos: 0, errors: 0,
-  };
+  });
   const ids = await listar();
   stats.discovered = ids.length;
   console.log(new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), '-',
@@ -225,6 +261,8 @@ async function rodada() {
       if (result.sha) shaConhecido.set(result.sha, replayId);
     } catch (error) {
       if (error.parar) {
+        // 403/429: para a rodada declarando o motivo no RESUMO.
+        motivoParada = motivoDe(error);
         console.log(error.message, '- encerrando esta rodada sem marcar o replay como visto');
         break;
       }
@@ -244,7 +282,7 @@ async function rodada() {
     console.log(replayId, vistos[replayId].status,
       vistos[replayId].estadios?.join('|') || vistos[replayId].motivo ||
       vistos[replayId].bytes || vistos[replayId].erro || '');
-    await espera(Number(process.env.ESPERA_ENTRE_DOWNLOADS_MS) || 2500);
+    await espera(1500);
   }
   const summary = writeReport({ root: FILA, collectorStats: stats });
   const totals = Object.values(vistos);
@@ -258,23 +296,28 @@ async function rodada() {
     legadoPendente: totals.filter(item => item.collectorVersion !== COLLECTOR_VERSION && isReplayPending(item)).length,
     erros: totals.filter(item => item.status === 'erro').length
   }));
-  console.log('RESUMO: rodada baixou', stats.downloaded,
-    '| Bazinga enfileirado', stats.queued,
-    '| descartado outro mapa', stats.descartadosMapa,
-    '| repetido', stats.duplicateFiles,
-    '| inconclusivo fail-open', stats.inconclusivos,
-    '| erro', stats.errors);
+  imprimirResumo(motivoParada);
+  return motivoParada;
 }
 
 (async () => {
-  ensureQueue(FILA);
+  try {
+    ensureQueue(FILA);
+    inicializar();
+  } catch (error) {
+    console.error('falhou ao inicializar:', error.stack || error);
+    imprimirResumo(motivoDe(error));
+    process.exit(1);
+  }
   for (;;) {
-    let roundError = null;
-    await rodada().catch(error => { roundError = error; console.error('falhou:', error.stack || error); });
-    if (process.env.UMA_VEZ) process.exit(roundError ? 1 : 0);
+    let roundError = null, motivo = null;
+    motivo = await rodada().catch(error => { roundError = error; console.error('falhou:', error.stack || error); return null; });
+    if (roundError) imprimirResumo(motivoDe(roundError));
+    if (process.env.UMA_VEZ) process.exit(roundError || motivo ? 1 : 0);
     await espera(INTERVALO);
   }
 })().catch(error => {
   console.error(error.stack || error);
+  imprimirResumo(motivoDe(error));
   process.exitCode = 1;
 });

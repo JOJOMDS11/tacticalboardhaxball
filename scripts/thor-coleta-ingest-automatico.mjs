@@ -148,8 +148,12 @@ function rodar(cmd, args, { cwd, env = {}, timeoutMs }) {
 function acharColetor() {
   const candidatos = [
     process.env.THOR_COLETOR_JS,
-    '/opt/robo-replays/robo.js',
+    // O coletor que vai no zip (com fila.js/filtro-bazinga.js conhecidos
+    // e testados) ganha do /opt/robo-replays antigo: foi o coletor de
+    // origem desconhecida que falhou em silencio em 29/12 (exit 1, sem
+    // linha RESUMO, memoria presa em 240 com o backlog ja limpo).
     path.join(ROOT, 'robo-replays', 'robo.js'),
+    '/opt/robo-replays/robo.js',
   ].filter(Boolean);
   for (const js of candidatos) {
     const dir = path.dirname(js);
@@ -159,6 +163,28 @@ function acharColetor() {
     if (fs.existsSync(js)) log('coletor sem fila.js/filtro-bazinga.js do lado, ignorando:', js);
   }
   return null;
+}
+
+// Ultimas linhas uteis da saida do filho, pra cauda ir pro journal e o
+// motivo entrar no RESUMO mesmo se o coletor crashar antes do RESUMO dele.
+function caudaUtil(out, maxLinhas = 6) {
+  return String(out || '')
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .split('\n').map(l => l.trim()).filter(Boolean)
+    .slice(-maxLinhas);
+}
+function motivoDaCauda(out, code) {
+  const t = String(out || '');
+  if (/PLAYWRIGHT_AUSENTE|playwright nao instalado|Cannot find module 'playwright'/.test(t)) return 'playwright_ausente';
+  if (/Executable doesn't exist|browserType\.launch|chromium.*(nao|não) (existe|encontrado)/i.test(t)) return 'chromium_ausente';
+  if (/LOCK_OCUPADO|outro coletor rodando/.test(t)) return 'lock_ocupado';
+  if (/vistos\.json/.test(t)) return 'vistos_invalido';
+  const http = /HTTP[_ ](403|429|\d{3})/.exec(t);
+  if (http) return 'http_' + http[1];
+  const mod = /Cannot find module '([^']+)'/.exec(t);
+  if (mod) return 'modulo_ausente:' + mod[1];
+  if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|fetch failed/.test(t)) return 'rede';
+  return 'exit_' + code;
 }
 
 function listarHbr2(dir, acc = [], profundidade = 0) {
@@ -196,8 +222,9 @@ async function main() {
     if (process.env.THOR_PULAR_COLETOR !== '1') {
       const js = acharColetor();
       if (!js) {
-        coletor = 'ausente';
-        log('ERRO: coletor TheHax com fila.js+filtro-bazinga.js não encontrado (/opt/robo-replays/robo.js). Backlog ainda é processado.');
+        coletor = 'falhou(ausente)';
+        coletorDetalhe = 'baixou=0 enfileirado=0 outroMapa=0';
+        log('ERRO: coletor TheHax com fila.js+filtro-bazinga.js não encontrado (robo-replays/robo.js nem /opt/robo-replays/robo.js). Backlog ainda é processado.');
       } else {
         log('rodando coletor filtrado:', js);
         const r = await rodar(process.execPath, [js], {
@@ -206,14 +233,22 @@ async function main() {
                  MAX_DOWNLOADS_RODADA: process.env.MAX_DOWNLOADS_RODADA || '30' },
           timeoutMs: COLETOR_TIMEOUT_MS,
         });
-        coletor = r.code === 0 ? 'ok' : `falhou(${r.code})`;
-        const m = /RESUMO: rodada baixou (\d+) \| Bazinga enfileirado (\d+) \| descartado outro mapa (\d+) \| repetido (\d+) \| inconclusivo fail-open (\d+) \| erro (\d+)/.exec(r.out);
+        const m = /RESUMO: rodada baixou (\d+) \| Bazinga enfileirado (\d+) \| descartado outro mapa (\d+) \| repetido (\d+) \| inconclusivo fail-open (\d+) \| erro (\d+)(?: \| motivo=(\S+))?/.exec(r.out);
         if (m) {
           coletorDetalhe = `baixou=${m[1]} enfileirado=${m[2]} outroMapa=${m[3]} repetido=${m[4]} inconclusivo=${m[5]} erro=${m[6]}`;
+          // Motivo no RESUMO do coletor (403/429, playwright, lock...)
+          // = rodada incompleta, mesmo se ele tiver enfileirado algo.
+          coletor = (r.code === 0 && !m[7]) ? 'ok' : `falhou(${m[7] || 'exit_' + r.code})`;
           log('coletor terminou:', coletor, '|', coletorDetalhe);
         } else {
-          coletorDetalhe = 'sem linha RESUMO do coletor na saída';
-          log('coletor terminou:', coletor, '|', coletorDetalhe);
+          // Crash antes do RESUMO dele: cauda vai pro journal e o
+          // motivo entra no nosso RESUMO. Nunca "falhou sem linha".
+          const motivo = motivoDaCauda(r.out, r.code);
+          coletor = `falhou(${motivo})`;
+          coletorDetalhe = 'baixou=0 enfileirado=0 outroMapa=0 sem_RESUMO_do_coletor';
+          log('coletor terminou:', coletor, '| sem linha RESUMO dele; cauda da saida:');
+          for (const linha of caudaUtil(r.out)) log('  coletor>', linha.slice(0, 300));
+          if (!caudaUtil(r.out).length) log('  coletor> (nenhuma saida stdout/stderr)');
         }
       }
     }
@@ -350,18 +385,21 @@ async function main() {
 
   const depois = await contarMemoria().catch(() => antes);
   const novos = depois.registros - antes.registros;
-  const falhou = process.exitCode === 1 || coletor === 'ausente' || coletor.startsWith('falhou') ||
-    ingest === 'ausente' || ingest.startsWith('falhou');
+  const coletorFalhou = coletor === 'ausente' || coletor.startsWith('falhou');
+  const ingestFalhou = ingest === 'ausente' || ingest.startsWith('falhou');
+  const falhou = process.exitCode === 1 || coletorFalhou || ingestFalhou;
   console.log(`RESUMO: memoria ${antes.registros} -> ${depois.registros} registros (novos=${novos}) ` +
     `coletor=${coletor}${coletorDetalhe ? ' ' + coletorDetalhe : ''} staged=${staged} ingest=${ingest}` +
     `${ingestDetalhe ? ' ' + ingestDetalhe : ''} ` +
     (novos > 0
       ? 'OK fluxo coletor filtrado -> ingest -> memoria provado'
-      : falhou
-        ? 'FALHOU nesta rodada - cola o log acima (sem OOM, descartado registrado nao repete)'
-        : staged > 0
-          ? 'rodada ok sem replay Bazinga novo: lote era backlog descartado pelo filtro (registrado no manifest, nao volta) - proxima rodada avanca'
-          : 'rodada ok sem replay novo desconhecido (nada inventado)'));
+      : coletorFalhou
+        ? 'FALHOU no coletor (bloqueio e ele, nao o ingest: backlog lixo descartado pelo filtro nao e falha) - cola o log acima'
+        : ingestFalhou || process.exitCode === 1
+          ? 'FALHOU nesta rodada - cola o log acima (sem OOM, descartado registrado nao repete)'
+          : staged > 0
+            ? 'rodada ok sem replay Bazinga novo: lote era backlog descartado pelo filtro (registrado no manifest, nao volta) - proxima rodada avanca'
+            : 'rodada ok sem replay Bazinga novo desconhecido (nada inventado)'));
   if (falhou) process.exitCode = 1;
 }
 
