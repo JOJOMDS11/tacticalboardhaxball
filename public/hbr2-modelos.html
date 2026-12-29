@@ -94,13 +94,15 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 .stitch-drop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.stitch-drop button{text-align:left;background:#161622;border:1px solid #252538;border-radius:12px;padding:14px}.stitch-drop button[aria-selected="true"]{background:#1E1E2E;border-color:#7A5AFD;box-shadow:inset 0 0 0 1px #7A5AFD}.stitch-drop strong{display:block}.stitch-drop small{color:var(--muted)}.drop-panel{border:1px solid #252538;border-radius:12px;padding:14px;background:#12121C}.pos-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0}.pos-tabs button{padding:10px 6px}.pos-tabs button[aria-selected="true"]{background:#7A5AFD;color:#fff;border-color:#B7A6FF;font-weight:900}.pos-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.pos-summary article{border:1px solid #252538;border-radius:12px;padding:12px;background:#161622}.pos-summary h4{margin:0 0 6px}.players-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.players-tools button[aria-pressed="true"]{background:#7A5AFD;color:#fff;font-weight:900}.history-cal{border:2px solid #4a4066;border-radius:12px;padding:12px;background:#12111f;margin:12px 0}.history-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.history-grid small{text-align:center;color:var(--muted);font-weight:800}.history-day{min-height:42px;border-radius:9px;border:1px solid #37324f;background:#0D0D14;color:#77718f}.history-day.has{background:#2A2148;border-color:#7A5AFD;color:#fff;font-weight:900;cursor:pointer}.history-day.active{outline:2px solid #B7A6FF;background:#7A5AFD}.history-day:disabled{opacity:.45;cursor:not-allowed}@media(max-width:800px){.stitch-drop{grid-template-columns:1fr}.pos-tabs{grid-template-columns:repeat(4,1fr)}.pos-summary{grid-template-columns:1fr}}
 /* Jogadores curta na tela: quebra de linha de verdade, sem textao */
 #jogadoresNotadosList .sheet{table-layout:fixed;width:100%}
-#jogadoresNotadosList .sheet th,#jogadoresNotadosList .sheet td{white-space:normal;overflow-wrap:anywhere;vertical-align:top;line-height:1.35;padding:8px}
-#jogadoresNotadosList .sheet th:nth-child(1){width:13%}#jogadoresNotadosList .sheet th:nth-child(2){width:8%}
-#jogadoresNotadosList .sheet th:nth-child(3){width:24%}#jogadoresNotadosList .sheet th:nth-child(4){width:8%}
-#jogadoresNotadosList .sheet th:nth-child(5){width:8%}#jogadoresNotadosList .sheet th:nth-child(6){width:24%}
-#jogadoresNotadosList .sheet th:nth-child(7){width:15%}
-.crit-linhas{display:grid;gap:3px}.crit-linhas span{display:block}
-.jog-detalhe summary{cursor:pointer;color:#ffd34d;font-weight:800;font-size:12px}
+#jogadoresNotadosList .sheet th,#jogadoresNotadosList .sheet td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;line-height:1.25;padding:5px 7px}
+#jogadoresNotadosList .sheet th:nth-child(1){width:22%}#jogadoresNotadosList .sheet th:nth-child(2){width:12%}
+#jogadoresNotadosList .sheet th:nth-child(3){width:44%}#jogadoresNotadosList .sheet th:nth-child(4){width:11%}
+#jogadoresNotadosList .sheet th:nth-child(5){width:11%}
+.crit-linhas{display:grid;gap:2px}.crit-linhas span{display:block}
+.jog-detalhe-btn{cursor:pointer;color:#ffd34d;font-weight:800;font-size:12px;background:none;border:0;padding:2px 0;text-align:left}
+.jog-pop{position:fixed;inset:0;z-index:120;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.jog-pop-card{background:#17142e;border:2px solid #4a4276;border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:18px;color:#f6f3ff;box-shadow:0 24px 60px #000c}
+.jog-pop-card h4{margin:0 0 4px;font-size:20px}.jog-pop-card .crit-linhas{gap:5px;margin:8px 0}
 @media(max-width:760px){#jogadoresNotadosList .sheet{font-size:12px}#jogadoresNotadosList .sheet th,#jogadoresNotadosList .sheet td{padding:6px 4px}}
 .calwrap{position:relative;display:inline-block}
 .cal-date-btn{font-weight:850;min-width:150px}
@@ -1344,7 +1346,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         if(!lista.length){root.append(node("p","stat-sub","Ninguém com ≥10 partidas ainda neste filtro — aperta mostrar todos."));return;}
         if(!filtrada.length){root.append(node("p","stat-sub",busca?"Nenhum jogador com \""+busca+"\" neste filtro.":"Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
-        table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim?</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
+        table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim? (resumo)</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th></tr></thead>";
         const tb=node("tbody");
         for(const j of pageRows){const tr=node("tr");
           const frase=(c,n)=>({passe:n>=7.5?"passa muito bem":n>=6?"passa bem":n>=5?"passa normal":"passa pouco",decisao:n>=7.5?"chuta muito bem e decide perto do gol":n>=6?"chuta bem perto do gol":n>=5?"decide normal perto do gol":"chuta/decide pouco perto do gol",gk:n>=7.5?"fecha muito bem o gol":n>=6?"fecha bem o gol":n>=5?"fecha o gol normal":"fecha pouco o gol",posicao:n>=7.5?"segura muito bem jogo fechado e contexto difícil":n>=6?"segura bem o contexto do jogo":n>=5?"segura o contexto normal":"sofre no contexto do jogo"}[c]||c);
@@ -1355,15 +1357,29 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const td=(cls)=>node("td",cls||"");
           const cNome=td();cNome.textContent=j.nome;
           const cClasse=td();cClasse.textContent=classe(j);
-          const cMotivo=td();cMotivo.textContent=motivoCurto;
-          const det=document.createElement("details");det.className="jog-detalhe";
-          const sum=document.createElement("summary");sum.textContent="detalhe";det.append(sum);
-          const detBox=node("div","crit-linhas");[motivo(j),...detalhe].forEach(t=>detBox.append(node("span","",t)));det.append(detBox);cMotivo.append(det);
+          const cMotivo=td();cMotivo.append(node("div","",motivoCurto));
+          const detBtn=node("button","jog-detalhe-btn","▸ detalhe (análise dele)");detBtn.type="button";
+          detBtn.onclick=()=>{
+            document.querySelector(".jog-pop")?.remove();
+            const pop=node("div","jog-pop");const card=node("div","jog-pop-card");
+            const titulo=node("h4","",j.nome+" · "+classe(j)+" · nota "+(j.notaThor??"sem dados")+"/10 · "+(j.partidas||j.jogadas||0)+" partidas");
+            const resumo=node("p","","Resumo: "+motivo(j));
+            const analiseTitulo=node("strong","","Análise do THOR (critério e fato, em linguagem de jogo):");
+            const analise=node("div","crit-linhas");
+            (detalhe.length?detalhe:["sem critério ainda"]).forEach(t=>analise.append(node("span","",t)));
+            const fatosTitulo=node("strong","","Fatos de quem jogou (HBRA, sem rating externo):");
+            const fatos=node("div","crit-linhas");fatosLinhas.forEach(t=>fatos.append(node("span","",t)));
+            const fechar=node("button","","Fechar");fechar.type="button";
+            const fecha=()=>{pop.remove();document.removeEventListener("keydown",esc);};
+            const esc=e=>{if(e.key==="Escape")fecha();};
+            fechar.onclick=fecha;pop.onclick=e=>{if(e.target===pop)fecha();};
+            document.addEventListener("keydown",esc);
+            card.append(titulo,resumo,analiseTitulo,analise,fatosTitulo,fatos,fechar);
+            pop.append(card);document.body.append(pop);fechar.focus();};
+          cMotivo.append(detBtn);
           const cNota=td("num");cNota.textContent=j.notaThor??"sem dados";
           const cPart=td("num");cPart.textContent=j.partidas||j.jogadas||0;
-          const cCrit=td();const critBox=node("div","crit-linhas");(critLinhas.length?critLinhas:["sem critério ainda"]).forEach(t=>critBox.append(node("span","",t)));cCrit.append(critBox);
-          const cFatos=td();const fatosBox=node("div","crit-linhas");fatosLinhas.forEach(t=>fatosBox.append(node("span","",t)));cFatos.append(fatosBox);
-          tr.append(cNome,cClasse,cMotivo,cNota,cPart,cCrit,cFatos);tb.append(tr);}
+          tr.append(cNome,cClasse,cMotivo,cNota,cPart);tb.append(tr);}
         table.append(tb);wrap.append(table);root.append(wrap);
         const pager=node("div","comments-pager");
         pager.append(node("span","comments-count","Mostrando "+(start+1)+"–"+Math.min(start+perPage,filtrada.length)+" de "+filtrada.length));
@@ -2018,24 +2034,32 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             ()=>{const porDia={};cofreDuvidasAll.forEach(e=>{if(e.date)porDia[e.date]=(porDia[e.date]||0)+1;});
              return Object.entries(porDia).map(([date,n])=>({date,estado:"aberto",respondidos:0,total:n}));},
             ()=>cofreCalSel||new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),
-            ds=>{cofreCalSel=(ds===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}))?null:ds;loadCofreDuvidas();});}
+            ds=>{cofreCalSel=(ds===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}))?null:ds;cofreDuvidaPage=0;renderCofreDuvidas();});}
           cofreCalUpd();
+          renderCofreDuvidas(d);
+        }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
+      }
+      let cofreDuvidasMeta={};
+      function renderCofreDuvidas(d){
+        const root=$("cofreDuvidasList"); if(!root)return;
+        if(d)cofreDuvidasMeta=d; d=cofreDuvidasMeta;
+        try{
           const duvidasFiltradas=cofreCalSel?cofreDuvidasAll.filter(e=>e.date===cofreCalSel):cofreDuvidasAll;
           root.replaceChildren();
           if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
-          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">Sem dúvida pendente no cofre agora ('+(d.totalDuvidas||0)+' dúvida(s), '+(d.respondidas||0)+' respondida(s)).</div>';return;}
+          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'</div>';return;}
           if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
           const nav=document.createElement("div");nav.className="players-tools";
           nav.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";
           const prev=document.createElement("button");prev.type="button";prev.textContent="‹ Anterior";prev.disabled=cofreDuvidaPage===0;
-          prev.onclick=()=>{cofreDuvidaPage--;loadCofreDuvidas();};
+          prev.onclick=()=>{cofreDuvidaPage--;renderCofreDuvidas();};
           const next=document.createElement("button");next.type="button";next.textContent="Próxima ›";next.disabled=cofreDuvidaPage>=duvidasFiltradas.length-1;
-          next.onclick=()=>{cofreDuvidaPage++;loadCofreDuvidas();};
+          next.onclick=()=>{cofreDuvidaPage++;renderCofreDuvidas();};
           nav.append(prev);
           duvidasFiltradas.forEach((_,i)=>{const chip=document.createElement("button");chip.type="button";
             chip.textContent="Dúvida "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
             if(i===cofreDuvidaPage)chip.style.cssText="background:#7c3aed;color:#fff;font-weight:700";
-            chip.onclick=()=>{cofreDuvidaPage=i;loadCofreDuvidas();};nav.append(chip);});
+            chip.onclick=()=>{cofreDuvidaPage=i;renderCofreDuvidas();};nav.append(chip);});
           nav.append(next);root.append(nav);
           [duvidasFiltradas[cofreDuvidaPage]].forEach((e)=>{const i=cofreDuvidaPage;
             const card=document.createElement("article");card.className="card";card.style.margin="10px 0";

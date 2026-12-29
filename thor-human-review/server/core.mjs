@@ -2915,10 +2915,10 @@ export function createHandler({ store: storeRaw, env }) {
               heuristicB: numbers?.heuristicB, opcoes: numbers?.opcoes } })) });
       }
 
-      // Cofre manda 3 duvidas: as jogadas onde ele esta mais no meio
-      // (marca duvida, nota perto de 5,5) vao pra Modelos pro jojos dizer
-      // bom/ruim/duvida e explicar. Roda agora (GET) e renova no ciclo
-      // das 04:00; feedback vira reflexao na absorcao, nunca ordem.
+      // Cofre manda 3 duvidas PROPRIAS: regra do jojos (29/12) - nunca
+      // coisa de bifurcacao, desafio do dia ou avaliacao humana. So
+      // entrada do estudo de replay do cofre (origem estudo-replay) com
+      // cena propria gravada; nada de completar com item de bifurcacao.
       if (route === '/cofre/duvidas' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
         const entries = decidirCofre(await cofreEntries());
@@ -2926,108 +2926,51 @@ export function createHandler({ store: storeRaw, env }) {
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
         const respondidas = new Set(fbs.map(f => f.entryId));
-        // REPLAY DA DUVIDA: a cena mora no item de bifurcacao (frames A/B
-        // do representative); o cofre guardava so numeros e a tela ficava
-        // sem nada pra assistir. Liga de volta pelo playId/itemId.
-        const cenaPorPlay = new Map();
-        const itensBif = [];
-        for (const k of await store.list('bifurcations/')) {
-          const set = await store.get(k); if (!set) continue;
-          for (const item of set.items || []) {
-            const fr = lado => item.simulation?.branches?.[lado]
-              ?.representative?.frames || [];
-            if (!fr('A').length && !fr('B').length) continue;
-            const resultadoLado = lado => {
-              const br = item.simulation?.branches?.[lado] || {};
-              const oc = br.outcomeCounts || null;
-              const reps = item.simulation?.repetitions ||
-                (oc ? Object.values(oc).reduce((a,v)=>a+(Number(v)||0),0) : 0);
-              const pct = k => oc && reps ? Math.round((Number(oc[k])||0)/reps*100) : null;
-              return { repeticoes: reps || null, outcomeCounts: oc,
-                frequentOutcome: br.frequentOutcome || null,
-                frequentShare: br.frequentShare ?? null,
-                golPct: pct('gol_do_time_com_a_bola'),
-                chuteSemGolPct: pct('chute_sem_gol'),
-                posseAdversarioPct: pct('posse_controlada_adversario'),
-                posseMantidaPct: pct('posse_mantida'),
-                bolaMortaPct: pct('bola_morta') };
-            };
-            const cena = { focalId: item.focalPlayerId ?? null,
-              focalLabel: item.focalLabel || null,
-              opcoes: (item.options || []).map(o => o.label || o.id),
-              resultado: { A: resultadoLado('A'), B: resultadoLado('B') },
-              A: fr('A'), B: fr('B') };
-            if (item.playId) cenaPorPlay.set(item.playId, cena);
-            if (item.itemId) cenaPorPlay.set(item.itemId, cena);
-            if (item.candidateId) cenaPorPlay.set(item.candidateId, cena);
-            itensBif.push({ set, item, cena });
+        // IDs ja usados em bifurcacao/desafio/avaliacao: fora, sempre.
+        const usadosFora = new Set();
+        const colheIds = (v, prof=0) => {
+          if (!v || prof > 4) return;
+          if (Array.isArray(v)) { v.forEach(x => colheIds(x, prof+1)); return; }
+          if (typeof v !== 'object') return;
+          for (const [k, val] of Object.entries(v)) {
+            if (['playId','itemId','candidateId','playKey'].includes(k) &&
+                (typeof val === 'string' || typeof val === 'number'))
+              usadosFora.add(String(val));
+            else colheIds(val, prof+1);
           }
-        }
-        const cenaDe = e => (e.cena?.A?.length || e.cena?.B?.length) ? e.cena
-          : cenaPorPlay.get(e.playId) || cenaPorPlay.get(e.itemId) ||
-            cenaPorPlay.get(e.candidateId) || null;
+        };
+        for (const prefixo of ['bifurcations/','challenges/',
+            'desafios-do-dia/','plays/','reviews/'])
+          for (const k of await store.list(prefixo)) colheIds(await store.get(k));
         const opcoesDistintas = ops => {
           const kinds = (ops || []).map(o => Array.isArray(o) ? o[0] : o)
             .filter(Boolean);
           return kinds.length < 2 || kinds[0] !== kinds[1];
         };
-        // Duvida pra assistir TEM que ter cena: entrada do cofre so com
-        // numeros (frames 0) nao entra; completa com item de bifurcacao
-        // real (frames A/B gravados), opcoes distintas (nada run x run),
-        // probabilidade mais perto do meio = onde ele mais duvida.
-        const doCofre = entries.filter(e => e.marca === 'duvida' &&
-            !respondidas.has(e.entryId) && cenaDe(e) &&
+        const proprias = entries.filter(e => e.marca === 'duvida' &&
+            e.origem === 'estudo-replay' &&
+            (e.cena?.A?.length || e.cena?.B?.length) &&
+            !respondidas.has(e.entryId) &&
+            !usadosFora.has(String(e.playId)) &&
+            !usadosFora.has(String(e.entryId)) &&
             opcoesDistintas(e.numbers?.opcoes))
-          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5))
+          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
+        const duvidas = proprias.slice(0, 3)
           .map(e => ({ entryId: e.entryId, playId: e.playId, date: e.date || null,
             category: e.category || null, marca: e.marca, notaThor: e.notaThor,
             criterio: e.criterioDecisao, duvidaMotivo: e.duvidaMotivo,
             preferred: e.opiniao?.preferred || null,
             probabilityA: e.opiniao?.probabilityA ?? null,
-            opcoes: e.numbers?.opcoes || null, cena: cenaDe(e), resultado: cenaDe(e)?.resultado || null,
+            opcoes: e.numbers?.opcoes || null, cena: e.cena,
+            resultado: e.cena?.resultado || null,
             frame: e.frame || e.state || null,
-            replay: e.replay || e.replayFile || e.sourceReplay || null }));
-        const usados = new Set(doCofre.map(d => d.playId));
-        const daBifurcacao = itensBif
-          .filter(({set,item}) => !respondidas.has('bif-' + set.date + '-' + item.itemId) &&
-            !usados.has(item.playId) &&
-            (item.options || []).length === 2 &&
-            item.options[0].kind !== item.options[1].kind)
-          .map(({set,item,cena}) => {
-            const pA = Number(item.thorPreference?.probabilityA);
-            const prob = Number.isFinite(pA) ? pA : 0.5;
-            const pref = item.thorPreference?.preferred === 'B' ? 'B' : 'A';
-            const conv = Math.round(Math.max(prob, 1 - prob) * 100);
-            return { entryId: 'bif-' + set.date + '-' + item.itemId,
-              playId: item.playId, date: set.date, category: item.category,
-              marca: 'duvida',
-              notaThor: Math.round((5 + (Math.max(prob,1-prob)-0.5)*8)*10)/10,
-              criterio: null, preferred: pref, probabilityA: prob,
-              duvidaMotivo: (() => {
-                const rA = cena.resultado?.A, rB = cena.resultado?.B;
-                const res = (r, lado) => r?.golPct == null
-                  ? 'no ramo ' + lado + ' eu não tenho contagem de gol guardada'
-                  : 'no ramo ' + lado + ' sai gol em ' + r.golPct + '% das repetições' +
-                    (r.chuteSemGolPct ? ', chute sem gol em ' + r.chuteSemGolPct + '%' : '') +
-                    (r.posseAdversarioPct ? ' e o adversário fica com a posse em ' + r.posseAdversarioPct + '%' : '');
-                return 'Eu tô em dúvida de verdade aqui. De um lado, ' +
-                  (item.options[0].label || 'opção A') + '; do outro, ' +
-                  (item.options[1].label || 'opção B') + '. Eu prefiro o ' + pref +
-                  ', mas com só ' + conv + '% de convicção, então quase empatou na minha cabeça. ' +
-                  'O resultado que eu vi foi este: ' + res(rA,'A') + '; ' + res(rB,'B') + '. ' +
-                  'Minha dúvida é se eu tô escolhendo pela jogada certa ou só pelo resultado que apareceu mais. ' +
-                  'Assiste o A e o B separados e me diz onde eu li errado.';
-              })(),
-              opcoes: item.options.map(o => [o.label || o.id]),
-              cena, resultado: cena.resultado || null, frame: null, replay: null, _prob: prob };
-          })
-          .sort((a,b) => Math.abs(a._prob-0.5) - Math.abs(b._prob-0.5) ||
-            String(b.date).localeCompare(String(a.date)));
-        const duvidas = [...doCofre, ...daBifurcacao].slice(0, 3)
-          .map(({_prob, ...d}) => d);
-        return json({ ok: true, duvidas, totalDuvidas: entries.filter(e=>e.marca==='duvida').length,
+            replay: e.replay || e.replayFile || e.sourceReplay || null,
+            origem: 'cofre-proprio' }));
+        return json({ ok: true, duvidas, totalDuvidas: proprias.length,
           respondidas: respondidas.size,
-          note: '3 dúvidas do cofre agora; renova no ciclo 04:00. Teu veredito vira reflexão, não ordem.' });
+          note: duvidas.length >= 3
+            ? '3 dúvidas próprias do cofre (nunca bifurcação/desafio/avaliação); renova no ciclo 04:00. Teu veredito vira reflexão, não ordem.'
+            : 'Só ' + duvidas.length + ' dúvida(s) própria(s) do cofre com replay gravado agora; não completo com bifurcação/desafio/avaliação. O estudo de replay guarda a cena nas próximas e completa as 3.' });
       }
       if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
