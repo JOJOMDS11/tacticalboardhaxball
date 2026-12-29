@@ -2903,6 +2903,24 @@ export function createHandler({ store: storeRaw, env }) {
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
         const respondidas = new Set(fbs.map(f => f.entryId));
+        // REPLAY DA DUVIDA: a cena mora no item de bifurcacao (frames A/B
+        // do representative); o cofre guardava so numeros e a tela ficava
+        // sem nada pra assistir. Liga de volta pelo playId/itemId.
+        const cenaPorPlay = new Map();
+        for (const k of await store.list('bifurcations/')) {
+          const set = await store.get(k); if (!set) continue;
+          for (const item of set.items || []) {
+            const fr = lado => item.simulation?.branches?.[lado]
+              ?.representative?.frames || [];
+            if (!fr('A').length && !fr('B').length) continue;
+            const cena = { focalId: item.focalPlayerId ?? null,
+              focalLabel: item.focalLabel || null,
+              opcoes: (item.options || []).map(o => o.label || o.id),
+              A: fr('A'), B: fr('B') };
+            if (item.playId) cenaPorPlay.set(item.playId, cena);
+            if (item.itemId) cenaPorPlay.set(item.itemId, cena);
+          }
+        }
         const duvidas = entries.filter(e => e.marca === 'duvida' && !respondidas.has(e.entryId))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5))
           .slice(0, 3)
@@ -2912,7 +2930,9 @@ export function createHandler({ store: storeRaw, env }) {
             preferred: e.opiniao?.preferred || null,
             probabilityA: e.opiniao?.probabilityA ?? null,
             opcoes: e.numbers?.opcoes || null,
-            frame: e.frame || e.state || e.cena || null,
+            cena: e.cena || cenaPorPlay.get(e.playId) ||
+              cenaPorPlay.get(e.itemId) || null,
+            frame: e.frame || e.state || null,
             replay: e.replay || e.replayFile || e.sourceReplay || null }));
         return json({ ok: true, duvidas, totalDuvidas: entries.filter(e=>e.marca==='duvida').length,
           respondidas: respondidas.size,

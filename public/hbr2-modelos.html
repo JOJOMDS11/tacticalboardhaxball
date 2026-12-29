@@ -363,6 +363,111 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
+      // Campinho da duvida do cofre: replay A/B pra assistir antes de
+      // responder. Frames [{tick,ball:[x,y],players:[[id,team,role,x,y]]}]
+      // em coords do campo Bazinga (x -620..620, y -270..270).
+      function cofreReplay(e){
+        const cena=e.cena||{};
+        const norm=fr=>(fr||[]).map((f,i)=>({tick:f.tick??i,
+          ball:Array.isArray(f.ball)?{x:f.ball[0],y:f.ball[1]}:f.ball||null,
+          entities:(f.players||f.entities||[]).map(q=>Array.isArray(q)
+            ?{id:q[0],team:q[1],role:q[2],x:q[3],y:q[4]}:q)}));
+        const tracks={A:norm(cena.A),B:norm(cena.B)};
+        const wrap=document.createElement("div");
+        if(!tracks.A.length&&!tracks.B.length){
+          wrap.innerHTML="<p class='stat-sub'>⚠ Esta dúvida antiga entrou no cofre sem cena gravada — não dá pra assistir esta. As próximas já vêm com replay.</p>";
+          return wrap;
+        }
+        wrap.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin:8px 0";
+        const canvases={};
+        for(const lado of["A","B"]){
+          const box=document.createElement("div");
+          const lab=document.createElement("div");lab.className="stat-sub";
+          lab.textContent="Ramo "+lado+(cena.opcoes?.[lado==="A"?0:1]?" — "+cena.opcoes[lado==="A"?0:1]:"");
+          const cv=document.createElement("canvas");cv.width=1200;cv.height=540;
+          cv.style.cssText="width:100%;height:auto;border-radius:10px;background:#3f3f3f";
+          cv.setAttribute("aria-label","Replay ramo "+lado+" da dúvida do cofre");
+          box.append(lab,cv);wrap.append(box);canvases[lado]=cv;
+        }
+        const bar=document.createElement("div");
+        bar.style.cssText="display:flex;gap:8px;align-items:center;margin:4px 0 8px";
+        const btn=document.createElement("button");btn.type="button";btn.textContent="▶ Assistir replay";
+        const tempo=document.createElement("span");tempo.className="stat-sub";
+        bar.append(btn,tempo);
+        const outer=document.createElement("div");outer.append(wrap,bar);
+        const draw=(cv,entities,ball)=>{
+          const x=cv.getContext("2d");
+          x.fillStyle="#3f3f3f";x.fillRect(0,0,1200,540);
+          x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(50,30,1100,480);
+          x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
+          x.beginPath();x.arc(600,270,80,0,7);x.stroke();
+          for(const g of[-1,1]){x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+            for(const y of[-80,80]){x.fillStyle=g<0?"#e55":"#66f";
+              x.beginPath();x.arc(600+g*550,270+y,8,0,7);x.fill();}}
+          const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+          const seen=new Set(),drawn=[];
+          for(const q of entities||[]){const k=q.team+":"+q.id+":"+q.role;
+            if(seen.has(k))continue;seen.add(k);
+            drawn.push({...q,dx:px(q.x),dy:py(q.y)});}
+          for(let pass=0;pass<8;pass++)for(let i=0;i<drawn.length;i++)
+            for(let j=i+1;j<drawn.length;j++){const a=drawn[i],b=drawn[j];
+              let vx=b.dx-a.dx,vy=b.dy-a.dy;const d=Math.hypot(vx,vy);
+              if(d>=31)continue;if(d<0.01){vx=j%2?1:-1;vy=(j%3)-1;}
+              const push=(31-Math.max(d,0.01))/2,n=Math.hypot(vx,vy)||1;
+              a.dx-=vx/n*push;a.dy-=vy/n*push;b.dx+=vx/n*push;b.dy+=vy/n*push;}
+          x.textAlign="center";
+          for(const q of drawn){
+            x.fillStyle=q.team==="blue"?"#6666ff":"#ff6666";
+            x.beginPath();x.arc(q.dx,q.dy,15,0,7);x.fill();
+            const focal=cena.focalId!=null&&String(q.id)===String(cena.focalId);
+            x.strokeStyle=focal?"#ffc95c":"#000";x.lineWidth=focal?5:2;x.stroke();
+            x.fillStyle="#fff";x.font="bold 11px system-ui";
+            x.fillText(q.role||"",q.dx,q.dy+4);}
+          if(ball){x.fillStyle="#fff";x.beginPath();
+            x.arc(px(ball.x),py(ball.y),10,0,7);x.fill();
+            x.strokeStyle="#000";x.lineWidth=2;x.stroke();}
+        };
+        const dur=fr=>fr.length?Math.max(100,(fr[fr.length-1].tick-fr[0].tick)/60*1000):0;
+        const totalMs=Math.max(dur(tracks.A),dur(tracks.B),100);
+        const frameAt=(fr,ms)=>{
+          if(!fr.length)return null;
+          const span=fr[fr.length-1].tick-fr[0].tick;
+          const target=fr[0].tick+(span>0?ms/totalMs*span:0);
+          let i=0;while(i<fr.length-2&&fr[i+1].tick<=target)i++;
+          const a=fr[i],b=fr[Math.min(i+1,fr.length-1)];
+          const t=b.tick>a.tick?Math.max(0,Math.min(1,(target-a.tick)/(b.tick-a.tick))):0;
+          const byKey=new Map(b.entities.map(q=>[q.team+":"+q.id,q]));
+          const entities=a.entities.map(q=>{const r=byKey.get(q.team+":"+q.id);
+            return r?{...q,x:q.x+(r.x-q.x)*t,y:q.y+(r.y-q.y)*t}:q;});
+          const ball=a.ball&&b.ball?{x:a.ball.x+(b.ball.x-a.ball.x)*t,
+            y:a.ball.y+(b.ball.y-a.ball.y)*t}:a.ball;
+          return{entities,ball};
+        };
+        let playing=false,raf=null,startStamp=null,offsetMs=0;
+        const render=ms=>{
+          for(const lado of["A","B"]){const f=frameAt(tracks[lado],ms);
+            if(f)draw(canvases[lado],f.entities,f.ball);}
+          tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s";
+        };
+        const stop=()=>{playing=false;if(raf)cancelAnimationFrame(raf);raf=null;};
+        btn.onclick=()=>{
+          if(playing){stop();btn.textContent="▶ Continuar replay";return;}
+          if(offsetMs>=totalMs)offsetMs=0;
+          playing=true;btn.textContent="⏸ Pausar replay";startStamp=null;
+          const step=stamp=>{
+            if(!playing)return;
+            if(startStamp==null)startStamp=stamp-offsetMs;
+            offsetMs=stamp-startStamp;
+            if(offsetMs>=totalMs){offsetMs=totalMs;render(offsetMs);stop();
+              btn.textContent="↻ Rever replay";return;}
+            render(offsetMs);raf=requestAnimationFrame(step);
+          };
+          raf=requestAnimationFrame(step);
+        };
+        render(0);
+        return outer;
+      }
+
       const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerMin10: true, playerSort: "nota-desc", playerSearch: "", jogadoresNotados: [], jogadoresFonte: "" };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
@@ -1951,7 +2056,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                   row.querySelectorAll("button").forEach(x=>x.disabled=true);
                 }catch(err){msg.textContent="⚠ "+err.message;b.disabled=false;}};
               row.append(b);});
-            card.append(ta,row,msg);root.append(card);});
+            card.append(cofreReplay(e),ta,row,msg);root.append(card);});
         }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
       }
       loadCofreDuvidas();
