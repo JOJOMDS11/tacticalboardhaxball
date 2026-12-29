@@ -201,7 +201,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <section id="cofreDuvidasBox"><h3>🤔 3 dúvidas do cofre pra ti (só adm)</h3><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. Renova todo dia no ciclo das 04:00; já roda agora com o cofre atual.</p><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div id="cofreDuvidasList"><div class="empty">Carregando dúvidas do cofre…</div></div></section>
+
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
@@ -2380,20 +2380,17 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
 })();
 </script>
 
-<!-- Texto Notepad++ + Tab completar (jojos 29/12) -->
+<!-- Caixas mono escuras + corretor pt-BR (sem botao de texto, sem Tab completar - jojos 29/12) -->
 <style>
 textarea{font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
 textarea::placeholder{color:#8a8a8a!important}
-#thorTextoBtn{position:static;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:8px 13px;font-weight:900;cursor:pointer;font-size:13px;white-space:nowrap}
 .thor-pop-bg{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
 .thor-pop-box{background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:16px;color:#fff;font:14px/1.55 system-ui;width:min(760px,96vw);max-height:92vh;overflow:auto}
 .thor-pop-box button{margin:4px 4px 0 0}
 </style>
-<button id="thorTextoBtn" type="button">✍️ Como funciona o texto</button>
 <script>
 (function(){
- if(window.__thorTextoInit)return;window.__thorTextoInit=true;
- var DIC="chute chutar chutou passe passar passou parede goleiro vermelho azul aquecimento gamestart double extrapolation fake shot pressionar pressão cobrir cobertura linha apoio espaço posição posicionamento decisão decidir tempo escolha erro jogada dúvida questionamento marcar fechar abrir sair abafar interceptar drible driblar tabela corpo bloqueio recuo contra-ataque gol defesa defensiva ataque atacante volante pivô livre marcado atrasado adiantado ângulo chuteira bola jogador jogadores time porque quando onde quem como isso aqui ali depois antes durante sempre nunca também muito pouco mais menos melhor pior certo errado bom ruim mesmo então agora hoje amanhã reflexão inbox retrucar concordo discordo entendi percebe percebeu skill macro parede tabelinha cruzamento finalização marcação pressionando cobrindo fechando abrindo saindo voltando correndo esperando olhando primeiro segundo terceiro".split(" ");
+ if(window.__thorMonoInit)return;window.__thorMonoInit=true;
  function pop(titulo,html){
   var old=document.getElementById('thorTextoPop');if(old)old.remove();
   var bg=document.createElement('div');bg.id='thorTextoPop';bg.className='thor-pop-bg';
@@ -2406,54 +2403,10 @@ textarea::placeholder{color:#8a8a8a!important}
   document.body.append(bg);
  }
  window.__thorPop=pop;
- var tabBtn=document.getElementById('thorTextoBtn');
- var tabOn=function(){try{return localStorage.getItem('thor-tab-completa-v1')!=='0';}catch(e){return true;}};
- var tabLabel=function(){tabBtn.textContent='✍️ Como funciona o texto · Tab '+(tabOn()?'ativado':'desativado');};
- tabLabel();
- var destino=document.querySelector('header .actions')||document.querySelector('header .row')||document.querySelector('header .top')||document.querySelector('header');
- if(destino&&tabBtn.parentNode!==destino)destino.appendChild(tabBtn);
- tabBtn.onclick=function(){
-  pop('✍️ Como funciona o texto',
-   '<p>As caixas de texto são estilo <strong>Notepad++</strong>: fonte mono, fundo escuro.</p>'+
-   '<p><strong>Tab completa a palavra:</strong> digita <code>chu</code> e aperta <kbd>Tab</kbd> → <code>chute</code>. '+
-   'Digita <code>gk re</code> + <kbd>Tab</kbd> → <code>gk vermelho</code>. Vale palavra de jogo e português comum.</p>'+
-   '<p><strong>Desfazer:</strong> <kbd>Tab</kbd> de novo volta/cicla a sugestão, e <kbd>Ctrl+Z</kbd> também desfaz.</p>'+
-   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>'+
-   '<p><strong>Tab completa: '+(tabOn()?'ATIVADO':'DESATIVADO')+'</strong> — se atrapalhar, desliga aqui; desligado, Tab volta à função normal de pular de campo.</p>'+
-   '<button type="button" id="thorTabToggle">'+(tabOn()?'Desativar Tab completa':'Ativar Tab completa')+'</button>');
-  var tg=document.getElementById('thorTabToggle');
-  if(tg)tg.onclick=function(){try{localStorage.setItem('thor-tab-completa-v1',tabOn()?'0':'1');}catch(e){} tabLabel(); tabBtn.click();};
- };
- // Tab completar: prefixo >=2 letras; Tab de novo cicla e volta ao original.
- document.addEventListener('keydown',function(e){
-  var ta=e.target;
-  if(!ta||ta.tagName!=='TEXTAREA')return;
-  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey||!tabOn())return;
-  var pos=ta.selectionStart;if(pos==null||pos!==ta.selectionEnd)return;
-  var antes=ta.value.slice(0,pos);
-  var m=antes.match(/([A-Za-zÀ-ÿ]{2,})$/);if(!m)return;
-  var prefixo=m[1],ini=pos-prefixo.length;
-  var estado=ta.__thorTab;
-  var opcoes;
-  if(estado&&estado.ini===ini&&estado.atual===prefixo){
-   opcoes=estado.opcoes;
-  }else{
-   var p=prefixo.toLowerCase();
-   opcoes=DIC.filter(function(w){return w.toLowerCase().startsWith(p)&&w.toLowerCase()!==p;});
-   if(!opcoes.length)return;
-   opcoes=opcoes.concat([prefixo]); // ultimo = original (desfazer)
-   estado={ini:ini,opcoes:opcoes,idx:-1,atual:prefixo};ta.__thorTab=estado;
-  }
-  e.preventDefault();
-  estado.idx=(estado.idx+1)%estado.opcoes.length;
-  var nova=estado.opcoes[estado.idx];
-  ta.setRangeText(nova,ini,pos,'end');
-  estado.atual=nova;
-  ta.dispatchEvent(new Event('input',{bubbles:true}));
- },true);
- // corretor do navegador em pt-BR em toda caixa
+ // corretor do navegador em pt-BR em toda caixa; Tab fica com a funcao normal
  function arruma(){document.querySelectorAll('textarea').forEach(function(t){
-   t.setAttribute('spellcheck','true');t.setAttribute('lang','pt-BR');});}
+   if(t.getAttribute('spellcheck')!=='true')t.setAttribute('spellcheck','true');
+   if(t.getAttribute('lang')!=='pt-BR')t.setAttribute('lang','pt-BR');});}
  arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
