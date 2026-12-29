@@ -2564,3 +2564,55 @@ body{max-width:880px!important;padding:8px!important}
 })();
 </script>
 
+<style id="patch1905css">
+body{max-width:1180px!important}
+#layout1905{display:flex;gap:12px;align-items:flex-start}
+#layout1905 .lado-campo{flex:1 1 auto;min-width:0}
+#layout1905 .lado-comandos{flex:0 0 300px;display:flex;flex-direction:column;gap:10px}
+#layout1905 .lado-comandos #bar{flex-direction:column;align-items:stretch}
+#layout1905 .lado-comandos #bar button{width:100%}
+#treinoTopo1905{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+#treinoTopo1905 button{padding:7px 10px}
+@media(max-width:820px){#layout1905{flex-direction:column}#layout1905 .lado-comandos{flex:1 1 auto;width:100%}}
+</style>
+<script>
+// patch1905 desafio/lab: campo maior, comandos ao lado, feedback abaixo,
+// treino perto das vidas, THOR desenha o plano dele
+(()=>{const $=id=>document.getElementById(id);
+ const canvas=$('c'),bar=$('bar');if(!canvas||!bar||$('layout1905'))return;
+ const wrap=document.createElement('div');wrap.id='layout1905';
+ const left=document.createElement('div');left.className='lado-campo';
+ const right=document.createElement('div');right.className='lado-comandos';
+ canvas.parentNode.insertBefore(wrap,canvas);
+ left.append(canvas);wrap.append(left,right);right.append(bar);
+ const msg=$('msg');if(msg)left.append(msg);
+ // treinos: botoes sobem pra perto das vidas; pergunta/feedback ficam
+ // abaixo dos comandos, na coluna da direita
+ const sec=$('treinos1835');
+ if(sec){const topo=document.createElement('div');topo.id='treinoTopo1905';
+  topo.innerHTML='<b>🧪 Treinos:</b>';
+  sec.querySelectorAll('[data-treino]').forEach(b=>topo.append(b));
+  const st=$('st');(st?.parentNode||wrap.parentNode).insertBefore(topo,st?st.nextSibling:wrap);
+  right.append(sec);
+  const btn=document.createElement('button');btn.type='button';
+  btn.textContent='✏️ THOR, desenha o que tu faria';
+  btn.style.cssText='background:#b26bff;color:#17102b;font-weight:900';
+  sec.append(btn);
+  const desenha=()=>{try{
+    const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
+    if(!sol?.length)return say('THOR: não achei plano bom nessa cena — monta o teu e me manda no feedback.');
+    draw();const ctx=canvas.getContext('2d');
+    const X=p=>600+p.x,Y=p=>270+p.y;
+    const seta=(a,b,cor,rot)=>{ctx.strokeStyle=cor;ctx.fillStyle=cor;ctx.lineWidth=5;
+     ctx.setLineDash([10,7]);ctx.beginPath();ctx.moveTo(X(a),Y(a));ctx.lineTo(X(b),Y(b));ctx.stroke();ctx.setLineDash([]);
+     ctx.beginPath();ctx.arc(X(b),Y(b),13,0,7);ctx.stroke();
+     ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText(rot,X(b),Y(b)-20);};
+    sol.forEach((o,li)=>{(o.mv||[]).forEach((m,i)=>{if(m)seta(s.a[i],m,'#ffe14a',(li+1)+' '+NM[i]+' corre')});
+     if(o.k)seta(s.a[o.k.i],o.k,o.k.t==='chute'?'#ff5c7a':'#22d3ee',
+      (li+1)+' '+NM[o.k.i]+' '+(o.k.t==='chute'?'CHUTA':'passa'));});
+    say('✏️ Plano do THOR desenhado no campo: amarelo = corre sem bola, azul = passe, rosa = chute. Compara com o teu e pergunta/feedback abaixo dos comandos.');
+   }catch(e){say('THOR não conseguiu desenhar agora ('+e.message+').')}};
+  btn.onclick=desenha;
+ }
+})();
+</script>

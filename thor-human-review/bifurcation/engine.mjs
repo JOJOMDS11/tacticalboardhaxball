@@ -961,12 +961,17 @@ export function simulateBifurcation(item, {
   const frequentA = frequentOf(countsA), frequentB = frequentOf(countsB);
   // Representativa é a MESMA repetição nos dois ramos (mesma semente, jitter
   // e atraso): a única diferença visual entre A e B é a decisão do focal.
+  // patch1905: representativa com tempos A/B parecidos (10,9s x 1,0s
+  // enviesa o voto); diferenca de duracao manda, soma desempata.
+  const porTempoParecido = (x, y) =>
+    (Math.abs(x.A.endTick - x.B.endTick) - Math.abs(y.A.endTick - y.B.endTick)) ||
+    ((x.A.endTick + x.B.endTick) - (y.A.endTick + y.B.endTick));
   const bothModal = pairs.filter(pair =>
     pair.A.outcome === frequentA && pair.B.outcome === frequentB)
-    .sort((x, y) => (x.A.endTick + x.B.endTick) - (y.A.endTick + y.B.endTick));
+    .sort(porTempoParecido);
   const representativePool = bothModal.length ? bothModal
-    : [...pairs].sort((x, y) => (x.A.endTick + x.B.endTick) - (y.A.endTick + y.B.endTick));
-  const representativeMeta = representativePool[Math.floor(representativePool.length / 2)];
+    : [...pairs].sort(porTempoParecido);
+  const representativeMeta = representativePool[Math.floor(representativePool.length / 4)];
   const summarize = branch => {
     const counts = branch === 'A' ? countsA : countsB;
     const frequentOutcome = branch === 'A' ? frequentA : frequentB;

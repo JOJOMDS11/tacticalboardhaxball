@@ -3677,7 +3677,7 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
  const porPagina=5,paginas=Math.ceil(ctEventos.length/porPagina);
  ctPagina=Math.min(ctPagina,paginas-1);
  const tabela=el('table','ct-table'),thead=el('thead'),tr=el('tr');
- ['Quando','O que fez','Marca / nota','Motivo','Feedback']
+ ['Quando','O que fez','Marca / nota','Motivo','Quem conferiu']
   .forEach(t=>tr.append(el('th','',t)));
  thead.append(tr);tabela.append(thead);
  const tbody=el('tbody');
@@ -3687,13 +3687,16 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
    const tipo=e.tipo==='apagou'?'🗑️ apagou'
     :e.tipo==='salvou-apos-feedback'?'💾 salvou após feedback':'💾 salvou';
    const f=e.feedback;
-   const fbTxt=!f?'⏳ sem voto humano — ele decidiu sozinho, ninguém confirmou ainda'
-    :!(f.votos>0)?'⏳ sem voto humano — ele decidiu sozinho, ninguém confirmou ainda'
+   const conf=(String(e.motivoDetalhe||'').match(/(\d+)% de convicção/)||[])[1];
+   const fbTxt=(!f||!(f.votos>0))
+    ?'🧠 decisão só dele'+(conf?' · convicção '+conf+'%':'')+' · ninguém avaliou essa ainda — se discordar, vota no cofre/avaliação que ele revê às 04:00'
     :f.votos+' avaliador(es): '+(f.concordam||0)+' concordam com ele, '
      +(f.divergem||0)+' divergem'
      +(f.retrucadas?', '+f.retrucadas+' retrucada(s)':'')
      +(f.veredito?'. Veredito: '+motivoLegivel(f.veredito):'');
    const motivoTxt=String(e.motivoDetalhe||motivoLegivel(e.motivo)).split('. Motivo detalhado')[0]
+    .replace(/^Apagou do cofre porque já incorporou a opinião na rede \(não é esquecer\)\. /,'Incorporou na rede e apagou do cofre. ')
+    .replace(/^Salvou no cofre[^.]*\. /,'Guardou no cofre. ')
     .replace(/nao_confere/g,'não confere').replace(/duvida_resolvida/g,'dúvida resolvida')
     .replace(/reviu_sozinho_mudou_de_ideia/g,'reviu sozinho e mudou de ideia');
    [quando,tipo,(e.marca||'—')+(e.notaThor!=null?' · '+e.notaThor+'/10':''),
@@ -3879,13 +3882,7 @@ function paginaVersoes(){const root=$('history');if(!root)return;
  $('vAnt').onclick=()=>{vpag=Math.max(0,vpag-1);paginaVersoes()};
  $('vProx').onclick=()=>{vpag=Math.min(paginas-1,vpag+1);paginaVersoes()};}
 const hist=$('history');if(hist)new MutationObserver(()=>paginaVersoes()).observe(hist,{childList:true});
-// foco secundario: pensamento dele
-const fb=$('focusBadge');
-if(fb){const div=document.createElement('div');div.className='notice neutral';div.id='focoPensamento';
- div.textContent='💭 O que o THOR pensa do foco secundário: carregando…';fb.after(div);
- fetch('/api/thor-review/focus',{credentials:'same-origin',cache:'no-store'})
-  .then(r=>r.ok?r.json():null).then(j=>{if(j)div.textContent='💭 O que o THOR pensa do foco secundário ('+(j.secondaryFocusLabel||'')+'): '+(j.pensamentoFoco||'sem pensamento gravado ainda.');})
-  .catch(()=>{div.textContent='💭 Pensamento do foco indisponível agora.'});}
+// foco: pensamento fica so no card do diario (sem repetir)
 // benchmark feedback tempo real
 const bn=$('benchmarkNotice');
 if(bn){const box=document.createElement('div');box.style.marginTop='12px';
@@ -4417,3 +4414,30 @@ button{padding:7px 10px!important}
 })();
 </script>
 
+<style id="patch1905css">
+#focoAprendendo{border:3px solid #7A5AFD!important;border-left:10px solid #b26bff!important;background:linear-gradient(145deg,#241a45,#141126)!important;box-shadow:0 10px 30px #0009;font-size:15px!important;line-height:1.6!important}
+#focoAprendendo .foco-diario-titulo{font-size:19px;font-weight:900;color:#fff;margin-bottom:8px;letter-spacing:-.01em}
+h1{font-size:clamp(24px,3vw,34px)!important}.card{padding:14px!important}
+button{min-height:36px}.ct-table td{vertical-align:middle}
+</style>
+<script>
+// patch1905 modelos: foco diario bonito sem repetir, lista foco, carregando, senha
+(()=>{const $=id=>document.getElementById(id);
+ const arruma=()=>{const d=$('focoAprendendo');
+  if(d&&!d.dataset.f1905&&!/Carregando/.test(d.textContent)){d.dataset.f1905='1';
+   const h=document.createElement('div');h.className='foco-diario-titulo';
+   h.textContent='📓 Diário do THOR — o foco dele agora';d.prepend(h);}
+  const dup=$('focoPensamento');if(dup)dup.remove();};
+ new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});arruma();
+ const liberaFoco=()=>{const sel=$('focusSelect');if(!sel)return;
+  [...sel.options].forEach(o=>o.disabled=false);
+  if(sel.disabled&&$('focusBadge')&&!/carregando/.test($('focusBadge').textContent))sel.disabled=false;};
+ setInterval(liberaFoco,1500);liberaFoco();
+ const senha=$('evaluatorPassword');if(senha)senha.type='password';
+ setTimeout(()=>{document.querySelectorAll('.empty,#difBox,#cincoNovos').forEach(el=>{
+   if(/^(Carregando|Atualizando)/.test(el.textContent.trim()))
+    el.textContent='Não carregou agora — aperta Atualizar. Se repetir, é o servidor, não tu.';});
+  const b=$('refreshBtn')||[...document.querySelectorAll('button')].find(x=>/Atualizando/.test(x.textContent));
+  if(b){b.disabled=false;b.textContent='Atualizar';}},14000);
+})();
+</script>

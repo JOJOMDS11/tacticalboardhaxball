@@ -3393,7 +3393,10 @@ export function createHandler({ store: storeRaw, env }) {
           const missing = sets.flatMap(set => set.items
             .filter(item => !done.has(set.date + '/' + item.itemId))
             .map(item => ({ date: set.date, itemId: item.itemId, category: item.category })));
-          pending[id] = { pendingCount: missing.length, pending: missing.slice(0, 100) };
+          const hojeIso = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+          pending[id] = { pendingCount: missing.length,
+            pendingToday: missing.filter(m => m.date === hojeIso).length,
+            pending: missing.slice(0, 100) };
         }
         const divergence = [];
         for (const set of sets) for (const item of set.items) {
