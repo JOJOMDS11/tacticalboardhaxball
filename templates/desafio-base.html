@@ -928,30 +928,61 @@ if(window.HBR2_DAILY_CANDIDATE&&new URLSearchParams(location.search).has('adminT
  });
  hbr2PublishDebugState('Modo administrativo conectado. Faça alguns movimentos para registrar checkpoints.');
 }
-async function novo(){
- busy=1;close0();say('Solicitando cenário tático à HBR2...');
- try{
-  if(new URLSearchParams(location.search).has('challengeE2E')){
-   let g,sol=null;
-   for(let t=0;t<15&&!sol;t++){g=scene();GEN=g;sol=solve(g.s)}
-   g.sol=sol;load();say(g.name+(sol?' · tem solução em '+sol.length+' lance(s).':' · solução não confirmada.'));return;
-  }
-  if(!challengeApiBase)throw new Error('API da VPS não configurada nesta publicação.');
-  await ensureChallengeIdentity();
-  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');
-  const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});
-  const scenario=response?.scenario;
-  if(response?.source!=='HBR2'||!scenario?.id||!scenario.s||!Array.isArray(scenario.solution?.orders)||
-     scenario.solution?.proof?.goalConfirmed!==true||scenario.solution?.proof?.defendersActive!==true||
-     scenario.solution?.proof?.replayed!==true)throw new Error('A API não retornou um cenário HBR2 validado.');
-  GEN={name:scenario.name||'Cenário HBR2',s:copia(scenario.s),sol:copia(scenario.solution.orders),stageBudgets:copia(scenario.solution.stageBudgets||[]),id:scenario.id,hbr2:true,won:false,passCount:Number(scenario.solution.passCount)||scenario.solution.orders.filter(order=>order.k?.t==='passe').length,movementCount:Number(scenario.solution.movementCount)||scenario.solution.actions.filter(action=>action.type==='move').length};
-  hbr2ResetCheckpoints();
-  load();
-  say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');
- }catch(error){
-  GEN=null;busy=0;draw();say('HBR2 indisponível: '+error.message);
- }
+// Desafio puxa da memória do THOR (jojos 29/12): cena local da memória
+// (templates que o THOR criou + lances reais) abre NA HORA, sem loading
+// eterno esperando API. O próximo fica engatilhado em segundo plano:
+// busca cenário validado da API e guarda na fila; se a API demorar/falhar,
+// o próximo também sai da memória local. Nunca trava em "Solicitando...".
+let filaProximoDesafio=[],buscandoProximoDesafio=null;
+function cenarioDaMemoria(){
+ let g=null,sol=null;
+ for(let i=0;i<15&&!sol;i++){g=scene();sol=solve(g.s)}
+ return{name:g.name+' · memória do THOR',s:copia(g.s),sol:copia(sol||[]),
+  passCount:(sol||[]).reduce((a,o)=>a+chainOf(o).filter(x=>x.t==='passe').length,0),
+  movementCount:(sol||[]).reduce((a,o)=>a+(o.mv||[]).filter(Boolean).length+(o.c?1:0),0),
+  memoria:true,won:false};
 }
+function engatilhaProximoDesafio(){
+ if(filaProximoDesafio.length||buscandoProximoDesafio)return;
+ if(!challengeApiBase){filaProximoDesafio.push(cenarioDaMemoria());return}
+ buscandoProximoDesafio=(async()=>{
+  try{
+   await Promise.race([ensureChallengeIdentity(),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);
+   if(!challengeIdentity?.token)throw new Error('sem identidade');
+   const response=await Promise.race([
+    challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}}),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]);
+   const scenario=response?.scenario;
+   if(response?.source!=='HBR2'||!scenario?.id||!scenario.s||
+      !Array.isArray(scenario.solution?.orders)||
+      scenario.solution?.proof?.goalConfirmed!==true||
+      scenario.solution?.proof?.defendersActive!==true||
+      scenario.solution?.proof?.replayed!==true)throw new Error('sem prova');
+   filaProximoDesafio.push({name:scenario.name||'Cenário HBR2',
+    s:copia(scenario.s),sol:copia(scenario.solution.orders),
+    stageBudgets:copia(scenario.solution.stageBudgets||[]),id:scenario.id,
+    hbr2:true,won:false,
+    passCount:Number(scenario.solution.passCount)||0,
+    movementCount:Number(scenario.solution.movementCount)||0});
+  }catch(_){filaProximoDesafio.push(cenarioDaMemoria())}
+  buscandoProximoDesafio=null;
+ })();
+}
+async function novo(){
+ close0();busy=0;
+ if(new URLSearchParams(location.search).has('challengeE2E')){
+  GEN=cenarioDaMemoria();hbr2ResetCheckpoints();load();
+  say(GEN.name+(GEN.sol.length?' · tem solução em '+GEN.sol.length+' lance(s).':' · solução não confirmada.'));
+  engatilhaProximoDesafio();return;
+ }
+ GEN=filaProximoDesafio.shift()||cenarioDaMemoria();
+ hbr2ResetCheckpoints();load();
+ say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+
+  GEN.movementCount+' movimento(s) · próximo já engatilhado.');
+ engatilhaProximoDesafio();
+}
+
 const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(pv?.s?.own!=null&&plannedPasses(o)>0&&pv.ev.pass>=plannedPasses(o)&&!plannedShot(o))return pv.s.own;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
@@ -1047,12 +1078,12 @@ if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>{if(hard&&a.t==='chute')retur
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const tem=s.own===i||(s.own==null&&!(o.k&&o.k.t=='passe'&&i!=o.k.i));$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
-const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} neste lance · Passes ${plannedPasses(o)}/${passMax()} neste lance · ${plannedShot(o)?'Finalização planejada':'1 chute obrigatório pendente'}`;
+const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} neste lance · Passes ${plannedPasses(o)}/${passMax()} neste lance · ${plannedShot(o)?'Finalização planejada':'chute livre (não é obrigatório)'}`;
 $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar').classList.toggle('pass-selected',selectedOrder?.type==='pass');$('bar').classList.toggle('move-selected',selectedOrder?.type==='move');$('bar').classList.toggle('carry-selected',selectedOrder?.type==='carry');
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
-const waitRow=$('passWaitRow'),waitInput=$('passWait'),waitOut=$('passWaitOut');if(waitRow){const showWait=true;waitRow.hidden=false;waitRow.style.opacity=(!busy&&o.k?.t==='passe')?'1':'.55';if(showWait){const hold=Math.max(0,Math.min(120,o.k.h||0));if(document.activeElement!==waitInput)waitInput.value=hold;waitOut.textContent=hold?'espera '+(hold/60).toFixed(1).replace('.',',')+'s':'solta já';const forceInput=$('passForce'),forceOut=$('passForceOut');if(forceInput&&forceOut){const forcePct=Math.round(passForceOf(o.k)*100);if(document.activeElement!==forceInput)forceInput.value=forcePct;forceOut.textContent=forcePct+'%'}}}
+const waitRow=$('passWaitRow'),waitInput=$('passWait'),waitOut=$('passWaitOut');if(waitRow){const showWait=true;waitRow.hidden=false;waitRow.style.opacity=(!busy&&o.k?.t==='passe')?'1':'.55';if(showWait){const hold=Math.max(0,Math.min(120,o.k?.h||0));if(document.activeElement!==waitInput)waitInput.value=hold;waitOut.textContent=hold?'espera '+(hold/60).toFixed(1).replace('.',',')+'s':'solta já';const forceInput=$('passForce'),forceOut=$('passForceOut');if(forceInput&&forceOut){const forcePct=Math.round(passForceOf(o.k)*100);if(document.activeElement!==forceInput)forceInput.value=forcePct;forceOut.textContent=forcePct+'%'}}}
 $('ord').textContent='';const tag=(t,key,details,del)=>{
  const frio=congelado(key),cor=COR_J[details.player]||'#59446a';
  const wrap=document.createElement('span');wrap.className='order-action'+(frio?' frio':'');wrap.style.setProperty('--cor',cor);
@@ -1112,7 +1143,7 @@ const perto=s.a.map((q,j)=>[Math.min(dist(q,p)<30?dist(q,p):1e9,actionEndpointMo
 if(trava('move-'+i))return;
 if(!o.mv[i]&&o.mv.filter(Boolean).length+(o.c?1:0)>=max())return say('Limite de movimentos neste lance.');drag=i;moved=0};
 $('c').onpointermove=e=>{if(fieldPointers.has(e.pointerId)){fieldPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fieldPointers.size>=2&&fieldPinch){const points=[...fieldPointers.values()],distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),centerX=(points[0].x+points[1].x)/2,centerY=(points[0].y+points[1].y)/2,rect=$('c').getBoundingClientRect();fieldZoom=Math.max(1,Math.min(2.6,fieldPinch.zoom*distance/fieldPinch.distance));fieldPanX=cl(fieldPinch.panX+(centerX-fieldPinch.centerX)*1200/rect.width,(fieldZoom-1)*550);fieldPanY=cl(fieldPinch.panY+(centerY-fieldPinch.centerY)*540/rect.height,(fieldZoom-1)*240);$('resetFieldZoom').textContent=Math.round(fieldZoom*100)+'%';draw();return}}if(drag==null)return;const p=pt(e);if(typeof drag=='number'&&!moved){if(dist(o.mv[drag]||s.a[drag],p)<10)return;save();moved=1}if(typeof drag=='string'&&drag.startsWith('seq')){const a=chainOf(o)[Number(drag.slice(3))];if(a){a.x=p.x;a.y=p.y;if(drag==='seq0')a.manualTarget=a.t==='passe'?true:a.manualTarget}}else if(drag==='c'&&o.c){o.c.x=cl(p.x,PLAYER_LIMIT_X);o.c.y=cl(p.y,PLAYER_LIMIT_Y)}else o.mv[drag]={x:cl(p.x,PLAYER_LIMIT_X),y:cl(p.y,PLAYER_LIMIT_Y)};draw()};
-$('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k&&o.k.h?'Vai segurar a bola e soltar na hora certa.':'')}};
+$('c').onpointerup=$('c').onpointercancel=e=>{const wasPinching=fieldPointers.size>=2;if(e?.pointerId!==undefined)fieldPointers.delete(e.pointerId);if(wasPinching){fieldPinch=null;drag=null;mode=null;return}fieldPinch=null;const had=drag!=null;drag=null;mode=null;if(!busy&&had){draw();say(o.k&&pv&&!pv.ev.kick&&pv.ev.end!='perdeu'?'O jogador não chega na bola.':o.k&&o.k.t=='passe'&&pv&&!pv.ev.pass?'Atenção: nenhum companheiro chega nesse passe.':o.k?.h?'Vai segurar a bola e soltar na hora certa.':'')}};
 $('pa').onclick=()=>{if($('pa').disabled)return;mode='passe';if(o.k&&(sel==null||sel==o.k.i)&&plannedPasses(o)<2){o.k.t=mode;setSeq(o,[]);o.to=null}draw();say('Passe: clique em quem recebe ou no alvo.')};
 $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute: clique no alvo.')};
 function end(r,order){
@@ -1328,7 +1359,7 @@ function posse(){const g=s.own!=null?s.own:pega();return g>=0?NM[g]+' está com 
 function chips(){const mv=o.mv.filter(Boolean).length+(o.c?1:0),chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
 const budget=stageBudget(),passTarget=budget.passLimit,moveTarget=budget.movementLimit;
 const passProgress=plannedPasses(o),moveProgress=mv;
-stats.replaceChildren(chip('forte','Lance',n==5&&!DIA?String(lance):lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(moveProgress>=moveTarget?' cheio':''),'Movimentos',moveProgress+'/'+moveTarget),chip('','Passe',passProgress+'/'+passTarget),chip('','Chute',(plannedShot(o)?1:0)+'/1'))}
+stats.replaceChildren(chip('forte','Etapa',n==5&&!DIA?String(lance):lance+'/3'),chip('vidas','','♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives))),chip('forte'+(moveProgress>=moveTarget?' cheio':''),'Movimentos',moveProgress+'/'+moveTarget+' neste lance'),chip('','Passes',passProgress+'/'+passTarget+' neste lance'),chip('','Finalização',plannedShot(o)?'marcada':'livre'))}
 ui=function(){uiBase();chips()};
 draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),ultima=chainOf(o).at(-1),acao=ultima&&ultima.i==i?ultima.t:mode;
 badge.textContent=NM[i];badge.style.background=COR_J[i];badge.style.borderColor='#fff';badge.style.color='#17151c';pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));b.style.setProperty('--cor',COR_J[j]);return b}),make_('button','bolaStatus','⚽ '+posse()));
@@ -2134,5 +2165,33 @@ draw=function(f){drawV6(f);
  $('c').addEventListener('pointerup',fimCaminho,true);
  $('c').addEventListener('pointercancel',fimCaminho,true);
 draw();
+})();
+</script>
+
+<style id="jojo-desafio-design-1318">
+#jojoLanguageBar{display:flex!important;justify-content:center;margin:8px auto 10px}
+#jojoLanguageBarBottom{display:none!important}
+#passWaitRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:1100px;margin:8px auto;padding:10px 14px!important;border:2px solid #7d2aa8!important;border-radius:14px!important;background:linear-gradient(135deg,#241533,#171021)!important;box-shadow:0 6px 22px #0008}
+#passWaitRow label{color:#f0caff;font-size:15px}
+#passWaitRow input[type=range]{accent-color:#b917ff;height:28px;cursor:pointer}
+#passWaitRow b{color:#fff;background:#48215c;border:1px solid #b917ff;border-radius:999px;padding:3px 10px;min-width:74px;text-align:center}
+#passWaitRow small{flex:1 1 100%;color:#cdb8dd;font-size:12px}
+#bar{max-width:1100px;margin:8px auto;padding:12px;border:2px solid #4a2a63;border-radius:16px;background:linear-gradient(180deg,#21162e,#150e1f);box-shadow:0 10px 28px #0009}
+#bar .big{border-radius:12px!important;border:2px solid #ffffff22!important;font-weight:900;letter-spacing:.02em}
+#bar .big:hover{filter:brightness(1.18)}
+#bar #go{background:linear-gradient(135deg,#8d12c9,#6d28d9)!important;color:#fff}
+#st .chip{border-radius:999px}
+@media(max-width:600px){#passWaitRow{gap:6px;padding:8px!important}#passWaitRow input[type=range]{flex:1 1 38%!important;min-width:100px!important}}
+</style>
+<script>
+// Design 1318: bandeiras logo embaixo do COMO JOGAR (visível, não no rodapé)
+// e Esperar/Força subidos pra cima do campo, junto da barra de ação.
+(()=>{const lang=document.getElementById('jojoLanguageBar'),
+ how=document.getElementById('howToPlayButton'),
+ wait=document.getElementById('passWaitRow'),
+ campo=document.querySelector('.campo');
+ if(lang&&how)how.after(lang);
+ if(wait&&campo)campo.before(wait);
+ if(typeof engatilhaProximoDesafio==='function')engatilhaProximoDesafio();
 })();
 </script>

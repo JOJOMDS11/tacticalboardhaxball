@@ -1371,8 +1371,10 @@ export function createHandler({ store: storeRaw, env }) {
   // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
   // 3–5 opcionais, só entram com senha própria de 12+ caracteres, todas
   // distintas. Registros guardam só o ID interno, nunca nome/e-mail.
+  // Trim: valor colado no painel Netlify com espaco/quebra no fim nao
+  // pode virar 401 com a senha "igual" dos dois lados.
   const passwords = Object.fromEntries(REVIEWER_IDS.map((id, i) =>
-    [id, env['THOR_REVIEW_PASSWORD_' + (i + 1)] || '']));
+    [id, String(env['THOR_REVIEW_PASSWORD_' + (i + 1)] || '').trim()]));
   const activeReviewers = REVIEWER_IDS.filter(id => passwords[id].length >= 12);
   const secret = env.THOR_REVIEW_SESSION_SECRET || '';
   const configured = secret.length >= 32 &&
@@ -1583,14 +1585,25 @@ export function createHandler({ store: storeRaw, env }) {
         const body = await request.json().catch(() => ({}));
         const slot = Number(body.slot);
         const reviewerId = Number.isInteger(slot) && slot >= 1 && slot <= EVALUATOR_LIMIT ? 'avaliador-' + slot : null;
-        const supplied = typeof body.password === 'string' ? body.password : '';
+        const supplied = typeof body.password === 'string' ? body.password.trim() : '';
         const storedEvaluator = reviewerId ? await evaluatorRecord(reviewerId) : null;
-        const passwordOk = !!supplied && storedEvaluator?.active !== false && (storedEvaluator?.passwordHash
-          ? await verifyPassword(supplied, storedEvaluator.passwordHash)
-          : !!passwords[reviewerId] && await secretEqual(supplied, passwords[reviewerId]));
+        // Hash do registro adm NAO pode sombrear a senha do env: se o
+        // avaliador-1 ganhou registro com hash (criado/resetado no
+        // Modelos), a senha do env (a que a VPS usa pra publicar o lab)
+        // continua valendo. Antes era hash OU env, nunca os dois, e o
+        // publicar-lab tomava 401 mesmo com Netlify = VPS.
+        const hashOk = !!supplied && !!storedEvaluator?.passwordHash &&
+          await verifyPassword(supplied, storedEvaluator.passwordHash);
+        const envOk = !!supplied && !!passwords[reviewerId] &&
+          await secretEqual(supplied, passwords[reviewerId]);
+        const passwordOk = storedEvaluator?.active !== false && (hashOk || envOk);
         if (!reviewerId || !passwordOk) {
           attempts.set(ip, { count: (att && att.resetAt > now ? att.count : 0) + 1, resetAt: now + 600000 });
-          return json({ error: 'Acesso ou senha incorretos.' }, 401);
+          // Diag sem segredo: diz de onde a senha esperada vem pra
+          // diferenciar hash sombreando x env diferente x projeto errado.
+          return json({ error: 'Acesso ou senha incorretos.',
+            diag: { slot: reviewerId, fonteEsperada: storedEvaluator?.passwordHash ? 'hash+env' : 'env',
+              envConfigurada: !!passwords[reviewerId] } }, 401);
         }
         attempts.delete(ip);
         await recordAccess(reviewerId, 'login');

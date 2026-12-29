@@ -950,12 +950,12 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
       !candidate.generatorKnowledge?.motifs || !Number.isInteger(version) || version < 1) {
     throw new Error('Modelo candidato inválido para gerar HTML.');
   }
-  let html = replaceHtmlExactlyOnce(
-    template,
-    '<title>Desafio v24 · JOJO Haxball</title>',
-    '<title>Desafio HBR2 V' + version + ' · JOJO Haxball</title>',
-    'título'
-  );
+  // Titulo da base muda com SEO (publico) x template: troca qualquer
+  // <title> unico, nunca exige o texto velho (bug ocorrencia 0, 29/12).
+  const titleMatches = [...template.matchAll(/<title>[^<]*<\/title>/g)];
+  if (titleMatches.length !== 1) throw new Error('HTML candidato (título): esperado 1 ocorrência, encontrado ' + titleMatches.length + '.');
+  let html = template.replace(/<title>[^<]*<\/title>/,
+    '<title>Desafio HBR2 V' + version + ' · JOJO Haxball</title>');
   html = enforceFutureShotOrigin(html);
   html = enforceGoalkeeperRush(html);
   html = enforceActionEndpointEditing(html);
@@ -1085,17 +1085,56 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
 // Publica o lab no site via API adm/Blobs (sem token GitHub): a VPS ja
 // tem a senha do adm no ambiente; HTML/relatorio/versions vao pro blob e
 // /hbr2-desafio/<data>-v<n>.html serve so pro adm. GitHub vira opcional.
+async function senhasAdmDoAmbiente() {
+  // Sem depender de `set -a; . thor-schedule.env` no comando: le o
+  // arquivo direto (sem logar valor). Candidatas do processo E do
+  // arquivo entram as duas: shell com export velho nao pode sombrear
+  // o thor-schedule.env atual (e vice-versa).
+  const env = { ...process.env };
+  const doArquivo = {};
+  for (const file of [process.env.THOR_SCHEDULE_ENV, '/opt/jojo-hbr2-agent/thor-schedule.env',
+      path.join(AGENT_DIR, 'thor-schedule.env')].filter(Boolean)) {
+    try {
+      for (const line of (await fs.readFile(file, 'utf8')).split(/\r?\n/)) {
+        const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/);
+        if (m) doArquivo[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+      }
+      break;
+    } catch {}
+  }
+  for (const [k, v] of Object.entries(doArquivo)) if (!env[k]) env[k] = v;
+  const seen = new Set(), out = [];
+  for (const key of ['THOR_REVIEW_PASSWORD_1', 'THOR_OWNER_PASSWORD',
+      'THOR_ADMIN_PASSWORD', 'THOR_REVIEW_OWNER_PASSWORD']) {
+    for (const [origem, fonte] of [['processo', process.env], ['arquivo', doArquivo]]) {
+      const value = String(fonte[key] || '').trim();
+      if (value && !seen.has(value)) { seen.add(value); out.push({ key: key + '(' + origem + ')', value }); }
+    }
+  }
+  return { env, senhas: out };
+}
 async function publicarLabSite(entry, html, report, items) {
-  const base = String(process.env.THOR_REVIEW_API_URL || process.env.THOR_API_BASE ||
-    process.env.HBR2_SITE_URL || 'https://haxballboard.netlify.app').replace(/\/$/, '');
-  const password = process.env.THOR_OWNER_PASSWORD || process.env.THOR_REVIEW_PASSWORD_1 || '';
-  if (!password) return { published: false, via: 'site-blobs', reason: 'senha adm ausente no ambiente' };
+  const { env, senhas } = await senhasAdmDoAmbiente();
+  const base = String(env.THOR_REVIEW_API_URL || env.THOR_API_BASE ||
+    env.HBR2_SITE_URL || 'https://haxballboard.netlify.app').replace(/\/$/, '');
+  if (!senhas.length) return { published: false, via: 'site-blobs', reason: 'senha adm ausente no ambiente e no thor-schedule.env' };
   try {
-    const login = await fetch(base + '/api/thor-review/login', { method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slot: '1', password }),
-      signal: AbortSignal.timeout(20000) });
-    if (!login.ok) return { published: false, via: 'site-blobs', reason: 'login adm HTTP ' + login.status };
+    let login = null, tentadas = [], diag = null;
+    for (const { key, value } of senhas) {
+      tentadas.push(key + ' len=' + value.length);
+      login = await fetch(base + '/api/thor-review/login', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slot: '1', password: value }),
+        signal: AbortSignal.timeout(20000) });
+      if (login.ok) break;
+      diag = (await login.clone().json().catch(() => ({}))).diag || diag;
+    }
+    if (!login.ok) return { published: false, via: 'site-blobs',
+      reason: 'login adm HTTP ' + login.status + ' em ' + base +
+        ' (tentadas: ' + tentadas.join(', ') + '; servidor: ' +
+        (diag ? 'fonteEsperada=' + diag.fonteEsperada + ' envConfigurada=' + diag.envConfigurada
+              : 'sem diag (core velho no Netlify? conferir commit/Published)') +
+        '; se fonte=env e len bate, o valor no Netlify difere ou esta em outro projeto/contexto)' };
     const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
     const r = await fetch(base + '/api/thor-review/lab/publish', { method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: cookie },
