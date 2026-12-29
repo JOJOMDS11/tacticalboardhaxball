@@ -1523,12 +1523,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
 <style>
 textarea{font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
 textarea::placeholder{color:#8a8a8a!important}
-#thorTextoBtn{position:fixed;right:12px;bottom:12px;z-index:9998;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;box-shadow:0 8px 28px #7c3aed88}
+#thorTextoBtn{position:static;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:8px 13px;font-weight:900;cursor:pointer;font-size:13px;white-space:nowrap}
 .thor-pop-bg{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
 .thor-pop-box{background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:16px;color:#fff;font:14px/1.55 system-ui;width:min(760px,96vw);max-height:92vh;overflow:auto}
 .thor-pop-box button{margin:4px 4px 0 0}
 </style>
-<button id="thorTextoBtn" type="button">✍️ Como funciona o texto (Tab completa!)</button>
+<button id="thorTextoBtn" type="button">✍️ Como funciona o texto</button>
 <script>
 (function(){
  if(window.__thorTextoInit)return;window.__thorTextoInit=true;
@@ -1545,19 +1545,29 @@ textarea::placeholder{color:#8a8a8a!important}
   document.body.append(bg);
  }
  window.__thorPop=pop;
- document.getElementById('thorTextoBtn').onclick=function(){
+ var tabBtn=document.getElementById('thorTextoBtn');
+ var tabOn=function(){try{return localStorage.getItem('thor-tab-completa-v1')!=='0';}catch(e){return true;}};
+ var tabLabel=function(){tabBtn.textContent='✍️ Como funciona o texto · Tab '+(tabOn()?'ativado':'desativado');};
+ tabLabel();
+ var destino=document.querySelector('header .actions')||document.querySelector('header .row')||document.querySelector('header .top')||document.querySelector('header');
+ if(destino&&tabBtn.parentNode!==destino)destino.appendChild(tabBtn);
+ tabBtn.onclick=function(){
   pop('✍️ Como funciona o texto',
    '<p>As caixas de texto são estilo <strong>Notepad++</strong>: fonte mono, fundo escuro.</p>'+
    '<p><strong>Tab completa a palavra:</strong> digita <code>chu</code> e aperta <kbd>Tab</kbd> → <code>chute</code>. '+
    'Digita <code>gk re</code> + <kbd>Tab</kbd> → <code>gk vermelho</code>. Vale palavra de jogo e português comum.</p>'+
    '<p><strong>Desfazer:</strong> <kbd>Tab</kbd> de novo volta/cicla a sugestão, e <kbd>Ctrl+Z</kbd> também desfaz.</p>'+
-   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>');
+   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>'+
+   '<p><strong>Tab completa: '+(tabOn()?'ATIVADO':'DESATIVADO')+'</strong> — se atrapalhar, desliga aqui; desligado, Tab volta à função normal de pular de campo.</p>'+
+   '<button type="button" id="thorTabToggle">'+(tabOn()?'Desativar Tab completa':'Ativar Tab completa')+'</button>');
+  var tg=document.getElementById('thorTabToggle');
+  if(tg)tg.onclick=function(){try{localStorage.setItem('thor-tab-completa-v1',tabOn()?'0':'1');}catch(e){} tabLabel(); tabBtn.click();};
  };
  // Tab completar: prefixo >=2 letras; Tab de novo cicla e volta ao original.
  document.addEventListener('keydown',function(e){
   var ta=e.target;
   if(!ta||ta.tagName!=='TEXTAREA')return;
-  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey||!tabOn())return;
   var pos=ta.selectionStart;if(pos==null||pos!==ta.selectionEnd)return;
   var antes=ta.value.slice(0,pos);
   var m=antes.match(/([A-Za-zÀ-ÿ]{2,})$/);if(!m)return;
@@ -1579,11 +1589,48 @@ textarea::placeholder{color:#8a8a8a!important}
   ta.setRangeText(nova,ini,pos,'end');
   estado.atual=nova;
   ta.dispatchEvent(new Event('input',{bubbles:true}));
- });
+ },true);
  // corretor do navegador em pt-BR em toda caixa
  function arruma(){document.querySelectorAll('textarea').forEach(function(t){
    t.setAttribute('spellcheck','true');t.setAttribute('lang','pt-BR');});}
  arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<!-- Cabecalho congelado slim + badge devendo (jojos 29/12) -->
+<style>
+header{position:sticky!important;top:0;z-index:950!important;background:rgba(9,9,20,.96)!important;backdrop-filter:blur(10px)}
+header .top{padding:6px 0!important}
+header .mark{width:32px!important;height:32px!important;font-size:14px!important}
+header .brand small{display:none!important}
+header .back{padding:7px 10px!important;font-size:12px!important}
+.thor-devendo{background:#f59e0b!important;color:#111!important;border-color:#fbbf24!important;font-weight:900!important;box-shadow:0 0 0 2px #f59e0b55}
+</style>
+<script>
+(function(){
+ if(window.__thorBadgeInit)return;window.__thorBadgeInit=true;
+ var nav=document.querySelector('header .actions')||document.querySelector('header .row');
+ if(!nav)return;
+ function link(href){return nav.querySelector('a[href="'+href+'"]');}
+ if(!link('/hbr2-cofre.html')){
+   var a=document.createElement('a');a.className='back';a.href='/hbr2-cofre.html';
+   a.textContent='🤔 Dúvidas do cofre';
+   var modelos=link('/hbr2-modelos.html');
+   if(modelos)nav.insertBefore(a,modelos);else nav.appendChild(a);
+ }
+ function badge(href,n,rotulo){
+   var a=link(href);if(!a||!n)return;
+   a.classList.add('thor-devendo');
+   a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+n+')';
+   a.title=rotulo;
+ }
+ fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
+  .then(function(r){return r.ok?r.json():null;})
+  .then(function(d){if(!d)return;
+    badge('/hbr2-avaliacao.html',d.avaliacaoDias,'Avaliação humana: '+d.avaliacaoDias+' dia(s) devendo');
+    badge('/hbr2-bifurcacao.html',d.bifurcacaoDias,'Bifurcação A/B: '+d.bifurcacaoDias+' dia(s) devendo');
+    badge('/hbr2-cofre.html',d.cofreAbertas,'Dúvidas do cofre abertas: '+d.cofreAbertas);
+  }).catch(function(){});
 })();
 </script>
 </body></html>

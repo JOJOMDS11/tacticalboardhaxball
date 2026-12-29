@@ -3354,6 +3354,34 @@ export function createHandler({ store: storeRaw, env }) {
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
       };
+      // Badge devendo no cabecalho (jojos 29/12): quantos dias de
+      // avaliacao/bifurcacao o avaliador da sessao ainda deve e
+      // quantas duvidas do cofre estao abertas (so adm). Sem spoiler:
+      // so contagem, nunca conteudo de outro avaliador.
+      if (route === '/pendencias' && request.method === 'GET') {
+        const hoje = todaySaoPaulo();
+        const diasAval = new Map();
+        for (const k of await store.list('challenges/')) {
+          const c = await store.get(k);
+          if (!c || c.slot === 'teste' || !c.date || c.date > hoje) continue;
+          const mine = (await reviewsOf(c.playKey))
+            .some(r => r.reviewerId === me.reviewerId);
+          diasAval.set(c.date, (diasAval.get(c.date) || true) && mine);
+        }
+        const avaliacaoDias = [...diasAval.values()].filter(done => !done).length;
+        const votes = await bifurcationVotes();
+        const mineVotes = votes.filter(v => v.reviewerId === me.reviewerId);
+        let bifurcacaoDias = 0;
+        for (const k of await store.list('bifurcations/')) {
+          const set = await store.get(k);
+          if (!set || !set.date || set.date > hoje || isLegacyBifurcationSet(set)) continue;
+          if (mineVotes.filter(v => v.date === set.date).length < set.items.length)
+            bifurcacaoDias++;
+        }
+        const cofreAbertas = me.role === 'owner'
+          ? (await gerarDuvidasCofre()).duvidas.length : 0;
+        return json({ avaliacaoDias, bifurcacaoDias, cofreAbertas });
+      }
       if (route === '/cofre/duvidas' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
         return json(await gerarDuvidasCofre());

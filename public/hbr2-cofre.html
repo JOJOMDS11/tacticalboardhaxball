@@ -2083,7 +2083,22 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
           if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'</div>';return;}
           if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
-          if(!cofreCalSel&&(d.feitasHoje||[]).length){const esc0=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));d.feitasHoje.forEach((f,i)=>{const fc=document.createElement("article");fc.className="card";fc.style.cssText="margin:10px 0;opacity:.92;border-left:4px solid #22c55e";fc.innerHTML="<strong>✓ Dúvida já enviada hoje ("+(i+1)+")</strong> · "+esc0(f.categoria||"lance")+" · veredito: <strong>"+esc0(f.veredito)+"</strong> — <strong>não precisa responder de novo</strong>, tá salvo no servidor e entra na reflexão das 04:00."+(f.texto?"<p style=\"white-space:pre-wrap\">"+esc0(f.texto)+"</p>":"");root.append(fc);});}
+          if(!cofreCalSel&&(d.feitasHoje||[]).length){const esc0=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+            const feitasRow=document.createElement("div");feitasRow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center";
+            const feitasLbl=document.createElement("strong");feitasLbl.textContent="Já enviadas hoje (clica pra rever o que tu respondeste):";feitasRow.append(feitasLbl);
+            const detalhe=document.createElement("div");
+            d.feitasHoje.forEach((f,i)=>{
+              const chip=document.createElement("button");chip.type="button";
+              chip.style.cssText="background:#14532d;color:#bbf7d0;border:2px solid #22c55e;font-weight:800;border-radius:999px;padding:7px 12px;cursor:pointer";
+              chip.innerHTML="☑ ✓ Dúvida feita "+(i+1)+" · "+esc0(f.categoria||"lance")+" · "+esc0(f.veredito);
+              chip.title="Rever o que tu respondeste (só leitura, não precisa responder de novo)";
+              chip.onclick=()=>{
+                if(detalhe.dataset.aberta===String(i)){detalhe.innerHTML="";detalhe.dataset.aberta="";return;}
+                detalhe.dataset.aberta=String(i);
+                detalhe.innerHTML="<article class=\"card\" style=\"margin:8px 0;border-left:4px solid #22c55e\"><strong>☑ ✓ Dúvida feita "+(i+1)+"</strong> · "+esc0(f.categoria||"lance")+" · veredito: <strong>"+esc0(f.veredito)+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>; entra na reflexão das 04:00."+((f.botoesMarcados||[]).length?"<p>Botões marcados: "+esc0(f.botoesMarcados.join("; "))+"</p>":"")+(f.texto?"<p style=\"white-space:pre-wrap\">"+esc0(f.texto)+"</p>":"")+"</article>";
+              };
+              feitasRow.append(chip);});
+            root.append(feitasRow,detalhe);}
           const nav=document.createElement("div");nav.className="players-tools";
           nav.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";
           const salvarPagina=()=>{try{localStorage.setItem("thor-cofre-duvida-pagina-v1",JSON.stringify({date:new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),page:cofreDuvidaPage}));}catch(_){}};
@@ -2093,7 +2108,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           next.onclick=()=>{cofreDuvidaPage++;salvarPagina();renderCofreDuvidas();};
           nav.append(prev);
           duvidasFiltradas.forEach((_,i)=>{const chip=document.createElement("button");chip.type="button";
-            chip.textContent="Dúvida "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
+            chip.textContent="Aberta "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
             if(i===cofreDuvidaPage)chip.style.cssText="background:#7c3aed;color:#fff;font-weight:700";
             chip.onclick=()=>{cofreDuvidaPage=i;salvarPagina();renderCofreDuvidas();};nav.append(chip);});
           nav.append(next);root.append(nav);
@@ -2101,7 +2116,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
             const quemLbl=e.quem?.label||null;
-            card.innerHTML="<strong>Dúvida "+(i+1)+" de "+duvidasFiltradas.length+"</strong> · "+esc(e.category||"lance")+
+            card.innerHTML="<strong>Aberta "+(i+1)+" de "+duvidasFiltradas.length+" (as feitas ficam nos chips verdes acima)</strong> · "+esc(e.category||"lance")+
               (quemLbl?" · 🎯 <strong>"+esc(quemLbl)+"</strong> (anel amarelo)":"")+
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
               "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>";
@@ -2436,12 +2451,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
 <style>
 textarea{font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
 textarea::placeholder{color:#8a8a8a!important}
-#thorTextoBtn{position:fixed;right:12px;bottom:12px;z-index:9998;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;box-shadow:0 8px 28px #7c3aed88}
+#thorTextoBtn{position:static;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:8px 13px;font-weight:900;cursor:pointer;font-size:13px;white-space:nowrap}
 .thor-pop-bg{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
 .thor-pop-box{background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:16px;color:#fff;font:14px/1.55 system-ui;width:min(760px,96vw);max-height:92vh;overflow:auto}
 .thor-pop-box button{margin:4px 4px 0 0}
 </style>
-<button id="thorTextoBtn" type="button">✍️ Como funciona o texto (Tab completa!)</button>
+<button id="thorTextoBtn" type="button">✍️ Como funciona o texto</button>
 <script>
 (function(){
  if(window.__thorTextoInit)return;window.__thorTextoInit=true;
@@ -2458,19 +2473,29 @@ textarea::placeholder{color:#8a8a8a!important}
   document.body.append(bg);
  }
  window.__thorPop=pop;
- document.getElementById('thorTextoBtn').onclick=function(){
+ var tabBtn=document.getElementById('thorTextoBtn');
+ var tabOn=function(){try{return localStorage.getItem('thor-tab-completa-v1')!=='0';}catch(e){return true;}};
+ var tabLabel=function(){tabBtn.textContent='✍️ Como funciona o texto · Tab '+(tabOn()?'ativado':'desativado');};
+ tabLabel();
+ var destino=document.querySelector('header .actions')||document.querySelector('header .row')||document.querySelector('header .top')||document.querySelector('header');
+ if(destino&&tabBtn.parentNode!==destino)destino.appendChild(tabBtn);
+ tabBtn.onclick=function(){
   pop('✍️ Como funciona o texto',
    '<p>As caixas de texto são estilo <strong>Notepad++</strong>: fonte mono, fundo escuro.</p>'+
    '<p><strong>Tab completa a palavra:</strong> digita <code>chu</code> e aperta <kbd>Tab</kbd> → <code>chute</code>. '+
    'Digita <code>gk re</code> + <kbd>Tab</kbd> → <code>gk vermelho</code>. Vale palavra de jogo e português comum.</p>'+
    '<p><strong>Desfazer:</strong> <kbd>Tab</kbd> de novo volta/cicla a sugestão, e <kbd>Ctrl+Z</kbd> também desfaz.</p>'+
-   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>');
+   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>'+
+   '<p><strong>Tab completa: '+(tabOn()?'ATIVADO':'DESATIVADO')+'</strong> — se atrapalhar, desliga aqui; desligado, Tab volta à função normal de pular de campo.</p>'+
+   '<button type="button" id="thorTabToggle">'+(tabOn()?'Desativar Tab completa':'Ativar Tab completa')+'</button>');
+  var tg=document.getElementById('thorTabToggle');
+  if(tg)tg.onclick=function(){try{localStorage.setItem('thor-tab-completa-v1',tabOn()?'0':'1');}catch(e){} tabLabel(); tabBtn.click();};
  };
  // Tab completar: prefixo >=2 letras; Tab de novo cicla e volta ao original.
  document.addEventListener('keydown',function(e){
   var ta=e.target;
   if(!ta||ta.tagName!=='TEXTAREA')return;
-  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey||!tabOn())return;
   var pos=ta.selectionStart;if(pos==null||pos!==ta.selectionEnd)return;
   var antes=ta.value.slice(0,pos);
   var m=antes.match(/([A-Za-zÀ-ÿ]{2,})$/);if(!m)return;
@@ -2492,7 +2517,7 @@ textarea::placeholder{color:#8a8a8a!important}
   ta.setRangeText(nova,ini,pos,'end');
   estado.atual=nova;
   ta.dispatchEvent(new Event('input',{bubbles:true}));
- });
+ },true);
  // corretor do navegador em pt-BR em toda caixa
  function arruma(){document.querySelectorAll('textarea').forEach(function(t){
    t.setAttribute('spellcheck','true');t.setAttribute('lang','pt-BR');});}
