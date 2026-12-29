@@ -1717,16 +1717,52 @@ export function createHandler({ store: storeRaw, env }) {
         // vazia. Diz o que ele procura nesse foco, o que o cofre ja
         // provou e o que ainda falta provar.
         const focoCurto = focusLabel.replace(/^Foque em /i,'').replace(/\.$/,'');
-        const pensamentoFoco =
-          'Nesse foco (' + focoCurto + ') eu presto atenção em quando ' +
-          'isso decide o lance de verdade — não quando só aparece. ' +
-          (manjandoFoco.pct == null
-            ? 'No cofre ainda não caiu jogada desse foco pra eu decidir, então não tenho prova ainda: sem dados, não é 0%. ' +
-              'Quando cair, eu guardo/apago pelo meu critério e o número aparece aqui.'
-            : 'No cofre já decidi ' + manjandoFoco.decididas + ' de ' + manjandoFoco.jogadas +
-              ' jogadas desse foco (' + manjandoFoco.pct + '% manjando, provisório — amostra curta).') +
-          (linhaFoco ? ' No diário de hoje eu já citei esse foco estudando.' :
-            ' Ainda não citei esse foco no diário de hoje; entra na reflexão das 04:00.');
+        // Leitura TECNICA do foco (jojos 29/12): numero, denominador,
+        // marca, nota media e o que falta provar. Sem frase bobinha.
+        let statsFoco = null;
+        try {
+          const entradas2 = decidirCofre(await cofreEntries());
+          const palavras2 = focusLabel.toLowerCase().normalize('NFD')
+            .replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/)
+            .filter(w => w.length > 3 && !['foque','foco','jogadas','atual'].includes(w));
+          const doFoco2 = entradas2.filter(e => {
+            const texto = JSON.stringify([e.category,e.criterioDecisao,
+              e.duvidaMotivo,e.numbers?.opcoes]).toLowerCase()
+              .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+            return palavras2.some(w => texto.includes(w.slice(0,6)));
+          });
+          const notas = doFoco2.map(e => Number(e.notaThor))
+            .filter(Number.isFinite);
+          statsFoco = {
+            total: doFoco2.length,
+            bom: doFoco2.filter(e => e.marca === 'bom').length,
+            ruim: doFoco2.filter(e => e.marca === 'ruim').length,
+            duvida: doFoco2.filter(e => e.marca === 'duvida').length,
+            notaMedia: notas.length
+              ? Math.round(notas.reduce((a,b)=>a+b,0)/notas.length*10)/10
+              : null,
+            totalCofre: entradas2.length };
+        } catch {}
+        const pensamentoFoco = statsFoco && statsFoco.total
+          ? 'Foco: ' + focoCurto + '. Base: ' + statsFoco.total +
+            ' de ' + statsFoco.totalCofre + ' jogadas do cofre ligadas ao foco (' +
+            Math.round(statsFoco.total/Math.max(1,statsFoco.totalCofre)*100) +
+            '% da amostra). Decisão dele: bom ' + statsFoco.bom +
+            ' · ruim ' + statsFoco.ruim + ' · dúvida ' + statsFoco.duvida +
+            (statsFoco.notaMedia != null
+              ? ' · nota média dele ' + statsFoco.notaMedia + '/10' : '') +
+            '. Leitura: ' + (statsFoco.duvida > statsFoco.bom + statsFoco.ruim
+              ? 'a maioria ainda é dúvida — ele não sabe julgar esse foco ainda; o que prova é cair jogada do foco e ele decidir com feedback humano conferindo.'
+              : 'ele já decide a maioria; o que falta provar é se a decisão acerta contra o feedback humano, não só decidir.') +
+            (linhaFoco ? ' Diário de hoje cita o foco.' :
+              ' Diário de hoje ainda não cita; entra na reflexão das 04:00.')
+          : 'Foco: ' + focoCurto + '. Base: 0 jogadas do cofre ligadas ao foco' +
+            (statsFoco ? ' (cofre total: ' + statsFoco.totalCofre + ')' : '') +
+            ' — sem denominador, qualquer % seria inventado. ' +
+            'O que prova: cair jogada desse foco no cofre/avaliação, ele decidir bom/ruim e o feedback humano conferir. ' +
+            'Até lá é foco de estudo, não aprendizado medido.' +
+            (linhaFoco ? ' Diário de hoje cita o foco.' :
+              ' Diário de hoje ainda não cita; entra na reflexão das 04:00.');
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
           pensamentoFoco,
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,

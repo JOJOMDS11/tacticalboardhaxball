@@ -1112,7 +1112,7 @@ async function attachRoomSession(session){
  }
  roomSetStatus(replayText('connected')+session.code);
 }
-async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('collaborationDock')?.classList.remove('is-connected');setRoomChatOpen(false);roomChatKnownMessageIds=new Set();roomChatSessionUid=null;roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;updateRoomChatToggle();document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('collaborationDock')?.classList.remove('is-connected');setRoomChatOpen(false);roomChatKnownMessageIds=new Set();roomChatSessionUid=null;roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;updateRoomChatToggle();document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');window.history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
 function setupPixDonation(){
  const dialog=document.getElementById('pixDonationDialog'),form=document.getElementById('pixDonationForm');
  const status=document.getElementById('pixDonationStatus'),result=document.getElementById('pixDonationResult');
@@ -1941,7 +1941,7 @@ class TabSystem {
     document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
     activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
     const rota1645={replays:'/replays',challenge:'/desafios',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'}[tabName];
-    if(rota1645&&location.pathname!==rota1645&&!window.__pop1718)history.pushState({tab:tabName},'',rota1645);
+    if(rota1645&&location.pathname!==rota1645&&!window.__pop1718)window.history.pushState({tab:tabName},'',rota1645);
     if(tabName==='replays')requestAnimationFrame(()=>{window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
     if(tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }
@@ -5617,7 +5617,7 @@ document.addEventListener('DOMContentLoaded', () => {
 (()=>{const rotaDe=t=>({challenge:'/desafios',replays:'/replays',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'})[t];
  document.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-open-tab],a[href^="#"]');if(!el)return;
   const t=el.dataset?.tab||el.dataset?.openTab||({'#challenge':'challenge','#desafio':'challenge','#desafios':'challenge','#replays':'replays','#replay':'replays','#tactical':'tactical'})[el.getAttribute?.('href')];
-  const r=t&&rotaDe(t);if(r&&location.pathname!==r)history.pushState({tab:t},'',r);},true);
+  const r=t&&rotaDe(t);if(r&&location.pathname!==r){if(e.isTrusted){location.assign(r);return}window.history.pushState({tab:t},'',r)}},true);
  const vigia=()=>{const app=document.getElementById('challenge-app');const tab=document.getElementById('challenge-tab');
   if(!app||!tab?.classList.contains('active'))return;
   if(app.querySelector('canvas,iframe')||app.textContent.trim().length>400){document.getElementById('desafioFallback1705')?.remove();return}

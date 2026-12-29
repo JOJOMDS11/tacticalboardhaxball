@@ -151,8 +151,8 @@
 # Fallback da aplicação principal.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
 
 # Headers globais seguros, sem substituir políticas específicas de framing.
 [[headers]]

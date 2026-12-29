@@ -3687,13 +3687,13 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
    const tipo=e.tipo==='apagou'?'🗑️ apagou'
     :e.tipo==='salvou-apos-feedback'?'💾 salvou após feedback':'💾 salvou';
    const f=e.feedback;
-   const fbTxt=!f?'ninguém avaliou essa ainda'
-    :!(f.votos>0)?'ninguém avaliou essa ainda'
+   const fbTxt=!f?'⏳ sem voto humano — ele decidiu sozinho, ninguém confirmou ainda'
+    :!(f.votos>0)?'⏳ sem voto humano — ele decidiu sozinho, ninguém confirmou ainda'
     :f.votos+' avaliador(es): '+(f.concordam||0)+' concordam com ele, '
      +(f.divergem||0)+' divergem'
      +(f.retrucadas?', '+f.retrucadas+' retrucada(s)':'')
      +(f.veredito?'. Veredito: '+motivoLegivel(f.veredito):'');
-   const motivoTxt=String(e.motivoDetalhe||motivoLegivel(e.motivo))
+   const motivoTxt=String(e.motivoDetalhe||motivoLegivel(e.motivo)).split('. Motivo detalhado')[0]
     .replace(/nao_confere/g,'não confere').replace(/duvida_resolvida/g,'dúvida resolvida')
     .replace(/reviu_sozinho_mudou_de_ideia/g,'reviu sozinho e mudou de ideia');
    [quando,tipo,(e.marca||'—')+(e.notaThor!=null?' · '+e.notaThor+'/10':''),
@@ -3723,7 +3723,7 @@ async function carrega(tema=''){const r=await fetch('/api/thor-review/admin/ment
  if(!r.ok)throw new Error('sem sessão adm');dados=await r.json();temaSel=tema;pinta()}
 function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
  box.append(el('p','stat-sub',dados.regra+' Fontes da nuvem: diário '+dados.fontes.diario+' · inbox '+dados.fontes.inbox+' · cofre '+dados.fontes.cofre+' textos.'));
- const nuvem=el('div','');nuvem.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:14px;border:1px solid #4b4269;border-radius:12px;background:#141126';
+ const nuvem=el('div','');nuvem.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-items:baseline;padding:14px;border:1px solid #4b4269;border-radius:12px;background:#141126';
  const max=Math.max(1,...dados.nuvem.map(t=>t.total));
  if(!dados.nuvem.length)nuvem.append(el('span','empty','Sem termos repetidos ainda.'));
  dados.nuvem.forEach(t=>{const b=el('span','',t.termo+' '+t.total);
@@ -4217,4 +4217,154 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  new MutationObserver(()=>{segmentos();vigiaResp();paginacao();inboxVazio();reportVelho();})
   .observe(document.body,{childList:true,subtree:true});
  segmentos();paginacao();})();
+</script>
+
+<style>/*patch1805 modelos compacto: caixas menores, menos espaco*/
+section.card,.card{padding:12px!important;margin:10px 0!important}
+.panel-title{font-size:19px!important;margin:0 0 6px!important}
+.stat-sub{font-size:13px!important;line-height:1.45!important;margin:4px 0!important}
+textarea{padding:8px!important;font-size:14px!important;min-height:52px!important}
+.mr-item{padding:8px!important;margin:6px 0!important}
+.mr-item button,.mr-row button{padding:8px 12px!important;font-size:14px!important}
+#mrDetalhe .card,#mrDetalhe section{padding:10px!important}
+.ct-table td,.ct-table th{padding:6px 8px!important;font-size:13px!important;line-height:1.4!important}
+#mapaOpcoes .mapa-op-btn{display:block;width:100%;text-align:left;padding:10px 12px;font-size:15px}
+#mapaOpcoes .ops1805{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#mapaOpcoes .ops1805>*:last-child:nth-child(odd){grid-column:1}
+@media(max-width:640px){#mapaOpcoes .ops1805{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+// patch1805 modelos: nav sistemas, mapa 5 botoes 2em2, versao hoje,
+// benchmark duplicado fora, criar avaliador trava vazio, subir GIF e ler
+(()=>{const $=id=>document.getElementById(id);
+ // um leva ao outro: faixa fixa Avaliacao -> Bifurcacao -> Cofre -> Modelos
+ if(!$('navSistemas1805')){
+  const nav=document.createElement('nav');nav.id='navSistemas1805';
+  nav.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';
+  nav.innerHTML=[['⭐ Avaliação Humana (5/dia)','/avaliacao'],
+   ['⑂ Bifurcação A/B (3/dia)','/bifurcacao'],
+   ['🧠 Dúvidas do cofre (3/dia)','/cofre'],
+   ['📊 Modelos','/modelos']]
+   .map(([t,h])=>'<a href="'+h+'" style="flex:1 1 160px;text-align:center;padding:12px;border:3px solid #4a4066;border-radius:12px;background:#17132a;color:#fff;font-weight:900;text-decoration:none">'+t+'</a>').join('');
+  document.querySelector('main')?.prepend(nav);
+ }
+ // mapa: 5 opcoes 2 em 2, quinta embaixo das 4
+ const obs=new MutationObserver(()=>{
+  const ops=$('mapaOpcoes');
+  if(ops&&ops.querySelector('.mapa-op-btn')&&!ops.querySelector('.ops1805')){
+   const wrap=document.createElement('div');wrap.className='ops1805';
+   [...ops.querySelectorAll('.mapa-op-btn')].forEach(b=>wrap.append(b));
+   ops.append(wrap);
+  }
+  // benchmark duplicado: fica so o Teste do gerador novo (beta)
+  document.querySelectorAll('h2').forEach(h=>{
+   if(h.textContent.trim()==='Teste do gerador'&&$('newBetaBenchmark'))
+    h.closest('article')?.remove();
+  });
+ });
+ obs.observe(document.body,{childList:true,subtree:true});
+ // versao de hoje: lab publicado hoje manda no texto
+ fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():null).then(j=>{
+   const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+   if(j?.latest&&j.latest.date===hoje){
+    document.querySelectorAll('*').forEach(el=>{
+     if(el.children.length===0&&/versão de hoje.*ainda não nasceu/.test(el.textContent))
+      el.textContent=el.textContent.replace(/versão de hoje[^;]*/,
+       'versão de hoje: laboratório v'+j.latest.version+' publicado hoje');
+    });
+   }
+  }).catch(()=>{});
+ // criar avaliador: nao habilita com nome/senha vazios
+ const nome=$('evaluatorName'),senha=$('evaluatorPassword');
+ const btnCriar=[...document.querySelectorAll('button')]
+  .find(b=>/Criar avaliador/.test(b.textContent));
+ if(nome&&senha&&btnCriar){
+  const valida=()=>{btnCriar.disabled=
+   !(nome.value.trim().length>=2&&senha.value.length>=12)};
+  nome.addEventListener('input',valida);
+  senha.addEventListener('input',valida);valida();
+ }
+ // subir GIF nosso e ele ler: frames -> posicoes vermelho/azul/bola
+ const sec=$('meus-replays');
+ if(sec&&!$('gifUpload1805')){
+  const box=document.createElement('div');
+  box.style.cssText='border:3px dashed #7c3aed;border-radius:12px;padding:10px;margin:8px 0';
+  box.innerHTML='<b>🎞️ Subir um GIF da jogada</b> '+
+   '<span class="stat-sub">ele lê os frames (vermelho, azul e bola) e salva como jogada pra explicar/mandar pro THOR.</span> '+
+   '<input type="file" id="gifUpload1805" accept="image/gif"> '+
+   '<span id="gifStatus1805" class="stat-sub"></span>';
+  sec.querySelector('#mrStatus')?.before(box);
+  box.querySelector('#gifUpload1805').onchange=async e=>{
+   const file=e.target.files[0];if(!file)return;
+   const st=box.querySelector('#gifStatus1805');
+   st.textContent='Lendo o GIF…';
+   try{
+    const frames=await lerGif1805(file);
+    if(frames.length<2)throw new Error('não achei jogadores/bola nos frames');
+    const jogada={clientId:'gif-'+Date.now(),
+     titulo:'GIF subido · '+file.name.slice(0,60),
+     origem:'desafio',modo:'facil',resultado:'fim',
+     versaoThor:'gif-lido',dificuldadeAzul:'normal',
+     passos:[{passo:1,frames,fim:null,
+      resumo:'Jogada lida do GIF: '+frames.length+' frames com posição de vermelho, azul e bola.'}]};
+    const r=await fetch('/api/thor-review/jogadas-salvas',
+     {method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({jogada})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    st.textContent='✅ Leu '+frames.length+' frames e salvou. Recarrega a lista e aperta Rever / explicar.';
+    setTimeout(()=>location.reload(),900);
+   }catch(err){st.textContent='Não leu o GIF: '+err.message}
+  };
+ }
+ async function lerGif1805(file){
+  const buf=await file.arrayBuffer();
+  let imagens=[];
+  if(window.ImageDecoder){
+   const dec=new ImageDecoder({data:buf,type:'image/gif'});
+   await dec.tracks.ready;
+   const total=dec.tracks.selectedTrack.frameCount||1;
+   const passo=Math.max(1,Math.floor(total/40));
+   for(let i=0;i<total;i+=passo){
+    const {image}=await dec.decode({frameIndex:i});
+    imagens.push(image);
+   }
+  }else{
+   imagens=[await createImageBitmap(file)];
+  }
+  const cv=document.createElement('canvas');
+  const frames=[];
+  for(const img of imagens){
+   cv.width=img.displayWidth||img.width;cv.height=img.displayHeight||img.height;
+   const g=cv.getContext('2d',{willReadFrequently:true});
+   g.drawImage(img,0,0);
+   const px=g.getImageData(0,0,cv.width,cv.height).data;
+   const grupos={r:[],b:[],bola:[]};
+   for(let y=0;y<cv.height;y+=2)for(let x=0;x<cv.width;x+=2){
+    const i=(y*cv.width+x)*4,R=px[i],G=px[i+1],B=px[i+2];
+    if(R>150&&G<110&&B<110)grupos.r.push([x,y]);
+    else if(B>130&&R<110&&G<170)grupos.b.push([x,y]);
+    else if(R>110&&B>150&&G<110)grupos.bola.push([x,y]);
+   }
+   const centros=pts=>{
+    const cs=[];
+    for(const p of pts){
+     let c=cs.find(c=>Math.hypot(c.x-p[0],c.y-p[1])<26);
+     if(!c){c={x:p[0],y:p[1],n:0};cs.push(c)}
+     c.x=(c.x*c.n+p[0])/(c.n+1);c.y=(c.y*c.n+p[1])/(c.n+1);c.n++;
+    }
+    return cs.filter(c=>c.n>=4).sort((a,b)=>b.n-a.n).slice(0,3)
+     .sort((a,b)=>a.x-b.x);
+   };
+   const R=centros(grupos.r),B=centros(grupos.b),bola=centros(grupos.bola)[0];
+   if(R.length<3||B.length<3||!bola)continue;
+   const conv=c=>[Math.round((c.x/cv.width*1100-550)*10)/10,
+                  Math.round((c.y/cv.height*480-240)*10)/10];
+   frames.push({a:R.map(conv),d:B.map(conv),b:conv(bola),own:null});
+  }
+  return frames.slice(0,240);
+ }
+})();
 </script>
