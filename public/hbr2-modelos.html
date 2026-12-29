@@ -174,6 +174,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
+      <section id="cofreDuvidasBox"><h3>🤔 3 dúvidas do cofre pra ti (só adm)</h3><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. Renova todo dia no ciclo das 04:00; já roda agora com o cofre atual.</p><div id="cofreDuvidasList"><div class="empty">Carregando dúvidas do cofre…</div></div></section>
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
@@ -1825,6 +1826,43 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       });
       refresh({ preferLatest: true });
     })();
-  </script>
+  
+      async function loadCofreDuvidas(){
+        const root=$("cofreDuvidasList"); if(!root)return;
+        try{
+          const r=await fetch("/api/thor-review/cofre/duvidas?v="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+          const d=await r.json().catch(()=>({}));
+          if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+          root.replaceChildren();
+          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">Sem dúvida pendente no cofre agora ('+(d.totalDuvidas||0)+' dúvida(s), '+(d.respondidas||0)+' respondida(s)).</div>';return;}
+          d.duvidas.forEach((e,i)=>{
+            const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
+            const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+            const op=(e.opcoes||[]).map(o=>Array.isArray(o)?o[0]:o).filter(Boolean).join(" × ");
+            card.innerHTML="<strong>Dúvida "+(i+1)+" de "+d.duvidas.length+"</strong> · "+esc(e.category||"lance")+
+              " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
+              "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>"+
+              (op?"<p class='stat-sub'>Opções dele: "+esc(op)+(e.preferred?" · ele prefere "+e.preferred:"")+"</p>":"")+
+              (e.replay?"<p class='stat-sub'>Replay: "+esc(e.replay)+"</p>":"");
+            const ta=document.createElement("textarea");ta.rows=3;ta.style.width="100%";
+            ta.placeholder="Explica pra ele o que tu achas dessa jogada…";
+            const row=document.createElement("div");row.className="players-tools";
+            const msg=document.createElement("span");msg.className="stat-sub";
+            ["bom","ruim","duvida"].forEach(v=>{
+              const b=document.createElement("button");b.type="button";
+              b.textContent=v==="bom"?"Bom":v==="ruim"?"Ruim":"Dúvida mesmo";
+              b.onclick=async()=>{b.disabled=true;msg.textContent="Enviando…";
+                try{const rr=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:v,texto:ta.value})});
+                  const dd=await rr.json().catch(()=>({}));
+                  if(!rr.ok||!dd.receipt?.confirmed)throw new Error(dd.error||"sem recibo do servidor");
+                  msg.textContent="✓ Gravado e relido — reflexão das 04:00.";ta.disabled=true;
+                  row.querySelectorAll("button").forEach(x=>x.disabled=true);
+                }catch(err){msg.textContent="⚠ "+err.message;b.disabled=false;}};
+              row.append(b);});
+            card.append(ta,row,msg);root.append(card);});
+        }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
+      }
+      loadCofreDuvidas();
+</script>
 </body>
 </html>

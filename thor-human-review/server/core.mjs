@@ -2882,6 +2882,50 @@ export function createHandler({ store: storeRaw, env }) {
               heuristicB: numbers?.heuristicB, opcoes: numbers?.opcoes } })) });
       }
 
+      // Cofre manda 3 duvidas: as jogadas onde ele esta mais no meio
+      // (marca duvida, nota perto de 5,5) vao pra Modelos pro jojos dizer
+      // bom/ruim/duvida e explicar. Roda agora (GET) e renova no ciclo
+      // das 04:00; feedback vira reflexao na absorcao, nunca ordem.
+      if (route === '/cofre/duvidas' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
+        const entries = decidirCofre(await cofreEntries());
+        const fbs = [];
+        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const v = await store.get(k); if (v) fbs.push(v); }
+        const respondidas = new Set(fbs.map(f => f.entryId));
+        const duvidas = entries.filter(e => e.marca === 'duvida' && !respondidas.has(e.entryId))
+          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5))
+          .slice(0, 3)
+          .map(e => ({ entryId: e.entryId, playId: e.playId, date: e.date || null,
+            category: e.category || null, marca: e.marca, notaThor: e.notaThor,
+            criterio: e.criterioDecisao, duvidaMotivo: e.duvidaMotivo,
+            preferred: e.opiniao?.preferred || null,
+            probabilityA: e.opiniao?.probabilityA ?? null,
+            opcoes: e.numbers?.opcoes || null,
+            frame: e.frame || e.state || e.cena || null,
+            replay: e.replay || e.replayFile || e.sourceReplay || null }));
+        return json({ ok: true, duvidas, totalDuvidas: entries.filter(e=>e.marca==='duvida').length,
+          respondidas: respondidas.size,
+          note: '3 dúvidas do cofre agora; renova no ciclo 04:00. Teu veredito vira reflexão, não ordem.' });
+      }
+      if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
+        const b = await request.json().catch(() => ({}));
+        const veredito = ['bom','ruim','duvida'].includes(b.veredito) ? b.veredito : null;
+        const texto = String(b.texto || '').trim().slice(0, 4000);
+        if (!b.entryId || !veredito) return json({ error: 'entryId e veredito bom/ruim/duvida obrigatórios.' }, 400);
+        const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
+          entryId: String(b.entryId), playId: b.playId || null, veredito, texto,
+          reviewerId: me.reviewerId, recordedAt: new Date().toISOString(),
+          date: todaySaoPaulo(), destino: 'reflexao-04h' };
+        const key = 'thor-cofre-duvida-feedback/' + rec.feedbackId + '.json';
+        await store.setNew(key, rec);
+        const relido = await store.get(key);
+        if (!relido || relido.feedbackId !== rec.feedbackId)
+          return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
+        return json({ ok: true, receipt: { confirmed: true, feedbackId: rec.feedbackId,
+          note: 'Gravado e relido. Entra na reflexão das 04:00, não vira ordem.' } });
+      }
       // Estudo de replay 24h (script na VPS, adm): ele marca jogada curta
       // no cofre por critério dele e exclui sozinho o que já resolveu,
       // mesmo sem feedback de ninguém. Tudo vira reflexão: entrada sem
@@ -3289,6 +3333,12 @@ export function createHandler({ store: storeRaw, env }) {
           !r.testOnly && !absorbedReplyIds.has(r.replyId));
         const absorbedThorDesafioKeys = new Set(previous.flatMap(r =>
           r.absorbedThorDesafioKeys || []));
+        const absorbedCofreDuvidaIds = new Set(previous.flatMap(r =>
+          r.absorbedCofreDuvidaIds || []));
+        const cofreDuvidaFbs = [];
+        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const v = await store.get(k);
+          if (v && !absorbedCofreDuvidaIds.has(v.feedbackId)) cofreDuvidaFbs.push(v); }
         const pendThorDesafios = (await thorDesafioLatest()).filter(r =>
           !absorbedThorDesafioKeys.has(thorDesafioKey(r)));
         const dias = [...new Set([...pendReviews.map(r => dateSaoPauloOf(r.recordedAt)),
@@ -3445,7 +3495,7 @@ export function createHandler({ store: storeRaw, env }) {
           ...backlogThorDesafios.map(r => r.date)].filter(Boolean))].sort();
         const backlog = { reviews: backlogReviews.length,
           bifurcationVotes: backlogVotes.length, replies: backlogReplies.length,
-          thorDesafios: backlogThorDesafios.length,
+          thorDesafios: backlogThorDesafios.length, cofreDuvidas: cofreDuvidaFbs.length,
           dias: backlogDays, diaMaisAntigo: backlogDays[0] || null,
           note: 'Às 04:00 lê TODO o backlog pendente, sem corte de data: ' +
             'dia sem resposta não expira e quem responde tudo de uma vez ' +
@@ -3502,7 +3552,7 @@ export function createHandler({ store: storeRaw, env }) {
         const hasPendingConfirms = (await store.list('inbox-confirm/'))
           .some(k => !absorbedConfirmKeys0.has(k));
         if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
-            !newThorDesafios.length && !hasPendingConfirms &&
+            !newThorDesafios.length && !cofreDuvidaFbs.length && !hasPendingConfirms &&
             !hasUnreviewed && !hasPendingOpinions &&
             ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
           await releaseLock();
@@ -3541,8 +3591,8 @@ export function createHandler({ store: storeRaw, env }) {
         // Diário em fala normal: o que entrou, onde concordou/divergiu e
         // o que os comentários ensinaram — sem fingir aprendizado medido.
         const commentText = [...newReviews, ...newVotes, ...newReplies,
-          ...newThorDesafios]
-          .map(x => String(x.comment || x.text || x.retrucada || '') + ' ' + String(x.blueRealism?.comment || '') +
+          ...newThorDesafios, ...cofreDuvidaFbs]
+          .map(x => String(x.comment || x.text || x.texto || x.retrucada || '') + ' ' + String(x.blueRealism?.comment || '') +
             ' ' + (x.lances || []).map(l => l.comment || '').join(' '))
           .join(' \n').toLowerCase();
         const mechThemes = [
@@ -3700,6 +3750,10 @@ export function createHandler({ store: storeRaw, env }) {
                 'e posso discordar. Não treina a rede direto.');
           }
         }
+        if (cofreDuvidaFbs.length) lessons.push('O jojos respondeu ' +
+          cofreDuvidaFbs.length + ' dúvida(s) do meu cofre (' +
+          cofreDuvidaFbs.map(f => f.veredito).join(', ') +
+          '): li a explicação dele como reflexão sobre onde eu tava no meio, não como ordem.');
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
           ' retrucada(s) de vocês depois do voto — texto entra na minha ' +
           'reflexão, não vira verdade sozinho. Posso retrucar de volta.');
@@ -4050,13 +4104,14 @@ export function createHandler({ store: storeRaw, env }) {
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
           counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length,
-            replies: newReplies.length, thorDesafios: newThorDesafios.length },
+            replies: newReplies.length, thorDesafios: newThorDesafios.length, cofreDuvidas: cofreDuvidaFbs.length },
           ratingCounts, aspectCounts, themeCounts, byCategory,
           absorbedReviewKeys: newReviews.map(reviewKey),
           absorbedVoteIds: newVotes.map(v => v.voteId),
           absorbedReceiptVoteIds: receiptVotes.map(v => v.voteId),
           absorbedReplyIds: newReplies.map(r => r.replyId),
           absorbedThorDesafioKeys: newThorDesafios.map(thorDesafioKey),
+          absorbedCofreDuvidaIds: cofreDuvidaFbs.map(f => f.feedbackId),
           absorbedInboxConfirmIds,
           thorDesafios: newThorDesafios.map(r => ({ date: r.date,
             desafio: r.desafio, rating: r.rating,
