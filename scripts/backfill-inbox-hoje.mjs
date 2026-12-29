@@ -51,6 +51,10 @@ console.log('Backfill inbox ' + data.date + ': criadas=' + data.created +
   ' regeneradas=' + (data.regeneradas || 0) +
   ' escaneados=' + JSON.stringify(data.escaneados || {}) +
   ' contagem=' + JSON.stringify(data.contagem));
+console.log('Datas bifurcacao escaneadas (conjunto|registro|resumo|' +
+  'avaliador|estado xN): ' + (data.escaneados?.bifurcacaoDatas || [])
+  .map(d => [d.conjunto, d.registro, d.resumo, d.avaliador, d.estado]
+    .join('|') + ' x' + d.n).join(' ; '));
 console.log('RESUMO: backfill_inbox_hoje=True criadas=' + data.created +
   ' regeneradas=' + (data.regeneradas || 0) +
   ' escaneados_bifurcacao=' + (data.escaneados?.bifurcacao || 0) +

@@ -73,18 +73,27 @@ dados.set('bifurcation-votes/' + ontem + '/fx-item-1/avaliador-1.json',
   { voteId: 'fx-voto-hoje-ontem', date: ontem, itemId: 'fx-item-1',
     category: 'com_bola', reviewerId: 'avaliador-1', choice: 'B',
     thorPreferred: 'A', comment: 'cobertura longe do VL',
-    recordedAt: hojeMeioDiaUtc });
+    recordedAt: ontem + 'T15:00:00Z' });
 // legado sem voteId, voteDate hoje
 dados.set('bifurcation-votes/' + ontem + '/fx-item-2/avaliador-1.json',
   { date: ontem, itemId: 'fx-item-2', category: 'sem_bola',
     reviewerId: 'avaliador-1', choice: 'A', thorPreferred: 'A',
-    comment: '', voteDate: hoje });
+    comment: '', votedAt: Math.floor(Date.parse(hojeMeioDiaUtc) / 1000) });
 // resumo do kun sem registro de voto, confirmado hoje
 dados.set('bifurcation-summaries/' + ontem + '/avaliador-2.json',
   { date: ontem, reviewerId: 'avaliador-2', summaryHash: 'fx',
     confirmedAt: hojeMeioDiaUtc,
     choices: [{ itemId: 'fx-item-3', category: 'defensiva', choice: 'B',
       comment: 'GK nao saiu pra abafar' }] });
+// resumo do jojos confirmado HOJE com votos prior (recordedAt velho):
+// confirmedAt do resumo tem que tornar elegivel hoje (bug 0512)
+dados.set('bifurcation-summaries/' + ontem + '/avaliador-1.json',
+  { date: ontem, reviewerId: 'avaliador-1', summaryHash: 'fx-jojos',
+    confirmedAt: hojeMeioDiaUtc,
+    choices: [{ itemId: 'fx-item-1', category: 'com_bola', choice: 'B',
+      comment: 'cobertura longe do VL' },
+      { itemId: 'fx-item-2', category: 'sem_bola', choice: 'A',
+        comment: '' }] });
 // avaliacao + cofre + desafio de hoje
 dados.set('reviews/fx-play/avaliador-2/1.json',
   { playKey: 'fx-play', playId: 'fx-p1', reviewerId: 'avaliador-2',
@@ -136,7 +145,7 @@ let d = await r.json();
 assert.equal(d.escaneados.bifurcacao, 3,
   'escaneados bifurcacao=' + JSON.stringify(d.escaneados));
 assert.equal(d.escaneados.bifurcacaoRegistros, 2, 'registros voto');
-assert.equal(d.escaneados.bifurcacaoResumos, 1, 'resumos');
+assert.equal(d.escaneados.bifurcacaoResumos, 2, 'resumos');
 assert.equal(d.contagem.bifurcacao['avaliador-1'].escaneados, 2, 'bif jojos');
 assert.equal(d.contagem.bifurcacao['avaliador-1'].criadas, 2, 'DM bif jojos');
 assert.equal(d.contagem.bifurcacao['avaliador-2'].criadas, 1, 'DM bif kun resumo');
@@ -144,6 +153,10 @@ assert.equal(d.contagem.avaliacao['avaliador-2'].criadas, 1, 'DM avaliacao');
 assert.equal(d.contagem['cofre-duvida']['avaliador-1'].regeneradas, 1,
   'cofre regenerado: ' + JSON.stringify(d.contagem));
 assert.equal(d.contagem['thor-desafios']['avaliador-1'].criadas, 1, 'DM desafio');
+assert.ok(d.escaneados.bifurcacaoDatas?.some(x =>
+  x.conjunto === ontem && x.resumo === hoje && x.estado === 'elegivel'),
+  'datas escaneadas sem resumo hoje: ' +
+  JSON.stringify(d.escaneados.bifurcacaoDatas));
 assert.ok(!JSON.stringify(d).includes('aquecimento'), 'backfill vazou conteudo');
 // inbox jojos: bifurcacao de hoje presente, cofre tema certo sem duplicar
 r = await handler(req('/inbox', 'GET', null, jojos)); d = await r.json();

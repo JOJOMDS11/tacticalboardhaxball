@@ -2077,16 +2077,29 @@ export function createHandler({ store: storeRaw, env }) {
       // fallback de campos pela chave e voteId legado) + escolhas do
       // resumo confirmado sem registro de voto. Nada e inventado:
       // resumo so vira fonte de DM, voto/treino nao e recriado.
-      const dataRegistroSP = r => {
-        for (const campo of ['recordedAt', 'confirmedAt', 'createdAt',
-          'voteDate', 'at']) {
+      // Datas reais do registro (SP): voto pode ter recordedAt velho e
+      // resumo confirmado HOJE (summary-confirm com voto prior mantem o
+      // recordedAt antigo) — elegibilidade e por QUALQUER atividade
+      // gravada hoje, sem inventar data. Legado: epoch s/ms e campos
+      // submittedAt/votedAt/updatedAt/timestamp tambem contam.
+      const datasRegistroSP = r => {
+        const dias = new Set();
+        for (const campo of ['recordedAt', 'confirmedAt',
+          'summaryConfirmedAt', 'submittedAt', 'votedAt', 'createdAt',
+          'updatedAt', 'voteDate', 'at', 'timestamp', 'ts']) {
           const v = r?.[campo];
-          if (!v) continue;
-          if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v);
-          const d = dateSaoPauloOf(v); if (d) return d;
+          if (v == null || v === '') continue;
+          if (typeof v === 'number' || /^\d{10,13}$/.test(String(v))) {
+            const ms = Number(v) < 1e12 ? Number(v) * 1000 : Number(v);
+            const d = dateSaoPauloOf(new Date(ms).toISOString());
+            if (d) dias.add(d); continue;
+          }
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) { dias.add(String(v)); continue; }
+          const d = dateSaoPauloOf(v); if (d) dias.add(d);
         }
-        return null;
+        return [...dias].sort();
       };
+      const dataRegistroSP = r => datasRegistroSP(r).at(-1) || null;
       const scanBifurcationVotes = async () => {
         const keys = await store.list('bifurcation-votes/');
         const values = await getMany(keys);
@@ -2117,7 +2130,20 @@ export function createHandler({ store: storeRaw, env }) {
           if (!date || !reviewerId) continue;
           for (const c of (Array.isArray(sum.choices) ? sum.choices : [])) {
             escolhasResumo++;
-            if (!c?.itemId || vistos.has(date + '/' + c.itemId + '/' + reviewerId)) continue;
+            if (!c?.itemId) continue;
+            const existente = votes.find(v => v.date === date &&
+              v.itemId === c.itemId && v.reviewerId === reviewerId);
+            if (existente) {
+              // Resumo confirmado depois do voto: confirmedAt do resumo
+              // e atividade real do avaliador — sem merge, voto prior
+              // com recordedAt velho nunca ficava elegivel hoje.
+              existente.summaryConfirmedAt = sum.confirmedAt ||
+                sum.recordedAt || existente.summaryConfirmedAt || null;
+              if (!existente.confirmedAt && sum.confirmedAt)
+                existente.confirmedAt = sum.confirmedAt;
+              continue;
+            }
+            if (vistos.has(date + '/' + c.itemId + '/' + reviewerId)) continue;
             const item = maps.itemByDateItem.get(date + '/' + c.itemId);
             votes.push({ voteId: await sha(JSON.stringify([date, c.itemId, reviewerId])),
               date, itemId: c.itemId, reviewerId, category: c.category || item?.category || null,
@@ -2228,12 +2254,25 @@ export function createHandler({ store: storeRaw, env }) {
         escaneados.bifurcacaoRegistros = scanBif.escaneados.registros;
         escaneados.bifurcacaoResumos = scanBif.escaneados.resumos;
         escaneados.bifurcacaoEscolhasResumo = scanBif.escaneados.escolhasResumo;
+        const datasAgg = {};
         for (const v of scanBif.votes) {
           const registroDia = dataRegistroSP(v);
-          if (v.date !== date && registroDia !== date) continue;
+          const resumoDia = v.summaryConfirmedAt
+            ? dateSaoPauloOf(v.summaryConfirmedAt) : null;
+          const elegivel = v.date === date || registroDia === date;
+          const chave = [v.date, registroDia || '-', resumoDia || '-',
+            v.reviewerId, elegivel ? 'elegivel' : 'fora'].join('|');
+          datasAgg[chave] = (datasAgg[chave] || 0) + 1;
+          if (!elegivel) continue;
           await registra(fonteDmBifurcacao(v, maps,
             registroDia === date ? date : v.date));
         }
+        escaneados.bifurcacaoDatas = Object.entries(datasAgg)
+          .map(([k, n]) => { const [conjunto, registro, resumo, avaliador,
+            estado] = k.split('|');
+            return { conjunto, registro, resumo, avaliador, estado, n }; })
+          .sort((a, b) => (a.conjunto + a.avaliador)
+            .localeCompare(b.conjunto + b.avaliador));
         // Cofre (replay): feedback do dia, dedup por assinatura;
         // recibo antigo errado regenera no mesmo recibo.
         const cofreVistos = new Set();
