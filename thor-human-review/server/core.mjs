@@ -897,6 +897,33 @@ export function jogadaRealCofre(e) {
   return { frames, duracaoSeg, focalId: c.focalId ?? null,
     resultado: c.resultado || e?.resultado || null };
 }
+
+// Mesma jogada nao entra duas vezes nas 3 duvidas (jojos 29/12: a 2 e
+// a 3 eram a mesma). Duas entradas sao a mesma jogada se os frames se
+// sobrepoem no tempo e a bola esta no mesmo lugar nos ticks comuns,
+// ou se a assinatura da bola (inicio/meio/fim) bate.
+export function mesmaJogadaCofre(a, b) {
+  const fa = jogadaRealCofre(a)?.frames, fb = jogadaRealCofre(b)?.frames;
+  if (!fa || !fb) return false;
+  const bola = f => Array.isArray(f?.ball) ? f.ball
+    : f?.ball ? [f.ball.x, f.ball.y] : null;
+  const ass = fr => [fr[0], fr[Math.floor(fr.length/2)], fr[fr.length-1]]
+    .map(f => { const p = bola(f); return p
+      ? Math.round(p[0]/10)+','+Math.round(p[1]/10) : '?'; }).join('|');
+  const sobrepoe = Number(fa[0].tick) <= Number(fb[fb.length-1].tick) &&
+    Number(fb[0].tick) <= Number(fa[fa.length-1].tick);
+  if (sobrepoe && ass(fa) === ass(fb)) return true;
+  const porTick = new Map(fb.map(f => [Number(f.tick), bola(f)]));
+  let comuns = 0, perto = 0;
+  for (const f of fa) {
+    const pb = porTick.get(Number(f.tick)), pa = bola(f);
+    if (!pa || !pb) continue;
+    comuns++;
+    if (Math.hypot(pa[0]-pb[0], pa[1]-pb[1]) <= 30) perto++;
+  }
+  const menor = Math.min(fa.length, fb.length);
+  return comuns >= menor * 0.5 && perto >= comuns * 0.8;
+}
 // Motivo da duvida variado: categoria + opcoes + convicção + o que falta
 // separar muda por tipo de lance. Nada de mesma frase pra todo mundo.
 export function motivoDuvidaCofre(e) {
@@ -928,6 +955,35 @@ export function motivoDuvidaCofre(e) {
     'consigo separar sozinho se foi escolha errada, tempo errado ou posição '+
     'anterior errada.'+(e?.temaDuvida?' O que eu fico pensando durante o dia e: '+e.temaDuvida+'.':'')+' Assiste a jogada inteira (um replay só, sem ramo A/B) '+
     'e me diz: foi bom, foi ruim ou é dúvida mesmo? E me explica onde eu li errado.';
+}
+
+// Botoes da duvida (jojos 29/12): 3-5 opcoes geradas da duvida dele,
+// marca quantas quiser (todas se for o caso) + texto. Ajuda ele a
+// pensar: resposta vira reflexao estruturada, nao ordem. Ele pode
+// fazer mais perguntas depois e o jojos responde botao+texto.
+export function botoesDuvidaCofre(e) {
+  const cat = String(e?.category||'lance').replace(/_/g,' ');
+  const por = {
+    'com bola': ['Decidiu certo na hora','Demorou pra decidir','Devia ter passado antes','Devia ter chutado antes','Posição anterior já tava errada'],
+    'sem bola': ['Fechou bem a linha do passe','Chegou atrasado','Deu apoio certo pra quem tinha a bola','Correu atrás da jogada','Posição anterior já tava errada'],
+    'defensiva': ['Pressionar era o certo','Cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'] };
+  return (por[cat] || ['Leitura dele tá certa','Leitura dele tá errada','Foi escolha errada','Foi tempo errado','Foi posição anterior errada']).slice(0,5);
+}
+export function perguntasDuvidaCofre(e, marcados=[]) {
+  const cat = String(e?.category||'lance').replace(/_/g,' ');
+  const base = [
+    { pergunta:'Se essa mesma jogada voltar amanhã, o que eu olho primeiro pra não travar de novo?',
+      botoes:['Quem tá livre','A linha do gol','O tempo da decisão','A posição anterior'] },
+    { pergunta:'O erro maior aqui foi de escolha, de tempo ou de posição anterior?',
+      botoes:['Escolha','Tempo','Posição anterior','Não foi erro'] } ];
+  if (cat==='defensiva') base.push({ pergunta:'Quando o PV sai pra pressionar, quem tem que fechar atrás dele?',
+    botoes:['O GK sai junto','O VL fecha a linha','Ninguém, fica o buraco mesmo','Depende de onde tá a bola'] });
+  else if (cat==='com bola') base.push({ pergunta:'Com a bola ali, o que pesa mais: chutar logo ou esperar o companheiro livre?',
+    botoes:['Chutar logo','Esperar o livre','Depende da pressão','Depende do placar/tempo'] });
+  else base.push({ pergunta:'Sem bola, vale mais fechar a linha do passe ou dar apoio perto de quem tem a bola?',
+    botoes:['Fechar a linha','Dar apoio','Atacar o espaço livre','Depende de onde tá a bola'] });
+  if (marcados.length) base[0].pergunta += ' (tu marcaste: '+marcados.slice(0,3).join('; ')+')';
+  return base.slice(0,3);
 }
 
 // Jogador: alguns em bom/ruim, sem rating externo. Limiar da nota THOR
@@ -3136,21 +3192,27 @@ export function createHandler({ store: storeRaw, env }) {
           origemEstudo: entries.filter(e => e.origem === 'estudo-replay').length,
           candidatas: candidatas.length,
           respondidas: respondidas.size, usadosFora: usadosFora.size };
-        // Diversifica categoria: nao manda 3 iguais.
+        // Diversifica categoria e NUNCA repete a mesma jogada
+        // (jojos 29/12: duvida 2 e 3 eram a mesma). Repetida fica fora
+        // mesmo se faltar candidata: melhor 2 distintas que 3 com clone.
         const escolhidas = [], cats = new Set();
+        const repetida = e => escolhidas.some(x =>
+          x.playId === e.playId || mesmaJogadaCofre(x, e));
         for (const e of candidatas) {
           if (escolhidas.length >= 3) break;
+          if (repetida(e)) continue;
           if (cats.has(e.category) && candidatas.length > 3) continue;
           escolhidas.push(e); cats.add(e.category);
         }
         for (const e of candidatas) {
           if (escolhidas.length >= 3) break;
-          if (!escolhidas.includes(e)) escolhidas.push(e);
+          if (!escolhidas.includes(e) && !repetida(e)) escolhidas.push(e);
         }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
           playId: e.playId, date: e.date || todaySaoPaulo(),
           category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
           criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
+          botoes: botoesDuvidaCofre(e), perguntas: perguntasDuvidaCofre(e),
           preferred: e.opiniao?.preferred || null,
           probabilityA: e.opiniao?.probabilityA ?? null,
           cena: { jogada: jogadaRealCofre(e).frames,
@@ -3177,7 +3239,9 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
         const b = await request.json().catch(() => ({}));
-        const veredito = ['bom','ruim','duvida','retrucada'].includes(b.veredito) ? b.veredito : null;
+        const veredito = ['bom','ruim','duvida','retrucada','continuacao'].includes(b.veredito) ? b.veredito : null;
+        const botoesMarcados = (Array.isArray(b.botoesMarcados)?b.botoesMarcados:[]).map(x=>String(x).slice(0,120)).slice(0,10);
+        const perguntasRespostas = (Array.isArray(b.perguntasRespostas)?b.perguntasRespostas:[]).slice(0,5).map(p=>({pergunta:String(p?.pergunta||'').slice(0,300),marcados:(Array.isArray(p?.marcados)?p.marcados:[]).map(x=>String(x).slice(0,120)).slice(0,6)}));
         const texto = String(b.texto || '').trim().slice(0, 4000);
         if (!b.entryId || !veredito) return json({ error: 'entryId e veredito bom/ruim/duvida obrigatórios.' }, 400);
         // Opiniao dele DEPOIS da resposta do jojos: concorda/discorda/
@@ -3209,7 +3273,8 @@ export function createHandler({ store: storeRaw, env }) {
               'mensagem no inbox com o que eu concluir.' };
         const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
           entryId: String(b.entryId), playId: b.playId || null, veredito,
-          texto: texto + momentosTexto(cleanMomentos(b.momentos)),
+          texto: texto + (botoesMarcados.length?' [botoes da duvida marcados: '+botoesMarcados.join('; ')+']':'') + (perguntasRespostas.length?' [respostas as perguntas dele: '+perguntasRespostas.map(p=>p.pergunta+' -> '+p.marcados.join(', ')).join(' | ')+']':'') + momentosTexto(cleanMomentos(b.momentos)),
+          botoesMarcados, perguntasRespostas,
           momentos: cleanMomentos(b.momentos),
           opiniaoThor, categoria: entrada?.category || null,
           reviewerId: me.reviewerId, recordedAt: new Date().toISOString(),
@@ -3219,7 +3284,7 @@ export function createHandler({ store: storeRaw, env }) {
         const relido = await store.get(key);
         if (!relido || relido.feedbackId !== rec.feedbackId)
           return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
-        return json({ ok: true, opiniaoThor,
+        return json({ ok: true, opiniaoThor, novasPerguntas: perguntasDuvidaCofre(entrada, botoesMarcados),
           receipt: { confirmed: true, feedbackId: rec.feedbackId,
             note: 'Gravado e relido. Opinião dele acima; reflexão das 04:00 e mensagem no inbox depois da absorção. Não vira ordem.' } });
       }

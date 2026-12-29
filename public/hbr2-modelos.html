@@ -2059,23 +2059,30 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
             card.innerHTML="<strong>Dúvida "+(i+1)+" de "+duvidasFiltradas.length+"</strong> · "+esc(e.category||"lance")+
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
-              "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>"+
-              (e.replay?"<p class='stat-sub'>Replay: "+esc(e.replay)+"</p>":"")+
-              (()=>{const r=e.resultado||e.cena?.resultado;
-                if(!r)return "<p class='stat-sub'><strong>Resultado:</strong> não guardado nesta jogada — assiste até o fim pra ver se foi gol.</p>";
-                if(typeof r==="string")return "<p><strong>Resultado — foi gol ou não:</strong> "+esc(r)+"</p>";
-                if(r.texto)return "<p><strong>Resultado — foi gol ou não:</strong> "+esc(r.texto)+"</p>";
-                if(r.foiGol!=null)return "<p><strong>Resultado — foi gol ou não:</strong> "+(r.foiGol?"foi gol":"não foi gol")+"</p>";
-                return "<p class='stat-sub'><strong>Resultado:</strong> não guardado nesta jogada — assiste até o fim pra ver se foi gol.</p>";})()
+              "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>";
+            // Botoes da duvida dele (jojos 29/12): 3-5 opcoes, marca
+            // quantas quiser (todas), junto do texto. Ajuda ele pensar.
+            const marcados=new Set();
+            const botoesBox=document.createElement("div");
+            botoesBox.innerHTML="<strong>Marca o que tu achas (pode marcar todos):</strong>";
+            const botoesRow=document.createElement("div");botoesRow.className="players-tools";
+            botoesRow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
+            (e.botoes||[]).forEach(op=>{const bb=document.createElement("button");bb.type="button";bb.textContent=op;bb.setAttribute("aria-pressed","false");
+              bb.onclick=()=>{if(marcados.has(op)){marcados.delete(op);bb.setAttribute("aria-pressed","false");bb.style.cssText="";}
+                else{marcados.add(op);bb.setAttribute("aria-pressed","true");bb.style.cssText="background:#7c3aed;color:#fff;font-weight:700";}};
+              botoesRow.append(bb);});
+            const todos=document.createElement("button");todos.type="button";todos.textContent="Marcar todos";
+            todos.onclick=()=>{botoesRow.querySelectorAll("button").forEach(x=>{if(x!==todos&&x.getAttribute("aria-pressed")!=="true")x.click();});};
+            botoesRow.append(todos);botoesBox.append(botoesRow);
             const ta=document.createElement("textarea");ta.rows=3;ta.style.width="100%";
-            ta.placeholder="Explica pra ele o que tu achas dessa jogada…";
+            ta.placeholder="Explica pra ele o que tu achas dessa jogada… (botões marcados vão junto)";
             const row=document.createElement("div");row.className="players-tools";
             const msg=document.createElement("span");msg.className="stat-sub";
             ["bom","ruim","duvida"].forEach(v=>{
               const b=document.createElement("button");b.type="button";
               b.textContent=v==="bom"?"Bom":v==="ruim"?"Ruim":"Dúvida mesmo";
               b.onclick=async()=>{b.disabled=true;msg.textContent="Enviando…";
-                try{const rr=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:v,texto:ta.value})});
+                try{const rr=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:v,texto:ta.value,botoesMarcados:[...marcados]})});
                   const dd=await rr.json().catch(()=>({}));
                   if(!rr.ok||!dd.receipt?.confirmed)throw new Error(dd.error||"sem recibo do servidor");
                   msg.textContent="✓ Gravado e relido — reflexão das 04:00 e mensagem no teu inbox depois da absorção.";
@@ -2092,11 +2099,34 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                       if(!r2.ok||!d2.receipt?.confirmed)throw new Error(d2.error||"sem recibo do servidor");
                       rmsg.textContent="✓ Retrucada gravada e relida — ele responde no inbox depois das 04:00.";rta.disabled=true;
                     }catch(err){rmsg.textContent="⚠ "+err.message;rb.disabled=false;}};
+                  // Ele faz mais perguntas (jojos 29/12): responde botao+texto e continua.
+                  (dd.novasPerguntas||[]).forEach(pg=>{
+                    const pq=document.createElement("div");pq.style.margin="10px 0";
+                    pq.innerHTML="<strong>Ele quer saber mais:</strong> "+esc(pg.pergunta);
+                    const pm=new Set();const prow=document.createElement("div");prow.className="players-tools";
+                    prow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
+                    (pg.botoes||[]).forEach(op=>{const bb=document.createElement("button");bb.type="button";bb.textContent=op;bb.setAttribute("aria-pressed","false");
+                      bb.onclick=()=>{if(pm.has(op)){pm.delete(op);bb.setAttribute("aria-pressed","false");bb.style.cssText="";}
+                        else{pm.add(op);bb.setAttribute("aria-pressed","true");bb.style.cssText="background:#7c3aed;color:#fff;font-weight:700";}};
+                      prow.append(bb);});
+                    const pta=document.createElement("textarea");pta.rows=2;pta.style.width="100%";
+                    pta.placeholder="Responde pra ele aqui… botão + texto vão juntos.";
+                    const pb=document.createElement("button");pb.type="button";pb.textContent="Enviar resposta e continuar";
+                    const pmsg=document.createElement("span");pmsg.className="stat-sub";
+                    pb.onclick=async()=>{if(!pm.size&&!pta.value.trim()){pmsg.textContent="Marca um botão ou escreve primeiro.";return;}
+                      pb.disabled=true;pmsg.textContent="Enviando…";
+                      try{const r3=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:"continuacao",texto:pta.value,botoesMarcados:[...pm],perguntasRespostas:[{pergunta:pg.pergunta,marcados:[...pm]}]})});
+                        const d3=await r3.json().catch(()=>({}));
+                        if(!r3.ok||!d3.receipt?.confirmed)throw new Error(d3.error||"sem recibo do servidor");
+                        pmsg.textContent="✓ Gravado e relido — entra na reflexão das 04:00, ele te responde no inbox.";pta.disabled=true;
+                        prow.querySelectorAll("button").forEach(x=>x.disabled=true);
+                      }catch(err){pmsg.textContent="⚠ "+err.message;pb.disabled=false;}};
+                    pq.append(prow,pta,pb,pmsg);op.append(pq);});
                   op.append(rta,rb,rmsg);card.append(op);ta.disabled=true;
                   row.querySelectorAll("button").forEach(x=>x.disabled=true);
                 }catch(err){msg.textContent="⚠ "+err.message;b.disabled=false;}};
               row.append(b);});
-            card.append(cofreReplay(e),ta,row,msg);root.append(card);});
+            card.append(cofreReplay(e),botoesBox,ta,row,msg);root.append(card);});
         }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
       }
       loadCofreDuvidas();
@@ -2123,10 +2153,87 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
    var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
    img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
    var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var ver=document.createElement('button');ver.type='button';ver.textContent='▶ Ver';ver.title='Assistir o replay do trecho que tu gravaste';
+   ver.onclick=function(){verAnexo(m,i);};
+   img.title='Assistir o replay do trecho gravado';img.style.cursor='pointer';
+   img.onclick=function(){verAnexo(m,i);};
    var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
    x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
-   w.append(img,lab,x);tray.append(w);
+   w.append(img,lab,ver,x);tray.append(w);
   });
+ }
+
+ // Ver o replay do trecho gravado (jojos 29/12): clica no anexo e
+ // assiste o que gravou, velocidade normal, espaco pausar/iniciar.
+ function verAnexo(m,i){
+  var old=document.getElementById('thorAnexoPop'); if(old)old.remove();
+  var frames=(m.frames||[]).filter(function(f){return f&&f.posicoes;});
+  if(!frames.length&&m.posicoes)frames=[{segundo:m.inicio||0,posicoes:m.posicoes}];
+  var pop=document.createElement('div');pop.id='thorAnexoPop';
+  pop.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px';
+  var box=document.createElement('div');
+  box.style.cssText='background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:12px;color:#fff;font:14px system-ui;width:min(980px,96vw)';
+  var ini=m.inicio!=null?Number(m.inicio):(frames[0]?Number(frames[0].segundo)||0:0);
+  var fim=m.fim!=null?Number(m.fim):(frames.length?Number(frames[frames.length-1].segundo)||ini:ini);
+  var fmt=function(v){return Number(v).toFixed(1).replace('.',',');};
+  box.innerHTML='<strong>🎬 Anexo '+(i+1)+' — replay do trecho gravado '+fmt(ini)+'–'+fmt(fim)+'s</strong>';
+  var cv=document.createElement('canvas');cv.width=1240;cv.height=540;
+  cv.style.cssText='width:100%;height:auto;border-radius:10px;background:#3f3f3f;display:block;margin-top:8px';
+  var bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';
+  var btn=document.createElement('button');btn.type='button';btn.textContent='▶ Assistir anexo';
+  var tempo=document.createElement('span');tempo.style.opacity='.85';
+  var dica=document.createElement('span');dica.style.opacity='.7';dica.textContent='Espaço = pausar/iniciar · Esc fecha';
+  var fechar=document.createElement('button');fechar.type='button';fechar.textContent='Fechar';
+  bar.append(btn,tempo,dica,fechar);box.append(cv,bar);pop.append(box);document.body.appendChild(pop);
+  function draw(pos){
+   var x=cv.getContext('2d');x.fillStyle='#3f3f3f';x.fillRect(0,0,1240,540);
+   x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(70,30,1100,480);
+   x.beginPath();x.moveTo(620,30);x.lineTo(620,510);x.stroke();
+   x.beginPath();x.arc(620,270,80,0,7);x.stroke();
+   [-1,1].forEach(function(g){x.strokeRect(620+g*550-(g<0?35:0),190,35,160);
+    [-80,80].forEach(function(y){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();x.arc(620+g*550,270+y,8,0,7);x.fill();});});
+   var px=function(v){return 620+(Number(v)||0);},py=function(v){return 270+(Number(v)||0);};
+   x.textAlign='center';
+   ((pos&&pos.jogadores)||[]).forEach(function(q){
+    x.fillStyle=q.team==='blue'?'#6666ff':'#ff6666';
+    x.beginPath();x.arc(px(q.x),py(q.y),15,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();
+    x.fillStyle='#fff';x.font='bold 11px system-ui';x.fillText(q.role||'',px(q.x),py(q.y)+4);});
+   var b=pos&&pos.bola;
+   if(b){x.fillStyle='#fff';x.beginPath();x.arc(px(b.x),py(b.y),10,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+  }
+  var dur=Math.max(0.1,fim-ini),playing=false,raf=null,offset=0,startStamp=null;
+  function frameAt(t){var alvo=ini+t,best=frames[0];
+   for(var k=0;k<frames.length;k++){if(Math.abs((Number(frames[k].segundo)||0)-alvo)<Math.abs((Number(best.segundo)||0)-alvo))best=frames[k];}
+   return best;}
+  function render(t){var f=frameAt(t);if(f)draw(f.posicoes);
+   tempo.textContent=fmt(ini+t)+'s / '+fmt(fim)+'s · velocidade normal';}
+  function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;}
+  function toggle(){
+   if(playing){stop();btn.textContent='▶ Continuar anexo';return;}
+   if(offset>=dur)offset=0;
+   playing=true;btn.textContent='⏸ Pausar';startStamp=null;
+   var step=function(stamp){if(!playing)return;
+    if(startStamp==null)startStamp=stamp-offset*1000;
+    offset=(stamp-startStamp)/1000;
+    if(offset>=dur){offset=dur;render(offset);stop();btn.textContent='↻ Rever anexo';return;}
+    render(offset);raf=requestAnimationFrame(step);};
+   raf=requestAnimationFrame(step);
+  }
+  btn.onclick=function(){toggle();btn.blur();};
+  function close(){stop();document.removeEventListener('keydown',onKey,true);pop.remove();}
+  function onKey(ev){
+   if(ev.key==='Escape'){ev.preventDefault();close();return;}
+   if(ev.code!=='Space'&&ev.key!==' ')return;
+   var tag=((ev.target&&ev.target.tagName)||'').toLowerCase();
+   if(tag==='textarea'||tag==='input'||tag==='select')return;
+   ev.preventDefault();ev.stopPropagation();toggle();
+  }
+  document.addEventListener('keydown',onKey,true);
+  fechar.onclick=close;
+  pop.onclick=function(ev){if(ev.target===pop)close();};
+  render(0);
  }
  function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
   b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
