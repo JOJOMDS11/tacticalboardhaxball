@@ -2907,6 +2907,7 @@ export function createHandler({ store: storeRaw, env }) {
         // do representative); o cofre guardava so numeros e a tela ficava
         // sem nada pra assistir. Liga de volta pelo playId/itemId.
         const cenaPorPlay = new Map();
+        const itensBif = [];
         for (const k of await store.list('bifurcations/')) {
           const set = await store.get(k); if (!set) continue;
           for (const item of set.items || []) {
@@ -2919,21 +2920,63 @@ export function createHandler({ store: storeRaw, env }) {
               A: fr('A'), B: fr('B') };
             if (item.playId) cenaPorPlay.set(item.playId, cena);
             if (item.itemId) cenaPorPlay.set(item.itemId, cena);
+            if (item.candidateId) cenaPorPlay.set(item.candidateId, cena);
+            itensBif.push({ set, item, cena });
           }
         }
-        const duvidas = entries.filter(e => e.marca === 'duvida' && !respondidas.has(e.entryId))
+        const cenaDe = e => (e.cena?.A?.length || e.cena?.B?.length) ? e.cena
+          : cenaPorPlay.get(e.playId) || cenaPorPlay.get(e.itemId) ||
+            cenaPorPlay.get(e.candidateId) || null;
+        const opcoesDistintas = ops => {
+          const kinds = (ops || []).map(o => Array.isArray(o) ? o[0] : o)
+            .filter(Boolean);
+          return kinds.length < 2 || kinds[0] !== kinds[1];
+        };
+        // Duvida pra assistir TEM que ter cena: entrada do cofre so com
+        // numeros (frames 0) nao entra; completa com item de bifurcacao
+        // real (frames A/B gravados), opcoes distintas (nada run x run),
+        // probabilidade mais perto do meio = onde ele mais duvida.
+        const doCofre = entries.filter(e => e.marca === 'duvida' &&
+            !respondidas.has(e.entryId) && cenaDe(e) &&
+            opcoesDistintas(e.numbers?.opcoes))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5))
-          .slice(0, 3)
           .map(e => ({ entryId: e.entryId, playId: e.playId, date: e.date || null,
             category: e.category || null, marca: e.marca, notaThor: e.notaThor,
             criterio: e.criterioDecisao, duvidaMotivo: e.duvidaMotivo,
             preferred: e.opiniao?.preferred || null,
             probabilityA: e.opiniao?.probabilityA ?? null,
-            opcoes: e.numbers?.opcoes || null,
-            cena: e.cena || cenaPorPlay.get(e.playId) ||
-              cenaPorPlay.get(e.itemId) || null,
+            opcoes: e.numbers?.opcoes || null, cena: cenaDe(e),
             frame: e.frame || e.state || null,
             replay: e.replay || e.replayFile || e.sourceReplay || null }));
+        const usados = new Set(doCofre.map(d => d.playId));
+        const daBifurcacao = itensBif
+          .filter(({set,item}) => !respondidas.has('bif-' + set.date + '-' + item.itemId) &&
+            !usados.has(item.playId) &&
+            (item.options || []).length === 2 &&
+            item.options[0].kind !== item.options[1].kind)
+          .map(({set,item,cena}) => {
+            const pA = Number(item.thorPreference?.probabilityA);
+            const prob = Number.isFinite(pA) ? pA : 0.5;
+            const pref = item.thorPreference?.preferred === 'B' ? 'B' : 'A';
+            const conv = Math.round(Math.max(prob, 1 - prob) * 100);
+            return { entryId: 'bif-' + set.date + '-' + item.itemId,
+              playId: item.playId, date: set.date, category: item.category,
+              marca: 'duvida',
+              notaThor: Math.round((5 + (Math.max(prob,1-prob)-0.5)*8)*10)/10,
+              criterio: null, preferred: pref, probabilityA: prob,
+              duvidaMotivo: 'dúvida explicada: ' +
+                (item.options[0].label || 'A') + ' × ' +
+                (item.options[1].label || 'B') + ' em ' +
+                String(item.category || 'lance').replace(/_/g,' ') +
+                ' — ele prefere ' + pref + ' com só ' + conv +
+                '% de convicção; assiste o replay A/B e diz se ele tá certo',
+              opcoes: item.options.map(o => [o.label || o.id]),
+              cena, frame: null, replay: null, _prob: prob };
+          })
+          .sort((a,b) => Math.abs(a._prob-0.5) - Math.abs(b._prob-0.5) ||
+            String(b.date).localeCompare(String(a.date)));
+        const duvidas = [...doCofre, ...daBifurcacao].slice(0, 3)
+          .map(({_prob, ...d}) => d);
         return json({ ok: true, duvidas, totalDuvidas: entries.filter(e=>e.marca==='duvida').length,
           respondidas: respondidas.size,
           note: '3 dúvidas do cofre agora; renova no ciclo 04:00. Teu veredito vira reflexão, não ordem.' });
@@ -2996,7 +3039,7 @@ export function createHandler({ store: storeRaw, env }) {
           .slice(0, 60)
           .filter(e => e?.playId && e?.entryId && e?.numbers?.a?.length === 29 &&
             e?.numbers?.b?.length === 29 && e?.opiniao)
-          .map(e => ({ ...e, origem: 'estudo-replay',
+          .map(e => ({ ...e, cena: (e.cena?.A?.length || e.cena?.B?.length) ? { focalId: e.cena.focalId ?? null, opcoes: e.cena.opcoes || null, A: (e.cena.A || []).slice(0,181), B: (e.cena.B || []).slice(0,181) } : null, origem: 'estudo-replay',
             feedback: { votos: 0, concordam: 0, divergem: 0,
               retrucadas: 0, veredito: null } })).map(decidirJogadaCofre);
         const excluir = (Array.isArray(body?.excluir) ? body.excluir : [])
