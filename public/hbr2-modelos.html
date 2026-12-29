@@ -1056,11 +1056,11 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       let adminCommentsOpen = false, adminCommentsRows = [], adminCommentsPage = 1, adminCommentsPerPage = 5, adminCommentsQuery = "", adminCommentsType = "todos";
       function adminCommentRows(rev) {
         const rows = [
-          ...(rev.humanReviews || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Avaliação",
+          ...(rev.humanReviews || []).map(x => ({ who: (x.reviewerName || x.reviewerId) + (x.isOwner ? " (tu, adm)" : ""), type: "Avaliação",
             play: x.title || x.playId || "—", verdict: (x.rating || "—") + " · " + (x.stars ?? "—") + "/5",
             comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" })),
-          ...(rev.bifurcationVotes || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Bifurcação",
-            play: (x.date || "") + " · " + (x.category || x.itemId || ""), verdict: "Escolheu " + (x.choice || "—") + (x.confidenceLabel ? " · " + x.confidenceLabel : ""),
+          ...(rev.bifurcationVotes || []).map(x => ({ who: (x.reviewerName || x.reviewerId) + (x.isOwner ? " (tu, adm)" : ""), type: "Bifurcação",
+            play: (x.date || "") + " · " + (x.category || x.itemId || "") + (x.fonte === "recibo" ? " · via recibo" : ""), verdict: "Escolheu " + (x.choice || "—") + (x.bothHaveError ? " · as duas têm erro" : "") + (x.confidenceLabel ? " · " + x.confidenceLabel : ""),
             comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" }))];
         return rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       }
@@ -1075,7 +1075,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const start = (adminCommentsPage - 1) * adminCommentsPerPage;
         const pageRows = rows.slice(start, start + adminCommentsPerPage);
         root.replaceChildren();
-        if (!adminCommentsRows.length) { root.append(node("div", "empty", "Nenhum comentário dos outros avaliadores ainda.")); return; }
+        if (!adminCommentsRows.length) { root.append(node("div", "empty", "Nenhum comentário de avaliador ainda.")); return; }
         const sheet = node("div", "comments-sheet");
         const tools = node("div", "comments-tools");
         const search = document.createElement("input");

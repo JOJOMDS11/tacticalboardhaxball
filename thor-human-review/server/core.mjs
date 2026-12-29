@@ -2427,10 +2427,11 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ humanReviews, bifurcationVotes: bifurcation,
           rule: 'Só aparece depois do voto do jojos no mesmo lance/item.' });
       }
-      // Botão adm "Ver comentários dos avaliadores": só o jojos, só opinião
-      // HUMANA dos outros (avaliação + bifurcação), mesmo antes de ele votar.
-      // Nenhum campo do THOR entra aqui — sem spoiler da opinião dele.
-      // Convidado (kun e cia) recebe 403 e nunca vê comentário do adm.
+      // Botão adm "Ver comentários dos avaliadores": só o jojos, opinião
+      // HUMANA de TODOS os avaliadores (ele incluso — excluir o adm fazia
+      // bifurcação dar 0 quando só ele tinha votado). Nenhum campo do
+      // THOR entra aqui — sem spoiler da opinião dele. Convidado recebe
+      // 403 e nunca vê comentário do adm nem de outro avaliador.
       if (route === '/admin/comments' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê os comentários dos avaliadores.' }, 403);
         const names = await reviewerNames();
@@ -2439,41 +2440,104 @@ export function createHandler({ store: storeRaw, env }) {
         const latest = new Map();
         for (const r of await allReviews()) latest.set(r.playKey + '/' + r.reviewerId, r);
         const humanReviews = [...latest.values()]
-          .filter(r => r.reviewerId !== me.reviewerId)
           .map(r => ({ kind: 'avaliacao', playKey: r.playKey, playId: r.playId,
             title: playByKey.get(r.playKey)?.title || null,
             reviewerId: r.reviewerId, reviewerName: names[r.reviewerId] || r.reviewerId,
+            isOwner: r.reviewerId === me.reviewerId,
             rating: r.rating, stars: r.stars, aspects: r.aspects,
             playerRatings: r.playerRatings, comment: r.comment,
             recordedAt: r.recordedAt, revision: r.revision }))
           .sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
-        // Bifurcacao igual avaliacao: votos gravados + resumo confirmado
-        // como fallback (se voto individual nao gravou, resumo tem tudo).
+        // Bifurcação: união de 3 fontes humanas, todos os avaliadores,
+        // dedupe por data/item/avaliador (e por voteId do recibo):
+        // 1) voto gravado, 2) resumo confirmado, 3) recibo do inbox
+        // (inbox/, sourceType 'bifurcacao', choice A/B,
+        // comentarioOriginal) — fonte real provada na VPS quando a
+        // tela dava 0. Do recibo só sai campo humano: thorChoice,
+        // thorResponde e afins NUNCA entram nesta resposta.
         const bifMap = new Map();
-        for (const v of await bifurcationVotes())
-          if (v.reviewerId !== me.reviewerId)
-            bifMap.set(v.date + '/' + v.itemId + '/' + v.reviewerId, v);
+        const bifKey = (date, itemId, reviewerId) =>
+          date + '/' + itemId + '/' + reviewerId;
+        const voteKeyById = new Map();
+        for (const v of await bifurcationVotes()) {
+          const key = bifKey(v.date, v.itemId, v.reviewerId);
+          if (v.voteId) voteKeyById.set('vote:' + v.voteId, key);
+          bifMap.set(key, { date: v.date, itemId: v.itemId,
+            category: v.category, reviewerId: v.reviewerId,
+            choice: v.choice, comment: v.comment || '',
+            confidenceLabel: v.confidenceLabel || null,
+            bothHaveError: !!v.bothHaveError,
+            objective: v.objective || null,
+            recordedAt: v.recordedAt || null, testOnly: !!v.testOnly,
+            fonte: 'voto' });
+        }
         try { for (const k of await store.list('bifurcation-summaries/')) {
           const sum = await store.get(k);
-          if (!sum || sum.reviewerId === me.reviewerId) continue;
+          if (!sum) continue;
           for (const c of sum.choices || []) {
-            const key = sum.date + '/' + c.itemId + '/' + sum.reviewerId;
-            if (!bifMap.has(key)) bifMap.set(key, { date: sum.date, itemId: c.itemId,
-              category: c.category, reviewerId: sum.reviewerId, choice: c.choice,
-              comment: c.comment || '', confidenceLabel: c.confidenceLabel || null,
-              recordedAt: sum.confirmedAt || null, viaResumo: true });
+            const key = bifKey(sum.date, c.itemId, sum.reviewerId);
+            if (!bifMap.has(key)) bifMap.set(key, { date: sum.date,
+              itemId: c.itemId, category: c.category,
+              reviewerId: sum.reviewerId, choice: c.choice,
+              comment: c.comment || '',
+              confidenceLabel: c.confidenceLabel || null,
+              bothHaveError: !!c.bothHaveError,
+              objective: c.objective || null,
+              recordedAt: sum.confirmedAt || null, viaResumo: true,
+              fonte: 'resumo' });
           } } } catch {}
+        let receiptsBifurcacao = 0;
+        try { for (const k of await store.list('inbox/')) {
+          const r = await store.get(k);
+          if (!r || typeof r !== 'object' ||
+              r.sourceType !== 'bifurcacao') continue;
+          receiptsBifurcacao++;
+          const itemId = r.lance?.itemId || null;
+          const date = r.lance?.date || r.date || null;
+          const key = voteKeyById.get(r.sourceKey) ||
+            (itemId && date && r.reviewerId
+              ? bifKey(date, itemId, r.reviewerId)
+              : 'recibo/' + (r.receiptId || k));
+          const comment = r.comentarioOriginal ||
+            r.minha?.comment || r.minhaResposta?.comment || '';
+          const existing = bifMap.get(key);
+          if (existing) {
+            // Mesmo voto já veio de voto/resumo: recibo só completa
+            // comentário/escolha que faltarem, nunca duplica a linha.
+            if (!existing.comment && comment) existing.comment = comment;
+            if (!existing.choice && r.choice) existing.choice = r.choice;
+            existing.viaReceipt = true;
+          } else {
+            bifMap.set(key, { date, itemId,
+              category: r.lance?.category || null,
+              reviewerId: r.reviewerId,
+              reviewerName: r.name || null,
+              choice: r.choice || r.minha?.choice || null,
+              comment,
+              confidenceLabel: r.minha?.confidenceLabel || null,
+              bothHaveError: !!r.minha?.bothHaveError,
+              objective: r.minha?.objective || null,
+              recordedAt: r.createdAt || null,
+              viaReceipt: true, fonte: 'recibo' });
+          }
+        } } catch {}
         const bifVotes = [...bifMap.values()]
           .map(v => ({ kind: 'bifurcacao', date: v.date, itemId: v.itemId,
             category: v.category, reviewerId: v.reviewerId,
-            reviewerName: names[v.reviewerId] || v.reviewerId,
-            choice: v.choice, comment: v.comment || v.text || '',
+            reviewerName: names[v.reviewerId] || v.reviewerName ||
+              v.reviewerId,
+            isOwner: v.reviewerId === me.reviewerId,
+            choice: v.choice, comment: v.comment || '',
             confidenceLabel: v.confidenceLabel || null,
-            recordedAt: v.recordedAt || v.confirmedAt || null,
-            testOnly: !!v.testOnly, viaResumo: !!v.viaResumo }))
+            bothHaveError: !!v.bothHaveError,
+            objective: v.objective || null,
+            recordedAt: v.recordedAt || null,
+            testOnly: !!v.testOnly, viaResumo: !!v.viaResumo,
+            viaReceipt: !!v.viaReceipt, fonte: v.fonte || null }))
           .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
         return json({ humanReviews, bifurcationVotes: bifVotes,
-          rule: 'Só adm. Só comentários humanos; opinião do THOR não entra aqui.' });
+          receiptsBifurcacao,
+          rule: 'Só adm. Todos os avaliadores, adm incluso. Só comentários humanos (voto, resumo e recibo do inbox); opinião do THOR não entra aqui.' });
       }
       // Absorção diária 04:00 America/Sao_Paulo (timer na VPS chama esta
       // rota como adm): todo voto novo de avaliação + bifurcação entra no
