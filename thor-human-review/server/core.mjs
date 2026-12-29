@@ -761,6 +761,78 @@ export function decidirJogadaCofre(e) {
     duvidaMotivo: marca === 'duvida' ? criterio : null };
 }
 export const decidirCofre = entries => (entries || []).map(decidirJogadaCofre);
+// Jogador: alguns em bom/ruim, sem rating externo. Limiar da nota THOR
+// manda primeiro (>=6,2 bom, <=4,8 ruim). Se a lista atual ficar toda
+// no meio, top/bottom 15% (mínimo 1 de cada, com pelo menos 4 notas)
+// viram bom/ruim RELATIVO à lista, com motivo escrito e ressalva de
+// amostra. Empate total de nota+critério não vira chute: fica dúvida.
+export function classificarJogadoresThor(lista) {
+  const validos = (lista || []).filter(j =>
+    Number.isFinite(Number(j?.notaThor)));
+  const score = j => {
+    const crit = Object.values(j.criterios || {})
+      .map(v => Number(v?.nota)).filter(Number.isFinite);
+    const mediaCrit = crit.length
+      ? crit.reduce((a, b) => a + b, 0) / crit.length : Number(j.notaThor);
+    const partidas = Math.max(1, Number(j.partidas || j.jogadas) || 1);
+    const fatos = j.fatos || {};
+    const impacto = ((Number(fatos.gols) || 0) +
+      (Number(fatos.assistencias) || 0) +
+      (Number(fatos.defesas) || 0)) / partidas;
+    return Number(j.notaThor) * 100 + mediaCrit + Math.min(impacto, 3);
+  };
+  const ordenados = [...validos].sort((a, b) =>
+    score(b) - score(a) || String(a.nome).localeCompare(String(b.nome)));
+  const posicao = new Map(ordenados.map((j, i) => [j, i + 1]));
+  const qtd = validos.length >= 4
+    ? Math.max(1, Math.min(Math.floor(validos.length / 3),
+        Math.round(validos.length * 0.15))) : 0;
+  const spread = ordenados.length > 1
+    ? score(ordenados[0]) - score(ordenados.at(-1)) : 0;
+  const top = new Set(spread > 0 ? ordenados.slice(0, qtd) : []);
+  const bottom = new Set(spread > 0 && qtd > 0 ? ordenados.slice(-qtd) : []);
+  return (lista || []).map(j => {
+    const nota = Number(j?.notaThor);
+    if (!Number.isFinite(nota)) return { ...j, classe: 'duvida',
+      classeMotivo: 'sem nota THOR ainda: não invento bom/ruim sem critério' };
+    let classe = nota >= 6.2 ? 'bom' : nota <= 4.8 ? 'ruim' : 'duvida';
+    let motivo = classe === 'bom'
+      ? 'bom pela nota THOR ' + nota.toFixed(1) + ' (limiar 6,2), critério próprio'
+      : classe === 'ruim'
+        ? 'ruim pela nota THOR ' + nota.toFixed(1) + ' (limiar 4,8), critério próprio'
+        : 'dúvida: nota THOR ' + nota.toFixed(1) + ' no meio da régua';
+    if (classe === 'duvida' && top.has(j)) {
+      classe = 'bom';
+      motivo = 'bom relativo: top ' + qtd + ' da lista atual (' +
+        posicao.get(j) + 'º de ' + validos.length + ', nota THOR ' +
+        nota.toFixed(1) + '); amostra pequena, não é verdade absoluta';
+    } else if (classe === 'duvida' && bottom.has(j)) {
+      classe = 'ruim';
+      motivo = 'ruim relativo: bottom ' + qtd + ' da lista atual (' +
+        posicao.get(j) + 'º de ' + validos.length + ', nota THOR ' +
+        nota.toFixed(1) + '); amostra pequena, não é verdade absoluta';
+    } else if (classe === 'duvida' && validos.length >= 4 && spread <= 0) {
+      motivo = 'dúvida explicada: empate total de nota e critério, ' +
+        'não forço bom/ruim no chute';
+    }
+    const partidas = Math.max(0, Number(j.partidas || j.jogadas) || 0);
+    return { ...j, classe, classeMotivo: motivo,
+      posicaoNotaThor: posicao.get(j) || null,
+      bom: classe === 'bom' ? partidas : 0,
+      ruim: classe === 'ruim' ? partidas : 0,
+      duvida: classe === 'duvida' ? partidas : 0 };
+  }).sort((a, b) =>
+    (a.posicaoNotaThor || 9999) - (b.posicaoNotaThor || 9999) ||
+    String(a.nome).localeCompare(String(b.nome)));
+}
+export function resumoClassesJogadores(lista) {
+  const classes = { bom: 0, duvida: 0, ruim: 0 };
+  for (const j of lista || []) classes[j.classe || 'duvida']++;
+  return { total: (lista || []).length, classes,
+    regra: 'nota THOR >=6,2 bom, <=4,8 ruim; se ficar tudo no meio, ' +
+      'top/bottom 15% relativos com motivo; rating externo nunca entra' };
+}
+
 export function resumoDecisaoCofre(entries) {
   const list = decidirCofre(entries);
   const marcas = { bom: 0, duvida: 0, ruim: 0 };
@@ -815,6 +887,19 @@ export function createHandler({ store: storeRaw, env }) {
       return rec && rec.at ? { at: rec.at, kind: rec.kind || 'atividade' } : null;
     } catch { return null; }
   }
+  async function lastActivityOf(id) {
+    // Ultimo acesso real: login/atividade gravado OU atividade que ja
+    // existia antes do registro (avaliacao, voto, retrucada). Assim
+    // quem avaliou (ex.: thigas) nao aparece como "nunca acessou".
+    let best = await lastAccessOf(id);
+    const consider = (at, kind) => { if (at && (!best || String(at) > String(best.at))) best = { at, kind }; };
+    try { for (const r of await allReviews()) if (r.reviewerId === id) consider(r.recordedAt, 'avaliacao'); } catch {}
+    for (const prefix of ['bifurcation-votes/', 'bifurcation-summaries/', 'bifurcation-replies/', 'review-replies/']) {
+      try { for (const k of await store.list(prefix)) { const v = await store.get(k);
+        if (v && v.reviewerId === id) consider(v.recordedAt || v.confirmedAt || v.at, prefix.startsWith('bifurcation-votes') || prefix.startsWith('bifurcation-summaries') ? 'bifurcacao' : 'retrucada'); } } catch {}
+    }
+    return best;
+  }
   async function recordAccess(id, kind) {
     try {
       const last = await lastAccessOf(id);
@@ -838,8 +923,8 @@ export function createHandler({ store: storeRaw, env }) {
         source: record?.passwordHash ? 'adm' : 'env',
         active: record ? record.active !== false : true,
         createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null,
-        lastAccessAt: (await lastAccessOf(id))?.at || null,
-        lastAccessKind: (await lastAccessOf(id))?.kind || null });
+        lastAccessAt: (await lastActivityOf(id))?.at || null,
+        lastAccessKind: (await lastActivityOf(id))?.kind || null });
     }
     return out;
   }
@@ -2331,14 +2416,31 @@ export function createHandler({ store: storeRaw, env }) {
             playerRatings: r.playerRatings, comment: r.comment,
             recordedAt: r.recordedAt, revision: r.revision }))
           .sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
-        const bifVotes = (await bifurcationVotes())
-          .filter(v => v.reviewerId !== me.reviewerId)
+        // Bifurcacao igual avaliacao: votos gravados + resumo confirmado
+        // como fallback (se voto individual nao gravou, resumo tem tudo).
+        const bifMap = new Map();
+        for (const v of await bifurcationVotes())
+          if (v.reviewerId !== me.reviewerId)
+            bifMap.set(v.date + '/' + v.itemId + '/' + v.reviewerId, v);
+        try { for (const k of await store.list('bifurcation-summaries/')) {
+          const sum = await store.get(k);
+          if (!sum || sum.reviewerId === me.reviewerId) continue;
+          for (const c of sum.choices || []) {
+            const key = sum.date + '/' + c.itemId + '/' + sum.reviewerId;
+            if (!bifMap.has(key)) bifMap.set(key, { date: sum.date, itemId: c.itemId,
+              category: c.category, reviewerId: sum.reviewerId, choice: c.choice,
+              comment: c.comment || '', confidenceLabel: c.confidenceLabel || null,
+              recordedAt: sum.confirmedAt || null, viaResumo: true });
+          } } } catch {}
+        const bifVotes = [...bifMap.values()]
           .map(v => ({ kind: 'bifurcacao', date: v.date, itemId: v.itemId,
             category: v.category, reviewerId: v.reviewerId,
             reviewerName: names[v.reviewerId] || v.reviewerId,
-            choice: v.choice, comment: v.comment, recordedAt: v.recordedAt,
-            testOnly: !!v.testOnly }))
-          .sort((a, b) => String(b.recordedAt).localeCompare(String(a.recordedAt)));
+            choice: v.choice, comment: v.comment || v.text || '',
+            confidenceLabel: v.confidenceLabel || null,
+            recordedAt: v.recordedAt || v.confirmedAt || null,
+            testOnly: !!v.testOnly, viaResumo: !!v.viaResumo }))
+          .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
         return json({ humanReviews, bifurcationVotes: bifVotes,
           rule: 'Só adm. Só comentários humanos; opinião do THOR não entra aqui.' });
       }
@@ -2547,11 +2649,22 @@ export function createHandler({ store: storeRaw, env }) {
             ? j.criteriosSemDados.slice(0, 6) : ['drible', 'parede'];
           byName.set(nome, cur);
         }
-        const lista = [...byName.values()].map(j => ({ ...j,
-          criterios: Object.fromEntries(Object.entries(j.criterios)
-            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '' }])) }))
-          .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim) || b.jogadas - a.jogadas);
-        return { lista,
+        const lista = classificarJogadoresThor([...byName.values()].map(j => {
+          const criterios = Object.fromEntries(Object.entries(j.criterios)
+            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '' }]));
+          const critNotas = Object.values(criterios).map(v => v.nota);
+          const notaThor = Number.isFinite(Number(j.notaThor))
+            ? Number(j.notaThor)
+            : critNotas.length
+              ? Math.round(critNotas.reduce((a,b)=>a+b,0)/critNotas.length*10)/10
+              : j.jogadas
+                ? Math.round(Math.max(1, Math.min(10,
+                    5 + ((j.bom - j.ruim) / j.jogadas) * 3)) * 10) / 10
+                : null;
+          return { ...j, criterios, notaThor,
+            partidas: Number(j.partidas) || j.jogadas || 0 };
+        }));
+        return { lista, classes: resumoClassesJogadores(lista),
           fonte: lista.length
             ? (coleta?.fonte || 'HBRA API: quem jogou + stats fato; ' +
               'rating externo descartado, nota 1-10 é opinião do THOR.')
@@ -2565,6 +2678,7 @@ export function createHandler({ store: storeRaw, env }) {
         const jogInfo = await jogadoresNotadosInfo();
         return json({ schedule: THOR_SCHEDULE, fonteUnica: true,
           jogadoresNotados: jogInfo.lista,
+          jogadoresNotadosClasses: jogInfo.classes,
           jogadoresNotadosFonte: jogInfo.fonte,
           jogadoresNotadosRessalva: 'Nome/nick como aparece no replay: pode repetir ou ser nick de outro. É o que ele notou no cofre, não verdade sobre a pessoa. Só adm.',
           diary: await diarioUnificado() });
@@ -2582,6 +2696,8 @@ export function createHandler({ store: storeRaw, env }) {
             bom: Math.max(0, Number(j?.bom) || 0),
             duvida: Math.max(0, Number(j?.duvida) || 0),
             ruim: Math.max(0, Number(j?.ruim) || 0),
+            classe: ['bom','duvida','ruim'].includes(j?.classe) ? j.classe : null,
+            classeMotivo: String(j?.classeMotivo || '').slice(0, 240),
             notaThor: Number.isFinite(Number(j?.notaThor))
               ? Math.max(1, Math.min(10, Number(j.notaThor))) : null,
             criterios: (j?.criterios && typeof j.criterios === 'object')
@@ -3124,6 +3240,7 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
           fonteUnica: true, diary, absorptions: records,
           jogadoresNotados: jogInfoAbs.lista,
+          jogadoresNotadosClasses: jogInfoAbs.classes,
           jogadoresNotadosFonte: jogInfoAbs.fonte,
           jogadoresNotadosRessalva: 'Nick como aparece no replay: pode repetir ou ser de outro. Só adm.',
           latestCandidate: records.at(-1)?.candidate || null });

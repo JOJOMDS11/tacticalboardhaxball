@@ -181,10 +181,10 @@ function agregar(cache) {
     return {
       nome: j.nome, fonteTipo: 'hbra-api', jogadas: j.partidas,
       partidas: j.partidas, notaThor,
-      bom: notaThor !== null && notaThor >= 6.5 ? j.partidas : 0,
-      ruim: notaThor !== null && notaThor <= 4.5 ? j.partidas : 0,
+      bom: notaThor !== null && notaThor >= 6.2 ? j.partidas : 0,
+      ruim: notaThor !== null && notaThor <= 4.8 ? j.partidas : 0,
       duvida: notaThor === null ||
-        (notaThor > 4.5 && notaThor < 6.5) ? j.partidas : 0,
+        (notaThor > 4.8 && notaThor < 6.2) ? j.partidas : 0,
       criterios,
       criteriosSemDados: ['drible', 'parede'],
       fatos: { gols: j.gols, assistencias: j.assistencias,
@@ -235,7 +235,42 @@ if (HBRA_KEY) {
     await new Promise(res => setTimeout(res, 1100));
   }
 }
-const jogadores = HBRA_KEY ? agregar(cache) : [];
+
+// Alguns em bom/ruim sem rating externo: limiar da nota THOR primeiro;
+// se ficar tudo no meio, top/bottom 15% relativos com motivo escrito.
+function classificarJogadores(jogadores) {
+  const validos = jogadores.filter(j => Number.isFinite(j.notaThor));
+  const qtd = validos.length >= 4
+    ? Math.max(1, Math.min(Math.floor(validos.length / 3),
+        Math.round(validos.length * 0.15))) : 0;
+  const spread = validos.length > 1
+    ? validos[0].notaThor - validos.at(-1).notaThor : 0;
+  const top = new Set(spread > 0 ? validos.slice(0, qtd) : []);
+  const bottom = new Set(spread > 0 && qtd > 0 ? validos.slice(-qtd) : []);
+  return jogadores.map((j, i) => {
+    let classe = j.notaThor === null ? 'duvida'
+      : j.notaThor >= 6.2 ? 'bom' : j.notaThor <= 4.8 ? 'ruim' : 'duvida';
+    let classeMotivo = classe === 'bom'
+      ? 'bom pela nota THOR ' + j.notaThor.toFixed(1) + ' (limiar 6,2)'
+      : classe === 'ruim'
+        ? 'ruim pela nota THOR ' + j.notaThor.toFixed(1) + ' (limiar 4,8)'
+        : 'dúvida: nota THOR no meio da régua ou sem nota ainda';
+    if (classe === 'duvida' && top.has(j)) {
+      classe = 'bom';
+      classeMotivo = 'bom relativo: top ' + qtd + ' da lista atual (nota THOR ' +
+        j.notaThor.toFixed(1) + '); amostra pequena, não é verdade absoluta';
+    } else if (classe === 'duvida' && bottom.has(j)) {
+      classe = 'ruim';
+      classeMotivo = 'ruim relativo: bottom ' + qtd + ' da lista atual (nota THOR ' +
+        j.notaThor.toFixed(1) + '); amostra pequena, não é verdade absoluta';
+    }
+    return { ...j, classe, classeMotivo, posicaoNotaThor: i + 1,
+      bom: classe === 'bom' ? j.partidas : 0,
+      ruim: classe === 'ruim' ? j.partidas : 0,
+      duvida: classe === 'duvida' ? j.partidas : 0 };
+  });
+}
+const jogadores = HBRA_KEY ? classificarJogadores(agregar(cache)) : [];
 const fonte = HBRA_KEY
   ? 'HBRA API (quem jogou + stats fato; nota externa descartada, ' +
     'nota 1-10 é do THOR) · ' + enviados + ' replay(s) enviado(s) ' +
@@ -248,7 +283,7 @@ console.log('COLETA HBRA arquivos', arquivos.length,
   'enviados', enviados, 'cache', doCache, 'erros', erros,
   ultimoErro || '');
 console.log('JOGADORES quem jogou', jogadores.length,
-  jogadores.slice(0, 20).map(j => j.nome + ' notaTHOR ' +
+  jogadores.slice(0, 20).map(j => j.nome + ' ' + j.classe + ' notaTHOR ' +
     (j.notaThor ?? 'sem dados')).join(' | ') || '(nenhum)');
 
 const base = (env.THOR_API_BASE ||

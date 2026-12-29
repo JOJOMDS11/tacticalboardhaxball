@@ -164,7 +164,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
+      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Alguns caem em bom/ruim pelo limiar da nota ou top/bottom relativo da lista, com motivo. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
@@ -327,7 +327,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", jogadoresNotados: [], jogadoresFonte: "" };
+      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerSort: "nota-desc", jogadoresNotados: [], jogadoresFonte: "" };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -557,6 +557,17 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const head=node("div","category-head"); const cat=categories[key];
           head.append(node("h3","",label),node("span","pill",cat?"Confiança "+confidence(cat.confidence):"posição · observação core"));
           panel.append(head,node("p","stat-sub","Stats e observações core que ele realmente registrou; posição reaproveita evidência do tipo, sem inventar contagem nova."),featureRows(features));
+          if (["GK","VL","PV"].includes(key)) {
+            const visao={GK:"Minha visão do GK no jogo: ele manda no ângulo antes do chute. Se fecha o primeiro pau cedo e sai pra abafar na hora certa, o chute vira defesa; se fica preso na linha, reage tarde e entrega o canto.",
+              VL:"Minha visão do VL no jogo: ele é o equilíbrio do time. Tem que dar apoio pra sair jogando, cobrir a linha quando o PV sobe, atrair pressão sem rifar e aparecer como terceiro homem. VL bom não é só quem passa: é quem tá no lugar certo antes da bola chegar.",
+              PV:"Minha visão do PV no jogo: ele prende a defesa, para a bola de costas, tabela de primeira e finaliza sem demorar. PV bom cria espaço pros outros mesmo quando não chuta."};
+            const top3=[...features].sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)).slice(0,3);
+            const box=node("div","pos-vision");
+            box.append(node("h4","","Resumo — minha visão do "+key+" no jogo"),
+              node("p","stat-sub",visao[key]),
+              node("p","stat-sub",top3.length?("O que mais registrei dele: "+top3.map(f=>(f.label||f.key)+" ("+fmt(f.count)+")").join(" · ")+"."):"Sem evidência real desta posição ainda — sem dados, nada inventado."));
+            panel.append(box);
+          }
         };
         for (const g of groups){const b=node("button","",g[0]==="passes"?"Passes":g[0]==="finishing"?"Finalizações":g[0]==="goalkeeper"?"Goleiro":g[0]==="movement"?"Movimentação":g[0]);b.type="button";b.dataset.group=g[0];b.setAttribute("aria-selected","false");b.addEventListener("click",()=>paint(g));tabs.append(b);}
         const resumo=node("div","pos-summary");
@@ -1030,10 +1041,10 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const rows = [
           ...(rev.humanReviews || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Avaliação",
             play: x.title || x.playId || "—", verdict: (x.rating || "—") + " · " + (x.stars ?? "—") + "/5",
-            comment: x.comment || "(sem texto)", at: x.recordedAt || "" })),
+            comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" })),
           ...(rev.bifurcationVotes || []).map(x => ({ who: x.reviewerName || x.reviewerId, type: "Bifurcação",
-            play: (x.date || "") + " · " + (x.category || ""), verdict: "Escolheu " + (x.choice || "—"),
-            comment: x.comment || "(sem texto)", at: x.recordedAt || "" }))];
+            play: (x.date || "") + " · " + (x.category || x.itemId || ""), verdict: "Escolheu " + (x.choice || "—") + (x.confidenceLabel ? " · " + x.confidenceLabel : ""),
+            comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" }))];
         return rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       }
       function renderAdminComments() {
@@ -1231,22 +1242,50 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       function renderJogadoresNotados() {
         const root=$("jogadoresNotadosList"); if(!root)return; root.replaceChildren();
         const lista=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
-        const classe=j=> Number(j.notaThor)>=6.5?"bom":Number(j.notaThor)<=4.5&&j.notaThor!==null?"ruim":"duvida";
-        const filtrada=state.playerFilter==="todos"?lista:lista.filter(j=>classe(j)===state.playerFilter);
+        const classe=j=> ["bom","duvida","ruim"].includes(j.classe)?j.classe:Number(j.notaThor)>=6.2?"bom":j.notaThor!==null&&j.notaThor!==undefined&&Number(j.notaThor)<=4.8?"ruim":"duvida";
+        const motivo=j=>j.classeMotivo||(classe(j)==="bom"?"nota THOR "+(j.notaThor??"sem dados")+" ≥ 6,2: pelos critérios dele, rende acima do meio da lista":classe(j)==="ruim"?"nota THOR "+(j.notaThor??"sem dados")+" ≤ 4,8: pelos critérios dele, rende abaixo do meio da lista":"nota THOR "+(j.notaThor??"sem dados")+" no meio: ainda não decide bom/ruim sem mais partidas");
+        let filtrada=state.playerFilter==="todos"?[...lista]:lista.filter(j=>classe(j)===state.playerFilter);
+        const sorters={"nota-desc":(a,b)=>(Number(b.notaThor)||-1)-(Number(a.notaThor)||-1)||String(a.nome).localeCompare(String(b.nome),"pt-BR"),
+          "nota-asc":(a,b)=>(Number(a.notaThor)??99)-(Number(b.notaThor)??99)||String(a.nome).localeCompare(String(b.nome),"pt-BR"),
+          "az":(a,b)=>String(a.nome).localeCompare(String(b.nome),"pt-BR"),
+          "za":(a,b)=>String(b.nome).localeCompare(String(a.nome),"pt-BR"),
+          "partidas":(a,b)=>((b.partidas||b.jogadas||0)-(a.partidas||a.jogadas||0))};
+        filtrada.sort(sorters[state.playerSort]||sorters["nota-desc"]);
         if(!lista.length){root.append(node("p","stat-sub","Sem nome de quem jogou ainda: nome de chat foi removido e nada foi inventado. "+(state.jogadoresFonte||"HBRA precisa de chave só no env da VPS.")));return;}
+        const cont={bom:0,duvida:0,ruim:0};lista.forEach(j=>cont[classe(j)]++);
+        const tools=node("div","comments-tools");
+        const sortSel=document.createElement("select");sortSel.setAttribute("aria-label","Ordenar jogadores");
+        for(const [v,t] of [["nota-desc","Nota: maior → menor"],["nota-asc","Nota: menor → maior"],["az","Nome: A–Z"],["za","Nome: Z–A"],["partidas","Mais partidas"]]){const o=document.createElement("option");o.value=v;o.textContent=t;sortSel.append(o);}
+        sortSel.value=state.playerSort;
+        sortSel.addEventListener("change",()=>{state.playerSort=sortSel.value;state.playerPage=1;renderJogadoresNotados();});
+        const perPage=10,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
+        state.playerPage=Math.min(Math.max(1,state.playerPage||1),pages);
+        const start=(state.playerPage-1)*perPage,pageRows=filtrada.slice(start,start+perPage);
+        tools.append(node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),sortSel,
+          node("span","comments-count",filtrada.length+" jogador(es) · página "+state.playerPage+" de "+pages+" · 10 por página"));
+        root.append(tools);
         if(!filtrada.length){root.append(node("p","stat-sub","Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
-        table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
+        table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim?</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
         const tb=node("tbody");
-        for(const j of filtrada.slice(0,100)){const tr=node("tr");
+        for(const j of pageRows){const tr=node("tr");
           const crit=Object.entries(j.criterios||{}).map(([c,v])=>c+" "+v.nota+(v.base?" ("+v.base+")":"")).join(" · ");
           const sem=(j.criteriosSemDados||[]).length?" · sem dados: "+j.criteriosSemDados.join(", "):"";
           const f=j.fatos||{};const fatos=j.fatos?(f.gols+" gol(s) · "+f.assistencias+" assist. · "+f.passes+" passes · "+f.chutesAGol+" chutes a gol · "+f.defesas+" defesas · gol contra "+f.golsContraFato+" (fato, sem culpa)"):"sem fatos gravados";
-          [j.nome,j.notaThor??"sem dados",j.partidas||j.jogadas||0,(crit||"sem critério ainda")+sem,fatos].forEach((v,i)=>tr.append(node("td",i===1||i===2?"num":"",v)));tb.append(tr);}
-        table.append(tb);wrap.append(table);root.append(wrap,node("p","stat-sub",state.jogadoresFonte||""));
+          [j.nome,classe(j),motivo(j),j.notaThor??"sem dados",j.partidas||j.jogadas||0,(crit||"sem critério ainda")+sem,fatos].forEach((v,i)=>tr.append(node("td",i===3||i===4?"num":"",v)));tb.append(tr);}
+        table.append(tb);wrap.append(table);root.append(wrap);
+        const pager=node("div","comments-pager");
+        pager.append(node("span","comments-count","Mostrando "+(start+1)+"–"+Math.min(start+perPage,filtrada.length)+" de "+filtrada.length));
+        const nav=node("div","pages");
+        const mk=(label,page,disabled,current)=>{const b=node("button","",label);b.type="button";b.disabled=!!disabled;if(current)b.setAttribute("aria-current","page");b.addEventListener("click",()=>{state.playerPage=page;renderJogadoresNotados();});return b;};
+        nav.append(mk("← Anterior",state.playerPage-1,state.playerPage<=1));
+        const from=Math.max(1,Math.min(state.playerPage-2,pages-4));
+        for(let pg=from;pg<=Math.min(pages,from+4);pg++)nav.append(mk(String(pg),pg,false,pg===state.playerPage));
+        nav.append(mk("Próxima →",state.playerPage+1,state.playerPage>=pages));
+        pager.append(nav);root.append(pager,node("p","stat-sub",state.jogadoresFonte||""));
       }
       document.querySelectorAll("[data-player-filter]").forEach(btn=>btn.addEventListener("click",()=>{
-        state.playerFilter=btn.dataset.playerFilter;
+        state.playerFilter=btn.dataset.playerFilter;state.playerPage=1;
         document.querySelectorAll("[data-player-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
         renderJogadoresNotados();
       }));
