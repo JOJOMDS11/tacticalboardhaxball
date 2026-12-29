@@ -1,9 +1,10 @@
 [Unit]
-Description=Absorb THOR human-review and bifurcation votes every day at 04:00 (no 50-vote wait)
+Description=THOR absorcao unica todo dia 04:00 America/Sao_Paulo
 
 [Timer]
 OnCalendar=*-*-* 04:00:00 America/Sao_Paulo
 Persistent=true
+RandomizedDelaySec=20s
 Unit=jojo-thor-absorption.service
 
 [Install]

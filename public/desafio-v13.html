@@ -354,21 +354,27 @@ function blueInterceptTarget(player,path,offset=0){
  return best;
 }
 function goalkeeperTarget(b,path,carrier=null,keeper=null){
- let y=b.y;
- if(b.vx>0&&b.x<520){
-  const frames=Math.max(0,(520-b.x)/Math.max(0.5,b.vx));
+ // GK azul realista (jojos 29/12): agressivo, segura o angulo na
+ // bissetriz bola-gol, sai pra abafar quando da, dificil sem impossivel.
+ const gol={x:550,y:0};
+ const distBola=Math.hypot(gol.x-b.x,gol.y-b.y);
+ let y=b.y*0.72; // angulo: entre a bola e o centro do gol
+ if(b.vx>1&&b.x<540){ // chute vindo: le a trajetoria e ataca a bola
+  const frames=Math.max(0,(500-b.x)/Math.max(0.5,b.vx));
   y=ballAtFuture(path,Math.min(90,frames)).y;
  }
- let x=505;
- if(carrier){
-  const progress=Math.max(0,Math.min(1,(carrier.x+350)/350));
-  x=505-195*progress; y=carrier.y*progress+b.y*(1-progress);
- }else if(keeper&&b.vx>0){
-  const intercept=blueInterceptTarget(keeper,path,0);
-  x=Math.max(385,Math.min(505,intercept.x-18));
-  y=intercept.y;
+ let x;
+ if(carrier){ // com bola: avanca conforme o perigo, abafa de perto
+  const perigo=Math.max(0,Math.min(1,(carrier.x+120)/430));
+  x=505-165*perigo; y=carrier.y*(0.35+0.5*perigo);
+  if(carrier.x>300)x=Math.min(x,carrier.x+55); // abafa na cara
+ }else if(b.vx>1){ // bola solta pro gol: sai ao encontro dela
+  const intercept=blueInterceptTarget(keeper||{x:505,y:0},path,0);
+  x=Math.max(360,Math.min(505,intercept.x-10)); y=intercept.y;
+ }else{ // bola longe/parada: adiantado na bissetriz, nunca plantado
+  x=505-Math.max(25,Math.min(120,(620-distBola)*0.22));
  }
- return{x,y:cl(y,67)};
+ return{x:Math.max(330,Math.min(512,x)),y:cl(y,82)};
 }
 // primeiro azul que a bola encosta no trajeto deste frame
 function blueContact(px,py,b,blues){
@@ -1369,7 +1375,7 @@ draw=function(f){desenhaSemBola(f);if(busy||f||!pv)return;
   x.globalAlpha=.45;x.beginPath();x.arc(k.playerX,k.playerY,HAXBALL_PHYSICS.player.radius,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
   x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(NM[k.player]||'',k.playerX,k.playerY+5);
   bola(k.x,k.y);nome(k.x,k.y+30,k.kind=='chute'?'CHUTA':(n+1)+'º PASSA','#fff','#4a0670')});
- if(!pv.ev.kicks.length)nome(s.b.x,s.b.y+22,'BOLA','#9b10e0','#fff');
+ if(!pv.ev.kicks.length)nome(cl(s.b.x,520),cl(s.b.y+(s.b.y>190?-24:24),225),'BOLA','#9b10e0','#fff');
  x.restore()};
 const segundo=()=>{if(plannedPasses(o)<1||plannedPasses(o)>=passMax()||plannedShot(o))return null;const d=domina();return d?d.i:null};
 const passeAnterior=$('pa').onclick;
@@ -2061,7 +2067,9 @@ function paraRever(){if(reverTimer)clearInterval(reverTimer);
  reverTimer=null;$('jsPlay').textContent='▶'}
 function desenhaFrame(f){const cv=$('jogadaSalvaCanvas'),g=cv.getContext('2d');
  g.fillStyle='#585858';g.fillRect(0,0,1200,540);
- g.fillStyle='#6e6e6e';g.fillRect(50,30,1100,480);
+ for(let i=0;i<10;i++){g.fillStyle=i%2?'#666':'#747474';g.fillRect(50+i*110,30,110,480)} // Bazinga cinza listrado
+ g.fillStyle='#222';g.fillRect(28,190,22,160);g.fillRect(1150,190,22,160);g.strokeStyle='#fff';g.strokeRect(28,190,22,160);g.strokeRect(1150,190,22,160); // goleiras
+ g.fillStyle='#000a';g.fillRect(470,4,260,20);g.fillStyle='#e9d5ff';g.font='bold 12px Arial';g.textAlign='center';g.fillText('JOJO Haxball · haxballboard.netlify.app',600,18); // logo menor
  g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(50,30,1100,480);
  g.beginPath();g.moveTo(600,30);g.lineTo(600,510);g.stroke();
  g.beginPath();g.arc(600,270,80,0,7);g.stroke();
@@ -3007,3 +3015,221 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
 })();
 </script>
 
+
+<style id="patch2000css">
+/* patch2000: centralizado, campo/comandos maiores, zoom lupinha,
+   sem faixinha hotkeys, Como jogar maior, lateral THOR no lab */
+body{max-width:min(1520px,99vw)!important;margin:0 auto!important;padding:6px 10px!important;box-sizing:border-box}
+#howToPlayButton{min-height:84px!important;font-size:clamp(24px,3.4vw,34px)!important;padding:18px 22px!important;margin:8px auto!important}
+#howToPlayButton .how-icon{font-size:40px!important}
+#howToPlayButton small{display:block!important;font-size:15px!important;margin-top:4px}
+.dicatxt{display:none!important}
+#palco2000{width:100%;margin:0 auto;text-align:center}
+#zoom2000{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:4px auto 6px;font-weight:900;color:#e9d5ff}
+#zoom2000 .grupo{display:inline-flex;align-items:center;gap:5px;background:#241a33;border:2px solid #765b88;border-radius:999px;padding:3px 8px}
+#zoom2000 button{width:34px;height:30px;border-radius:999px;border:0;background:#7c3aed;color:#fff;font-size:19px;font-weight:900;cursor:pointer}
+#zoom2000 output{min-width:52px;text-align:center}
+#c{display:block;margin:0 auto;width:min(var(--campo2000,1040px),97vw,calc((100dvh - 390px)*2.2222))!important;min-width:min(560px,97vw);height:auto!important}
+#bar,#ord,#msg{width:min(var(--campo2000,1040px),97vw)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+#bar{font-size:calc(16px*var(--cmd2000,1))}
+#bar .jogar .big,#pick button{font-size:calc(18px*var(--cmd2000,1))!important;min-height:calc(54px*var(--cmd2000,1))!important}
+#bar .jogar{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:100%}
+#bar .jogar>*{min-width:0!important}
+#editorTeclas{position:fixed!important;inset:0!important;display:flex;align-items:center;justify-content:center;z-index:10001;background:#000a}
+#editorTeclas[hidden]{display:none!important}
+#editorTeclas .box{max-height:92dvh;overflow:auto;margin:auto}
+body.lab2000 #layoutLab2000{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;align-items:start;width:100%}
+body.lab2000 #thorLateral2000{position:sticky;top:6px;max-height:calc(100dvh - 12px);overflow:auto;border:3px solid #7c3aed;border-radius:14px;background:#17102b;padding:10px;box-sizing:border-box;text-align:left}
+body.lab2000 #thorLateral2000 h2{margin:0 0 8px;font-size:20px}
+#feedDificuldade2000{border:2px solid #ffe14a;border-radius:12px;padding:10px;background:#241a08;margin-bottom:10px;line-height:1.4}
+#feedDificuldade2000 button{width:100%;margin-top:8px;padding:11px;border:0;border-radius:10px;background:#ffe14a;color:#17102b;font-weight:900;cursor:pointer}
+body.lab2000 #treinos1835{width:100%!important;margin:0!important}
+@media(max-width:980px){body.lab2000 #layoutLab2000{grid-template-columns:1fr}body.lab2000 #thorLateral2000{position:static;max-height:none}#c{width:97vw!important}}
+</style>
+<script>
+// patch2000: preview sem azuis, GK realista (no sim), traducao limpa,
+// texto interno fora do publico, lateral THOR pronta pro Stitch.
+(()=>{const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||/[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ const canvas=$('c'),bar=$('bar');if(!canvas||!bar)return;
+ // palco centralizado + zoom lupinha < >
+ if(!$('palco2000')){
+  const palco=document.createElement('div');palco.id='palco2000';
+  canvas.before(palco);palco.append(canvas,bar);
+  const ord=$('ord'),msg=$('msg');if(ord)palco.append(ord);if(msg)palco.append(msg);
+  const zoom=document.createElement('div');zoom.id='zoom2000';
+  zoom.innerHTML='<span class="grupo">🔍 Campo <button type="button" data-z="campo,-1" aria-label="Diminuir campo">&lt;</button><output id="zoomCampoOut">100%</output><button type="button" data-z="campo,1" aria-label="Aumentar campo">&gt;</button></span>'+
+   '<span class="grupo">🔍 Comandos <button type="button" data-z="cmd,-1" aria-label="Diminuir comandos">&lt;</button><output id="zoomCmdOut">100%</output><button type="button" data-z="cmd,1" aria-label="Aumentar comandos">&gt;</button></span>';
+  palco.prepend(zoom);
+  let campo=+localStorage.getItem('jojoZoomCampo2000')||1040;
+  let cmd=+localStorage.getItem('jojoZoomCmd2000')||100;
+  const aplica=()=>{campo=Math.max(620,Math.min(1320,campo));cmd=Math.max(80,Math.min(140,cmd));
+   document.documentElement.style.setProperty('--campo2000',campo+'px');
+   document.documentElement.style.setProperty('--cmd2000',cmd/100);
+   $('zoomCampoOut').textContent=Math.round(campo/1040*100)+'%';
+   $('zoomCmdOut').textContent=cmd+'%';
+   localStorage.setItem('jojoZoomCampo2000',campo);localStorage.setItem('jojoZoomCmd2000',cmd);};
+  zoom.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{
+   const [qual,d]=b.dataset.z.split(',');
+   if(qual==='campo')campo+=+d*70;else cmd+=+d*10;aplica();draw();});
+  aplica();
+ }
+ // lateral direita do THOR no lab (pronta pra inspiracao do Stitch)
+ if(ehLab&&!$('thorLateral2000')){
+  document.body.classList.add('lab2000');
+  const layout=document.createElement('div');layout.id='layoutLab2000';
+  const palco=$('palco2000');palco.before(layout);layout.append(palco);
+  const lado=document.createElement('aside');lado.id='thorLateral2000';
+  lado.innerHTML='<h2>🧠 THOR</h2><div id="feedDificuldade2000"><b>🔥 Maior dificuldade dele</b><div id="feedDifTexto2000">Lendo onde ele mais trava…</div><button type="button" id="feedDifBtn2000">🎯 Criar desafio disso</button></div>';
+  layout.append(lado);
+  const sec=$('treinos1835');if(sec)lado.append(sec);
+  // feed: mapa de calor do cofre (so adm); sem dado, declara sem inventar
+  let temaFeed='marcacao';
+  fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin'})
+   .then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)))
+   .then(d=>{const cats=Object.entries(d.categorias||d.cats||{}).sort((a,b)=>b[1]-a[1]);
+    const top=cats[0];
+    const mapaTema={marcacao:'marcacao',defesa:'marcacao',passe:'passe',passes:'passe',chute:'chute',finalizacao:'chute',parede:'parede',tabela:'parede',goleiro:'saida-gk'};
+    if(top){temaFeed=mapaTema[top[0].toLowerCase()]||'marcacao';
+     $('feedDifTexto2000').textContent='Hoje ele trava mais em '+top[0].replace(/_/g,' ')+' ('+top[1]+' no cofre). Cria um desafio disso e ensina ele no lance.';}
+    else $('feedDifTexto2000').textContent='Ainda sem dificuldade medida no cofre. Pede uma jogada de marcação pra começar a medir.';
+   }).catch(()=>{$('feedDifTexto2000').textContent='Não consegui ler o mapa agora. Pede uma jogada de marcação pra treinar ele mesmo assim.';});
+  $('feedDifBtn2000').onclick=()=>{
+   const b=document.querySelector('#pedeJogada1940 [data-pede="'+temaFeed+'"]');
+   if(b)b.click();else document.querySelector('#pedeJogada1940')?.scrollIntoView({behavior:'smooth'});};
+ }
+ // texto interno do THOR fora do desafio publico
+ if(!ehLab){
+  const limpaInterno=()=>{document.querySelectorAll('body *').forEach(el=>{
+   if(el.children.length||/SCRIPT|STYLE/.test(el.tagName))return;
+   if(/THOR\s*·|próximo já engatilhado|saída sob pressão.*passe\(s\)/i.test(el.textContent))
+    el.textContent=el.textContent.replace(/THOR\s*·[^·]*·[^·]*·[^·]*·\s*próximo já engatilhado\.?/i,'').trim();});};
+  new MutationObserver(limpaInterno).observe(document.body,{childList:true,subtree:true,characterData:true});
+  limpaInterno();
+ }
+ // traducao limpa: corrige mistura de substring (EN/TR/ES)
+ const lang=()=>(document.documentElement.lang||'pt').slice(0,2);
+ const correcoes={
+  en:[[/está has the ball/g,'has the ball'],[/Move linhas: ligado/g,'Move lines: on'],[/Move linhas: desligado/g,'Move lines: off'],
+   [/Salvar GIF \/ Rever lance/g,'Save GIF / Replay'],[/CARRYR/g,'CARRY'],[/PRThere is-VISUALIZAR \(só teu time\)/g,'PREVIEW (your team only)'],
+   [/Finalização marcada/g,'Shot set'],[/Finalização livre/g,'Free shot'],[/ESPAÇO/g,'SPACE'],[/CHUTA/g,'SHOOTS'],[/PASSA/g,'PASSES'],[/COM A BOLA/g,'HAS THE BALL'],[/PEGA A BOLA/g,'GETS THE BALL'],[/BOLA/g,'BALL']],
+  tr:[[/está topta/g,'topta'],[/Move linhas: ligado/g,'Çizgileri taşı: açık'],[/Salvar GIF \/ Rever lance/g,'GIF kaydet / Tekrar izle'],
+   [/PRÉ-VISUALIZAR \(só teu time\)/g,'ÖNİZLE (sadece takımın)'],[/Finalização marcada/g,'Şut hazır'],[/Finalização livre/g,'Serbest şut'],[/ESPAÇO/g,'BOŞLUK']],
+  es:[[/está tiene el balón/g,'tiene el balón'],[/Move linhas: ligado/g,'Mover líneas: activado'],[/Salvar GIF \/ Rever lance/g,'Guardar GIF / Repetir'],
+   [/PRÉ-VISUALIZAR \(só teu time\)/g,'VISTA PREVIA (solo tu equipo)'],[/Finalização marcada/g,'Tiro marcado'],[/Finalização livre/g,'Tiro libre'],[/ESPAÇO/g,'ESPACIO']]};
+ let corrigindo=false;
+ const corrige=()=>{if(corrigindo)return;const lista=correcoes[lang()];if(!lista)return;corrigindo=true;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=walker.nextNode())){if(/SCRIPT|STYLE/.test(n.parentElement?.tagName||''))continue;
+   let v=n.nodeValue;for(const [de,para] of lista)v=v.replace(de,para);
+   if(v!==n.nodeValue)n.nodeValue=v;}
+  corrigindo=false;};
+ new MutationObserver(()=>setTimeout(corrige,30)).observe(document.body,{childList:true,subtree:true,characterData:true});
+ setInterval(corrige,1500);corrige();
+ // preview SEM azuis na tela: simula so time do jogador + bola, ate o fim,
+ // mesmo perdendo a posse no primeiro lance; nao consome tentativa.
+ const btn=$('previewBtn');
+ if(btn)btn.onclick=()=>{
+  const ehInf=(typeof n!=='undefined'&&n===5&&!DIA)||ehLab;
+  if(!ehInf)return say('Pré-visualizar é só no modo Infinito Fácil. No Desafio, sem prévia.');
+  if(hard)return say('Pré-visualizar só no Fácil. No Difícil, sem prévia.');
+  if(busy)return;
+  const meuPlano=o.k||o.c||o.mv.some(Boolean);
+  let frames=[],fim=null;
+  try{
+   if(meuPlano){const r=sim(s,copia(o),false);frames=r.F||[];fim=r.ev?.end;}
+   else if(typeof GEN!=='undefined'&&GEN?.sol?.length){
+    let cur=JSON.parse(JSON.stringify(s));
+    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),false);
+     frames.push(...(r.F||[]));cur=r.s;fim=r.ev?.end;if(fim)break;}
+   }else return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
+  }catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')}
+  frames=frames.map(f=>({...f,d:[]}));
+  if(!frames.length)return say('Nada pra pré-visualizar ainda.');
+  busy=1;mode=null;
+  say('Pré-visualizando só teu time, sem azul em campo, até o fim da jogada. Não consome tentativa.');
+  let i=0;const passo=Math.max(1,Math.ceil(frames.length/240));
+  const timer=setInterval(()=>{draw(frames[Math.min(i,frames.length-1)]);i+=passo;
+   if(i>=frames.length){clearInterval(timer);busy=0;draw();
+    say(fim==='gol'?'⚽ Preview: foi GOL! Voltou pro planejamento, nada consumido.':
+        fim==='perdeu'?'Preview: a jogada perdeu a posse no caminho. Voltou pro planejamento, nada consumido.':
+        'Preview acabou até o fim da jogada. Voltou pro planejamento, nada consumido.');}},20);
+ };
+ draw();
+})();
+</script>
+
+<style id="patch2010css">
+/* patch2010 lab: painel THOR compacto Stitch, abrir/fechar.
+   Campo e botoes do jogo COMO ERAM: nada muda fora do painel. */
+body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 340px!important}
+body.lab2000.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!important}
+body.lab2000.painelThorFechado #thorLateral2000{display:none!important}
+#thorToggle2010{position:fixed;right:0;top:42%;z-index:10002;writing-mode:vertical-rl;
+ background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-right:0;
+ border-radius:12px 0 0 12px;padding:14px 8px;font-weight:900;cursor:pointer}
+body.lab2000 #thorLateral2000{border:2px solid #4c1d95!important;background:#15121b!important;
+ border-radius:16px;padding:10px!important;font-size:13px}
+body.lab2000 #thorLateral2000 h2{font-size:16px!important;margin:0 0 6px!important}
+#feedDificuldade2000{border:2px solid #facc15!important;background:#1d1a23!important;
+ border-radius:12px;padding:8px!important;margin-bottom:8px!important}
+#feedDificuldade2000 button{background:#fde68a!important;color:#15121b!important;padding:8px!important}
+#pedeJogada1940{border:2px solid #494454!important;background:#1d1a23!important;
+ border-radius:12px;padding:9px!important;margin:0 0 8px!important}
+#pedeJogada1940 button{padding:7px 9px!important;margin:2px!important;border-radius:8px}
+#pedeCriar1940{width:100%;background:#fde68a!important;color:#15121b!important;
+ padding:11px!important;font-size:15px;border-radius:10px}
+#desenhaThor2010{width:100%;background:#a078ff!important;color:#14003b!important;
+ padding:11px!important;font-size:15px;font-weight:900;border:0;border-radius:10px;
+ margin:0 0 8px;cursor:pointer}
+#treinos1835{border:2px solid #494454!important;background:#1d1a23!important;
+ border-radius:12px;padding:9px!important}
+#treinos1835 textarea{min-height:40px!important}
+#avaliaToggle2010{width:100%;background:#372464;color:#e7e0ed;border:2px solid #a078ff;
+ padding:11px;border-radius:10px;font-weight:900;cursor:pointer;margin-top:8px}
+#fluxoLab1940{margin-top:8px}
+@media(max-width:980px){body.lab2000 #layoutLab2000{grid-template-columns:1fr!important}}
+</style>
+<script>
+// patch2010: painel compacto do THOR (Stitch) no lab.
+// Core sempre visivel: cria jogada + desenha/o que tu faria.
+// Avaliacao so aparece quando ativar. Campo/botoes do jogo intactos.
+(()=>{const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||
+  /[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ if(!ehLab||$('thorToggle2010'))return;
+ const lado=$('thorLateral2000'),sec=$('treinos1835');
+ if(!lado||!sec)return;
+ // botao abrir/fechar painel
+ const tog=document.createElement('button');tog.type='button';tog.id='thorToggle2010';
+ const aplicaEstado=()=>{const fechado=document.body.classList.contains('painelThorFechado');
+  tog.textContent=fechado?'🧠 THOR ‹ abrir':'🧠 THOR › fechar';
+  tog.setAttribute('aria-expanded',String(!fechado));
+  localStorage.setItem('jojoPainelThor2010',fechado?'fechado':'aberto');};
+ if(localStorage.getItem('jojoPainelThor2010')==='fechado')
+  document.body.classList.add('painelThorFechado');
+ tog.onclick=()=>{document.body.classList.toggle('painelThorFechado');aplicaEstado();};
+ document.body.append(tog);aplicaEstado();
+ // ordem do core: pede/cria jogada primeiro, desenha logo embaixo
+ const pede=$('pedeJogada1940');
+ const desenha=[...sec.querySelectorAll('button')]
+  .find(b=>/desenha o que tu faria/.test(b.textContent));
+ if(pede&&desenha){desenha.id='desenhaThor2010';pede.after(desenha);}
+ // avaliacao so quando ativar: fluxo nasce escondido atras do botao
+ const preparaFluxo=()=>{
+  const fluxo=$('fluxoLab1940');
+  if(!fluxo||fluxo.dataset.ativavel2010)return;
+  fluxo.dataset.ativavel2010='1';fluxo.hidden=true;
+  let btn=$('avaliaToggle2010');
+  if(!btn){btn=document.createElement('button');btn.type='button';
+   btn.id='avaliaToggle2010';}
+  btn.textContent='⭐ Avaliar a jogada dele';
+  btn.onclick=()=>{fluxo.hidden=!fluxo.hidden;
+   btn.textContent=fluxo.hidden?'⭐ Avaliar a jogada dele':'⭐ Esconder avaliação';
+   if(!fluxo.hidden)fluxo.scrollIntoView({behavior:'smooth',block:'nearest'});};
+  fluxo.before(btn);
+ };
+ new MutationObserver(preparaFluxo).observe(sec,{childList:true});
+ preparaFluxo();
+})();
+</script>

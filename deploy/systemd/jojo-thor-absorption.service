@@ -1,7 +1,8 @@
 [Unit]
-Description=JOJO THOR daily learning absorption 04:00 America/Sao_Paulo (diary + candidate, active model untouched)
+Description=JOJO THOR absorcao unica 04:00 America/Sao_Paulo (diario+candidato, modelo ativo intacto)
 After=network-online.target
 Wants=network-online.target
+Conflicts=thor-absorption.service
 
 [Service]
 Type=oneshot
@@ -9,10 +10,12 @@ User=ubuntu
 Group=ubuntu
 WorkingDirectory=/opt/jojo-hbr2-agent
 EnvironmentFile=-/etc/default/jojo-thor-daily-challenge
-ExecStart=/usr/bin/node --max-old-space-size=128 /opt/jojo-hbr2-agent/scripts/absorb-thor-learning.mjs
-Nice=10
-CPUQuota=20%
-MemoryMax=192M
+ExecStart=/usr/bin/node --max-old-space-size=96 /opt/jojo-hbr2-agent/scripts/absorb-thor-learning.mjs
+Nice=15
+CPUQuota=15%
+MemoryMax=128M
+MemorySwapMax=32M
+TimeoutStartSec=20min
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

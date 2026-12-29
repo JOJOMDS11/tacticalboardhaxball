@@ -6842,7 +6842,7 @@ export function createHandler({ store: storeRaw, env }) {
         items.push(entry); items.sort((a, b) => Number(a.version) - Number(b.version));
         const latest = items.at(-1);
         await store.set('lab/versions.json', { schemaVersion: 1, latest, items });
-        if (Number(latest.version) === version && latest.date === date)
+        if (Number(latest.version) <= version) // patch2000: latest nunca fica velho
           await store.set('lab/latest.json', { ...entry, html, report: String(body.report || '').slice(0, 200000) });
         return json({ ok: true, duplicado, date, version, sha256,
           url: '/hbr2-desafio/' + date + '-v' + version + '.html',

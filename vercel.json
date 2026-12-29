@@ -1,17 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "echo redirect-only-tacticalboardhaxball",
+  "outputDirectory": "public",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": true
   },
   "redirects": [
     {
       "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "tacticalboardhaxball\\.vercel\\.app"
-        }
-      ],
       "destination": "https://haxballboard.netlify.app/:path*",
       "permanent": true
     }
