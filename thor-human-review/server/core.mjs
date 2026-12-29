@@ -795,65 +795,56 @@ export const rotuloOpcaoCofre = o => {
   const kind = Array.isArray(o) ? o[0] : o;
   return ROTULO_OPCAO_COFRE[String(kind||'').toLowerCase()] || String(kind||'opcao').replace(/_/g,' ');
 };
-export function cenaReconstruidaCofre(e) {
-  const n = e?.numbers || {};
-  const bola = Array.isArray(n.bola) ? n.bola : null;
-  const jogs = Array.isArray(n.jogadores) ? n.jogadores : [];
-  const ops = Array.isArray(n.opcoes) ? n.opcoes : [];
-  if (!bola || jogs.length !== 6 || ops.length < 2) return null;
-  // GK/VL/PV por time pela distancia ao proprio gol (sempre 3, nunca 2 PV)
-  const base = [];
-  for (const team of [1,2]) {
-    const golX = team === 1 ? -550 : 550;
-    const doTime = jogs.map((j,i)=>({j,i})).filter(x=>Number(x.j[0])===team)
-      .sort((a,b)=>Math.abs(a.j[1]-golX)-Math.abs(b.j[1]-golX));
-    if (doTime.length !== 3) return null;
-    doTime.forEach((x,k)=>base.push({ id:x.i, team:team===2?'blue':'red',
-      role:['GK','VL','PV'][k], x:Number(x.j[1])||0, y:Number(x.j[2])||0 }));
-  }
-  const focal = [...base].sort((a,b)=>
-    Math.hypot(a.x-bola[0],a.y-bola[1])-Math.hypot(b.x-bola[0],b.y-bola[1]))[0];
-  const framesDe = op => {
-    const kind = String(Array.isArray(op)?op[0]:op||'').toLowerCase();
-    const alvo = { x:Number(op?.[1])||0, y:Number(op?.[2])||0 };
-    const bolaVai = /pass|shoot|chut|clear|wall|drib|run/.test(kind);
-    const frames = [];
-    for (let t=0;t<=180;t+=3) {
-      const u = t/180, ease = 1-Math.pow(1-u,2);
-      const bx = bola[0]+(bolaVai?(alvo.x-bola[0])*ease:0);
-      const by = bola[1]+(bolaVai?(alvo.y-bola[1])*ease:0);
-      frames.push({ tick:t, ball:[Math.round(bx),Math.round(by)],
-        players: base.map(q=>{
-          let x=q.x, y=q.y;
-          if (q.id===focal.id) { const f=bolaVai?0.45:1;
-            x+=(alvo.x-q.x)*ease*f; y+=(alvo.y-q.y)*ease*f; }
-          else { x+=(bx-q.x)*0.08*ease; y+=(by-q.y)*0.08*ease; }
-          return [q.id,q.team,q.role,Math.round(x),Math.round(y)];
-        }) });
-    }
-    return frames;
-  };
-  return { focalId:focal.id, reconstruida:true,
-    opcoes:ops.slice(0,2).map(rotuloOpcaoCofre),
-    A:framesDe(ops[0]), B:framesDe(ops[1]) };
+// Jogada REAL do cofre (jojos 29/12): um replay so, sem ramo A/B, sem
+// cena reconstruida/inventada. Frames reais guardados pelo estudo de
+// replay: cena.jogada (novo) ou cena.A real antiga (nunca reconstruida).
+// Duracao: a jogada inteira ate o desfecho, teto de 30s, velocidade
+// normal (tick/60). Sem frame real = sem duvida, declara honesto.
+export function jogadaRealCofre(e) {
+  const c = e?.cena || {};
+  if (c.reconstruida) return null;
+  const frames = Array.isArray(c.jogada) && c.jogada.length ? c.jogada
+    : Array.isArray(c.frames) && c.frames.length ? c.frames
+    : Array.isArray(c.A) && c.A.length ? c.A : null;
+  if (!frames || frames.length < 2) return null;
+  const t0 = Number(frames[0]?.tick) || 0;
+  const t1 = Number(frames[frames.length-1]?.tick) || 0;
+  const duracaoSeg = Math.round(Math.max(0,(t1-t0)/60)*10)/10;
+  if (!(duracaoSeg > 0) || duracaoSeg > 30.5) return null;
+  return { frames, duracaoSeg, focalId: c.focalId ?? null,
+    resultado: c.resultado || e?.resultado || null };
 }
 // Motivo da duvida variado: categoria + opcoes + convicção + o que falta
 // separar muda por tipo de lance. Nada de mesma frase pra todo mundo.
 export function motivoDuvidaCofre(e) {
-  const ops = (e?.numbers?.opcoes||[]).map(rotuloOpcaoCofre);
+  // UMA jogada real do cofre, sem ramo A/B (jojos 29/12). Duvida bem
+  // explicada em portugues normal: o que aconteceu, onde ele travou e
+  // o que ele quer que o jojos julgue. Nada de "prefiro o A".
   const pref = e?.opiniao?.preferred==='B'?'B':'A';
   const pA = Number.isFinite(e?.opiniao?.probabilityA)?e.opiniao.probabilityA:0.5;
   const conv = Math.round((pref==='A'?pA:1-pA)*100);
   const cat = String(e?.category||'lance').replace(/_/g,' ');
-  const falta = { 'com bola':'se o passe sai limpo ou se ele devia ter chutado antes',
-    'sem bola':'se ele fecha a linha certa ou só corre atrás da jogada',
-    'defensiva':'se pressionar abre o gol ou se cobrir deixa o chute livre' }[cat]
-    || 'qual das duas leituras o replay sustenta melhor';
-  const a = ops[0]||'opção A', b = ops[1]||'opção B';
-  return 'Eu tô em dúvida de verdade aqui ('+cat+'): de um lado, '+a+
-    '; do outro, '+b+'. Eu prefiro o '+pref+', mas com só '+conv+
-    '% de convicção, entao quase empatou na minha cabeça. Minha dúvida é '+
-    falta+'. Assiste o A e o B separados e me diz onde eu li errado.';
+  const nota = Number.isFinite(Number(e?.notaThor)) ? Number(e.notaThor) : null;
+  const cenaTxt = { 'com bola':'Ele tá com a bola e precisa decidir rápido: '+
+      'continuar a jogada, passar pra quem tá livre ou chutar antes que fechem ele.',
+    'sem bola':'Ele tá sem a bola e precisa se posicionar: fechar a linha '+
+      'do passe, dar apoio pra quem tá com a bola ou atacar o espaço livre.',
+    'defensiva':'O outro time tá atacando e ele precisa defender: sair pra '+
+      'pressionar quem tá com a bola ou ficar cobrindo a linha do gol.' }[cat]
+    || 'É um lance que ele guardou no cofre porque não conseguiu fechar a leitura dele.';
+  const travou = { 'com bola':'Minha dúvida é se a decisão dele na hora foi a certa '+
+      'ou se ele demorou e deixou a jogada morrer.',
+    'sem bola':'Minha dúvida é se ele se posicionou onde a jogada pedia '+
+      'ou se só correu atrás dela e chegou atrasado.',
+    'defensiva':'Minha dúvida é se pressionar ali abre o gol atrás dele '+
+      'ou se ficar cobrindo deixa o chute livre na frente.' }[cat]
+    || 'Minha dúvida é se a leitura dele dessa jogada tá certa ou errada.';
+  return 'Eu guardei essa jogada no meu cofre porque fiquei em dúvida nela ('+cat+'). '+
+    cenaTxt+' '+travou+' Dei nota '+(nota??'sem dados')+'/10 pra jogada, com só '+
+    conv+'% de convicção — ou seja, quase empatou na minha cabeça e eu não '+
+    'consigo separar sozinho se foi escolha errada, tempo errado ou posição '+
+    'anterior errada. Assiste a jogada inteira (um replay só, sem ramo A/B) '+
+    'e me diz: foi bom, foi ruim ou é dúvida mesmo? E me explica onde eu li errado.';
 }
 
 // Jogador: alguns em bom/ruim, sem rating externo. Limiar da nota THOR
@@ -3003,11 +2994,12 @@ export function createHandler({ store: storeRaw, env }) {
               heuristicB: numbers?.heuristicB, opcoes: numbers?.opcoes } })) });
       }
 
-      // Cofre manda 3 duvidas PROPRIAS com replay, FORCADO (jojos
-      // 29/12): nunca bifurcacao/desafio/avaliacao. Entrada do estudo de
-      // replay sem cena gravada ganha cena reconstruida dos numeros do
-      // cofre (bola+6 jogadores+alvos A/B), gravada na entrada. GET ja
-      // forca; POST /cofre/duvidas/forcar e o comando da VPS.
+      // Cofre manda 3 duvidas PROPRIAS, UMA jogada real cada, sem
+      // ramo A/B (jojos 29/12): nunca bifurcacao/desafio/avaliacao,
+      // nunca cena reconstruida/inventada. Replay da jogada inteira
+      // ate o desfecho, teto 30s, velocidade normal, campo maior.
+      // 3 todo dia: GET ja forca, renova 04:00, respondida sai e
+      // entra a proxima. POST /cofre/duvidas/forcar = comando VPS.
       const gerarDuvidasCofre = async () => {
         const entries = decidirCofre(await cofreEntries());
         const fbs = [];
@@ -3039,8 +3031,7 @@ export function createHandler({ store: storeRaw, env }) {
             !respondidas.has(e.entryId) &&
             !usadosFora.has(String(e.playId)) &&
             !usadosFora.has(String(e.entryId)) &&
-            opcoesDistintas(e.numbers?.opcoes) &&
-            (e.cena?.A?.length || e.cena?.B?.length || cenaReconstruidaCofre(e)))
+            jogadaRealCofre(e))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
         // Diversifica categoria: nao manda 3 iguais.
         const escolhidas = [], cats = new Set();
@@ -3053,29 +3044,23 @@ export function createHandler({ store: storeRaw, env }) {
           if (escolhidas.length >= 3) break;
           if (!escolhidas.includes(e)) escolhidas.push(e);
         }
-        // Grava a cena reconstruida na entrada (estavel, nao regenera).
-        const gravar = escolhidas.filter(e => !(e.cena?.A?.length || e.cena?.B?.length));
-        if (gravar.length) {
-          const porId = new Map(gravar.map(e => [e.entryId, cenaReconstruidaCofre(e)]));
-          const todas = await cofreEntries();
-          await saveCofre(todas.map(e => porId.has(e.entryId)
-            ? { ...e, cena: porId.get(e.entryId) } : e), []);
-          for (const e of gravar) e.cena = porId.get(e.entryId);
-        }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
           playId: e.playId, date: e.date || todaySaoPaulo(),
           category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
           criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
           preferred: e.opiniao?.preferred || null,
           probabilityA: e.opiniao?.probabilityA ?? null,
-          opcoes: (e.numbers?.opcoes || []).map(rotuloOpcaoCofre),
-          cena: e.cena, resultado: e.cena?.resultado || null,
+          cena: { jogada: jogadaRealCofre(e).frames,
+            duracaoSeg: jogadaRealCofre(e).duracaoSeg,
+            focalId: jogadaRealCofre(e).focalId },
+          duracaoSeg: jogadaRealCofre(e).duracaoSeg,
+          resultado: jogadaRealCofre(e).resultado,
           origem: 'cofre-proprio' }));
         return { ok: true, duvidas, totalDuvidas: candidatas.length,
           respondidas: respondidas.size, forcado: true,
           note: duvidas.length >= 3
-            ? '3 duvidas proprias do cofre com replay (cena reconstruida dos numeros guardados quando nao havia frame; nunca bifurcacao/desafio/avaliacao). Teu veredito vira reflexao das 04:00, nao ordem.'
-            : 'So ' + duvidas.length + ' entrada(s) propria(s) do estudo de replay no cofre agora; nao completo com bifurcacao/desafio/avaliacao. Roda o estudo de replay na VPS pra ele guardar mais.' };
+            ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
+            : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
       };
       if (route === '/cofre/duvidas' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
@@ -3143,7 +3128,16 @@ export function createHandler({ store: storeRaw, env }) {
           .slice(0, 60)
           .filter(e => e?.playId && e?.entryId && e?.numbers?.a?.length === 29 &&
             e?.numbers?.b?.length === 29 && e?.opiniao)
-          .map(e => ({ ...e, cena: (e.cena?.A?.length || e.cena?.B?.length) ? { focalId: e.cena.focalId ?? null, opcoes: e.cena.opcoes || null, A: (e.cena.A || []).slice(0,181), B: (e.cena.B || []).slice(0,181) } : null, origem: 'estudo-replay',
+          .map(e => ({ ...e, cena: (() => { const jog = e.cena?.jogada?.length ? e.cena.jogada : e.cena?.frames?.length ? e.cena.frames : null;
+            if (jog) { const t0 = Number(jog[0]?.tick)||0;
+              const dentro = jog.filter(f => ((Number(f?.tick)||0)-t0)/60 <= 30);
+              const passo = dentro.length > 901 ? 2 : 1;
+              return { focalId: e.cena.focalId ?? null,
+                jogada: dentro.filter((_,i)=>i%passo===0 || i===dentro.length-1),
+                resultado: e.cena.resultado || e.resultado || null }; }
+            return (e.cena?.A?.length && !e.cena?.reconstruida)
+              ? { focalId: e.cena.focalId ?? null, A: (e.cena.A||[]).slice(0,1801),
+                  resultado: e.cena.resultado || null } : null; })(), origem: 'estudo-replay',
             feedback: { votos: 0, concordam: 0, divergem: 0,
               retrucadas: 0, veredito: null } })).map(decidirJogadaCofre);
         const excluir = (Array.isArray(body?.excluir) ? body.excluir : [])
@@ -3153,7 +3147,7 @@ export function createHandler({ store: storeRaw, env }) {
         // Cena que chega depois gruda na entrada que ja existia.
         const cenaNova = new Map(novas.filter(e=>e.cena).map(e=>[e.playId,e.cena]));
         merged.entries = merged.entries.map(e =>
-          cenaNova.has(e.playId) && !(e.cena?.A?.length||e.cena?.B?.length)
+          cenaNova.has(e.playId) && !jogadaRealCofre(e)
             ? { ...e, cena: cenaNova.get(e.playId) } : e);
         const excluirIds = new Set(excluir.map(x => x.playId));
         const kept = merged.entries.filter(e => !excluirIds.has(e.playId));

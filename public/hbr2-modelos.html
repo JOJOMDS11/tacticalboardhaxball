@@ -1911,8 +1911,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
  return updateBtn;
 }
 
-      // Campinho da duvida do cofre: replay A/B pra assistir antes de
-      // responder. Frames [{tick,ball:[x,y],players:[[id,team,role,x,y]]}]
+      // Campinho da duvida do cofre: UMA jogada real, um replay so,
+      // sem ramo A/B (jojos 29/12). Campo maior, velocidade normal
+      // (tick/60), jogada inteira ate o desfecho, teto 30s.
+      // Frames [{tick,ball:[x,y],players:[[id,team,role,x,y]]}]
       // em coords do campo Bazinga (x -620..620, y -270..270).
       function cofreReplay(e){
         const cena=e.cena||{};
@@ -1920,40 +1922,30 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           ball:Array.isArray(f.ball)?{x:f.ball[0],y:f.ball[1]}:f.ball||null,
           entities:(f.players||f.entities||[]).map(q=>Array.isArray(q)
             ?{id:q[0],team:q[1],role:q[2],x:q[3],y:q[4]}:q)}));
-        const tracks={A:norm(cena.A),B:norm(cena.B)};
-        const wrap=document.createElement("div");
-        if(!tracks.A.length&&!tracks.B.length){
-          wrap.innerHTML="<p class='stat-sub'>⚠ Esta dúvida antiga entrou no cofre sem cena gravada — não dá pra assistir esta. As próximas já vêm com replay.</p>";
-          return wrap;
+        const track=norm(cena.jogada||cena.frames||cena.A);
+        const outer=document.createElement("div");
+        if(track.length<2){
+          outer.innerHTML="<p class='stat-sub'>⚠ Esta dúvida entrou no cofre sem o replay real da jogada — não dá pra assistir esta. Não invento cena: as próximas vêm com a jogada real guardada.</p>";
+          return outer;
         }
-        wrap.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin:8px 0";
-        const canvases={};
-        for(const lado of["A","B"]){
-          const box=document.createElement("div");
-          const lab=document.createElement("div");lab.className="stat-sub";
-          lab.textContent="Ramo "+lado+(cena.opcoes?.[lado==="A"?0:1]?" — "+cena.opcoes[lado==="A"?0:1]:"");
-          const cv=document.createElement("canvas");cv.width=1200;cv.height=540;
-          cv.style.cssText="width:100%;height:auto;border-radius:10px;background:#3f3f3f";
-          cv.setAttribute("aria-label","Replay ramo "+lado+" da dúvida do cofre");
-          box.append(lab,cv);wrap.append(box);canvases[lado]=cv;
-        }
+        const cv=document.createElement("canvas");cv.width=1240;cv.height=540;
+        cv.style.cssText="width:100%;height:auto;border-radius:10px;background:#3f3f3f;display:block";
+        cv.setAttribute("aria-label","Replay da jogada do cofre");
         const bar=document.createElement("div");
-        bar.style.cssText="display:flex;gap:8px;align-items:center;margin:4px 0 8px";
-        const btnA=document.createElement("button");btnA.type="button";btnA.textContent="▶ Play A";
-        const btnB=document.createElement("button");btnB.type="button";btnB.textContent="▶ Play B";
+        bar.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0 8px";
+        const btn=document.createElement("button");btn.type="button";btn.textContent="▶ Assistir jogada";
         const tempo=document.createElement("span");tempo.className="stat-sub";
-        bar.append(btnA,btnB,tempo);
-        const outer=document.createElement("div");outer.append(wrap,bar);
-        const draw=(cv,entities,ball)=>{
+        bar.append(btn,tempo);outer.append(cv,bar);
+        const draw=(entities,ball)=>{
           const x=cv.getContext("2d");
-          x.fillStyle="#3f3f3f";x.fillRect(0,0,1200,540);
-          x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(50,30,1100,480);
-          x.beginPath();x.moveTo(600,30);x.lineTo(600,510);x.stroke();
-          x.beginPath();x.arc(600,270,80,0,7);x.stroke();
-          for(const g of[-1,1]){x.strokeRect(600+g*550-(g<0?35:0),190,35,160);
+          x.fillStyle="#3f3f3f";x.fillRect(0,0,1240,540);
+          x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(70,30,1100,480);
+          x.beginPath();x.moveTo(620,30);x.lineTo(620,510);x.stroke();
+          x.beginPath();x.arc(620,270,80,0,7);x.stroke();
+          for(const g of[-1,1]){x.strokeRect(620+g*550-(g<0?35:0),190,35,160);
             for(const y of[-80,80]){x.fillStyle=g<0?"#e55":"#66f";
-              x.beginPath();x.arc(600+g*550,270+y,8,0,7);x.fill();}}
-          const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
+              x.beginPath();x.arc(620+g*550,270+y,8,0,7);x.fill();}}
+          const px=v=>620+(Number(v)||0),py=v=>270+(Number(v)||0);
           const seen=new Set(),drawn=[];
           for(const q of entities||[]){const k=q.team+":"+q.id+":"+q.role;
             if(seen.has(k))continue;seen.add(k);
@@ -1976,14 +1968,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             x.arc(px(ball.x),py(ball.y),10,0,7);x.fill();
             x.strokeStyle="#000";x.lineWidth=2;x.stroke();}
         };
-        const dur=fr=>fr.length?Math.max(100,(fr[fr.length-1].tick-fr[0].tick)/60*1000):0;
-        const totalMs=Math.max(dur(tracks.A),dur(tracks.B),100);
-        const frameAt=(fr,ms)=>{
-          if(!fr.length)return null;
-          const span=fr[fr.length-1].tick-fr[0].tick;
-          const target=fr[0].tick+(span>0?ms/totalMs*span:0);
-          let i=0;while(i<fr.length-2&&fr[i+1].tick<=target)i++;
-          const a=fr[i],b=fr[Math.min(i+1,fr.length-1)];
+        const spanTicks=Math.max(1,track[track.length-1].tick-track[0].tick);
+        const totalMs=Math.min(30000,spanTicks/60*1000);
+        const frameAt=ms=>{
+          const target=track[0].tick+ms/1000*60;
+          let i=0;while(i<track.length-2&&track[i+1].tick<=target)i++;
+          const a=track[i],b=track[Math.min(i+1,track.length-1)];
           const t=b.tick>a.tick?Math.max(0,Math.min(1,(target-a.tick)/(b.tick-a.tick))):0;
           const byKey=new Map(b.entities.map(q=>[q.team+":"+q.id,q]));
           const entities=a.entities.map(q=>{const r=byKey.get(q.team+":"+q.id);
@@ -1992,31 +1982,24 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             y:a.ball.y+(b.ball.y-a.ball.y)*t}:a.ball;
           return{entities,ball};
         };
-        let playing=false,raf=null,startStamp=null,offsetMs=0,playingSide=null;
-        const offsets={A:0,B:0};
-        const render=(ms,lado)=>{
-          for(const l of(lado?[lado]:["A","B"])){const f=frameAt(tracks[l],ms);
-            if(f)draw(canvases[l],f.entities,f.ball);}
-          tempo.textContent=(lado?"Ramo "+lado+" · ":"")+(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s";
-        };
+        let playing=false,raf=null,startStamp=null,offsetMs=0;
+        const render=ms=>{const f=frameAt(ms);draw(f.entities,f.ball);
+          tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s · velocidade normal";};
         const stop=()=>{playing=false;if(raf)cancelAnimationFrame(raf);raf=null;};
-        const playSide=(lado,btn)=>{
-          if(playing&&playingSide===lado){stop();btn.textContent="▶ Continuar "+lado;return;}
-          stop();playingSide=lado;
-          if(offsets[lado]>=totalMs)offsets[lado]=0;
-          playing=true;btn.textContent="⏸ Pausar "+lado;startStamp=null;
+        btn.onclick=()=>{
+          if(playing){stop();btn.textContent="▶ Continuar jogada";return;}
+          if(offsetMs>=totalMs)offsetMs=0;
+          playing=true;btn.textContent="⏸ Pausar";startStamp=null;
           const step=stamp=>{
-            if(!playing||playingSide!==lado)return;
-            if(startStamp==null)startStamp=stamp-offsets[lado];
-            offsets[lado]=stamp-startStamp;
-            if(offsets[lado]>=totalMs){offsets[lado]=totalMs;render(offsets[lado],lado);stop();
-              btn.textContent="↻ Rever "+lado;return;}
-            render(offsets[lado],lado);raf=requestAnimationFrame(step);
+            if(!playing)return;
+            if(startStamp==null)startStamp=stamp-offsetMs;
+            offsetMs=stamp-startStamp;
+            if(offsetMs>=totalMs){offsetMs=totalMs;render(offsetMs);stop();
+              btn.textContent="↻ Rever jogada";return;}
+            render(offsetMs);raf=requestAnimationFrame(step);
           };
           raf=requestAnimationFrame(step);
         };
-        btnA.onclick=()=>playSide("A",btnA);
-        btnB.onclick=()=>playSide("B",btnB);
         render(0);
         return outer;
       }
@@ -2064,20 +2047,16 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           [duvidasFiltradas[cofreDuvidaPage]].forEach((e)=>{const i=cofreDuvidaPage;
             const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-            const op=(e.opcoes||[]).map(o=>Array.isArray(o)?o[0]:o).filter(Boolean).join(" × ");
             card.innerHTML="<strong>Dúvida "+(i+1)+" de "+duvidasFiltradas.length+"</strong> · "+esc(e.category||"lance")+
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
               "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>"+
-              (op?"<p class='stat-sub'>Opções dele: "+esc(op)+(e.preferred?" · ele prefere "+e.preferred:"")+"</p>":"")+
               (e.replay?"<p class='stat-sub'>Replay: "+esc(e.replay)+"</p>":"")+
-              (()=>{const r=e.resultado||e.cena?.resultado;if(!r)return "<p class='stat-sub'><strong>Resultado:</strong> sem contagem guardada nesta dúvida antiga.</p>";
-                const linha=lado=>{const x=r[lado]||{};return x.golPct==null?"<strong>"+lado+":</strong> sem contagem de gol guardada"
-                  :"<strong>"+lado+":</strong> "+(x.golPct>0?"saiu gol em "+x.golPct+"%":"não saiu gol")+
-                   " das "+(x.repeticoes||"")+" repetições"+
-                   (x.chuteSemGolPct?", chute sem gol "+x.chuteSemGolPct+"%":"")+
-                   (x.posseAdversarioPct?", posse do adversário "+x.posseAdversarioPct+"%":"")+
-                   (x.posseMantidaPct?", posse mantida "+x.posseMantidaPct+"%":"");};
-                return "<p><strong>Resultado — foi gol ou não:</strong><br>"+linha("A")+"<br>"+linha("B")+"</p>";})();
+              (()=>{const r=e.resultado||e.cena?.resultado;
+                if(!r)return "<p class='stat-sub'><strong>Resultado:</strong> não guardado nesta jogada — assiste até o fim pra ver se foi gol.</p>";
+                if(typeof r==="string")return "<p><strong>Resultado — foi gol ou não:</strong> "+esc(r)+"</p>";
+                if(r.texto)return "<p><strong>Resultado — foi gol ou não:</strong> "+esc(r.texto)+"</p>";
+                if(r.foiGol!=null)return "<p><strong>Resultado — foi gol ou não:</strong> "+(r.foiGol?"foi gol":"não foi gol")+"</p>";
+                return "<p class='stat-sub'><strong>Resultado:</strong> não guardado nesta jogada — assiste até o fim pra ver se foi gol.</p>";})()
             const ta=document.createElement("textarea");ta.rows=3;ta.style.width="100%";
             ta.placeholder="Explica pra ele o que tu achas dessa jogada…";
             const row=document.createElement("div");row.className="players-tools";
