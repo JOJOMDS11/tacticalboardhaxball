@@ -179,7 +179,7 @@ const PLAYER_BALL_CONTACT_DISTANCE=HAXBALL_PHYSICS.player.radius+HAXBALL_PHYSICS
 const HAXBALL_KICK_IMPULSE=HAXBALL_PHYSICS.player.kickStrength*HAXBALL_PHYSICS.ball.invMass;
 const PASS_FORCE_MIN=.55,PASS_FORCE_MAX=1.25,BLUE_PERCEPTION_DELAY_FRAMES=12,RED_CONTROL_MAX_SPEED=7.2;
 const passForceOf=action=>action?.t==='passe'?Math.max(PASS_FORCE_MIN,Math.min(PASS_FORCE_MAX,Number(action.force)||1)):1;
-// Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/3º passe e chute).
+// Fila de ações do lance: k = 1ª ação, seq = seguintes (tabela/2º/2º passe e chute).
 // o.f continua sendo seq[0] pra compatibilidade com desenhos antigos.
 const chainOf=o=>[o?.k,...(Array.isArray(o?.seq)?o.seq:o?.f?[o.f]:[])].filter(Boolean);
 const plannedPasses=o=>chainOf(o).filter(a=>a.t==='passe').length;
@@ -680,7 +680,7 @@ function ordemLabels(order,ordens,li,frame){
   chainOf(order).forEach(a=>add(++n,a.t==='passe'?'passe':'chute',frame.a[a.i],a));
   return geo;
 }
-function drawField(ctx,frame,order,overlay){
+function drawField(ctx,frame,order,overlay){try{const _cv=ctx.canvas;_cv.__thorPosicoes={bola:{x:frame.b[0],y:frame.b[1]},jogadores:[...frame.a.map((p,i)=>({team:'red',role:NM[i],x:p[0],y:p[1]})),...frame.d.map((p,i)=>({team:'blue',role:NM[i],x:p[0],y:p[1]}))]};}catch(e){}
   /* Campo BAZINGA igual ao desafio: cinza, circulo 80, sem area,
      gol 35x160 e traves. Fisica ja era Bazinga; agora o desenho tambem. */
   const X=v=>600+v,Y=v=>270+v;
@@ -905,7 +905,7 @@ async function render(){
       :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
        +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>')
     +(sol.provaSelada?.selada?'<span class="chip">🔐 prova selada <b>'+String(sol.provaSelada.hash||'').slice(0,8)+'</b>'+(sol.provaSelada.aberta?' · aberta':'')+'</span>':'<span class="chip">sem prova selada (dia antigo)</span>')
-    +'<span class="chip">lances <b>'+sol.path.length+'/3</b></span>'
+    +'<span class="chip">lances <b>'+sol.path.length+'/2</b></span>'
     +'<span class="chip">passes <b>'+sol.passes+'</b></span>'
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
@@ -914,7 +914,7 @@ async function render(){
     +'<canvas id="field" width="1200" height="540" title="Clica no desenho pra pausar/continuar" style="margin-top:14px;cursor:pointer"></canvas>'
     /* Abre PAUSADO NO DESENHO do lance 1 pra olhar o setup. Play
        grande comeca; Ver replay todo fica sempre visivel ao lado e
-       roda os 3 lances emendados sem pausa. Lance 1/2/3 so seleciona
+       roda os 3 lances emendados sem pausa. Lance 1/2/2 so seleciona
        e congela no desenho inicial daquele lance, sem tocar direto. */
     +'<div class="row" id="playerBar" style="margin-top:10px;align-items:center;gap:8px;background:#171529;border:1px solid #4b4269;border-radius:12px;padding:10px 12px">'
     +'<button type="button" class="play" id="plPlay" style="font-size:20px;padding:13px 30px">▶ Play — lance 1</button>'
@@ -1126,7 +1126,7 @@ async function render(){
      lance 1 -> 2 -> 3 direto, sem setTimeout, sem re-simular no meio,
      sem pausa entre lances. Se perder a bola (ou der gol), a timeline
      do replay todo para ali: uma tentativa, erro visivel. Botao
-     Lance 1/2/3 toca so aquele lance, tambem continuo. */
+     Lance 1/2/2 toca so aquele lance, tambem continuo. */
   const timelines=[],startFrames=[],allFrames=[],allBounds=[];
   {let state=copia(sol.s0),parou=false;
    for(let li=0;li<sol.path.length;li++){
@@ -1155,7 +1155,7 @@ async function render(){
     pl.drawn=i;pl.lance=lanceAt(i);
     const bound=pl.bounds.find(b=>b.lance===pl.lance);
     const local=bound?i-bound.start:i;
-    drawField(ctx,pl.frames[i],sol.path[pl.lance]||null,overlayLance(pl.lance,pl.playing?.45:1));
+    drawField(ctx,pl.frames[i],sol.path[pl.lance]||null,overlayLance(pl.lance,pl.playing?.45:1));try{ctx.canvas.__thorSegundo=i/60;}catch(e){}
     $('plBar').value=pl.frames.length>1?String(Math.round(i/(pl.frames.length-1)*1000)):'0';
     if(pl.playing&&pl.statusLance!==pl.lance){
       pl.statusLance=pl.lance;
@@ -1166,7 +1166,7 @@ async function render(){
   const plFim=()=>{
     pl.pos=Math.max(0,pl.frames.length-1);pl.playing=false;plDraw(true);plStop();
     const res=sol.resultadoEscondido?'':(' — '+(resultadoLance[pl.lance]||''));
-    plStatus(pl.mode==='all'?'Fim do replay todo'+res+'. Play revê tudo; Lance 1/2/3 congela no desenho de um lance.':'Fim do lance '+(pl.lance+1)+res+'. Play revê este lance; Ver replay todo roda os 3 seguidos.');
+    plStatus(pl.mode==='all'?'Fim do replay todo'+res+'. Play revê tudo; Lance 1/2/2 congela no desenho de um lance.':'Fim do lance '+(pl.lance+1)+res+'. Play revê este lance; Ver replay todo roda os 3 seguidos.');
   };
   const plStep=now=>{
     if(!pl.playing)return;
@@ -1630,5 +1630,95 @@ $('nextDay').onclick=()=>shiftDay(1);
 })();
 </script>
 
+
+<script>
+/* Marcar momento (jojos 29/12): pausa, marca ate 2 anexos de trecho com
+   print do frame + segundo + posicoes bola/jogadores; vai junto do
+   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao 04:00.
+   Ele recebe tempo+posicao daquele frame, nao so o texto solto. */
+(function(){
+ if(window.__thorMomentosInit)return;window.__thorMomentosInit=true;
+ window.__thorMomentos=[];
+ var tray=document.createElement('div');
+ tray.id='thorMomentosTray';
+ tray.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;display:none;gap:8px;align-items:center;background:rgba(12,10,26,.94);border:2px solid #7c3aed;border-radius:12px;padding:8px 10px;color:#fff;font:13px system-ui;max-width:96vw;flex-wrap:wrap';
+ document.body.appendChild(tray);
+ function renderTray(){
+  var ms=window.__thorMomentos;
+  tray.style.display=ms.length?'flex':'none';
+  tray.innerHTML='<strong>🎬 Anexos '+ms.length+'/2</strong> <span style="opacity:.8">vão junto do teu feedback</span>';
+  ms.forEach(function(m,i){
+   var w=document.createElement('span');w.style.cssText='display:inline-flex;gap:4px;align-items:center';
+   var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
+   img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
+   var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
+   x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
+   w.append(img,lab,x);tray.append(w);
+  });
+ }
+ function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
+ function segundoDe(cv){
+  if(cv.__thorSegundo!=null&&isFinite(cv.__thorSegundo))return Math.round(cv.__thorSegundo*10)/10;
+  var el=cv;
+  for(var i=0;i<5&&el;i++){el=el.parentElement;if(!el)break;
+   var m=(el.textContent||'').match(/(\d+[.,]\d+)\s*s\s*\//);
+   if(m)return parseFloat(m[1].replace(',','.'));}
+  return null;
+ }
+ function snap(cv){try{var c=document.createElement('canvas');var w=640;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);}catch(e){return null;}}
+ function posDe(cv){try{return cv.__thorPosicoes?JSON.parse(JSON.stringify(cv.__thorPosicoes)):null;}catch(e){return null;}}
+ function marcar(cv,btn){
+  if(cv.__thorGravando){
+   clearInterval(cv.__thorGravando.timer);var g=cv.__thorGravando;cv.__thorGravando=null;
+   var fim=segundoDe(cv); if(fim==null||fim<g.inicio)fim=g.inicio;
+   g.frames.push({segundo:fim,posicoes:posDe(cv)});
+   window.__thorMomentos.push({tipo:'trecho',inicio:g.inicio,fim:fim,segundo:g.inicio,print:snap(cv),posicoes:posDe(cv),frames:g.frames.slice(0,100),origem:location.pathname+' '+(cv.id||cv.getAttribute('aria-label')||'campo')});
+   btn.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';renderTray();syncBtns();return;
+  }
+  if(window.__thorMomentos.length>=2){alert('Já tem 2 anexos — tira um na bandeja embaixo pra gravar outro.');return;}
+  var inicio=segundoDe(cv); if(inicio==null)inicio=0;
+  var frames=[{segundo:inicio,posicoes:posDe(cv)}];
+  var timer=setInterval(function(){var t=segundoDe(cv);if(t!=null&&frames.length<100&&t>=inicio)frames.push({segundo:t,posicoes:posDe(cv)});},100);
+  cv.__thorGravando={inicio:inicio,frames:frames,timer:timer};
+  btn.textContent='⏹ Parar trecho (começou '+inicio.toFixed(1).replace('.',',')+'s)';
+ }
+ function attach(cv){
+  if(cv.__thorMomentoBtn||cv.width<400)return;cv.__thorMomentoBtn=true;
+  var b=document.createElement('button');b.type='button';b.dataset.thorMomentoBtn='1';
+  b.style.cssText='margin:6px 0;font-weight:800';
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';
+  b.title='Grava um trecho (ex.: 0,8 até 1,2s): aperta pra começar, deixa rodar, aperta pra parar. Até 2 anexos; frames+posições vão junto do feedback — escreve anexo 1 / anexo 2 no texto';
+  b.onclick=function(){marcar(cv,b);};
+  cv.insertAdjacentElement('afterend',b);
+ }
+ function scan(){document.querySelectorAll('canvas').forEach(attach);}
+ scan();
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ /* Anexa os momentos em qualquer feedback que sair da pagina e
+    limpa a bandeja so depois do servidor confirmar (resposta ok). */
+ var origFetch=window.fetch.bind(window);
+ window.fetch=function(input,init){
+  try{
+   var url=typeof input==='string'?input:(input&&input.url)||'';
+   var method=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+   if(method==='POST'&&window.__thorMomentos.length&&
+      /(\/reviews|\/bifurcation|\/cofre\/duvidas\/feedback|\/thor-desafios\/feedback)/.test(url)&&
+      init&&typeof init.body==='string'){
+    var body=JSON.parse(init.body);
+    if(body&&typeof body==='object'&&!Array.isArray(body)){
+     body.momentos=window.__thorMomentos;
+     init=Object.assign({},init,{body:JSON.stringify(body)});
+     return origFetch(input,init).then(function(r){
+      if(r.ok){window.__thorMomentos=[];renderTray();syncBtns();}
+      return r;});
+    }
+   }
+  }catch(e){}
+  return origFetch(input,init);
+ };
+})();
+</script>
 </body>
 </html>

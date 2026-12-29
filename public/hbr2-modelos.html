@@ -1935,8 +1935,8 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         bar.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0 8px";
         const btn=document.createElement("button");btn.type="button";btn.textContent="▶ Assistir jogada";
         const tempo=document.createElement("span");tempo.className="stat-sub";
-        bar.append(btn,tempo);outer.append(cv,bar);
-        const draw=(entities,ball)=>{
+        const dica=document.createElement("span");dica.className="stat-sub";dica.textContent="Espaço = pausar/iniciar";bar.append(btn,tempo,dica);outer.append(cv,bar);
+        const draw=(entities,ball)=>{cv.__thorPosicoes={bola:ball,jogadores:entities};
           const x=cv.getContext("2d");
           x.fillStyle="#3f3f3f";x.fillRect(0,0,1240,540);
           x.strokeStyle="#fff";x.lineWidth=3;x.strokeRect(70,30,1100,480);
@@ -1983,10 +1983,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           return{entities,ball};
         };
         let playing=false,raf=null,startStamp=null,offsetMs=0;
-        const render=ms=>{const f=frameAt(ms);draw(f.entities,f.ball);
+        const render=ms=>{cv.__thorSegundo=ms/1000;const f=frameAt(ms);draw(f.entities,f.ball);
           tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s · velocidade normal";};
         const stop=()=>{playing=false;if(raf)cancelAnimationFrame(raf);raf=null;};
-        btn.onclick=()=>{
+        const toggle=()=>{
           if(playing){stop();btn.textContent="▶ Continuar jogada";return;}
           if(offsetMs>=totalMs)offsetMs=0;
           playing=true;btn.textContent="⏸ Pausar";startStamp=null;
@@ -2000,6 +2000,16 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           };
           raf=requestAnimationFrame(step);
         };
+        btn.onclick=()=>{toggle();btn.blur();};
+        // Espaco pausar/iniciar (jojos gosta): fora de campo de texto,
+        // sem rolar a pagina; so o replay visivel na tela responde.
+        document.addEventListener("keydown",ev=>{
+          if(ev.code!=="Space"&&ev.key!==" ")return;
+          const tag=(ev.target?.tagName||"").toLowerCase();
+          if(tag==="textarea"||tag==="input"||tag==="select"||ev.target?.isContentEditable)return;
+          if(!outer.isConnected||!outer.offsetParent)return;
+          ev.preventDefault();toggle();
+        });
         render(0);
         return outer;
       }
@@ -2090,6 +2100,96 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
       }
       loadCofreDuvidas();
+</script>
+
+<script>
+/* Marcar momento (jojos 29/12): pausa, marca ate 2 anexos de trecho com
+   print do frame + segundo + posicoes bola/jogadores; vai junto do
+   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao 04:00.
+   Ele recebe tempo+posicao daquele frame, nao so o texto solto. */
+(function(){
+ if(window.__thorMomentosInit)return;window.__thorMomentosInit=true;
+ window.__thorMomentos=[];
+ var tray=document.createElement('div');
+ tray.id='thorMomentosTray';
+ tray.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;display:none;gap:8px;align-items:center;background:rgba(12,10,26,.94);border:2px solid #7c3aed;border-radius:12px;padding:8px 10px;color:#fff;font:13px system-ui;max-width:96vw;flex-wrap:wrap';
+ document.body.appendChild(tray);
+ function renderTray(){
+  var ms=window.__thorMomentos;
+  tray.style.display=ms.length?'flex':'none';
+  tray.innerHTML='<strong>🎬 Anexos '+ms.length+'/2</strong> <span style="opacity:.8">vão junto do teu feedback</span>';
+  ms.forEach(function(m,i){
+   var w=document.createElement('span');w.style.cssText='display:inline-flex;gap:4px;align-items:center';
+   var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
+   img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
+   var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
+   x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
+   w.append(img,lab,x);tray.append(w);
+  });
+ }
+ function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
+ function segundoDe(cv){
+  if(cv.__thorSegundo!=null&&isFinite(cv.__thorSegundo))return Math.round(cv.__thorSegundo*10)/10;
+  var el=cv;
+  for(var i=0;i<5&&el;i++){el=el.parentElement;if(!el)break;
+   var m=(el.textContent||'').match(/(\d+[.,]\d+)\s*s\s*\//);
+   if(m)return parseFloat(m[1].replace(',','.'));}
+  return null;
+ }
+ function snap(cv){try{var c=document.createElement('canvas');var w=640;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);}catch(e){return null;}}
+ function posDe(cv){try{return cv.__thorPosicoes?JSON.parse(JSON.stringify(cv.__thorPosicoes)):null;}catch(e){return null;}}
+ function marcar(cv,btn){
+  if(cv.__thorGravando){
+   clearInterval(cv.__thorGravando.timer);var g=cv.__thorGravando;cv.__thorGravando=null;
+   var fim=segundoDe(cv); if(fim==null||fim<g.inicio)fim=g.inicio;
+   g.frames.push({segundo:fim,posicoes:posDe(cv)});
+   window.__thorMomentos.push({tipo:'trecho',inicio:g.inicio,fim:fim,segundo:g.inicio,print:snap(cv),posicoes:posDe(cv),frames:g.frames.slice(0,100),origem:location.pathname+' '+(cv.id||cv.getAttribute('aria-label')||'campo')});
+   btn.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';renderTray();syncBtns();return;
+  }
+  if(window.__thorMomentos.length>=2){alert('Já tem 2 anexos — tira um na bandeja embaixo pra gravar outro.');return;}
+  var inicio=segundoDe(cv); if(inicio==null)inicio=0;
+  var frames=[{segundo:inicio,posicoes:posDe(cv)}];
+  var timer=setInterval(function(){var t=segundoDe(cv);if(t!=null&&frames.length<100&&t>=inicio)frames.push({segundo:t,posicoes:posDe(cv)});},100);
+  cv.__thorGravando={inicio:inicio,frames:frames,timer:timer};
+  btn.textContent='⏹ Parar trecho (começou '+inicio.toFixed(1).replace('.',',')+'s)';
+ }
+ function attach(cv){
+  if(cv.__thorMomentoBtn||cv.width<400)return;cv.__thorMomentoBtn=true;
+  var b=document.createElement('button');b.type='button';b.dataset.thorMomentoBtn='1';
+  b.style.cssText='margin:6px 0;font-weight:800';
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';
+  b.title='Grava um trecho (ex.: 0,8 até 1,2s): aperta pra começar, deixa rodar, aperta pra parar. Até 2 anexos; frames+posições vão junto do feedback — escreve anexo 1 / anexo 2 no texto';
+  b.onclick=function(){marcar(cv,b);};
+  cv.insertAdjacentElement('afterend',b);
+ }
+ function scan(){document.querySelectorAll('canvas').forEach(attach);}
+ scan();
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ /* Anexa os momentos em qualquer feedback que sair da pagina e
+    limpa a bandeja so depois do servidor confirmar (resposta ok). */
+ var origFetch=window.fetch.bind(window);
+ window.fetch=function(input,init){
+  try{
+   var url=typeof input==='string'?input:(input&&input.url)||'';
+   var method=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+   if(method==='POST'&&window.__thorMomentos.length&&
+      /(\/reviews|\/bifurcation|\/cofre\/duvidas\/feedback|\/thor-desafios\/feedback)/.test(url)&&
+      init&&typeof init.body==='string'){
+    var body=JSON.parse(init.body);
+    if(body&&typeof body==='object'&&!Array.isArray(body)){
+     body.momentos=window.__thorMomentos;
+     init=Object.assign({},init,{body:JSON.stringify(body)});
+     return origFetch(input,init).then(function(r){
+      if(r.ok){window.__thorMomentos=[];renderTray();syncBtns();}
+      return r;});
+    }
+   }
+  }catch(e){}
+  return origFetch(input,init);
+ };
+})();
 </script>
 </body>
 </html>

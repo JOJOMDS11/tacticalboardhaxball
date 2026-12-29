@@ -286,7 +286,7 @@ function fieldBackground(){
    x.arc(600+g*550,270+y,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();}}
  fieldBackgroundCache=c;return c;
 }
-function drawEntities(canvas,entities,ball,focalId){
+function drawEntities(canvas,entities,ball,focalId){canvas.__thorPosicoes={bola:ball,jogadores:entities};
  if(canvas.width!==1200)canvas.width=1200;
  if(canvas.height!==540)canvas.height=540;
  const x=canvas.getContext('2d');
@@ -463,7 +463,7 @@ let branchEnded={A:false,B:false};
 function branchPlayer(branch){
  return createReplayPlayer({
   tracks:[],
-  onFrame:({timeMs})=>{
+  onFrame:({timeMs})=>{const _a=$('fieldA'),_b=$('fieldB');if(_a)_a.__thorSegundo=timeMs/1000;if(_b)_b.__thorSegundo=timeMs/1000;
    const total=Math.max(players.A?.durationMs||0,players.B?.durationMs||0);
    if(total>0)$('seekRange').value=String(Math.round(Math.min(timeMs,total)/total*1000));
    if(!(branchEnded.A&&branchEnded.B))
@@ -664,7 +664,7 @@ function statsRows(item){
  const oc={A:item.simulation.branches.A.outcomeCounts,B:item.simulation.branches.B.outcomeCounts};
  const rows=[];const group=t=>rows.push({group:t});
  const num=(label,a,b,fmt,better)=>rows.push({label,a,b,fmt,better});
- const passos=v=>v===null||v===undefined?null:v/30;
+ const passos=v=>v===null||v===undefined?null:v/20;
  const pctOf=(branch,key)=>oc[branch]?((oc[branch][key]||0)/reps*100):null;
  const evPct=(branch,key)=>ev[branch]?((ev[branch][key]||0)/reps*100):null;
  const passPct=(branch,ok,att)=>ev[branch]&&ev[branch][att]
@@ -1349,6 +1349,96 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
  document.getElementById('calPrevDay').onclick=()=>shift(-1);
  document.getElementById('calNextDay').onclick=()=>shift(1);
  upd();
+})();
+</script>
+
+<script>
+/* Marcar momento (jojos 29/12): pausa, marca ate 2 anexos de trecho com
+   print do frame + segundo + posicoes bola/jogadores; vai junto do
+   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao 04:00.
+   Ele recebe tempo+posicao daquele frame, nao so o texto solto. */
+(function(){
+ if(window.__thorMomentosInit)return;window.__thorMomentosInit=true;
+ window.__thorMomentos=[];
+ var tray=document.createElement('div');
+ tray.id='thorMomentosTray';
+ tray.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;display:none;gap:8px;align-items:center;background:rgba(12,10,26,.94);border:2px solid #7c3aed;border-radius:12px;padding:8px 10px;color:#fff;font:13px system-ui;max-width:96vw;flex-wrap:wrap';
+ document.body.appendChild(tray);
+ function renderTray(){
+  var ms=window.__thorMomentos;
+  tray.style.display=ms.length?'flex':'none';
+  tray.innerHTML='<strong>🎬 Anexos '+ms.length+'/2</strong> <span style="opacity:.8">vão junto do teu feedback</span>';
+  ms.forEach(function(m,i){
+   var w=document.createElement('span');w.style.cssText='display:inline-flex;gap:4px;align-items:center';
+   var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
+   img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
+   var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
+   x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
+   w.append(img,lab,x);tray.append(w);
+  });
+ }
+ function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
+ function segundoDe(cv){
+  if(cv.__thorSegundo!=null&&isFinite(cv.__thorSegundo))return Math.round(cv.__thorSegundo*10)/10;
+  var el=cv;
+  for(var i=0;i<5&&el;i++){el=el.parentElement;if(!el)break;
+   var m=(el.textContent||'').match(/(\d+[.,]\d+)\s*s\s*\//);
+   if(m)return parseFloat(m[1].replace(',','.'));}
+  return null;
+ }
+ function snap(cv){try{var c=document.createElement('canvas');var w=640;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);}catch(e){return null;}}
+ function posDe(cv){try{return cv.__thorPosicoes?JSON.parse(JSON.stringify(cv.__thorPosicoes)):null;}catch(e){return null;}}
+ function marcar(cv,btn){
+  if(cv.__thorGravando){
+   clearInterval(cv.__thorGravando.timer);var g=cv.__thorGravando;cv.__thorGravando=null;
+   var fim=segundoDe(cv); if(fim==null||fim<g.inicio)fim=g.inicio;
+   g.frames.push({segundo:fim,posicoes:posDe(cv)});
+   window.__thorMomentos.push({tipo:'trecho',inicio:g.inicio,fim:fim,segundo:g.inicio,print:snap(cv),posicoes:posDe(cv),frames:g.frames.slice(0,100),origem:location.pathname+' '+(cv.id||cv.getAttribute('aria-label')||'campo')});
+   btn.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';renderTray();syncBtns();return;
+  }
+  if(window.__thorMomentos.length>=2){alert('Já tem 2 anexos — tira um na bandeja embaixo pra gravar outro.');return;}
+  var inicio=segundoDe(cv); if(inicio==null)inicio=0;
+  var frames=[{segundo:inicio,posicoes:posDe(cv)}];
+  var timer=setInterval(function(){var t=segundoDe(cv);if(t!=null&&frames.length<100&&t>=inicio)frames.push({segundo:t,posicoes:posDe(cv)});},100);
+  cv.__thorGravando={inicio:inicio,frames:frames,timer:timer};
+  btn.textContent='⏹ Parar trecho (começou '+inicio.toFixed(1).replace('.',',')+'s)';
+ }
+ function attach(cv){
+  if(cv.__thorMomentoBtn||cv.width<400)return;cv.__thorMomentoBtn=true;
+  var b=document.createElement('button');b.type='button';b.dataset.thorMomentoBtn='1';
+  b.style.cssText='margin:6px 0;font-weight:800';
+  b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';
+  b.title='Grava um trecho (ex.: 0,8 até 1,2s): aperta pra começar, deixa rodar, aperta pra parar. Até 2 anexos; frames+posições vão junto do feedback — escreve anexo 1 / anexo 2 no texto';
+  b.onclick=function(){marcar(cv,b);};
+  cv.insertAdjacentElement('afterend',b);
+ }
+ function scan(){document.querySelectorAll('canvas').forEach(attach);}
+ scan();
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ /* Anexa os momentos em qualquer feedback que sair da pagina e
+    limpa a bandeja so depois do servidor confirmar (resposta ok). */
+ var origFetch=window.fetch.bind(window);
+ window.fetch=function(input,init){
+  try{
+   var url=typeof input==='string'?input:(input&&input.url)||'';
+   var method=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+   if(method==='POST'&&window.__thorMomentos.length&&
+      /(\/reviews|\/bifurcation|\/cofre\/duvidas\/feedback|\/thor-desafios\/feedback)/.test(url)&&
+      init&&typeof init.body==='string'){
+    var body=JSON.parse(init.body);
+    if(body&&typeof body==='object'&&!Array.isArray(body)){
+     body.momentos=window.__thorMomentos;
+     init=Object.assign({},init,{body:JSON.stringify(body)});
+     return origFetch(input,init).then(function(r){
+      if(r.ok){window.__thorMomentos=[];renderTray();syncBtns();}
+      return r;});
+    }
+   }
+  }catch(e){}
+  return origFetch(input,init);
+ };
 })();
 </script>
 </body></html>

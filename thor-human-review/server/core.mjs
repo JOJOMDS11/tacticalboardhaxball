@@ -97,7 +97,90 @@ export function cleanBifurcationExtras(input) {
     confidenceMarked: !!confidence,
     playerRatings: [...byPlayer.values()] };
 }
-export function cleanBifurcationChoice(input) {
+export // Momentos marcados (jojos 29/12): ate 3 prints de frame com
+// segundo + posicoes bola/jogadores, anexados ao feedback
+// (cofre/avaliacao/bifurcacao/desafio). Reflexao das 04:00 le
+// tempo+posicao do frame apontado, nao so o texto solto.
+function cleanMomentos(v) {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, 2).map(m => {
+    if (!m || typeof m !== 'object') return null;
+    const print = typeof m.print === 'string' &&
+      /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.print) &&
+      m.print.length <= 400000 ? m.print : null;
+    const segundo = Number.isFinite(Number(m.segundo)) && m.segundo != null
+      ? Math.max(0, Math.min(3600, Math.round(Number(m.segundo) * 10) / 10)) : null;
+    let posicoes = null;
+    try {
+      const p = m.posicoes;
+      if (p && typeof p === 'object') {
+        const pt = q => q && Number.isFinite(Number(q.x)) && Number.isFinite(Number(q.y))
+          ? { x: Math.round(Number(q.x)), y: Math.round(Number(q.y)) } : null;
+        posicoes = { bola: pt(p.bola),
+          jogadores: (Array.isArray(p.jogadores) ? p.jogadores : []).slice(0, 12)
+            .map(q => { const r = pt(q); return r ? { ...r,
+              team: String(q.team || '').slice(0, 10),
+              role: String(q.role || '').slice(0, 10) } : null; })
+            .filter(Boolean) };
+        if (!posicoes.bola && !posicoes.jogadores.length) posicoes = null;
+      }
+    } catch { posicoes = null; }
+    const sec=q=>Number.isFinite(Number(q))&&q!=null?Math.max(0,Math.min(3600,Math.round(Number(q)*10)/10)):null;
+    const inicio=sec(m.inicio), fim=sec(m.fim);
+    const frames=(Array.isArray(m.frames)?m.frames:[]).slice(0,100).map(f=>{
+      if(!f||typeof f!=='object')return null;
+      const fp=f.posicoes; let fpos=null;
+      try{if(fp&&typeof fp==='object'){const pt=q=>q&&Number.isFinite(Number(q.x))&&Number.isFinite(Number(q.y))?{x:Math.round(Number(q.x)),y:Math.round(Number(q.y))}:null;
+        fpos={bola:pt(fp.bola),jogadores:(Array.isArray(fp.jogadores)?fp.jogadores:[]).slice(0,12).map(q=>{const r=pt(q);return r?{...r,team:String(q.team||'').slice(0,10),role:String(q.role||'').slice(0,10)}:null;}).filter(Boolean)};
+        if(!fpos.bola&&!fpos.jogadores.length)fpos=null;}}catch{fpos=null;}
+      const fs=sec(f.segundo); return fs==null&&!fpos?null:{segundo:fs,posicoes:fpos};}).filter(Boolean);
+    if (!print && segundo == null && !posicoes && !frames.length) return null;
+    return { tipo: frames.length?'trecho':'momento', inicio, fim, segundo, print, posicoes, frames,
+      origem: String(m.origem || '').slice(0, 120) };
+  }).filter(Boolean);
+}
+function momentoTextoUm(m, i) {
+  if (m?.anexoApagadoAposReflexao && m.resumo) return m.resumo;
+  const fmt=q=>q.toFixed(1).replace('.', ',');
+  return 'anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?fmt(m.inicio)+'–'+fmt(m.fim)+'s':m.segundo != null ? fmt(m.segundo) + 's' : 'sem tempo')+
+    (m.frames?.length?' ('+m.frames.length+' amostras de posicao no trecho; inicio '+(m.frames[0].posicoes?.bola?'bola('+m.frames[0].posicoes.bola.x+','+m.frames[0].posicoes.bola.y+')':'')+' fim '+(m.frames[m.frames.length-1].posicoes?.bola?'bola('+m.frames[m.frames.length-1].posicoes.bola.x+','+m.frames[m.frames.length-1].posicoes.bola.y+')':'')+')':'') +
+    (m.posicoes?.bola ? ' bola(' + m.posicoes.bola.x + ',' + m.posicoes.bola.y + ')' : '') +
+    (m.posicoes?.jogadores?.length ? ' jogadores ' + m.posicoes.jogadores
+      .map(q => (q.role || '?') + (q.team === 'blue' ? ' azul' : q.team === 'red' ? ' vermelho' : '') +
+        '(' + q.x + ',' + q.y + ')').join(' ') : '');
+}
+function momentosTexto(momentos) {
+  if (!momentos?.length) return '';
+  return ' [anexos de trecho marcados: ' +
+    momentos.map((m,i) => momentoTextoUm(m, i)).join(' · ') + ']';
+}
+// Anexo de trecho do jojos (29/12): depois da reflexao das 04:00 o
+// pesado (print + frames/amostras) APAGA pra nao pesar no store.
+// Fica so o resumo leve: tempo inicio-fim, n de amostras, bola no
+// inicio/fim, posicoes finais e o texto que ele leu na reflexao.
+export function temAnexoPesado(momentos) {
+  return (Array.isArray(momentos) ? momentos : [])
+    .some(m => m && (m.print || (Array.isArray(m.frames) && m.frames.length)));
+}
+export function resumirMomentosAposReflexao(momentos) {
+  return (Array.isArray(momentos) ? momentos : []).map((m, i) => {
+    if (!m || typeof m !== 'object') return m;
+    if (m.anexoApagadoAposReflexao) return { ...m, print: null, frames: [] };
+    const frames = Array.isArray(m.frames) ? m.frames : [];
+    return { tipo: m.tipo || (frames.length ? 'trecho' : 'momento'),
+      inicio: m.inicio ?? null, fim: m.fim ?? null,
+      segundo: m.segundo ?? null, origem: m.origem || '',
+      amostras: frames.length,
+      bolaInicio: frames[0]?.posicoes?.bola || null,
+      bolaFim: frames[frames.length - 1]?.posicoes?.bola || null,
+      posicoes: m.posicoes || null,
+      resumo: momentoTextoUm(m, i),
+      print: null, frames: [],
+      anexoApagadoAposReflexao: true,
+      apagadoEm: new Date().toISOString() };
+  });
+}
+function cleanBifurcationChoice(input) {
   const choice = ['A', 'B', 'nenhuma'].includes(input?.choice)
     ? input.choice : null;
   if (!choice) return null;
@@ -1352,7 +1435,7 @@ export function createHandler({ store: storeRaw, env }) {
         const record = { missionId: play.missionId, replayId: play.replayId, matchId: play.matchId, playId: play.playId,
           playKey: play.playKey, frameStart: play.frameStart, frameEnd: play.frameEnd,
           reviewerId: me.reviewerId, revision, recordedAt: new Date().toISOString(),
-          ...clean, interpretation };
+          ...clean, momentos: cleanMomentos(body.momentos), interpretation };
         const ok = await store.setNew('reviews/' + play.playKey + '/' + me.reviewerId + '/' + String(revision).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito de revisão, tente de novo.' }, 409);
         const allReviews = visibleTo(me, await reviewsOf(play.playKey));
@@ -1400,7 +1483,9 @@ export function createHandler({ store: storeRaw, env }) {
           category: 'avaliacao_humana', reviewerId: me.reviewerId,
           choice: null, rating: mine.rating, stars: mine.stars,
           thorPreferred: null, thorRating: thor.rating,
-          text: replyText, recordedAt: new Date().toISOString(),
+          text: replyText + momentosTexto(cleanMomentos(body.momentos)),
+          momentos: cleanMomentos(body.momentos),
+          recordedAt: new Date().toISOString(),
           trainingEligible: false, measuredOnly: false, testOnly };
         const ok = await store.setNew('review-replies/' + date + '/' +
           play.playKey + '/' + me.reviewerId + '/' +
@@ -2106,7 +2191,8 @@ export function createHandler({ store: storeRaw, env }) {
           reviewerId: me.reviewerId, choice: cleanChoice.choice,
           bothHaveError: cleanChoice.bothHaveError,
           objective: cleanChoice.objective,
-          objectiveAsNetworkInput: false, comment, ...extras,
+          objectiveAsNetworkInput: false, comment: comment + momentosTexto(cleanMomentos(body.momentos)),
+          momentos: cleanMomentos(body.momentos), ...extras,
           thorPreferred: item.thorPreference.preferred,
           modelVersion: item.thorPreference.modelVersion || 'base',
           thorProbabilityA: item.thorPreference.probabilityA,
@@ -2156,7 +2242,8 @@ export function createHandler({ store: storeRaw, env }) {
             objective: clean.objective, objectiveAsNetworkInput: false,
             noChoice: clean.noChoice, decidable: clean.decidable,
             ...cleanBifurcationExtras(c),
-            comment: typeof c.comment === 'string' ? c.comment.slice(0, 4000) : '' };
+            comment: (typeof c.comment === 'string' ? c.comment.slice(0, 4000) : '') + momentosTexto(cleanMomentos(body.momentos)),
+            momentos: cleanMomentos(body.momentos) };
         });
         const summaryHash = await sha(JSON.stringify([date, me.reviewerId,
           ordered.map(c => [c.itemId, c.choice, c.bothHaveError, c.objective, c.confidence, c.playerRatings])]));
@@ -2174,6 +2261,7 @@ export function createHandler({ store: storeRaw, env }) {
             reviewerId: me.reviewerId, choice: choice.choice,
             bothHaveError: choice.bothHaveError, objective: choice.objective,
             objectiveAsNetworkInput: false, comment: choice.comment,
+            momentos: choice.momentos || [],
             confidence: choice.confidence, confidenceLabel: choice.confidenceLabel,
             confidenceWeight: choice.confidenceWeight,
             confidenceMarked: choice.confidenceMarked,
@@ -3120,7 +3208,9 @@ export function createHandler({ store: storeRaw, env }) {
               '/10): tua explicação entra na reflexão das 04:00 e te mando ' +
               'mensagem no inbox com o que eu concluir.' };
         const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
-          entryId: String(b.entryId), playId: b.playId || null, veredito, texto,
+          entryId: String(b.entryId), playId: b.playId || null, veredito,
+          texto: texto + momentosTexto(cleanMomentos(b.momentos)),
+          momentos: cleanMomentos(b.momentos),
           opiniaoThor, categoria: entrada?.category || null,
           reviewerId: me.reviewerId, recordedAt: new Date().toISOString(),
           date: todaySaoPaulo(), destino: 'reflexao-04h+inbox' };
@@ -3545,7 +3635,9 @@ export function createHandler({ store: storeRaw, env }) {
           ratingValue: ratingValue || playStars,
           scaleVersion: ratingValue ? ESCALA_UNIFICADA : ESCALA_ANTIGA,
           scaleLabel: ratingValue ? ESCALA_SOLUCAO_LABEL[ratingValue] : null,
-          stars: playStars, retrucada: retrucadaFinal, blueRealism, blueTotal, playerRatings, acoes: acoesFb, solucao, revision,
+          stars: playStars, retrucada: retrucadaFinal + momentosTexto(cleanMomentos(body.momentos)),
+          momentos: cleanMomentos(body.momentos),
+          blueRealism, blueTotal, playerRatings, acoes: acoesFb, solucao, revision,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; sem recibo de inbox. Entra na ' +
             'reflexão das 04:00, não treina a rede (sem par A/B).' };
@@ -3790,12 +3882,67 @@ export function createHandler({ store: storeRaw, env }) {
           r => r.absorbedInboxConfirmIds || []));
         const hasPendingConfirms = (await store.list('inbox-confirm/'))
           .some(k => !absorbedConfirmKeys0.has(k));
+        // Anexo de trecho: depois da reflexao apaga print/frames e
+        // guarda so resumo leve (tempo/amostras/bola inicio-fim/
+        // posicoes finais/texto lido). So registro JA absorvido
+        // (anterior ou desta rodada); pendente nunca e tocado.
+        const idsAnexoAbsorvidos = {
+          reviews: new Set([...absorbedReviewKeys, ...newReviews.map(reviewKey)]),
+          votes: new Set([...absorbedVoteIds,
+            ...previous.flatMap(r => r.absorbedReceiptVoteIds || []),
+            ...receiptVotes.map(v => v.voteId)]),
+          replies: new Set([...absorbedReplyIds, ...newReplies.map(r => r.replyId)]),
+          desafios: new Set([...absorbedThorDesafioKeys,
+            ...newThorDesafios.map(thorDesafioKey)]),
+          cofre: new Set([...previous.flatMap(r => r.absorbedCofreDuvidaIds || []),
+            ...cofreDuvidaFbs.map(f => f.feedbackId)]) };
+        const limparAnexosAbsorvidos = async () => {
+          let registros = 0, anexos = 0;
+          const varrer = async (prefix, idDe, ids, transformar) => {
+            for (const k of await store.list(prefix)) {
+              let r; try { r = await store.get(k); } catch { continue; }
+              if (!r || !ids.has(idDe(r))) continue;
+              const limpo = transformar ? transformar(r)
+                : (temAnexoPesado(r.momentos)
+                  ? { ...r, momentos: resumirMomentosAposReflexao(r.momentos) } : null);
+              if (!limpo) continue;
+              const pesados = transformar ? limpo._pesados || 0
+                : (r.momentos || []).filter(m => m?.print || m?.frames?.length).length;
+              delete limpo._pesados;
+              await store.delete(k);
+              if (await store.setNew(k, limpo)) { registros++; anexos += pesados; }
+              else await store.setNew(k, r); // restaura se reescrever falhar
+            }
+          };
+          await varrer('reviews/', r => r.playKey + '/' + r.reviewerId + '/' + r.revision, idsAnexoAbsorvidos.reviews);
+          await varrer('bifurcation-votes/', v => v.voteId, idsAnexoAbsorvidos.votes);
+          await varrer('bifurcation-replies/', r => r.replyId, idsAnexoAbsorvidos.replies);
+          await varrer('review-replies/', r => r.replyId, idsAnexoAbsorvidos.replies);
+          await varrer('thor-desafio-feedback/', thorDesafioKey, idsAnexoAbsorvidos.desafios);
+          await varrer('thor-cofre-duvida-feedback/', f => f.feedbackId, idsAnexoAbsorvidos.cofre);
+          // Resumo da bifurcacao duplica o anexo nas choices: limpa
+          // junto quando o voto daquele dia/avaliador ja foi absorvido.
+          const summariesAbsorvidos = new Set(votes
+            .filter(v => idsAnexoAbsorvidos.votes.has(v.voteId))
+            .map(v => v.date + '/' + v.reviewerId));
+          await varrer('bifurcation-summaries/', r => r.date + '/' + r.reviewerId,
+            summariesAbsorvidos, r => {
+              if (!(r.choices || []).some(c => temAnexoPesado(c.momentos))) return null;
+              return { ...r, _pesados: (r.choices || []).reduce((t, c) =>
+                  t + (c.momentos || []).filter(m => m?.print || m?.frames?.length).length, 0),
+                choices: (r.choices || []).map(c => ({ ...c,
+                  momentos: resumirMomentosAposReflexao(c.momentos) })) };
+            });
+          return { registros, anexos,
+            note: 'print/frames do anexo de trecho apagados depois da reflexao; resumo tempo/posicao guardado' };
+        };
         if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
             !newThorDesafios.length && !cofreDuvidaFbs.length && !hasPendingConfirms &&
             !hasUnreviewed && !hasPendingOpinions &&
             ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
+          const anexosTrechoApagados = await limparAnexosAbsorvidos();
           await releaseLock();
-          return json({ ok: true, created: false,
+          return json({ ok: true, created: false, anexosTrechoApagados,
             message: 'Nada novo pra absorver e cofre já revisto hoje; transcendência de hoje já feita ou 0%, diário sem duplicar.',
             transcendence: { transcended: false, percent: 0, semAprovacao: true },
             cofre: { ...cofreStats(decidirCofre(cofreBefore)), decisao: resumoDecisaoCofre(cofreBefore) },
@@ -3996,6 +4143,14 @@ export function createHandler({ store: storeRaw, env }) {
         if (newReplies.length) lessons.push('Li ' + newReplies.length +
           ' retrucada(s) de vocês depois do voto — texto entra na minha ' +
           'reflexão, não vira verdade sozinho. Posso retrucar de volta.');
+        const anexosNestaRodada = [...newReviews, ...receiptVotes, ...newReplies,
+          ...newThorDesafios, ...cofreDuvidaFbs]
+          .reduce((t, x) => t + (x.momentos || []).filter(m => m?.print || m?.frames?.length).length, 0);
+        if (anexosNestaRodada) lessons.push('Li ' + anexosNestaRodada +
+          ' anexo(s) de trecho marcados (tempo + posicoes do trecho) na ' +
+          'reflexao. Depois de ler, apaguei o print e os frames pra nao ' +
+          'pesar e guardei so o resumo: tempo do trecho, amostras e onde ' +
+          'a bola/jogadores estavam.');
         lessons.push('Hoje eu transcendo sozinho às 04:00: sem esperar ' +
           'aprovação de ninguém.');
         if (backlogDays.length > 1 || (backlogDays[0] && backlogDays[0] < todaySaoPaulo()))
@@ -4380,6 +4535,7 @@ export function createHandler({ store: storeRaw, env }) {
           '-' + record.absorptionId + '.json', record);
         if (!ok) { await releaseLock();
           return json({ error: 'Conflito de absorção, tente de novo.' }, 409); }
+        const anexosTrechoApagados = await limparAnexosAbsorvidos();
         if (neural.weights && !semTreinoNovo) await clearNeuralOpinions();
         await store.setNew('bifurcation-candidates/' + candidate.candidateId + '.json',
           { ...candidate, trainingVotes: totalVotes, createdAt: record.absorbedAt });
@@ -4520,7 +4676,7 @@ export function createHandler({ store: storeRaw, env }) {
           }
         }
         await releaseLock();
-        return json({ ok: true, created: true, absorption: record, inbox: { created: inboxCreated, schedule: '04:00 America/Sao_Paulo', rerunDate: rerunDate || null, recibosDeOntem: rerunDate ? inboxCreated : 0 },
+        return json({ ok: true, created: true, absorption: record, anexosTrechoApagados, inbox: { created: inboxCreated, schedule: '04:00 America/Sao_Paulo', rerunDate: rerunDate || null, recibosDeOntem: rerunDate ? inboxCreated : 0 },
           backlog, diaryRefeito,
           semRecriar: record.semRecriar }, 201);
       }
