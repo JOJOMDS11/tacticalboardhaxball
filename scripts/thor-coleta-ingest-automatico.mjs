@@ -175,7 +175,7 @@ function caudaUtil(out, maxLinhas = 6) {
 }
 function motivoDaCauda(out, code) {
   const t = String(out || '');
-  if (/PLAYWRIGHT_AUSENTE|playwright nao instalado|Cannot find module 'playwright'/.test(t)) return 'playwright_ausente';
+  if (/LISTAGEM_VAZIA|listagem .*vazia/.test(t)) return 'listagem_vazia';
   if (/Executable doesn't exist|browserType\.launch|chromium.*(nao|não) (existe|encontrado)/i.test(t)) return 'chromium_ausente';
   if (/LOCK_OCUPADO|outro coletor rodando/.test(t)) return 'lock_ocupado';
   if (/vistos\.json/.test(t)) return 'vistos_invalido';

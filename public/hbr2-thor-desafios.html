@@ -938,7 +938,7 @@ async function render(){
             +[1,2,3,4,5].map(i=>'<button type="button" data-as="'+i+'" aria-label="Ação #'+num+': '+i+' de 5 — '+ESCALA_ACAO[i]+'" title="'+i+'/5 · '+ESCALA_ACAO[i]+'" style="font-size:24px;padding:0 1px">★</button>').join('')
             +'<span class="star-label" data-as-num>dá tua estrela ou sem nota</span></span>'
             +'<button type="button" class="sem-nota" data-acao-sem-nota="'+num+'" aria-pressed="false" title="Não entendi esta ação; não quero dar estrela">🤔 Não entendi / sem nota</button></div>'
-            +'<input data-acao-comment="'+num+'" style="width:100%;max-width:560px;margin:2px 0 6px;padding:7px 10px" placeholder="Comenta o #'+num+': certo/errado ou tua dúvida aqui…">'
+            +'<textarea data-acao-comment="'+num+'" rows="2" placeholder="Comenta o #'+num+': certo/errado ou tua dúvida aqui…"></textarea>'
             +'</div>';}).join('');
       }).join('')+'</div>'
     +'<label class="lab">Tua nota pra solução dele</label>'
@@ -1652,10 +1652,87 @@ $('nextDay').onclick=()=>shiftDay(1);
    var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
    img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
    var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var ver=document.createElement('button');ver.type='button';ver.textContent='▶ Ver';ver.title='Assistir o replay do trecho que tu gravaste';
+   ver.onclick=function(){verAnexo(m,i);};
+   img.title='Assistir o replay do trecho gravado';img.style.cursor='pointer';
+   img.onclick=function(){verAnexo(m,i);};
    var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
    x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
-   w.append(img,lab,x);tray.append(w);
+   w.append(img,lab,ver,x);tray.append(w);
   });
+ }
+
+ // Ver o replay do trecho gravado (jojos 29/12): clica no anexo e
+ // assiste o que gravou, velocidade normal, espaco pausar/iniciar.
+ function verAnexo(m,i){
+  var old=document.getElementById('thorAnexoPop'); if(old)old.remove();
+  var frames=(m.frames||[]).filter(function(f){return f&&f.posicoes;});
+  if(!frames.length&&m.posicoes)frames=[{segundo:m.inicio||0,posicoes:m.posicoes}];
+  var pop=document.createElement('div');pop.id='thorAnexoPop';
+  pop.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px';
+  var box=document.createElement('div');
+  box.style.cssText='background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:12px;color:#fff;font:14px system-ui;width:min(980px,96vw)';
+  var ini=m.inicio!=null?Number(m.inicio):(frames[0]?Number(frames[0].segundo)||0:0);
+  var fim=m.fim!=null?Number(m.fim):(frames.length?Number(frames[frames.length-1].segundo)||ini:ini);
+  var fmt=function(v){return Number(v).toFixed(1).replace('.',',');};
+  box.innerHTML='<strong>🎬 Anexo '+(i+1)+' — replay do trecho gravado '+fmt(ini)+'–'+fmt(fim)+'s</strong>';
+  var cv=document.createElement('canvas');cv.width=1240;cv.height=540;
+  cv.style.cssText='width:100%;height:auto;border-radius:10px;background:#3f3f3f;display:block;margin-top:8px';
+  var bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';
+  var btn=document.createElement('button');btn.type='button';btn.textContent='▶ Assistir anexo';
+  var tempo=document.createElement('span');tempo.style.opacity='.85';
+  var dica=document.createElement('span');dica.style.opacity='.7';dica.textContent='Espaço = pausar/iniciar · Esc fecha';
+  var fechar=document.createElement('button');fechar.type='button';fechar.textContent='Fechar';
+  bar.append(btn,tempo,dica,fechar);box.append(cv,bar);pop.append(box);document.body.appendChild(pop);
+  function draw(pos){
+   var x=cv.getContext('2d');x.fillStyle='#3f3f3f';x.fillRect(0,0,1240,540);
+   x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(70,30,1100,480);
+   x.beginPath();x.moveTo(620,30);x.lineTo(620,510);x.stroke();
+   x.beginPath();x.arc(620,270,80,0,7);x.stroke();
+   [-1,1].forEach(function(g){x.strokeRect(620+g*550-(g<0?35:0),190,35,160);
+    [-80,80].forEach(function(y){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();x.arc(620+g*550,270+y,8,0,7);x.fill();});});
+   var px=function(v){return 620+(Number(v)||0);},py=function(v){return 270+(Number(v)||0);};
+   x.textAlign='center';
+   ((pos&&pos.jogadores)||[]).forEach(function(q){
+    x.fillStyle=q.team==='blue'?'#6666ff':'#ff6666';
+    x.beginPath();x.arc(px(q.x),py(q.y),15,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();
+    x.fillStyle='#fff';x.font='bold 11px system-ui';x.fillText(q.role||'',px(q.x),py(q.y)+4);});
+   var b=pos&&pos.bola;
+   if(b){x.fillStyle='#fff';x.beginPath();x.arc(px(b.x),py(b.y),10,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+  }
+  var dur=Math.max(0.1,fim-ini),playing=false,raf=null,offset=0,startStamp=null;
+  function frameAt(t){var alvo=ini+t,best=frames[0];
+   for(var k=0;k<frames.length;k++){if(Math.abs((Number(frames[k].segundo)||0)-alvo)<Math.abs((Number(best.segundo)||0)-alvo))best=frames[k];}
+   return best;}
+  function render(t){var f=frameAt(t);if(f)draw(f.posicoes);
+   tempo.textContent=fmt(ini+t)+'s / '+fmt(fim)+'s · velocidade normal';}
+  function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;}
+  function toggle(){
+   if(playing){stop();btn.textContent='▶ Continuar anexo';return;}
+   if(offset>=dur)offset=0;
+   playing=true;btn.textContent='⏸ Pausar';startStamp=null;
+   var step=function(stamp){if(!playing)return;
+    if(startStamp==null)startStamp=stamp-offset*1000;
+    offset=(stamp-startStamp)/1000;
+    if(offset>=dur){offset=dur;render(offset);stop();btn.textContent='↻ Rever anexo';return;}
+    render(offset);raf=requestAnimationFrame(step);};
+   raf=requestAnimationFrame(step);
+  }
+  btn.onclick=function(){toggle();btn.blur();};
+  function close(){stop();document.removeEventListener('keydown',onKey,true);pop.remove();}
+  function onKey(ev){
+   if(ev.key==='Escape'){ev.preventDefault();close();return;}
+   if(ev.code!=='Space'&&ev.key!==' ')return;
+   var tag=((ev.target&&ev.target.tagName)||'').toLowerCase();
+   if(tag==='textarea'||tag==='input'||tag==='select')return;
+   ev.preventDefault();ev.stopPropagation();toggle();
+  }
+  document.addEventListener('keydown',onKey,true);
+  fechar.onclick=close;
+  pop.onclick=function(ev){if(ev.target===pop)close();};
+  render(0);
  }
  function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
   b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
@@ -1718,6 +1795,69 @@ $('nextDay').onclick=()=>shiftDay(1);
   }catch(e){}
   return origFetch(input,init);
  };
+})();
+</script>
+
+<!-- Caixa de comentario que cresce ao digitar + puxar pra aumentar, padrao da caixa Time azul (jojos 29/12) -->
+<style>
+textarea.thor-auto-grow{box-sizing:border-box!important;max-width:100%!important;resize:vertical!important;overflow-y:auto;min-height:70px;font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
+textarea.thor-auto-grow::placeholder{color:#8a8a8a!important}
+textarea[data-acao-comment]{width:100%!important;max-width:760px!important;margin:2px 0 8px!important;padding:9px 11px!important}
+</style>
+<script>
+(function(){
+ if(window.__thorCaixaCresceV1)return;window.__thorCaixaCresceV1=true;
+ function px(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+ function fit(t){
+  if(!t||!t.isConnected)return;
+  var cs=getComputedStyle(t);
+  var lh=px(cs.lineHeight)||24;
+  var pad=px(cs.paddingTop)+px(cs.paddingBottom);
+  var bor=px(cs.borderTopWidth)+px(cs.borderBottomWidth);
+  var minH=Math.max(2*lh+pad+bor,px(t.dataset.thorMinH));
+  var maxH=8*lh+pad+bor;
+  var manual=px(t.dataset.thorManualH);
+  var antes=t.style.height;
+  t.style.height='auto';
+  var precisa=t.scrollHeight+bor;
+  var alvo=Math.min(Math.max(precisa,minH,manual),Math.max(maxH,manual));
+  t.style.height=alvo+'px';
+  t.style.overflowY=(precisa>alvo+1)?'auto':'hidden';
+  t.dataset.thorLastLen=String((t.value||'').length);
+  t.dataset.thorAutoH=String(Math.round(alvo));
+ }
+ function arruma(t){
+  if(t.dataset.thorGrowInit){fit(t);return;}
+  var cs=getComputedStyle(t);
+  var minOriginal=px(cs.minHeight);
+  t.dataset.thorMinH=String(Math.min(Math.max(minOriginal,70),118));
+  t.dataset.thorGrowInit='1';
+  t.classList.add('thor-auto-grow');
+  if(t.getAttribute('spellcheck')!=='true')t.setAttribute('spellcheck','true');
+  if(t.getAttribute('lang')!=='pt-BR')t.setAttribute('lang','pt-BR');
+  if(!t.getAttribute('rows'))t.setAttribute('rows','2');
+  t.title=(t.title?t.title+' · ':'')+'A caixa cresce conforme tu digitas; puxa o canto inferior direito pra aumentar mais.';
+  t.addEventListener('input',function(){fit(t);});
+  // Puxar a alca: guarda a altura manual pra nao brigar com o auto-grow.
+  t.addEventListener('pointerup',function(){
+   var h=t.getBoundingClientRect().height;
+   if(Math.abs(h-px(t.dataset.thorAutoH))>4)t.dataset.thorManualH=String(Math.round(h));
+   fit(t);
+  });
+  fit(t);
+ }
+ function varre(){document.querySelectorAll('textarea').forEach(arruma);}
+ varre();
+ new MutationObserver(function(){varre();}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='TEXTAREA')fit(e.target);});
+ window.addEventListener('resize',function(){document.querySelectorAll('textarea.thor-auto-grow').forEach(fit);});
+ // Rascunho restaurado seta .value sem disparar input: confere tamanho e reajusta.
+ setInterval(function(){
+  document.querySelectorAll('textarea.thor-auto-grow').forEach(function(t){
+   if(String((t.value||'').length)!==t.dataset.thorLastLen)fit(t);
+  });
+ },700);
+ window.__thorCaixaFit=fit;
 })();
 </script>
 </body>

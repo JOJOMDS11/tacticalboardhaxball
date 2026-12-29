@@ -107,7 +107,7 @@ function cleanMomentos(v) {
     if (!m || typeof m !== 'object') return null;
     const print = typeof m.print === 'string' &&
       /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.print) &&
-      m.print.length <= 400000 ? m.print : null;
+      m.print.length <= 100000 ? m.print : null; // teto print ~75KB
     const segundo = Number.isFinite(Number(m.segundo)) && m.segundo != null
       ? Math.max(0, Math.min(3600, Math.round(Number(m.segundo) * 10) / 10)) : null;
     let posicoes = null;
@@ -134,9 +134,20 @@ function cleanMomentos(v) {
         fpos={bola:pt(fp.bola),jogadores:(Array.isArray(fp.jogadores)?fp.jogadores:[]).slice(0,12).map(q=>{const r=pt(q);return r?{...r,team:String(q.team||'').slice(0,10),role:String(q.role||'').slice(0,10)}:null;}).filter(Boolean)};
         if(!fpos.bola&&!fpos.jogadores.length)fpos=null;}}catch{fpos=null;}
       const fs=sec(f.segundo); return fs==null&&!fpos?null:{segundo:fs,posicoes:fpos};}).filter(Boolean);
-    if (!print && segundo == null && !posicoes && !frames.length) return null;
-    return { tipo: frames.length?'trecho':'momento', inicio, fim, segundo, print, posicoes, frames,
+    const framesOk = frames.filter(f => f.posicoes);
+    if (!print && !posicoes && !framesOk.length) return null; // trecho vazio nao grava
+    const anexo = { tipo: framesOk.length?'trecho':'momento', inicio, fim, segundo, print, posicoes, frames: framesOk,
       origem: String(m.origem || '').slice(0, 120) };
+    // Teto duro 128KB por anexo (jojos 29/12): print cai primeiro,
+    // declarado; frames/posicoes (o que ele le) ficam.
+    if (typeof m.print === 'string' && m.print && !anexo.print)
+      anexo.printDescartadoPorTeto = true;
+    if (JSON.stringify(anexo).length > 131072 && anexo.print) {
+      anexo.print = null; anexo.printDescartadoPorTeto = true;
+    }
+    if (JSON.stringify(anexo).length > 131072)
+      anexo.frames = anexo.frames.filter((_, i) => i % 2 === 0);
+    return anexo;
   }).filter(Boolean);
 }
 function momentoTextoUm(m, i) {
@@ -298,7 +309,7 @@ export function respostaThorInbox(recibo = {}) {
       ? String(recibo.interpretacao || '').trim() : '');
   const txt = normTema(comentario);
   const stars = Number(minha.stars ?? recibo.stars) || null;
-  const playerStars = (minha.playerRatings || recibo.playerRatings || [])
+  const playerStars = (Array.isArray(minha.playerRatings) ? minha.playerRatings : Array.isArray(recibo.playerRatings) ? recibo.playerRatings : [])
     .map(pr => Number(pr?.stars)).filter(n => n >= 1 && n <= 5);
   const piorJogador = playerStars.length ? Math.min(...playerStars) : null;
   // Opcao so vale A/B (ou 'nenhuma' do avaliador). Valor torto de
@@ -1316,10 +1327,19 @@ export function createHandler({ store: storeRaw, env }) {
     if (!keys.length) return null;
     return store.get(keys[keys.length - 1]);
   }
+  // Leitura em paralelo (12 por vez): a sequencial era a lentidao do
+  // inbox (cada get = 1 ida ao Blobs; centenas em fila = segundos).
+  async function getMany(keys) {
+    const out = new Array(keys.length); let i = 0;
+    await Promise.all(Array.from({ length: Math.min(12, keys.length) },
+      async () => { while (i < keys.length) { const j = i++;
+        try { out[j] = await store.get(keys[j]); } catch { out[j] = null; } } }));
+    return out;
+  }
   async function allPlays() {
-    const keys = await store.list('plays/');
     const byKey = new Map();
-    for (const k of keys) { const p = await store.get(k); if (p) byKey.set(p.playKey, p); }
+    for (const p of await getMany(await store.list('plays/')))
+      if (p && typeof p === 'object' && p.playKey) byKey.set(p.playKey, p);
     return [...byKey.values()];
   }
   async function reviewsOf(key) {
@@ -1330,11 +1350,9 @@ export function createHandler({ store: storeRaw, env }) {
   }
 
   async function allReviews() {
-    const out = [];
-    for (const k of await store.list('reviews/')) {
-      const r = await store.get(k); if (r) out.push(r);
-    }
-    return out.sort((a,b)=>String(a.recordedAt).localeCompare(String(b.recordedAt)));
+    const out = (await getMany(await store.list('reviews/')))
+      .filter(r => r && typeof r === 'object');
+    return out.sort((a,b)=>String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')));
   }
   async function absorptionRecords() {
     const out = [];
@@ -1718,11 +1736,9 @@ export function createHandler({ store: storeRaw, env }) {
       // nem manda esses campos. Voto confirmado trava, nunca é apagado.
       const bifurcationSetOf = async date => store.get('bifurcations/' + date + '.json');
       const bifurcationVotes = async () => {
-        const out = [];
-        for (const k of await store.list('bifurcation-votes/')) {
-          const v = await store.get(k); if (v) out.push(v);
-        }
-        return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+        const out = (await getMany(await store.list('bifurcation-votes/')))
+          .filter(v => v && typeof v === 'object');
+        return out.sort((a, b) => String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')));
       };
       // Conjunto legado de 5 (v1, já gerado) é TESTE: pode votar, mas
       // nunca treina nem mede evolução.
@@ -1755,13 +1771,10 @@ export function createHandler({ store: storeRaw, env }) {
       // (kind:'avaliacao'). Mesma absorção das 04:00, diário e inbox;
       // a da humana nunca treina a rede (sem par A/B), só vira reflexão.
       const bifurcationReplies = async () => {
-        const out = [];
-        for (const prefix of ['bifurcation-replies/', 'review-replies/']) {
-          for (const k of await store.list(prefix)) {
-            const r = await store.get(k); if (r) out.push(r);
-          }
-        }
-        return out.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+        const keys = [...await store.list('bifurcation-replies/'),
+          ...await store.list('review-replies/')];
+        const out = (await getMany(keys)).filter(r => r && typeof r === 'object');
+        return out.sort((a, b) => String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')));
       };
       // Solução do THOR nos desafios do dia: só o adm vê/responde.
       // Resposta dele é retrucada (texto único, sem campo de comentário
@@ -1839,17 +1852,13 @@ export function createHandler({ store: storeRaw, env }) {
         return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (d || ''); };
       const lanceMaps = async () => {
         const challengeByPlayKey = new Map();
-        for (const k of await store.list('challenges/')) {
-          const c = await store.get(k);
+        for (const c of await getMany(await store.list('challenges/')))
           if (c?.playKey) challengeByPlayKey.set(c.playKey, c);
-        }
         const itemByDateItem = new Map();
-        for (const k of await store.list('bifurcations/')) {
-          const set = await store.get(k);
-          for (const item of set?.items || [])
+        for (const set of await getMany(await store.list('bifurcations/')))
+          for (const item of (Array.isArray(set?.items) ? set.items : []))
             itemByDateItem.set(set.date + '/' + item.itemId,
               { ...item, date: set.date, total: set.items.length });
-        }
         return { challengeByPlayKey, itemByDateItem };
       };
       const lanceAvaliacao = (playKey, playId, date, maps) => {
@@ -3354,34 +3363,6 @@ export function createHandler({ store: storeRaw, env }) {
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
       };
-      // Badge devendo no cabecalho (jojos 29/12): quantos dias de
-      // avaliacao/bifurcacao o avaliador da sessao ainda deve e
-      // quantas duvidas do cofre estao abertas (so adm). Sem spoiler:
-      // so contagem, nunca conteudo de outro avaliador.
-      if (route === '/pendencias' && request.method === 'GET') {
-        const hoje = todaySaoPaulo();
-        const diasAval = new Map();
-        for (const k of await store.list('challenges/')) {
-          const c = await store.get(k);
-          if (!c || c.slot === 'teste' || !c.date || c.date > hoje) continue;
-          const mine = (await reviewsOf(c.playKey))
-            .some(r => r.reviewerId === me.reviewerId);
-          diasAval.set(c.date, (diasAval.get(c.date) || true) && mine);
-        }
-        const avaliacaoDias = [...diasAval.values()].filter(done => !done).length;
-        const votes = await bifurcationVotes();
-        const mineVotes = votes.filter(v => v.reviewerId === me.reviewerId);
-        let bifurcacaoDias = 0;
-        for (const k of await store.list('bifurcations/')) {
-          const set = await store.get(k);
-          if (!set || !set.date || set.date > hoje || isLegacyBifurcationSet(set)) continue;
-          if (mineVotes.filter(v => v.date === set.date).length < set.items.length)
-            bifurcacaoDias++;
-        }
-        const cofreAbertas = me.role === 'owner'
-          ? (await gerarDuvidasCofre()).duvidas.length : 0;
-        return json({ avaliacaoDias, bifurcacaoDias, cofreAbertas });
-      }
       if (route === '/cofre/duvidas' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê as dúvidas do cofre.' }, 403);
         return json(await gerarDuvidasCofre());
@@ -4921,23 +4902,25 @@ export function createHandler({ store: storeRaw, env }) {
         // (all=1 continua só do adm). Recibo só existe de lance já
         // votado, então ler na hora não é spoiler de voto atual.
         let ilegiveis = 0;
+        let inboxKeys, confirmKeys;
+        try {
+          [inboxKeys, confirmKeys] = await Promise.all([
+            store.list('inbox/'), store.list('inbox-confirm/')]);
+        } catch (e) {
+          console.error('inbox listagem falhou:', e?.message || e);
+          return json({ error: 'Servidor renovando o acesso \u2014 tenta de novo em instantes. Nada foi perdido.',
+            code: 'token_renovando' }, 503);
+        }
         const receipts = [];
-        for (const k of await store.list('inbox/')) {
-          try {
-            const r = await store.get(k);
-            if (r && typeof r === 'object' &&
-                (all || r.reviewerId === me.reviewerId)) receipts.push(r);
-            else if (r && typeof r !== 'object') ilegiveis++;
-          } catch { ilegiveis++; }
+        for (const r of await getMany(inboxKeys)) {
+          if (r && typeof r === 'object' &&
+              (all || r.reviewerId === me.reviewerId)) receipts.push(r);
+          else if (r != null && typeof r !== 'object') ilegiveis++;
+          else if (r == null) ilegiveis++;
         }
-        const confirmations = [];
-        for (const k of await store.list('inbox-confirm/')) {
-          try {
-            const c = await store.get(k);
-            if (c && typeof c === 'object' &&
-                (all || c.reviewerId === me.reviewerId)) confirmations.push(c);
-          } catch { ilegiveis++; }
-        }
+        const confirmations = (await getMany(confirmKeys))
+          .filter(c => c && typeof c === 'object' &&
+            (all || c.reviewerId === me.reviewerId));
         // Rever minha resposta + Tu × THOR embaixo de cada recibo.
         // Vale também pra recibo antigo (sem snapshot): resolve da fonte.
         // Só o próprio avaliador (ou adm com all=1) chega aqui; recibo só
@@ -4966,7 +4949,7 @@ export function createHandler({ store: storeRaw, env }) {
               const play = playByKey.get(rev.playKey);
               const thor = thorReveal(play);
               const labelOf = key => {
-                const pl = (play?.players || []).find(x => x.playerKey === key);
+                const pl = (Array.isArray(play?.players) ? play.players : []).find(x => x && x.playerKey === key);
                 return pl ? [pl.label, pl.role, pl.team === 'red' ? 'vermelho'
                   : pl.team === 'blue' ? 'azul' : null].filter(Boolean).join(' · ')
                   || key : key;
@@ -4977,7 +4960,7 @@ export function createHandler({ store: storeRaw, env }) {
                 scaleLabel: rev.scaleVersion === ESCALA_UNIFICADA ? escalaLabel(rev.stars) : null,
                 comment: rev.comment || '',
                 aspects: rev.aspects || {},
-                playerRatings: (rev.playerRatings || []).map(pr => ({
+                playerRatings: (Array.isArray(rev.playerRatings) ? rev.playerRatings : []).filter(pr => pr && typeof pr === 'object').map(pr => ({
                   ...pr, label: labelOf(pr.playerKey) })),
                 recordedAt: rev.recordedAt, revision: rev.revision };
               // Avaliacao humana: SEM quadro THOR ESCOLHEU (nao ha A/B;
@@ -5027,7 +5010,7 @@ export function createHandler({ store: storeRaw, env }) {
           // com o snapshot guardado. Mensagem nunca some por isso.
           console.error('inbox enriquecer falhou:', e?.message || e);
         }
-        for (const r of receipts) {
+        for (const r of receipts) { try {
           // Recibo antigo: se a "interpretacao" guardada e so copia do
           // comentario, ela deixa de ser chamada de interpretacao.
           const normTxt = t => String(t || '').trim().replace(/\s+/g, ' ')
@@ -5064,8 +5047,12 @@ export function createHandler({ store: storeRaw, env }) {
           // Linha velha de interpretacao duplicada sai: fica so o
           // bloco THOR responde + comentario inteiro uma vez.
           if (r.thorResponde) r.text = '';
-        }
-        receipts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+        } catch (e) { ilegiveis++;
+          console.error('inbox recibo torto', r?.receiptId, e?.message || e);
+          if (!r.text && !r.thorResponde)
+            r.text = 'Mensagem do THOR (registro antigo, leitura parcial). Nada foi apagado.';
+        } }
+        receipts.sort((a, b) => String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
         return json({ ok: true, schedule: '04:00 America/Sao_Paulo',
           note: 'Esta confirmação serve apenas para verificar se ' +
@@ -5166,7 +5153,13 @@ export function createHandler({ store: storeRaw, env }) {
       return json({ error: 'Rota não encontrada.' }, 404);
     } catch (error) {
       console.error('thor-review erro', route, error);
-      return json({ error: String(error?.message || error) }, 500);
+      // Token do Netlify Blobs expirado nunca vira texto cru/alerta pro
+      // avaliador: erro amigável com código, retry é da function/página
+      // (leitura) e envio sem recibo não se reenvia no escuro.
+      if (/netlify blobs|failed to decode token|token expired/i.test(String(error?.message || error))) {
+        return json({ error: 'Servidor renovando o acesso — tenta de novo em instantes. Nada foi perdido.', code: 'token_renovando' }, 503);
+      }
+      return json({ error: 'Erro interno do servidor — tenta de novo em instantes. Nada foi perdido.' }, 500);
     }
   };
 }

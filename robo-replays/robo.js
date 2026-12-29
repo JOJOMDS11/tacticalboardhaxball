@@ -12,9 +12,14 @@
 //    baixar 10 e descartar 9 no ingest rendia ~1 útil por rodada.
 //    Agora baixa até ACEITOS_POR_RODADA úteis ou MAX_DOWNLOADS_RODADA
 //    downloads, o que vier primeiro. 403/429 continua parando a rodada.
-// 3. Listagem tenta fetch puro antes do Playwright (que quebrou na VPS);
-//    Playwright vira fallback, com --no-sandbox/--disable-dev-shm-usage
-//    (VPS pequena, /dev/shm curto). Download também é fetch puro.
+// 3. Listagem e download só com fetch, sem navegador: a página
+//    /lastReplays é bootstrap-table com data-url="/api/lastReplays"
+//    (paginação server offset/limit/sort/order). O HTML não traz UUID
+//    nenhum — era por isso que a listagem antiga caía no Playwright,
+//    que não existe na VPS fraca (playwright_ausente, memória presa).
+//    Endpoint provado ao vivo em 29/12/2026: GET /api/lastReplays
+//    devolve {rows:[{url:<uuid>,finalName,authorName,views,createDate}],
+//    total}. Sem Chromium pra instalar, sem disco/RAM gastos.
 // 4. Duplicata por sha é detectada antes de parsear/enfileirar.
 'use strict';
 
@@ -28,9 +33,9 @@ const ROOT = __dirname;
 const BASE = process.env.BASE || 'https://replay.thehax.pl';
 const FILA = process.env.FILA_DIR || path.join(ROOT, 'fila');
 const ACEITOS_POR_RODADA = Number(process.env.ACEITOS_POR_RODADA) || 10;
-const MAX_DOWNLOADS_RODADA = Number(process.env.MAX_DOWNLOADS_RODADA) || 60;
+const MAX_DOWNLOADS_RODADA = Number(process.env.MAX_DOWNLOADS_RODADA) || 30;
 const INTERVALO = 15 * 60 * 1000;
-const MAX_PAGINAS = 50;
+const MAX_PAGINAS = Number(process.env.MAX_PAGINAS_LISTAGEM) || 20; // páginas de 100 na API
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const espera = ms => new Promise(resolve => setTimeout(resolve, ms));
 const VISTOS_PATH = path.join(ROOT, 'vistos.json');
@@ -78,86 +83,54 @@ function catarIds(texto, ids) {
   (String(texto).match(UUID) || []).forEach(id => ids.add(id.toLowerCase()));
 }
 
-// Listagem sem navegador: se a página vier com UUIDs no HTML/JSON, o
-// Playwright nem abre. Se não vier nada (SPA), cai pro fallback abaixo.
-async function listarViaFetch() {
-  const ids = new Set();
-  const response = await fetch(`${BASE}/lastReplays`, { headers: HEADERS });
-  if (response.status === 429 || response.status === 403) {
-    throw Object.assign(new Error(`site recusou: HTTP ${response.status}`), { parar: true, code: `HTTP_${response.status}` });
-  }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  catarIds(await response.text(), ids);
-  return ids;
-}
-
-async function listarViaPlaywright() {
-  let chromium;
-  try { ({ chromium } = require('playwright')); }
-  catch {
-    throw Object.assign(
-      new Error('playwright nao instalado do lado do coletor e a listagem via fetch nao trouxe pendentes (pagina do TheHax e SPA)'),
-      { code: 'PLAYWRIGHT_AUSENTE' });
-  }
-  const browser = await chromium.launch({
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
-  });
-  try {
-    const page = await (await browser.newContext()).newPage();
-    const ids = new Set();
-    const log = [];
-    const lendo = [];
-    const ouvir = response => {
-      if (!response.url().startsWith(BASE)) return;
-      const tipo = response.headers()['content-type'] || '';
-      if (!/json|html/i.test(tipo)) return;
-      lendo.push(response.text().then(texto => {
-        log.push({ url: response.url(), status: response.status, inicio: texto.slice(0, 1500) });
-        catarIds(texto, ids);
-      }).catch(() => {}));
-    };
-    page.on('response', ouvir);
-    await page.goto(`${BASE}/lastReplays`, { waitUntil: 'networkidle', timeout: 60000 });
-    for (let pageNumber = 0; pageNumber < MAX_PAGINAS; pageNumber++) {
-      await Promise.all(lendo);
-      catarIds(await page.content(), ids);
-      if ([...ids].filter(pendente).length >= MAX_DOWNLOADS_RODADA) break;
-      const before = ids.size;
-      await page.mouse.wheel(0, 20000);
-      const next = page.locator('.page-item.next:not(.disabled) a, li.next:not(.disabled) a, a[rel=next], .paginate_button.next:not(.disabled), [aria-label*="next" i]:not([disabled])').first();
-      if (await next.isVisible().catch(() => false)) await next.click().catch(() => {});
-      await espera(2500);
-      await Promise.all(lendo);
-      catarIds(await page.content(), ids);
-      if (ids.size === before) break;
-    }
-    page.off('response', ouvir);
-    if (!ids.size) {
-      atomicWriteFile(path.join(ROOT, 'diagnostico.json'), Buffer.from(`${JSON.stringify(log, null, 2)}\n`));
-      console.log('Não achei replays na lista; diagnóstico salvo em robo-replays/diagnostico.json.');
-    }
-    return ids;
-  } finally {
-    await browser.close();
-  }
-}
-
+// Listagem via API JSON do bootstrap-table (data-url="/api/lastReplays"
+// na página). Pagina de 100 em 100, do mais novo pro mais antigo, até
+// juntar pendentes suficientes pro teto de downloads ou acabar o teto
+// de páginas. Sequencial e com respiro entre páginas: volume de gente,
+// e 403/429 para a rodada declarando o motivo.
 async function listar() {
-  let ids = new Set();
-  try {
-    ids = await listarViaFetch();
-    if ([...ids].filter(pendente).length) {
-      console.log('listagem via fetch:', ids.size, 'ids (sem Playwright)');
-      return [...ids].filter(pendente).slice(0, MAX_DOWNLOADS_RODADA);
+  const ids = new Set();
+  let totalLinhas = 0;
+  for (let pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+    const offset = pagina * 100;
+    const url = `${BASE}/api/lastReplays?offset=${offset}&limit=100&sort=createDate&order=desc`;
+    let response;
+    try {
+      response = await fetch(url, { headers: { ...HEADERS, accept: 'application/json' } });
+    } catch (error) {
+      throw Object.assign(new Error(`listagem sem rede: ${error.message}`), { code: 'REDE' });
     }
-    console.log('listagem via fetch sem pendentes; tentando Playwright');
-  } catch (error) {
-    if (error.parar) throw error;
-    console.log('listagem via fetch falhou (', error.message, '); tentando Playwright');
+    if (response.status === 429 || response.status === 403) {
+      throw Object.assign(new Error(`site recusou: HTTP ${response.status}`),
+        { parar: true, code: `HTTP_${response.status}` });
+    }
+    if (!response.ok) {
+      throw Object.assign(new Error(`listagem HTTP ${response.status}`),
+        { code: `HTTP_${response.status}` });
+    }
+    const dados = await response.json().catch(() => null);
+    const rows = Array.isArray(dados?.rows) ? dados.rows : [];
+    totalLinhas += rows.length;
+    for (const row of rows) {
+      const id = String(row?.url || '').toLowerCase();
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) ids.add(id);
+    }
+    const pendentes = [...ids].filter(pendente);
+    if (pendentes.length >= MAX_DOWNLOADS_RODADA || rows.length < 100) {
+      console.log('listagem via API /api/lastReplays:', ids.size, 'ids,',
+        pendentes.length, 'pendentes,', pagina + 1, 'pagina(s), total no site', dados?.total ?? '?');
+      return pendentes.slice(0, MAX_DOWNLOADS_RODADA);
+    }
+    await espera(400);
   }
-  const viaBrowser = await listarViaPlaywright();
-  for (const id of viaBrowser) ids.add(id);
-  return [...ids].filter(pendente).slice(0, MAX_DOWNLOADS_RODADA);
+  const pendentes = [...ids].filter(pendente);
+  console.log('listagem via API /api/lastReplays:', ids.size, 'ids em', MAX_PAGINAS,
+    'paginas,', pendentes.length, 'pendentes');
+  if (!totalLinhas) {
+    throw Object.assign(new Error('listagem /api/lastReplays voltou vazia'),
+      { code: 'LISTAGEM_VAZIA' });
+  }
+  return pendentes.slice(0, MAX_DOWNLOADS_RODADA);
 }
 
 async function baixar(replayId) {
@@ -226,11 +199,11 @@ function imprimirResumo(motivo) {
 function motivoDe(error) {
   if (!error) return null;
   if (error.code === 'LOCK_OCUPADO') return 'lock_ocupado';
-  if (error.code === 'PLAYWRIGHT_AUSENTE') return 'playwright_ausente';
+  if (error.code === 'LISTAGEM_VAZIA') return 'listagem_vazia';
+  if (error.code === 'REDE') return 'rede';
   if (/^HTTP_\d+$/.test(error.code || '')) return error.code.toLowerCase();
   if (/vistos\.json/.test(error.message || '')) return 'vistos_invalido';
   if (/Cannot find module/.test(error.message || '')) return 'modulo_ausente';
-  if (/Executable doesn.t exist|browserType\.launch/.test(error.message || '')) return 'chromium_ausente';
   return 'erro_coletor';
 }
 

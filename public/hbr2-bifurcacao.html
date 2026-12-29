@@ -153,6 +153,97 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 </style>
 </head>
 <body>
+<script>
+/* Loading bola piscando GK->VL->PV (jojos 29/12): sem spinner generico.
+   Aparece so enquanto busca de verdade; some rapido; >10s aviso inline
+   com tentar de novo; reduced-motion = bola parada pulsando suave. */
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#thorLoading{position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+   +'#thorLoading .cx{text-align:center;max-width:92vw}'
+   +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
+   +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
+   +'#thorLoading .campo:after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;border:2px solid #ffffff55;border-radius:50%;transform:translate(-50%,-50%)}'
+   +'#thorLoading .p{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 8px system-ui;color:#fff;border:2px solid #0008;transform:translate(-50%,-50%)}'
+   +'#thorLoading .bola{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);animation:thorBola 1.6s ease-in-out infinite}'
+   +'@keyframes thorBola{0%,100%{left:12%;top:50%}33%{left:44%;top:30%}66%{left:76%;top:62%}}'
+   +'#thorLoading .txt{margin-top:14px;font:800 16px system-ui;color:#f5f2ff}'
+   +'#thorLoading .logo{font:900 13px system-ui;color:#c4b5fd;letter-spacing:.2em;margin-bottom:10px}'
+   +'#thorLoading button{margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
+   +'@media (prefers-reduced-motion: reduce){#thorLoading .bola{animation:thorPulso 1.6s ease-in-out infinite;left:44%;top:50%}@keyframes thorPulso{0%,100%{opacity:.45}50%{opacity:1}}}';
+  document.head.appendChild(css);
+  var el=null,timer=null;
+  window.thorLoading=function(texto){
+    if(el){el.querySelector('.txt').textContent=texto;return;}
+    el=document.createElement('div');el.id='thorLoading';el.setAttribute('role','status');
+    el.innerHTML='<div class="cx"><div class="logo">TH · THOR</div><div class="campo">'
+      +'<span class="p" style="left:12%;top:50%;background:#e5484d">GK</span>'
+      +'<span class="p" style="left:44%;top:30%;background:#e5484d">VL</span>'
+      +'<span class="p" style="left:76%;top:62%;background:#5b7cff">PV</span>'
+      +'<span class="bola"></span></div><div class="txt"></div><div class="demora"></div></div>';
+    el.querySelector('.txt').textContent=texto||'carregando\u2026';
+    document.body.appendChild(el);
+    timer=setTimeout(function(){
+      if(!el)return;
+      var d=el.querySelector('.demora');
+      d.innerHTML='<div style="color:#ffd34d;font:700 14px system-ui;margin-top:10px">\u23f3 Demorando mais que o normal \u2014 pode ser o servidor renovando o acesso. Nada foi perdido.</div>';
+      var b=document.createElement('button');b.type='button';b.textContent='\u21bb Tentar de novo';
+      b.onclick=function(){location.reload();};d.appendChild(b);
+    },10000);
+  };
+  window.thorLoadingFim=function(){
+    if(timer)clearTimeout(timer);timer=null;
+    if(!el)return;var e=el;el=null;e.style.opacity='0';
+    setTimeout(function(){e.remove();},260);
+  };
+})();
+</script>
+
+<script>
+/* Token do Netlify Blobs expirado nunca vira alerta nativo (jojos
+   29/12/2026): leitura repete uma vez silenciosa, envio nunca reenvia
+   no escuro (sem recibo, erro amigavel e rascunho intacto), aviso
+   sempre inline no tema do site. */
+(function(){
+  var RE=/netlify blobs|failed to decode token|token expired|token_renovando/i;
+  var AMIGAVEL='Servidor renovando o acesso \u2014 tenta de novo em instantes. Nada foi perdido.';
+  window.thorErroAmigavel=function(m){m=String((m&&m.message)||m||'');return RE.test(m)?AMIGAVEL:m;};
+  window.thorAvisoInline=function(m){
+    var old=document.getElementById('thorAvisoInline');if(old)old.remove();
+    var d=document.createElement('div');d.id='thorAvisoInline';d.setAttribute('role','alert');
+    d.style.cssText='position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 32px));background:#241f3d;color:#f5f2ff;border:2px solid #ffd34d;border-radius:14px;padding:14px 16px;font:700 15px system-ui;box-shadow:0 18px 50px #000c;display:flex;gap:12px;align-items:flex-start';
+    var s=document.createElement('span');s.style.flex='1';s.textContent=window.thorErroAmigavel(m);
+    var b=document.createElement('button');b.type='button';b.textContent='Fechar';
+    b.style.cssText='background:#7655dd;color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:900;cursor:pointer';
+    b.onclick=function(){d.remove();};
+    d.append(s,b);document.body.appendChild(d);
+    setTimeout(function(){if(d.parentNode)d.remove();},9000);
+  };
+  var fetchOrig=window.fetch.bind(window);
+  function lerErro(r){return r.clone().json().then(function(d){return String((d&&d.error)||'');}).catch(function(){return '';});}
+  window.fetch=function(input,init){
+    var url=typeof input==='string'?input:((input&&input.url)||'');
+    var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+    return fetchOrig(input,init).then(function(r){
+      if(url.indexOf('/api/thor-review')<0)return r;
+      if(r.ok){if(window.thorLoadingFim)thorLoadingFim();return r;}
+      return lerErro(r).then(function(erro){
+        if(!RE.test(erro))return r;
+        function amigavel(){return new Response(JSON.stringify({error:AMIGAVEL,code:'token_renovando'}),{status:503,headers:{'Content-Type':'application/json'}});}
+        if(method!=='GET')return amigavel();
+        return new Promise(function(res){setTimeout(res,600);}).then(function(){
+          return fetchOrig(input,init).then(function(r2){
+            if(r2.ok)return r2;
+            return lerErro(r2).then(function(erro2){return RE.test(erro2)?amigavel():r2;});
+          });
+        });
+      });
+    });
+  };
+})();
+</script>
+<script>thorLoading('carregando tuas bifurcações…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Bifurcação A/B do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
 <div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-avaliacao.html">Avaliação humana</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
@@ -515,7 +606,7 @@ function renderCalendar(){
  $('calendar').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{calendarPage+=Number(b.dataset.page);renderCalendar();});
  $('calendar').querySelectorAll('[data-day]').forEach(row=>row.onclick=()=>{
   if(row.dataset.day===date)return;
-  loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>alert(err.message));});
+  loadDate(row.dataset.day).then(()=>window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'})).catch(err=>thorAvisoInline(err.message));});
 }
 function renderItems(){syncThorSummaryBtn();
  $('items').innerHTML=items.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Categoria</th><th>Jogador que decide</th><th>Tempo do lance</th><th>A</th><th>B</th><th>Tua escolha</th><th></th></tr></thead><tbody>'+
@@ -891,7 +982,7 @@ function openSummary(){
  $('summaryTitle').textContent='Resumo das '+items.length+' — confere antes de confirmar';
  $('modalSummary').textContent='Ver resumo das '+items.length;
  const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]?.choice);
- if(!ready){alert('Faltam escolhas: responde as '+items.length+' antes do resumo.');return;}
+ if(!ready){thorAvisoInline('Faltam escolhas: responde as '+items.length+' antes do resumo.');return;}
  closeVote();
  $('summaryBody').innerHTML=items.map((item,i)=>{
   const src=item.myVote||drafts[item.itemId];
@@ -1049,7 +1140,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
   <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
-    <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
+    <span class="calwrap"><button id="thorInboxCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Escolher dia do inbox"></button><span id="thorInboxCalPop" class="cal-pop" style="z-index:90" hidden></span></span>
     <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
     <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
   </div>
@@ -1217,17 +1308,24 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
     var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
     var doDia=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});
     var pendDia=doDia.filter(function(r){return !r.confirmed;}).length;
-    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext'),input=document.getElementById('thorInboxDate');
+    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext');
     prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
     prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
     prev.onclick=function(){if(idx<days.length-1){inboxDay=days[idx+1];inboxMsg=0;drawDay();}};
     next.onclick=function(){if(idx>0){inboxDay=days[idx-1];inboxMsg=0;drawDay();}};
-    input.value=inboxDay;input.min=days[days.length-1];input.max=days[0];
-    input.onchange=function(){
-      if(days.indexOf(input.value)>=0){inboxDay=input.value;}
-      else{var alvo=input.value,perto=days[0],diff=1e18;days.forEach(function(day){var dd=Math.abs(new Date(day)-new Date(alvo));if(dd<diff){diff=dd;perto=day;}});inboxDay=perto;}
-      inboxMsg=0;drawDay();
-    };
+    // Calendario do inbox = modelo aprovado (popout mes, setinhas,
+    // legenda, Hoje/Fechar): verde nao lida com contagem, vermelho
+    // tudo lido, cinza sem mensagem desabilitado, sem futuro clicavel.
+    if(!window.__thorInboxCalUpd&&typeof thorCalPop==='function'){
+      window.__thorInboxCalUpd=thorCalPop('thorInboxCalBtn','thorInboxCalPop',
+        function(){var por={};(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(!day)return;por[day]=por[day]||{date:day,total:0,naoLidas:0};por[day].total++;if(!r.confirmed)por[day].naoLidas++;});
+          return Object.values(por).map(function(d){return{date:d.date,estado:d.naoLidas?'aberto':'feito',respondidos:d.naoLidas,total:d.total};});},
+        function(){return inboxDay;},
+        function(ds){var ds2=inboxDays();if(ds2.indexOf(ds)>=0)inboxDay=ds;else{var antes=ds2.filter(function(d){return d<=ds;});inboxDay=antes.length?antes[0]:ds2[0];}inboxMsg=0;drawDay();},
+        {semDesabilitado:true,legenda:['não lida','tudo lido','sem mensagem'],
+         rotulo:function(est){return est.estado==='feito'?'tudo lido':est.respondidos+' não lida(s) de '+est.total;}});
+    }
+    if(window.__thorInboxCalUpd)window.__thorInboxCalUpd();
     document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' mensagem(ns)'+(pendDia?(' · '+pendDia+' não lida(s)'):' · tudo lido ✓');
     inboxMsg=Math.min(Math.max(0,inboxMsg||0),Math.max(0,doDia.length-1));
     var msgNav='<div class="thor-msg-nav" aria-label="Mensagens do dia">'+doDia.map(function(r,i){return '<button type="button" class="thor-msg-chip" data-inbox-msg="'+i+'" aria-current="'+(i===inboxMsg)+'">Mensagem '+(i+1)+(r.confirmed?' <span class="ok">✓ lida</span>':' <span class="nova">• não lida</span>')+'</button>';}).join('')+'<span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="thor-msg-chip" data-inbox-msg-prev '+(inboxMsg<=0?'disabled':'')+'>‹ Anterior</button><button type="button" class="thor-msg-chip" data-inbox-msg-next '+(inboxMsg>=doDia.length-1?'disabled':'')+'>Próxima ›</button></span></div>';
@@ -1252,7 +1350,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       if(enviandoInbox)return;enviandoInbox=true;
       fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
         .then(function(r){if(!r.ok)throw new Error('erro');return load();})
-        .catch(function(){alert('Não consegui confirmar agora. Tenta de novo.');})
+        .catch(function(){thorAvisoInline('Não consegui confirmar agora. Tenta de novo.');})
         .then(function(){enviandoInbox=false;});
     }
     list.querySelectorAll('a[href*="date="]').forEach(function(a){
@@ -1284,11 +1382,22 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
       abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Enviar correção da interpretação: “':'Enviar complemento: “')+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
     };});
   }
+  var INBOX_CACHE='thorInboxCacheV1';
   function load(){
-    return fetch('/api/thor-review/inbox',{credentials:'same-origin'})
-      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
-      .then(render)
-      .catch(function(){renderErro();});
+    // Cache do ultimo inbox: reabre instantaneo e atualiza atras.
+    // Cache e so do proprio avaliador (servidor ja filtra); sai no logout.
+    try{var c=JSON.parse(localStorage.getItem(INBOX_CACHE)||'null');
+      if(c&&c.receipts&&!inboxData)render(c);}catch(e){}
+    if(!inboxData){
+      var list=document.getElementById('thorInboxList');
+      if(list)list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">\u26bd carregando inbox\u2026 <span style="color:#aaa4bc;font-size:13px">bola passando GK \u2192 VL \u2192 PV</span></div>';
+    }
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
+    return fetch('/api/thor-review/inbox',{credentials:'same-origin',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(function(d){try{localStorage.setItem(INBOX_CACHE,JSON.stringify(d));}catch(e){}render(d);})
+      .catch(function(){if(to)clearTimeout(to);renderErro();});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
 })();
@@ -1298,7 +1407,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 <script>
 /* Calendario modelo aprovado (jojos 28/12/2026): popout mes, setinhas,
    verde em aberto x/total, vermelho ja fiz, cinza nada postado, Hoje/Fechar. */
-function thorCalPop(btnId,popId,getDays,getSel,onPick){
+function thorCalPop(btnId,popId,getDays,getSel,onPick,opts){opts=opts||{};
  const btn=document.getElementById(btnId),pop=document.getElementById(popId);
  if(!btn||!pop)return()=>{};
  const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -1316,12 +1425,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
   for(let dd=1;dd<=nd;dd++){
    const ds=month+'-'+String(dd).padStart(2,'0'),est=days.find(x=>x.date===ds);
    const cls=est?est.estado:'sem';
-   const rot=est?(est.estado==='feito'?'já fiz':'em aberto, '+est.respondidos+' de '+est.total):'nada postado';
-   cells+='<button type="button" class="cal-day '+cls+(ds===sel?' sel':'')+(ds===hoje?' hoje':'')+'" data-cal-day="'+ds+'" '+(ds>hoje?'disabled':'')+' title="'+ds.split('-').reverse().join('/')+' — '+rot+'">'+dd+(est?'<small>'+(est.estado==='feito'?'✓':est.respondidos+'/'+est.total)+'</small>':'')+'</button>';
+   const rot=est?(opts.rotulo?opts.rotulo(est):(est.estado==='feito'?'já fiz':'em aberto, '+est.respondidos+' de '+est.total)):(opts.legenda?opts.legenda[2]:'nada postado');
+   cells+='<button type="button" class="cal-day '+cls+(ds===sel?' sel':'')+(ds===hoje?' hoje':'')+'" data-cal-day="'+ds+'" '+((ds>hoje||(opts.semDesabilitado&&!est))?'disabled':'')+' title="'+ds.split('-').reverse().join('/')+' — '+rot+'">'+dd+(est?'<small>'+(est.estado==='feito'?'✓':est.respondidos+'/'+est.total)+'</small>':'')+'</button>';
   }
   pop.innerHTML='<span class="calhead"><button type="button" data-cal-nav="-1">‹</button><b>'+MESES[m-1]+' de '+y+'</b><button type="button" data-cal-nav="1">›</button></span>'
    +'<span class="calgrid">'+['D','S','T','Q','Q','S','S'].map(x=>'<span class="dow">'+x+'</span>').join('')+cells+'</span>'
-   +'<span class="calleg"><span><i class="g"></i>em aberto</span><span><i class="r"></i>já fiz</span><span><i class="n"></i>nada postado</span></span>'
+   +'<span class="calleg"><span><i class="g"></i>'+(opts.legenda?opts.legenda[0]:'em aberto')+'</span><span><i class="r"></i>'+(opts.legenda?opts.legenda[1]:'já fiz')+'</span><span><i class="n"></i>'+(opts.legenda?opts.legenda[2]:'nada postado')+'</span></span>'
    +'<span style="display:flex;gap:8px;margin-top:12px"><button type="button" data-cal-hoje>Hoje</button><button type="button" data-cal-fechar>Fechar</button></span>';
   pop.querySelectorAll('[data-cal-nav]').forEach(b=>b.onclick=()=>{const d=new Date(Date.UTC(y,m-1+Number(b.dataset.calNav),1));month=d.toISOString().slice(0,7);render();});
   pop.querySelector('[data-cal-hoje]').onclick=()=>{close();onPick(hojeBR());};
@@ -1342,10 +1451,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
  const upd=thorCalPop('calDateBtn','calPop',
   ()=>sets.map(d=>({date:d.date,estado:(d.items>0&&d.votedByMe>=d.items)?'feito':(d.items>0?'aberto':'sem'),respondidos:d.votedByMe??0,total:d.items||3})),
   ()=>date,
-  ds=>{if(sets.some(x=>x.date===ds))loadDate(ds).catch(e=>alert(e.message));});
+  ds=>{if(sets.some(x=>x.date===ds))loadDate(ds).catch(e=>thorAvisoInline(e.message));});
  const orig=renderCalendar;renderCalendar=function(){orig();upd();};
  const shift=n=>{if(!date)return;const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);
-  const ds=d.toISOString().slice(0,10);if(sets.some(x=>x.date===ds))loadDate(ds).catch(e=>alert(e.message));};
+  const ds=d.toISOString().slice(0,10);if(sets.some(x=>x.date===ds))loadDate(ds).catch(e=>thorAvisoInline(e.message));};
  document.getElementById('calPrevDay').onclick=()=>shift(-1);
  document.getElementById('calNextDay').onclick=()=>shift(1);
  upd();
@@ -1465,17 +1574,20 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
    if(m)return parseFloat(m[1].replace(',','.'));}
   return null;
  }
- function snap(cv){try{var c=document.createElement('canvas');var w=640;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72);}catch(e){return null;}}
+ function snap(cv){try{var c=document.createElement('canvas');var w=480;c.width=w;c.height=Math.round(w*cv.height/cv.width);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6);}catch(e){return null;}}
  function posDe(cv){try{return cv.__thorPosicoes?JSON.parse(JSON.stringify(cv.__thorPosicoes)):null;}catch(e){return null;}}
  function marcar(cv,btn){
   if(cv.__thorGravando){
    clearInterval(cv.__thorGravando.timer);var g=cv.__thorGravando;cv.__thorGravando=null;
    var fim=segundoDe(cv); if(fim==null||fim<g.inicio)fim=g.inicio;
    g.frames.push({segundo:fim,posicoes:posDe(cv)});
-   window.__thorMomentos.push({tipo:'trecho',inicio:g.inicio,fim:fim,segundo:g.inicio,print:snap(cv),posicoes:posDe(cv),frames:g.frames.slice(0,100),origem:location.pathname+' '+(cv.id||cv.getAttribute('aria-label')||'campo')});
+   var _print=snap(cv);
+   if(_print&&_print.length>100000){_print=null;thorAvisoInline('Print do trecho ficou pesado e foi descartado pra não explodir o anexo — tempo e posições foram guardados.');}
+   window.__thorMomentos.push({tipo:'trecho',inicio:g.inicio,fim:fim,segundo:g.inicio,print:_print,posicoes:posDe(cv),frames:g.frames.filter(function(f){return f.posicoes;}).slice(0,100),origem:location.pathname+' '+(cv.id||cv.getAttribute('aria-label')||'campo')});
    btn.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';renderTray();syncBtns();return;
   }
-  if(window.__thorMomentos.length>=2){alert('Já tem 2 anexos — tira um na bandeja embaixo pra gravar outro.');return;}
+  if(window.__thorMomentos.length>=2){thorAvisoInline('Já tem 2 anexos — tira um na bandeja embaixo pra gravar outro.');return;}
+  if(!posDe(cv)){thorAvisoInline('Sem amostra neste campo — nada pra gravar aqui.');return;}
   var inicio=segundoDe(cv); if(inicio==null)inicio=0;
   var frames=[{segundo:inicio,posicoes:posDe(cv)}];
   var timer=setInterval(function(){var t=segundoDe(cv);if(t!=null&&frames.length<100&&t>=inicio)frames.push({segundo:t,posicoes:posDe(cv)});},100);
@@ -1601,6 +1713,69 @@ header .back{padding:7px 10px!important;font-size:12px!important}
     badge('/hbr2-bifurcacao.html',d.bifurcacaoDias,'Bifurcação A/B: '+d.bifurcacaoDias+' dia(s) devendo');
     badge('/hbr2-cofre.html',d.cofreAbertas,'Dúvidas do cofre abertas: '+d.cofreAbertas);
   }).catch(function(){});
+})();
+</script>
+
+<!-- Caixa de comentario que cresce ao digitar + puxar pra aumentar, padrao da caixa Time azul (jojos 29/12) -->
+<style>
+textarea.thor-auto-grow{box-sizing:border-box!important;max-width:100%!important;resize:vertical!important;overflow-y:auto;min-height:70px;font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
+textarea.thor-auto-grow::placeholder{color:#8a8a8a!important}
+textarea[data-acao-comment]{width:100%!important;max-width:760px!important;margin:2px 0 8px!important;padding:9px 11px!important}
+</style>
+<script>
+(function(){
+ if(window.__thorCaixaCresceV1)return;window.__thorCaixaCresceV1=true;
+ function px(v){var n=parseFloat(v);return isFinite(n)?n:0;}
+ function fit(t){
+  if(!t||!t.isConnected)return;
+  var cs=getComputedStyle(t);
+  var lh=px(cs.lineHeight)||24;
+  var pad=px(cs.paddingTop)+px(cs.paddingBottom);
+  var bor=px(cs.borderTopWidth)+px(cs.borderBottomWidth);
+  var minH=Math.max(2*lh+pad+bor,px(t.dataset.thorMinH));
+  var maxH=8*lh+pad+bor;
+  var manual=px(t.dataset.thorManualH);
+  var antes=t.style.height;
+  t.style.height='auto';
+  var precisa=t.scrollHeight+bor;
+  var alvo=Math.min(Math.max(precisa,minH,manual),Math.max(maxH,manual));
+  t.style.height=alvo+'px';
+  t.style.overflowY=(precisa>alvo+1)?'auto':'hidden';
+  t.dataset.thorLastLen=String((t.value||'').length);
+  t.dataset.thorAutoH=String(Math.round(alvo));
+ }
+ function arruma(t){
+  if(t.dataset.thorGrowInit){fit(t);return;}
+  var cs=getComputedStyle(t);
+  var minOriginal=px(cs.minHeight);
+  t.dataset.thorMinH=String(Math.min(Math.max(minOriginal,70),118));
+  t.dataset.thorGrowInit='1';
+  t.classList.add('thor-auto-grow');
+  if(t.getAttribute('spellcheck')!=='true')t.setAttribute('spellcheck','true');
+  if(t.getAttribute('lang')!=='pt-BR')t.setAttribute('lang','pt-BR');
+  if(!t.getAttribute('rows'))t.setAttribute('rows','2');
+  t.title=(t.title?t.title+' · ':'')+'A caixa cresce conforme tu digitas; puxa o canto inferior direito pra aumentar mais.';
+  t.addEventListener('input',function(){fit(t);});
+  // Puxar a alca: guarda a altura manual pra nao brigar com o auto-grow.
+  t.addEventListener('pointerup',function(){
+   var h=t.getBoundingClientRect().height;
+   if(Math.abs(h-px(t.dataset.thorAutoH))>4)t.dataset.thorManualH=String(Math.round(h));
+   fit(t);
+  });
+  fit(t);
+ }
+ function varre(){document.querySelectorAll('textarea').forEach(arruma);}
+ varre();
+ new MutationObserver(function(){varre();}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('focusin',function(e){if(e.target&&e.target.tagName==='TEXTAREA')fit(e.target);});
+ window.addEventListener('resize',function(){document.querySelectorAll('textarea.thor-auto-grow').forEach(fit);});
+ // Rascunho restaurado seta .value sem disparar input: confere tamanho e reajusta.
+ setInterval(function(){
+  document.querySelectorAll('textarea.thor-auto-grow').forEach(function(t){
+   if(String((t.value||'').length)!==t.dataset.thorLastLen)fit(t);
+  });
+ },700);
+ window.__thorCaixaFit=fit;
 })();
 </script>
 </body></html>
