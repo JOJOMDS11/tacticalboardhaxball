@@ -137,12 +137,26 @@ if(escolhidas.length<3){
     ' jogada(s) real(is) em '+replaysVistos.size+' replay(s), registros lidos='+registros);
   process.exit(1);}
 const post=await req('/cofre/estudo',{entries:escolhidas});
-console.log('POST /cofre/estudo HTTP',post.status,JSON.stringify(post.j).slice(0,300));
-const depois=await req('/cofre/duvidas/forcar',{});
+console.log('POST /cofre/estudo HTTP',post.status,JSON.stringify(post.j).slice(0,400));
+if(post.j.versaoCofre!=='jogada-real-v2')
+  console.log('AVISO: servidor sem versaoCofre jogada-real-v2 = core novo ainda nao publicou (falta commit GitHub + Published + Ctrl+F5); unzip na VPS nao atualiza a API do Netlify.');
+// Leitura imediata do store pode vir atrasada: tenta de novo algumas
+// vezes antes de declarar duvidas=0.
+let depois=await req('/cofre/duvidas/forcar',{});
+for(let i=0;i<5&&(depois.j.duvidas||[]).length<3;i++){
+  await new Promise(r=>setTimeout(r,3000));
+  depois=await req('/cofre/duvidas/forcar',{});
+  console.log('retry duvidas',i+1,'=',(depois.j.duvidas||[]).length,
+    'diagnostico',JSON.stringify(depois.j.diagnostico||null));}
 const duv=depois.j.duvidas||[];
 for(const e of duv)console.log('DUVIDA',e.category,'frames',
   e.cena?.jogada?.length||0,'duracao',e.duracaoSeg,'s |',e.duvidaMotivo);
 console.log('RESUMO: estudo forcado viu '+replaysVistos.size+
   ' replays, pegou '+escolhidas.length+' jogadas reais, duvidas='+
-  duv.length+' HTTP='+depois.status+
-  (duv.length>=3?' OK assistir em Modelos':' FALHOU completar 3'));
+  duv.length+' duvidasAgora='+(post.j.duvidasAgora??'sem dados')+
+  ' comCenaReal='+(post.j.comCenaReal??'sem dados')+
+  ' versaoCofre='+(depois.j.versaoCofre||post.j.versaoCofre||'AUSENTE-falta-Published')+
+  ' HTTP='+depois.status+
+  (duv.length>=3?' OK assistir em Modelos'
+   :post.j.duvidasAgora>=3?' jogada gravada e duvida existe no servidor; leitura atrasada, abre Modelos Ctrl+F5'
+   :' FALHOU completar 3 - cola o diagnostico acima'));

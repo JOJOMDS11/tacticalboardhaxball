@@ -3000,8 +3000,8 @@ export function createHandler({ store: storeRaw, env }) {
       // ate o desfecho, teto 30s, velocidade normal, campo maior.
       // 3 todo dia: GET ja forca, renova 04:00, respondida sai e
       // entra a proxima. POST /cofre/duvidas/forcar = comando VPS.
-      const gerarDuvidasCofre = async () => {
-        const entries = decidirCofre(await cofreEntries());
+      const gerarDuvidasCofre = async (entriesProntas = null) => {
+        const entries = decidirCofre(entriesProntas || await cofreEntries());
         const fbs = [];
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
@@ -3026,13 +3026,28 @@ export function createHandler({ store: storeRaw, env }) {
             .filter(Boolean);
           return kinds.length >= 2 && kinds[0] !== kinds[1];
         };
+        // Ligacao cena->duvida (29/12, duvidas=0 com jogada postada):
+        // cena.jogada real SO nasce na rota /cofre/estudo, entao ela e
+        // prova de estudo mesmo se o merge/store perdeu o campo origem
+        // (entrada antiga atualizada mantinha origem velha e era
+        // filtrada pra sempre). Bifurcacao nao tem cena.jogada.
+        const ehEstudo = e => e.origem === 'estudo-replay' ||
+          (Array.isArray(e.cena?.jogada) && e.cena.jogada.length >= 2 &&
+           !e.cena?.reconstruida && e.origem !== 'bifurcacao');
         const candidatas = entries.filter(e =>
-            e.origem === 'estudo-replay' &&
+            ehEstudo(e) &&
             !respondidas.has(e.entryId) &&
             !usadosFora.has(String(e.playId)) &&
             !usadosFora.has(String(e.entryId)) &&
             jogadaRealCofre(e))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
+        const diagnostico = { versaoCofre: 'jogada-real-v2',
+          entradas: entries.length,
+          comCenaJogada: entries.filter(e => e.cena?.jogada?.length >= 2).length,
+          comJogadaReal: entries.filter(e => jogadaRealCofre(e)).length,
+          origemEstudo: entries.filter(e => e.origem === 'estudo-replay').length,
+          candidatas: candidatas.length,
+          respondidas: respondidas.size, usadosFora: usadosFora.size };
         // Diversifica categoria: nao manda 3 iguais.
         const escolhidas = [], cats = new Set();
         for (const e of candidatas) {
@@ -3057,6 +3072,7 @@ export function createHandler({ store: storeRaw, env }) {
           resultado: jogadaRealCofre(e).resultado,
           origem: 'cofre-proprio' }));
         return { ok: true, duvidas, totalDuvidas: candidatas.length,
+          diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
           note: duvidas.length >= 3
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
@@ -3138,17 +3154,27 @@ export function createHandler({ store: storeRaw, env }) {
             return (e.cena?.A?.length && !e.cena?.reconstruida)
               ? { focalId: e.cena.focalId ?? null, A: (e.cena.A||[]).slice(0,1801),
                   resultado: e.cena.resultado || null } : null; })(), origem: 'estudo-replay',
+            date: todaySaoPaulo(), criadoEm: todaySaoPaulo(),
+            atualizadoEm: todaySaoPaulo(),
             feedback: { votos: 0, concordam: 0, divergem: 0,
               retrucadas: 0, veredito: null } })).map(decidirJogadaCofre);
         const excluir = (Array.isArray(body?.excluir) ? body.excluir : [])
           .slice(0, 60).filter(x => x?.playId);
         const before = await cofreEntries();
         const merged = mergeCofre(before, novas, { date: todaySaoPaulo() });
-        // Cena que chega depois gruda na entrada que ja existia.
-        const cenaNova = new Map(novas.filter(e=>e.cena).map(e=>[e.playId,e.cena]));
-        merged.entries = merged.entries.map(e =>
-          cenaNova.has(e.playId)
-            ? { ...e, cena: cenaNova.get(e.playId) } : e);
+        // Cena que chega depois gruda na entrada que ja existia JUNTO
+        // com origem/tema/resultado: merge de entrada antiga mantinha
+        // origem velha e a duvida filtrava a jogada postada (duvidas=0).
+        const novaPorPlay = new Map(novas.map(e => [e.playId, e]));
+        merged.entries = merged.entries.map(e => {
+          const nova = novaPorPlay.get(e.playId);
+          return nova ? { ...e, cena: nova.cena || e.cena || null,
+            origem: 'estudo-replay',
+            temaDuvida: nova.temaDuvida || e.temaDuvida || null,
+            temaPensarDia: nova.temaPensarDia || e.temaPensarDia || null,
+            resultado: nova.resultado || e.resultado || null,
+            atualizadoEm: todaySaoPaulo() } : e;
+        });
         const excluirIds = new Set(excluir.map(x => x.playId));
         const kept = merged.entries.filter(e => !excluirIds.has(e.playId));
         const removedByStudy = merged.entries
@@ -3165,7 +3191,15 @@ export function createHandler({ store: storeRaw, env }) {
           ? await queueNeuralOpinions(opinioes.examples)
           : (await pendingNeuralOpinions()).length;
         await saveCofre(kept, [...merged.evicted, ...removedByStudy]);
+        // Duvidas calculadas das entradas em memoria (kept), sem reler
+        // o store: leitura imediata pode vir atrasada e dar duvidas=0
+        // mesmo com a jogada gravada.
+        const duvAgora = await gerarDuvidasCofre(kept).catch(() => null);
         return json({ ok: true, marcadas: merged.added,
+          versaoCofre: 'jogada-real-v2',
+          comCenaReal: novas.filter(e => jogadaRealCofre(e)).length,
+          duvidasAgora: duvAgora?.duvidas?.length ?? null,
+          diagnostico: duvAgora?.diagnostico || null,
           atualizadas: merged.updated,
           excluidasSozinho: removedByStudy.map(e => e.playId),
           opinioesNaFilaNeural: opinioes.examples.length,
