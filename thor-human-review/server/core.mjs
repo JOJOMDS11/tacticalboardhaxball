@@ -3250,6 +3250,10 @@ export function createHandler({ store: storeRaw, env }) {
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const v = await store.get(k); if (v) fbs.push(v); }
         const respondidas = new Set(fbs.map(f => f.entryId));
+        // Respondida nao volta (jojos 29/12: enviou e parecia ter que
+        // digitar tudo de novo): casa tambem por playId, porque o
+        // entryId muda quando o estudo reposta a mesma jogada.
+        const respondidasPlay = new Set(fbs.map(f => f.playId).filter(Boolean).map(String));
         const usadosFora = new Set();
         const colheIds = (v, prof=0) => {
           if (!v || prof > 4) return;
@@ -3280,7 +3284,7 @@ export function createHandler({ store: storeRaw, env }) {
            !e.cena?.reconstruida && e.origem !== 'bifurcacao');
         const candidatas = entries.filter(e =>
             ehEstudo(e) &&
-            !respondidas.has(e.entryId) &&
+            !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) &&
             !usadosFora.has(String(e.playId)) &&
             !usadosFora.has(String(e.entryId)) &&
             jogadaRealCofre(e))
@@ -3338,6 +3342,14 @@ export function createHandler({ store: storeRaw, env }) {
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
           jaFeitasHoje: new Set(fbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
+          // Feitas hoje com o texto dele (so leitura na pagina): ele ve
+          // que ja enviou e nao precisa responder a mesma de novo.
+          feitasHoje: fbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito))
+            .sort((a,b)=>String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')))
+            .map(f=>({entryId:f.entryId,playId:f.playId||null,veredito:f.veredito,
+              categoria:f.categoria||null,recordedAt:f.recordedAt||null,
+              botoesMarcados:f.botoesMarcados||[],
+              texto:String(f.texto||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()})),
           note: duvidas.length >= 3
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };

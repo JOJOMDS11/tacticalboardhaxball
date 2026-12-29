@@ -137,7 +137,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
 #cofreDuvidasBox{display:block!important}
 .cofre-top{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .cofre-top button,.cofre-top a{font-weight:800}
-</style></head>
+</style><style id="thor-comentarios-linha">table{width:100%}td,th{white-space:normal!important;word-break:break-word;vertical-align:top}td:last-child{min-width:340px}</style></head>
 <body>
   <header>
     <div class="wrap top">
@@ -2060,10 +2060,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           const r=await fetch("/api/thor-review/cofre/duvidas?v="+Date.now(),{credentials:"same-origin",cache:"no-store"});
           const d=await r.json().catch(()=>({}));
           if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
-          cofreDuvidasAll=d.duvidas||[];{const f=document.getElementById("cofreFeitas");if(f)f.textContent=d.jaFeitasHoje?("✓ Já feitas hoje: "+d.jaFeitasHoje+" (salvo no servidor — a que tu enviaste em Modelos conta aqui, não repete)."):"Nenhuma dúvida enviada hoje ainda.";}
+          cofreDuvidasAll=d.duvidas||[];window.__cofreFeitasHoje=d.feitasHoje||[];{const f=document.getElementById("cofreFeitas");if(f)f.innerHTML=(d.feitasHoje||[]).length?("✓ <strong>Já enviadas hoje: "+d.feitasHoje.length+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>. As abertas abaixo são as próximas."):"Nenhuma dúvida enviada hoje ainda.";}
           if(!cofreCalUpd){cofreCalUpd=thorCalPop("cofreCalBtn","cofreCalPop",
             ()=>{const porDia={};cofreDuvidasAll.forEach(e=>{if(e.date)porDia[e.date]=(porDia[e.date]||0)+1;});
-             return Object.entries(porDia).map(([date,n])=>({date,estado:"aberto",respondidos:0,total:n}));},
+             const hojeC=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});const feitas=(window.__cofreFeitasHoje||[]).length;return Object.entries(porDia).map(([date,n])=>date===hojeC?{date,estado:feitas>=feitas+n?"feito":"aberto",respondidos:feitas,total:feitas+n}:{date,estado:"aberto",respondidos:0,total:n});},
             ()=>cofreCalSel||new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),
             ds=>{cofreCalSel=(ds===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}))?null:ds;cofreDuvidaPage=0;renderCofreDuvidas();});}
           cofreCalUpd();
@@ -2083,6 +2083,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
           if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'</div>';return;}
           if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
+          if(!cofreCalSel&&(d.feitasHoje||[]).length){const esc0=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));d.feitasHoje.forEach((f,i)=>{const fc=document.createElement("article");fc.className="card";fc.style.cssText="margin:10px 0;opacity:.92;border-left:4px solid #22c55e";fc.innerHTML="<strong>✓ Dúvida já enviada hoje ("+(i+1)+")</strong> · "+esc0(f.categoria||"lance")+" · veredito: <strong>"+esc0(f.veredito)+"</strong> — <strong>não precisa responder de novo</strong>, tá salvo no servidor e entra na reflexão das 04:00."+(f.texto?"<p style=\"white-space:pre-wrap\">"+esc0(f.texto)+"</p>":"");root.append(fc);});}
           const nav=document.createElement("div");nav.className="players-tools";
           nav.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";
           const salvarPagina=()=>{try{localStorage.setItem("thor-cofre-duvida-pagina-v1",JSON.stringify({date:new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),page:cofreDuvidaPage}));}catch(_){}};
