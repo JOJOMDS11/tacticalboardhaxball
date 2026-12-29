@@ -1936,20 +1936,20 @@ const coleta = coletaData?.fundamentos || null;
       let rollbackLoadedFlag = false;
       const sendRollbackAction = (action, step = null, clearDrawing = false) => {
         if (!rollbackLoadedFlag || !rollbackFrame?.contentWindow) {
-          rollbackStatus.textContent = "Carregue a prévia Beta HBR2 antes de usar os controles.";
+          if(rollbackStatus)rollbackStatus.textContent = "Carregue a prévia Beta HBR2 antes de usar os controles.";
           return;
         }
         rollbackFrame.contentWindow.postMessage({ type: "HBR2_DEBUG_ACTION", action, step, clearDrawing }, window.location.origin);
       };
-      $("rollbackLoadPreview").addEventListener("click", () => {
+      $("rollbackLoadPreview")?.addEventListener("click", () => {
         rollbackLoadedFlag = true;
         rollbackFrame.src = "/hbr2-desafio/latest.html?adminTest=1";
-        rollbackStatus.textContent = "Abrindo a candidata HBR2 mais recente…";
+        if(rollbackStatus)rollbackStatus.textContent = "Abrindo a candidata HBR2 mais recente…";
       });
-      $("rollbackRestoreFailed").addEventListener("click", () => sendRollbackAction("restore-failed", null, false));
-      $("rollbackRestoreClean").addEventListener("click", () => sendRollbackAction("restore-failed", null, true));
+      $("rollbackRestoreFailed")?.addEventListener("click", () => sendRollbackAction("restore-failed", null, false));
+      $("rollbackRestoreClean")?.addEventListener("click", () => sendRollbackAction("restore-failed", null, true));
       rollbackSteps.forEach(button => button.addEventListener("click", () => sendRollbackAction("restore-step", Number(button.dataset.rollbackStep), false)));
-      rollbackFrame.addEventListener("load", () => {
+      rollbackFrame?.addEventListener("load", () => {
         if (rollbackLoadedFlag) sendRollbackAction("report");
       });
       window.addEventListener("message", event => {
@@ -1962,7 +1962,7 @@ const coleta = coletaData?.fundamentos || null;
         $("rollbackRestoreClean").disabled = !data.failedStep;
         const stepText = steps.length ? [...new Set(steps.map(item => Number(item.step)))].sort((a,b)=>a-b).join(", ") : "nenhuma";
         const failText = data.failedStep ? " · falha na etapa " + data.failedStep : "";
-        rollbackStatus.textContent = (data.message || "Prévia conectada") + " · checkpoints disponíveis: " + stepText + failText;
+        if(rollbackStatus)rollbackStatus.textContent = (data.message || "Prévia conectada") + " · checkpoints disponíveis: " + stepText + failText;
       });
       document.addEventListener("keydown", event => {
         if (!event.altKey || event.ctrlKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || "")) return;
@@ -3805,6 +3805,16 @@ table th,table td{border:2px solid #37324f!important}
 .mapa-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border:3px solid #fff;background:#263238;padding:4px}
 .mapa-cel{min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;cursor:pointer;border:1px solid #ffffff33}
 .mapa-cel.sel{outline:3px solid #ffe14a}
+.campo-bazinga{position:relative;aspect-ratio:620/270;background:#5b5f57;border:4px solid #fff;border-radius:6px;overflow:hidden;max-width:920px;margin:0 auto}
+.campo-bazinga .linha-meio{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#fff;transform:translateX(-50%)}
+.campo-bazinga .circulo{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%)}
+.campo-bazinga .goleira{position:absolute;top:50%;width:4.5%;height:44%;border:3px solid #fff;transform:translateY(-50%)}
+.campo-bazinga .goleira.esq{left:0;border-left:0}.campo-bazinga .goleira.dir{right:0;border-right:0}
+.campo-bazinga .zona-calor{position:absolute;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;border:1px solid #ffffff44;box-sizing:border-box}
+.campo-bazinga .zona-calor.sel{outline:4px solid #ffe14a;outline-offset:-4px;z-index:3}
+.campo-bazinga .jogador{position:absolute;width:34px;height:34px;border-radius:50%;border:3px solid #111;color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);z-index:4;pointer-events:none}
+.mapa-op-btn{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;border:3px solid #4a4066;border-radius:12px;background:#1d1830;color:#fff;cursor:pointer;font-weight:700}
+.mapa-op-btn.sel{border-color:#ffe14a;background:#3b2a63}
 </style>
 <script>// patch1610: versoes7 excluir, benchmark feedback, foco pensamento, ultima versao, mapa calor 4, 5 novos, voltar topo
 (()=>{const $=id=>document.getElementById(id);
@@ -3865,8 +3875,13 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  sec.innerHTML='<h2 class="panel-title">🔥 Mapa de calor da dúvida do THOR (só adm)</h2>'+
  '<p class="stat-sub">4 mapas: GK, VL, PV e geral. Vermelho = zona onde ele mais trava no cofre. Clica numa zona, aperta Gerar dúvida, ele cola 5 opções e tu escolhes a mais próxima. Feedback entra na reflexão das 04:00.</p>'+
  '<div class="pager" id="mapaTabs"></div><div id="mapaBox" class="empty">Carregando mapa de hoje…</div>'+
- '<div class="pager"><button type="button" id="mapaGerar">🧠 Gerar dúvida</button></div>'+
- '<div id="mapaOpcoes"></div><div id="mapaResp" class="stat-sub" role="status"></div>'+
+ '<div id="mapaExplica" class="notice neutral" role="status">Clica numa zona quente do campo Bazinga: ele explica a dúvida e cola 5 botões.</div>'+
+ '<div class="pager"><button type="button" id="mapaGerar">🧠 Gerar dúvida da zona</button></div>'+
+ '<div id="mapaOpcoes"></div>'+
+ '<label style="display:block;margin-top:10px"><b>✍️ Digita teu feedback pra ele aqui:</b></label>'+
+ '<textarea id="mapaTexto" rows="3" style="width:100%" placeholder="Escreve pra ele o que ele devia fazer nessa zona…"></textarea>'+
+ '<div class="pager"><button type="button" id="mapaEnviar">Enviar feedback pro THOR</button></div>'+
+ '<div id="mapaResp" class="stat-sub" role="status"></div>'+
  '<h3>✨ 5 coisas novas no lugar da heurística</h3><div id="cincoNovos" class="stat-sub">Carregando…</div>';
  cofre.after(sec);
  let dados=null,pos='geral',zonaSel='';
@@ -3874,26 +3889,40 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  function pinta(){if(!dados)return;const mapa=dados.mapas[pos]||{};
   $('mapaTabs').innerHTML=['GK','VL','PV','geral'].map(p=>'<button type="button" data-pos="'+p+'" '+(p===pos?'aria-pressed="true" style="background:#7c3aed;color:#fff"':'')+'>'+(p==='geral'?'Geral':p)+'</button>').join('');
   $('mapaTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{pos=b.dataset.pos;zonaSel='';pinta()});
-  let html='<div class="mapa-grid">';
+  const jogadores={GK:[8,50,'#c62828'],VL:[30,82,'#c62828'],PV:[34,38,'#c62828']};
+  const azuis={GK:[92,50],VL:[66,20],PV:[62,58]};
+  let html='<div class="campo-bazinga" role="img" aria-label="Campo Bazinga com mapa de calor da dúvida"><div class="linha-meio"></div><div class="circulo"></div><div class="goleira esq"></div><div class="goleira dir"></div>';
   for(let l=0;l<4;l++)for(let c=0;c<6;c++){const z=l+'-'+c,v=mapa[z]||0;
-   html+='<div class="mapa-cel'+(z===zonaSel?' sel':'')+'" data-zona="'+z+'" style="background:'+cor(v)+'" title="zona '+z+': '+v+'">'+(v||'')+'</div>';}
-  $('mapaBox').innerHTML=html+'</div><p class="stat-sub">Mapa '+pos+' · gerado '+new Date(dados.geradoEm).toLocaleString('pt-BR')+' · '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre com posição. '+esc(dados.nota)+'</p>';
-  $('mapaBox').querySelectorAll('.mapa-cel').forEach(el=>el.onclick=()=>{zonaSel=el.dataset.zona;pinta()});
+   html+='<div class="zona-calor'+(z===zonaSel?' sel':'')+'" data-zona="'+z+'" title="zona '+z+': '+v+' de calor" style="left:'+(c*100/6)+'%;top:'+(l*25)+'%;width:'+(100/6)+'%;height:25%;background:'+cor(v)+(v?'cc':'33')+'">'+(v||'')+'</div>';}
+  for(const [nome,[x,y,corJ]] of Object.entries(jogadores))html+='<div class="jogador" style="left:'+x+'%;top:'+y+'%;background:'+corJ+'">'+nome+'</div>';
+  for(const [nome,[x,y]] of Object.entries(azuis))html+='<div class="jogador" style="left:'+x+'%;top:'+y+'%;background:#1565c0">'+nome+'</div>';
+  html+='</div>';
+  const zonas=Object.entries(mapa).sort((a,b)=>b[1]-a[1]);
+  const quente=zonas[0];
+  $('mapaBox').innerHTML=html+'<p class="stat-sub">Campo Bazinga 620×270 · goleiras dos lados · vermelho = teu time (GK/VL/PV), azul = adversário. Mapa '+pos+' · gerado '+new Date(dados.geradoEm).toLocaleString('pt-BR')+' · '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre com posição. '+esc(dados.nota)+'</p>';
+  $('mapaExplica').textContent=quente?('🧠 A dúvida dele no mapa '+pos+': ele mais trava na zona '+quente[0]+' (calor '+quente[1]+'). É ali que as jogadas do cofre onde ele ficou na dúvida mais se repetem — clica na zona quente e ele cola 5 botões com o que pode ser; tu escolhes a mais próxima e/ou digitas teu feedback embaixo.'):('🧠 Sem zona quente no mapa '+pos+' ainda: nenhuma jogada do cofre com posição pra essa posição. Sem inventar.');
+  $('mapaBox').querySelectorAll('.zona-calor').forEach(el=>el.onclick=()=>{zonaSel=el.dataset.zona;pinta();gerarDuvida();});
   const top=Object.entries(dados.mapas.geral||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('cincoNovos').innerHTML='1) 🔥 Este mapa de calor da dúvida por posição<br>2) 🐜 Ranking de pulgas (zonas que mais voltam): '+(top.map(([z,v])=>'zona '+z+' ('+v+')').join(' · ')||'sem dados ainda')+'<br>3) 📈 Antes × depois do feedback (na tabela da rede, sorteadas)<br>4) 🎯 Foco secundário com % e pensamento dele (no Diário)<br>5) 🧪 Próxima prova: benchmark com teu feedback em tempo real (acima)';}
  fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
   .then(r=>r.ok?r.json():Promise.reject()).then(j=>{dados=j;pinta()})
   .catch(()=>{$('mapaBox').textContent='Entra como adm pra gerar o mapa de hoje.'});
- $('mapaGerar').onclick=()=>{if(!dados)return;
-  const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);
-  $('mapaOpcoes').innerHTML='<p><b>🧠 Dúvidas dele no mapa '+pos+(zonaSel?', zona '+zonaSel:'')+' — escolhe a mais próxima:</b></p>'+
-   ops.map((o,i)=>'<label style="display:block;margin:6px 0"><input type="radio" name="mapaOp" value="'+esc(o)+'"> '+esc(o)+'</label>').join('')+
-   '<textarea id="mapaTexto" rows="2" style="width:100%" placeholder="Ou escreve teu feedback pra ele (opcional)"></textarea>'+
-   '<div class="pager"><button type="button" id="mapaEnviar">Enviar feedback pro THOR</button></div>';
-  $('mapaEnviar').onclick=async()=>{const sel=document.querySelector('input[name=mapaOp]:checked');
-   const r=await fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({posicao:pos,zona:zonaSel,opcaoEscolhida:sel?sel.value:'',texto:$('mapaTexto').value.trim()})});
-   const d=await r.json().catch(()=>({}));
-   $('mapaResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);};};}
+ let opcaoSel='';
+ function gerarDuvida(){if(!dados)return;
+  const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);opcaoSel='';
+  const mapa=dados.mapas[pos]||{};const calor=zonaSel?(mapa[zonaSel]||0):0;
+  $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava ali nas jogadas do cofre e não sabe dizer sozinho qual é o problema. Escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua na caixa embaixo. Tua resposta entra na reflexão das 04:00 e ele te responde no inbox.';
+  $('mapaOpcoes').innerHTML='<p><b>🧠 Escolhe a dúvida mais próxima (5 botões):</b></p>'+
+   ops.map((o,i)=>'<button type="button" class="mapa-op-btn" data-op="'+esc(o)+'">'+(i+1)+'. '+esc(o)+'</button>').join('');
+  $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(b=>b.onclick=()=>{opcaoSel=b.dataset.op;
+   $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(x=>x.classList.toggle('sel',x===b));
+   $('mapaResp').textContent='Escolhido: '+opcaoSel+' — agora aperta Enviar feedback pro THOR (pode digitar junto).';});}
+ $('mapaGerar').onclick=gerarDuvida;
+ $('mapaEnviar').onclick=async()=>{const texto=$('mapaTexto').value.trim();
+  if(!opcaoSel&&!texto){$('mapaResp').textContent='Escolhe um dos 5 botões ou digita teu feedback na caixa.';return}
+  const r=await fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({posicao:pos,zona:zonaSel,opcaoEscolhida:opcaoSel,texto})});
+  const d=await r.json().catch(()=>({}));
+  $('mapaResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);};}
 })();
 </script>
 </body>

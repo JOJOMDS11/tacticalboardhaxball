@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const m=fs.readFileSync('public/hbr2-modelos.html','utf8');
+const d=fs.readFileSync('public/desafio-v13.html','utf8');
+const r=fs.readFileSync('public/_redirects','utf8');
+const need=['campo-bazinga','goleira esq','goleira dir','mapa-op-btn','id="mapaTexto"','mapaExplica','gerarDuvida','rollbackLoadPreview")?.addEventListener'];
+for(const n of need) if(!m.includes(n)) throw new Error('falta '+n);
+if(m.includes('type="radio" name="mapaOp"')) throw new Error('radio velho');
+for(const n of ['/desafios ','/replays ','/tactical-board ','/modelos ','/cofre ']) if(!r.includes(n)) throw new Error('rota '+n);
+if(!/PRÉ-VISUALIZAR|PRE-VISUALIZAR|Pré-visualizar/i.test(d)) throw new Error('preview 1620');
+console.log('RESUMO: test-1625 OK mapa-bazinga-goleiras 5-botoes caixa-digitar explica-duvida console-null rotas preview1620');

@@ -5166,7 +5166,16 @@ export function createHandler({ store: storeRaw, env }) {
           body.ratingValue >= 1 && body.ratingValue <= 5
           ? body.ratingValue : null;
         const playStars = ratingValue || stars(body.stars);
-        if (!date || date > todaySaoPaulo())
+        // Dia preparado/postado pra amanha (ex.: 30/12 aberto no dia 29):
+        // o adm ja viu a solucao e escreveu o rascunho, entao o feedback
+        // salva NA DATA DO DESAFIO (trocar pra hoje gravaria na cena
+        // errada e perderia o texto). Janela igual a do postar: hoje+2.
+        // Dia futuro sem postagem continua barrado logo abaixo (409).
+        const limiteFeedback = new Date(todaySaoPaulo() + 'T12:00:00Z');
+        limiteFeedback.setUTCDate(limiteFeedback.getUTCDate() + 2);
+        const dataReal = date && !Number.isNaN(Date.parse(date + 'T12:00:00Z')) &&
+          new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date;
+        if (!dataReal || date > limiteFeedback.toISOString().slice(0, 10))
           return json({ error: 'Data inválida.' }, 400);
         if (!desafio) return json({ error: 'Desafio: 1 a 5.' }, 400);
         const diaAtual = await diaDesafiosPostado(date);
@@ -5318,6 +5327,7 @@ export function createHandler({ store: storeRaw, env }) {
             trainsNetwork: false, recordedAt: new Date().toISOString() };
         }
         const record = { kind: 'thor-desafio', date, desafio,
+          antecipado: date > todaySaoPaulo(),
           desafioVersao: diaAtual._versao || 1,
           avaliadoAntesDoResultado: revision === 1,
           alternativa: alternativa || null,
