@@ -164,7 +164,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Alguns caem em bom/ruim pelo limiar da nota ou top/bottom relativo da lista, com motivo. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
+      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
@@ -187,7 +187,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <h2 class="panel-title">Rotinas HBR2</h2>
         <div class="schedule-item">
           <strong>18:00 · Diário + bifurcação + avaliação</strong>
-          <p>Às 18:00 ele escreve o diário e manda bifurcação (3) e avaliação humana (5) pros professores (America/Sao_Paulo). Lance não repete dentro de 1 ano.</p>
+          <p>Às 17:45 ele coleta nomes HBRA com limite/cache e gera; às 18:00 escreve o diário com nomes atualizados e manda bifurcação (3) e avaliação humana (5) pros professores (America/Sao_Paulo). Lance não repete dentro de 1 ano.</p>
         </div>
         <div class="schedule-item">
           <strong>04:00 absorção · 22:30 prepara desafio público · 00:00 posta</strong>
@@ -315,7 +315,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       </article>
     </section>
 
-    <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 18:00 diário + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
+    <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 17:45 coleta nomes HBRA + gera; 18:00 diário nomes atualizados + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
 
   <script>
@@ -327,7 +327,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerSort: "nota-desc", jogadoresNotados: [], jogadoresFonte: "" };
+      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerMin10: true, playerSort: "nota-desc", jogadoresNotados: [], jogadoresFonte: "" };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -689,14 +689,31 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         box.className = "notice " + (canApprove ? "good" : "neutral");
         box.textContent = canApprove ? "A avaliação automática considerou o candidato apto. Faça a revisão prática antes de aprovar no VPS." : "Nenhuma alteração será ativada automaticamente. O modelo ativo continua sendo " + ((active && active.modelId) || "a referência inicial") + ".";
       }
+      function applyMemoriaCards() {
+        const mem = state.memoria; if (!mem || !mem.records) return false;
+        setText("matches", fmt(mem.distinctMatches));
+        setText("matchesSub", "Memória atual da VPS · " + fmt(mem.records) + " registros · " +
+          new Date(mem.updatedAt).toLocaleString("pt-BR") + " · meta inicial 50 superada");
+        setText("replays", fmt(mem.records));
+        setText("confidence", mem.distinctMatches >= 200 ? "Média" : mem.distinctMatches >= 50 ? "Média-baixa" : "Baixa");
+        setText("confidenceSub", fmt(mem.distinctMatches) + " partidas na memória da VPS; validação humana ainda pendente");
+        return true;
+      }
       function renderSummary(model) {
-        setText("matches", fmt(model.acceptedMatchCount));
-        setText("matchesSub", "Meta inicial: " + fmt(model.dataQuality && model.dataQuality.minimumSuggestedMatches || 50) + " partidas independentes");
-        setText("replays", fmt(model.sourceReplayCount));
-        setText("confidence", confidence(model.dataQuality && model.dataQuality.confidence));
-        setText("confidenceSub", model.acceptedMatchCount >= 50 ? "Amostra mínima inicial atingida" : "Faltam " + fmt(Math.max(0, 50 - (model.acceptedMatchCount || 0))) + " partidas para a referência inicial");
+        // Memoria VPS manda nos cards; 43/15 e so a versao antiga publicada.
+        if (!applyMemoriaCards()) {
+          setText("matches", fmt(model.acceptedMatchCount));
+          setText("matchesSub", "Versão antiga publicada · memória da VPS ainda não postou nesta tela");
+          setText("replays", fmt(model.sourceReplayCount));
+          setText("confidence", confidence(model.dataQuality && model.dataQuality.confidence));
+          setText("confidenceSub", "Números da versão antiga; atualiza quando a VPS postar a memória");
+        }
         setText("candidateDate", dateFmt(model.date));
-        setText("candidateState", statusText(model.evaluationStatus || model.status));
+        const hojeSP = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+        setText("candidateState", statusText(model.evaluationStatus || model.status) +
+          (model.date && model.date < hojeSP
+            ? " · versão de hoje (" + dateFmt(hojeSP) + ") ainda não nasceu: diário de hoje existe, modelo/versão só na transcendência das 04:00"
+            : ""));
       }
       function renderActive(active) {
         setText("activeStatus", statusText(active && active.status));
@@ -1241,7 +1258,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) && !/^[a-z]{2}$/.test(n); };
       function renderJogadoresNotados() {
         const root=$("jogadoresNotadosList"); if(!root)return; root.replaceChildren();
-        const lista=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
+        const todos=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
+        const lista=state.playerMin10?todos.filter(j=>(Number(j.partidas||j.jogadas)||0)>=10):todos;
         const classe=j=> ["bom","duvida","ruim"].includes(j.classe)?j.classe:Number(j.notaThor)>=6.2?"bom":j.notaThor!==null&&j.notaThor!==undefined&&Number(j.notaThor)<=4.8?"ruim":"duvida";
         const motivo=j=>j.classeMotivo||(classe(j)==="bom"?"nota THOR "+(j.notaThor??"sem dados")+" ≥ 6,2: pelos critérios dele, rende acima do meio da lista":classe(j)==="ruim"?"nota THOR "+(j.notaThor??"sem dados")+" ≤ 4,8: pelos critérios dele, rende abaixo do meio da lista":"nota THOR "+(j.notaThor??"sem dados")+" no meio: ainda não decide bom/ruim sem mais partidas");
         let filtrada=state.playerFilter==="todos"?[...lista]:lista.filter(j=>classe(j)===state.playerFilter);
@@ -1251,7 +1269,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           "za":(a,b)=>String(b.nome).localeCompare(String(a.nome),"pt-BR"),
           "partidas":(a,b)=>((b.partidas||b.jogadas||0)-(a.partidas||a.jogadas||0))};
         filtrada.sort(sorters[state.playerSort]||sorters["nota-desc"]);
-        if(!lista.length){root.append(node("p","stat-sub","Sem nome de quem jogou ainda: nome de chat foi removido e nada foi inventado. "+(state.jogadoresFonte||"HBRA precisa de chave só no env da VPS.")));return;}
+        if(!todos.length){root.append(node("p","stat-sub","Sem nome de quem jogou ainda: nome de chat foi removido e nada foi inventado. "+(state.jogadoresFonte||"HBRA precisa de chave só no env da VPS.")));return;}
         const cont={bom:0,duvida:0,ruim:0};lista.forEach(j=>cont[classe(j)]++);
         const tools=node("div","comments-tools");
         const sortSel=document.createElement("select");sortSel.setAttribute("aria-label","Ordenar jogadores");
@@ -1261,9 +1279,13 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const perPage=10,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
         state.playerPage=Math.min(Math.max(1,state.playerPage||1),pages);
         const start=(state.playerPage-1)*perPage,pageRows=filtrada.slice(start,start+perPage);
-        tools.append(node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),sortSel,
+        const minBtn=node("button","","Só ≥10 partidas: "+(state.playerMin10?"ligado":"desligado")+" — mostrar "+(state.playerMin10?"todos":"só ≥10"));
+        minBtn.type="button";minBtn.setAttribute("aria-pressed",String(state.playerMin10));
+        minBtn.addEventListener("click",()=>{state.playerMin10=!state.playerMin10;state.playerPage=1;renderJogadoresNotados();});
+        tools.append(node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),minBtn,sortSel,
           node("span","comments-count",filtrada.length+" jogador(es) · página "+state.playerPage+" de "+pages+" · 10 por página"));
         root.append(tools);
+        if(!lista.length){root.append(node("p","stat-sub","Ninguém com ≥10 partidas ainda neste filtro — aperta mostrar todos."));return;}
         if(!filtrada.length){root.append(node("p","stat-sub","Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
         table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim?</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
@@ -1559,10 +1581,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const memoriaPromise = (async () => {
           try { const mr = await fetch("/api/thor-review/memoria?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
             const md = mr.ok ? await mr.json() : null; const mem = md && md.memoria;
-            if (mem && mem.records) { state.memoria=mem; setText("matches", fmt(mem.distinctMatches));
-              setText("matchesSub", "Memória da VPS · " + fmt(mem.records) + " registros · " + new Date(mem.updatedAt).toLocaleString("pt-BR"));
-              setText("replays", fmt(mem.records));
-              setText("confidenceSub", mem.distinctMatches >= 50 ? "Amostra mínima inicial atingida (VPS)" : "Faltam " + fmt(Math.max(0, 50 - mem.distinctMatches)) + " partidas (VPS)"); }
+            if (mem && mem.records) { state.memoria=mem; applyMemoriaCards(); }
             else setText("matchesSub", "Memória da VPS ainda não postou — números do candidato publicado"); }
           catch { setText("matchesSub", "Memória da VPS inacessível — números do candidato publicado"); }
         })();

@@ -97,11 +97,15 @@ async function main() {
   if (dryRun) {
     console.log(JSON.stringify({ dryRun: true, root: ROOT,
       segundosSaoPaulo: segundosSaoPaulo(), msAte18h: msAte18h(),
-      plano: ['gerar avaliacao sem API', 'gerar bifurcacao --no-publish',
+      plano: ['coletar nomes HBRA limite/cache', 'gerar avaliacao sem API', 'gerar bifurcacao --no-publish',
         'esperar ate 18:00 se pronto antes', 'postar avaliacao',
         'postar bifurcacao', 'diario'] }, null, 1));
     return;
   }
+  // 0) Nomes HBRA primeiro: limite/cache do coletor, rating externo
+  // descartado. Falha aqui nao bloqueia avaliacao/bifurcacao/diario.
+  resultado.coletouNomes = await rodar('coletar nomes HBRA (limite/cache)',
+    'thor-human-review/server/coletar-nomes-hbr2.mjs');
   // 1) Gerar (sem postar).
   resultado.gerouAvaliacao = await rodar('gerar avaliacao (5)',
     'scripts/generate-thor-daily-challenge.mjs', [], semApi);
@@ -123,7 +127,7 @@ async function main() {
   resultado.diario = await rodar('diario', 'scripts/thor-schedule.mjs', ['diario']);
   devolverPosse();
   const falhou = Object.entries(resultado).filter(([, ok]) => !ok).map(([k]) => k);
-  console.log('RESUMO: 17:45 gerar -> 18:00 postar | ' +
+  console.log('RESUMO: 17:45 nomes HBRA+gerar -> 18:00 postar+diario nomes atualizados | ' +
     Object.entries(resultado).map(([k, ok]) => k + '=' + (ok ? 'ok' : 'FALHOU')).join(' ') +
     (falhou.length ? ' | ver erro acima' : ' | tudo postado'));
   if (falhou.length) process.exitCode = 1;

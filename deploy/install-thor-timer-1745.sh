@@ -11,6 +11,7 @@ set -euo pipefail
 A=/opt/jojo-hbr2-agent
 cd "$A"
 node --check scripts/thor-1745-gerar-18h-postar.mjs
+node --check thor-human-review/server/coletar-nomes-hbr2.mjs
 node scripts/thor-1745-gerar-18h-postar.mjs --dry-run
 cp -a deploy/systemd/thor-1745.timer deploy/systemd/thor-1745.service /etc/systemd/system/
 systemctl daemon-reload
@@ -28,5 +29,5 @@ systemctl list-timers --no-pager thor-1745.timer thor-absorption.timer \
   thor-challenges-prepare.timer thor-challenges-post.timer || true
 chmod -R a+rX "$A" || true
 chmod 600 "$A/thor-schedule.env" 2>/dev/null || true
-echo "RESUMO: thor-1745.timer ligado (17:45 gera, 18:00 posta); antigos 18:00/18:05 desligados"
+echo "RESUMO: thor-1745.timer ligado (17:45 coleta nomes HBRA limite/cache + gera, 18:00 posta + diario nomes atualizados); antigos 18:00/18:05 desligados"
 echo "Pra forcar hoje na mao (idempotente, posta ja): sudo systemctl start thor-1745.service"

@@ -796,19 +796,50 @@ export function classificarJogadoresThor(lista) {
     if (!Number.isFinite(nota)) return { ...j, classe: 'duvida',
       classeMotivo: 'sem nota THOR ainda: não invento bom/ruim sem critério' };
     let classe = nota >= 6.2 ? 'bom' : nota <= 4.8 ? 'ruim' : 'duvida';
+    // Motivo substantivo: criterio + fato em linguagem de jogo.
+    // Frase so entra se criterio/fato sustenta; nota e so o resumo.
+    const partidasN = Math.max(1, Number(j.partidas || j.jogadas) || 1);
+    const crit = Object.fromEntries(Object.entries(j.criterios || {})
+      .map(([c, v]) => [c, Number(v?.nota)]).filter(([, v]) => Number.isFinite(v)));
+    const f = j.fatos || {};
+    const porPartida = x => (Number(x) || 0) / partidasN;
+    const fortes = [], fracos = [];
+    if ((crit.passe ?? 0) >= 1 || porPartida(f.passes) >= 15)
+      fortes.push('fecha o passe e dá apoio pra sair jogando');
+    if (porPartida(f.assistencias) >= 0.5)
+      fortes.push('tabela, devolve e deixa o companheiro na cara');
+    if ((crit.decisao ?? 0) >= 1.5 || porPartida((Number(f.gols)||0)+(Number(f.assistencias)||0)) >= 0.8)
+      fortes.push('decide rápido perto do gol');
+    if ((crit.gk ?? 0) >= 1 || porPartida(f.defesas) >= 2)
+      fortes.push('fecha o gol e sai pra abafar na hora certa');
+    if ((crit.posicao ?? 0) >= 1)
+      fortes.push('cobre a linha e tá no lugar certo antes da bola');
+    if ((crit.passe ?? 9) < 0.5) fracos.push('o passe não fecha e o time perde a saída');
+    if ((crit.decisao ?? 9) < 0.5) fracos.push('demora pra decidir e a jogada morre');
+    if ((crit.gk ?? 9) < 0.5 && porPartida(f.defesas) < 1)
+      fracos.push('no gol não fecha o ângulo');
+    if ((crit.posicao ?? 9) < 0.5) fracos.push('perde a linha e deixa buraco atrás');
+    const critTxt = Object.entries(crit).sort((a,b)=>b[1]-a[1])
+      .map(([c,v]) => c + ' ' + v).join(' · ');
+    const amostra = partidasN + ' partida(s)' +
+      (partidasN < 10 ? ' — amostra curta, olho com desconfiança' : '');
     let motivo = classe === 'bom'
-      ? 'bom pela nota THOR ' + nota.toFixed(1) + ' (limiar 6,2), critério próprio'
+      ? 'bom porque ' + (fortes.slice(0,3).join('; ') || 'os critérios dele rendem acima do meio') +
+        ' (' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')'
       : classe === 'ruim'
-        ? 'ruim pela nota THOR ' + nota.toFixed(1) + ' (limiar 4,8), critério próprio'
-        : 'dúvida: nota THOR ' + nota.toFixed(1) + ' no meio da régua';
+        ? 'ruim porque ' + (fracos.slice(0,3).join('; ') || 'os critérios dele rendem abaixo do meio') +
+          ' (' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')'
+        : 'dúvida: ' + (fortes[0] ? 'tem ' + fortes[0] + ', mas ' : '') +
+          (fracos[0] ? fracos[0] + '; ' : 'critérios no meio; ') +
+          '(' + (critTxt || 'sem critério gravado') + '; ' + amostra + '; nota THOR ' + nota.toFixed(1) + ')';
     if (classe === 'duvida' && top.has(j)) {
       classe = 'bom';
-      motivo = 'bom relativo: top ' + qtd + ' da lista atual (' +
+      motivo = 'bom relativo porque ' + (fortes.slice(0,2).join('; ') || 'critérios acima do resto da lista') + ' — top ' + qtd + ' da lista atual (' +
         posicao.get(j) + 'º de ' + validos.length + ', nota THOR ' +
         nota.toFixed(1) + '); amostra pequena, não é verdade absoluta';
     } else if (classe === 'duvida' && bottom.has(j)) {
       classe = 'ruim';
-      motivo = 'ruim relativo: bottom ' + qtd + ' da lista atual (' +
+      motivo = 'ruim relativo porque ' + (fracos.slice(0,2).join('; ') || 'critérios abaixo do resto da lista') + ' — bottom ' + qtd + ' da lista atual (' +
         posicao.get(j) + 'º de ' + validos.length + ', nota THOR ' +
         nota.toFixed(1) + '); amostra pequena, não é verdade absoluta';
     } else if (classe === 'duvida' && validos.length >= 4 && spread <= 0) {
