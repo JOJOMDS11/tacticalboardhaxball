@@ -108,6 +108,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .stars button.on{color:#ffd54f!important;text-shadow:0 0 22px #ffc95c,0 2px 0 #7a4d00;transform:scale(1.12)}
 .star-label{background:#2a214d;border:1px solid #6d5bd0;border-radius:999px;padding:3px 11px;color:#ffe082!important}
 @media(max-width:760px){.seg button[aria-pressed="true"]{transform:scale(1.02)}}
+.player-obs{width:100%;margin-top:6px;background:#0d0d14;border:1px solid #252538;border-radius:8px;color:#f1eff8;padding:7px 9px;font-size:13px}.team-col{border-radius:12px}.chip{border-radius:999px}*{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -186,7 +187,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <div><strong>Confiança (opcional, nada pré-marcado)</strong></div>
 <div id="confidenceRow" class="chip-row" style="margin-top:6px"></div>
 <div style="margin-top:14px"><strong>Avaliação dos jogadores (opcional)</strong>
-<div class="muted">Todas as posições, bem enxuto. Pode deixar em branco: não bloqueia salvar e não ganha nota inventada. Do lado, o que ele fez de melhor e o erro principal, só se quiseres.</div></div>
+<div class="muted">Todas as posições, bem enxuto. Pode deixar em branco: não bloqueia salvar e não ganha nota inventada. RED de um lado, BLUE do outro. Embaixo de cada posição, caixa de texto opcional pra adicionar algo a mais.</div></div>
 <div id="bifPlayers"></div>
 </div>
 <label class="muted" for="voteComment">Por quê? Chama o boneco pela função: GK goleiro, VL volante, PV pivô + vermelho/azul.</label>
@@ -461,7 +462,7 @@ function renderItems(){syncThorSummaryBtn();
  :'<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';
  items.forEach((item,i)=>{const tr=$('items').querySelectorAll('tbody tr')[i];
   tr.children[4].textContent=item.options[0].label;tr.children[5].textContent=item.options[1].label;});
- $('items').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>selectItem(items[Number(b.dataset.open)]));
+ $('items').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{selectItem(items[Number(b.dataset.open)]);window.scrollTo({top:$('stageCard').getBoundingClientRect().top+window.scrollY-80,behavior:'smooth'});const pb=$('playA');if(pb)pb.focus({preventScroll:true});});
  const ready=items.length>0&&items.every(item=>item.myVote||drafts[item.itemId]?.choice);
  $('summaryBtn').disabled=!ready;
  $('summaryBtn').textContent='Ver resumo das '+items.length+(items.some(i=>i.testOnly)?' (teste)':'');
@@ -704,7 +705,7 @@ function setPlayerRating(playerKey,patch){
  const prev=(drafts[current.itemId]?.playerRatings||[]).find(p=>p.playerKey===playerKey)||{playerKey};
  const next={...prev,...patch};
  let list=(drafts[current.itemId]?.playerRatings||[]).filter(p=>p.playerKey!==playerKey);
- if(next.naoSeiAvaliar||next.stars||(next.best||[]).length||next.mainError)list.push(next);
+ if(next.naoSeiAvaliar||next.stars||(next.best||[]).length||next.mainError||next.comment)list.push(next);
  setDraft({comment:$('voteComment').value,playerRatings:list});openVote();
 }
 function renderBifExtras(){
@@ -729,7 +730,7 @@ function renderBifExtras(){
   const name=document.createElement('strong');name.textContent=label;top.append(name);
   const stars=document.createElement('div');stars.className='chip-row';
   for(let n=1;n<=5;n++){const b=document.createElement('button');b.type='button';b.className='chip';
-   b.textContent=String(n);b.title=n+'/5';b.disabled=locked;
+   b.textContent=n+' · '+['','Muito ruim','Ruim','Mais ou menos','Bom','Muito bom'][n];b.title=n+'/5';b.disabled=locked;
    b.setAttribute('aria-pressed',String(pr.stars===n&&!pr.naoSeiAvaliar));
    b.onclick=()=>setPlayerRating(playerKey,{stars:pr.stars===n?null:n,naoSeiAvaliar:false});
    stars.append(b);}
@@ -738,23 +739,11 @@ function renderBifExtras(){
   ns.setAttribute('aria-pressed',String(!!pr.naoSeiAvaliar));
   ns.onclick=()=>setPlayerRating(playerKey,{stars:null,naoSeiAvaliar:!pr.naoSeiAvaliar});
   stars.append(ns);top.append(stars);row.append(top);
-  const best=document.createElement('div');best.className='player-sub';
-  const bl=document.createElement('span');bl.className='muted';bl.textContent='Melhor:';best.append(bl);
-  for(const [v,lab] of BIF_BEST){const b=document.createElement('button');b.type='button';b.className='chip';
-   b.textContent=lab;b.disabled=locked;
-   b.setAttribute('aria-pressed',String((pr.best||[]).includes(v)));
-   b.onclick=()=>{const cur=new Set(pr.best||[]);cur.has(v)?cur.delete(v):cur.add(v);
-    setPlayerRating(playerKey,{best:[...cur]});};
-   best.append(b);}
-  row.append(best);
-  const err=document.createElement('div');err.className='player-sub';
-  const el=document.createElement('span');el.className='muted';el.textContent='Erro:';err.append(el);
-  for(const [v,lab] of BIF_ERRORS){const b=document.createElement('button');b.type='button';b.className='chip';
-   b.textContent=lab;b.disabled=locked;
-   b.setAttribute('aria-pressed',String(pr.mainError===v));
-   b.onclick=()=>setPlayerRating(playerKey,{mainError:pr.mainError===v?null:v});
-   err.append(b);}
-  row.append(err);col.append(row);
+  const obs=document.createElement('input');obs.type='text';obs.className='player-obs';
+  obs.placeholder='Caixa de texto da posição — adicionar algo a mais (opcional)';obs.maxLength=500;
+  obs.value=pr.comment||'';obs.disabled=locked;
+  obs.oninput=()=>{const prev=(drafts[current.itemId]?.playerRatings||[]).find(p=>p.playerKey===playerKey)||{playerKey};let list=(drafts[current.itemId]?.playerRatings||[]).filter(p=>p.playerKey!==playerKey);const next={...prev,comment:obs.value};if(next.naoSeiAvaliar||next.stars||next.comment.trim())list.push(next);setDraft({comment:$('voteComment').value,playerRatings:list});};obs.onchange=()=>setPlayerRating(playerKey,{comment:obs.value.trim()});
+  row.append(obs);col.append(row);
   }
   $('bifPlayers').append(col);
  }

@@ -121,11 +121,11 @@
       <h2 class="panel-title">📓 Diário do THOR</h2>
       <p class="stat-sub" id="focusLine">Foco principal: chute, passe e física da bola. Foco secundário: defesa e posicionamento do GK.</p>
       <label class="stat-sub" for="focusSelect">Foco secundário (só o jojos muda; prioriza desafio e diário, sem treino automático)</label>
-      <select id="focusSelect" disabled><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select>
-      <span class="stat-sub" id="focusMsg"></span>
+      <select id="focusSelect" disabled><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option><option value="personalizado">Personalizado (texto teu)</option></select>
+      <div id="focusBadge" class="notice neutral" style="white-space:normal;overflow-wrap:anywhere">Foco atual: carregando…</div><span class="stat-sub" id="focusMsg" style="white-space:normal;overflow-wrap:anywhere"></span>
       <div style="margin-top:8px">
         <label class="stat-sub" for="focusText">Ou foco personalizado (texto teu, ele reflete no diário)</label>
-        <input id="focusText" maxlength="120" placeholder="Ex.: defesa e posicionamento do GK" style="min-height:38px">
+        <input id="focusText" maxlength="120" placeholder="Ex.: Foque em Dribles e jogadas na parede" style="min-height:38px;width:min(560px,100%);white-space:normal">
         <button type="button" id="focusTextBtn">Salvar foco personalizado</button>
       </div>
       <div id="thorDiary"><div class="empty">Carregando o diário publicado…</div></div>
@@ -559,7 +559,7 @@
             node("strong", "", n === null ? "sem dados" : fmt(n)),
             node("p", "", n === null
               ? "Sem contagem real nos dados ainda — roda a coleta na VPS."
-              : "Registros observados — evidência, não entendimento." +
+              : "Registros por categoria real da memória/cofre — evidência, não entendimento." +
                 (coleta && coleta.updatedAt ? " Coleta da VPS em " +
                   new Date(coleta.updatedAt).toLocaleString("pt-BR") + "." : "")));
           root.append(tile);
@@ -937,16 +937,22 @@
         fileLinks.append(reportButton);
         document.querySelectorAll(".history-item").forEach(item => item.classList.toggle("active", item.dataset.date === date));
       }
-      const FOCUS_LABELS = { "defesa-posicionamento-gk": "Defesa e posicionamento do GK", "cobertura-vl": "Cobertura e apoio do VL", "movimentacao-sem-bola": "Movimentação sem bola", "finalizacao-pv": "Finalização do PV", nenhum: "Sem foco secundário" };
+      const FOCUS_LABELS = { "defesa-posicionamento-gk": "Defesa e posicionamento do GK", "cobertura-vl": "Cobertura e apoio do VL", "movimentacao-sem-bola": "Movimentação sem bola", "finalizacao-pv": "Finalização do PV", nenhum: "Sem foco secundário", personalizado: "Personalizado (texto teu)" };
       async function loadFocus() {
         try {
           const r = await fetch("/api/thor-review/focus?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
           if (!r.ok) throw new Error("sem sessão");
           const f = await r.json();
-          state.focus = f.secondaryFocus;
-          if ($("focusText") && f.secondaryFocusText) $("focusText").value = f.secondaryFocusText;
-          $("focusSelect").value = f.secondaryFocus;
-          $("focusSelect").disabled = false;
+          state.focus = f.secondaryFocus; state.focusLabel = f.secondaryFocusLabel;
+          if ($("focusText")) $("focusText").value = f.secondaryFocusText || "";
+          const sel = $("focusSelect");
+          if (![...sel.options].some(o => o.value === f.secondaryFocus)) {
+            const o = document.createElement("option"); o.value = f.secondaryFocus;
+            o.textContent = f.secondaryFocusLabel || f.secondaryFocus; sel.append(o); }
+          sel.value = f.secondaryFocus; sel.disabled = false;
+          setText("focusBadge", "🎯 Foco atual: " + (f.secondaryFocusLabel || "") +
+            (f.updatedAt ? " · salvo em " + new Date(f.updatedAt).toLocaleString("pt-BR") : " · padrão") +
+            " · " + (f.provaFoco?.aviso || "Prova do foco indisponível agora."));
           setText("focusLine", "Foco principal: chute, passe e física da bola. Foco secundário: " + (f.secondaryFocusLabel || FOCUS_LABELS[f.secondaryFocus]) + (f.updatedAt ? " (configurado em " + new Date(f.updatedAt).toLocaleString("pt-BR") + ")" : " (padrão)") + ". Prioriza desafio e diário; não treina nem muda o modelo ativo.");
         } catch {
           state.focus = state.focus || "defesa-posicionamento-gk";
@@ -1149,7 +1155,7 @@
           // Diário por dia: calendário em cima + setinhas < >.
           // Uma página = um dia; seta vai pro dia anterior/seguinte
           // que tem diário, calendário escolhe a data direto.
-          const diaryEntries = [...abs.diary].reverse();
+          const diaryData = abs; const diaryEntries = [...abs.diary].reverse();
           let diaryIndex = 0;
           const renderDiaryPage = () => {
             diaryRoot.replaceChildren();
@@ -1227,6 +1233,20 @@
               }
               secBox.append(list); box.append(secBox);
             }
+            if ((diaryData.jogadoresNotados || []).length) {
+              const secBox = node("section", "diary-sec");
+              secBox.append(node("h4", "", "👥 Jogadores que eu notei no cofre (só adm)"));
+              secBox.append(node("p", "stat-sub", diaryData.jogadoresNotadosRessalva || ""));
+              const ul = node("ul", "beta-list");
+              for (const j of diaryData.jogadoresNotados.slice(0, 30)) {
+                const crit = Object.entries(j.criterios || {})
+                  .map(([c, s]) => c + " " + s.nota + " (" + s.n + ")").join(" · ");
+                ul.append(node("li", "", j.nome + ": bom " + j.bom +
+                  " · dúvida " + j.duvida + " · ruim " + j.ruim +
+                  " · " + j.jogadas + " jogada(s)" + (crit ? " · " + crit : "")));
+              }
+              secBox.append(ul); box.append(secBox);
+            }
             diaryRoot.append(box);
           };
           renderDiaryPage();
@@ -1260,41 +1280,80 @@
         }
       }
       async function renderDiary() {
+        // FONTE UNICA: /diary funde thor-diary (hoje refeito) + absorcao.
+        // reflexao.json antigo so entra como secao se a data nao estiver la.
         const root = $("thorDiary"); root.replaceChildren();
+        let entries = [];
+        try { const r = await fetch("/api/thor-review/diary?v=" + Date.now(),
+          { credentials: "same-origin", cache: "no-store" });
+          if (r.ok) entries = (await r.json()).diary || []; } catch {}
+        const have = new Set(entries.map(e => e.date));
         const dates = (state.modelDates.length ? state.modelDates : state.dates).slice(0, 14);
-        const entries = await Promise.all(dates.map(async date => {
+        for (const date of dates) {
+          if (have.has(date)) continue;
           const known = state.fileLists.get(date);
           const reflexao = (known && !known.has("reflexao.json")) ? null
             : await getJsonOptional(rawUrl(date, "reflexao.json"));
-          return { date, reflexao };
-        }));
-        const focusWords = state.focus === "defesa-posicionamento-gk" ? /goleiro|gk|defesa|posicionamento/i
-          : state.focus === "cobertura-vl" ? /cobertura|apoio|volante|vl/i
-          : state.focus === "finalizacao-pv" ? /finaliza|chute|pv/i : /movimenta|corrida sem bola|apoio/i;
-        let any = false;
-        for (const { date, reflexao } of entries) {
           if (!reflexao) continue;
-          any = true;
-          const box = node("article", "card");
-          const humaniza = item => {
-            const m = String(item).match(/^(.+?):\s*([\d.,]+)\s*→\s*([\d.,]+)$/);
-            return m ? "Hoje eu notei " + m[1] + " bem mais: saiu de " + m[2] +
-              " pra " + m[3] + " registros no que eu estudei. Ver mais não prova que eu escolhi bem."
-              : String(item).replace(/promissora_mas_nao_comprovada/g, "promissora, mas não comprovada");
-          };
-          const learned = [...(reflexao.newDiscoveries || []).map(d => String(d.feature || "").replace(/^[^.]+\./, "") + ": " + fmt(d.previous) + " → " + fmt(d.current)),
-            ...(reflexao.improvements || [])].map(humaniza);
-          box.append(node("h3", "", dateFmt(date) + " — aprendi"));
-          const ul = node("ul", "beta-list");
-          if (!learned.length) ul.append(node("li", "", "Nada novo mensurável neste dia; sem inventar aprendizado."));
-          for (const item of learned.slice(0, 8))
-            ul.append(node("li", "", (focusWords.test(item) ? "⭐ foco secundário · " : "") + item));
-          box.append(ul);
-          const problems = reflexao.problems || [];
-          if (problems.length) box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + problems.join(" "))));
-          root.append(box);
+          const learned = [...(reflexao.newDiscoveries || []).map(d =>
+              String(d.feature || "").replace(/^[^.]+\./, "") + ": " +
+              fmt(d.previous) + " → " + fmt(d.current)),
+            ...(reflexao.improvements || [])].map(humanizaDiarioTexto);
+          entries.push({ date, title: dateFmt(date) + " — aprendi",
+            lines: learned, lessons: learned,
+            problems: reflexao.problems || [] });
         }
-        if (!any) root.append(node("div", "empty", "Nenhum diário (reflexao.json) publicado ainda nas datas encontradas."));
+        entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        if (!entries.length) { root.append(node("div", "empty",
+          "Nenhum diário ainda. Entra como jojos (adm) ou roda o rerun do diário de hoje na VPS.")); return; }
+        let idx = 0; // hoje / mais recente no topo
+        const focusWords = /drible|parede|goleiro|gk|cobertura|apoio|volante|vl|finaliza|chute|pv|movimenta|corrida sem bola/i;
+        const paint = () => {
+          root.replaceChildren(); idx = Math.min(Math.max(0, idx), entries.length - 1);
+          const entry = entries[idx];
+          const nav = node("div", "diary-nav");
+          const prev = node("button", "", "<"); prev.type = "button"; prev.title = "Dia anterior";
+          prev.disabled = idx >= entries.length - 1;
+          prev.addEventListener("click", () => { idx++; paint(); });
+          const cal = document.createElement("input"); cal.type = "date";
+          cal.value = entry.date || ""; cal.min = entries.at(-1).date || "";
+          cal.max = entries[0].date || ""; cal.setAttribute("aria-label", "Escolher dia do diário");
+          cal.addEventListener("change", () => {
+            const exact = entries.findIndex(e => e.date === cal.value);
+            if (exact >= 0) idx = exact; else {
+              let best = 0, bd = Infinity;
+              entries.forEach((e, i) => { const d = Math.abs(Date.parse(e.date) - Date.parse(cal.value));
+                if (d < bd) { bd = d; best = i; } }); idx = best; }
+            paint(); });
+          const next = node("button", "", ">"); next.type = "button"; next.title = "Dia seguinte";
+          next.disabled = idx <= 0; next.addEventListener("click", () => { idx--; paint(); });
+          nav.append(prev, cal, next, node("span", "stat-sub",
+            "Diário de " + dateFmt(entry.date) + " · " + (entries.length - idx) +
+            " de " + entries.length + " dia(s) · fonte única"));
+          root.append(nav);
+          const box = node("article", "card");
+          box.append(node("h3", "", entry.title || (dateFmt(entry.date) + " — aprendi")));
+          const seen = new Set();
+          const sections = (entry.sections && entry.sections.length)
+            ? entry.sections : [{ title: null, lines: entry.lines || entry.lessons || [] }];
+          for (const sec of sections) {
+            const lines = [...new Set(sec.lines || [])]
+              .filter(l => !seen.has(l) && seen.add(l));
+            if (!lines.length) continue;
+            const secBox = node("section", "diary-sec");
+            if (sec.title) secBox.append(node("h4", "", sec.title));
+            const ul = node("ul", "beta-list");
+            for (const item of lines.slice(0, 14))
+              ul.append(node("li", "", (focusWords.test(item) &&
+                String(item).toLowerCase().includes("foco") ? "⭐ " : "") +
+                humanizaDiarioTexto(item)));
+            secBox.append(ul); box.append(secBox);
+          }
+          if ((entry.problems || []).length)
+            box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + entry.problems.join(" "))));
+          root.append(box);
+        };
+        paint();
       }
       function renderHistory() {
         const root = $("history"); root.replaceChildren();

@@ -83,12 +83,13 @@ export function cleanBifurcationExtras(input) {
     const best = [...new Set((Array.isArray(raw?.best) ? raw.best : [])
       .filter(v => BIFURCATION_BEST.has(v)))];
     const mainError = BIFURCATION_ERRORS.has(raw?.mainError) ? raw.mainError : null;
-    if (!naoSeiAvaliar && !stars && !best.length && !mainError) continue;
+    const comment = typeof raw?.comment === 'string' ? raw.comment.trim().slice(0, 500) : '';
+    if (!naoSeiAvaliar && !stars && !best.length && !mainError && !comment) continue;
     byPlayer.set(playerKey, { playerKey, label: labels[playerKey],
       stars: naoSeiAvaliar ? null : stars, naoSeiAvaliar,
       scaleVersion: ESCALA_UNIFICADA,
       scaleLabel: naoSeiAvaliar ? 'Não sei avaliar' : escalaLabel(stars),
-      best, mainError });
+      best, mainError, comment });
   }
   return { confidence,
     confidenceLabel: confidence ? BIFURCATION_CONFIDENCE[confidence].label : null,
@@ -604,7 +605,8 @@ export function validateReview(input, play) {
   const playerRatingsPorJogador = new Map();
   for (const p of (Array.isArray(input.playerRatings) ? input.playerRatings : [])) {
     const emBranco = !p || (!p.stars && p.naoSeiAvaliar !== true &&
-      (!p.rating || p.rating === 'em_branco'));
+      (!p.rating || p.rating === 'em_branco') &&
+      !(typeof p.comment === 'string' && p.comment.trim()));
     if (emBranco) continue;
     if (!known.has(p?.playerKey)) throw new Error('Jogador avaliado não pertence à jogada cadastrada.');
     const naoSei = p.naoSeiAvaliar === true || p.rating === 'nao_sei';
@@ -616,6 +618,13 @@ export function validateReview(input, play) {
       continue;
     }
     const s = stars(p.stars);
+    if (!s && typeof p.comment === 'string' && p.comment.trim()) {
+      playerRatingsPorJogador.set(p.playerKey, { playerKey: p.playerKey,
+        rating: null, stars: null, naoSeiAvaliar: false,
+        scaleVersion: ESCALA_UNIFICADA, scaleLabel: null,
+        comment: p.comment.slice(0, 2000) });
+      continue;
+    }
     if (!s) throw new Error(
       'Escala do jogador: 1 Muito ruim a 5 Muito bom, Não sei avaliar ou deixar em branco.');
     playerRatingsPorJogador.set(p.playerKey, { playerKey: p.playerKey,
@@ -688,7 +697,21 @@ export function statsThorInbox(recibo = {}) {
   }
   return null;
 }
-export function createHandler({ store, env }) {
+// Netlify Blobs token expirado nao trava: retry curto com backoff em
+// toda operacao do store; se persistir, erro claro (deploy novo renova
+// o token; nunca segredo no chat/Git). Fallback env ja existe no login.
+export function wrapStoreRetry(storeRaw){
+ const retry=async(fn)=>{let last;
+  for(let i=0;i<3;i++){try{return await fn();}catch(e){last=e;
+   const m=String(e?.message||e);
+   if(!/token|expired|blobs|internal/i.test(m)||i===2)throw e;
+   await new Promise(r=>setTimeout(r,300*(i+1)));}}
+  throw last;};
+ return {get:k=>retry(()=>storeRaw.get(k)),list:p=>retry(()=>storeRaw.list(p)),
+  setNew:(k,v)=>retry(()=>storeRaw.setNew(k,v)),
+  delete:k=>retry(()=>storeRaw.delete(k))};}
+export function createHandler({ store: storeRaw, env }) {
+  const store = wrapStoreRetry(storeRaw);
   // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
   // 3–5 opcionais, só entram com senha própria de 12+ caracteres, todas
   // distintas. Registros guardam só o ID interno, nunca nome/e-mail.
@@ -930,14 +953,35 @@ export function createHandler({ store, env }) {
       if (route === '/focus' && request.method === 'GET') {
         const keys = await store.list('config/focus/');
         const saved = keys.length ? await store.get(keys[keys.length - 1]) : null;
+        const focusLabel = saved?.secondaryFocusText ||
+          SECONDARY_FOCUSES[saved?.secondaryFocus] ||
+          SECONDARY_FOCUSES[DEFAULT_SECONDARY_FOCUS];
+        // Prova do foco aplicado: diario de hoje cita o foco? conjunto
+        // de hoje ja nasceu depois do foco salvo?
+        const hoje = todaySaoPaulo();
+        let diarioHoje = null;
+        for (const k of await store.list('thor-diary/').catch(() => [])) {
+          const d0 = await store.get(k).catch(() => null);
+          if (d0?.date === hoje && (!diarioHoje ||
+              String(d0.writtenAt) > String(diarioHoje.writtenAt))) diarioHoje = d0;
+        }
+        const focoNoDiario = !!(diarioHoje && focusLabel &&
+          JSON.stringify(diarioHoje.lines || []).toLowerCase()
+            .includes(focusLabel.toLowerCase().slice(0, 24)));
+        const focoDepoisDoDiario = !!(saved?.updatedAt && diarioHoje?.writtenAt &&
+          saved.updatedAt > diarioHoje.writtenAt);
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,
           secondaryFocusText: saved?.secondaryFocusText || '',
-          secondaryFocusLabel: saved?.secondaryFocusText ||
-            SECONDARY_FOCUSES[saved?.secondaryFocus] ||
-            SECONDARY_FOCUSES[DEFAULT_SECONDARY_FOCUS],
-          options: SECONDARY_FOCUSES, configuredBy: saved?.configuredBy || null,
-          updatedAt: saved?.updatedAt || null, trainingStarted: false, modelTouched: false });
+          secondaryFocusLabel: focusLabel,
+          options: { ...SECONDARY_FOCUSES, personalizado: 'Personalizado (texto teu)' },
+          configuredBy: saved?.configuredBy || null,
+          updatedAt: saved?.updatedAt || null, trainingStarted: false, modelTouched: false,
+          provaFoco: { diarioHoje: !!diarioHoje, focoNoDiario,
+            focoDepoisDoDiario,
+            aviso: focoNoDiario
+              ? 'Foco aplicado: o diário de hoje já cita esse foco.'
+              : 'Foco salvo, ainda não entrou no diário/conjunto de hoje — entra no próximo conjunto e no próximo diário (ou roda o rerun do diário de hoje na VPS).' } });
       }
       if (route === '/focus' && request.method === 'PUT') {
         if (me.role !== 'owner') return json({ error: 'Só o jojos configura o foco secundário.' }, 403);
@@ -2332,20 +2376,84 @@ export function createHandler({ store, env }) {
           recreatedEvaluation: false, recreatedBifurcation: false,
           reset: false, diary }, 201);
       }
-      if (route === '/diary' && request.method === 'GET') {
-        if (me.role !== 'owner') return json({ error: 'Só o adm vê o diário do THOR.' }, 403);
+      // FONTE UNICA do diario: thor-diary/* (18:00 + rerun de hoje) +
+      // diario da absorcao 04:00, fundidos por data. Dia de hoje refeito
+      // aparece mesmo sem absorcao daquele dia. Reflexao e absorcao sao
+      // secoes do MESMO dia, nao listas separadas.
+      const diarioUnificado = async () => {
         const byDate = new Map();
-        for (const k of await store.list('thor-diary/')) {
-          const d = await store.get(k); if (!d?.date) continue;
+        const arr = v => Array.isArray(v) ? v : [];
+        for (const k of await store.list('thor-diary/').catch(() => [])) {
+          const d = await store.get(k).catch(() => null); if (!d?.date) continue;
           const prev = byDate.get(d.date);
-          // Rerun refeito manda na tela; original continua no store.
-          if (!prev || String(d.writtenAt).localeCompare(String(prev.writtenAt)) > 0)
-            byDate.set(d.date, { ...d,
+          if (!prev || String(d.writtenAt).localeCompare(String(prev.writtenAt || '')) > 0)
+            byDate.set(d.date, { ...d, fonteUnica: true,
               versoesPreservadas: (prev?.versoesPreservadas || 0) + (prev ? 1 : 0) });
           else prev.versoesPreservadas = (prev.versoesPreservadas || 0) + 1;
         }
-        return json({ schedule: THOR_SCHEDULE,
-          diary: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)) });
+        for (const r of await absorptionRecords().catch(() => [])) {
+          const d = r.diary; const date = r.rerun?.date || d?.date || r.date;
+          if (!date) continue;
+          const lessons = [...new Set(arr(d?.lessons)
+            .map(l => humanizaLinhaDiario(String(l))))];
+          const cur = byDate.get(date);
+          if (!cur) {
+            byDate.set(date, { date, fonteUnica: true,
+              title: d?.title || (date.split('-').reverse().join('/') + ' — aprendi'),
+              lines: lessons, lessons,
+              sections: arr(d?.sections), avaliadores: arr(d?.avaliadores),
+              writtenAt: r.absorbedAt || null });
+          } else {
+            cur.lessons = [...new Set([...arr(cur.lines), ...lessons])];
+            cur.sections = [
+              ...(arr(cur.lines).length
+                ? [{ title: 'Minha reflexão', lines: arr(cur.lines) }] : []),
+              ...arr(d?.sections).filter(sec => arr(sec?.lines).length)];
+            if (arr(d?.avaliadores).length) cur.avaliadores = d.avaliadores;
+            if (!cur.title) cur.title = date.split('-').reverse().join('/') + ' — aprendi';
+          }
+        }
+        return [...byDate.values()]
+          .sort((a, b) => b.date.localeCompare(a.date));
+      };
+      // Jogadores que ele notou no cofre (so adm, diario 18h): nome/nick
+      // do replay, bom/duvida/ruim e nota por criterio quando houver.
+      // Nick pode repetir/ser de outro: ressalva sempre, nunca verdade
+      // sobre a pessoa, nunca publico nem pra kun.
+      const jogadoresNotados = async () => {
+        const entries = await cofreEntries().catch(() => []);
+        const byName = new Map();
+        const crit = ['passe','posicao','drible','parede','gk','decisao'];
+        for (const e of entries) {
+          const nome = e.playerName || e.name || e.nick || e.label ||
+            e.focalLabel || e.jogador || null;
+          if (!nome || typeof nome !== 'string') continue;
+          const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
+            criterios:{}, jogadas:0 };
+          cur.jogadas++;
+          if (e.marca === 'bom') cur.bom++;
+          else if (e.marca === 'ruim') cur.ruim++;
+          else cur.duvida++;
+          for (const c of crit) {
+            const v = e.criterios?.[c] ?? e[c];
+            if (typeof v === 'number' && Number.isFinite(v)) {
+              const s = cur.criterios[c] || { soma:0, n:0 };
+              s.soma += v; s.n++; cur.criterios[c] = s;
+            }
+          }
+          byName.set(nome, cur);
+        }
+        return [...byName.values()].map(j => ({ ...j,
+          criterios: Object.fromEntries(Object.entries(j.criterios)
+            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n }])) }))
+          .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim));
+      };
+      if (route === '/diary' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê o diário do THOR.' }, 403);
+        return json({ schedule: THOR_SCHEDULE, fonteUnica: true,
+          jogadoresNotados: await jogadoresNotados(),
+          jogadoresNotadosRessalva: 'Nome/nick como aparece no replay: pode repetir ou ser nick de outro. É o que ele notou no cofre, não verdade sobre a pessoa. Só adm.',
+          diary: await diarioUnificado() });
       }
       if (route === '/cofre' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o cofre do THOR.' }, 403);
@@ -2428,7 +2536,8 @@ export function createHandler({ store, env }) {
         for (const [k, v] of Object.entries(b.counts || {}))
           if (Number.isFinite(Number(v))) counts[String(k).slice(0, 60)] = Math.max(0, Number(v));
         const fundamentos = { counts, records: Math.max(0, Number(b.records) || 0),
-          source: String(b.source || 'vps-coleta').slice(0, 120),
+          source: String(b.source || 'vps-coleta').slice(0, 160),
+          categoriasReais: b.categoriasReais && typeof b.categoriasReais === 'object' ? b.categoriasReais : null,
           updatedAt: new Date().toISOString() };
         await store.setNew('thor-fundamentos/' +
           fundamentos.updatedAt.replace(/[:.]/g, '-') + '.json', fundamentos);
@@ -2814,7 +2923,7 @@ export function createHandler({ store, env }) {
             'de ninguém. Rollback manual continua, se eu fizer muita bosta.'
           : l;
         const arr = v => Array.isArray(v) ? v : [];
-        const diary = records.map(r => {
+        const diaryAbsorcao = records.map(r => {
           const refeito = refeitos.get(r.rerun?.date || r.diary?.date);
           const lessons = [...new Set(arr(r.diary?.lessons).map(l => humanizaLinhaDiario(limpaLinha(String(l)))) )];
           if (!refeito) return { ...(r.diary && typeof r.diary === 'object' ? r.diary : {}), lessons };
@@ -2829,8 +2938,31 @@ export function createHandler({ store, env }) {
                 .filter(sec => sec.lines.length); })(),
             avaliadores: arr(r.diary?.avaliadores) };
         });
+        // Fonte unica: absorcao + thor-diary fundidos; hoje refeito entra
+        // mesmo sem absorcao de hoje (era o dia 28 sumindo).
+        const porData = new Map(diaryAbsorcao.map(e => [e.date, e]));
+        for (const k of await store.list('thor-diary/').catch(() => [])) {
+          const d0 = await store.get(k).catch(() => null);
+          if (!d0?.date) continue;
+          const cur = porData.get(d0.date);
+          if (!cur || String(d0.writtenAt) > String(cur.writtenAt || '')) {
+            const [yy, mm, dd] = d0.date.split('-');
+            porData.set(d0.date, { ...(cur || {}), date: d0.date,
+              writtenAt: d0.writtenAt, fonteUnica: true,
+              title: dd + '/' + mm + '/' + yy + ' — diário de hoje (refeito, cabeça de agora)',
+              lessons: [...new Set([...arr(d0.lines).map(l => humanizaLinhaDiario(String(l))),
+                ...arr(cur?.lessons)])],
+              sections: [
+                ...(arr(d0.lines).length ? [{ title: 'Minha reflexão',
+                  lines: arr(d0.lines).map(l => humanizaLinhaDiario(String(l))) }] : []),
+                ...arr(cur?.sections).filter(sec => sec.title !== 'Minha reflexão')],
+              avaliadores: arr(cur?.avaliadores) });
+          }
+        }
+        const diary = [...porData.values()]
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
-          diary, absorptions: records,
+          fonteUnica: true, diary, absorptions: records,
           latestCandidate: records.at(-1)?.candidate || null });
       }
       if (route === '/absorption/run' && request.method === 'POST') {
