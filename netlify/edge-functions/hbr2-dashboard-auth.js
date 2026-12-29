@@ -81,7 +81,7 @@ function loginPage() {
     '<form id="loginForm"><label for="password">Senha de acesso</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" autofocus>',
     '<button id="submitButton" type="submit">Entrar na central</button><p id="error" role="alert" aria-live="polite"></p></form><footer>Sessão protegida · expira após 12 horas</footer></main>',
     "<script>",
-    'const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),error=document.getElementById("error");form.addEventListener("submit",async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent="Verificando…";error.textContent="";try{const response=await fetch("/_hbr2/auth/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Senha incorreta.");window.location.replace("/hbr2-modelos.html");}catch(problem){error.textContent=problem.message||"Não foi possível validar o acesso.";button.disabled=false;button.textContent="Entrar na central";document.getElementById("password").focus();}});',
+    'const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),error=document.getElementById("error");form.addEventListener("submit",async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent="Verificando…";error.textContent="";try{const response=await fetch("/_hbr2/auth/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Senha incorreta.");window.location.replace(location.pathname.startsWith("/hbr2-desafio")?location.pathname+location.search:"/hbr2-modelos.html");}catch(problem){error.textContent=problem.message||"Não foi possível validar o acesso.";button.disabled=false;button.textContent="Entrar na central";document.getElementById("password").focus();}});',
     "</script></body></html>"
   ];
   return html.join("");
@@ -117,9 +117,14 @@ async function passwordMatches(supplied, expected) {
 
 export default async function hbr2DashboardAuth(request, context) {
   const url = new URL(request.url);
-  const password = readSecret("HBR2_DASHBOARD_PASSWORD");
-  const sessionSecret = readSecret("HBR2_DASHBOARD_SESSION_SECRET");
-  const configured = password.length >= 12 && sessionSecret.length >= 32;
+  // Login unificado do adm: a Central aceita a senha do jojos
+  // (THOR_REVIEW_PASSWORD_1, avaliador-1) e, se existir, a senha antiga
+  // da central (HBR2_DASHBOARD_PASSWORD). Senha de convidado (kun =
+  // THOR_REVIEW_PASSWORD_2) nunca entra aqui: modelos é só do adm.
+  const passwords = [readSecret("THOR_REVIEW_PASSWORD_1"), readSecret("HBR2_DASHBOARD_PASSWORD")]
+    .filter((value, index, all) => value.length >= 12 && all.indexOf(value) === index);
+  const sessionSecret = readSecret("HBR2_DASHBOARD_SESSION_SECRET") || readSecret("THOR_REVIEW_SESSION_SECRET");
+  const configured = passwords.length > 0 && sessionSecret.length >= 32;
 
   if (url.pathname === "/_hbr2/auth/login") {
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "POST" }) });
@@ -130,21 +135,26 @@ export default async function hbr2DashboardAuth(request, context) {
     try { if (Number(request.headers.get("content-length") || 0) > 4096) throw new Error("payload too large"); body = await request.json(); }
     catch { return Response.json({ error: "Solicitação de login inválida." }, { status: 400, headers: secureHeaders() }); }
     const supplied = typeof body?.password === "string" ? body.password : "";
-    if (!supplied || supplied.length > 256 || !(await passwordMatches(supplied, password))) { recordFailure(ip); return Response.json({ error: "Senha incorreta." }, { status: 401, headers: secureHeaders() }); }
+    let matched = false;
+    if (supplied && supplied.length <= 256) {
+      for (const candidate of passwords) matched = (await passwordMatches(supplied, candidate)) || matched;
+    }
+    if (!matched) { recordFailure(ip); return Response.json({ error: "Senha incorreta." }, { status: 401, headers: secureHeaders() }); }
     loginAttempts.delete(ip);
     const token = await createSession(sessionSecret);
     return Response.json({ ok: true, expiresIn: SESSION_TTL_SECONDS }, {
       status: 200,
-      headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=" + token + "; Path=/hbr2-modelos.html; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSION_TTL_SECONDS })
+      headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSION_TTL_SECONDS })
     });
   }
 
   if (url.pathname === "/_hbr2/auth/logout") {
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "POST" }) });
-    return new Response(null, { status: 204, headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=; Path=/hbr2-modelos.html; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }) });
+    return new Response(null, { status: 204, headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }) });
   }
 
-  if (url.pathname === "/hbr2-modelos.html") {
+  const isPrivateLab = url.pathname === "/hbr2-desafio" || url.pathname.startsWith("/hbr2-desafio/");
+  if (url.pathname === "/hbr2-modelos.html" || isPrivateLab) {
     if (!configured) return notConfiguredPage();
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "GET, HEAD" }) });
     if (await isValidSession(cookieValue(request, COOKIE_NAME), sessionSecret)) return context.next();
@@ -153,4 +163,4 @@ export default async function hbr2DashboardAuth(request, context) {
   return context.next();
 }
 
-export const config = { path: ["/hbr2-modelos.html", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };
+export const config = { path: ["/hbr2-modelos.html", "/hbr2-desafio", "/hbr2-desafio/*", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };

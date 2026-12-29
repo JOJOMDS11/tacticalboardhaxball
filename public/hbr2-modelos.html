@@ -269,7 +269,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <div class="notice neutral" id="newBetaAssessment">A avaliação será preenchida com os dados publicados.</div><div class="beta-self" id="newBetaSelfAssessment">Aguardando a autoavaliação gerada pelo THOR.</div>
       <div class="beta-grid"><article class="beta-panel"><h3>O que o THOR acredita ter melhorado</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
       <div class="notice neutral" id="newBetaExplain">Antes de testar: o que mudou nesta versão aparece aqui.</div>
-      <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir NOVA BETA DO THOR ↗</a>
+      <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir laboratório privado do THOR ↗</a>
     </section>
 
     <section class="card section" data-view="diario" aria-label="Diário do THOR e foco de aprendizado">
@@ -322,7 +322,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           <p>Às 04:00 ele absorve o feedback, retruca e revisa o cofre (200 jogadas curtas em números) — a opinião dele entra na rede neural antes de apagar do cofre, certo ou errado. O desafio público do site é preparado às 22:30 e postado à meia-noite. Às 04:00 ele transcende sozinho, sem aprovação.</p>
         </div>
         <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
-        <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir o último desafio jogável atualizado ↗</a>
+        <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir última versão privada pra testar ↗</a>
       </article>
       <article class="card">
         <div class="tech-head"><h2 class="panel-title">Aprendizado técnico de execução · meta 80%</h2><button id="technicalRefreshBtn" type="button">↻ Atualizar dados técnicos</button></div>
@@ -924,12 +924,12 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         if (card.hidden) return;
 
         setText("newBetaKicker", version >= 2 ? "Nova publicação experimental" : "Autoavaliação da versão atual");
-        setText("newBetaTitle", version >= 2 ? "NOVA BETA DO THOR · VERSÃO " + version + ".0" : "AUTOAVALIAÇÃO DO THOR · V" + version);
+        setText("newBetaTitle", version >= 2 ? "LABORATÓRIO PRIVADO DO THOR · VERSÃO " + version + ".0" : "AUTOAVALIAÇÃO DO THOR · V" + version);
         setText("newBetaMeta", dateFmt(latest.date) + " · " + (latest.modelId || "modelo candidato"));
         const path = String(latest.path || "");
         $("newBetaLink").href = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path) ? "/" + path.slice("public/".length) : "/hbr2-desafio/latest.html";
 
-        $("newBetaLink").textContent = version >= 2 ? "Abrir NOVA BETA DO THOR ↗" : "Abrir desafio HBR2 V" + version + " ↗";
+        $("newBetaLink").textContent = version >= 2 ? "Abrir laboratório privado do THOR ↗" : "Abrir desafio HBR2 V" + version + " ↗";
         const summary = latest.summary || {};
         setText("newBetaExplain", "Antes de testar o desafio das 18h de " + dateFmt(latest.date) + ": " +
           ((summary.assessment && summary.assessment.summary) || (summary.benchmark && summary.benchmark.reason) ||

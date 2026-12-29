@@ -6,6 +6,7 @@
 // ativa sem aprovação (rollback manual do João preservado pra intervir);
 // missão, física e tactical-knowledge.json intactos.
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
+import { concordanciaMemoriaDiario } from './concordancia-diario.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
@@ -3045,23 +3046,27 @@ export function createHandler({ store: storeRaw, env }) {
         const memoriaId = especificas.memoriasPuxadas?.[0]?.id;
         const memoria = memories.find(m => m.id === memoriaId);
         const opiniao = especificas.opinioes?.[0];
-        if (memoria && opiniao) {
+        // Concordancia em % (jojos 29/12): final nunca e molde
+        // "nem verdade absoluta, nem lixo". Termina em % dele +
+        // porque + o que faria mudar de ideia, com historico real.
+        const concordancia = (memoria && opiniao)
+          ? concordanciaMemoriaDiario({ postura: opiniao.postura,
+              temas: opiniao.temas || memoria.temas || [], entries,
+              memories, memoriaId, previousDiaries: prevDiaries, date })
+          : null;
+        if (memoria && opiniao && concordancia) {
           const quando = memoria.date
             ? 'em ' + memoria.date.split('-').reverse().join('/') : 'outro dia';
-          const veredito = opiniao.postura === 'aprendeu'
-            ? 'Nessa eu concordo com ele: vendo lances parecidos hoje, a leitura dele segura melhor que a minha da época. Não é obediência, é que o replay me convenceu.'
-            : opiniao.postura === 'discorda'
-              ? 'Nessa eu continuo discordando: voltei nos lances parecidos do meu cofre e minha leitura ainda segura melhor. Se o replay provar o contrário, eu mudo — hoje não provou.'
-              : 'Nessa eu ainda tô na dúvida de verdade. Não vou fingir que decidi só pra fechar o diário bonito.';
           paragrafos.push('Lembrei do que o ' + memoria.autor + ' falou ' +
-            quando + ': "' + String(memoria.text || '').trim() + '" ' + veredito);
+            quando + ': "' + String(memoria.text || '').trim() + '" ' +
+            concordancia.frase);
         }
         paragrafos.push(escolhe([
           'Amanhã quero testar se eu reconheço essas situações antes do desfecho, não só depois que já deu errado. É aí que eu vou saber se aprendi ou se só decorei o final.',
           'O que eu levo pra amanhã é simples: olhar a jogada antes do resultado e sustentar minha escolha sem saber como termina. Se eu errar, que seja com motivo.',
           'Fecho o dia sem certeza nova, mas com dúvida melhor formulada. Pra quem nasceu ontem, isso já é progresso — amanhã eu cobro de mim de novo.'
         ]));
-        const reflexao = { ...reflexaoBase,
+        const reflexao = { ...reflexaoBase, concordanciaMemoria: concordancia,
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
@@ -3074,7 +3079,7 @@ export function createHandler({ store: storeRaw, env }) {
           cofre: { ...cofreStats(entries), decisao: decisaoCofre },
           ultimaAbsorcao: lastAbsorption ? { date: lastAbsorption.date,
             lessons: lastAbsorption.diary?.lessons || [] } : null,
-          lines: reflexao.diaryLines,
+          lines: reflexao.diaryLines, concordanciaMemoria: concordancia,
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           writtenAt: new Date().toISOString(), ...extra };

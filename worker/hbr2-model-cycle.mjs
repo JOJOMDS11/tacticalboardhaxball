@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const HBR2_MODEL_SCHEMA = 'hbr2-tactical-model-v1';
 const ROOT = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
@@ -11,7 +11,56 @@ const KNOWLEDGE_FILE = path.resolve(process.env.HBR2_KNOWLEDGE_FILE || path.join
 const REPO = process.env.HBR2_GITHUB_REPO || 'JOJOMDS11/tacticalboardhaxball';
 const BRANCH = process.env.HBR2_GITHUB_BRANCH || 'main';
 const GITHUB_TOKEN = process.env.HBR2_GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
-const HTML_TEMPLATE = path.resolve(process.env.HBR2_CHALLENGE_HTML_TEMPLATE || '/opt/jojo-hbr2-agent/templates/desafio-base.html');
+const WORKER_DIR = path.dirname(fileURLToPath(import.meta.url));
+const AGENT_DIR = path.resolve(WORKER_DIR, '..');
+// Laboratorio privado: a candidata nasce da base ATUAL do site, nunca de uma
+// copia velha esquecida em templates/. A copia local so entra como fallback
+// validado pelos mesmos marcadores do motor atual.
+const HTML_TEMPLATE_CANDIDATES = [
+  process.env.HBR2_CHALLENGE_HTML_TEMPLATE,
+  path.join(AGENT_DIR, 'public/desafio-v13.html'),
+  path.join(AGENT_DIR, 'desafio-v24.html'),
+  '/opt/jojo-hbr2-agent/public/desafio-v13.html',
+  '/opt/jojo-hbr2-agent/desafio-v24.html',
+  path.join(AGENT_DIR, 'templates/desafio-base.html'),
+  '/opt/jojo-hbr2-agent/templates/desafio-base.html'
+].filter(Boolean).map(item => path.resolve(item));
+const LAB_BASE_MARKERS = [
+  'const HAXBALL_PHYSICS=Object.freeze({',
+  'BLUE_PERCEPTION_DELAY_FRAMES=12',
+  'function goalkeeperTarget(b,path,carrier=null,keeper=null)',
+  'function chips()',
+  'plannedPasses(o)',
+  'plannedShot(o)',
+  'TABELA',
+  'passWaitRow'
+];
+export const THOR_LAB_CHANGES = Object.freeze([
+  'base atual do site (desafio V24) em vez do template velho da v4',
+  'azul sem fantasma: atraso de percepcao de 12 frames e GK saindo/abafando',
+  'contadores Movimentos/Passe/Chute ligados ao plano montado',
+  'rotulos GK/VL/PV sem BLUE 2/BLUE 3 e sem atropelar COM A BOLA/MOVENDO',
+  'layout privado compacto, sem banner gigante, campo cabendo na tela',
+  'laboratorio privado so adm, noindex, sem ranking e sem publicar no site publico'
+]);
+export function validateCurrentLabTemplate(template, source = 'template') {
+  const missing = LAB_BASE_MARKERS.filter(marker => !String(template || '').includes(marker));
+  if (missing.length) throw new Error('Base do laboratorio velha ou incompleta em ' + source + ': faltam ' + missing.join('; '));
+  return true;
+}
+export async function readCurrentChallengeTemplate() {
+  const tried = [];
+  for (const candidatePath of [...new Set(HTML_TEMPLATE_CANDIDATES)]) {
+    try {
+      const template = await fs.readFile(candidatePath, 'utf8');
+      validateCurrentLabTemplate(template, candidatePath);
+      return { template, source: candidatePath, sha256: crypto.createHash('sha256').update(template).digest('hex') };
+    } catch (error) {
+      tried.push(candidatePath + ' (' + (error.code || error.message) + ')');
+    }
+  }
+  throw new Error('Nenhuma base atual do Desafio encontrada para o laboratorio privado. Tentadas: ' + tried.join(' | '));
+}
 const HTML_API_BASE = String(process.env.HBR2_CHALLENGE_API_URL || 'https://18.116.232.141.sslip.io').replace(/\/$/, '');
 
 
@@ -723,7 +772,8 @@ function enforceFutureShotOrigin(html) {
   const outdated = /const esperando=(?:!o\.junto&&)?!!kickOrder&&kicked===0&&t<220&&!!o\.mv\[kickOrder\.i\]&&dist\(s\.a\[kickOrder\.i\],o\.mv\[kickOrder\.i\]\)>8;/g;
   const matches = [...html.matchAll(outdated)];
   if (matches.length === 1) return html.replace(outdated, fixed);
-  if (matches.length === 0 && html.split(fixed).length - 1 === 1) return html;
+  const currentTabela = 'const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
+  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1)) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
 
@@ -820,10 +870,32 @@ function enforceActionColors(html) {
   return html;
 }
 
-export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE, dailySummary = null) {
-  if (typeof template !== 'string' || !template.includes('const HAXBALL_PHYSICS=Object.freeze({')) {
-    throw new Error('Template do Desafio inválido: física Bazinga não encontrada.');
+function enforcePrivateLabPresentation(html) {
+  // Rotulos azuis no mesmo padrao GK/VL/PV do vermelho; nada de BLUE 2/3.
+  html = html.replaceAll("['GK','BLUE 2','BLUE 3']", "['GK','VL','PV']");
+  // Campo legivel no tema atual, sem cinza chapado da v4.
+  html = html.replaceAll("x.fillStyle='#585858'", "x.fillStyle='#202a24'");
+  html = html.replaceAll("x.fillStyle='#6e6e6e'", "x.fillStyle='#465349'");
+  // Rotulos de estado menores e mais afastados do boneco pra nao atropelar.
+  html = html.replaceAll("x.font='bold 13px Arial'", "x.font='bold 11px Arial'");
+  html = html.replaceAll("x.font='bold 17px Arial'", "x.font='bold 13px Arial'");
+  const style = '<meta name="robots" content="noindex,nofollow,noarchive">' +
+    '<style id="thor-private-lab-style">' +
+    'html,body{max-width:100%;overflow-x:hidden}' +
+    '#howToPlayButton{max-width:760px!important;margin:8px auto!important;padding:8px 14px!important;font-size:15px!important}' +
+    '#howToPlayButton small{display:none!important}' +
+    'canvas{max-width:100%!important;height:auto!important}' +
+    '#thorLabChanges{margin:8px 0;padding:9px 11px;border:1px solid #76518d;border-radius:9px;background:#211a29;color:#e9dcf7;font-size:12px;line-height:1.5}' +
+    '#thorLabChanges b{color:#fff}#thorLabFeedback{width:100%;min-height:54px;max-height:190px;resize:vertical;box-sizing:border-box;background:#100d16;color:#fff;border:1px solid #76518d;border-radius:9px;padding:9px;font:13px ui-monospace,monospace}' +
+    '</style>';
+  if (!html.includes('thor-private-lab-style')) {
+    html = html.replace('</title>', '</title>' + style);
   }
+  return html;
+}
+
+export function buildDailyCandidateHtml(template, candidate, version, apiBase = HTML_API_BASE, dailySummary = null, baseInfo = {}) {
+  validateCurrentLabTemplate(template, baseInfo.source || 'template informado');
   if (!candidate || candidate.schema !== HBR2_MODEL_SCHEMA || candidate.status !== 'candidate' ||
       !/^\d{4}-\d{2}-\d{2}$/.test(candidate.date || '') ||
       !candidate.generatorKnowledge?.motifs || !Number.isInteger(version) || version < 1) {
@@ -839,10 +911,14 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   html = enforceGoalkeeperRush(html);
   html = enforceActionEndpointEditing(html);
   html = enforceActionColors(html);
+  html = enforcePrivateLabPresentation(html);
   const summary = dailySummary || buildDailySummary(candidate, null, null);
   const meta = {
     version, date: candidate.date, modelId: candidate.modelId,
     comparedTo: candidate.comparedTo || null, status: 'candidate',
+    privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only',
+    baseSource: baseInfo.source || 'base atual do site', baseSha256: baseInfo.sha256 || null,
+    previousVersion: Math.max(0, version - 1), changes: [...THOR_LAB_CHANGES],
     approvalEligible: candidate.approvalEligible === true,
     rollbackSupport: { schemaVersion: 1, checkpointPolicy: 'before_each_move', restoresExactStep: true, cleanRestore: true, adminControls: true },
     generatorKnowledge: candidate.generatorKnowledge, summary
@@ -871,7 +947,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '</style>\n' +
     '<script>window.HBR2_DAILY_CANDIDATE=' + JSON.stringify(meta) + ';window.HBR2_DAILY_API_BASE__=' + JSON.stringify(apiBase) + ';</script>\n' +
     '<div id="hbr2-candidate-banner" role="region" aria-label="Resumo de aprendizado e playtest HBR2">\n' +
-    '  <div class="hbr2-head"><span class="hbr2-version">HBR2 · V' + version + ' EXPERIMENTAL · PLAYTEST</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>\n' +
+    '  <div class="hbr2-head"><span class="hbr2-version">THOR · LABORATÓRIO PRIVADO V' + version + ' · SÓ ADM</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>\n' +
     '  <p><strong>Modelo:</strong> ' + htmlEscape(candidate.modelId) + ' · <strong>Data:</strong> ' + htmlEscape(candidate.date) + ' · <strong>Comparado com:</strong> ' + htmlEscape(candidate.comparedTo || 'primeira versão') + '</p>\n' +
     '  <div id="hbr2-summary-status" aria-live="polite">Carregando resumo atualizado...</div><div id="hbr2-summary-grid"></div>\n' +
     '  <div class="hbr2-summary-panels">\n' +
@@ -880,7 +956,10 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '    <section class="hbr2-summary-panel"><h3>Teste automático do gerador</h3><div id="hbr2-summary-benchmark">Carregando benchmark...</div></section>\n' +
     '    <section class="hbr2-summary-panel"><h3>Jogadas geradas neste playtest</h3><div id="hbr2-summary-playtest">0 jogadas geradas até agora.</div></section>\n' +
     '  </div>\n' +
-    '  <p>Este endereço é somente para <strong>PLAYTEST</strong>: não cria conta, não registra pontuação e não participa do ranking. A versão oficial não é alterada. <strong class="hbr2-warning">Só sua aprovação explícita promove uma candidata.</strong></p>\n' +
+    '  <p><strong>Laboratório privado do THOR:</strong> só pra tu testares a evolução. Não cria conta, não registra pontuação, não participa do ranking e <strong>não sobe pro site público sozinho</strong>. <strong class="hbr2-warning">Só tua aprovação explícita promove uma candidata.</strong></p>\n' +
+    '  <div id="thorLabChanges"><b>Base:</b> atual do site · <b>Mudou vs v' + Math.max(0, version - 1) + ':</b> ' + THOR_LAB_CHANGES.map(htmlEscape).join(' · ') + '</div>\n' +
+    '  <label style="display:block;margin-top:9px;color:#e9dcf7;font-size:12px">Teu feedback desta versão (rascunho salvo neste navegador; aprovação continua manual)<textarea id="thorLabFeedback" placeholder="O que melhorou, o que continua ruim no movimento/layout/bonecos..."></textarea></label>\n' +
+    '<script>(function(){var k="thorLabFeedbackV' + version + '",t=document.getElementById("thorLabFeedback");try{t.value=localStorage.getItem(k)||"";t.addEventListener("input",function(){localStorage.setItem(k,t.value);t.style.height="auto";t.style.height=Math.min(190,t.scrollHeight)+"px"});t.dispatchEvent(new Event("input"))}catch(e){}})();</script>\n' +
     '  <p>O campo e a física Bazinga continuam preservados. A HBR2 só poderá propor novos comportamentos físicos quando houver dados que comprovem esses efeitos.</p>\n' +
     '</div>\n' +
     '<script>(function(){\n' +
@@ -966,14 +1045,8 @@ async function publishDailyCandidateHtml(date, candidate) {
   results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/relatorio.md', report));
   results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/resumo-thor.md', recorded.narrative));
   results.push(await githubRequest('PUT', 'modelos-desafio/' + date + '/reflexao.json', JSON.stringify(reflection, null, 2) + String.fromCharCode(10)));
-  let template;
-  try { template = await fs.readFile(HTML_TEMPLATE, 'utf8'); }
-  catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    const reportOnly = { status: 'report_published_without_html_template', date, modelId: candidate.modelId, results };
-    await writeJsonAtomic(path.join(folder, 'html-publicacao.json'), reportOnly);
-    return reportOnly;
-  }
+  const base = await readCurrentChallengeTemplate();
+  const template = base.template;
   const indexPath = path.join(MODELS_DIR, 'html-versions.json');
   const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
   if (!Array.isArray(index.items)) throw new Error('Índice de versões HTML HBR2 inválido.');
@@ -982,10 +1055,10 @@ async function publishDailyCandidateHtml(date, candidate) {
   const entry = versionState.entry;
   index.items = nextIndex.items;
   entry.summary = dailySummary;
-  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary);
+  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary, base);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
-  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
+  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
   const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
   results.push(await githubRequest('PUT', entry.path, html));
@@ -1322,8 +1395,8 @@ async function syncLatestKnowledge(date) {
   const nextVersionState = getOrCreateCandidateVersion(index, candidate);
   const nextVersion = Number(nextVersionState.entry.version);
   const summaryPreview = buildDailySummary(candidate, comparison, evaluation);
-  const template = await fs.readFile(HTML_TEMPLATE, 'utf8');
-  buildDailyCandidateHtml(template, candidate, nextVersion, HTML_API_BASE, summaryPreview);
+  const base = await readCurrentChallengeTemplate();
+  buildDailyCandidateHtml(base.template, candidate, nextVersion, HTML_API_BASE, summaryPreview, base);
 
   // Arquiva a candidata anterior antes de atualizar o ponteiro modelo.json.
   const archiveName = 'v' + (Number(currentVersion?.version) || 0) + '-' + String(stored.modelId).replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1423,6 +1496,21 @@ async function reject(date, reason) {
   const publication = await githubRequest('PUT', `modelos-desafio/${date}/rejeicao.json`, `${JSON.stringify(rejection, null, 2)}\n`);
   process.stdout.write(JSON.stringify({ ok: true, rejected: candidate.modelId, activeModelUnchanged: (await loadActive())?.modelId || null, githubPublished: publication.published === true }, null, 2) + '\n');
 }
+async function feedback(date, text) {
+  date = validDate(date);
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'));
+  if (!candidate) throw new Error(`Não existe candidata de laboratorio para ${date}.`);
+  const clean = String(text || '').trim().slice(0, 4000);
+  if (!clean) throw new Error('Feedback vazio.');
+  const entry = { date, modelId: candidate.modelId, author: 'jojos', text: clean, recordedAt: new Date().toISOString(), use: 'reflexao_e_caso_de_teste_sem_treino_direto', publicSiteChanged: false };
+  const file = path.join(MODELS_DIR, 'lab-feedback.json');
+  const current = await readJsonFile(file, { schemaVersion: 1, items: [] });
+  current.items = [...(Array.isArray(current.items) ? current.items : []), entry].slice(-365);
+  await writeJsonAtomic(file, current);
+  await writeJsonAtomic(path.join(folder, 'feedback-jojos.json'), entry);
+  process.stdout.write(JSON.stringify({ ok: true, recorded: entry, note: 'feedback guardado como reflexao/caso de teste; nao treinou rede nem publicou no site' }, null, 2) + '\n');
+}
 async function status() {
   const active = await loadActive();
   const entries = await fs.readdir(MODELS_DIR, { withFileTypes: true }).catch(error => error.code === 'ENOENT' ? [] : Promise.reject(error));
@@ -1442,8 +1530,9 @@ async function main() {
   if (command === 'sync') return syncLatestKnowledge(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));
+  if (command === 'feedback') return feedback(date, reason.join(' '));
   if (command === 'status') return status();
-  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | sync [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo]]');
+  throw new Error('Uso: hbr2-model-cycle.mjs [prepare [AAAA-MM-DD] | summary [AAAA-MM-DD] | sync [AAAA-MM-DD] | status | approve AAAA-MM-DD [--manual] | reject AAAA-MM-DD [motivo] | feedback AAAA-MM-DD texto]');
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(error => { console.error('[HBR2 model cycle]', error.message); process.exitCode = 1; });
