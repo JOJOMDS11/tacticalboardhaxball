@@ -1,0 +1,14 @@
+[Unit]
+Description=THOR cofre: criar/selecionar 3 duvidas DEPOIS da reflexao das 04:00
+After=network-online.target thor-absorption.service jojo-thor-absorption.service thor-transcendencia.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=HBR2_AGENT_DATA_DIR=/var/lib/jojo-hbr2-agent
+EnvironmentFile=-/opt/jojo-hbr2-agent/thor-schedule.env
+# Espera a reflexao/absorcao das 04:00 terminar (se estiver rodando), ate 30min.
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 180); do a=0; for u in thor-absorption.service jojo-thor-absorption.service thor-transcendencia.service thor-0400.service; do systemctl is-active --quiet $u && a=1; done; [ $a -eq 0 ] && exit 0; sleep 10; done; exit 0'
+ExecStart=/usr/bin/node --max-old-space-size=128 scripts/thor-cofre-forcar-estudo-2-replays.mjs
+Nice=10

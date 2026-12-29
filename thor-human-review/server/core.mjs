@@ -3304,6 +3304,7 @@ export function createHandler({ store: storeRaw, env }) {
         return { ok: true, duvidas, totalDuvidas: candidatas.length,
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
+          jaFeitasHoje: new Set(fbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
           note: duvidas.length >= 3
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };

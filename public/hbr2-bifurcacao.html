@@ -205,7 +205,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <div class="dialog" style="width:min(520px,100%)"><h2 id="nextStepTitle">Bifurcação pronta ✓</h2>
 <p class="muted">Falta a avaliação humana de hoje. Quer ir agora ou deixar pra depois?</p>
 <div class="actions"><button id="nextStepGo" class="primary" type="button">Ir pra avaliação humana</button>
-<button id="nextStepLater" type="button">Deixar pra depois</button></div></div></div>
+<button id="nextStepCofre" type="button" onclick="location.href='/hbr2-cofre.html'">🤔 Dúvidas do cofre</button><button id="nextStepLater" type="button">Deixar pra depois</button></div></div></div>
 <div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
 <div class="dialog" style="width:min(920px,100%)">
 <div class="summary-head"><h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2><nav class="summary-pager" id="thorSummaryPager" aria-label="Jogadas do resumo"></nav></div>
@@ -1373,10 +1373,87 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
    var img=document.createElement('img');img.src=m.print;img.alt='momento '+(i+1);
    img.style.cssText='width:86px;height:auto;border-radius:6px;border:1px solid #7c3aed';
    var lab=document.createElement('span');lab.textContent='anexo '+(i+1)+' '+(m.inicio!=null&&m.fim!=null?Number(m.inicio).toFixed(1).replace('.',',')+'–'+Number(m.fim).toFixed(1).replace('.',',')+'s':m.segundo!=null?Number(m.segundo).toFixed(1).replace('.',',')+'s':'sem tempo');
+   var ver=document.createElement('button');ver.type='button';ver.textContent='▶ Ver';ver.title='Assistir o replay do trecho que tu gravaste';
+   ver.onclick=function(){verAnexo(m,i);};
+   img.title='Assistir o replay do trecho gravado';img.style.cursor='pointer';
+   img.onclick=function(){verAnexo(m,i);};
    var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Tirar este momento';
    x.onclick=function(){window.__thorMomentos.splice(i,1);renderTray();syncBtns();};
-   w.append(img,lab,x);tray.append(w);
+   w.append(img,lab,ver,x);tray.append(w);
   });
+ }
+
+ // Ver o replay do trecho gravado (jojos 29/12): clica no anexo e
+ // assiste o que gravou, velocidade normal, espaco pausar/iniciar.
+ function verAnexo(m,i){
+  var old=document.getElementById('thorAnexoPop'); if(old)old.remove();
+  var frames=(m.frames||[]).filter(function(f){return f&&f.posicoes;});
+  if(!frames.length&&m.posicoes)frames=[{segundo:m.inicio||0,posicoes:m.posicoes}];
+  var pop=document.createElement('div');pop.id='thorAnexoPop';
+  pop.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px';
+  var box=document.createElement('div');
+  box.style.cssText='background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:12px;color:#fff;font:14px system-ui;width:min(980px,96vw)';
+  var ini=m.inicio!=null?Number(m.inicio):(frames[0]?Number(frames[0].segundo)||0:0);
+  var fim=m.fim!=null?Number(m.fim):(frames.length?Number(frames[frames.length-1].segundo)||ini:ini);
+  var fmt=function(v){return Number(v).toFixed(1).replace('.',',');};
+  box.innerHTML='<strong>🎬 Anexo '+(i+1)+' — replay do trecho gravado '+fmt(ini)+'–'+fmt(fim)+'s</strong>';
+  var cv=document.createElement('canvas');cv.width=1240;cv.height=540;
+  cv.style.cssText='width:100%;height:auto;border-radius:10px;background:#3f3f3f;display:block;margin-top:8px';
+  var bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap';
+  var btn=document.createElement('button');btn.type='button';btn.textContent='▶ Assistir anexo';
+  var tempo=document.createElement('span');tempo.style.opacity='.85';
+  var dica=document.createElement('span');dica.style.opacity='.7';dica.textContent='Espaço = pausar/iniciar · Esc fecha';
+  var fechar=document.createElement('button');fechar.type='button';fechar.textContent='Fechar';
+  bar.append(btn,tempo,dica,fechar);box.append(cv,bar);pop.append(box);document.body.appendChild(pop);
+  function draw(pos){
+   var x=cv.getContext('2d');x.fillStyle='#3f3f3f';x.fillRect(0,0,1240,540);
+   x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(70,30,1100,480);
+   x.beginPath();x.moveTo(620,30);x.lineTo(620,510);x.stroke();
+   x.beginPath();x.arc(620,270,80,0,7);x.stroke();
+   [-1,1].forEach(function(g){x.strokeRect(620+g*550-(g<0?35:0),190,35,160);
+    [-80,80].forEach(function(y){x.fillStyle=g<0?'#e55':'#66f';x.beginPath();x.arc(620+g*550,270+y,8,0,7);x.fill();});});
+   var px=function(v){return 620+(Number(v)||0);},py=function(v){return 270+(Number(v)||0);};
+   x.textAlign='center';
+   ((pos&&pos.jogadores)||[]).forEach(function(q){
+    x.fillStyle=q.team==='blue'?'#6666ff':'#ff6666';
+    x.beginPath();x.arc(px(q.x),py(q.y),15,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();
+    x.fillStyle='#fff';x.font='bold 11px system-ui';x.fillText(q.role||'',px(q.x),py(q.y)+4);});
+   var b=pos&&pos.bola;
+   if(b){x.fillStyle='#fff';x.beginPath();x.arc(px(b.x),py(b.y),10,0,7);x.fill();
+    x.strokeStyle='#000';x.lineWidth=2;x.stroke();}
+  }
+  var dur=Math.max(0.1,fim-ini),playing=false,raf=null,offset=0,startStamp=null;
+  function frameAt(t){var alvo=ini+t,best=frames[0];
+   for(var k=0;k<frames.length;k++){if(Math.abs((Number(frames[k].segundo)||0)-alvo)<Math.abs((Number(best.segundo)||0)-alvo))best=frames[k];}
+   return best;}
+  function render(t){var f=frameAt(t);if(f)draw(f.posicoes);
+   tempo.textContent=fmt(ini+t)+'s / '+fmt(fim)+'s · velocidade normal';}
+  function stop(){playing=false;if(raf)cancelAnimationFrame(raf);raf=null;}
+  function toggle(){
+   if(playing){stop();btn.textContent='▶ Continuar anexo';return;}
+   if(offset>=dur)offset=0;
+   playing=true;btn.textContent='⏸ Pausar';startStamp=null;
+   var step=function(stamp){if(!playing)return;
+    if(startStamp==null)startStamp=stamp-offset*1000;
+    offset=(stamp-startStamp)/1000;
+    if(offset>=dur){offset=dur;render(offset);stop();btn.textContent='↻ Rever anexo';return;}
+    render(offset);raf=requestAnimationFrame(step);};
+   raf=requestAnimationFrame(step);
+  }
+  btn.onclick=function(){toggle();btn.blur();};
+  function close(){stop();document.removeEventListener('keydown',onKey,true);pop.remove();}
+  function onKey(ev){
+   if(ev.key==='Escape'){ev.preventDefault();close();return;}
+   if(ev.code!=='Space'&&ev.key!==' ')return;
+   var tag=((ev.target&&ev.target.tagName)||'').toLowerCase();
+   if(tag==='textarea'||tag==='input'||tag==='select')return;
+   ev.preventDefault();ev.stopPropagation();toggle();
+  }
+  document.addEventListener('keydown',onKey,true);
+  fechar.onclick=close;
+  pop.onclick=function(ev){if(ev.target===pop)close();};
+  render(0);
  }
  function syncBtns(){document.querySelectorAll('[data-thor-momento-btn]').forEach(function(b){
   b.textContent='🎬 Gravar trecho ('+window.__thorMomentos.length+'/2)';});}
@@ -1439,6 +1516,74 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
   }catch(e){}
   return origFetch(input,init);
  };
+})();
+</script>
+
+<!-- Texto Notepad++ + Tab completar (jojos 29/12) -->
+<style>
+textarea{font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
+textarea::placeholder{color:#8a8a8a!important}
+#thorTextoBtn{position:fixed;right:12px;bottom:12px;z-index:9998;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;box-shadow:0 8px 28px #7c3aed88}
+.thor-pop-bg{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
+.thor-pop-box{background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:16px;color:#fff;font:14px/1.55 system-ui;width:min(760px,96vw);max-height:92vh;overflow:auto}
+.thor-pop-box button{margin:4px 4px 0 0}
+</style>
+<button id="thorTextoBtn" type="button">✍️ Como funciona o texto (Tab completa!)</button>
+<script>
+(function(){
+ if(window.__thorTextoInit)return;window.__thorTextoInit=true;
+ var DIC="chute chutar chutou passe passar passou parede goleiro vermelho azul aquecimento gamestart double extrapolation fake shot pressionar pressão cobrir cobertura linha apoio espaço posição posicionamento decisão decidir tempo escolha erro jogada dúvida questionamento marcar fechar abrir sair abafar interceptar drible driblar tabela corpo bloqueio recuo contra-ataque gol defesa defensiva ataque atacante volante pivô livre marcado atrasado adiantado ângulo chuteira bola jogador jogadores time porque quando onde quem como isso aqui ali depois antes durante sempre nunca também muito pouco mais menos melhor pior certo errado bom ruim mesmo então agora hoje amanhã reflexão inbox retrucar concordo discordo entendi percebe percebeu skill macro parede tabelinha cruzamento finalização marcação pressionando cobrindo fechando abrindo saindo voltando correndo esperando olhando primeiro segundo terceiro".split(" ");
+ function pop(titulo,html){
+  var old=document.getElementById('thorTextoPop');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='thorTextoPop';bg.className='thor-pop-bg';
+  var box=document.createElement('div');box.className='thor-pop-box';
+  box.innerHTML='<strong>'+titulo+'</strong><div>'+html+'</div>';
+  var fechar=document.createElement('button');fechar.type='button';fechar.textContent='Fechar (Esc)';
+  fechar.onclick=function(){bg.remove();};box.append(fechar);bg.append(box);
+  bg.onclick=function(e){if(e.target===bg)bg.remove();};
+  document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){bg.remove();document.removeEventListener('keydown',esc);}});
+  document.body.append(bg);
+ }
+ window.__thorPop=pop;
+ document.getElementById('thorTextoBtn').onclick=function(){
+  pop('✍️ Como funciona o texto',
+   '<p>As caixas de texto são estilo <strong>Notepad++</strong>: fonte mono, fundo escuro.</p>'+
+   '<p><strong>Tab completa a palavra:</strong> digita <code>chu</code> e aperta <kbd>Tab</kbd> → <code>chute</code>. '+
+   'Digita <code>gk re</code> + <kbd>Tab</kbd> → <code>gk vermelho</code>. Vale palavra de jogo e português comum.</p>'+
+   '<p><strong>Desfazer:</strong> <kbd>Tab</kbd> de novo volta/cicla a sugestão, e <kbd>Ctrl+Z</kbd> também desfaz.</p>'+
+   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>');
+ };
+ // Tab completar: prefixo >=2 letras; Tab de novo cicla e volta ao original.
+ document.addEventListener('keydown',function(e){
+  var ta=e.target;
+  if(!ta||ta.tagName!=='TEXTAREA')return;
+  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;
+  var pos=ta.selectionStart;if(pos==null||pos!==ta.selectionEnd)return;
+  var antes=ta.value.slice(0,pos);
+  var m=antes.match(/([A-Za-zÀ-ÿ]{2,})$/);if(!m)return;
+  var prefixo=m[1],ini=pos-prefixo.length;
+  var estado=ta.__thorTab;
+  var opcoes;
+  if(estado&&estado.ini===ini&&estado.atual===prefixo){
+   opcoes=estado.opcoes;
+  }else{
+   var p=prefixo.toLowerCase();
+   opcoes=DIC.filter(function(w){return w.toLowerCase().startsWith(p)&&w.toLowerCase()!==p;});
+   if(!opcoes.length)return;
+   opcoes=opcoes.concat([prefixo]); // ultimo = original (desfazer)
+   estado={ini:ini,opcoes:opcoes,idx:-1,atual:prefixo};ta.__thorTab=estado;
+  }
+  e.preventDefault();
+  estado.idx=(estado.idx+1)%estado.opcoes.length;
+  var nova=estado.opcoes[estado.idx];
+  ta.setRangeText(nova,ini,pos,'end');
+  estado.atual=nova;
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ // corretor do navegador em pt-BR em toda caixa
+ function arruma(){document.querySelectorAll('textarea').forEach(function(t){
+   t.setAttribute('spellcheck','true');t.setAttribute('lang','pt-BR');});}
+ arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>

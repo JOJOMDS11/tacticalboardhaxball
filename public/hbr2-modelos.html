@@ -135,7 +135,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;font-weight:900" href="/hbr2-cofre.html">🤔 Dúvidas do cofre</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -2371,6 +2371,74 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
   }catch(e){}
   return origFetch(input,init);
  };
+})();
+</script>
+
+<!-- Texto Notepad++ + Tab completar (jojos 29/12) -->
+<style>
+textarea{font-family:Consolas,"Courier New",ui-monospace,monospace!important;background:#1e1e1e!important;color:#d4d4d4!important;border:1px solid #3c3c3c!important;border-left:6px solid #7c3aed!important;border-radius:4px!important;line-height:1.5!important;caret-color:#fff}
+textarea::placeholder{color:#8a8a8a!important}
+#thorTextoBtn{position:fixed;right:12px;bottom:12px;z-index:9998;background:#7c3aed;color:#fff;border:2px solid #c4b5fd;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;box-shadow:0 8px 28px #7c3aed88}
+.thor-pop-bg{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
+.thor-pop-box{background:#141126;border:2px solid #7c3aed;border-radius:14px;padding:16px;color:#fff;font:14px/1.55 system-ui;width:min(760px,96vw);max-height:92vh;overflow:auto}
+.thor-pop-box button{margin:4px 4px 0 0}
+</style>
+<button id="thorTextoBtn" type="button">✍️ Como funciona o texto (Tab completa!)</button>
+<script>
+(function(){
+ if(window.__thorTextoInit)return;window.__thorTextoInit=true;
+ var DIC="chute chutar chutou passe passar passou parede goleiro vermelho azul aquecimento gamestart double extrapolation fake shot pressionar pressão cobrir cobertura linha apoio espaço posição posicionamento decisão decidir tempo escolha erro jogada dúvida questionamento marcar fechar abrir sair abafar interceptar drible driblar tabela corpo bloqueio recuo contra-ataque gol defesa defensiva ataque atacante volante pivô livre marcado atrasado adiantado ângulo chuteira bola jogador jogadores time porque quando onde quem como isso aqui ali depois antes durante sempre nunca também muito pouco mais menos melhor pior certo errado bom ruim mesmo então agora hoje amanhã reflexão inbox retrucar concordo discordo entendi percebe percebeu skill macro parede tabelinha cruzamento finalização marcação pressionando cobrindo fechando abrindo saindo voltando correndo esperando olhando primeiro segundo terceiro".split(" ");
+ function pop(titulo,html){
+  var old=document.getElementById('thorTextoPop');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='thorTextoPop';bg.className='thor-pop-bg';
+  var box=document.createElement('div');box.className='thor-pop-box';
+  box.innerHTML='<strong>'+titulo+'</strong><div>'+html+'</div>';
+  var fechar=document.createElement('button');fechar.type='button';fechar.textContent='Fechar (Esc)';
+  fechar.onclick=function(){bg.remove();};box.append(fechar);bg.append(box);
+  bg.onclick=function(e){if(e.target===bg)bg.remove();};
+  document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){bg.remove();document.removeEventListener('keydown',esc);}});
+  document.body.append(bg);
+ }
+ window.__thorPop=pop;
+ document.getElementById('thorTextoBtn').onclick=function(){
+  pop('✍️ Como funciona o texto',
+   '<p>As caixas de texto são estilo <strong>Notepad++</strong>: fonte mono, fundo escuro.</p>'+
+   '<p><strong>Tab completa a palavra:</strong> digita <code>chu</code> e aperta <kbd>Tab</kbd> → <code>chute</code>. '+
+   'Digita <code>gk re</code> + <kbd>Tab</kbd> → <code>gk vermelho</code>. Vale palavra de jogo e português comum.</p>'+
+   '<p><strong>Desfazer:</strong> <kbd>Tab</kbd> de novo volta/cicla a sugestão, e <kbd>Ctrl+Z</kbd> também desfaz.</p>'+
+   '<p>O corretor é o do navegador (sublinhado vermelho), em português. Rascunho fica salvo no navegador (localStorage): F5 não apaga.</p>');
+ };
+ // Tab completar: prefixo >=2 letras; Tab de novo cicla e volta ao original.
+ document.addEventListener('keydown',function(e){
+  var ta=e.target;
+  if(!ta||ta.tagName!=='TEXTAREA')return;
+  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;
+  var pos=ta.selectionStart;if(pos==null||pos!==ta.selectionEnd)return;
+  var antes=ta.value.slice(0,pos);
+  var m=antes.match(/([A-Za-zÀ-ÿ]{2,})$/);if(!m)return;
+  var prefixo=m[1],ini=pos-prefixo.length;
+  var estado=ta.__thorTab;
+  var opcoes;
+  if(estado&&estado.ini===ini&&estado.atual===prefixo){
+   opcoes=estado.opcoes;
+  }else{
+   var p=prefixo.toLowerCase();
+   opcoes=DIC.filter(function(w){return w.toLowerCase().startsWith(p)&&w.toLowerCase()!==p;});
+   if(!opcoes.length)return;
+   opcoes=opcoes.concat([prefixo]); // ultimo = original (desfazer)
+   estado={ini:ini,opcoes:opcoes,idx:-1,atual:prefixo};ta.__thorTab=estado;
+  }
+  e.preventDefault();
+  estado.idx=(estado.idx+1)%estado.opcoes.length;
+  var nova=estado.opcoes[estado.idx];
+  ta.setRangeText(nova,ini,pos,'end');
+  estado.atual=nova;
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ // corretor do navegador em pt-BR em toda caixa
+ function arruma(){document.querySelectorAll('textarea').forEach(function(t){
+   t.setAttribute('spellcheck','true');t.setAttribute('lang','pt-BR');});}
+ arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
