@@ -697,7 +697,7 @@ export function statsThorInbox(recibo = {}) {
       const pct = k => Math.round((Number(oc[k]) || 0) / total * 100);
       partes.push('opção ' + lado + ': sai gol em ' + pct('goal') +
         '% (' + (Number(oc.goal) || 0) + '/' + total + '), posse ' +
-        pct('possession') + '%, gol contra ' + pct('ownGoal') + '%');
+        pct('possession') + '%'); // gol contra: fato relativo, fora da mente/nota
     }
     if (partes.length)
       return 'Nos meus números dessa jogada: ' + partes.join(' · ') + '.';
@@ -717,6 +717,63 @@ export function wrapStoreRetry(storeRaw){
  return {get:k=>retry(()=>storeRaw.get(k)),list:p=>retry(()=>storeRaw.list(p)),
   setNew:(k,v)=>retry(()=>storeRaw.setNew(k,v)),
   delete:k=>retry(()=>storeRaw.delete(k))};}
+
+// Nome real só de quem jogou (HBRA API/parser). Chat do replay
+// ("Gol de giu", "Velocidade da bola") nunca vira jogador.
+export const CHAT_NOME_RE = /^(gol|assist[êe]ncia|velocidade|posse|sequ[êe]ncia|current|streak|valendo|pode ir|a lista|a equipe|o primeiro|t[áa] l[áa]|vamos|vamo|bola|mente|cara|bora)\b|banidos|venceu|a marcar vence|de bola$/i;
+export function nickReal(nome) {
+  const n = String(nome || '').trim();
+  return n.length >= 2 && n.length <= 60 && !CHAT_NOME_RE.test(n) &&
+    !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) &&
+    !/^(red|blue|azul|vermelho)$/i.test(n) && !/^[a-z]{2}$/.test(n);
+}
+export const FONTE_NOME_REAL = f =>
+  /hbra-api|parser-real|quem-jogou/i.test(String(f || ''));
+
+// Cofre decide mais: toda jogada ganha nota 1-10 do THOR + critério
+// escrito; bom/ruim nascem da nota, dúvida só com motivo explicado.
+// Não força 50% bom/ruim: força decisão fundamentada nos números dele.
+export function decidirJogadaCofre(e) {
+  const pref = e?.opiniao?.preferred === 'B' ? 'B' : 'A';
+  const pA = Number.isFinite(e?.opiniao?.probabilityA)
+    ? e.opiniao.probabilityA : 0.5;
+  const p = pref === 'A' ? pA : 1 - pA;
+  const hPref = pref === 'A' ? e?.numbers?.heuristicA : e?.numbers?.heuristicB;
+  const hOther = pref === 'A' ? e?.numbers?.heuristicB : e?.numbers?.heuristicA;
+  const diff = Number.isFinite(hPref) && Number.isFinite(hOther)
+    ? hPref - hOther : 0;
+  const nota = Math.round(Math.max(1, Math.min(10,
+    5 + (p - 0.5) * 8 + Math.tanh(diff) * 1.2)) * 10) / 10;
+  const marca = nota >= 6.2 ? 'bom' : nota <= 4.8 ? 'ruim' : 'duvida';
+  const opcao = e?.numbers?.opcoes?.[pref === 'A' ? 0 : 1]?.[0] || 'opção';
+  const categoria = String(e?.category || 'lance').replace(/_/g, ' ');
+  const criterio = marca === 'bom'
+    ? 'acho bom: ' + opcao + ' em ' + categoria + ' me convence com ' +
+      Math.round(p * 100) + '% de convicção e vantagem nos números'
+    : marca === 'ruim'
+      ? 'acho ruim: nem a melhor opção (' + opcao + ') passa do meu ' +
+        'critério em ' + categoria + ' (' + Math.round(p * 100) +
+        '% de convicção), as duas são fracas'
+      : 'dúvida explicada: ' + opcao + ' em ' + categoria + ' fica no ' +
+        'meio (' + Math.round(p * 100) + '% de convicção); falta separar ' +
+        'se é escolha, tempo ou posição anterior';
+  return { ...e, marca, notaThor: nota, criterioDecisao: criterio,
+    duvidaMotivo: marca === 'duvida' ? criterio : null };
+}
+export const decidirCofre = entries => (entries || []).map(decidirJogadaCofre);
+export function resumoDecisaoCofre(entries) {
+  const list = decidirCofre(entries);
+  const marcas = { bom: 0, duvida: 0, ruim: 0 };
+  for (const e of list) marcas[e.marca]++;
+  const notaMedia = list.length
+    ? Math.round(list.reduce((a, e) => a + e.notaThor, 0) / list.length * 10) / 10
+    : null;
+  return { total: list.length, marcas, notaMedia,
+    decididas: marcas.bom + marcas.ruim,
+    regra: 'nota 1-10 do THOR por jogada; bom >=6,2, ruim <=4,8, ' +
+      'dúvida só com motivo escrito; sem forçar 50%' };
+}
+
 export function createHandler({ store: storeRaw, env }) {
   const store = wrapStoreRetry(storeRaw);
   // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
@@ -2305,8 +2362,9 @@ export function createHandler({ store: storeRaw, env }) {
       // ontem relê o feedback daquele dia e reescreve sem resetar nada:
       // versão anterior fica preservada, rerun é registro novo).
       const buildDiary = async (date, extra = {}) => {
-        const entries = await cofreEntries();
+        const entries = decidirCofre(await cofreEntries());
         const reflexaoBase = reflectAlone(entries, { date });
+        const decisaoCofre = resumoDecisaoCofre(entries);
         const lastAbsorption = (await absorptionRecords()).at(-1) || null;
         const [y, m, d] = date.split('-');
         const prevDiaries = [];
@@ -2340,6 +2398,10 @@ export function createHandler({ store: storeRaw, env }) {
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
           diaryLines: [...new Set([...focusLine,
+            'Decidi meu cofre com nota minha: ' + decisaoCofre.marcas.bom +
+            ' boa(s), ' + decisaoCofre.marcas.duvida + ' em dúvida explicada, ' +
+            decisaoCofre.marcas.ruim + ' ruim(ns), nota média ' +
+            (decisaoCofre.notaMedia ?? 'sem dados') + '/10. Dúvida sem motivo não fica.',
             ...reflexaoBase.diaryLines, ...especificas.diaryLines]
             .map(humanizaLinhaDiario))] };
         const qualidade = diaryQuality(reflexao, prevDiaries);
@@ -2347,7 +2409,7 @@ export function createHandler({ store: storeRaw, env }) {
             ' America/Sao_Paulo',
           title: d + '/' + m + '/' + y + ' — diário das 18:00',
           fonte: reflexao.fonte, reflexao,
-          cofre: cofreStats(entries),
+          cofre: { ...cofreStats(entries), decisao: decisaoCofre },
           ultimaAbsorcao: lastAbsorption ? { date: lastAbsorption.date,
             lessons: lastAbsorption.diary?.lessons || [] } : null,
           lines: reflexao.diaryLines,
@@ -2427,18 +2489,15 @@ export function createHandler({ store: storeRaw, env }) {
       // do replay, bom/duvida/ruim e nota por criterio quando houver.
       // Nick pode repetir/ser de outro: ressalva sempre, nunca verdade
       // sobre a pessoa, nunca publico nem pra kun.
-      const nickPlausivel = nome => { const n=String(nome||'').trim();
-        return n.length>=3 && n.length<=40 && /[aeiouáéíóúâêôãõ]/i.test(n) &&
-          !/^[a-z]{2,3}$/.test(n) &&
-          !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) &&
-          !/^(red|blue|azul|vermelho)$/i.test(n); };
+      const nickPlausivel = nickReal;
       const jogadoresNotadosInfo = async () => {
         const entries = await cofreEntries().catch(() => []);
         const byName = new Map();
         const crit = ['passe','posicao','drible','parede','gk','decisao'];
         for (const e of entries) {
-          const nome = e.playerName || e.name || e.nick || e.label ||
-            e.focalLabel || e.jogador || null;
+          // Só nome de quem jogou com fonte real; label/papel/chat fora.
+          const nome = FONTE_NOME_REAL(e.playerNameSource || e.fonteNome)
+            ? (e.playerName || e.nick || null) : null;
           // Papel/time (VL azul) NAO e nome: nunca fingir nick.
           if (!nome || typeof nome !== 'string' || !nickPlausivel(nome) ||
               /^(GK|VL|PV)\s+(azul|vermelho)$/i.test(nome.trim()) ||
@@ -2465,27 +2524,40 @@ export function createHandler({ store: storeRaw, env }) {
           const ks = (await store.list('thor-jogadores-notados/')).sort();
           if (ks.length) coleta = await store.get(ks.at(-1));
         } catch {}
-        for (const j of (coleta?.jogadores || [])) {
+        const coletaReal = FONTE_NOME_REAL(coleta?.source);
+        for (const j of (coletaReal ? (coleta?.jogadores || []) : [])) {
           const nome = String(j?.nome || '').trim().slice(0, 60);
-          if (!nickPlausivel(nome)) continue;
+          if (!nickPlausivel(nome) || !FONTE_NOME_REAL(j?.fonteTipo || coleta?.source)) continue;
           const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
             criterios:{}, jogadas:0 };
           cur.jogadas += Math.max(0, Number(j.jogadas) || 0);
           cur.bom += Math.max(0, Number(j.bom) || 0);
           cur.duvida += Math.max(0, Number(j.duvida) || 0);
           cur.ruim += Math.max(0, Number(j.ruim) || 0);
+          if (Number.isFinite(Number(j.notaThor))) cur.notaThor = Number(j.notaThor);
+          if (j.criterios && typeof j.criterios === 'object') {
+            for (const [c, v] of Object.entries(j.criterios)) {
+              const nota = Number(v?.nota);
+              if (Number.isFinite(nota)) cur.criterios[c] =
+                { soma: nota, n: Math.max(1, Number(v.n) || 1), base: String(v.base || '').slice(0, 160) };
+            }
+          }
+          if (j.fatos && typeof j.fatos === 'object') cur.fatos = j.fatos;
+          cur.criteriosSemDados = Array.isArray(j.criteriosSemDados)
+            ? j.criteriosSemDados.slice(0, 6) : ['drible', 'parede'];
           byName.set(nome, cur);
         }
         const lista = [...byName.values()].map(j => ({ ...j,
           criterios: Object.fromEntries(Object.entries(j.criterios)
-            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n }])) }))
+            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '' }])) }))
           .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim) || b.jogadas - a.jogadas);
         return { lista,
-          fonte: lista.length ? (coleta ? ('Coleta de nick do replay bruto em ' +
-            (coleta.updatedAt || 'sem data') + ' · ' +
-            (coleta.arquivosLidos || 0) + ' replay(s) lido(s), ' +
-            (coleta.comNick || 0) + ' com nick.')
-            : 'Coleta de nick do replay bruto ainda nao rodou.') : 'Sem nick real na fonte: coleta antiga so achou fragmento de 2 letras, removido. Parser HBR2 ainda nao guarda nick.' };
+          fonte: lista.length
+            ? (coleta?.fonte || 'HBRA API: quem jogou + stats fato; ' +
+              'rating externo descartado, nota 1-10 é opinião do THOR.')
+            : (coleta?.fonte || 'Sem nome real ainda: chat do replay foi ' +
+              'removido e nada foi inventado. HBRA precisa de chave no ' +
+              'env da VPS (HBRA_API_KEY), nunca no chat/Git.') };
       };
       const jogadoresNotados = async () => (await jogadoresNotadosInfo()).lista;
       if (route === '/diary' && request.method === 'GET') {
@@ -2500,16 +2572,42 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/jogadores-notados' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm posta nomes do replay.' }, 403);
         const b = await request.json().catch(() => ({}));
-        const jogadores = (Array.isArray(b.jogadores) ? b.jogadores : [])
+        const fonteReal = FONTE_NOME_REAL(b.source);
+        const jogadores = (fonteReal && Array.isArray(b.jogadores)
+          ? b.jogadores : [])
           .slice(0, 300).map(j => ({ nome: String(j?.nome || '').trim().slice(0, 60),
+            fonteTipo: 'hbra-api',
             jogadas: Math.max(0, Number(j?.jogadas) || 0),
+            partidas: Math.max(0, Number(j?.partidas) || 0),
             bom: Math.max(0, Number(j?.bom) || 0),
             duvida: Math.max(0, Number(j?.duvida) || 0),
-            ruim: Math.max(0, Number(j?.ruim) || 0) }))
+            ruim: Math.max(0, Number(j?.ruim) || 0),
+            notaThor: Number.isFinite(Number(j?.notaThor))
+              ? Math.max(1, Math.min(10, Number(j.notaThor))) : null,
+            criterios: (j?.criterios && typeof j.criterios === 'object')
+              ? Object.fromEntries(Object.entries(j.criterios).slice(0, 8)
+                  .filter(([, v]) => Number.isFinite(Number(v?.nota)))
+                  .map(([c, v]) => [String(c).slice(0, 30),
+                    { nota: Math.max(1, Math.min(10, Number(v.nota))),
+                      n: Math.max(1, Number(v.n) || 1),
+                      base: String(v.base || '').slice(0, 160) }])) : {},
+            criteriosSemDados: Array.isArray(j?.criteriosSemDados)
+              ? j.criteriosSemDados.map(x => String(x).slice(0, 30)).slice(0, 6)
+              : ['drible', 'parede'],
+            fatos: (j?.fatos && typeof j.fatos === 'object') ? {
+              gols: Number(j.fatos.gols) || 0,
+              assistencias: Number(j.fatos.assistencias) || 0,
+              passes: Number(j.fatos.passes) || 0,
+              chutes: Number(j.fatos.chutes) || 0,
+              chutesAGol: Number(j.fatos.chutesAGol) || 0,
+              defesas: Number(j.fatos.defesas) || 0,
+              golsContraFato: Number(j.fatos.golsContraFato) || 0,
+              notaGolContra: 'fato registrado, sem culpa e fora da nota' } : null }))
           .filter(j => nickPlausivel(j.nome));
         const coleta = { jogadores, arquivosLidos: Math.max(0, Number(b.arquivosLidos) || 0),
           comNick: Math.max(0, Number(b.comNick) || 0),
-          source: String(b.source || 'vps-replay-bruto').slice(0, 160),
+          source: fonteReal ? 'hbra-api quem-jogou' : 'sem-fonte-real',
+          fonte: String(b.fonte || '').slice(0, 300),
           updatedAt: new Date().toISOString() };
         await store.setNew('thor-jogadores-notados/' +
           coleta.updatedAt.replace(/[:.]/g, '-') + '.json', coleta);
@@ -2517,8 +2615,9 @@ export function createHandler({ store: storeRaw, env }) {
       }
       if (route === '/cofre' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o cofre do THOR.' }, 403);
-        const entries = await cofreEntries();
-        return json({ cap: COFRE_CAP, stats: cofreStats(entries),
+        const entries = decidirCofre(await cofreEntries());
+        return json({ cap: COFRE_CAP,
+          stats: { ...cofreStats(entries), decisao: resumoDecisaoCofre(entries) },
           schedule: 'revisão 04:00 America/Sao_Paulo, com ou sem feedback',
           entries: entries.map(({ numbers, ...rest }) => ({
             ...rest, numeros: { heuristicA: numbers?.heuristicA,
@@ -2538,7 +2637,7 @@ export function createHandler({ store: storeRaw, env }) {
             e?.numbers?.b?.length === 29 && e?.opiniao)
           .map(e => ({ ...e, origem: 'estudo-replay',
             feedback: { votos: 0, concordam: 0, divergem: 0,
-              retrucadas: 0, veredito: null } }));
+              retrucadas: 0, veredito: null } })).map(decidirJogadaCofre);
         const excluir = (Array.isArray(body?.excluir) ? body.excluir : [])
           .slice(0, 60).filter(x => x?.playId);
         const before = await cofreEntries();
@@ -2564,7 +2663,7 @@ export function createHandler({ store: storeRaw, env }) {
           excluidasSozinho: removedByStudy.map(e => e.playId),
           opinioesNaFilaNeural: opinioes.examples.length,
           filaNeuralTotal: naFila,
-          stats: cofreStats(kept),
+          stats: { ...cofreStats(decidirCofre(kept)), decisao: resumoDecisaoCofre(kept) },
           note: 'Critério dele, sem feedback: marca excepcional/dúvida/ruim ' +
             'e exclui o resolvido. Opinião dele capturada pra neural antes ' +
             'de apagar do cofre (treina 04:00). Tudo reflexão.' });
@@ -2947,7 +3046,7 @@ export function createHandler({ store: storeRaw, env }) {
           ultimaAbsorcao: previous.at(-1) ? { date: previous.at(-1).date,
             absorbedAt: previous.at(-1).absorbedAt,
             counts: previous.at(-1).counts } : null,
-          cofre: cofreStats(await cofreEntries()),
+          cofre: { ...cofreStats(decidirCofre(await cofreEntries())), decisao: resumoDecisaoCofre(await cofreEntries()) },
           opinioesNaFilaNeural: (await pendingNeuralOpinions()).length,
           modeloAtivo: (await activeModel())?.versionLabel || 'base',
           diarios: diaryKeys.length,
@@ -3151,7 +3250,7 @@ export function createHandler({ store: storeRaw, env }) {
           return json({ ok: true, created: false,
             message: 'Nada novo pra absorver e cofre já revisto hoje; transcendência de hoje já feita ou 0%, diário sem duplicar.',
             transcendence: { transcended: false, percent: 0, semAprovacao: true },
-            cofre: cofreStats(cofreBefore),
+            cofre: { ...cofreStats(decidirCofre(cofreBefore)), decisao: resumoDecisaoCofre(cofreBefore) },
             latestCandidate: previous.at(-1)?.candidate || null }); }
         const themeCounts = {}, aspectCounts = {}, ratingCounts = {};
         let starsSum = 0;
@@ -3554,7 +3653,7 @@ export function createHandler({ store: storeRaw, env }) {
         const cofre = { reviewed: true, cap: COFRE_CAP,
           seeded: seedEntries.length, added: merged.added,
           updated: merged.updated, evictedByCap: merged.evicted.length,
-          ...cofreReview.summary, stats: cofreStats(cofreReview.entries),
+          ...cofreReview.summary, stats: { ...cofreStats(decidirCofre(cofreReview.entries)), decisao: resumoDecisaoCofre(cofreReview.entries) },
           removed: cofreReview.removed.map(e => ({ entryId: e.entryId,
             playId: e.playId, itemId: e.itemId, motivo: e.motivo })),
           defending: cofreReview.entries

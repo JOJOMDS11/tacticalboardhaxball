@@ -91,7 +91,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 #evaluatorForm button{min-height:40px;white-space:nowrap}#evaluatorMsg{grid-column:1/-1}
 @media(max-width:700px){.stitch-tabs{grid-template-columns:1fr}#evaluatorForm{grid-template-columns:1fr}.sheet{font-size:12px}.sheet th,.sheet td{padding:7px 8px}}
 
-.stitch-drop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.stitch-drop button{text-align:left;background:#161622;border:1px solid #252538;border-radius:12px;padding:14px}.stitch-drop button[aria-selected="true"]{background:#1E1E2E;border-color:#7A5AFD;box-shadow:inset 0 0 0 1px #7A5AFD}.stitch-drop strong{display:block}.stitch-drop small{color:var(--muted)}.drop-panel{border:1px solid #252538;border-radius:12px;padding:14px;background:#12121C}.pos-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0}.pos-tabs button{padding:10px 6px}.pos-tabs button[aria-selected="true"]{background:#7A5AFD;color:#fff;border-color:#B7A6FF;font-weight:900}.players-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.players-tools button[aria-pressed="true"]{background:#7A5AFD;color:#fff;font-weight:900}.history-cal{border:2px solid #4a4066;border-radius:12px;padding:12px;background:#12111f;margin:12px 0}.history-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.history-grid small{text-align:center;color:var(--muted);font-weight:800}.history-day{min-height:42px;border-radius:9px;border:1px solid #37324f;background:#0D0D14;color:#77718f}.history-day.has{background:#2A2148;border-color:#7A5AFD;color:#fff;font-weight:900;cursor:pointer}.history-day.active{outline:2px solid #B7A6FF;background:#7A5AFD}.history-day:disabled{opacity:.45;cursor:not-allowed}@media(max-width:800px){.stitch-drop{grid-template-columns:1fr}.pos-tabs{grid-template-columns:repeat(4,1fr)}}
+.stitch-drop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.stitch-drop button{text-align:left;background:#161622;border:1px solid #252538;border-radius:12px;padding:14px}.stitch-drop button[aria-selected="true"]{background:#1E1E2E;border-color:#7A5AFD;box-shadow:inset 0 0 0 1px #7A5AFD}.stitch-drop strong{display:block}.stitch-drop small{color:var(--muted)}.drop-panel{border:1px solid #252538;border-radius:12px;padding:14px;background:#12121C}.pos-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0}.pos-tabs button{padding:10px 6px}.pos-tabs button[aria-selected="true"]{background:#7A5AFD;color:#fff;border-color:#B7A6FF;font-weight:900}.pos-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.pos-summary article{border:1px solid #252538;border-radius:12px;padding:12px;background:#161622}.pos-summary h4{margin:0 0 6px}.players-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.players-tools button[aria-pressed="true"]{background:#7A5AFD;color:#fff;font-weight:900}.history-cal{border:2px solid #4a4066;border-radius:12px;padding:12px;background:#12111f;margin:12px 0}.history-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.history-grid small{text-align:center;color:var(--muted);font-weight:800}.history-day{min-height:42px;border-radius:9px;border:1px solid #37324f;background:#0D0D14;color:#77718f}.history-day.has{background:#2A2148;border-color:#7A5AFD;color:#fff;font-weight:900;cursor:pointer}.history-day.active{outline:2px solid #B7A6FF;background:#7A5AFD}.history-day:disabled{opacity:.45;cursor:not-allowed}@media(max-width:800px){.stitch-drop{grid-template-columns:1fr}.pos-tabs{grid-template-columns:repeat(4,1fr)}.pos-summary{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -108,7 +108,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <h1>O que a HBR2 está aprendendo</h1>
         <p class="intro">Acompanhe as evidências extraídas dos replays, compare cada versão com o modelo ativo e confira se o gerador realmente melhorou. A página atualiza os dados publicados no repositório.</p>
       </div>
-      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Ainda não atualizado</small></div>
+      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Atualização só manual, sem F5 automático</small></div>
     </div>
 
     <section class="card section" aria-label="Escolher o que ver" style="padding:12px 16px">
@@ -164,7 +164,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
-      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Filtro por como ele marcou no cofre; sem nick real na fonte, declara sem nick e não mostra lixo.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
+      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
@@ -559,7 +559,19 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           panel.append(head,node("p","stat-sub","Stats e observações core que ele realmente registrou; posição reaproveita evidência do tipo, sem inventar contagem nova."),featureRows(features));
         };
         for (const g of groups){const b=node("button","",g[0]==="passes"?"Passes":g[0]==="finishing"?"Finalizações":g[0]==="goalkeeper"?"Goleiro":g[0]==="movement"?"Movimentação":g[0]);b.type="button";b.dataset.group=g[0];b.setAttribute("aria-selected","false");b.addEventListener("click",()=>paint(g));tabs.append(b);}
-        root.append(node("p","stat-sub","Por posição e por tipo, igual Stitch: escolhe GK, VL, PV ou o tipo."),tabs,panel);
+        const resumo=node("div","pos-summary");
+        const textos={GK:"O mais importante pra mim no GK: fechar ângulo cedo e sair pra abafar sem entregar o primeiro pau.",
+          VL:"O mais importante pra mim no VL: apoio, cobertura e passe sob pressão sem rifar a posse.",
+          PV:"O mais importante pra mim no PV: parar a bola, tabela de primeira e finalizar sem demorar."};
+        for(const g of groups.slice(0,3)){
+          const top=[...(g[2]||[])].sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0))[0];
+          const card=node("article");card.append(node("h4","",g[1]),
+            node("p","stat-sub",textos[g[0]]),
+            node("p","stat-sub",top?("Evidência mais forte que registrei: "+(top.label||top.key)+" · "+fmt(top.count)+" registro(s)."):"Sem evidência real desta posição ainda — sem dados, nada inventado."));
+          resumo.append(card);
+        }
+        root.append(node("p","stat-sub","Por posição e por tipo, igual Stitch: escolhe GK, VL, PV ou o tipo."),tabs,panel,
+          node("h3","","Resumo do que ele acha mais importante em cada posição"),resumo);
         paint(groups[0]);
       }
       async function renderFundamentos(model) {
@@ -1213,20 +1225,24 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       }
 
       const nickPlausivel = nome => { const n=String(nome||"").trim();
-        return n.length>=3 && n.length<=40 && /[aeiouáéíóúâêôãõ]/i.test(n) &&
-          !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) && !/^[a-z]{2,3}$/.test(n); };
+        return n.length>=2 && n.length<=60 &&
+          !/^(gol|assistência|velocidade|posse|sequência|current|streak|valendo|pode ir|a lista|a equipe|o primeiro|bola|mente|cara|bora)\b|banidos|venceu|de bola$/i.test(n) &&
+          !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) && !/^[a-z]{2}$/.test(n); };
       function renderJogadoresNotados() {
         const root=$("jogadoresNotadosList"); if(!root)return; root.replaceChildren();
         const lista=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
-        const classe=j=> (j.bom||0)>(j.ruim||0)&&(j.bom||0)>=(j.duvida||0)?"bom":(j.ruim||0)>(j.bom||0)&&(j.ruim||0)>=(j.duvida||0)?"ruim":"duvida";
+        const classe=j=> Number(j.notaThor)>=6.5?"bom":Number(j.notaThor)<=4.5&&j.notaThor!==null?"ruim":"duvida";
         const filtrada=state.playerFilter==="todos"?lista:lista.filter(j=>classe(j)===state.playerFilter);
-        if(!lista.length){root.append(node("p","stat-sub","Sem nick real na fonte ainda: memória/cofre guardam papel e time, e a coleta antiga só achou fragmento de 2 letras, que foi removido. Nada inventado. "+(state.jogadoresFonte||"")));return;}
+        if(!lista.length){root.append(node("p","stat-sub","Sem nome de quem jogou ainda: nome de chat foi removido e nada foi inventado. "+(state.jogadoresFonte||"HBRA precisa de chave só no env da VPS.")));return;}
         if(!filtrada.length){root.append(node("p","stat-sub","Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
-        table.innerHTML="<thead><tr><th>Jogador</th><th class='num'>Bom</th><th class='num'>Dúvida</th><th class='num'>Ruim</th><th class='num'>Jogadas</th><th>Critérios</th></tr></thead>";
+        table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
         const tb=node("tbody");
-        for(const j of filtrada.slice(0,100)){const tr=node("tr");const crit=Object.entries(j.criterios||{}).map(([c,v])=>c+" "+v.nota+" ("+v.n+")").join(" · ");
-          [j.nome,j.bom||0,j.duvida||0,j.ruim||0,j.jogadas||0,crit||"sem critério gravado"].forEach((v,i)=>tr.append(node("td",i>0&&i<5?"num":"",v)));tb.append(tr);}
+        for(const j of filtrada.slice(0,100)){const tr=node("tr");
+          const crit=Object.entries(j.criterios||{}).map(([c,v])=>c+" "+v.nota+(v.base?" ("+v.base+")":"")).join(" · ");
+          const sem=(j.criteriosSemDados||[]).length?" · sem dados: "+j.criteriosSemDados.join(", "):"";
+          const f=j.fatos||{};const fatos=j.fatos?(f.gols+" gol(s) · "+f.assistencias+" assist. · "+f.passes+" passes · "+f.chutesAGol+" chutes a gol · "+f.defesas+" defesas · gol contra "+f.golsContraFato+" (fato, sem culpa)"):"sem fatos gravados";
+          [j.nome,j.notaThor??"sem dados",j.partidas||j.jogadas||0,(crit||"sem critério ainda")+sem,fatos].forEach((v,i)=>tr.append(node("td",i===1||i===2?"num":"",v)));tb.append(tr);}
         table.append(tb);wrap.append(table);root.append(wrap,node("p","stat-sub",state.jogadoresFonte||""));
       }
       document.querySelectorAll("[data-player-filter]").forEach(btn=>btn.addEventListener("click",()=>{
@@ -1465,11 +1481,14 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const iso=base+"-"+String(d).padStart(2,"0");
           const b=node("button","history-day"+(has.has(iso)?" has":"")+(iso===state.selected?" active":""),d);
           b.type="button";b.disabled=!has.has(iso);
-          b.title=has.has(iso)?"Abrir versão de "+dateFmt(iso):"Sem versão neste dia";
+          b.title=has.has(iso)?"Abrir versão de "+dateFmt(iso):(iso===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})?"Hoje: diário pode existir; versão só na transcendência das 04:00":"Sem versão neste dia");
           if(has.has(iso))b.addEventListener("click",()=>selectDate(iso).then(renderHistory).catch(showError));
           grid.append(b);
         }
-        cal.append(head,grid,node("p","stat-sub","Dia preenchido tem versão publicada e clica; dia vazio fica desabilitado."));
+        const hojeIso=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
+        const avisoHoje=has.has(hojeIso)?"Hoje já tem versão publicada.":
+          "Diário de hoje pode existir, mas versão/modelo de hoje só nasce na transcendência das 04:00 (America/Sao_Paulo). Por isso hoje fica vazio no calendário de versões até lá — não é diário sumido.";
+        cal.append(head,grid,node("p","stat-sub","Dia preenchido tem versão publicada e clica; dia vazio fica desabilitado. "+avisoHoje));
         calRoot.append(cal);
         for (const date of dates) {
           const item=node("div","history-item"+(date===state.selected?" active":""));item.dataset.date=date;
@@ -1551,7 +1570,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
              botão Atualizar parece quebrado. */
           await memoriaPromise;
           if (state.memoria?.records && state.latestChallenge) renderNewBeta({ latest: state.latestChallenge, items: [state.latestChallenge] });
-          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · hoje ainda não publicado — Atualizar não volta número velho, mostra o último publicado e avisa" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+          setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência das 04:00; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
       }
@@ -1601,8 +1620,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         }
       }
       $("technicalRefreshBtn").addEventListener("click", refreshTechnicalProgress);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh({ preferLatest: false }); });
-      window.setInterval(() => { if (!document.hidden) refresh({ preferLatest: false }); }, 60000);
+      // Sem refresh automático: página não some nem dá F5 sozinha.
+      // Atualizar é só no botão, quando o jojos quiser.
       $("logoutBtn").addEventListener("click", async () => {
         $("logoutBtn").disabled = true;
         try { await fetch("/_hbr2/auth/logout", { method: "POST", credentials: "same-origin" }); }

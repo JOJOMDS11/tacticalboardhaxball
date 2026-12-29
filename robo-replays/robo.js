@@ -16,6 +16,10 @@
 //    Playwright vira fallback, com --no-sandbox/--disable-dev-shm-usage
 //    (VPS pequena, /dev/shm curto). Download também é fetch puro.
 // 4. Duplicata por sha é detectada antes de parsear/enfileirar.
+// 5. HBRA 3v3 Futsal LatAm é perfil de rating externo: NÃO é fonte nem
+//    filtro daqui e rating nunca entra. Fonte continua thehax.pl;
+//    quem decide x3 Bazinga é dimensão+física no filtro, nome nunca.
+//    Teto padrão 30 downloads/rodada pra não baixar o mundo.
 'use strict';
 
 const fs = require('node:fs');
@@ -28,9 +32,9 @@ const ROOT = __dirname;
 const BASE = process.env.BASE || 'https://replay.thehax.pl';
 const FILA = process.env.FILA_DIR || path.join(ROOT, 'fila');
 const ACEITOS_POR_RODADA = Number(process.env.ACEITOS_POR_RODADA) || 10;
-const MAX_DOWNLOADS_RODADA = Number(process.env.MAX_DOWNLOADS_RODADA) || 60;
+const MAX_DOWNLOADS_RODADA = Math.min(60, Number(process.env.MAX_DOWNLOADS_RODADA) || 30);
 const INTERVALO = 15 * 60 * 1000;
-const MAX_PAGINAS = 50;
+const MAX_PAGINAS = Math.min(20, Number(process.env.MAX_PAGINAS) || 10);
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const espera = ms => new Promise(resolve => setTimeout(resolve, ms));
 const VISTOS_PATH = path.join(ROOT, 'vistos.json');
@@ -240,7 +244,7 @@ async function rodada() {
     console.log(replayId, vistos[replayId].status,
       vistos[replayId].estadios?.join('|') || vistos[replayId].motivo ||
       vistos[replayId].bytes || vistos[replayId].erro || '');
-    await espera(1500);
+    await espera(Number(process.env.ESPERA_ENTRE_DOWNLOADS_MS) || 2500);
   }
   const summary = writeReport({ root: FILA, collectorStats: stats });
   const totals = Object.values(vistos);
