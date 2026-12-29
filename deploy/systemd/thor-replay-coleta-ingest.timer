@@ -1,0 +1,12 @@
+[Unit]
+Description=THOR coleta+ingest de replay a cada 2 horas
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=2h
+Persistent=true
+RandomizedDelaySec=120
+Unit=thor-replay-coleta-ingest.service
+
+[Install]
+WantedBy=timers.target

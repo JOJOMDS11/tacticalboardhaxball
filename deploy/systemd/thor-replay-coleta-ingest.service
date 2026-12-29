@@ -1,0 +1,15 @@
+[Unit]
+Description=THOR coleta TheHax filtrada Bazinga x3 + ingest automatico pra memoria
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=THOR_DATA_DIR=/var/lib/jojo-hbr2-agent
+ExecStart=/usr/bin/node --max-old-space-size=192 /opt/jojo-hbr2-agent/scripts/thor-coleta-ingest-automatico.mjs
+Nice=10
+CPUQuota=35%
+MemoryMax=384M
+TimeoutStartSec=45min
