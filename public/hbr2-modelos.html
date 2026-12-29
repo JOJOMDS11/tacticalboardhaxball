@@ -90,6 +90,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 #evaluatorForm label{display:grid;gap:5px}#evaluatorForm input{width:100%;box-sizing:border-box;min-height:40px}
 #evaluatorForm button{min-height:40px;white-space:nowrap}#evaluatorMsg{grid-column:1/-1}
 @media(max-width:700px){.stitch-tabs{grid-template-columns:1fr}#evaluatorForm{grid-template-columns:1fr}.sheet{font-size:12px}.sheet th,.sheet td{padding:7px 8px}}
+
+.stitch-drop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.stitch-drop button{text-align:left;background:#161622;border:1px solid #252538;border-radius:12px;padding:14px}.stitch-drop button[aria-selected="true"]{background:#1E1E2E;border-color:#7A5AFD;box-shadow:inset 0 0 0 1px #7A5AFD}.stitch-drop strong{display:block}.stitch-drop small{color:var(--muted)}.drop-panel{border:1px solid #252538;border-radius:12px;padding:14px;background:#12121C}.pos-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0}.pos-tabs button{padding:10px 6px}.pos-tabs button[aria-selected="true"]{background:#7A5AFD;color:#fff;border-color:#B7A6FF;font-weight:900}.players-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.players-tools button[aria-pressed="true"]{background:#7A5AFD;color:#fff;font-weight:900}.history-cal{border:2px solid #4a4066;border-radius:12px;padding:12px;background:#12111f;margin:12px 0}.history-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.history-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}.history-grid small{text-align:center;color:var(--muted);font-weight:800}.history-day{min-height:42px;border-radius:9px;border:1px solid #37324f;background:#0D0D14;color:#77718f}.history-day.has{background:#2A2148;border-color:#7A5AFD;color:#fff;font-weight:900;cursor:pointer}.history-day.active{outline:2px solid #B7A6FF;background:#7A5AFD}.history-day:disabled{opacity:.45;cursor:not-allowed}@media(max-width:800px){.stitch-drop{grid-template-columns:1fr}.pos-tabs{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -120,6 +122,11 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <option value="historico">🗂 Histórico</option>
       </select>
       <span class="stat-sub">Uma página só: escolhe na caixinha o que tu queres ver. Diário é texto com alma; stat é planilha.</span>
+    </section>
+
+    <section class="section" data-view="historico">
+      <div class="section-head"><div><h2>Histórico diário</h2><p>Calendário igual ao diário: dia preenchido tem versão e clica; dia vazio fica desabilitado.</p></div><select id="dateSelect" aria-label="Selecionar versão"><option value="">Carregando versões…</option></select></div>
+      <div id="historyCalendar"></div><div id="history" class="history"><div class="loading">Buscando versões publicadas…</div></div>
     </section>
 
     <section class="grid stats" data-view="stats modelo" aria-label="Resumo do modelo">
@@ -157,6 +164,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <h3>Diário de aprendizado (absorção 04:00)</h3>
       <div id="absorptionDiary"><div class="empty">Carregando absorções…</div></div>
+      <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Filtro por como ele marcou no cofre; sem nick real na fonte, declara sem nick e não mostra lixo.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
       <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
@@ -217,7 +225,11 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <div><h2 class="panel-title">O que o THOR já observa e entende do Haxball</h2><p class="stat-sub">Cobertura dos fundamentos observados nos replays e avaliação de decisões contra revisores humanos.</p></div>
         <span class="status warn" id="understandingStatus"><span class="dot"></span>Aguardando auditoria</span>
       </div>
-      <div class="understanding-overview">
+      <div class="stitch-drop" id="understandingTabs" role="tablist">
+<button type="button" data-under-tab="metricas" aria-selected="true"><strong>Avaliação e métricas</strong><small>acerto provisório e validação</small><span class="pill">6 indicadores</span></button>
+<button type="button" data-under-tab="cobertura" aria-selected="false"><strong>Cobertura nos replays</strong><small>evidência presente, não entendimento</small><span class="pill">9 domínios</span></button>
+<button type="button" data-under-tab="fundamentos" aria-selected="false"><strong>Fundamentos que ele observa</strong><small>GK · VL · PV · parede · pressão</small><span class="pill">13 fundamentos</span></button></div>
+<div class="drop-panel" data-under-panel="metricas"><div class="understanding-overview">
         <div class="understanding-tile"><small>Cobertura observada dos fundamentos</small><strong id="observedCoverageValue">—</strong><p><b>Cobertura é evidência presente nos dados, NÃO é entendimento.</b> 100% aqui não quer dizer que ele já sabe tudo.</p></div>
         <div class="understanding-tile"><small>Entendimento tático validado</small><strong id="verifiedUnderstandingValue">Ainda não mensurável</strong><p id="verifiedUnderstandingSub">Depende de decisões revisadas por humanos.</p></div>
         <div class="understanding-tile"><small>Qualidade da decisão</small><strong id="decisionAccuracyValue">—</strong><p>Concordância do THOR com os rótulos humanos.</p></div>
@@ -225,11 +237,11 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         <div class="understanding-tile"><small>Acerto ao julgar jogadas · provisório</small><strong id="playJudgmentAccuracyValue">—</strong><p id="playJudgmentAccuracySub">Classificação boa, neutra ou ruim em partidas reservadas para teste.</p></div>
         <div class="understanding-tile"><small>Acerto ao avaliar desempenho do jogador · provisório</small><strong id="playerEvaluationAccuracyValue">Ainda não mensurável</strong><p id="playerEvaluationAccuracySub">Exige várias ações do mesmo atleta e teste em partidas separadas.</p></div>
       </div>
-      <div class="understanding-domains" id="understandingDomains"><div class="empty">Aguardando resumo da auditoria de entendimento.</div></div>
-      <h3>Fundamentos que ele observa</h3>
+      </div><div class="drop-panel" data-under-panel="cobertura" hidden><div class="understanding-domains" id="understandingDomains"><div class="empty">Aguardando resumo da auditoria de entendimento.</div></div>
+      </div><div class="drop-panel" data-under-panel="fundamentos" hidden><h3>Fundamentos que ele observa</h3>
       <p class="stat-sub">GK, VL, PV, física da bola, drible, parede, tabela, cobertura, pressão, GK saindo pra abafar, corpo/bloqueio, contra-ataque e recuo pro GK. Onde não há contagem real nos dados, fica “sem dados” — nunca número inventado.</p>
       <div id="fundamentosLista" class="understanding-domains"></div>
-      <div class="understanding-note" id="understandingNote" aria-live="polite">O percentual validado só aparece com evidência humana suficiente. Sem isso, o painel mostra “ainda não mensurável”.</div>
+      </div><div class="understanding-note" id="understandingNote" aria-live="polite">O percentual validado só aparece com evidência humana suficiente. Sem isso, o painel mostra “ainda não mensurável”.</div>
       <p class="footer-note" id="understandingLastUpdated">A auditoria é somente leitura. Não inicia treinamento, benchmark ou geração de desafios.</p>
     </section>
 
@@ -274,10 +286,6 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       </article>
     </section>
 
-    <section class="section" data-view="historico">
-      <div class="section-head"><div><h2>Histórico diário</h2><p>Selecione uma data para abrir os dados daquela versão.</p></div><select id="dateSelect" aria-label="Selecionar versão"><option value="">Carregando versões…</option></select></div>
-      <div id="history" class="history"><div class="loading">Buscando versões publicadas…</div></div>
-    </section>
 
     <div class="links" id="fileLinks"></div>
     <div class="report-modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
@@ -319,7 +327,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null };
+      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", jogadoresNotados: [], jogadoresFonte: "" };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -506,43 +514,53 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         };
         return map[value] || value || "Não informado";
       }
-      function renderCategories(model) {
-        const root = $("categories");
-        root.replaceChildren();
-        const categories = model.categories || {};
-        const allCounts = Object.values(categories).flatMap(c => (c.features || []).map(f => Number(f.count) || 0));
-        const max = Math.max(1, ...allCounts);
-        for (const key of ["passes", "finishing", "goalkeeper", "movement"]) {
-          const category = categories[key] || { features: [], confidence: "não calculada" };
-          const card = node("article", "card category");
-          const head = node("div", "category-head");
-          head.append(node("h3", "", labels[key] || key), node("span", "pill", "Confiança " + confidence(category.confidence)));
-          card.append(head);
-          const list = node("div", "features");
-          for (const feature of category.features || []) {
-            const line = node("div", "feature");
-            const top = node("div", "feature-main");
-            const totalCat = (category.features || []).reduce((a, f) => a + (Number(f.count) || 0), 0);
-            const pctCat = totalCat ? Math.round((Number(feature.count) || 0) / totalCat * 100) : null;
-            top.append(node("span", "feature-name", feature.label || "Evidência"),
-              node("strong", "feature-count", (pctCat === null ? "sem dados" :
-                pctCat + "% (" + fmt(feature.count) + " de " + fmt(totalCat) + ")")));
-            line.append(top);
-            line.append(node("div", "feature-sub " + (feature.observed ? "" : "feature-missing"), feature.observed ? "Evidência identificada" : "Sem evidência explícita nos dados"));
-            const bar = node("div", "bar"); const fill = node("span");
-            fill.style.width = Math.min(100, ((Number(feature.count) || 0) / max) * 100) + "%";
-            bar.append(fill); line.append(bar);
-            if (Array.isArray(feature.evidence) && feature.evidence.length) {
-              const details = node("details");
-              details.append(node("summary", "", "Ver origem da contagem"));
-              const sources = node("div");
-              for (const item of feature.evidence) sources.append(node("div", "", (item.source || item.key || "origem") + " · " + fmt(item.count)));
-              details.append(sources); line.append(details);
-            }
-            list.append(line);
-          }
-          card.append(list); root.append(card);
+      document.querySelectorAll("[data-under-tab]").forEach(btn => btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-under-tab]").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+        document.querySelectorAll("[data-under-panel]").forEach(panel => panel.hidden = panel.dataset.underPanel !== btn.dataset.underTab);
+      }));
+      function featureRows(features, totalBase) {
+        const list = node("div", "features");
+        const total = totalBase || features.reduce((a,f)=>a+(Number(f.count)||0),0);
+        const max = Math.max(1,...features.map(f=>Number(f.count)||0));
+        if (!features.length) list.append(node("div","empty","Sem dados reais desta posição/tipo ainda — nada inventado."));
+        for (const feature of features) {
+          const line=node("div","feature"), top=node("div","feature-main");
+          const pctCat=total?Math.round((Number(feature.count)||0)/total*100):null;
+          top.append(node("span","feature-name",feature.label||"Evidência"),node("strong","feature-count",pctCat===null?"sem dados":pctCat+"% ("+fmt(feature.count)+" de "+fmt(total)+")"));
+          line.append(top,node("div","feature-sub "+(feature.observed?"":"feature-missing"),feature.observed?"Observação core identificada nos replays":"Sem evidência explícita nos dados"));
+          const bar=node("div","bar"),fill=node("span");fill.style.width=Math.min(100,(Number(feature.count)||0)/max*100)+"%";bar.append(fill);line.append(bar);
+          if (feature.evidence?.length){const d=node("details");d.append(node("summary","","Ver origem da contagem"));for(const it of feature.evidence)d.append(node("div","",(it.source||it.key||"origem")+" · "+fmt(it.count)));line.append(d);}
+          list.append(line);
         }
+        return list;
+      }
+      function renderCategories(model) {
+        const root = $("categories"); root.replaceChildren(); root.className="drop-panel";
+        const categories = model.categories || {};
+        const all = Object.entries(categories).flatMap(([cat,c]) => (c.features||[]).map(f=>({...f,cat})));
+        const norm = x => String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+        const pick = terms => all.filter(f => terms.some(t => norm(f.label||f.key).includes(t)));
+        const groups = [
+          ["GK","GK · goleiro", categories.goalkeeper?.features || pick(["posicionamento","saida do gol","antecipacao","deslocamento lateral"])],
+          ["VL","VL · volante", pick(["apoio","corrida sem bola","atracao de pressao","tabelinha","passe sob pressao","terceiro homem","cobertura"])],
+          ["PV","PV · pivô", [...(categories.finishing?.features||[]), ...pick(["corrida sem bola","apoio","terceiro homem","passe em profundidade"])]],
+          ["passes","Passes", categories.passes?.features || []],
+          ["finishing","Finalizações", categories.finishing?.features || []],
+          ["goalkeeper","Goleiro", categories.goalkeeper?.features || []],
+          ["movement","Movimentação", categories.movement?.features || []]
+        ];
+        const tabs=node("div","pos-tabs"); tabs.setAttribute("role","tablist");
+        const panel=node("div");
+        const paint = ([key,label,features]) => {
+          tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.group===key)));
+          panel.replaceChildren();
+          const head=node("div","category-head"); const cat=categories[key];
+          head.append(node("h3","",label),node("span","pill",cat?"Confiança "+confidence(cat.confidence):"posição · observação core"));
+          panel.append(head,node("p","stat-sub","Stats e observações core que ele realmente registrou; posição reaproveita evidência do tipo, sem inventar contagem nova."),featureRows(features));
+        };
+        for (const g of groups){const b=node("button","",g[0]==="passes"?"Passes":g[0]==="finishing"?"Finalizações":g[0]==="goalkeeper"?"Goleiro":g[0]==="movement"?"Movimentação":g[0]);b.type="button";b.dataset.group=g[0];b.setAttribute("aria-selected","false");b.addEventListener("click",()=>paint(g));tabs.append(b);}
+        root.append(node("p","stat-sub","Por posição e por tipo, igual Stitch: escolhe GK, VL, PV ou o tipo."),tabs,panel);
+        paint(groups[0]);
       }
       async function renderFundamentos(model) {
         const root = $("fundamentosLista"); if (!root) return;
@@ -559,18 +577,20 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           let total = 0, achou = false;
           for (const c of Object.values(cats))
             for (const f of c.features || [])
-              if (rotulos.includes(norm(f.label || f.key))) {
+              if (rotulos.some(t => norm(f.label || f.key).includes(t))) {
                 total += Number(f.count) || 0; achou = true; }
           return achou ? total : null;
         };
         // Categorias reais do conhecimento tatico publicado (rotulo exato).
         const itens = [["GK", ["posicionamento", "saida do gol", "antecipacao", "deslocamento lateral"]],
-          ["VL", []], ["PV", []], ["Física da bola", []], ["Drible", []],
-          ["Parede", ["wall_pass"]], ["Tabela", ["tabelinha / devolucao"]],
+          ["VL", ["apoio","corrida sem bola","atracao de pressao","cobertura"]],
+          ["PV", ["finalizacao de primeira","finalizacao forte","finalizacao colocada","finalizacao cruzada","finalizacao apos dominio","corrida sem bola"]],
+          ["Física da bola", []], ["Drible", []],
+          ["Parede", ["wall_pass","parede"]], ["Tabela", ["tabelinha / devolucao"]],
           ["Cobertura", ["cobertura"]], ["Pressão", ["atracao de pressao", "passe sob pressao"]],
           ["GK saindo pra abafar", ["saida do gol", "antecipacao"]],
-          ["Corpo / bloqueio", ["defesa / bloqueio"]],
-          ["Contra-ataque", []], ["Recuo pro GK", []]];
+          ["Corpo / bloqueio", ["defesa / bloqueio","corpo","bloqueio"]],
+          ["Contra-ataque", ["contra-ataque","contra ataque"]], ["Recuo pro GK", ["recuo"]]];
         for (const [nome, termo] of itens) {
           const daColeta = coleta && coleta.counts &&
             Number.isFinite(Number(coleta.counts[nome])) ? Number(coleta.counts[nome]) : null;
@@ -684,6 +704,13 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           "atração de pressão": "a atração de pressão", "corrida sem bola": "a corrida sem bola",
           "passe sob pressão": "o passe sob pressão", "tabelinha / devolução": "a tabelinha e a devolução",
           "passe em profundidade": "o passe em profundidade", "virada de jogo": "a virada de jogo" };
+        let variante = 0;
+        const finais = ["Ver mais não prova que eu escolhi bem, mas eu tô enxergando o jogo com outros olhos.",
+          "Isso me chama atenção, mas ainda preciso separar sinal de costume.",
+          "Não vou fingir que entendi tudo: é evidência nova pra eu testar.",
+          "O número subiu; minha dúvida é se a escolha melhorou junto.",
+          "É um padrão que eu quero conferir nos próximos replays, sem pressa de concluir.",
+          "Pra mim isso é pista, não prova — e pista boa eu guardo."];
         return String(txt || "").split("\n").map(linha => {
           let l = linha.trim();
           const bullet = l.startsWith("- ") || l.startsWith("• ");
@@ -691,8 +718,10 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const m = l.match(/^(?:passes|movement|finalizacao|goleiro|defesa|ataque)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)(?:\s*\(\+?[\d.,]+\))?\.?$/i);
           if (m) { const nome = nomes[m[1].trim().toLowerCase()] || m[1].trim();
             l = "Hoje eu notei " + nome + " bem mais: saiu de " + m[2] + " pra " + m[3] +
-              " registros no que eu estudei. Ver mais não prova que eu escolhi bem, mas eu tô enxergando o jogo com outros olhos."; }
-          l = l.replace(/promissora_mas_nao_comprovada/g, "promissora, mas não comprovada")
+              " registros no que eu estudei. " + finais[variante++ % finais.length]; }
+          l = l.replace(/A base tem \d+ partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena\./g,
+              state.memoria?.records ? ("A memória atual tem " + fmt(state.memoria.records) + " registros em " + fmt(state.memoria.distinctMatches) + " partidas distintas; a versão publicada antiga tinha 43 partidas aceitas, então não uso 43 como base de hoje.") : "A base da versão publicada antiga era 43 partidas aceitas; a memória atual ainda não foi conferida nesta tela, então não trato 43 como número de hoje.")
+            .replace(/promissora_mas_nao_comprovada/g, "promissora, mas não comprovada")
             .replace(/repeticao_acima_do_aceitavel/g, "repetição acima do aceitável")
             .replace(/originalidade_nao_comprovada/g, "originalidade ainda não comprovada")
             .replace(/\boriginality\b/g, "originalidade")
@@ -1182,6 +1211,29 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         listRoot.append(wrap, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
         $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
       }
+
+      const nickPlausivel = nome => { const n=String(nome||"").trim();
+        return n.length>=3 && n.length<=40 && /[aeiouáéíóúâêôãõ]/i.test(n) &&
+          !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) && !/^[a-z]{2,3}$/.test(n); };
+      function renderJogadoresNotados() {
+        const root=$("jogadoresNotadosList"); if(!root)return; root.replaceChildren();
+        const lista=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
+        const classe=j=> (j.bom||0)>(j.ruim||0)&&(j.bom||0)>=(j.duvida||0)?"bom":(j.ruim||0)>(j.bom||0)&&(j.ruim||0)>=(j.duvida||0)?"ruim":"duvida";
+        const filtrada=state.playerFilter==="todos"?lista:lista.filter(j=>classe(j)===state.playerFilter);
+        if(!lista.length){root.append(node("p","stat-sub","Sem nick real na fonte ainda: memória/cofre guardam papel e time, e a coleta antiga só achou fragmento de 2 letras, que foi removido. Nada inventado. "+(state.jogadoresFonte||"")));return;}
+        if(!filtrada.length){root.append(node("p","stat-sub","Nenhum jogador neste filtro ainda."));return;}
+        const wrap=node("div","table-scroll"),table=node("table","sheet");
+        table.innerHTML="<thead><tr><th>Jogador</th><th class='num'>Bom</th><th class='num'>Dúvida</th><th class='num'>Ruim</th><th class='num'>Jogadas</th><th>Critérios</th></tr></thead>";
+        const tb=node("tbody");
+        for(const j of filtrada.slice(0,100)){const tr=node("tr");const crit=Object.entries(j.criterios||{}).map(([c,v])=>c+" "+v.nota+" ("+v.n+")").join(" · ");
+          [j.nome,j.bom||0,j.duvida||0,j.ruim||0,j.jogadas||0,crit||"sem critério gravado"].forEach((v,i)=>tr.append(node("td",i>0&&i<5?"num":"",v)));tb.append(tr);}
+        table.append(tb);wrap.append(table);root.append(wrap,node("p","stat-sub",state.jogadoresFonte||""));
+      }
+      document.querySelectorAll("[data-player-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+        state.playerFilter=btn.dataset.playerFilter;
+        document.querySelectorAll("[data-player-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+        renderJogadoresNotados();
+      }));
       async function loadAdmin() {
         const diaryRoot = $("absorptionDiary"), reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
         try {
@@ -1211,6 +1263,9 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
             jogadoresNotados: diaryPayload?.jogadoresNotados || abs.jogadoresNotados || [],
             jogadoresNotadosRessalva: diaryPayload?.jogadoresNotadosRessalva || abs.jogadoresNotadosRessalva || "",
             jogadoresNotadosFonte: diaryPayload?.jogadoresNotadosFonte || abs.jogadoresNotadosFonte || "" };
+          state.jogadoresNotados=diaryData.jogadoresNotados||[];
+          state.jogadoresFonte=diaryData.jogadoresNotadosFonte||"";
+          renderJogadoresNotados();
           // FONTE UNICA, hoje no topo: /diary manda; absorcao completa.
           const byDate = new Map();
           for (const e of [...(abs.diary || []), ...(diaryPayload?.diary || [])])
@@ -1293,40 +1348,6 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
                 list.append(item);
               }
               secBox.append(list); box.append(secBox);
-            }
-            if (diaryIndex === 0) {
-              const secBox = node("section", "diary-sec");
-              secBox.append(node("h4", "", "👥 Jogadores que eu notei (só adm)"));
-              if ((diaryData.jogadoresNotados || []).length) {
-                secBox.append(node("p", "stat-sub", diaryData.jogadoresNotadosRessalva || ""));
-                const ul = node("ul", "beta-list");
-                for (const j of diaryData.jogadoresNotados.slice(0, 30)) {
-                  const crit = Object.entries(j.criterios || {})
-                    .map(([c, s]) => c + " " + s.nota + " (" + s.n + ")").join(" · ");
-                  ul.append(node("li", "", j.nome + ": bom " + (j.bom || 0) +
-                    " · dúvida " + (j.duvida || 0) + " · ruim " + (j.ruim || 0) +
-                    " · " + (j.jogadas || 0) + " jogada(s)" + (crit ? " · " + crit : "")));
-                }
-                secBox.append(ul);
-              } else secBox.append(node("p", "stat-sub",
-                "Sem nick na fonte ainda: memória/cofre guardam papel e time, não nome. " +
-                "Roda a coleta de nomes do replay bruto na VPS (comando do zip). " +
-                (diaryData.jogadoresNotadosFonte || "")));
-              box.append(secBox);
-            }
-            if (false && (diaryData.jogadoresNotados || []).length) {
-              const secBox = node("section", "diary-sec");
-              secBox.append(node("h4", "", "👥 Jogadores que eu notei no cofre (só adm)"));
-              secBox.append(node("p", "stat-sub", diaryData.jogadoresNotadosRessalva || ""));
-              const ul = node("ul", "beta-list");
-              for (const j of diaryData.jogadoresNotados.slice(0, 30)) {
-                const crit = Object.entries(j.criterios || {})
-                  .map(([c, s]) => c + " " + s.nota + " (" + s.n + ")").join(" · ");
-                ul.append(node("li", "", j.nome + ": bom " + j.bom +
-                  " · dúvida " + j.duvida + " · ruim " + j.ruim +
-                  " · " + j.jogadas + " jogada(s)" + (crit ? " · " + crit : "")));
-              }
-              secBox.append(ul); box.append(secBox);
             }
             diaryRoot.append(box);
           };
@@ -1414,19 +1435,6 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           }
           if ((entry.problems || []).length)
             box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + entry.problems.join(" "))));
-          if (idx === 0) {
-            const secBox = node("section", "diary-sec");
-            secBox.append(node("h4", "", "👥 Jogadores que eu notei (só adm)"));
-            if (jogadoresNotados.length) {
-              const ul = node("ul", "beta-list");
-              for (const j of jogadoresNotados.slice(0, 30))
-                ul.append(node("li", "", j.nome + ": bom " + (j.bom || 0) + " · dúvida " +
-                  (j.duvida || 0) + " · ruim " + (j.ruim || 0) + " · " + (j.jogadas || 0) + " jogada(s)"));
-              secBox.append(ul);
-            } else secBox.append(node("p", "stat-sub",
-              "Sem nick na fonte ainda — roda a coleta de nomes do replay bruto na VPS. " + jogadoresFonte));
-            box.append(secBox);
-          }
           root.append(box);
         };
         paint();
@@ -1434,14 +1442,40 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       function renderHistory() {
         const root = $("history"); root.replaceChildren();
         const select = $("dateSelect"); select.replaceChildren();
-        for (const date of (state.modelDates.length ? state.modelDates : state.dates)) {
-          const option = node("option", "", dateFmt(date)); option.value = date; select.append(option);
-          const item = node("div", "history-item" + (date === state.selected ? " active" : ""));
-          item.dataset.date = date;
-          const info = node("div");
-          info.append(node("strong", "", dateFmt(date)), node("div", "stat-sub", state.cache.has(date) ? statusText(state.cache.get(date).model.evaluationStatus) : "Versão publicada"));
-          const button = node("button", "", "Abrir versão"); button.type = "button"; button.addEventListener("click", () => selectDate(date).catch(showError));
-          item.append(info, button); root.append(item);
+        const dates=(state.modelDates.length ? state.modelDates : state.dates).slice().sort().reverse();
+        for (const date of dates) { const option=node("option","",dateFmt(date));option.value=date;select.append(option); }
+        select.value=state.selected||dates[0]||"";
+        const calRoot=$("historyCalendar"); calRoot.replaceChildren();
+        const base=state.historyMonth || (state.selected||dates[0]||new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})).slice(0,7);
+        state.historyMonth=base;
+        const [yy,mm]=base.split("-").map(Number);
+        const cal=node("div","history-cal"),head=node("div","history-cal-head");
+        const prev=node("button","","<");prev.type="button";prev.title="Mês anterior";
+        const next=node("button","",">");next.type="button";next.title="Mês seguinte";
+        const shift=d=>{const dt=new Date(Date.UTC(yy,mm-1+d,1));state.historyMonth=dt.toISOString().slice(0,7);renderHistory();};
+        prev.addEventListener("click",()=>shift(-1));next.addEventListener("click",()=>shift(1));
+        head.append(prev,node("strong","",new Date(Date.UTC(yy,mm-1,1)).toLocaleDateString("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"})),next);
+        const grid=node("div","history-grid");
+        ["D","S","T","Q","Q","S","S"].forEach(d=>grid.append(node("small","",d)));
+        const first=new Date(Date.UTC(yy,mm-1,1)).getUTCDay();
+        const days=new Date(Date.UTC(yy,mm,0)).getUTCDate();
+        for(let i=0;i<first;i++)grid.append(node("span"));
+        const has=new Set(dates);
+        for(let d=1;d<=days;d++){
+          const iso=base+"-"+String(d).padStart(2,"0");
+          const b=node("button","history-day"+(has.has(iso)?" has":"")+(iso===state.selected?" active":""),d);
+          b.type="button";b.disabled=!has.has(iso);
+          b.title=has.has(iso)?"Abrir versão de "+dateFmt(iso):"Sem versão neste dia";
+          if(has.has(iso))b.addEventListener("click",()=>selectDate(iso).then(renderHistory).catch(showError));
+          grid.append(b);
+        }
+        cal.append(head,grid,node("p","stat-sub","Dia preenchido tem versão publicada e clica; dia vazio fica desabilitado."));
+        calRoot.append(cal);
+        for (const date of dates) {
+          const item=node("div","history-item"+(date===state.selected?" active":""));item.dataset.date=date;
+          const info=node("div");info.append(node("strong","",dateFmt(date)),node("div","stat-sub",state.cache.has(date)?statusText(state.cache.get(date).model.evaluationStatus):"Versão publicada"));
+          const button=node("button","","Abrir versão");button.type="button";button.addEventListener("click",()=>selectDate(date).then(renderHistory).catch(showError));
+          item.append(info,button);root.append(item);
         }
       }
       function showError(error) {
@@ -1467,7 +1501,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const memoriaPromise = (async () => {
           try { const mr = await fetch("/api/thor-review/memoria?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
             const md = mr.ok ? await mr.json() : null; const mem = md && md.memoria;
-            if (mem && mem.records) { setText("matches", fmt(mem.distinctMatches));
+            if (mem && mem.records) { state.memoria=mem; setText("matches", fmt(mem.distinctMatches));
               setText("matchesSub", "Memória da VPS · " + fmt(mem.records) + " registros · " + new Date(mem.updatedAt).toLocaleString("pt-BR"));
               setText("replays", fmt(mem.records));
               setText("confidenceSub", mem.distinctMatches >= 50 ? "Amostra mínima inicial atingida (VPS)" : "Faltam " + fmt(Math.max(0, 50 - mem.distinctMatches)) + " partidas (VPS)"); }
@@ -1516,6 +1550,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
              selectDate sobrescrevem com o candidato velho (43/15) e o
              botão Atualizar parece quebrado. */
           await memoriaPromise;
+          if (state.memoria?.records && state.latestChallenge) renderNewBeta({ latest: state.latestChallenge, items: [state.latestChallenge] });
           setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · hoje ainda não publicado — Atualizar não volta número velho, mostra o último publicado e avisa" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }

@@ -41,7 +41,7 @@ function candidatosDoArquivo(file) {
   for (const buf of tentativas)
     for (const s of stringsDe(buf)) {
       const nome = s.trim().replace(/\s+/g, ' ');
-      if (nome.length >= 2 && nome.length <= 40 && !LIXO.test(nome) &&
+      if (nome.length >= 3 && nome.length <= 40 && /[aeiouáéíóúâêôãõ]/i.test(nome) && !/^[a-z]{2,3}$/.test(nome) && !LIXO.test(nome) &&
           /[\p{L}]/u.test(nome) && !/^[\d\s_.\-]+$/.test(nome))
         achados.add(nome);
     }
@@ -57,11 +57,11 @@ for (const file of arquivos) {
   for (const nome of nomes) contagem.set(nome, (contagem.get(nome) || 0) + 1);
 }
 const jogadores = [...contagem.entries()]
-  .filter(([, n]) => n >= 2)
+  .filter(([, n]) => n >= 5)
   .sort((a, b) => b[1] - a[1]).slice(0, 300)
   .map(([nome, jogadas]) => ({ nome, jogadas, bom: 0, duvida: jogadas, ruim: 0 }));
 console.log('COLETA NOMES arquivos', arquivos.length, 'com candidato', comNick,
-  'nomes repetidos>=2', jogadores.length);
+  'nomes plausiveis repetidos>=5', jogadores.length);
 console.log('NOMES', jogadores.slice(0, 30).map(j => j.nome + ' x' + j.jogadas).join(' | ') || '(nenhum)');
 // Posta pro site (adm) se tiver env da VPS.
 const env = {};
@@ -86,4 +86,4 @@ if (env.THOR_OWNER_PASSWORD) {
 } else console.log('Sem THOR_OWNER_PASSWORD no env: coleta nao postada.');
 console.log('RESUMO: nomes coleta arquivos=' + arquivos.length +
   ' nomes=' + jogadores.length +
-  (jogadores.length ? ' nick real postado' : ' sem nick na fonte (honesto, nada inventado)'));
+  (jogadores.length ? ' nick plausivel postado (conferir na tela)' : ' sem nick real na fonte (lixo 2 letras removido, nada inventado)'));

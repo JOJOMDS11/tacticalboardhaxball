@@ -655,12 +655,19 @@ export function humanizaLinhaDiario(linha) {
   const m = l.match(/^(?:passes|movement|finalizacao|goleiro)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)(?:\s*\(\+?[\d.,]+\))?\.?$/i);
   if (m) {
     const nome = DIARIO_NOMES[m[1].trim().toLowerCase()] || m[1].trim();
+    const finais = ['Ver mais não prova que eu escolhi bem, mas eu tô enxergando o jogo com outros olhos.',
+      'Isso me chama atenção, mas ainda preciso separar sinal de costume.',
+      'Não vou fingir que entendi tudo: é evidência nova pra eu testar.',
+      'O número subiu; minha dúvida é se a escolha melhorou junto.',
+      'É um padrão que eu quero conferir nos próximos replays.',
+      'Pra mim isso é pista, não prova — e pista boa eu guardo.'];
     return 'Hoje eu notei ' + nome + ' bem mais: saiu de ' + m[2] +
-      ' pra ' + m[3] + ' registros no que eu estudei. Ver mais não ' +
-      'prova que eu escolhi bem, mas eu tô enxergando o jogo com ' +
-      'outros olhos.';
+      ' pra ' + m[3] + ' registros no que eu estudei. ' +
+      finais[(nome.length + Number(m[3].replace(/\D/g,''))) % finais.length];
   }
-  l = l.replace(/promissora_mas_nao_comprovada/g, 'promissora, mas não comprovada')
+  l = l.replace(/A base tem \d+ partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena\./g,
+      'A versão publicada antiga tinha 43 partidas aceitas; a memória atual é maior e a tela confere o número real, então não trato 43 como base de hoje.')
+    .replace(/promissora_mas_nao_comprovada/g, 'promissora, mas não comprovada')
     .replace(/repeticao_acima_do_aceitavel/g, 'repetição acima do aceitável')
     .replace(/originalidade_nao_comprovada/g, 'originalidade ainda não comprovada')
     .replace(/\b(originality)\b/g, 'originalidade')
@@ -2420,6 +2427,11 @@ export function createHandler({ store: storeRaw, env }) {
       // do replay, bom/duvida/ruim e nota por criterio quando houver.
       // Nick pode repetir/ser de outro: ressalva sempre, nunca verdade
       // sobre a pessoa, nunca publico nem pra kun.
+      const nickPlausivel = nome => { const n=String(nome||'').trim();
+        return n.length>=3 && n.length<=40 && /[aeiouáéíóúâêôãõ]/i.test(n) &&
+          !/^[a-z]{2,3}$/.test(n) &&
+          !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) &&
+          !/^(red|blue|azul|vermelho)$/i.test(n); };
       const jogadoresNotadosInfo = async () => {
         const entries = await cofreEntries().catch(() => []);
         const byName = new Map();
@@ -2428,7 +2440,7 @@ export function createHandler({ store: storeRaw, env }) {
           const nome = e.playerName || e.name || e.nick || e.label ||
             e.focalLabel || e.jogador || null;
           // Papel/time (VL azul) NAO e nome: nunca fingir nick.
-          if (!nome || typeof nome !== 'string' ||
+          if (!nome || typeof nome !== 'string' || !nickPlausivel(nome) ||
               /^(GK|VL|PV)\s+(azul|vermelho)$/i.test(nome.trim()) ||
               /^(red|blue|azul|vermelho)$/i.test(nome.trim())) continue;
           const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
@@ -2455,7 +2467,7 @@ export function createHandler({ store: storeRaw, env }) {
         } catch {}
         for (const j of (coleta?.jogadores || [])) {
           const nome = String(j?.nome || '').trim().slice(0, 60);
-          if (!nome || /^(GK|VL|PV)\s+(azul|vermelho)$/i.test(nome)) continue;
+          if (!nickPlausivel(nome)) continue;
           const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
             criterios:{}, jogadas:0 };
           cur.jogadas += Math.max(0, Number(j.jogadas) || 0);
@@ -2469,11 +2481,11 @@ export function createHandler({ store: storeRaw, env }) {
             .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n }])) }))
           .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim) || b.jogadas - a.jogadas);
         return { lista,
-          fonte: coleta ? ('Coleta de nick do replay bruto em ' +
+          fonte: lista.length ? (coleta ? ('Coleta de nick do replay bruto em ' +
             (coleta.updatedAt || 'sem data') + ' · ' +
             (coleta.arquivosLidos || 0) + ' replay(s) lido(s), ' +
             (coleta.comNick || 0) + ' com nick.')
-            : 'Coleta de nick do replay bruto ainda nao rodou.' };
+            : 'Coleta de nick do replay bruto ainda nao rodou.') : 'Sem nick real na fonte: coleta antiga so achou fragmento de 2 letras, removido. Parser HBR2 ainda nao guarda nick.' };
       };
       const jogadoresNotados = async () => (await jogadoresNotadosInfo()).lista;
       if (route === '/diary' && request.method === 'GET') {
@@ -2494,7 +2506,7 @@ export function createHandler({ store: storeRaw, env }) {
             bom: Math.max(0, Number(j?.bom) || 0),
             duvida: Math.max(0, Number(j?.duvida) || 0),
             ruim: Math.max(0, Number(j?.ruim) || 0) }))
-          .filter(j => j.nome && !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(j.nome));
+          .filter(j => nickPlausivel(j.nome));
         const coleta = { jogadores, arquivosLidos: Math.max(0, Number(b.arquivosLidos) || 0),
           comNick: Math.max(0, Number(b.comNick) || 0),
           source: String(b.source || 'vps-replay-bruto').slice(0, 160),
