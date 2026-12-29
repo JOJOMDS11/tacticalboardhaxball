@@ -2066,3 +2066,14 @@ header .back{font-size:14px!important;padding:9px 12px!important}
 </script>
 </body>
 </html>
+<script>
+// patch1705 solucao: trocar data recarrega com ?date= e titulo acompanha
+(()=>{const params=new URLSearchParams(location.search);
+ const titulo=document.querySelector('h1');
+ if(titulo&&params.get('date'))titulo.textContent='🧠 Solução do THOR — desafios de '+params.get('date').split('-').reverse().join('/');
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-date],[data-dia]');
+  const d=b?.dataset?.date||b?.dataset?.dia;
+  if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==params.get('date')){
+   location.href='/hbr2-thor-desafios.html?date='+encodeURIComponent(d);}},true);
+})();
+</script>

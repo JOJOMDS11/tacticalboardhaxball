@@ -1014,7 +1014,7 @@ function drawBallTrajectory(k,color){
 }
 let etiquetas=[];
 function vaga(cx,cy,w,h){const bate=y=>etiquetas.some(r=>Math.abs(r[0]-cx)<(r[2]+w)/2&&Math.abs(r[1]-y)<(r[3]+h)/2+1);let y=cy;for(let k=1;k<12&&bate(y);k++)y=cy+(k%2?1:-1)*Math.ceil(k/2)*(h+2);etiquetas.push([cx,y,w,h]);return y}
-function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);x.fillStyle='#6e6e6e';x.fillRect(50,30,1100,480);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
+function draw(f){x.fillStyle='#2e7d32';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);for(let i=0;i<10;i++){x.fillStyle=i%2?'#43a047':'#388e3c';x.fillRect(50+i*110,30,110,480)}x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(14,190,36,160);x.strokeRect(1150,190,36,160);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14,190,36,160);x.fillRect(1150,190,36,160);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
 for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#e55':'#66f')}
 pv=busy?null:sim(s,(o.junto=lance===1,o),false);
 if(pv){
@@ -2275,7 +2275,7 @@ atualiza();draw()})();
   if(hard)return say('Pré-visualizar só no Fácil. No Difícil, sem prévia — troca a dificuldade se quiser.');
   if(busy)return;
   if(!o.k&&!o.c&&!o.mv.some(Boolean))return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
-  const r=sim(s,copia(o),false);let F=r.F||[];
+  let r;try{const sSemAzul=JSON.parse(JSON.stringify(s));sSemAzul.d=[];r=sim(sSemAzul,copia(o),false)}catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')} let F=r.F||[];
   if(!F.length)return say('Nada pra pré-visualizar ainda.');
   // corta logo depois da ultima acao planejada: nao mostra gol/perda
   const ultimoKick=r.ev?.kicks?.at(-1)?.frame;
@@ -2289,5 +2289,25 @@ atualiza();draw()})();
     say('Pré-visualização acabou. Voltou pro planejamento, nada foi consumido. Ajusta ou aperta Jogar lance.')}},20);
  };
  atualiza1645();draw();
+})();
+</script>
+
+<script>
+// patch1705: infinito pergunta Facil/Dificil antes; chute desenha linha; passe mira receptor
+(()=>{const infBtn=[...document.querySelectorAll('button')].find(b=>/Modo Infinito/.test(b.textContent));
+ if(infBtn&&!infBtn.dataset.d1705){infBtn.dataset.d1705='1';const orig=infBtn.onclick;
+  infBtn.addEventListener('click',e=>{if(sessionStorage.getItem('infDif1705'))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const box=document.createElement('div');box.id='infDifBox1705';
+   box.style.cssText='position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center';
+   box.innerHTML='<div style="background:#17132a;border:3px solid #ffe14a;border-radius:16px;padding:24px;max-width:520px;color:#fff"><h2>Modo Infinito: qual dificuldade?</h2><p><b>Fácil:</b> pode pré-visualizar só teu time, sem azul.<br><b>Difícil:</b> sem pré-visualizar, planeja tudo.</p><div style="display:flex;gap:12px"><button id="infFacil1705" style="flex:1;font-size:19px;font-weight:900;padding:16px">🟢 FÁCIL</button><button id="infDif1705" style="flex:1;font-size:19px;font-weight:900;padding:16px">🔴 DIFÍCIL</button></div></div>';
+   document.body.append(box);
+   const escolhe=h=>{sessionStorage.setItem('infDif1705',h?'hard':'easy');try{hard=!!h}catch(_){}
+    document.getElementById(h?'hard':'easy')?.click();box.remove();orig?.call(infBtn,e);};
+   box.querySelector('#infFacil1705').onclick=()=>escolhe(false);
+   box.querySelector('#infDif1705').onclick=()=>escolhe(true);},true);}
+ // modal salvar sempre na frente do modal de erro
+ new MutationObserver(()=>{document.querySelectorAll('#salvarJogadaBox,.jogada-terminou').forEach(el=>{el.style.zIndex='99999';el.style.position='relative';el.scrollIntoView({block:'nearest'})})})
+  .observe(document.body,{childList:true,subtree:true});
 })();
 </script>

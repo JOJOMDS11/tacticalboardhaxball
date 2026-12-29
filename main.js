@@ -4964,9 +4964,9 @@ document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{
       }
     });
     document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
-    const versionKey='jojo-replay-whats-new-20261224';
+    const versionKey='jojo-replay-whats-new-20261224';try{if(localStorage.getItem(versionKey)==='read')news?.remove()}catch(_){}
     if(news){
-      news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
+      const marcaLida1705=()=>{try{localStorage.setItem(versionKey,'read')}catch(_){}};news.addEventListener('close',marcaLida1705);news.querySelectorAll('button').forEach(b=>b.addEventListener('click',marcaLida1705));
       let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
       if(!alreadyRead){
         const joinDialog=document.getElementById('roomJoinModal');
@@ -5612,3 +5612,17 @@ document.addEventListener('DOMContentLoaded', () => {
     statsTracker.trackVisit();
   }, 100);
 });
+
+// patch1705: rotas ao clicar (jogar/desafio/replays/quadro) + desafio nunca preto
+(()=>{const rotaDe=t=>({challenge:'/desafios',replays:'/replays',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'})[t];
+ document.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-open-tab],a[href^="#"]');if(!el)return;
+  const t=el.dataset?.tab||el.dataset?.openTab||({'#challenge':'challenge','#desafio':'challenge','#desafios':'challenge','#replays':'replays','#replay':'replays','#tactical':'tactical'})[el.getAttribute?.('href')];
+  const r=t&&rotaDe(t);if(r&&location.pathname!==r)history.pushState({tab:t},'',r);},true);
+ const vigia=()=>{const app=document.getElementById('challenge-app');const tab=document.getElementById('challenge-tab');
+  if(!app||!tab?.classList.contains('active'))return;
+  if(app.querySelector('canvas')||app.textContent.trim().length>400)return;
+  if(document.getElementById('desafioFallback1705'))return;
+  const d=document.createElement('div');d.id='desafioFallback1705';
+  d.innerHTML='<p style="font-size:18px">O desafio não carregou aqui dentro. Abre direto:</p><a href="/desafios" style="display:inline-block;font-size:20px;font-weight:900;padding:16px 22px;border:3px solid #ffe14a;border-radius:14px;background:#7c3aed;color:#fff;text-decoration:none">▶ Jogar o Desafio</a>';
+  app.append(d);};
+ setInterval(vigia,2500);})();

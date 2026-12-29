@@ -266,7 +266,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         <h1>O que a HBR2 está aprendendo</h1>
         <p class="intro">Acompanhe as evidências extraídas dos replays, compare cada versão com o modelo ativo e confira se o gerador realmente melhorou. A página atualiza os dados publicados no repositório.</p>
       </div>
-      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Atualização só manual, sem F5 automático</small></div>
+      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a id="labTopo1705" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;text-decoration:none">▶ Versão do desafio do THOR</a><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Atualização só manual, sem F5 automático</small></div>
     </div>
 
     <section class="card section" aria-label="Escolher o que ver" style="padding:12px 16px">
@@ -3967,7 +3967,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   const ch=$('newBetaChanges');
   if(ch&&!ch.dataset.g1645){ch.dataset.g1645='1';const ev=[];
    (ch.innerText||'').split('\n').forEach(l=>{const ns=num(l);if(ns.length>=2)ev.push([l.split(':')[0].replace(/^.*?(terceiro|apoio|atração|corrida|passe|tabelinha)/i,'$1'),ns[0],ns[1],'']);});
-   if(ev.length)ch.after(barras('📈 Evidência que ele juntou dos replays',
+   if(false&&ev.length)ch.after(barras('📈 Evidência que ele juntou dos replays',
     'Quanto mais alto, mais vezes ele viu esse padrão em replay real. Não é nota de qualidade: é tamanho da evidência.',ev.slice(0,8)));}
  }
  // benchmark: nome do teste + o que cada coisa significa + link versao
@@ -4040,3 +4040,80 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
 </script>
 </body>
 </html>
+<style>/*patch1705 modelos*/
+#dmBox1705 .dm-linha,section .dm-linha{border:3px solid #4a4066!important;border-radius:12px;padding:12px;margin:10px 0;background:#17132a}
+.card,section.card{border:3px solid #4a4066}
+#metricaExplica1705{font-size:16px;line-height:1.6;padding:16px;border:3px solid #ffe14a;border-radius:14px;background:#17132a;margin:12px 0}
+.caixinhas1705 button{display:block;width:100%;text-align:left;margin:8px 0;padding:14px;font-size:16px;font-weight:800;border:3px solid #4a4066;border-radius:12px;background:#241f3d;color:#fff;cursor:pointer}
+.caixinhas1705 button.sel{border-color:#ffe14a;background:#3b2a63}
+</style>
+<script>
+// patch1705 modelos: bordas DMs, metrica explicada, feedback caixinhas tempo real,
+// jogada salva goleira+pergunta, coisas que agregam no lugar da evidencia repetida
+(()=>{const $=id=>document.getElementById(id);
+ fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():null).then(j=>{const a=$('labTopo1705');
+   if(a&&j?.latest)a.textContent='▶ Versão do desafio do THOR: v'+j.latest.version+' ('+j.latest.date+')';}).catch(()=>{});
+ function bordasDMs(){document.querySelectorAll('h4').forEach(h=>{if(!/DMs por avaliador/.test(h.textContent))return;
+   const box=h.parentElement;if(!box||box.dataset.b1705)return;box.dataset.b1705='1';box.id='dmBox1705';
+   [...box.children].forEach(c=>{if(c!==h&&c.textContent.trim())c.classList.add('dm-linha')});});}
+ function metrica(){const el=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&/Métrica limitante:/.test(e.textContent));
+  if(!el||$('metricaExplica1705'))return;const d=document.createElement('div');d.id='metricaExplica1705';
+  d.innerHTML='<b>📏 O que é essa métrica, em português simples:</b> é a nota mais fraca do teste técnico dele — '+
+   'ele classifica passes e chutes em replays que <b>não</b> entraram no treino (partidas separadas, pra não colar). '+
+   '<b>71,4%</b> = de cada 100 lances de teste, ele acerta a classificação de uns 71. A <b>meta é 80%</b>: '+
+   'só quando passar de 80% <b>e</b> tiver partidas suficientes (50 distintas, 10 de validação) a rede pode orientar o gerador. '+
+   'Isso mede execução técnica, <b>não</b> é nota de entendimento tático nem de inteligência do THOR.';
+  el.after(d);}
+ function agregam(){const ch=$('newBetaChanges');if(!ch||$('agregam1705'))return;
+  const d=document.createElement('div');d.id='agregam1705';d.className='graf1645';
+  d.innerHTML='<h3>✅ O que agrega de verdade</h3><div class="leg">Sem repetir a evidência da lista acima. O que importa pra ti decidir:</div>'+
+   '<p>1) <b>Diversidade caiu?</b> Se caiu, ele ficou repetitivo gerando jogada.<br>'+
+   '2) <b>Soluções válidas</b> subiram ou só manteve? Manter com mais evidência já é ganho.<br>'+
+   '3) <b>Próxima prova:</b> teu feedback abaixo (ele responde na hora) + reflexão das 04:00.<br>'+
+   '4) <b>Onde ele trava:</b> mapa de calor da dúvida, mais embaixo.</p>';
+  ch.after(d);}
+ // feedback: botao ir pra ele + caixinhas clicaveis na resposta tempo real
+ function caixinhas(respEl,texto){if(!respEl)return;
+  const ops=[...String(texto).matchAll(/\d\)\s*([^?]+\?)/g)].map(m=>m[1].trim());
+  if(!ops.length)return;const box=document.createElement('div');box.className='caixinhas1705';
+  box.innerHTML='<p><b>🧠 Caixinhas dele — clica na que tu quer responder:</b></p>';
+  ops.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent='☐ '+o;
+   b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+    const ta=$('benchTexto')||$('mapaTexto');if(ta){ta.value='Sobre “'+o+'”: ';ta.focus()}};box.append(b);});
+  respEl.after(box);}
+ const obs=new MutationObserver(()=>{bordasDMs();metrica();agregam();
+  ['benchResp','mapaResp'].forEach(id=>{const el=$(id);
+   if(el&&el.textContent.includes('🧠')&&!el.dataset.cx1705){el.dataset.cx1705=el.textContent;caixinhas(el,el.textContent)}});
+  // jogada salva: goleira no campo + enviar pergunta
+  document.querySelectorAll('canvas').forEach(cv=>{if(cv.dataset.g1705)return;cv.dataset.g1705='1';
+   const ctx=cv.getContext('2d');if(!ctx)return;
+   const desenhaGoleiras=()=>{ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=4;
+    ctx.strokeRect(6,cv.height/2-60,26,120);ctx.strokeRect(cv.width-32,cv.height/2-60,26,120);ctx.restore()};
+   desenhaGoleiras();cv.addEventListener('click',()=>setTimeout(desenhaGoleiras,50));});
+ });
+ obs.observe(document.body,{childList:true,subtree:true});bordasDMs();metrica();agregam();
+})();
+</script>
+<script>
+// patch1705 jogada salva: pergunta pro THOR + botoes posicao/azul (vai no texto geral do envio)
+(()=>{new MutationObserver(()=>{const ta=document.getElementById('mrTexto');
+ if(!ta||document.getElementById('pergunta1705'))return;
+ const box=document.createElement('div');box.className='mr-lance';box.id='pergunta1705';
+ box.innerHTML='<h3>❓ Pergunta pro THOR sobre essa jogada</h3>'+
+ '<p class="stat-sub">Escreve a pergunta, marca a posição/azul que tu quer que ele avalie, e aperta “Mandar essa jogada pro THOR”. Ele responde na hora com caixinhas e entra na reflexão das 04:00.</p>'+
+ '<textarea id="perguntaTexto1705" rows="2" style="width:100%" placeholder="Ex.: por que tu não passaria pro VL aqui? O azul marcou bem?"></textarea>'+
+ '<div class="caixinhas1705" id="posBotoes1705"></div>';
+ ta.closest('.mr-lance')?.before(box);
+ const pos=document.getElementById('posBotoes1705');let marcados=[];
+ ['GK vermelho','VL vermelho','PV vermelho','GK azul','VL azul','PV azul','Azul marcou bem?','Posição de quem tem a bola'].forEach(rot=>{
+  const b=document.createElement('button');b.type='button';b.textContent='☐ '+rot;
+  b.onclick=()=>{const i=marcados.indexOf(rot);if(i>=0)marcados.splice(i,1);else marcados.push(rot);
+   b.classList.toggle('sel',marcados.includes(rot));b.textContent=(marcados.includes(rot)?'☑ ':'☐ ')+rot;
+   sincroniza()};pos.append(b);});
+ const sincroniza=()=>{const q=document.getElementById('perguntaTexto1705').value.trim();
+  const extra='[Pergunta pro THOR] '+q+(marcados.length?' [Avaliar: '+marcados.join(', ')+']':'');
+  ta.value=ta.value.replace(/\n?\[Pergunta pro THOR\][^\n]*/,'').trim()+(q||marcados.length?'\n'+extra:'');};
+ document.getElementById('perguntaTexto1705').addEventListener('input',sincroniza);
+}).observe(document.body,{childList:true,subtree:true});})();
+</script>

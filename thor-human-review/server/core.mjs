@@ -1714,7 +1714,12 @@ export function createHandler({ store: storeRaw, env }) {
           .find(l => focusLabel && l.toLowerCase()
             .includes(focusLabel.toLowerCase().slice(0, 18)));
         const pensamentoFoco = linhaFoco
-          ? 'No diário de hoje eu escrevi: “' + linhaFoco.slice(0, 400) + '”'
+          ? 'Pensando no foco (' + focusLabel + '): ' +
+            linhaFoco.replace(/^.*?foco[^.]*\./i,'').trim().slice(0, 400) +
+            ' No cofre, ' + (manjandoFoco.pct == null
+              ? 'ainda não tenho jogada desse foco decidida pra provar — sem dados, não é 0%.'
+              : 'já decidi ' + manjandoFoco.decididas + '/' + manjandoFoco.jogadas +
+                ' jogadas desse foco (' + manjandoFoco.pct + '% manjando, provisório).')
           : 'Ainda não escrevi sobre esse foco no diário de hoje — ' +
             'entra na reflexão das 04:00 e eu volto aqui com o que ' +
             'percebi. Manjando pelo cofre: ' +
@@ -6708,6 +6713,7 @@ export function createHandler({ store: storeRaw, env }) {
         await store.setNew(key, rec);
         const relido = await store.get(key).catch(() => null);
         return json({ ok: true, recibo: !!relido, rec,
+          caixinhas: ['Travo no tempo: espero ou solto já nessa zona?','Travo na escolha: passe ou chute aqui?','Travo lendo o azul: quem corta aqui?','Travo no apoio: onde o companheiro tinha que estar?'],
           thorResponde: 'Anotei essa dúvida do mapa (' + rec.posicao +
             (rec.zona ? ', zona ' + rec.zona : '') + '): “' +
             (rec.opcaoEscolhida || rec.texto) + '”. Vou olhar as jogadas ' +
@@ -6728,6 +6734,7 @@ export function createHandler({ store: storeRaw, env }) {
         await store.setNew(key, rec);
         const relido = await store.get(key).catch(() => null);
         return json({ ok: true, recibo: !!relido, rec,
+          caixinhas: ['O que mudou no gerador te convenceu ou foi só número?','Onde o azul ainda tá burro nessa versão?','O orçamento de movimentos/passes fez sentido?'],
           thorResponde: 'Li teu feedback do benchmark' +
             (rec.versao ? ' da ' + rec.versao : '') +
             (rec.veredito ? ' (' + rec.veredito + ')' : '') +
