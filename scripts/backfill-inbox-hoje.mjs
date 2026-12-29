@@ -11,7 +11,11 @@ const SENHAS = ['THOR_OWNER_PASSWORD', 'THOR_REVIEW_PASSWORD_1']
   .filter((c, i, a) => c.valor && a.findIndex(x => x.valor === c.valor) === i);
 const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
   year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const date = process.env.THOR_INBOX_BACKFILL_DATE || hoje;
+// Uma data ou lista (regenerar existentes, ex. 27/28 + hoje):
+// THOR_INBOX_BACKFILL_DATES=2026-12-27,2026-12-28,2026-12-29
+const dates = (process.env.THOR_INBOX_BACKFILL_DATES ||
+  process.env.THOR_INBOX_BACKFILL_DATE || hoje)
+  .split(',').map(d => d.trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
 if (!SENHAS.length) {
   console.error('Backfill inbox nao rodou: senha adm ausente no ambiente ' +
     '(THOR_OWNER_PASSWORD/THOR_REVIEW_PASSWORD_1).');
@@ -36,6 +40,8 @@ if (!cookie) {
     ') base=' + API_URL);
   process.exit(1);
 }
+let totalCriadas = 0, totalRegeneradas = 0, totalBif = 0;
+for (const date of dates) {
 const resp = await fetch(API_URL + '/api/thor-review/inbox/backfill', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Cookie: cookie },
@@ -47,6 +53,9 @@ if (!resp.ok) {
     (data.error || 'sem detalhe'));
   process.exit(1);
 }
+totalCriadas += data.created || 0;
+totalRegeneradas += data.regeneradas || 0;
+totalBif += data.escaneados?.bifurcacao || 0;
 console.log('Backfill inbox ' + data.date + ': criadas=' + data.created +
   ' regeneradas=' + (data.regeneradas || 0) +
   ' escaneados=' + JSON.stringify(data.escaneados || {}) +
@@ -55,7 +64,7 @@ console.log('Datas bifurcacao escaneadas (conjunto|registro|resumo|' +
   'avaliador|estado xN): ' + (data.escaneados?.bifurcacaoDatas || [])
   .map(d => [d.conjunto, d.registro, d.resumo, d.avaliador, d.estado]
     .join('|') + ' x' + d.n).join(' ; '));
-console.log('RESUMO: backfill_inbox_hoje=True criadas=' + data.created +
-  ' regeneradas=' + (data.regeneradas || 0) +
-  ' escaneados_bifurcacao=' + (data.escaneados?.bifurcacao || 0) +
-  ' tipos=' + Object.keys(data.contagem || {}).join(','));
+}
+console.log('RESUMO: backfill_inbox=True datas=' + dates.join(',') +
+  ' criadas=' + totalCriadas + ' regeneradas=' + totalRegeneradas +
+  ' escaneados_bifurcacao=' + totalBif);

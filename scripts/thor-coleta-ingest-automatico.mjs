@@ -32,6 +32,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,9 +44,25 @@ const REPORT = path.join(DATA, 'thor-ingest-report.json');
 const ESTADO = path.join(DATA, 'thor-coleta-ingest-estado.json');
 const STAGE = process.env.THOR_INBOX_AUTO || path.join(DATA, 'replay-inbox-auto');
 const INGEST = process.env.THOR_INGEST_SCRIPT || path.join(ROOT, 'scripts', 'ingest-thor-replays.mjs');
-const MAX_STAGE = Math.max(1, Math.min(40, Number(process.env.THOR_INGEST_MAX_ARQUIVOS) || 10));
-const COLETOR_TIMEOUT_MS = Number(process.env.THOR_COLETOR_TIMEOUT_MS) || 10 * 60 * 1000;
-const INGEST_TIMEOUT_MS = Number(process.env.THOR_INGEST_TIMEOUT_MS) || 20 * 60 * 1000;
+// Lote adaptativo RAM/disco (VPS ~908MiB): ingest continua 1 a 1 em
+// streaming, lote maior so reduz idas e vindas. Rodada repete lotes
+// ate o orcamento de tempo/total, drenando o backlog da fila.
+function loteAdaptativo() {
+  const env = Number(process.env.THOR_INGEST_MAX_ARQUIVOS);
+  if (env > 0) return Math.max(1, Math.min(25, env));
+  let livreGB = 99;
+  try { const st = fs.statfsSync(DATA); livreGB = st.bavail * st.bsize / 1e9; } catch {}
+  const livreMB = os.freemem() / 1048576;
+  if (livreGB < 0.8 || livreMB < 180) return 10;
+  if (livreGB < 1.5 || livreMB < 300) return 20;
+  return 25;
+}
+const MAX_STAGE = loteAdaptativo();
+const MAX_TOTAL_RODADA = Math.max(MAX_STAGE, Math.min(120, Number(process.env.THOR_INGEST_MAX_TOTAL) || 60));
+const ORCAMENTO_MS = Number(process.env.THOR_RODADA_ORCAMENTO_MS) || 12 * 60 * 1000;
+const META_PARTIDAS_HORA = Number(process.env.THOR_META_PARTIDAS_HORA) || 20;
+const COLETOR_TIMEOUT_MS = Number(process.env.THOR_COLETOR_TIMEOUT_MS) || 6 * 60 * 1000;
+const INGEST_TIMEOUT_MS = Number(process.env.THOR_INGEST_TIMEOUT_MS) || 10 * 60 * 1000;
 const MAX_TENTATIVAS = 3;
 
 const log = (...a) => console.log('[coleta-ingest]', ...a);
@@ -209,7 +226,44 @@ const shaFile = file => new Promise((resolve, reject) => {
   fs.createReadStream(file).on('data', c => h.update(c)).on('end', () => resolve(h.digest('hex'))).on('error', reject);
 });
 
+// Governador de vazao (jojos: nao foder a VPS ~908MiB/6,7GB):
+// HBRA+TheHax JUNTOS (sequencial, nunca paralelo pesado) dentro do
+// teto; apertou RAM/disco/load -> alterna 1 fonte/rodada; critico ->
+// so backlog pequeno, sem download. 403/429 -> backoff persistido da
+// fonte (429=2h, 403=6h), a outra continua. Orcamento por hora por
+// fonte gravado no estado: HBRA <=40 downloads/h, TheHax <=80/h.
+const FONTES_ESTADO = path.join(DATA, 'thor-coleta-fontes-estado.json');
+const LIMITE_HORA = { hbra: Number(process.env.HBRA_LIMITE_HORA) || 40,
+  thehax: Number(process.env.THEHAX_LIMITE_HORA) || 80 };
+function lerFontesEstado() {
+  try { const e = JSON.parse(fs.readFileSync(FONTES_ESTADO, 'utf8'));
+    if (e && typeof e === 'object') return e; } catch {}
+  return {};
+}
+function salvarFontesEstado(e) {
+  try { const tmp = FONTES_ESTADO + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(e, null, 1));
+    fs.renameSync(tmp, FONTES_ESTADO); } catch {}
+}
+export function decidirModoColeta({ livreMB, livreGB, load1 }) {
+  if (livreMB < 180 || livreGB < 0.8 || load1 > 2) return 'backlog';
+  if (livreMB < 300 || livreGB < 1.5 || load1 > 1.2) return 'alterna';
+  return 'ambas';
+}
+export function fonteDaJanela(agoraMs = Date.now()) {
+  return Math.floor(agoraMs / 1800000) % 2 === 0 ? 'hbra' : 'thehax';
+}
+function pressaoVps() {
+  let livreGB = 99;
+  try { const st = fs.statfsSync(DATA); livreGB = st.bavail * st.bsize / 1e9; } catch {}
+  return { livreMB: Math.round(os.freemem() / 1048576),
+    livreGB: Math.round(livreGB * 10) / 10,
+    load1: Math.round((os.loadavg()[0] || 0) * 100) / 100 };
+}
+
 async function main() {
+  const inicioRodada = Date.now();
+  let partidasRodada = 0, lotesRodada = 0;
   fs.mkdirSync(DATA, { recursive: true });
   fs.mkdirSync(STAGE, { recursive: true });
   const antes = await contarMemoria();
@@ -217,9 +271,45 @@ async function main() {
   let coletor = 'pulado', coletorDetalhe = '';
   let ingest = 'sem-candidato', ingestDetalhe = '';
   let staged = 0;
+  const pressao = pressaoVps();
+  const modoColeta = decidirModoColeta(pressao);
+  const fontesEstado = lerFontesEstado();
+  const agoraMs = Date.now();
+  const emBackoff = f => Number(fontesEstado[f]?.backoffAte || 0) > agoraMs;
+  const usadosHora = f => (fontesEstado[f]?.downloads || [])
+    .filter(t => agoraMs - t < 3600000).length;
+  const restanteHora = f => Math.max(0, LIMITE_HORA[f] - usadosHora(f));
+  let fontesPermitidas = modoColeta === 'ambas' ? ['thehax', 'hbra']
+    : modoColeta === 'alterna' ? [fonteDaJanela(agoraMs)] : [];
+  fontesPermitidas = fontesPermitidas.filter(f =>
+    !emBackoff(f) && restanteHora(f) > 0);
+  const fonteUsada = fontesPermitidas.length === 2 ? 'ambas'
+    : fontesPermitidas[0] || 'backlog';
+  const backoffTxt = ['thehax', 'hbra'].filter(emBackoff)
+    .map(f => f + '_ate_' + new Date(fontesEstado[f].backoffAte)
+      .toISOString().slice(11, 16) + 'Z').join(',') || 'nenhum';
+  log('governador:', 'modo=' + modoColeta, 'fonte=' + fonteUsada,
+    'ram_livre_mb=' + pressao.livreMB, 'disco_livre_gb=' + pressao.livreGB,
+    'load1=' + pressao.load1, 'backoff=' + backoffTxt,
+    'hbra_hora=' + usadosHora('hbra') + '/' + LIMITE_HORA.hbra,
+    'thehax_hora=' + usadosHora('thehax') + '/' + LIMITE_HORA.thehax);
+  const registrarFonte = (f, baixou, motivo) => {
+    fontesEstado[f] = fontesEstado[f] || {};
+    const lista = (fontesEstado[f].downloads || [])
+      .filter(t => agoraMs - t < 3600000);
+    for (let i = 0; i < (Number(baixou) || 0); i++) lista.push(agoraMs);
+    fontesEstado[f].downloads = lista.slice(-200);
+    if (motivo === 'http_429' || motivo === '429')
+      fontesEstado[f].backoffAte = agoraMs + 2 * 3600000;
+    else if (motivo === 'http_403' || motivo === '403')
+      fontesEstado[f].backoffAte = agoraMs + 6 * 3600000;
+    else if (!motivo) delete fontesEstado[f].backoffAte;
+    salvarFontesEstado(fontesEstado);
+  };
   try {
-    // 1) Coletor TheHax filtrado, uma rodada com teto.
-    if (process.env.THOR_PULAR_COLETOR !== '1') {
+    // 1) Coletor TheHax filtrado, uma rodada com teto (se permitido).
+    if (process.env.THOR_PULAR_COLETOR !== '1' &&
+        fontesPermitidas.includes('thehax')) {
       const js = acharColetor();
       if (!js) {
         coletor = 'falhou(ausente)';
@@ -229,16 +319,20 @@ async function main() {
         log('rodando coletor filtrado:', js);
         const r = await rodar(process.execPath, [js], {
           cwd: path.dirname(js),
-          env: { UMA_VEZ: '1', ACEITOS_POR_RODADA: process.env.ACEITOS_POR_RODADA || '10',
-                 MAX_DOWNLOADS_RODADA: process.env.MAX_DOWNLOADS_RODADA || '30' },
+          env: { UMA_VEZ: '1', ACEITOS_POR_RODADA: process.env.ACEITOS_POR_RODADA || '15',
+                 MAX_DOWNLOADS_RODADA: String(Math.min(
+                   Number(process.env.MAX_DOWNLOADS_RODADA) || 40,
+                   restanteHora('thehax'))),
+                 THOR_COLETOR_PARALELO: '2', THOR_COLETOR_ESPERA_MS: '400' },
           timeoutMs: COLETOR_TIMEOUT_MS,
         });
-        const m = /RESUMO: rodada baixou (\d+) \| Bazinga enfileirado (\d+) \| descartado outro mapa (\d+) \| repetido (\d+) \| inconclusivo fail-open (\d+) \| erro (\d+)(?: \| motivo=(\S+))?/.exec(r.out);
+        const m = /RESUMO: (?:fonte=thehax )?rodada baixou (\d+) \| Bazinga enfileirado (\d+) \| descartado outro mapa (\d+) \| repetido (\d+) \| inconclusivo fail-open (\d+) \| erro (\d+)(?: \| motivo=(\S+))?/.exec(r.out);
         if (m) {
           coletorDetalhe = `baixou=${m[1]} enfileirado=${m[2]} outroMapa=${m[3]} repetido=${m[4]} inconclusivo=${m[5]} erro=${m[6]}`;
           // Motivo no RESUMO do coletor (403/429, playwright, lock...)
           // = rodada incompleta, mesmo se ele tiver enfileirado algo.
           coletor = (r.code === 0 && !m[7]) ? 'ok' : `falhou(${m[7] || 'exit_' + r.code})`;
+          registrarFonte('thehax', m[1], m[7] || null);
           log('coletor terminou:', coletor, '|', coletorDetalhe);
         } else {
           // Crash antes do RESUMO dele: cauda vai pro journal e o
@@ -249,6 +343,35 @@ async function main() {
           log('coletor terminou:', coletor, '| sem linha RESUMO dele; cauda da saida:');
           for (const linha of caudaUtil(r.out)) log('  coletor>', linha.slice(0, 300));
           if (!caudaUtil(r.out).length) log('  coletor> (nenhuma saida stdout/stderr)');
+        }
+      }
+    }
+
+    // 1b) Coletor HBRA (lista publica Latest, triagem 3v3 Futsal
+    // LatAm/futsal, fonte All): mesma fila, rating nunca entra.
+    // Falha dele nao derruba TheHax nem backlog.
+    if (process.env.THOR_PULAR_HBRA !== '1' &&
+        fontesPermitidas.includes('hbra')) {
+      const hbraJs = path.join(ROOT, 'robo-replays', 'hbra.js');
+      if (fs.existsSync(hbraJs)) {
+        const r = await rodar(process.execPath, [hbraJs], {
+          cwd: path.dirname(hbraJs),
+          env: { HBRA_ACEITOS_POR_RODADA: process.env.HBRA_ACEITOS_POR_RODADA || '15',
+                 HBRA_MAX_DOWNLOADS_RODADA: String(Math.min(
+                   Number(process.env.HBRA_MAX_DOWNLOADS_RODADA) || 20,
+                   restanteHora('hbra'))),
+                 HBRA_PAGINAS: '8', HBRA_ESPERA_MS: '800' },
+          timeoutMs: COLETOR_TIMEOUT_MS,
+        });
+        const m = /RESUMO: fonte=hbra rodada baixou (\d+) \| Bazinga enfileirado (\d+) \| descartado outro mapa (\d+) \| repetido (\d+) \| inconclusivo fail-open (\d+) \| erro (\d+)(?: \| motivo=(\S+))?/.exec(r.out);
+        if (m) {
+          coletorDetalhe += ` hbra_baixou=${m[1]} hbra_enfileirado=${m[2]} hbra_outroMapa=${m[3]}`;
+          registrarFonte('hbra', m[1], m[7] || null);
+          log('coletor HBRA terminou:', m[7] ? 'falhou(' + m[7] + ')' : 'ok', '| enfileirado', m[2]);
+          if (coletor === 'pulado') coletor = m[7] ? `falhou(hbra_${m[7]})` : 'ok';
+        } else {
+          coletorDetalhe += ' hbra_sem_RESUMO';
+          log('coletor HBRA sem RESUMO; cauda:', caudaUtil(r.out).join(' / ').slice(0, 300));
         }
       }
     }
@@ -297,10 +420,13 @@ async function main() {
     candidatos.sort((a, b) => a.prio - b.prio || b.mtime - a.mtime);
     log('arquivos .hbr2 candidatos:', candidatos.length);
 
-    // 4) Stage do lote (um a um; conhecido pula sem hashear pelo prefixo).
+    // 4) Lotes repetidos ate drenar desconhecidos, teto total ou
+    // orcamento de tempo da rodada (timer 30min nao sobrepoe).
+    let jaConhecidos = 0, copiasApagadas = 0, cursorCand = 0;
+    while (staged < MAX_TOTAL_RODADA && Date.now() - inicioRodada < ORCAMENTO_MS) {
     const lote = [];
-    let jaConhecidos = 0, copiasApagadas = 0;
-    for (const item of candidatos) {
+    for (; cursorCand < candidatos.length; cursorCand++) {
+      const item = candidatos[cursorCand];
       if (lote.length >= MAX_STAGE) break;
       const prefixo = /^([0-9a-f]{16})-/.exec(path.basename(item.file))?.[1];
       if (prefixo && prefixosConhecidos.has(prefixo)) {
@@ -324,8 +450,10 @@ async function main() {
       prefixosConhecidos.add(sha.slice(0, 16));
       lote.push({ sha, destino, origem: item.origem });
     }
-    staged = lote.length;
-    log('desconhecidos staged pro ingest:', staged,
+    if (!lote.length) break;
+    lotesRodada++;
+    staged += lote.length;
+    log('lote', lotesRodada, 'desconhecidos staged pro ingest:', lote.length, '(total rodada', staged + ')',
       lote.length ? '(' + lote.map(l => l.origem).join(',') + ')' : '',
       '| já conhecidos pulados:', jaConhecidos, '| cópias staged terminais apagadas:', copiasApagadas);
 
@@ -345,6 +473,7 @@ async function main() {
         log('ingest terminou:', ingest);
         try {
           const rep = JSON.parse(fs.readFileSync(REPORT, 'utf8'));
+          partidasRodada += Number(rep.partidas) || 0;
           ingestDetalhe = `novos=${rep.novos} descartados=${rep.descartados} erros=${rep.erros} partidas=${rep.partidas}`;
         } catch {}
       }
@@ -376,6 +505,7 @@ async function main() {
       log('vereditos do lote: terminais registrados (não voltam)=', terminais, '| erro/sem-veredito p/ retry limitado=', retries,
         motivosTxt ? '| motivos descartado: ' + motivosTxt : '');
     }
+    } // fim while lotes
   } catch (e) {
     // RESUMO sai mesmo em falha parcial; exit code visível, sem core-dump.
     console.error('[coleta-ingest] ERRO:', e.stack || e.message);
@@ -388,7 +518,10 @@ async function main() {
   const coletorFalhou = coletor === 'ausente' || coletor.startsWith('falhou');
   const ingestFalhou = ingest === 'ausente' || ingest.startsWith('falhou');
   const falhou = process.exitCode === 1 || coletorFalhou || ingestFalhou;
+  const duracaoS = Math.max(1, Math.round((Date.now() - inicioRodada) / 1000));
+  const partidasHora = Math.round((partidasRodada / (duracaoS / 3600)) * 10) / 10;
   console.log(`RESUMO: memoria ${antes.registros} -> ${depois.registros} registros (novos=${novos}) ` +
+    `fonte_usada=${fonteUsada} modo=${modoColeta} limite_hbra_hora=${LIMITE_HORA.hbra} hbra_usados_hora=${usadosHora('hbra')} limite_thehax_hora=${LIMITE_HORA.thehax} backoff=${backoffTxt} ram_livre_mb=${pressao.livreMB} disco_livre_gb=${pressao.livreGB} lote=${MAX_STAGE} lotes=${lotesRodada} duracao_s=${duracaoS} partidas_rodada=${partidasRodada} partidas_hora=${partidasHora} meta_partidas_hora=${META_PARTIDAS_HORA} ` +
     `coletor=${coletor}${coletorDetalhe ? ' ' + coletorDetalhe : ''} staged=${staged} ingest=${ingest}` +
     `${ingestDetalhe ? ' ' + ingestDetalhe : ''} ` +
     (novos > 0
@@ -403,7 +536,8 @@ async function main() {
   if (falhou) process.exitCode = 1;
 }
 
-main().catch(e => {
+if (process.argv[1] && path.resolve(process.argv[1]) ===
+    fileURLToPath(import.meta.url)) main().catch(e => {
   console.error('[coleta-ingest] ERRO fatal:', e.stack || e.message);
   console.log('RESUMO: memoria ? -> ? registros FALHOU antes de contar - cola o log acima');
   process.exit(1);

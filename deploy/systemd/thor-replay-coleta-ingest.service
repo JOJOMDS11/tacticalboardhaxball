@@ -1,5 +1,5 @@
 [Unit]
-Description=THOR coleta TheHax filtrada Bazinga x3 + ingest automatico pra memoria
+Description=THOR coleta replay HBRA+TheHax governada (teto VPS) + ingest
 After=network-online.target
 Wants=network-online.target
 
@@ -8,9 +8,18 @@ Type=oneshot
 User=root
 WorkingDirectory=/opt/jojo-hbr2-agent
 Environment=THOR_DATA_DIR=/var/lib/jojo-hbr2-agent
-Environment=THOR_INGEST_MAX_ARQUIVOS=10
+Environment=THOR_INGEST_MAX_ARQUIVOS=25
+Environment=THOR_INGEST_MAX_TOTAL=60
+Environment=ACEITOS_POR_RODADA=15
+Environment=MAX_DOWNLOADS_RODADA=40
+Environment=HBRA_ACEITOS_POR_RODADA=15
+Environment=HBRA_MAX_DOWNLOADS_RODADA=20
+Environment=HBRA_LIMITE_HORA=40
+Environment=THEHAX_LIMITE_HORA=80
 ExecStart=/usr/bin/node --max-old-space-size=128 /opt/jojo-hbr2-agent/scripts/thor-coleta-ingest-automatico.mjs
-Nice=10
-CPUQuota=35%
+Nice=15
+CPUQuota=40%
 MemoryMax=512M
-TimeoutStartSec=30min
+MemorySwapMax=128M
+IOWeight=20
+TimeoutStartSec=18min

@@ -8,6 +8,8 @@
 import { interpretReview, analyzePlay, interpretDivergence } from '../review/interpret.mjs';
 import { concordanciaMemoriaDiario } from './concordancia-diario.mjs';
 import { diarioAbsorcao } from './diario-absorcao.mjs';
+import { respostaBifurcacaoInbox, respostaAvaliacaoInbox }
+  from './resposta-inbox.mjs';
 import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
@@ -311,7 +313,7 @@ export function respostaThorInbox(recibo = {}) {
   const nome = String(recibo.name || '').trim();
   const quem = nome && !/^avaliador-\d+$/.test(nome) ? nome + ', ' : '';
   const tipo = String(recibo.sourceType || '');
-  const minha = recibo.minhaResposta || recibo.minha || {};
+  const minha = { ...(recibo.minha || {}), ...(recibo.minhaResposta || {}) };
   // Comentario de verdade e so o escrito pelo avaliador. Interpretacao
   // guardada (confianca alta) pode guiar tema; resumo agregado de
   // thor-desafios NAO e comentario e nao vira "li teu comentario".
@@ -575,6 +577,35 @@ export function respostaThorInbox(recibo = {}) {
       ' contra manter, e te conto no inbox o que mudou.');
     defesa.push(fechamentoCorrecaoThor(recibo));
     return defesa.join(' ');
+  }
+
+  // Bifurcacao/avaliacao: resposta completa com mecanismo/stats reais
+  // do lance (lanceDetalhe enriquecido na fonte/leitura), escolha/nota
+  // do proprio avaliador, concorda% e teste 04:00. Sem molde generico.
+  const fechamento = fechamentoCorrecaoThor(recibo);
+  const tema = entendimento ? { entendimento, teste } : null;
+  if ((tipo === 'bifurcacao' || tipo === 'retrucada') &&
+      (choice || thorChoice)) {
+    const rica = respostaBifurcacaoInbox({ nome, choice, thorChoice,
+      bothHaveError, objectiveLabel: objTxt,
+      confidenceLabel: minha.confidenceLabel || recibo.confidenceLabel || null,
+      comentario: comentarioReal, tema,
+      playerRatings: minha.playerRatings || recibo.playerRatings || [],
+      lance: recibo.lanceDetalhe || recibo.lance?.detalhe || {
+        category: recibo.lance?.category || null,
+        focalLabel: recibo.lance?.focalLabel || null },
+      fechamento });
+    if (rica) return rica;
+  }
+  if (tipo === 'avaliacao' && (stars || comentarioReal ||
+      (minha.playerRatings || []).length)) {
+    const rica = respostaAvaliacaoInbox({ nome, stars,
+      scaleLabel: minha.scaleLabel || recibo.scaleLabel || null,
+      comentario: comentarioReal, tema,
+      aspects: minha.aspects || recibo.aspects || {},
+      playerRatings: minha.playerRatings || recibo.playerRatings || [],
+      thor: recibo.thorLeitura || null, fechamento });
+    if (rica) return rica;
   }
 
   const partes = [];
@@ -2022,6 +2053,8 @@ export function createHandler({ store: storeRaw, env }) {
           date: src.date, stars: src.stars ?? null,
           choice: src.choice ?? null, thorChoice: src.thorChoice ?? null,
           minha: src.minha || null, lance: src.lance || null,
+          lanceDetalhe: src.lanceDetalhe || null,
+          thorLeitura: src.thorLeitura || null,
           interpretacao: recibo.interpretacao || '',
           comentarioOriginal: recibo.comentarioOriginal || '',
           interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
@@ -2037,6 +2070,8 @@ export function createHandler({ store: storeRaw, env }) {
             status: 'ainda não testado', choice: src.choice ?? null,
             stars: src.stars ?? null, thorChoice: src.thorChoice ?? null,
             minha: src.minha || null, lance: src.lance || null,
+            lanceDetalhe: src.lanceDetalhe || null,
+            thorLeitura: src.thorLeitura || null,
             interpretacao: recibo.interpretacao || '',
             interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
             comentarioOriginal: recibo.comentarioOriginal || '' }),
@@ -2060,15 +2095,49 @@ export function createHandler({ store: storeRaw, env }) {
         return { created, duplicada: !created, receiptId,
           receipt: created ? receipt : await store.get(key) };
       };
-      const fonteDmBifurcacao = (v, maps = null, dateOverride = null) => ({
+      // Detalhe real do lance pra resposta do inbox: opcoes, focal,
+      // explicacao (mecanismo) e stats guardadas. So depois do voto
+      // (recibo so existe pos-voto): nunca spoiler, nunca outro avaliador.
+      const detalheBifurcacao = (item, v = {}) => {
+        if (!item) return { category: v.category || null, focalLabel: null };
+        let explicacao = item.thorPreference?.explanation?.summary || '';
+        try {
+          const esp = bifurcationChoiceExplanation(item);
+          if (esp?.summary && !item.thorPreference?.modelVersion)
+            explicacao = esp.summary;
+        } catch {}
+        const probA = Number(item.thorPreference?.probabilityA ??
+          v.thorProbabilityA);
+        const thor = item.thorPreference?.preferred || v.thorPreferred;
+        return { category: item.category || v.category || null,
+          focalLabel: item.focalLabel || null,
+          opcoes: Object.fromEntries((item.options || [])
+            .map(o => [o.id, { label: o.label || null, kind: o.kind || null }])),
+          explicacao,
+          conviccaoPct: Number.isFinite(probA)
+            ? Math.round((thor === 'B' ? 1 - probA : probA) * 100) : null,
+          branchStats: item.simulation?.branches ? {
+            repetitions: item.simulation.repetitions || null,
+            A: { outcomeCounts: item.simulation.branches.A?.outcomeCounts || {},
+                 eventStats: item.simulation.branches.A?.eventStats || {} },
+            B: { outcomeCounts: item.simulation.branches.B?.outcomeCounts || {},
+                 eventStats: item.simulation.branches.B?.eventStats || {} } }
+            : (v.snapshot?.branchStats || null) };
+      };
+      const fonteDmBifurcacao = (v, maps = null, dateOverride = null) => {
+        const item = maps?.itemByDateItem?.get(v.date + '/' + v.itemId);
+        return {
         sourceType: 'bifurcacao', sourceKey: 'vote:' + v.voteId,
         reviewerId: v.reviewerId, date: dateOverride || v.date, choice: v.choice,
-        thorChoice: v.thorPreferred || null,
+        thorChoice: v.thorPreferred || item?.thorPreference?.preferred || null,
         minha: { choice: v.choice, bothHaveError: !!v.bothHaveError,
-          objective: v.objective || null, comment: v.comment || '' },
+          objective: v.objective || null, comment: v.comment || '',
+          confidenceLabel: v.confidenceLabel || null,
+          playerRatings: v.playerRatings || [] },
         lance: lanceBifurcacao(v.date, v.itemId, v.category,
           maps || { itemByDateItem: new Map() }),
-        resumo: reciboInbox(v.comment || '') });
+        lanceDetalhe: detalheBifurcacao(item, v),
+        resumo: reciboInbox(v.comment || '') }; };
       const mapsDoSet = (set, date) => ({ itemByDateItem: new Map(
         (set?.items || []).map(i => [date + '/' + i.itemId,
           { ...i, date, total: set.items.length }])) });
@@ -5722,6 +5791,8 @@ export function createHandler({ store: storeRaw, env }) {
               // 'ainda nao sabe' nao faz sentido no recibo).
               r.thorEscolheu = null;
               r.concordaram = null;
+              // Leitura guardada do THOR so pos-voto (recibo): sem spoiler.
+              r.thorLeitura = thor;
             } else if (reply?.kind === 'avaliacao') {
               r.minhaResposta = { tipo: 'retrucada-avaliacao',
                 rating: reply.rating || null, stars: reply.stars ?? null,
@@ -5744,6 +5815,12 @@ export function createHandler({ store: storeRaw, env }) {
               r.concordaram = ['A', 'B'].includes(r.minhaResposta.choice) &&
                 thorOpcao
                 ? r.minhaResposta.choice === thorOpcao : null;
+              if (vote) {
+                r.lanceDetalhe = detalheBifurcacao(
+                  maps.itemByDateItem.get(vote.date + '/' + vote.itemId), vote);
+                r.minhaResposta.confidenceLabel = vote.confidenceLabel || null;
+                r.minhaResposta.playerRatings = vote.playerRatings || [];
+              }
             } else if (r.minha || r.choice || r.stars) {
               // Fonte sumiu: usa o snapshot guardado no recibo.
               r.minhaResposta = { tipo: r.sourceType, ...(r.minha || {}),
