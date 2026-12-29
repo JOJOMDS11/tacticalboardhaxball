@@ -1561,9 +1561,9 @@ const coleta = coletaData?.fundamentos || null;
         buscaInput.addEventListener("input",()=>{state.playerSearch=buscaInput.value;state.playerPage=1;renderJogadoresNotados();
           const el=$("playerSearchInput");if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n);}catch{}}});
         tools.append(buscaInput,node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),minBtn,sortSel,
-          node("span","comments-count",filtrada.length+" jogador(es) · página "+state.playerPage+" de "+pages+" · 10 por página"));
+          node("span","comments-count",filtrada.length+" jogador(es) · página "+state.playerPage+" de "+pages+" · 5 por página"));
         root.append(tools);
-        if(!lista.length){root.append(node("p","stat-sub","Ninguém com ≥10 partidas ainda neste filtro — aperta mostrar todos."));return;}
+        if(!lista.length){root.append(node("p","stat-sub",busca?("Nenhum jogador com \""+busca+"\" — confere o nome ou limpa a busca."):"Ninguém com ≥10 partidas ainda neste filtro — aperta mostrar todos."));return;}
         if(!filtrada.length){root.append(node("p","stat-sub",busca?"Nenhum jogador com \""+busca+"\" neste filtro.":"Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
         table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim? (resumo)</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th></tr></thead>";
@@ -3476,7 +3476,7 @@ function pintaLista(){const box=$('mrLista');box.replaceChildren();
 function desenha(cv,f){const g=cv.getContext('2d');
  g.fillStyle='#585858';g.fillRect(0,0,1200,540);
  g.fillStyle='#6e6e6e';g.fillRect(50,30,1100,480);
- g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(50,30,1100,480);
+ g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(50,30,1100,480);g.lineWidth=5;g.strokeRect(14,190,36,160);g.strokeRect(1150,190,36,160);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(14,190,36,160);g.fillRect(1150,190,36,160);g.lineWidth=3;
  g.beginPath();g.moveTo(600,30);g.lineTo(600,510);g.stroke();
  g.beginPath();g.arc(600,270,80,0,7);g.stroke();
  const disco=(p,cor,r)=>{g.beginPath();g.arc(600+p[0],270+p[1],15,0,7);
@@ -4147,4 +4147,74 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   ta.value=ta.value.replace(/\n?\[Pergunta pro THOR\][^\n]*/,'').trim()+(q||marcados.length?'\n'+extra:'');};
  document.getElementById('perguntaTexto1705').addEventListener('input',sincroniza);
 }).observe(document.body,{childList:true,subtree:true});})();
+</script>
+<style>/*patch1745 Stitch jogada salva + popout tempo real*/
+#mrDetalhe .mr-lance,#pergunta1705{border:3px solid #6d5aa8;border-radius:16px;padding:16px;margin:14px 0;background:#1d1a23}
+#mrDetalhe h3{font-size:20px}
+#mrDetalhe textarea{width:100%;min-height:84px;font-size:16px;border:3px solid #494454;border-radius:12px;padding:12px;background:#0f0d15;color:#fff;box-sizing:border-box}
+#mrDetalhe .mr-geral{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#mrDetalhe .mr-geral label{border:3px solid #494454;border-radius:12px;padding:12px;background:#211e27;font-weight:800;display:flex;flex-direction:column;gap:8px}
+#mrDetalhe .seg1745{display:flex;gap:6px;flex-wrap:wrap}
+#mrDetalhe .seg1745 button{flex:1;padding:10px 8px;border-radius:9px;border:3px solid #494454;background:#15121b;color:#cbc3d7;font-weight:800;cursor:pointer}
+#mrDetalhe .seg1745 button.on{background:#d0bcff;color:#3c0091;border-color:#d0bcff}
+#posBotoes1705{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+#posBotoes1705 button{width:auto!important;text-align:left}
+#mrDetalhe .mr-enviar{background:#22c55e;color:#042610;font-size:18px;font-weight:900;padding:16px 22px;border-radius:12px;border:3px solid #86efac;cursor:pointer;width:100%}
+#pop1745{position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px}
+#pop1745 .card{background:#1d1a23;border:3px solid #d0bcff;border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:22px;color:#fff}
+#pop1745 .card button{display:block;width:100%;text-align:left;margin:8px 0;padding:14px;font-size:16px;font-weight:800;border:3px solid #494454;border-radius:12px;background:#241f3d;color:#fff;cursor:pointer}
+#pop1745 .card button.sel{border-color:#ffe14a;background:#3b2a63}
+@media(max-width:640px){#mrDetalhe .mr-geral{grid-template-columns:1fr}}
+</style>
+<script>
+// patch1745: Stitch jogada salva (segmentos sem dropdown), popout tempo real
+// com botoes dele + explicacao, espaco pausa no rever, paginacao/inbox/report
+(()=>{const $=id=>document.getElementById(id);
+ function segmentos(){document.querySelectorAll('#mrDetalhe .mr-geral select').forEach(sel=>{
+  if(sel.dataset.seg1745)return;sel.dataset.seg1745='1';sel.style.display='none';
+  const box=document.createElement('div');box.className='seg1745';
+  [...sel.options].filter(o=>o.value).forEach(o=>{const b=document.createElement('button');
+   b.type='button';b.textContent=o.textContent;b.classList.toggle('on',sel.value===o.value);
+   b.onclick=()=>{sel.value=sel.value===o.value?'':o.value;
+    box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b&&!!sel.value))};
+   box.append(b)});sel.after(box)});}
+ function popout(texto){if(!texto||document.getElementById('pop1745'))return;
+  const d=document.createElement('div');d.id='pop1745';
+  const perguntas=[...String(texto).matchAll(/[^.!?\n]{8,}\?/g)].map(m=>m[0].trim()).slice(0,5);
+  d.innerHTML='<div class="card"><h2>🧠 THOR respondeu na hora</h2><p style="white-space:pre-wrap;font-size:16px;line-height:1.55"></p>'+
+   (perguntas.length?'<h3>❓ Dúvidas dele — clica nas que fazem sentido</h3>':'')+
+   '<div class="ops"></div><button class="fechar">Fechar (não perde nada — já gravou)</button></div>';
+  d.querySelector('p').textContent=texto;
+  const ops=d.querySelector('.ops');
+  perguntas.forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent='☐ '+q;
+   b.onclick=()=>{b.classList.toggle('sel');b.textContent=(b.classList.contains('sel')?'☑ ':'☐ ')+q;
+    const ta=$('mrTexto');if(ta&&b.classList.contains('sel')){ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+'Sobre “'+q+'”: '}};ops.append(b)});
+  const fecha=()=>d.remove();d.querySelector('.fechar').onclick=fecha;
+  d.onclick=e=>{if(e.target===d)fecha()};
+  document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){fecha();document.removeEventListener('keydown',esc)}});
+  document.body.append(d);}
+ let ultimoResp='';
+ function vigiaResp(){document.querySelectorAll('#mrDetalhe .mr-resposta').forEach(el=>{
+  const t=el.textContent.trim();
+  if(t&&t.includes('🧠')&&t!==ultimoResp&&!/tá lendo/.test(t)){ultimoResp=t;popout(t)}});}
+ function paginacao(){document.querySelectorAll('button').forEach(b=>{
+  if(b.textContent.trim()==='‹ Anterior'&&/Versões página 1\//.test(b.parentElement?.textContent||''))b.disabled=true;
+  if(b.textContent.trim()==='Próxima ›'){const m=(b.parentElement?.textContent||'').match(/Versões página (\d+)\/(\d+)/);
+   if(m&&m[1]===m[2])b.disabled=true;}});}
+ function inboxVazio(){document.querySelectorAll('button').forEach(b=>{
+  if(/Enviar complemento/.test(b.textContent)){const ta=b.parentElement?.querySelector('textarea,input');
+   if(ta){b.disabled=!ta.value.trim();ta.oninput=()=>b.disabled=!ta.value.trim();}}});}
+ function reportVelho(){const el=$('reportModalTitle');if(!el||$('reportVelho1745'))return;
+  const body=document.querySelector('#reportModal .report-dialog-body, #reportModal');
+  if(body&&/43 partidas|27\/12\/2026/.test(body.textContent)){
+   const d=document.createElement('div');d.id='reportVelho1745';d.className='notice neutral';
+   d.textContent='⚠️ Relatório velho (27/12, 43 partidas) — a memória já passou disso. Não usa esse número como atual; o atual está no resumo de Modelos.';
+   el.after(d);}}
+ document.addEventListener('keydown',e=>{if(e.code!=='Space')return;
+  if(/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName||''))return;
+  const play=document.querySelector('#mrDetalhe .mr-row button');
+  if(play&&/▶|⏸/.test(play.textContent)){e.preventDefault();play.click();}});
+ new MutationObserver(()=>{segmentos();vigiaResp();paginacao();inboxVazio();reportVelho();})
+  .observe(document.body,{childList:true,subtree:true});
+ segmentos();paginacao();})();
 </script>

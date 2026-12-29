@@ -1925,7 +1925,7 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 class TabSystem {
   constructor(){this.currentTab='tactical';this.initTabs();
     const rotaInicial={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical'}[location.pathname]
-      ||new URLSearchParams(location.search).get('tab');
+      ||({desafios:'challenge',desafio:'challenge',replay:'replays',quadro:'tactical',tactical:'tactical'})[new URLSearchParams(location.search).get('tab')]||new URLSearchParams(location.search).get('tab');
     if(rotaInicial&&rotaInicial!=='tactical')requestAnimationFrame(()=>this.switchTab(rotaInicial));
     addEventListener('popstate',e=>{const t=e.state?.tab||{'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical','/twitch':'stream','/youtube':'videos'}[location.pathname];if(t){window.__pop1718=1;this.switchTab(t);window.__pop1718=0;}});}
   initTabs(){
@@ -1933,7 +1933,7 @@ class TabSystem {
       button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
     });
   }
-  switchTab(tabName){
+  switchTab(tabName){tabName=({desafios:'challenge',desafio:'challenge',replay:'replays',quadro:'tactical'})[tabName]||tabName;
     const activeButton=document.querySelector('[data-tab="' + tabName + '"]');
     const activeContent=document.getElementById(tabName + '-tab');
     if(!activeButton||!activeContent)return;
@@ -5620,9 +5620,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const r=t&&rotaDe(t);if(r&&location.pathname!==r)history.pushState({tab:t},'',r);},true);
  const vigia=()=>{const app=document.getElementById('challenge-app');const tab=document.getElementById('challenge-tab');
   if(!app||!tab?.classList.contains('active'))return;
-  if(app.querySelector('canvas')||app.textContent.trim().length>400)return;
+  if(app.querySelector('canvas,iframe')||app.textContent.trim().length>400){document.getElementById('desafioFallback1705')?.remove();return}
   if(document.getElementById('desafioFallback1705'))return;
   const d=document.createElement('div');d.id='desafioFallback1705';
   d.innerHTML='<p style="font-size:18px">O desafio não carregou aqui dentro. Abre direto:</p><a href="/desafios" style="display:inline-block;font-size:20px;font-weight:900;padding:16px 22px;border:3px solid #ffe14a;border-radius:14px;background:#7c3aed;color:#fff;text-decoration:none">▶ Jogar o Desafio</a>';
   app.append(d);};
- setInterval(vigia,2500);})();
+ setTimeout(()=>setInterval(vigia,2500),8000);})();

@@ -1713,19 +1713,20 @@ export function createHandler({ store: storeRaw, env }) {
           typeof l === 'string' ? l : (l?.text || l?.texto || ''))
           .find(l => focusLabel && l.toLowerCase()
             .includes(focusLabel.toLowerCase().slice(0, 18)));
-        const pensamentoFoco = linhaFoco
-          ? 'Pensando no foco (' + focusLabel + '): ' +
-            linhaFoco.replace(/^.*?foco[^.]*\./i,'').trim().slice(0, 400) +
-            ' No cofre, ' + (manjandoFoco.pct == null
-              ? 'ainda não tenho jogada desse foco decidida pra provar — sem dados, não é 0%.'
-              : 'já decidi ' + manjandoFoco.decididas + '/' + manjandoFoco.jogadas +
-                ' jogadas desse foco (' + manjandoFoco.pct + '% manjando, provisório).')
-          : 'Ainda não escrevi sobre esse foco no diário de hoje — ' +
-            'entra na reflexão das 04:00 e eu volto aqui com o que ' +
-            'percebi. Manjando pelo cofre: ' +
-            (manjandoFoco.pct == null ? 'sem dados ainda'
-              : manjandoFoco.pct + '% (' + manjandoFoco.decididas +
-                '/' + manjandoFoco.jogadas + ' jogadas do foco decididas)') + '.';
+        // Pensamento REAL (jojos 29/12): nao repete o diario nem frase
+        // vazia. Diz o que ele procura nesse foco, o que o cofre ja
+        // provou e o que ainda falta provar.
+        const focoCurto = focusLabel.replace(/^Foque em /i,'').replace(/\.$/,'');
+        const pensamentoFoco =
+          'Nesse foco (' + focoCurto + ') eu presto atenção em quando ' +
+          'isso decide o lance de verdade — não quando só aparece. ' +
+          (manjandoFoco.pct == null
+            ? 'No cofre ainda não caiu jogada desse foco pra eu decidir, então não tenho prova ainda: sem dados, não é 0%. ' +
+              'Quando cair, eu guardo/apago pelo meu critério e o número aparece aqui.'
+            : 'No cofre já decidi ' + manjandoFoco.decididas + ' de ' + manjandoFoco.jogadas +
+              ' jogadas desse foco (' + manjandoFoco.pct + '% manjando, provisório — amostra curta).') +
+          (linhaFoco ? ' No diário de hoje eu já citei esse foco estudando.' :
+            ' Ainda não citei esse foco no diário de hoje; entra na reflexão das 04:00.');
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
           pensamentoFoco,
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,

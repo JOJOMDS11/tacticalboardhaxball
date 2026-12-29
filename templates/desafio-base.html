@@ -1045,7 +1045,7 @@ function drawBallTrajectory(k,color){
 }
 let etiquetas=[];
 function vaga(cx,cy,w,h){const bate=y=>etiquetas.some(r=>Math.abs(r[0]-cx)<(r[2]+w)/2&&Math.abs(r[1]-y)<(r[3]+h)/2+1);let y=cy;for(let k=1;k<12&&bate(y);k++)y=cy+(k%2?1:-1)*Math.ceil(k/2)*(h+2);etiquetas.push([cx,y,w,h]);return y}
-function draw(f){x.fillStyle='#2e7d32';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);for(let i=0;i<10;i++){x.fillStyle=i%2?'#43a047':'#388e3c';x.fillRect(50+i*110,30,110,480)}x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(14,190,36,160);x.strokeRect(1150,190,36,160);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14,190,36,160);x.fillRect(1150,190,36,160);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
+function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);for(let i=0;i<10;i++){x.fillStyle=i%2?'#6e6e6e':'#666666';x.fillRect(50+i*110,30,110,480)}x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(14,190,36,160);x.strokeRect(1150,190,36,160);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14,190,36,160);x.fillRect(1150,190,36,160);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
 for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#e55':'#66f')}
 pv=busy?null:sim(s,(o.junto=lance===1,o),false);
 if(pv){
@@ -1059,7 +1059,7 @@ if(pv&&!f){
  const selo=(px,py,t,cor)=>{x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+10,cy=vaga(600+px,270+py-32.5,w,19);x.fillStyle=cor;x.fillRect(600+px-w/2,cy-9.5,w,19);x.fillStyle='#111';x.fillText(t,600+px,cy+4.5)};
  let n=0;o.mv.forEach((m,i)=>{if(m)selo(m.x,m.y,pv.ev.dep[i]?NM[i]+' recebe e corre':NM[i]+' corre',COR_J[i])});
  
- if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k],carryColor=selectedOrder?.type==='carry'?'#ffe14a':'#ffd166';line(q.b,f,carryColor,true);selo(f[0],f[1]+60,'DOMINA E SE MOVE '+NM[o.c.i],carryColor)}}
+ if(o.c){const q=pv.F.find(q=>q.kn===1&&q.own===o.c.i);if(q){const dx=o.c.x-q.b[0],dy=o.c.y-q.b[1],k=Math.min(1,80/(Math.hypot(dx,dy)||1)),f=[q.b[0]+dx*k,q.b[1]+dy*k],carryColor=selectedOrder?.type==='carry'?'#ffe14a':'#ffd166';line(q.b,f,carryColor,true);selo(f[0],f[1]+60,'CARREGA '+NM[o.c.i],carryColor)}}
  let dono=s.own,ultima=null;pv.F.forEach(q=>{if(q.own!=null&&q.own!==dono&&q.kn>0)ultima=q;dono=q.own});if(ultima){circ(...ultima.b,22,0,'#ffd166');selo(ultima.b[0],ultima.b[1]+78,NM[ultima.own]+' recebe aqui','#ffd166')}
 }
 const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x,s.b.y];
@@ -1368,7 +1368,7 @@ badge.textContent=NM[i];badge.style.background=COR_J[i];badge.style.borderColor=
 $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
 const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
 const ey=vaga(cx,cy,w,20);x.fillStyle=COR_J[i];x.fillRect(cx-w/2,ey-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,ey+4);const j=s.own??g;if(false){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);const vy=vaga(ux,uy,l,20);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,vy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,vy+4)}};
-const bMover=make_('button','big','✥ MOVER',make_('kbd','','M')),bCarregar=make_('button','big','➜ DOMINAR E SE MOVER',make_('kbd','','V'));
+const bMover=make_('button','big','✥ MOVER',make_('kbd','','M')),bCarregar=make_('button','big','➜ CARREGAR',make_('kbd','','V'));
 bMover.id='mv';bCarregar.id='cg';acoes.prepend(bMover);acoes.insertBefore(bCarregar,$('go'));acoes.insertBefore($('un'),$('go'));
 $('un').className='big';$('un').replaceChildren('↶ DESFAZER',make_('kbd','','Z'));
 document.head.append(make_('style','','#bar .jogar{flex-wrap:wrap;width:100%}#bar .jogar .big{flex:1 1 0;min-width:110px;padding:11px 6px;font-size:15px;white-space:nowrap}#tb:not(:disabled){background:#7c3aed;color:#fff;box-shadow:0 0 0 3px #fff inset}#mv{background:#475569}#cg{background:#475569}#un{background:#3f3f46}#bar #go{flex-basis:100%}#c.pega{cursor:grab}#c.movendo{cursor:grabbing}#pick .bolaStatus{font-size:21px;font-weight:bold;padding:12px 22px;background:#9b10e0;border:3px solid #fff;color:#fff;box-shadow:0 0 18px #b917ff}@media(max-width:600px){#bar .jogar{flex-wrap:wrap!important}#bar .jogar .big{flex:1 1 30%!important}#bar .jogar #go{flex:1 1 100%!important}}'));
@@ -1380,7 +1380,7 @@ draw=function(f){drawBarra(f);if(busy||f)return;bMover.classList.toggle('on',mod
  x.font='bold 17px Arial';x.textAlign='center';const w=x.measureText(t).width+18,ty=q.y<-200?q.y+52:q.y-52;x.fillStyle=COR_J[i];x.fillRect(q.x-w/2,ty-14,w,26);x.fillStyle='#062a30';x.fillText(t,q.x,ty+5);x.restore()};
 const limite=()=>o.mv.filter(Boolean).length+(o.c?1:0)>=max();
 bMover.onclick=()=>{if(busy)return;mode='mover';draw();say('Mover '+NM[actor()]+': clique no lugar do campo. Para trocar de jogador, use 1, 2 ou 3.')};
-bCarregar.onclick=()=>{if(busy)return;const d=domina();if(!d){mode=null;draw();return say('Dominar e se mover: precisa de alguém com a bola ou recebendo o passe marcado.')}sel=d.i;mode='carregar';draw();say(NM[d.i]+' domina: clique ou arraste pra onde ele vai se mover com a bola (conta 1 movimento).')};
+bCarregar.onclick=()=>{if(busy)return;const d=domina();if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.')}sel=d.i;mode='carregar';draw();say(NM[d.i]+' carrega: clique ou arraste pra onde ele vai com a bola — pra dentro, pra parede, onde quiser (conta 1 movimento). Depois passe ou chute.')};
 const passeOriginal=$('pa').onclick;
 $('pa').onclick=()=>{if(busy)return;if(plannedPasses(o)>=passMax()){mode=null;draw();return say('Você já planejou os '+passMax()+' passes que o THOR liberou neste lance. Agora CHUTE pra finalizar ou Jogar lance.')}const ja=plannedPasses(o)>0;passeOriginal();if(ja)say(passMax()<2?'Neste lance o THOR liberou só 1 passe: escolher outro destino troca o passe marcado. Jogue o lance para resetar.':'Neste lance o THOR liberou '+passMax()+' passes ('+plannedPasses(o)+' planejado(s)). PASSE de novo = tabela/próximo passe; CHUTE finaliza sem apagar os passes.')};
 $('c').addEventListener('pointerdown',e=>{
@@ -2254,7 +2254,7 @@ atualiza();draw()})();
 // patch1645: preview so Facil+Infinito/lab, rapido, sem azul de verdade,
 // sem revelar resultado; dificuldade visivel no infinito; desafio sem preview.
 (()=>{const btn=document.getElementById('previewBtn');if(!btn)return;
- const ehInfinito=()=>typeof n!=='undefined'&&n===5&&!DIA;
+ const ehInfinito=()=> (typeof n!=='undefined'&&n===5&&!DIA) || /hbr2-desafio\//.test(location.pathname) || /laborat/i.test(document.title);
  const podePreview=()=>ehInfinito()&&!hard;
  const md=document.getElementById('md');
  function atualiza1645(){
@@ -2268,7 +2268,7 @@ atualiza();draw()})();
   if(hard)return say('Pré-visualizar só no Fácil. No Difícil, sem prévia — troca a dificuldade se quiser.');
   if(busy)return;
   if(!o.k&&!o.c&&!o.mv.some(Boolean))return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
-  let r;try{const sSemAzul=JSON.parse(JSON.stringify(s));sSemAzul.d=[];r=sim(sSemAzul,copia(o),false)}catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')} let F=r.F||[];
+  let r;try{const sSemAzul=JSON.parse(JSON.stringify(s));sSemAzul.d=sSemAzul.d.map(()=>({x:-9999,y:-9999,vx:0,vy:0}));r=sim(sSemAzul,copia(o),false)}catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')} let F=r.F||[];
   if(!F.length)return say('Nada pra pré-visualizar ainda.');
   // corta logo depois da ultima acao planejada: nao mostra gol/perda
   const ultimoKick=r.ev?.kicks?.at(-1)?.frame;
@@ -2303,4 +2303,16 @@ atualiza();draw()})();
  new MutationObserver(()=>{document.querySelectorAll('#salvarJogadaBox,.jogada-terminou').forEach(el=>{el.style.zIndex='99999';el.style.position='relative';el.scrollIntoView({block:'nearest'})})})
   .observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+
+<script>
+// patch1745: CARREGAR PV/VL/GK (quem recebe/tem a bola) + preview lab sem azul
+(()=>{const cg=document.getElementById('cg');if(!cg)return;
+ const rotula=()=>{try{const d=typeof domina=='function'?domina():null;
+  const quem=d?NM[d.i]:(typeof posse=='function'?posse().split(' ')[0]:'');
+  const alvo=['GK','VL','PV'].includes(quem)?quem:'';
+  cg.innerHTML='➜ CARREGAR'+(alvo?' '+alvo:'')+' <kbd>V</kbd>';
+  cg.title=alvo?('Quem recebe/tem a bola é o '+alvo+': clica e desenha pra onde ele carrega (conta 1 movimento)')
+               :'Quem receber a bola carrega: clica e desenha o caminho (conta 1 movimento)';}catch(_){}};
+ const d0=draw;draw=function(f){d0(f);rotula()};rotula();})();
 </script>
