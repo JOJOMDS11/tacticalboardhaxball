@@ -574,6 +574,13 @@ export function validatePlay(input) {
       label: text(p.label, 80), jersey: Number.isInteger(p.jersey) ? p.jersey : null,
       role: text(p.role, 40) };
   }) : [];
+  if (players.length === 6) {
+    const funcoesOk = time => players.filter(p => p.team === time)
+      .map(p => String(p.role || p.label || '').trim().toUpperCase().split(/\s+/)[0])
+      .sort().join(',') === 'GK,PV,VL';
+    if (!funcoesOk('red') || !funcoesOk('blue'))
+      throw new Error('Jogada exige GK, VL e PV em cada time (nunca dois PV).');
+  }
   const samples = Array.isArray(input.samples) ? input.samples.slice(0, 2000) : [];
   return { missionId, replayId, matchId, playId, frameStart, frameEnd,
     title: text(input.title, 160), players, samples,
@@ -1824,11 +1831,14 @@ export function createHandler({ store: storeRaw, env }) {
             Math.abs(other.provenance.sampleIndex - item.provenance.sampleIndex) < 240);
           if (near) return { error: 'Lances vizinhos da mesma partida parecem a mesma jogada.', status: 400 };
           const players = item.initialState?.players || [];
-          if (players.length !== 6 ||
-              players.filter(p => p.team === 'red').length !== 3 ||
-              players.filter(p => p.team === 'blue').length !== 3 ||
+          // Sempre GK, VL e PV por time (jojos 28/12/2026): dois PV
+          // (ou funcao repetida/faltando) nao gera mais.
+          const funcoesOk = time => players.filter(p => p.team === time)
+            .map(p => String(p.role || p.label || '').trim().toUpperCase().split(/\s+/)[0])
+            .sort().join(',') === 'GK,PV,VL';
+          if (players.length !== 6 || !funcoesOk('red') || !funcoesOk('blue') ||
               !players.some(p => p.id === item.focalPlayerId))
-            return { error: 'Estado inicial exige os seis jogadores e o focal.', status: 400 };
+            return { error: 'Estado inicial exige GK, VL e PV em cada time (nunca dois PV) e o focal.', status: 400 };
           if (!Array.isArray(item.options) || item.options.length !== 2 ||
               item.options[0].id !== 'A' || item.options[1].id !== 'B' ||
               !item.options.every(o => o.label && o.kind &&
@@ -2911,20 +2921,49 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/cofre/duvidas/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm responde dúvida do cofre.' }, 403);
         const b = await request.json().catch(() => ({}));
-        const veredito = ['bom','ruim','duvida'].includes(b.veredito) ? b.veredito : null;
+        const veredito = ['bom','ruim','duvida','retrucada'].includes(b.veredito) ? b.veredito : null;
         const texto = String(b.texto || '').trim().slice(0, 4000);
         if (!b.entryId || !veredito) return json({ error: 'entryId e veredito bom/ruim/duvida obrigatórios.' }, 400);
+        // Opiniao dele DEPOIS da resposta do jojos: concorda/discorda/
+        // duvida pela nota que ele mesmo deu a jogada no cofre.
+        const entrada = decidirCofre(await cofreEntries())
+          .find(e => e.entryId === String(b.entryId));
+        const nota = Number(entrada?.notaThor);
+        const opiniaoDele = !Number.isFinite(nota) ? 'duvida'
+          : nota >= 6.2 ? 'bom' : nota <= 4.8 ? 'ruim' : 'duvida';
+        const posicao = veredito === 'retrucada' ? 'retrucada'
+          : veredito === opiniaoDele ? 'concorda'
+          : (veredito === 'duvida' || opiniaoDele === 'duvida') ? 'duvida'
+          : 'discorda';
+        const opiniaoThor = { posicao, opiniaoDele,
+          notaThor: Number.isFinite(nota) ? nota : null,
+          texto: posicao === 'concorda'
+            ? 'Concordo contigo nessa: eu tinha marcado ' + opiniaoDele +
+              ' (nota ' + nota + '/10) e tua leitura bate com a minha. ' +
+              'Leio tua explicação na reflexão das 04:00 e te mando mensagem no inbox.'
+            : posicao === 'discorda'
+            ? 'Discordo por enquanto: eu tinha marcado ' + opiniaoDele +
+              ' (nota ' + nota + '/10). Tua explicação entra na reflexão ' +
+              'das 04:00 — se me convencer, mudo de ideia e te conto no inbox.'
+            : posicao === 'retrucada'
+            ? 'Li tua retrucada. Ela entra na reflexão das 04:00 e eu te ' +
+              'respondo no inbox depois da absorção.'
+            : 'Continuo na dúvida nessa (nota ' + (Number.isFinite(nota) ? nota : 'sem dados') +
+              '/10): tua explicação entra na reflexão das 04:00 e te mando ' +
+              'mensagem no inbox com o que eu concluir.' };
         const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
           entryId: String(b.entryId), playId: b.playId || null, veredito, texto,
+          opiniaoThor, categoria: entrada?.category || null,
           reviewerId: me.reviewerId, recordedAt: new Date().toISOString(),
-          date: todaySaoPaulo(), destino: 'reflexao-04h' };
+          date: todaySaoPaulo(), destino: 'reflexao-04h+inbox' };
         const key = 'thor-cofre-duvida-feedback/' + rec.feedbackId + '.json';
         await store.setNew(key, rec);
         const relido = await store.get(key);
         if (!relido || relido.feedbackId !== rec.feedbackId)
           return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
-        return json({ ok: true, receipt: { confirmed: true, feedbackId: rec.feedbackId,
-          note: 'Gravado e relido. Entra na reflexão das 04:00, não vira ordem.' } });
+        return json({ ok: true, opiniaoThor,
+          receipt: { confirmed: true, feedbackId: rec.feedbackId,
+            note: 'Gravado e relido. Opinião dele acima; reflexão das 04:00 e mensagem no inbox depois da absorção. Não vira ordem.' } });
       }
       // Estudo de replay 24h (script na VPS, adm): ele marca jogada curta
       // no cofre por critério dele e exclui sozinho o que já resolveu,
@@ -4226,6 +4265,20 @@ export function createHandler({ store: storeRaw, env }) {
                   .filter(Boolean).join(' '),
                 interpretacaoConfianca: 'alta', pergunta: null } });
           }
+        }
+        for (const f of cofreDuvidaFbs) {
+          receiptSources.push({ sourceType: 'cofre-duvida',
+            sourceKey: 'cofre-duvida:' + f.feedbackId,
+            reviewerId: f.reviewerId || OWNER_REVIEWER_ID,
+            date: f.date || todaySaoPaulo(),
+            minha: { comment: f.texto || '', veredito: f.veredito },
+            lance: { kind: 'cofre-duvida', date: f.date || todaySaoPaulo(),
+              label: '🤔 Dúvida do cofre' + (f.categoria ? ' · ' + f.categoria : ''),
+              href: '/hbr2-modelos.html' },
+            resumo: { interpretacao: f.opiniaoThor?.texto ||
+                'Li tua resposta da dúvida do cofre na reflexão das 04:00.',
+              comentarioOriginal: f.texto || '',
+              interpretacaoConfianca: 'alta', pergunta: null } });
         }
         let inboxCreated = 0;
         for (const src of receiptSources.filter(x =>

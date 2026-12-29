@@ -209,6 +209,31 @@ body{font-size:14.5px}.card{padding:16px}h1{font-size:clamp(26px,3vw,38px)}
 .team-col .player .seg button{min-height:38px;height:100%;white-space:normal;line-height:1.15;padding:6px 2px}
 .player-obs{box-sizing:border-box;width:100%;min-height:38px;text-overflow:ellipsis}
 @media(max-width:640px){.team-col{gap:6px}.team-col .player .seg button{min-height:34px;font-size:9px}.player-obs{min-height:34px;font-size:11px}}
+.calwrap{position:relative;display:inline-block}
+.cal-date-btn{font-weight:850;min-width:150px}
+.cal-date-btn .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:2px solid #55507a}
+.cal-date-btn .dot.aberto{background:#22c55e;border-color:#22c55e;box-shadow:0 0 10px #22c55e88}
+.cal-date-btn .dot.feito{background:#ef4444;border-color:#ef4444;box-shadow:0 0 10px #ef444488}
+.cal-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:80;width:min(340px,calc(100vw - 32px));background:#17142e;border:2px solid #4a4276;border-radius:16px;padding:14px;box-shadow:0 24px 60px #000c;color:#f6f3ff}
+.cal-pop[hidden]{display:none}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhead b{font-size:16px;text-transform:capitalize}
+.calhead button{padding:6px 13px;font-weight:900}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calgrid .dow{font-size:11px;font-weight:800;opacity:.7;padding:2px 0}
+.cal-day{position:relative;aspect-ratio:1;padding:0;border-radius:50%;background:transparent;border:2px solid transparent;font-weight:750;font-size:14px;display:grid;place-items:center;color:inherit;cursor:pointer}
+.cal-day small{position:absolute;bottom:1px;font-size:8.5px;line-height:1;font-weight:800}
+.cal-day.sem{color:#6f6a92}
+.cal-day.aberto{border-color:#22c55e;color:#bbf7d0;background:#22c55e1f}
+.cal-day.aberto small{color:#4ade80}
+.cal-day.feito{background:#ef4444;border-color:#ef4444;color:#fff}
+.cal-day.feito small{color:#fecaca}
+.cal-day.sel{outline:3px solid #a855f7;outline-offset:1px}
+.cal-day.hoje{box-shadow:inset 0 0 0 2px #ffc95c}
+.cal-day:disabled{opacity:.3;cursor:not-allowed}
+.calleg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;opacity:.85}
+.calleg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.calleg .g{background:#22c55e}.calleg .r{background:#ef4444}.calleg .n{border:2px solid #55507a}
 </style>
 </head>
 <body>
@@ -225,7 +250,7 @@ body{font-size:14.5px}.card{padding:16px}h1{font-size:clamp(26px,3vw,38px)}
 
 <section class="card">
 <div class="panel-head"><h2 class="panel-title">Avaliação humana — 5 lances por dia</h2><span class="muted">Principal · dias anteriores sempre disponíveis, um lance por vez</span><button id="calendarToggle" class="cal-toggle" type="button" aria-expanded="true" aria-controls="dayBlockBody">▾ Minimizar dias</button></div>
-<div id="dayBlockBody"><div id="calendar"></div><div id="challenges"><div class="empty">Carregando desafios…</div></div></div>
+<div id="dayBlockBody"><div class="row" style="margin:8px 0"><button type="button" id="calPrevDay" aria-label="Dia anterior">‹</button><span class="calwrap"><button id="calDateBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="calPop" class="cal-pop" hidden></span></span><button type="button" id="calNextDay" aria-label="Dia seguinte">›</button></div><div id="calendar"></div><div id="challenges"><div class="empty">Carregando desafios…</div></div></div>
 </section>
 
 <section class="card section">
@@ -1220,4 +1245,63 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
 })();
 </script>
 
+
+<script>
+/* Calendario modelo aprovado (jojos 28/12/2026): popout mes, setinhas,
+   verde em aberto x/total, vermelho ja fiz, cinza nada postado, Hoje/Fechar. */
+function thorCalPop(btnId,popId,getDays,getSel,onPick){
+ const btn=document.getElementById(btnId),pop=document.getElementById(popId);
+ if(!btn||!pop)return()=>{};
+ const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ const hojeBR=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+ let month=(getSel()||hojeBR()).slice(0,7);
+ function updateBtn(){
+  const sel=getSel(),d=getDays().find(x=>x.date===sel);
+  btn.innerHTML='<span class="dot '+(d?d.estado:'')+'"></span>📅 '+(sel?sel.split('-').reverse().join('/'):'—')+(d?' · '+d.respondidos+'/'+d.total:'');
+ }
+ function render(){
+  const [y,m]=month.split('-').map(Number);
+  const first=new Date(Date.UTC(y,m-1,1)),nd=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const hoje=hojeBR(),sel=getSel(),days=getDays();let cells='';
+  for(let i=0;i<first.getUTCDay();i++)cells+='<span></span>';
+  for(let dd=1;dd<=nd;dd++){
+   const ds=month+'-'+String(dd).padStart(2,'0'),est=days.find(x=>x.date===ds);
+   const cls=est?est.estado:'sem';
+   const rot=est?(est.estado==='feito'?'já fiz':'em aberto, '+est.respondidos+' de '+est.total):'nada postado';
+   cells+='<button type="button" class="cal-day '+cls+(ds===sel?' sel':'')+(ds===hoje?' hoje':'')+'" data-cal-day="'+ds+'" '+(ds>hoje?'disabled':'')+' title="'+ds.split('-').reverse().join('/')+' — '+rot+'">'+dd+(est?'<small>'+(est.estado==='feito'?'✓':est.respondidos+'/'+est.total)+'</small>':'')+'</button>';
+  }
+  pop.innerHTML='<span class="calhead"><button type="button" data-cal-nav="-1">‹</button><b>'+MESES[m-1]+' de '+y+'</b><button type="button" data-cal-nav="1">›</button></span>'
+   +'<span class="calgrid">'+['D','S','T','Q','Q','S','S'].map(x=>'<span class="dow">'+x+'</span>').join('')+cells+'</span>'
+   +'<span class="calleg"><span><i class="g"></i>em aberto</span><span><i class="r"></i>já fiz</span><span><i class="n"></i>nada postado</span></span>'
+   +'<span style="display:flex;gap:8px;margin-top:12px"><button type="button" data-cal-hoje>Hoje</button><button type="button" data-cal-fechar>Fechar</button></span>';
+  pop.querySelectorAll('[data-cal-nav]').forEach(b=>b.onclick=()=>{const d=new Date(Date.UTC(y,m-1+Number(b.dataset.calNav),1));month=d.toISOString().slice(0,7);render();});
+  pop.querySelector('[data-cal-hoje]').onclick=()=>{close();onPick(hojeBR());};
+  pop.querySelector('[data-cal-fechar]').onclick=close;
+  pop.querySelectorAll('[data-cal-day]').forEach(b=>b.onclick=()=>{close();onPick(b.dataset.calDay);});
+ }
+ function close(){pop.hidden=true;btn.setAttribute('aria-expanded','false');}
+ btn.onclick=e=>{e.stopPropagation();if(pop.hidden){month=(getSel()||hojeBR()).slice(0,7);render();pop.hidden=false;btn.setAttribute('aria-expanded','true');}else close();};
+ document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('.calwrap'))close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ updateBtn();
+ return updateBtn;
+}
+</script>
+
+<script>
+(function(){
+ const upd=thorCalPop('calDateBtn','calPop',
+  ()=>calendar.map(d=>{const done=d.check||(d.total>0&&d.evaluatedByMeCount>=d.total);
+   return {date:d.date,estado:done?'feito':(d.total>0?'aberto':'sem'),respondidos:d.evaluatedByMeCount??0,total:d.expected??5};}),
+  ()=>selectedDate,
+  ds=>{const d=calendar.find(x=>x.date===ds);if(d&&d.total>0)openDay(ds).catch(e=>alert(e.message));else{selectedDate=ds;renderCalendar();renderDayChallenges();}});
+ const orig=renderCalendar;renderCalendar=function(){orig();upd();};
+ const shift=n=>{if(!selectedDate)return;const d=new Date(selectedDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);
+  const ds=d.toISOString().slice(0,10);const e=calendar.find(x=>x.date===ds);
+  if(e&&e.total>0)openDay(ds).catch(err=>alert(err.message));else{selectedDate=ds;renderCalendar();renderDayChallenges();}};
+ document.getElementById('calPrevDay').onclick=()=>shift(-1);
+ document.getElementById('calNextDay').onclick=()=>shift(1);
+ upd();
+})();
+</script>
 </body></html>
