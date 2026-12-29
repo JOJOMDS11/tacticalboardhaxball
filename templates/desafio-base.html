@@ -433,7 +433,7 @@ function simBase(S0,o,def){
  let alvo=null,levou=0;
  if(o.c&&s.own===o.c.i){const q=s.a[s.own],dest=o.c.via?.length?o.c.via[0]:o.c,dx=dest.x-q.x,dy=dest.y-q.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));alvo={x:q.x+dx*k,y:q.y+dy*k}}
  for(let t=0;t<900&&!ev.end;t++){
-  const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
+  const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
    const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
@@ -481,7 +481,7 @@ function simBase(S0,o,def){
   if(cd)cd--;
   if(s.own!=null){
    if(alvo&&o.c?.via?.length&&s.own===o.c.i&&dist(s.a[s.own],alvo)<=14){o.c.via.shift();const dest=o.c.via[0]||o.c;alvo={x:dest.x,y:dest.y}}
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&!!chain[kicked]&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:chain[kicked]||null;
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&chain[kicked]?.t==='passe'&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -1240,7 +1240,7 @@ $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
-const domina=()=>{if(pv&&plannedPasses(o)>=1&&pv.ev.pass>=plannedPasses(o)&&pv.s.own!=null)return{i:pv.s.own,x:pv.s.b.x,y:pv.s.b.y};if(s.own!=null)return{i:s.own,x:s.b.x,y:s.b.y};return null};
+const domina=()=>{const passes=chainOf(o).filter(a=>a.t==='passe');const ultimo=passes.at(-1);const pretendido=ultimo?(Number.isInteger(ultimo.to)?ultimo.to:(passes.length===1&&Number.isInteger(o.to)?o.to:null)):null;const i=(sel!=null&&pretendido!=null&&sel===pretendido)?sel:(pretendido!=null?pretendido:(pv&&plannedPasses(o)>=1&&pv.ev.pass>=plannedPasses(o)&&pv.s.own!=null?pv.s.own:s.own));if(i==null)return null;const pos=(o.mv[i])||(pv?.s?.a?.[i])||s.a[i];return{i,x:pos.x,y:pos.y}};
 $('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||(o.c&&!actionEndpointMouseEnabled))return;if(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
@@ -1357,7 +1357,7 @@ box.append(make_('div','topo',make_('b','','📊 Ranking Top 10'),fechar),$('cha
 rankBtn.onclick=()=>{modal.hidden=false;$('challengeRankingBoard').value=n<5?'fixed-'+(n+1):'infinite-global';refreshChallengeRanking()};
 fechar.onclick=()=>modal.hidden=true;modal.onclick=e=>{if(e.target==modal)modal.hidden=true};
 function pega(){return pv?pv.ev.got.findIndex(Boolean):-1}
-function posse(){const g=s.own!=null?s.own:pega();return g>=0?NM[g]+' está com a bola':'bola livre'}
+function posse(){const ps=chainOf(o).filter(a=>a.t==='passe');const ult=ps.at(-1);const g=ult?(Number.isInteger(ult.to)?ult.to:(ps.length===1&&Number.isInteger(o.to)?o.to:s.own)):(s.own!=null?s.own:pega());return g!=null&&g>=0?NM[g]+(ps.length?' recebe a bola (último passe)':' está com a bola'):'bola livre'}
 function chips(){const mv=o.mv.filter(Boolean).length+(o.c?1:0),chip=(c,t,v)=>make_('span','chip '+c,t+' ',make_('b','',v));
 const budget=stageBudget(),passTarget=budget.passLimit,moveTarget=budget.movementLimit;
 const passProgress=plannedPasses(o),moveProgress=mv;
@@ -1460,7 +1460,7 @@ $('pa').onclick=()=>{if(busy)return;const d=recebedor();if(!d)return passeUnico(
 $('c').addEventListener('pointerdown',e=>{if(mode!='passe2'||busy||!lives||e.button>0)return;e.stopImmediatePropagation();toque=null;
  const d=recebedor(),p=pt(e);if(!d){mode=null;return draw()}
  const pos=i=>o.mv[i]||s.a[i],outros=[0,1,2].filter(i=>i!==d.i);
- const tocado=outros.find(i=>dist(s.a[i],p)<45||dist(pos(i),p)<45),j=tocado??outros.sort((a,b)=>dist(pos(a),p)-dist(pos(b),p))[0];
+ const tocado=outros.find(i=>dist(s.a[i],p)<45||dist(pos(i),p)<45);if(tocado==null)return say('Passe seguinte: clica num companheiro (GK/VL/PV). Tabela só no botão TABELA, nunca sozinha.');const j=tocado;
  const alvo=tocado!=null?pos(j):p;
  save();appendAction(o,{i:d.i,t:'passe',to:j,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;draw();say(plannedPasses(o)+' · '+NM[d.i]+' → '+NM[j]+'. Agora passe, tabela ou chute.')},true);
 // Botão TABELA: um clique, quem recebeu devolve pra quem passou (sem precisar PASSE + clicar no jogador).
@@ -2240,4 +2240,47 @@ btn.onclick=()=>{if(hard)return say('Pré-visualizar só no Fácil. No Difícil,
   if(i>=F.length){clearInterval(timer);busy=0;draw();atualiza();
    say('Pré-visualização acabou. Voltou pro planejamento, nada foi consumido. Ajusta ou aperta Jogar lance.')}},33)};
 atualiza();draw()})();
+</script>
+<style>
+/* patch1645 botoes grandes legiveis */
+#bar .jogar{flex-wrap:wrap!important;width:100%;gap:8px}
+#bar .jogar .big{flex:1 1 148px;min-height:64px;font-size:18px;font-weight:800;padding:10px 8px;white-space:normal;line-height:1.15;overflow:visible}
+#bar .jogar .big kbd{font-size:13px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+#ord .order-action{font-size:16px;padding:10px 12px;min-height:48px}
+#previewBtn{background:#0f766e;color:#fff}
+#md{font-size:17px;font-weight:800;min-height:52px;padding:10px 16px}
+</style>
+<script>
+// patch1645: preview so Facil+Infinito/lab, rapido, sem azul de verdade,
+// sem revelar resultado; dificuldade visivel no infinito; desafio sem preview.
+(()=>{const btn=document.getElementById('previewBtn');if(!btn)return;
+ const ehInfinito=()=>typeof n!=='undefined'&&n===5&&!DIA;
+ const podePreview=()=>ehInfinito()&&!hard;
+ const md=document.getElementById('md');
+ function atualiza1645(){
+  btn.hidden=!podePreview();btn.disabled=!!busy||!podePreview();
+  btn.textContent='👁 PRÉ-VISUALIZAR (só teu time)';
+  if(md){md.hidden=!ehInfinito();md.textContent='Dificuldade: '+(hard?'Difícil':'Fácil')+' — trocar';md.title=hard?'Difícil: sem pré-visualizar':'Fácil: pré-visualizar liberado no infinito';}
+ }
+ const drawAntes=draw;draw=function(f){drawAntes(f);atualiza1645()};
+ btn.onclick=()=>{
+  if(!ehInfinito())return say('Pré-visualizar é só no modo Infinito Fácil. No Desafio, sem prévia.');
+  if(hard)return say('Pré-visualizar só no Fácil. No Difícil, sem prévia — troca a dificuldade se quiser.');
+  if(busy)return;
+  if(!o.k&&!o.c&&!o.mv.some(Boolean))return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
+  const r=sim(s,copia(o),false);let F=r.F||[];
+  if(!F.length)return say('Nada pra pré-visualizar ainda.');
+  // corta logo depois da ultima acao planejada: nao mostra gol/perda
+  const ultimoKick=r.ev?.kicks?.at(-1)?.frame;
+  if(Number.isFinite(ultimoKick))F=F.slice(0,Math.min(F.length,ultimoKick+55));
+  F=F.slice(0,420).map(f=>({...f,d:[[-9999,-9999],[-9999,-9999],[-9999,-9999]]})); // azul removido de verdade
+  busy=1;mode=null;atualiza1645();
+  say('Pré-visualizando só teu time, sem azul. Não consome tentativa e não revela o resultado.');
+  let i=0;const passo=Math.max(1,Math.ceil(F.length/140)); // max ~2,8s
+  const timer=setInterval(()=>{draw(F[Math.min(i,F.length-1)]);i+=passo;
+   if(i>=F.length){clearInterval(timer);busy=0;draw();atualiza1645();
+    say('Pré-visualização acabou. Voltou pro planejamento, nada foi consumido. Ajusta ou aperta Jogar lance.')}},20);
+ };
+ atualiza1645();draw();
+})();
 </script>

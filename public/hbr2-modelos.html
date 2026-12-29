@@ -3925,5 +3925,118 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   $('mapaResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);};}
 })();
 </script>
+<style>
+/* patch1645 modelos */
+#voltarTopo{position:fixed!important;right:16px;bottom:86px;z-index:9999;font-size:17px;font-weight:800;padding:14px 18px;border:3px solid #ffe14a;border-radius:14px;background:#3b2a63;color:#fff;cursor:pointer;box-shadow:0 6px 24px #000a}
+.graf1645{margin:14px 0;padding:14px;border:3px solid #4a4066;border-radius:14px;background:#17132a}
+.graf1645 h3{margin:0 0 6px;font-size:19px}.graf1645 .leg{color:#cfc6ea;font-size:14px;margin-bottom:10px}
+.barra1645{display:grid;grid-template-columns:minmax(130px,220px) 1fr 92px;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.barra1645 .trilho{height:22px;background:#2a2344;border-radius:8px;overflow:hidden;border:2px solid #4a4066}
+.barra1645 .fill{height:100%;background:linear-gradient(90deg,#7c3aed,#22c55e)}
+.barra1645 .fill.ruim{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+.zona-calor.trava-aqui{outline:5px solid #ffe14a;outline-offset:-5px;z-index:3}
+.zona-calor.trava-aqui::after{content:'⬅ TRAVA AQUI';position:absolute;left:4px;bottom:4px;background:#ffe14a;color:#111;font-weight:900;font-size:12px;padding:2px 6px;border-radius:6px}
+#mapaExplica{font-size:17px;line-height:1.55;padding:16px;border:3px solid #ffe14a}
+#focoAprendendo{margin-top:12px;padding:16px;border:3px solid #4a4066;border-radius:14px;background:#17132a;font-size:16px;line-height:1.55}
+</style>
+<script>
+// patch1645 modelos: graficos, benchmark explicado, foco aprendendo,
+// timeline legivel, mapa marcando onde trava, link versao, voltar topo.
+(()=>{const $=id=>document.getElementById(id);
+ const num=t=>{const m=String(t).replace(/\./g,'').replace(',','.').match(/-?\d+(?:\.\d+)?/g);return m?m.map(Number):[]};
+ function barras(titulo,legenda,linhas){
+  const div=document.createElement('div');div.className='graf1645';
+  div.innerHTML='<h3>'+titulo+'</h3><div class="leg">'+legenda+'</div>';
+  linhas.forEach(([nome,antes,depois,suf])=>{
+   const max=Math.max(antes,depois,1),pct=Math.round(depois/max*100);
+   const row=document.createElement('div');row.className='barra1645';
+   row.innerHTML='<b></b><div class="trilho"><div class="fill'+(depois<antes?' ruim':'')+'" style="width:'+pct+'%"></div></div><span></span>';
+   row.querySelector('b').textContent=nome;
+   row.querySelector('span').textContent=antes.toLocaleString('pt-BR')+' → '+depois.toLocaleString('pt-BR')+(suf||'');
+   div.append(row);});
+  return div;}
+ function graficos(){
+  const bench=$('newBetaBenchmark');if(!bench||bench.dataset.g1645)return;
+  const texto=bench.innerText||'';if(!/\d/.test(texto)||/Aguardando/.test(texto))return;
+  bench.dataset.g1645='1';
+  const linhas=[];
+  texto.split('\n').forEach(l=>{const ns=num(l);if(ns.length>=2&&/[A-Za-zÀ-ú]/.test(l))
+   linhas.push([l.replace(/[\d.,%→/ -]+$/,'').trim()||'Métrica',ns[0],ns[1],l.includes('%')?'%':'']);});
+  if(linhas.length)bench.after(barras('📊 Gráfico do teste do gerador',
+   'Barra = versão nova comparada com a anterior. Verde/roxo = subiu ou manteve. Laranja = caiu (olhar com atenção). Número do lado: antes → depois.',linhas.slice(0,8)));
+  const ch=$('newBetaChanges');
+  if(ch&&!ch.dataset.g1645){ch.dataset.g1645='1';const ev=[];
+   (ch.innerText||'').split('\n').forEach(l=>{const ns=num(l);if(ns.length>=2)ev.push([l.split(':')[0].replace(/^.*?(terceiro|apoio|atração|corrida|passe|tabelinha)/i,'$1'),ns[0],ns[1],'']);});
+   if(ev.length)ch.after(barras('📈 Evidência que ele juntou dos replays',
+    'Quanto mais alto, mais vezes ele viu esse padrão em replay real. Não é nota de qualidade: é tamanho da evidência.',ev.slice(0,8)));}
+ }
+ // benchmark: nome do teste + o que cada coisa significa + link versao
+ const beta=$('newBetaBenchmark')?.closest('section');
+ if(beta&&!$('benchExplica1645')){
+  const d=document.createElement('div');d.id='benchExplica1645';d.className='notice neutral';
+  d.innerHTML='<b>🧪 Nome do teste: Teste do gerador de jogadas (benchmark).</b> '+
+   'Ele gera jogadas com a versão anterior e com a nova, nas mesmas cenas, e compara: '+
+   '<b>soluções válidas</b> = jogada que funciona; <b>média de passes</b> = quantos passes por jogada; '+
+   '<b>diversidade</b> = quantos tipos diferentes de jogada ele usa (cair = ele ficou repetitivo); '+
+   '<b>chute na jogada</b> = % das jogadas que terminam em chute (chute não é obrigatório). '+
+   'Isso testa o gerador, não prova que ele joga melhor em partida real.';
+  beta.querySelector('.beta-grid')?.before(d);
+  const a=document.createElement('a');a.className='beta-open';a.target='_blank';a.rel='noopener';
+  a.href='/hbr2-desafio/latest.html';a.textContent='▶ Abrir a versão do desafio do THOR (laboratório mais novo) ↗';
+  a.style.cssText='display:block;font-size:19px;font-weight:900;padding:16px;margin:12px 0;text-align:center';
+  beta.prepend(a);
+  fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
+   .then(r=>r.ok?r.json():null).then(j=>{if(j?.latest)a.textContent='▶ Abrir versão do desafio do THOR: v'+j.latest.version+' ('+j.latest.date+') ↗';}).catch(()=>{});
+ }
+ // foco: pensamento + o que esta aprendendo + barra %
+ const fb=$('focusBadge');
+ if(fb&&!$('focoAprendendo')){
+  const div=document.createElement('div');div.id='focoAprendendo';div.textContent='🎯 Carregando o que ele pensa e está aprendendo no foco…';
+  fb.after(div);
+  fetch('/api/thor-review/focus',{credentials:'same-origin',cache:'no-store'})
+   .then(r=>r.ok?r.json():null).then(j=>{if(!j){div.textContent='🎯 Foco: sem dados agora.';return}
+    const pct=j.manjandoFoco?.pct;
+    div.innerHTML='<b>🎯 Foco secundário: '+(j.secondaryFocusLabel||'')+'</b><br>'+
+     '💭 <b>O que ele pensa:</b> '+(j.pensamentoFoco||'ainda não escreveu pensamento gravado desse foco.')+'<br>'+
+     '📚 <b>O que ele está aprendendo:</b> '+(pct==null?'ainda sem jogadas do foco decididas no cofre — sem dados, não é 0%.':
+       'já decidiu '+j.manjandoFoco.decididas+' de '+j.manjandoFoco.jogadas+' jogadas desse foco no cofre ('+pct+'% manjando, provisório).')+
+     '<br>🧪 <b>Prova:</b> '+(j.provaFoco?.aviso||'entra no diário/reflexão das 04:00.');
+    if(pct!=null)div.append(barras('🎯 Manjando o foco','% das jogadas do foco que ele já decidiu no cofre.',[['Foco secundário',0,pct,'%']]));
+   }).catch(()=>{div.textContent='🎯 Foco: não consegui carregar agora.';});
+ }
+ // timeline legivel: por que guardou/apagou
+ function timelineLegivel(){
+  document.querySelectorAll('#ctTabela td').forEach(td=>{
+   if(td.dataset.leg1645||!/removida na revisão|motivo não gravado/.test(td.textContent))return;
+   td.dataset.leg1645='1';const t=td.textContent;
+   const nota=t.match(/nota dele ([\d.]+)\/10/)?.[1],marca=t.match(/marca dele: (\w+)/)?.[1];
+   const crit=t.match(/critério: acho \w+: (.+?) · feedback:/)?.[1]||'';
+   td.textContent='Apagou do cofre porque já incorporou a opinião na rede (não é esquecer). '+
+    'Ele achou '+(marca||'—')+(nota?' ('+nota+'/10)':'')+(crit?': '+crit+'.':'')+
+    ' Motivo detalhado antigo não foi gravado na época — declarado, sem inventar.';
+  });}
+ // mapa: marcar onde trava + explicacao legivel
+ const ondeZona=z=>{const[l,c]=z.split('-').map(Number);
+  return (c<2?'perto do gol vermelho (esquerda)':c<4?'no meio do campo':'perto do gol azul (direita)')+
+   ', '+(l<2?'na parte de cima':'na parte de baixo');};
+ function mapaLegivel(){
+  const box=$('mapaBox');if(!box)return;
+  const zonas=[...box.querySelectorAll('.zona-calor')];if(!zonas.length)return;
+  const quente=zonas.sort((a,b)=>(parseInt(b.textContent)||0)-(parseInt(a.textContent)||0))[0];
+  zonas.forEach(z=>z.classList.toggle('trava-aqui',z===quente&&(parseInt(z.textContent)||0)>0));
+  const ex=$('mapaExplica');
+  if(ex&&quente&&(parseInt(quente.textContent)||0)>0&&!ex.dataset.z1645){
+   ex.dataset.z1645=quente.dataset.zona;
+   ex.textContent='🧠 Onde ele trava: zona marcada em amarelo no campo — '+ondeZona(quente.dataset.zona)+
+    ' (calor '+quente.textContent.trim()+'). Significa: nas jogadas do cofre, é ali que a bola estava quando ele ficou na dúvida mais vezes. '+
+    'Clica nessa zona: ele cola 5 botões com o que pode ser o problema, tu escolhes a explicação mais próxima e/ou digitas teu feedback. '+
+    'Tua resposta entra na reflexão das 04:00 e ele te responde no inbox.';}
+ }
+ const obs=new MutationObserver(()=>{graficos();timelineLegivel();mapaLegivel();});
+ obs.observe(document.body,{childList:true,subtree:true});
+ graficos();timelineLegivel();mapaLegivel();
+ const vt=$('voltarTopo');if(vt)vt.textContent='⬆ Voltar ao topo';
+})();
+</script>
 </body>
 </html>
