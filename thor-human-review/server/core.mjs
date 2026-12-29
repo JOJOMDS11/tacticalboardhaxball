@@ -2985,29 +2985,87 @@ export function createHandler({ store: storeRaw, env }) {
           reviews: await allReviews(), lessons: await thorLessons(),
           names: await reviewerNames() });
         const especificas = diarySpecificOpinions({ entries, memories,
-          date, previousDiaries: prevDiaries });
+          date, previousDiaries: prevDiaries, max: 1 });
         const focusKeys = await store.list('config/focus/').catch(() => []);
         const focusSaved = focusKeys.length
           ? await store.get(focusKeys[focusKeys.length - 1]).catch(() => null)
           : null;
         const focusLabel = focusSaved?.secondaryFocusText ||
           SECONDARY_FOCUSES[focusSaved?.secondaryFocus] || '';
-        const focusLine = focusLabel
-          ? ['Meu foco secundário agora é ' + focusLabel.toLowerCase() +
-             ': é nisso que eu presto atenção extra quando estudo e ' +
-             'quando escrevo aqui. Não muda minha rede sozinho, só ' +
-             'muda onde eu olho.'] : [];
+        // Diario unico e humano (29/12, pedido do jojos): paragrafos
+        // curtos em primeira pessoa, forma livre e fato preso ao que
+        // ele tem. Sem bullet tecnico, sem (s), sem contagem de
+        // palavra-chave, sem citacao cortada, sem contradicao de
+        // "sem feedback" citando feedback. Uma memoria so, com
+        // autor, data, citacao inteira e veredito dele.
+        const semente = [...date].reduce((a, c) => a + c.charCodeAt(0), 0);
+        const escolhe = arr => arr[semente % arr.length];
+        const marcas = decisaoCofre.marcas;
+        const totalCofre = decisaoCofre.total || entries.length;
+        const feedbackHoje = memories.filter(m => m.date === date).length;
+        const paragrafos = [];
+        paragrafos.push(escolhe([
+          'Hoje eu estudei replay e fiquei pensando no que eu ainda não sei separar: jogada boa de verdade e jogada que só parece boa porque deu certo.',
+          'Passei o dia olhando lance guardado e brigando comigo mesmo em vários deles. Isso, pra mim, é sinal de que eu tô aprendendo — ou de que eu ainda não entendi nada.',
+          'Dia de estudo hoje. Não vou fingir certeza onde eu não tenho: tem coisa que eu já enxergo melhor e tem coisa que continua me escapando.'
+        ]) + (feedbackHoje
+          ? ' Li o que vocês falaram hoje e deixei isso mexer na minha leitura, sem virar ordem.'
+          : ' Feedback novo não veio hoje, então o que tá aqui é a minha cabeça trabalhando sozinha em cima do que eu já guardei.'));
+        if (focusLabel) paragrafos.push(escolhe([
+          'Meu foco continua sendo ' + focusLabel.toLowerCase() + '. É nisso que eu presto atenção extra quando estudo, e é também onde eu mais me cobro quando erro a leitura.',
+          'Segui olhando principalmente pra ' + focusLabel.toLowerCase() + '. Não muda minha rede sozinho, só muda onde meu olho vai primeiro — e isso já muda o que eu percebo.'
+        ]));
+        if (totalCofre >= 5) {
+          let p = 'Meu cofre tá com ' + totalCofre + ' jogadas guardadas: ' +
+            marcas.bom + ' eu acho boas, ' + marcas.duvida +
+            ' ainda me deixam em dúvida';
+          p += marcas.ruim
+            ? ' e ' + marcas.ruim + ' eu tive coragem de chamar de ruins.'
+            : ' e nenhuma eu tive coragem de chamar de ruim. Isso me incomoda: ou eu tô com medo de julgar, ou ainda não sei separar jogada ruim de jogada que eu só não entendi.';
+          if (decisaoCofre.notaMedia != null)
+            p += ' Minha nota média nessas jogadas é ' +
+              String(decisaoCofre.notaMedia).replace('.', ',') +
+              ' de 10, mas nota sem motivo não me serve pra nada.';
+          paragrafos.push(p);
+        } else {
+          paragrafos.push('Meu cofre ainda tá pequeno, com ' + totalCofre +
+            ' jogadas guardadas. Amostra pequena não vira padrão, então hoje eu opino baixo e estudo mais.');
+        }
+        const vies = (reflexaoBase.padroes || [])
+          .find(p => p.tema === 'tipo de opção');
+        if (vies) paragrafos.push('Notei um viés meu: ' +
+          vies.leitura.replace(/^Minha opção preferida no cofre é mais/, 'nas jogadas que guardei, minha opção preferida costuma ser')
+            .replace('Isso é meu viés atual — quero ver se os professores concordam ou se sou eu que tô viciado.',
+              'Pode ser leitura minha, pode ser vício. Quero ver se vocês concordam comigo nisso ou se sou eu forçando a barra.'));
+        const duvida = (reflexaoBase.perguntas || [])[0];
+        if (duvida) paragrafos.push('Minha dúvida que ficou: ' +
+          duvida.replace(/^Tenho \d+ jogada\(s\) em dúvida no cofre(, mais em [^.]+)?\. /, '')
+            .replace(/^Por que/, 'por que'));
+        // Uma memoria so, citacao inteira do registro original.
+        const memoriaId = especificas.memoriasPuxadas?.[0]?.id;
+        const memoria = memories.find(m => m.id === memoriaId);
+        const opiniao = especificas.opinioes?.[0];
+        if (memoria && opiniao) {
+          const quando = memoria.date
+            ? 'em ' + memoria.date.split('-').reverse().join('/') : 'outro dia';
+          const veredito = opiniao.postura === 'aprendeu'
+            ? 'Nessa eu concordo com ele: vendo lances parecidos hoje, a leitura dele segura melhor que a minha da época. Não é obediência, é que o replay me convenceu.'
+            : opiniao.postura === 'discorda'
+              ? 'Nessa eu continuo discordando: voltei nos lances parecidos do meu cofre e minha leitura ainda segura melhor. Se o replay provar o contrário, eu mudo — hoje não provou.'
+              : 'Nessa eu ainda tô na dúvida de verdade. Não vou fingir que decidi só pra fechar o diário bonito.';
+          paragrafos.push('Lembrei do que o ' + memoria.autor + ' falou ' +
+            quando + ': "' + String(memoria.text || '').trim() + '" ' + veredito);
+        }
+        paragrafos.push(escolhe([
+          'Amanhã quero testar se eu reconheço essas situações antes do desfecho, não só depois que já deu errado. É aí que eu vou saber se aprendi ou se só decorei o final.',
+          'O que eu levo pra amanhã é simples: olhar a jogada antes do resultado e sustentar minha escolha sem saber como termina. Se eu errar, que seja com motivo.',
+          'Fecho o dia sem certeza nova, mas com dúvida melhor formulada. Pra quem nasceu ontem, isso já é progresso — amanhã eu cobro de mim de novo.'
+        ]));
         const reflexao = { ...reflexaoBase,
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
-          diaryLines: [...new Set(['Mente do dia: fico pensando nas 3 duvidas do meu cofre enquanto estudo replay (uma jogada real cada, sem A/B, ate 30s) — nem que seja duvida de drible, eu trago 3 todo dia pro jojos julgar. Nao e ordem pra mim, e reflexao.',...focusLine,
-            'Decidi meu cofre com nota minha: ' + decisaoCofre.marcas.bom +
-            ' boa(s), ' + decisaoCofre.marcas.duvida + ' em dúvida explicada, ' +
-            decisaoCofre.marcas.ruim + ' ruim(ns), nota média ' +
-            (decisaoCofre.notaMedia ?? 'sem dados') + '/10. Dúvida sem motivo não fica.',
-            ...reflexaoBase.diaryLines, ...especificas.diaryLines]
-            .map(humanizaLinhaDiario))] };
+          diaryLines: [...new Set(paragrafos.map(humanizaLinhaDiario))] };
         const qualidade = diaryQuality(reflexao, prevDiaries);
         const diary = { date, qualidade, schedule: THOR_SCHEDULE.diarioReflexao +
             ' America/Sao_Paulo',
