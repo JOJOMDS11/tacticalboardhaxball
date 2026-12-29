@@ -1743,20 +1743,29 @@ export function createHandler({ store: storeRaw, env }) {
               : null,
             totalCofre: entradas2.length };
         } catch {}
+        const ehDribleParede = /drible|parede/i.test(focoCurto);
+        const leituraFoco = ehDribleParede
+          ? 'Drible e parede são o atalho de quem não tem linha de passe: ' +
+            'o drible quebra a marcação no 1x1 e a parede devolve a bola ' +
+            'já do outro lado do marcador. O que eu meço não é se ' +
+            'apareceu, é se decidiu o lance — gerou chute, quebrou a ' +
+            'linha ou só enfeitou e morreu na cobertura.'
+          : 'Nesse foco eu meço se o gesto decidiu o lance de verdade, ' +
+            'não se só apareceu na jogada.';
         const pensamentoFoco = statsFoco && statsFoco.total
-          ? 'Foco: ' + focoCurto + '. Base: ' + statsFoco.total +
-            ' de ' + statsFoco.totalCofre + ' jogadas do cofre ligadas ao foco (' +
+          ? leituraFoco + ' Base: ' + statsFoco.total + ' de ' +
+            statsFoco.totalCofre + ' jogadas do cofre ligadas ao foco (' +
             Math.round(statsFoco.total/Math.max(1,statsFoco.totalCofre)*100) +
             '% da amostra). Decisão dele: bom ' + statsFoco.bom +
             ' · ruim ' + statsFoco.ruim + ' · dúvida ' + statsFoco.duvida +
             (statsFoco.notaMedia != null
               ? ' · nota média dele ' + statsFoco.notaMedia + '/10' : '') +
             '. Leitura: ' + (statsFoco.duvida > statsFoco.bom + statsFoco.ruim
-              ? 'a maioria ainda é dúvida — ele não sabe julgar esse foco ainda; o que prova é cair jogada do foco e ele decidir com feedback humano conferindo.'
-              : 'ele já decide a maioria; o que falta provar é se a decisão acerta contra o feedback humano, não só decidir.') +
+              ? 'a maioria ainda é dúvida — ele ainda não sabe julgar esse foco; prova é cair jogada do foco, ele decidir e o feedback humano conferir.'
+              : 'ele já decide a maioria; falta provar acerto contra o feedback humano, não só decidir.') +
             (linhaFoco ? ' Diário de hoje cita o foco.' :
               ' Diário de hoje ainda não cita; entra na reflexão das 04:00.')
-          : 'Foco: ' + focoCurto + '. Base: 0 jogadas do cofre ligadas ao foco' +
+          : leituraFoco + ' Base: 0 jogadas do cofre ligadas ao foco' +
             (statsFoco ? ' (cofre total: ' + statsFoco.totalCofre + ')' : '') +
             ' — sem denominador, qualquer % seria inventado. ' +
             'O que prova: cair jogada desse foco no cofre/avaliação, ele decidir bom/ruim e o feedback humano conferir. ' +
@@ -1949,8 +1958,14 @@ export function createHandler({ store: storeRaw, env }) {
                 comment: r.comment,
                 recordedAt: r.recordedAt })) });
         }
-        out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.slot||'oficial-18h').localeCompare(String(b.slot||'oficial-18h')));
-        const visible = dedupeDailyChallenges(out);
+        out.sort((a,b)=>a.date.localeCompare(b.date)||
+          (reviewItemIndex(a.slot)||0)-(reviewItemIndex(b.slot)||0));
+        const dataPedida = url.searchParams.get('date');
+        const visible = dedupeDailyChallenges(out)
+          .filter(c => isOfficialReviewSlot(c.slot || 'oficial-18h'))
+          .filter(c => !dataPedida || c.date === dataPedida)
+          .map(c => ({ ...c, itemIndex: c.itemIndex ||
+            reviewItemIndex(c.slot) || 1 }));
         return json({ challenges: visible, calendar: challengeCalendar(visible, todaySaoPaulo(), (await currentActiveReviewers()).filter(id => canSeeReviewer(me, id)).length) });
       }
       if (route === '/challenges' && request.method === 'POST') {
@@ -4734,6 +4749,11 @@ export function createHandler({ store: storeRaw, env }) {
         // Diversifica categoria e NUNCA repete a mesma jogada
         // (jojos 29/12: duvida 2 e 3 eram a mesma). Repetida fica fora
         // mesmo se faltar candidata: melhor 2 distintas que 3 com clone.
+        const jaFeitasHojeCofre = new Set(minhasFbs
+          .filter(f => f.date === todaySaoPaulo() &&
+            ['bom','ruim','duvida'].includes(f.veredito))
+          .map(f => f.entryId)).size;
+        const limiteCofre = Math.max(0, 3 - jaFeitasHojeCofre);
         const escolhidas = [], cats = new Set(), replaysUsados = new Set();
         const repetida = e => escolhidas.some(x =>
           x.playId === e.playId || mesmaJogadaCofre(x, e));
@@ -4742,7 +4762,7 @@ export function createHandler({ store: storeRaw, env }) {
         // 3 replays distintos primeiro (jojos 29/12: QUERO 3): categoria
         // nova + replay de origem novo; depois relaxa, clone nunca.
         for (const e of candidatas) {
-          if (escolhidas.length >= 3) break;
+          if (escolhidas.length >= limiteCofre) break;
           if (repetida(e)) continue;
           if (cats.has(e.category) && candidatas.length > 3) continue;
           if (e.origemReplay && replaysUsados.has(String(e.origemReplay)) &&
@@ -4750,13 +4770,13 @@ export function createHandler({ store: storeRaw, env }) {
           pega(e);
         }
         for (const e of candidatas) {
-          if (escolhidas.length >= 3) break;
+          if (escolhidas.length >= limiteCofre) break;
           if (!escolhidas.includes(e) && !repetida(e) &&
               !(e.origemReplay && replaysUsados.has(String(e.origemReplay))))
             pega(e);
         }
         for (const e of candidatas) {
-          if (escolhidas.length >= 3) break;
+          if (escolhidas.length >= limiteCofre) break;
           if (!escolhidas.includes(e) && !repetida(e)) pega(e);
         }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
@@ -6783,7 +6803,17 @@ export function createHandler({ store: storeRaw, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê o laboratório.' }, 403);
         const idx = await store.get('lab/versions.json').catch(() => null);
         if (!idx) return json({ ok: true, latest: null, items: [], fonte: 'blobs-vazio' });
-        return json({ ok: true, ...idx, fonte: 'blobs' });
+        const porSha = new Map();
+        for (const i of (idx.items || [])) {
+          const k = i.sha256 || (i.date + '-v' + i.version);
+          if (!porSha.has(k) ||
+              Number(i.version) > Number(porSha.get(k).version))
+            porSha.set(k, i);
+        }
+        const items = [...porSha.values()]
+          .sort((a,b) => Number(a.version) - Number(b.version));
+        return json({ ok: true, ...idx, items,
+          latest: items.at(-1) || idx.latest || null, fonte: 'blobs' });
       }
       if (route === '/inbox/backfill' && request.method === 'POST') {
         if (me.role !== 'owner')

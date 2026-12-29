@@ -874,7 +874,7 @@ const coleta = coletaData?.fundamentos || null;
       }
       function renderBenchmark(evaluation) {
         const data = evaluation && evaluation.evaluation;
-        const root = $("benchmark"); root.replaceChildren();
+        const root = $("benchmark"); if(!root) return; root.replaceChildren();
         setText("benchmarkStatus", data ? statusText(data.status) + " · " + (data.reason || "") : "Sem dados de benchmark.");
         const base = data && data.baseline, next = data && data.proposed;
         $("benchmarkNotice").className = "notice " + (data && data.approvalEligible ? "good" : "neutral");
@@ -1786,7 +1786,7 @@ const coleta = coletaData?.fundamentos || null;
         const labItems=(state.labItems||[]).slice().sort((a,b)=>Number(b.version)-Number(a.version));
         for (const it of labItems) {
           const item=node("div","history-item compacta"+(it.date===state.historyDay?" active":""));
-          const info=node("div");info.append(node("strong","","V"+it.version+" · "+dateFmt(it.date)),node("div","stat-sub",(it.modelId||"laboratório privado")+" · só adm"));
+          const info=node("div");info.append(node("strong","","V"+it.version+" · "+dateFmt(it.date)),node("div","stat-sub",(it.sha256?("lab "+String(it.sha256).slice(0,8)):"laboratório privado")+" · só adm"));
           const a=node("a","","Abrir lab");a.href="/hbr2-desafio/"+it.date+"-v"+it.version+".html";a.target="_blank";a.rel="noopener";
           item.append(info,a);root.append(item);
         }
@@ -1953,13 +1953,13 @@ const coleta = coletaData?.fundamentos || null;
         if (rollbackLoadedFlag) sendRollbackAction("report");
       });
       window.addEventListener("message", event => {
-        if (event.origin !== window.location.origin || event.source !== rollbackFrame.contentWindow || event.data?.type !== "HBR2_DEBUG_STATE") return;
+        if (event.origin !== window.location.origin || event.source !== rollbackFrame?.contentWindow || event.data?.type !== "HBR2_DEBUG_STATE") return;
         const data = event.data.data || {};
         const steps = Array.isArray(data.checkpoints) ? data.checkpoints : [];
         const known = new Set(steps.map(item => Number(item.step)));
         rollbackSteps.forEach(button => button.disabled = !known.has(Number(button.dataset.rollbackStep)));
-        $("rollbackRestoreFailed").disabled = !data.failedStep;
-        $("rollbackRestoreClean").disabled = !data.failedStep;
+        if($("rollbackRestoreFailed"))$("rollbackRestoreFailed").disabled = !data.failedStep;
+        if($("rollbackRestoreClean"))$("rollbackRestoreClean").disabled = !data.failedStep;
         const stepText = steps.length ? [...new Set(steps.map(item => Number(item.step)))].sort((a,b)=>a-b).join(", ") : "nenhuma";
         const failText = data.failedStep ? " · falha na etapa " + data.failedStep : "";
         if(rollbackStatus)rollbackStatus.textContent = (data.message || "Prévia conectada") + " · checkpoints disponíveis: " + stepText + failText;
@@ -4259,7 +4259,7 @@ textarea{padding:8px!important;font-size:14px!important;min-height:52px!importan
   // benchmark duplicado: fica so o Teste do gerador novo (beta)
   document.querySelectorAll('h2').forEach(h=>{
    if(h.textContent.trim()==='Teste do gerador'&&$('newBetaBenchmark'))
-    h.closest('article')?.remove();
+    {const art=h.closest('article');if(art)art.style.display='none';}
   });
  });
  obs.observe(document.body,{childList:true,subtree:true});
@@ -4368,3 +4368,52 @@ textarea{padding:8px!important;font-size:14px!important;min-height:52px!importan
  }
 })();
 </script>
+
+<style>/*patch1835 modelos compacto + caixa jogada menor*/
+.card,.section{padding:10px!important;margin-bottom:8px!important}
+h2{font-size:17px!important}h3{font-size:15px!important}
+button{padding:7px 10px!important}
+#focoAprendendo{padding:10px!important;font-size:14px!important;line-height:1.45!important;border-width:2px!important}
+#mrDetalhe{font-size:13px!important}
+#mrDetalhe textarea{min-height:44px!important}
+#mrDetalhe button{padding:7px 9px!important;font-size:13px!important}
+#mrDetalhe .card,#mrDetalhe section{padding:8px!important}
+</style>
+<script>
+// patch1835 modelos: erros null, foco bonito/tecnico, senha, caixa menor
+(()=>{
+ const $=id=>document.getElementById(id);
+ const senha=$('evaluatorPassword');if(senha)senha.type='password';
+ // foco personalizado: nao salva vazio, traz texto atual
+ const ft=$('focusText'),fb=$('focusTextBtn');
+ if(ft&&fb){const v=()=>{fb.disabled=!ft.value.trim()};
+  ft.addEventListener('input',v);v();
+  fetch('/api/thor-review/focus',{credentials:'same-origin',cache:'no-store'})
+   .then(r=>r.ok?r.json():null).then(j=>{
+    if(j&&!ft.value)ft.value=j.secondaryFocusText||'';v();
+    const sel=$('focusSelect');
+    if(j&&sel&&sel.disabled){sel.disabled=false;
+     if([...sel.options].some(o=>o.value===j.secondaryFocus))
+      sel.value=j.secondaryFocus;}
+   }).catch(()=>{});}
+ // foco: refaz bonito + tecnico quando carregar
+ const arrumaFoco=()=>{
+  const div=$('focoAprendendo');
+  if(!div||div.dataset.f1835||/Carregando/.test(div.textContent))return;
+  div.dataset.f1835='1';
+  div.innerHTML=div.innerHTML
+   .replace('💭 <b>O que ele pensa:</b>','💭 <b>Leitura dele (técnica):</b>')
+   .replace('📚 <b>O que ele está aprendendo:</b>','📚 <b>Base medida:</b>')
+   .replace('🧪 <b>Prova:</b>','🧪 <b>O que prova / falta provar:</b>');
+ };
+ new MutationObserver(arrumaFoco).observe(document.body,
+  {childList:true,subtree:true,characterData:true});
+ arrumaFoco();
+ // conhecimento/benchmark: elemento sumido nao derruba a pagina
+ window.addEventListener('error',e=>{
+  if(/replaceChild|replaceChildren|contentWindow/.test(e.message||''))
+   e.preventDefault();
+ },true);
+})();
+</script>
+

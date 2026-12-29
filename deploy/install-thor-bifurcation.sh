@@ -67,7 +67,7 @@ node --check "$AGENT_DIR/scripts/sync-thor-bifurcation-votes.mjs"
 systemctl daemon-reload
 systemctl enable --now jojo-thor-bifurcation.timer jojo-thor-bifurcation-sync.timer
 
-echo "Bifurcação A/B instalada (secundária, 3/dia): geração 18:05 America/Sao_Paulo (Persistent=true, baixa prioridade), sync de votos a cada 15 min."
+echo "Bifurcação A/B instalada (secundária, 3/dia): geração 18:00 America/Sao_Paulo (Persistent=true, baixa prioridade), sync de votos a cada 15 min."
 echo "Config em /etc/default/jojo-thor-daily-challenge (0600): THOR_REVIEW_API_URL e THOR_REVIEW_PASSWORD_1."
 echo "Repo privado de dados (opcional, nunca a main do site): THOR_VOTES_REPO_DIR + THOR_VOTES_REPO_PRIVATE_CONFIRMED=1 no mesmo arquivo."
 echo "Gerar hoje agora: sudo systemctl start jojo-thor-bifurcation.service"
