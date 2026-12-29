@@ -829,7 +829,9 @@ function enforceFutureShotOrigin(html) {
   const matches = [...html.matchAll(outdated)];
   if (matches.length === 1) return html.replace(outdated, fixed);
   const currentTabela = 'const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
-  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1)) return html;
+  // Atual (1645): só o passe espera o movimento; o chute final executa direto.
+  const currentPasse = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
+  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1)) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
 
@@ -1127,11 +1129,8 @@ async function senhasAdmDoAmbiente() {
 }
 async function publicarLabSite(entry, html, report, items) {
   const { env, senhas } = await senhasAdmDoAmbiente();
-  // Base sem sufixo de API: THOR_REVIEW_API_URL da VPS pode vir com
-  // /api/thor-review no fim; somar de novo dava login 401 sem diag.
   const base = String(env.THOR_REVIEW_API_URL || env.THOR_API_BASE ||
-    env.HBR2_SITE_URL || 'https://haxballboard.netlify.app')
-    .replace(/\/+$/, '').replace(/(\/api\/thor-review)+$/, '');
+    env.HBR2_SITE_URL || 'https://haxballboard.netlify.app').replace(/\/$/, '');
   if (!senhas.length) return { published: false, via: 'site-blobs', reason: 'senha adm ausente no ambiente e no thor-schedule.env' };
   try {
     let login = null, tentadas = [], diag = null;
