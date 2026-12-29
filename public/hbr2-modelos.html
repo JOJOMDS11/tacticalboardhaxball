@@ -159,7 +159,7 @@ td:last-child{min-width:0!important}.table-scroll,.aval-wrap,.comments-scroll{ov
 button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{display:grid!important;gap:8px}.mr-row{flex-wrap:wrap}
 .dm-card{border:2px solid #4a4066;border-radius:12px;padding:12px;margin:10px 0;background:#12111f}.dm-resposta{font-size:15px;line-height:1.6}
 .dm-pergunta{border-left:4px solid #ffd34d;padding:8px 10px;background:#211d37;border-radius:8px}.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0}
-.mr-abrir{cursor:pointer;text-align:left;width:100%;font-weight:800}.nuvem button{max-width:100%}}
+.mr-abrir{cursor:pointer;text-align:left;width:100%;font-weight:800}.aval-table{table-layout:fixed}.aval-table th:nth-child(1),.aval-table td:nth-child(1){width:16%}.aval-table th:nth-child(2),.aval-table td:nth-child(2){width:20%}.aval-table th:nth-child(3),.aval-table td:nth-child(3){width:32%}.aval-table td{word-break:normal!important;overflow-wrap:break-word!important;line-height:1.5}.ct-table{table-layout:fixed}.ct-table th:nth-child(1),.ct-table td:nth-child(1){width:20%}.ct-table th:nth-child(4),.ct-table td:nth-child(4){width:38%}.dm-card{margin:10px 0}.beta-grid{grid-template-columns:1fr}}thead th{position:sticky;top:0;z-index:3;background:#211d37}.aval-wrap,.table-scroll,.comments-scroll{overflow:auto;max-height:70vh}table td:first-child,table th:first-child{position:sticky;left:0;z-index:2;background:#17142a}table thead th:first-child{z-index:4}
 </style></head>
 <body>
 <script>
@@ -983,12 +983,12 @@ const coleta = coletaData?.fundamentos || null;
           let m=t.match(/^Hoje eu notei (.+?) bem mais: saiu de ([\d.,]+) pra ([\d.,]+) registros/i)
             ||t.match(/^(?:passes|movement|finalizacao|goleiro|defesa|ataque)\.(.+?):\s*([\d.,]+)\s*(?:→|->)\s*([\d.,]+)/i);
           if(m){achados.push({nome:m[1].trim(),de:m[2],pra:m[3]});continue}
-          if(/^O que percebi de novo$/i.test(t))continue;
+          if(/^O que percebi de novo$/i.test(t)){resto.push(linha0);continue}
           resto.push(linha0)}
         if(achados.length>1){const total=achados.reduce((a,x)=>a+(Number(String(x.pra).replace(/\D/g,""))||0),0);
           const lista=achados.map(x=>x.nome+" ("+x.de+" → "+x.pra+")").join(", ");
           const para="Eu conto o que o olho preguiçoso descarta, então olha o placar sem enfeite: "+achados.length+" padrões ganharam evidência — "+lista+". Somando o lado de cá são "+total.toLocaleString("pt-BR")+" registros, mas registro é denominador, não medalha: contagem subindo só diz onde olhar, não prova que escolhi melhor. O desconto mora aí — se o padrão não voltar em partida que eu nunca vi, eu paguei caro por ruído com boa assessoria de imprensa.";
-          txt=[para,...resto].join("\n")}
+          const bullets=achados.map(x=>"- "+x.nome+": "+x.de+" → "+x.pra+" registros. "+({"terceiro homem":"Um toca, outro devolve e o terceiro aparece livre — é a marcação sendo quebrada sem a bola parar.","apoio":"Quem oferece linha de passe antes da bola chegar; sem apoio, passe sob pressão vira rifada.","atração de pressão":"Chamar o marcador pra abrir o companheiro; só vale se o espaço criado for usado.","corrida sem bola":"O espaço nasce da corrida, não do passe; corrida na hora errada só cansa.","passe sob pressão":"Sustentar a posse com o azul em cima, em vez de rifar pra frente.","tabelinha / devolução":"Devolver de primeira pra quem passou e já correu; quebra a primeira pressão."}[x.nome]||"Padrão que ganhou evidência; contagem é denominador, não medalha — precisa voltar em partida que eu nunca vi."));txt=[para,"",...bullets,...resto].join("\n")}
         const nomes = { "terceiro homem": "o terceiro homem", apoio: "o apoio sem bola",
           "atração de pressão": "a atração de pressão", "corrida sem bola": "a corrida sem bola",
           "passe sob pressão": "o passe sob pressão", "tabelinha / devolução": "a tabelinha e a devolução",
@@ -1569,7 +1569,7 @@ const coleta = coletaData?.fundamentos || null;
         for(const [v,t] of [["nota-desc","Nota: maior → menor"],["nota-asc","Nota: menor → maior"],["az","Nome: A–Z"],["za","Nome: Z–A"],["partidas","Mais partidas"]]){const o=document.createElement("option");o.value=v;o.textContent=t;sortSel.append(o);}
         sortSel.value=state.playerSort;
         sortSel.addEventListener("change",()=>{state.playerSort=sortSel.value;state.playerPage=1;renderJogadoresNotados();});
-        const perPage=10,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
+        const perPage=5,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
         state.playerPage=Math.min(Math.max(1,state.playerPage||1),pages);
         const start=(state.playerPage-1)*perPage,pageRows=filtrada.slice(start,start+perPage);
         const minBtn=node("button","","Só ≥10 partidas: "+(state.playerMin10?"ligado":"desligado")+" — mostrar "+(state.playerMin10?"todos":"só ≥10"));
@@ -1742,7 +1742,7 @@ const coleta = coletaData?.fundamentos || null;
             thead.append(hr);tab.append(thead);const tb=node("tbody");
             avs.forEach(a=>{const tr=node("tr");
               const conc=a.concorda===true?"✅ concordo":a.concorda===false?"❌ discordo":(a.veredito||a.opiniao||"🤔 meio-termo / dúvida");
-              [a.nome||a.reviewerId||"avaliador",conc,a.fezSentido||a.feedback||a.pensamento||"—",a.pulga||"—"].forEach(t=>tr.append(node("td","",String(t))));
+              [({"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.nome]||a.nome||{"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.reviewerId]||a.reviewerId||"avaliador"),conc,a.fezSentido||a.feedback||a.pensamento||String(a.opiniao||"").split(/(?<=[.!?])\s+/).slice(0,2).join(" ")||"—",a.pulga||String(a.opiniao||"").split(/(?<=[.!?])\s+/).find(x=>/pulga|dúvida|duvida|ficou|conferir|voltar/i.test(x))||"Sem pulga registrada neste dia — o que ele escreveu não deixou dúvida aberta pra mim."].forEach(t=>tr.append(node("td","",String(t))));
               tb.append(tr)});
             tab.append(tb);wrap.append(tab);avSec.append(wrap)}
           box.append(avSec);
@@ -3447,7 +3447,7 @@ function pintaLista(){const box=$('mrLista');box.replaceChildren();
   ...locais.map(j=>({j,local:true}))];
  if(!todos.length){box.append(el('div','empty',
   'Nenhuma jogada salva ainda. Termina um infinito/desafio e aperta “Salvar jogada”.'));return}
- const porPagina=10,paginas=Math.max(1,Math.ceil(todos.length/porPagina));
+ const porPagina=5,paginas=Math.max(1,Math.ceil(todos.length/porPagina));
  pagina=Math.min(pagina,paginas-1);
  todos.slice(pagina*porPagina,pagina*porPagina+porPagina)
   .forEach(({j,local})=>{const item=el('div','mr-item'+
@@ -3691,7 +3691,7 @@ async function carregaTimeline(){try{const d=await api('/cofre');
 function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
  if(!ctEventos.length){box.append(el('div','empty',
   'Nenhum evento de cofre gravado ainda — nasce na próxima revisão/estudo.'));return}
- const porPagina=10,paginas=Math.ceil(ctEventos.length/porPagina);
+ const porPagina=5,paginas=Math.ceil(ctEventos.length/porPagina);
  ctPagina=Math.min(ctPagina,paginas-1);
  const tabela=el('table','ct-table'),thead=el('thead'),tr=el('tr');
  ['Quando','O que fez','Marca / nota','Motivo','Feedback']
@@ -3741,11 +3741,10 @@ function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
  const nuvem=el('div','');nuvem.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:14px;border:1px solid #4b4269;border-radius:12px;background:#141126';
  const max=Math.max(1,...dados.nuvem.map(t=>t.total));
  if(!dados.nuvem.length)nuvem.append(el('span','empty','Sem termos repetidos ainda.'));
- dados.nuvem.forEach(t=>{const b=el('button','',t.termo+' '+t.total);b.type='button';
+ dados.nuvem.forEach(t=>{const b=el('span','',t.termo+' '+t.total);
   b.title=Object.entries(t.fontes).map(([f,n])=>f+' '+n).join(' · ');
-  b.style.cssText='border:0;background:transparent;color:'+(temaSel===t.termo?'#ffd34d':'#d8ccff')+';font-weight:900;cursor:pointer;font-size:'+Math.round(13+29*Math.sqrt(t.total/max))+'px;line-height:1.1';
-  b.onclick=()=>carrega(temaSel===t.termo?'':t.termo);nuvem.append(b)});
- box.append(el('h4','','☁️ Nuvem de termos — clica pra filtrar tema'),nuvem);
+  b.style.cssText='color:#d8ccff;font-weight:900;font-size:'+Math.round(13+29*Math.sqrt(t.total/max))+'px;line-height:1.1';nuvem.append(b)});
+ box.append(el('h4','','☁️ O que ele mais pensa (não o que ele digita)'),el('p','stat-sub','Termos do pensamento dele: diário, opinião sobre avaliadores e cofre. Resposta de inbox não entra — isso é digitação, não pensamento. Sem clique.'),nuvem);
  if(temaSel){box.append(el('h4','','Tema: '+temaSel));
   dados.temaTrechos.forEach(x=>box.append(el('p','stat-sub','['+x.fonte+(x.data?' '+x.data:'')+(x.avaliador?' · '+x.avaliador:'')+'] '+x.trecho)));
   if(!dados.temaTrechos.length)box.append(el('p','empty','Nenhum trecho com esse tema.'))}

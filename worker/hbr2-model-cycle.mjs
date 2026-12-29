@@ -391,7 +391,7 @@ export function buildThorReflection(candidate, comparison, evaluation, previous 
 // nao prova). Resto do THOR mantem a escrita atual; isto nao e voz.
 export function renderThorReflection(reflection) {
   const nl = String.fromCharCode(10);
-  const paragrafos = ['## Diário de reflexão do THOR'];
+  const paragrafos = ['## Diário de reflexão do THOR','','**O que percebi de novo**'];
   const descobertas = reflection.newDiscoveries || [];
   if (descobertas.length) {
     const totalDelta = descobertas.reduce((t, i) => t + (Number(i.delta) || 0), 0);
@@ -399,18 +399,21 @@ export function renderThorReflection(reflection) {
       descobertas.length + ' padrão(ões) com evidência nova ou maior nos replays, somando +' + totalDelta +
       ' registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi ' +
       descobertas.map(item => item.feature + ' (' + item.previous + ' → ' + item.current + ', +' + item.delta + ')').join(', ') +
-      '. Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído.');
+      '. Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído. O que isso muda na minha leitura: terceiro homem e tabelinha são a defesa sendo quebrada sem a bola parar; apoio, corrida sem bola e atração de pressão são o espaço nascendo antes do passe; passe sob pressão é o teste de se eu rifo ou sustento a posse. Contagem maior não prova que escolhi melhor — prova onde olhar, e o denominador manda: padrão raro que aparece pouco vale mais que volume repetido do mesmo desenho.');
   } else {
     paragrafos.push('Hoje eu não achei padrão tático novo comprovado nos replays, e prefiro dizer isso limpo a vender fumaça: zero evidência nova não é fracasso, é o denominador me lembrando que métrica de gerador não substitui replay. Quem confunde as duas coisas compra jogador pelo highlight.');
   }
+  paragrafos.push('','**O que melhorei no gerador**');
   const melhorias = reflection.improvements || [];
   if (melhorias.length) paragrafos.push('No gerador, o que eu leio é o seguinte: ' +
     melhorias.join(' ') +
     ' Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.');
+  paragrafos.push('','**O que considero crítico ou ruim**');
   const problemas = reflection.problems || [];
   if (problemas.length) paragrafos.push('Agora a parte que dói, porque é nela que mora o desconto: ' +
     problemas.join(' ') +
     ' É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.');
+  paragrafos.push('','**Minha opinião sobre a movimentação**');
   const mov = reflection.movementSnapshot || {};
   const movCounts = Object.entries(mov.counts || {}).filter(([, c]) => Number(c) > 0);
   const movTotal = movCounts.reduce((t, [, c]) => t + Number(c), 0);
@@ -422,6 +425,7 @@ export function renderThorReflection(reflection) {
           Math.round(Number(count) / movTotal * 100) + '% do total)').join('; ') +
         '. Percentual sem denominador é torcida; com denominador, vira decisão.'
       : ' Sem registro contado, eu não invento percentual pra enfeitar a frase.'));
+  paragrafos.push('','**Opiniões que revisei desde a avaliação anterior**');
   if (reflection.previousReflectionDate && reflection.revisions?.length) {
     paragrafos.push('E eu mudei de ideia, que é o que gente honesta faz quando o número manda: ' +
       reflection.revisions.map(item => 'em ' + item.topic + ' eu classificava como "' +
@@ -434,6 +438,7 @@ export function renderThorReflection(reflection) {
   } else {
     paragrafos.push('Esta é minha primeira autoavaliação registrada: a partir daqui, cada opinião minha tem um preço de ontem pra comparar. Sem histórico, qualquer um parece gênio.');
   }
+  paragrafos.push('','**Próxima coisa que preciso provar**');
   paragrafos.push('A próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.');
   paragrafos.push('_' + (reflection.note || 'Autoavaliação baseada nos dados disponíveis.') + '_');
   return paragrafos.join(nl + nl);
@@ -1636,11 +1641,44 @@ async function regenerarRelatorio(dateArg) {
     JSON.stringify(publicado) + String.fromCharCode(10));
   process.stdout.write(recorded.narrative + String.fromCharCode(10));
 }
+// Publica NOVA versao do lab (v6+) do template atual, mesmo candidato:
+// regenerar-relatorio republicava a v5 velha; isto forca versao nova
+// com salvar/rever e motor atual, via Blobs adm (senha no ambiente).
+async function publicarLab(dateArg) {
+  const date = dateArg ? validDate(dateArg) : todayInSaoPaulo();
+  const folder = path.join(MODELS_DIR, date);
+  const candidate = await readJsonFile(path.join(folder, 'modelo.json'), null);
+  if (!candidate) throw new Error('Sem modelo.json em ' + folder);
+  const artifact = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
+  const recorded = await recordThorReflection(candidate, artifact?.comparison, artifact?.evaluation);
+  const summary = buildDailySummary(candidate, artifact?.comparison, artifact?.evaluation, recorded.reflection);
+  const report = renderDailyReport(candidate, artifact?.comparison, artifact?.evaluation, recorded.reflection) + String.fromCharCode(10);
+  await fs.writeFile(path.join(folder, 'relatorio.md'), report, { mode: 0o640 });
+  const indexPath = path.join(MODELS_DIR, 'html-versions.json');
+  const index = await readJsonFile(indexPath, { schemaVersion: 1, items: [] });
+  if (!Array.isArray(index.items)) index.items = [];
+  const version = Math.max(6, index.items.reduce((m,i)=>Math.max(m,Number(i.version)||0),0) + 1);
+  const entry = { version, date, modelId: candidate.modelId,
+    path: 'public/hbr2-desafio/' + date + '-v' + version + '.html', summary };
+  index.items = [...index.items.filter(i=>!(i.date===date&&i.version===version)), entry].slice(-365);
+  const base = await readCurrentChallengeTemplate();
+  const html = buildDailyCandidateHtml(base.template, candidate, version, HTML_API_BASE, summary, base);
+  await fs.writeFile(path.join(folder, 'desafio-v' + version + '.html'), html, { mode: 0o640 });
+  await writeJsonAtomic(indexPath, index);
+  const publicado = await publicarLabSite(entry, html, report, index.items);
+  process.stdout.write('RESUMO: lab v' + version + ' gerado do template atual | publicado=' +
+    JSON.stringify(publicado) + ' | url=https://haxballboard.netlify.app/hbr2-desafio/' +
+    date + '-v' + version + '.html' + String.fromCharCode(10));
+  if (!publicado.published) process.stdout.write('RESUMO: NAO publicou (' + publicado.reason +
+    ') — carrega o ambiente: set -a; . /opt/jojo-hbr2-agent/thor-schedule.env; set +a; e roda publicar-lab de novo' + String.fromCharCode(10));
+}
+
 async function main() {
   const [command = 'status', date, ...reason] = process.argv.slice(2);
   if (command === 'prepare' || command === 'lab' || command === 'prepare-lab') return prepare(date); // lab: gera candidata privada padrao (v5+) sem promover site publico
   if (command === 'summary') return summarize(date);
   if (command === 'regenerar-relatorio') return regenerarRelatorio(date);
+  if (command === 'publicar-lab') return publicarLab(date);
   if (command === 'sync') return syncLatestKnowledge(date);
   if (command === 'approve') return approve(date, reason.includes('--manual'));
   if (command === 'reject') return reject(date, reason.join(' '));

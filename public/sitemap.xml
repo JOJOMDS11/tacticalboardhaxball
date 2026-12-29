@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://haxballboard.netlify.app/</loc></url>
-<url><loc>https://haxballboard.netlify.app/desafios</loc></url>
-<url><loc>https://haxballboard.netlify.app/replay</loc></url>
-<url><loc>https://haxballboard.netlify.app/desafio-v13.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/sobre.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/como-jogar.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/guias-taticos.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/faq.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/about.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/contact.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/privacy.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/terms.html</loc></url>
-<url><loc>https://haxballboard.netlify.app/twitch</loc></url>
+<url><loc>https://haxballboard.netlify.app/</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://haxballboard.netlify.app/desafios</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://haxballboard.netlify.app/about.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://haxballboard.netlify.app/contact.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://haxballboard.netlify.app/privacy.html</loc><lastmod>2026-12-29</lastmod></url>
+<url><loc>https://haxballboard.netlify.app/terms.html</loc><lastmod>2026-12-29</lastmod></url>
 </urlset>

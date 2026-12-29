@@ -1,9 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /.netlify/functions/
-Disallow: /api/
 Disallow: /hbr2-modelos.html
 Disallow: /hbr2-avaliacao.html
 Disallow: /hbr2-bifurcacao.html
-Disallow: /hbr2-thor-desafios.html
+Disallow: /hbr2-cofre.html
+Disallow: /hbr2-desafio/
 Sitemap: https://haxballboard.netlify.app/sitemap.xml

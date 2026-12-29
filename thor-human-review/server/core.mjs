@@ -3661,8 +3661,8 @@ export function createHandler({ store: storeRaw, env }) {
         const porAvaliador={};
         for(const d of dms){ const a=porAvaliador[d.reviewerId] ||= {reviewerId:d.reviewerId,nome:d.reviewerName,total:0,novasProAdm:0,naoLidasPeloAvaliador:0};
           a.total++; if(d.novaProAdm)a.novasProAdm++; if(!d.lidaPeloAvaliador)a.naoLidasPeloAvaliador++; }
+        // Nuvem = o que ele PENSA, nao o que digita: inbox fora.
         const documentos=[];
-        for(const d of dms) if(d.thorResponde) documentos.push({fonte:'inbox',data:d.date,avaliador:d.reviewerName,texto:d.thorResponde});
         for(const k of await store.list('thor-diary/').catch(()=>[])){
           const d=await store.get(k).catch(()=>null); if(!d)continue;
           const textos=[...(Array.isArray(d.lines)?d.lines:[]),
@@ -3683,7 +3683,7 @@ export function createHandler({ store: storeRaw, env }) {
           temaTrechos:tema?filtrarTema(documentos,tema):[],
           fontes:{documentos:documentos.length,
             diario:documentos.filter(d=>d.fonte==='diario').length,
-            inbox:documentos.filter(d=>d.fonte==='inbox').length,
+            inbox:0,
             cofre:documentos.filter(d=>d.fonte==='cofre').length} });
       }
       if (route === '/admin/mente-dms/visto' && request.method === 'POST') {
@@ -3897,6 +3897,20 @@ export function createHandler({ store: storeRaw, env }) {
             if (arr(d?.avaliadores).length) cur.avaliadores = d.avaliadores;
             if (!cur.title) cur.title = date.split('-').reverse().join('/') + ' — aprendi';
           }
+        }
+        const nomesAv = await reviewerNames().catch(() => ({}));
+        const nomeFixo = { 'avaliador-1':'jojos','avaliador-2':'kun','avaliador-3':'viooo','avaliador-4':'jpz','avaliador-5':'thigas' };
+        for (const d of byDate.values()) {
+          d.avaliadores = arr(d.avaliadores).map(a => {
+            const id = a.reviewerId || (String(a.nome||'').startsWith('avaliador-') ? a.nome : null);
+            const opiniao = String(a.opiniao || a.feedback || a.pensamento || '');
+            const frases = opiniao.split(/(?<=[.!?])\s+/).filter(Boolean);
+            return { ...a,
+              nome: nomeFixo[id] || nomesAv[id] || a.nome || id || 'avaliador',
+              fezSentido: a.fezSentido || frases.slice(0,2).join(' ') || '—',
+              pulga: a.pulga || frases.find(x=>/pulga|dúvida|duvida|ficou|conferir|voltar/i.test(x)) ||
+                'Sem pulga registrada neste dia — o que ele escreveu não deixou dúvida aberta pra mim.' };
+          });
         }
         return [...byDate.values()]
           .sort((a, b) => b.date.localeCompare(a.date));

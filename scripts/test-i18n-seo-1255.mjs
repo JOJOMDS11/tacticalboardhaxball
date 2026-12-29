@@ -1,0 +1,10 @@
+import fs from 'node:fs';const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');const must=(c,m)=>{if(!c)throw new Error(m)};
+const home=read('index.html'),main=read('main.js'),i18n=read('public/i18n.js'),des=read('public/desafio-v13.html');
+must(home.includes('Your language?')&&home.includes('data-entry-lang="tr"'),'gate bandeiras');
+must(!home.includes('Conectar os dois tempos'),'dois tempos removido');
+must(home.includes('jojoGoogleButton')&&home.includes('Haxball Daily Challenge')&&home.includes('günlük haxball meydan okuma'),'google+daily+TR');
+must(main.includes('Entendi, continuar')&&main.includes('Anladım, devam et'),'entendi 4 linguas');
+must(i18n.includes('haxball-language')&&i18n.includes('/api/challenge/google')&&i18n.includes('jojoEntryNewsV2'),'i18n gate/google');
+must(des.includes('howToLangBar')&&des.includes('data-jojo-lang="es"')&&des.includes('daily tactical puzzle'),'desafio como jogar bandeiras');
+for(const f of['about','contact','privacy','terms'])must(read('public/'+f+'.html').includes('/i18n.js'),f+' i18n');
+console.log('RESUMO: i18n-seo-1255 OK gate bandeiras novidade sem-dois-tempos google-opcional home/desafio/static 4-linguas SEO daily+TR');

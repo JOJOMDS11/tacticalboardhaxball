@@ -374,7 +374,7 @@ let last = null;
 let startPos = null;
 let history = [];
 const maxHistory = 10;
-let currentLang = 'pt';
+let currentLang = (new URLSearchParams(location.search).get('lang')||'').slice(0,2) || 'pt';
 try {
   const savedLanguage = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('haxball-language');
   if (['pt', 'en', 'tr', 'es'].includes(savedLanguage)) currentLang = savedLanguage;
@@ -581,6 +581,12 @@ function replayShortcutSignature(value){
   const modifiers=parts.filter(part=>['ctrl','alt','meta','shift'].includes(part)).sort();
   return [...modifiers,key].join('+');
 }
+
+Object.assign(replayTranslations.pt,{newsTitle:'✨ NOVIDADES: REPLAY, DESAFIO E SALAS',newsIntro:'Replay HBR2, desafio tático, quadro e salas em tempo real para discutir com seu time. Veja tudo que tem no site.',newsChallengeTitle:'🧠 Desafio Haxball',newsChallengeText:'Planeje movimentos, passes e chute para fazer gol contra a defesa azul, no desafio do dia ou no modo infinito.',newsRoomTitle:'👥 Sala em tempo real',newsRoomText:'Crie uma sala, convide seu time e discutam replay, desenho e tática juntos em tempo real.',newsBoardTitle:'♟️ Quadro tático',newsBoardText:'Monte formações, desenhe jogadas, use sombras e exporte o quadro para explicar a estratégia.',newsHighlightTitle:'🎬 Baixe seu highlight',newsHighlightText:'Exporte o último gol do replay em MP4. Também dá para baixar cada gol diretamente na ficha ou na lista de eventos.',newsGoogleOptional:'Login com Google é opcional. Você pode continuar sem login.',newsDismiss:'Entendi, continuar'});
+Object.assign(replayTranslations.en,{newsTitle:'✨ NEW: REPLAY, CHALLENGE AND ROOMS',newsIntro:'HBR2 replay, tactical challenge, board and real-time rooms to discuss with your team. See everything on the site.',newsChallengeTitle:'🧠 Haxball Challenge',newsChallengeText:'Plan moves, passes and a shot to score against the blue defense in the daily or infinite challenge.',newsRoomTitle:'👥 Real-time room',newsRoomText:'Create a room, invite your team and discuss replays, drawings and tactics together in real time.',newsBoardTitle:'♟️ Tactical board',newsBoardText:'Build formations, draw plays, use shadows and export the board to explain your strategy.',newsHighlightTitle:'🎬 Download your highlight',newsHighlightText:'Export the latest replay goal as MP4, or download any goal from the player sheet or event list.',newsGoogleOptional:'Google sign-in is optional. You can continue without signing in.',newsDismiss:'Got it, continue'});
+Object.assign(replayTranslations.tr,{newsTitle:'✨ YENİLİK: REPLAY, MEYDAN OKUMA VE ODALAR',newsIntro:'HBR2 replay, taktik meydan okuma, tahta ve takımınla konuşmak için gerçek zamanlı odalar. Sitedeki her şeyi gör.',newsChallengeTitle:'🧠 Haxball Meydan Okuma',newsChallengeText:'Günlük veya sonsuz meydan okumada mavi savunmaya gol atmak için hareketleri, pasları ve şutu planla.',newsRoomTitle:'👥 Gerçek zamanlı oda',newsRoomText:'Oda oluştur, takımını davet et; replay, çizim ve taktikleri gerçek zamanlı birlikte konuşun.',newsBoardTitle:'♟️ Taktik tahtası',newsBoardText:'Dizilişler kur, oyunlar çiz, gölgeleri kullan ve stratejiyi anlatmak için tahtayı dışa aktar.',newsHighlightTitle:'🎬 Önemli anını indir',newsHighlightText:'Replay’deki son golü MP4 olarak dışa aktar veya oyuncu kartından ya da olay listesinden herhangi bir golü indir.',newsGoogleOptional:'Google ile giriş isteğe bağlıdır. Giriş yapmadan devam edebilirsin.',newsDismiss:'Anladım, devam et'});
+Object.assign(replayTranslations.es,{newsTitle:'✨ NOVEDADES: REPLAY, DESAFÍO Y SALAS',newsIntro:'Replay HBR2, desafío táctico, pizarra y salas en tiempo real para discutir con tu equipo. Mira todo lo que hay en el sitio.',newsChallengeTitle:'🧠 Desafío Haxball',newsChallengeText:'Planifica movimientos, pases y tiro para marcar contra la defensa azul en el desafío diario o infinito.',newsRoomTitle:'👥 Sala en tiempo real',newsRoomText:'Crea una sala, invita a tu equipo y discutan replay, dibujos y táctica juntos en tiempo real.',newsBoardTitle:'♟️ Pizarra táctica',newsBoardText:'Crea formaciones, dibuja jugadas, usa sombras y exporta la pizarra para explicar la estrategia.',newsHighlightTitle:'🎬 Descarga tu highlight',newsHighlightText:'Exporta el último gol del replay en MP4 o descarga cualquier gol desde la ficha o la lista de eventos.',newsGoogleOptional:'Iniciar sesión con Google es opcional. Puedes continuar sin iniciar sesión.',newsDismiss:'Entendido, continuar'});
+
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
 }
@@ -702,9 +708,8 @@ function updateTexts() {
   document.querySelectorAll('[data-i18n-pt][data-i18n-en]').forEach(element => {
     element.textContent = element.getAttribute(currentLang === 'en' ? 'data-i18n-en' : 'data-i18n-pt');
   });
-  document.title = currentLang === 'en'
-    ? 'Haxball Tactical Board | JOJO Haxball'
-    : 'Quadro Tático Haxball | JOJO Haxball';
+  document.title = ({pt:'Haxball Replay, Quadro Tático e Desafio | JOJO Haxball',en:'Haxball Replay Analyzer, Tactical Board & Challenge | JOJO Haxball',tr:'Haxball Replay Analizi, Taktik Tahtası ve Meydan Okuma | JOJO Haxball',es:'Haxball Replay, Pizarra Táctica y Desafío | JOJO Haxball'}[currentLang]||document.title);
+  window.dispatchEvent(new CustomEvent('jojo-language',{detail:currentLang}));
   const yearElement = document.getElementById('siteYear');
   if (yearElement) yearElement.textContent = new Date().getFullYear();
 

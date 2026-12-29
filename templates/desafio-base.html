@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desafio v24 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Haxball replay challenge: monte a jogada, passe, tabela e chute contra a defesa azul do THOR. Desafio diário e infinito de HaxBall 3v3, grátis no navegador."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>Desafio v24 · JOJO Haxball</title>
 <style>body{margin:0 auto;max-width:1100px;padding:10px;background:#17151c;color:#eee;font:13px Arial;color-scheme:dark}
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}button{font:700 13px Arial;color:#eee;background:#2a2532;border:1px solid #554a63;border-radius:6px;padding:8px 12px;cursor:pointer}
 #bar{background:#2a1830;border:1px solid #9b4fc4;border-radius:8px;padding:8px}#who{font-size:16px;min-width:230px}#go,.on{background:#8d12c9}.big{font-size:18px;padding:12px 34px}#pa{background:#2457e6}#ch{background:#d96a0b}.big.on{outline:3px solid #fff}.big:disabled{background:#39343f!important;border-color:#514b59!important;color:#85808b!important;opacity:.72;cursor:not-allowed;outline:0}
@@ -60,7 +60,7 @@ details{margin-top:12px}summary{cursor:pointer;padding:8px 0;color:#d9b8ee}#who{
 .box #challengeRankingList li:nth-child(1){border-color:#ffb867;background:#3a2a18}.box #challengeRankingList li:nth-child(2){border-color:#9d14db;background:#2b1237}.box #challengeRankingList li:nth-child(3){border-color:#5865f2;background:#1c1f42}
 kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1px solid #ffffff88;border-bottom-width:3px;border-radius:5px;background:#0006;color:#fff;font:700 11px Arial;text-align:center}
 .dicatxt{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#eee}.dicatxt kbd{margin:0;border-color:#ffb867;color:#ffd28d}
-#bar #go{flex:1;min-width:200px;font-size:22px;padding:14px;background:#7c3aed;border:2px solid #bbf7d0;color:#052e16;box-shadow:0 0 22px #22c55eaa}#go kbd{background:#052e16}
+#bar #go{flex:1;min-width:200px;font-size:22px;padding:14px;background:#7c3aed;border:2px solid #e9b7ff;color:#fff;box-shadow:0 0 22px #b917ffaa}#go kbd{background:#2b1237}
 #bar .jogar{margin-left:0}.chip.posse{border-color:#9b10e0;margin-left:auto}
 #ord{min-height:40px;margin:6px 0 0!important}#who{min-width:230px!important}#bar{min-height:76px}.chip.posse{min-width:210px}
 #pick .bolaStatus{margin-left:2ch;border-color:#9b10e0;cursor:default;pointer-events:none}
@@ -87,7 +87,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 #win{position:fixed;inset:0;z-index:50;place-content:center;justify-items:center;background:#0b0710cc;padding:16px}
 #win #wt{width:min(86vw,340px);box-sizing:border-box;padding:22px;border:2px solid #b917ff;border-radius:18px 18px 0 0;border-bottom:0;background:#1d1426;text-align:center;color:#fff;white-space:normal;font-size:14px}
 #win p{width:min(86vw,340px);box-sizing:border-box;margin:0;padding:0 22px 22px;border:2px solid #b917ff;border-top:0;border-radius:0 0 18px 18px;background:#1d1426}
-#win #nx{width:100%;padding:14px;font-size:17px;font-weight:bold;background:#7c3aed;color:#06210f;border:0;border-radius:10px;cursor:pointer}
+#win #nx{width:100%;padding:14px;font-size:17px;font-weight:bold;background:#7c3aed;color:#fff;border:0;border-radius:10px;cursor:pointer}
 .wg{font-size:24px;font-weight:800}.wp{font-size:52px;font-weight:900;color:#4ade80;line-height:1.1}.ws{color:#a99bb5}
 .wl{margin:14px 0;border-top:1px solid #3d2b4c;border-bottom:1px solid #3d2b4c;padding:8px 0}.wl div{display:flex;justify-content:space-between;padding:3px 0}.wr{color:#e9b3ff}
 </style>
@@ -101,7 +101,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 <button type="button" id="howToPlayButton" aria-haspopup="dialog" aria-controls="howToPlayDialog"><span class="how-icon" aria-hidden="true">🎮</span><span>COMO JOGAR<small>Aprenda a montar a jogada e fazer o gol</small></span></button>
 <div id="howToPlayDialog" role="presentation" hidden>
   <section id="howToPlayCard" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle" aria-describedby="howToPlayIntro">
-    <h2 id="howToPlayTitle">⚽ Como jogar o Desafio</h2>
+    <div id="howToLangBar" class="jojo-language-bar" style="position:static;transform:none;justify-content:center;margin:0 0 12px"><span>Your language?</span><button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-label="Português"><img src="/assets/flags/br.svg" alt=""><span>Português</span></button><button type="button" class="jojo-language-choice" data-jojo-lang="en" aria-label="English"><img src="/assets/flags/us.svg" alt=""><span>English</span></button><button type="button" class="jojo-language-choice" data-jojo-lang="tr" aria-label="Türkçe"><img src="/assets/flags/tr.svg" alt=""><span>Türkçe</span></button><button type="button" class="jojo-language-choice" data-jojo-lang="es" aria-label="Español"><img src="/assets/flags/es.svg" alt=""><span>Español</span></button></div><h2 id="howToPlayTitle">⚽ Como jogar o Desafio</h2>
     <p class="how-intro" id="howToPlayIntro">Seu objetivo é construir uma jogada e marcar gol antes que a defesa azul ou o goleiro impeçam a finalização.</p>
     <ol>
       <li><b>Escolha quem.</b> Clique num vermelho ou use <b><span data-tecla="j1"></span> <span data-tecla="j2"></span> <span data-tecla="j3"></span></b>. O contorno dele fica na cor da ação escolhida.</li>
@@ -151,7 +151,7 @@ if(!seen)show();
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
 <div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="tb" disabled title="Quem recebeu devolve pra quem passou">⇄ TABELA</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
-<div class="r" id="passWaitRow" hidden style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, mas pressiona sem fantasma</small></div>
+<div class="r" id="passWaitRow" style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, mas pressiona sem fantasma</small></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
 <div id="win"><div id="wt"></div><p><button id="again" hidden>Jogar de novo</button><button id="nx">Próximo desafio</button></p></div>
@@ -956,7 +956,7 @@ const close0=()=>{$('lose').style.display='none';$('win').style.display='none'};
 let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPanY=0,fieldPointers=new Map(),fieldPinch=null;
 function actor(){if(sel!=null)return sel;if(pv?.s?.own!=null&&plannedPasses(o)>0&&pv.ev.pass>=plannedPasses(o)&&!plannedShot(o))return pv.s.own;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
-const COR_J=['#ffb020','#22d3ee','#a3e635'];
+const COR_J=['#ffb020','#22d3ee','#ff48c4'];
 const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
 function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,seq:[],to:null});
@@ -1052,7 +1052,7 @@ $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar')
 const temBola=s.own===i||s.own==null||!!pv?.ev.got[i]||o.k?.t==='passe'&&i!==o.k.i;$('pa').disabled=!temBola;$('ch').disabled=!temBola;$('pa').setAttribute('aria-disabled',String(!temBola));$('ch').setAttribute('aria-disabled',String(!temBola));
 $('pa').classList.toggle('on',temBola&&mode=='passe');$('ch').classList.toggle('on',temBola&&mode=='chute');
 [...$('top').children].forEach((e,i)=>e.classList.toggle('on',i==(DIA?6:n)));
-const waitRow=$('passWaitRow'),waitInput=$('passWait'),waitOut=$('passWaitOut');if(waitRow){const showWait=!busy&&o.k?.t==='passe';waitRow.hidden=!showWait;if(showWait){const hold=Math.max(0,Math.min(120,o.k.h||0));if(document.activeElement!==waitInput)waitInput.value=hold;waitOut.textContent=hold?'espera '+(hold/60).toFixed(1).replace('.',',')+'s':'solta já';const forceInput=$('passForce'),forceOut=$('passForceOut');if(forceInput&&forceOut){const forcePct=Math.round(passForceOf(o.k)*100);if(document.activeElement!==forceInput)forceInput.value=forcePct;forceOut.textContent=forcePct+'%'}}}
+const waitRow=$('passWaitRow'),waitInput=$('passWait'),waitOut=$('passWaitOut');if(waitRow){const showWait=true;waitRow.hidden=false;waitRow.style.opacity=(!busy&&o.k?.t==='passe')?'1':'.55';if(showWait){const hold=Math.max(0,Math.min(120,o.k.h||0));if(document.activeElement!==waitInput)waitInput.value=hold;waitOut.textContent=hold?'espera '+(hold/60).toFixed(1).replace('.',',')+'s':'solta já';const forceInput=$('passForce'),forceOut=$('passForceOut');if(forceInput&&forceOut){const forcePct=Math.round(passForceOf(o.k)*100);if(document.activeElement!==forceInput)forceInput.value=forcePct;forceOut.textContent=forcePct+'%'}}}
 $('ord').textContent='';const tag=(t,key,details,del)=>{
  const frio=congelado(key),cor=COR_J[details.player]||'#59446a';
  const wrap=document.createElement('span');wrap.className='order-action'+(frio?' frio':'');wrap.style.setProperty('--cor',cor);
@@ -1193,7 +1193,7 @@ const totalText=n==5?'\nPontos desta jogada: '+T+'\nTotal do Infinito: '+infinit
 const linhas=el('div','wl','');P.filter(p=>p[1]).forEach(p=>{const l=el('div','',p[0]);l.append(el('b','',(p[1]>0?'+':'')+p[1]));linhas.append(l)});
 if(hard){const l=el('div','','Modo difícil');l.append(el('b','','x1,5'));linhas.append(l)}
 $('wt').replaceChildren(el('div','wg','⚽ GOL!'),el('div','wp',T.toLocaleString('pt-BR')),el('div','ws','pontos'),linhas,el('div','wr',n==5&&!DIA?'Total '+infiniteScore.toLocaleString('pt-BR')+' · Sequência '+streak+' 🔥':'Recorde '+rec.toLocaleString('pt-BR')))}
-$('again').hidden=Boolean(window.HBR2_DAILY_CANDIDATE);
+$('again').hidden=true;
 $('win').style.display='grid';
 }
 S.forEach((_,i)=>{const e=document.createElement('button');e.textContent='Desafio '+(i+1);e.onclick=()=>{if(busy)return;DIA=false;n=i;lives=3;void startChallengeSeriesRun();load()};$('top').append(e)});{const e=document.createElement('button');e.textContent='∞ Infinito';e.onclick=()=>{if(busy||(n==5&&!DIA&&lives>0))return;DIA=false;n=5;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');novo()};$('top').append(e)}
@@ -1433,7 +1433,7 @@ $('c').addEventListener('pointerdown',e=>{if(mode!='passe2'||busy||!lives||e.but
 // Botão TABELA: um clique, quem recebeu devolve pra quem passou (sem precisar PASSE + clicar no jogador).
 const botaoTabela=$('tb');
 const estadoTabela=()=>{const d=recebedor(),ultimo=chainOf(o).filter(a=>a.t==='passe').at(-1);return(!busy&&d&&ultimo&&ultimo.i!==d.i)?{d,para:ultimo.i}:null};
-const atualizaBotaoTabela=()=>{const e=estadoTabela();botaoTabela.disabled=!e;botaoTabela.textContent=e?'⇄ TABELA '+NM[e.d.i]+'→'+NM[e.para]:'⇄ TABELA'};
+const atualizaBotaoTabela=()=>{const e=estadoTabela();botaoTabela.disabled=!e;botaoTabela.textContent='⇄ TABELA';botaoTabela.title=e?('Só se tu clicar: '+NM[e.d.i]+' devolve pra '+NM[e.para]):'Tabela só depois de passe dominado, e só clicando'};
 botaoTabela.onclick=()=>{const e=estadoTabela();if(!e)return say('Tabela só depois de um passe dominado, com passe sobrando no lance.');if(trava('secondary'))return;const alvo=o.mv[e.para]||s.a[e.para];save();appendAction(o,{i:e.d.i,t:'passe',to:e.para,x:cl(alvo.x,520),y:cl(alvo.y,210)});mode=null;sel=e.para;draw();say('Tabela feita: '+NM[e.d.i]+' → '+NM[e.para]+'. Agora passe, tabela ou chute.')};
 const desenhaSemBotaoTabela=draw;draw=function(f){desenhaSemBotaoTabela(f);atualizaBotaoTabela()};
 draw();
@@ -1872,7 +1872,7 @@ addEventListener('keydown',e=>{
  const a=Object.keys(TECLAS).find(a=>TECLAS[a]==k);if(!a)return;e.preventDefault();
  if(a[0]=='j'&&a.length==2){sel=a[1]-1;mode=null;draw()}else if(a=='desfazer')undo();else $({mover:'mv',passe:'pa',chute:'ch',carregar:'cg',jogar:'go',limpar:'cl'}[a]).click()
 },true);
-const COR_ACAO={passe:'#2457e6',chute:'#d96a0b',mover:'#22d3ee',carregar:'#22c55e'};
+const COR_ACAO={passe:'#2457e6',chute:'#d96a0b',mover:'#22d3ee',carregar:'#e9b3ff'};
 const desenhaSemContorno=draw;
 draw=function(f){desenhaSemContorno(f);aplicaTeclas();if(busy||f)return;const i=actor(),ultimaAcao=chainOf(o).at(-1),a=mode||(ultimaAcao&&ultimaAcao.i==i?ultimaAcao.t:null);if(!COR_ACAO[a])return;
  x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.beginPath();x.arc(s.a[i].x,s.a[i].y,27,0,7);x.lineWidth=8;x.strokeStyle=COR_J[i];x.stroke();x.lineWidth=2;x.strokeStyle='#fff';x.beginPath();x.arc(s.a[i].x,s.a[i].y,32,0,7);x.stroke();x.restore()};
@@ -1900,7 +1900,7 @@ if(window.jojoSetChallengeLanguage)window.jojoSetChallengeLanguage(document.docu
 #jogadaSalvaBox[hidden]{display:none}
 #jogadaSalvaBox .js-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 #jogadaSalvaBox button{padding:9px 14px}
-#jogadaSalvaBox .js-salvar{background:#7c3aed;color:#052e16;border-color:#bbf7d0;font-weight:900}
+#jogadaSalvaBox .js-salvar{background:#7c3aed;color:#fff;border-color:#e9b7ff;font-weight:900}
 #jogadaSalvaStatus{color:#ffd28d;font-size:13px}
 #jogadaSalvaCanvas{width:100%;height:auto;border-radius:8px;background:#6e6e6e}
 #jogadaSalvaBox input[type=range]{flex:1;min-width:140px}
@@ -2088,7 +2088,7 @@ btn.onclick=()=>{const box=$('jogadaSalvaBox');
 const drawV6=draw;
 draw=function(f){drawV6(f);
  // selecionado M/P/C/V/Tabela brilha contornado
- const sel={mv:mode=='mover',pa:mode=='passe'||mode=='passe2',ch:mode=='chute',cg:mode=='carregar',tb:!!o.seq?.some(a=>a.t==='passe')&&mode=='tabela'};
+ const sel={mv:mode=='mover',pa:mode=='passe'||mode=='passe2',ch:mode=='chute',cg:mode=='carregar',tb:mode=='tabela'};
  for(const[id,on]of Object.entries(sel))$(id)?.classList.toggle('sel-v6',!!on);
  // carregar desativa ao receber/dominar: nao fica ativo atrapalhando
  if(mode=='carregar'&&pv?.ev?.got?.some(Boolean)&&o.c){mode=null;say('Dominou: CARREGAR desligado. Arraste pelo caminho do mouse pra curvar, P passe, C chute.')}
@@ -2097,7 +2097,7 @@ draw=function(f){drawV6(f);
  x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.textAlign='center';
  o.mv.forEach((m,i)=>{if(!m)return;x.globalAlpha=.5;x.beginPath();x.arc(m.x,m.y,15,0,7);x.fillStyle='#e53935';x.fill();x.lineWidth=3;x.strokeStyle=COR_J[i];x.stroke();x.globalAlpha=1;x.fillStyle='#fff';x.font='bold 11px Arial';x.fillText(NM[i],m.x,m.y+4);x.font='bold 10px Arial';x.fillText('ghost destino',m.x,m.y-22)});
  const ult=pv.F.filter(q=>q.own!=null&&q.kn>0).at(-1);
- if(ult){x.beginPath();x.arc(ult.b[0],ult.b[1],24,0,7);x.lineWidth=3;x.strokeStyle='#4cff7a';x.stroke();x.fillStyle='#4cff7a';x.font='bold 12px Arial';x.fillText(NM[ult.own]+' domina aqui',ult.b[0],ult.b[1]+42)}
+ if(ult){x.beginPath();x.arc(ult.b[0],ult.b[1],24,0,7);x.lineWidth=3;x.strokeStyle='#ffe14a';x.stroke();x.fillStyle='#ffe14a';x.font='bold 12px Arial';x.fillText(NM[ult.own]+' domina aqui',ult.b[0],ult.b[1]+42)}
  if(o.c?.via?.length){x.strokeStyle='#ffe14a';x.lineWidth=3;x.setLineDash([6,4]);x.beginPath();o.c.via.forEach((q,i)=>i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y));x.lineTo(o.c.x,o.c.y);x.stroke();x.setLineDash([]);x.fillStyle='#ffe14a';[...o.c.via,o.c].forEach(q=>{x.beginPath();x.arc(q.x,q.y,5,0,7);x.fill()})}
  x.restore()};
  // CARREGAR pelo caminho do mouse: arrastar desenha varios pontos (diagonal/curva), conta 1 movimento
