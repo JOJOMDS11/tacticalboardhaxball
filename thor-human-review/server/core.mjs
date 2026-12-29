@@ -14,7 +14,7 @@ import { cenaTeste04, simularTeste04, textoResultadoTeste04 }
   from './teste04-simulacao.mjs';
 import { termosDaMente, filtrarTema } from './mente-thor.mjs';
 import { criticaThorLance } from './critica-jogada.mjs';
-import { bifurcationChoiceExplanation } from '../bifurcation/engine.mjs';
+import { bifurcationChoiceExplanation, normalizeBifurcationRoles } from '../bifurcation/engine.mjs';
 import { derivePreferenceWeights, applyPreferenceModel,
   sorteadaBeforeAfter, reviewComment } from '../bifurcation/preference.mjs';
 import { buildNeuralCandidate } from '../bifurcation/neural.mjs';
@@ -2932,6 +2932,22 @@ export function createHandler({ store: storeRaw, env }) {
             Math.abs(other.provenance.sampleIndex - item.provenance.sampleIndex) < 240);
           if (near) return { error: 'Lances vizinhos da mesma partida parecem a mesma jogada.', status: 400 };
           const players = item.initialState?.players || [];
+          // Rede de seguranca (29/12/2026): papel cru do replay pode
+          // vir nulo/duplicado e derrubava o dia inteiro com HTTP 400.
+          // Normaliza GK/VL/PV por posicao e garante o focal (id como
+          // texto; sem focal valido, cai pro portador da bola) ANTES
+          // de validar. Estado sem 6 jogadores continua rejeitado.
+          if (players.length === 6) {
+            for (const p of players) p.id = String(p.id);
+            normalizeBifurcationRoles(players);
+            if (!players.some(p => p.id === String(item.focalPlayerId ?? ''))) {
+              const carrier = players.find(p => p.id === String(item.initialState?.carrierId ?? ''));
+              const focal = carrier || players.find(p => p.team === 'red') || players[0];
+              item.focalPlayerId = focal.id;
+              item.focalLabel = focal.role + ' ' + (focal.team === 'blue' ? 'azul' : 'vermelho');
+              item.focalTeam = focal.team;
+            } else item.focalPlayerId = String(item.focalPlayerId);
+          }
           // Sempre GK, VL e PV por time (jojos 28/12/2026): dois PV
           // (ou funcao repetida/faltando) nao gera mais.
           const funcoesOk = time => players.filter(p => p.team === time)

@@ -1038,8 +1038,14 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n';
   html = replaceHtmlExactlyOnce(html, '</div>\n<div class="r" id="top"></div>', '</div>\n' + banner + '<div class="r" id="top"></div>', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
-  if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
-  html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  // Template atual ja traz default da API (ranking/Google no /desafios
+  // direto, 29/12/2026): get('api')||'https://...sslip.io'. Aceitar
+  // qualquer default ('' ou URL) e por o HBR2_DAILY_API_BASE__ na
+  // frente, mantendo o default do template como ultimo fallback.
+  const apiDefault = apiLine && apiLine.match(/get\('api'\)\|\|('[^']*'|"[^"]*")/);
+  if (!apiLine || !apiDefault) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
+  html = replaceHtmlExactlyOnce(html, apiLine,
+    apiLine.replace(apiDefault[0], "get('api')||window.HBR2_DAILY_API_BASE__||" + apiDefault[1]), 'API fallback');
   html = replaceHtmlOneOf(html, [
     ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
     ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]

@@ -10,8 +10,7 @@
 // seis jogadores decidem autonomamente a cada estado e o ramo termina com
 // desfecho: gol, gol contra, chute sem gol (defesa ficou com a bola ou
 // segundo chute resolvido), posse controlada do adversário, posse mantida
-// por 20s sem finalizar, bola morta ou, em último caso, o teto de 30 segundos
-// (teto não é obrigação: gol/chute/perda encerram na hora que acontecem). Antes
+// por 7s sem finalizar, bola morta ou, em último caso, 12 segundos. Antes
 // eram só gol/posse/8s e a maioria cortava no meio, sem fim.
 //
 // Honestidade sobre o controlador: o repo não tinha controlador pros seis
@@ -31,13 +30,13 @@ export { EXTRAPOLATION_TYPICAL_MS, extrapolationTicks, perceivedState,
   detectMechanicsSignals, mechanicsSpeech, mechanicsKnowledge,
   MECHANICS_VERSION };
 
-export const BIFURCATION_VERSION = 'thor-bifurcation-v3';
+export const BIFURCATION_VERSION = 'thor-bifurcation-v2';
 export const BIFURCATION_PHYSICS_VERSION = 'bazinga-motor-kick-v1';
-export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v3';
+export const THOR_CONTROLLER_VERSION = 'thor-controller-heuristic-v2';
 export const BIFURCATION_CATEGORIES = ['com_bola', 'sem_bola', 'defensiva'];
 export const DAILY_QUOTA = Object.freeze({ com_bola: 1, sem_bola: 1, defensiva: 1 });
 export const DAILY_BIFURCATION_COUNT = 3;
-export const BRANCH_MAX_TICKS = 1800; // teto 30s a 60 ticks/s; desfecho encerra antes, sem obrigacao de usar os 30
+export const BRANCH_MAX_TICKS = 720; // 12 segundos a 60 ticks/s (frames a cada 6 ticks = teto de 121 do servidor)
 export const MIN_REPETITIONS = 30;
 export const MAX_REPETITIONS = 100;
 // Teto de candidatos retidos por categoria na geração em streaming: os de
@@ -78,14 +77,39 @@ const ownGoalOf = team => ({ x: -attackDir(team) * 550, y: 0 });
 const otherTeam = team => team === 'red' ? 'blue' : 'red';
 const roleLabel = p => (p.role || 'VL') + ' ' + (p.team === 'blue' ? 'azul' : 'vermelho');
 
+// Papel vem cru da amostra do replay: pode vir nulo, repetido (dois PV)
+// ou faltando. Regra do jojos (28/12/2026): sempre GK, VL e PV por
+// time, nunca dois PV. Conjunto ja valido fica como esta; conjunto
+// invalido e remontado pela posicao real: mais perto do proprio gol
+// e o GK, o do meio e o VL, o mais avancado e o PV. Sem isso a
+// publicacao da bifurcacao tomava HTTP 400 e o dia nao saia (29/12).
+export function normalizeBifurcationRoles(players) {
+  if (!Array.isArray(players)) return players;
+  for (const team of ['red', 'blue']) {
+    const mates = players.filter(q => q && q.team === team);
+    if (mates.length !== 3) continue;
+    const roleOf = q => String(q.role || q.label || '').trim().toUpperCase().split(/\s+/)[0];
+    const atuais = mates.map(roleOf).sort().join(',');
+    if (atuais === 'GK,PV,VL') {
+      for (const q of mates) { q.role = roleOf(q); q.label = q.role + ' ' + (team === 'blue' ? 'azul' : 'vermelho'); }
+      continue;
+    }
+    const profundidade = q => (team === 'red' ? 1 : -1) * (Number(q.x) || 0);
+    const ordenados = mates.slice().sort((a, b) => profundidade(a) - profundidade(b));
+    ['GK', 'VL', 'PV'].forEach((role, i) => {
+      ordenados[i].role = role;
+      ordenados[i].label = role + ' ' + (team === 'blue' ? 'azul' : 'vermelho');
+    });
+  }
+  return players;
+}
+
 // Estado inicial a partir da amostra da decisão da experiência real.
 // Velocidades estimadas das amostras vizinhas reais; sem vizinha, zero.
 function initialStateOf(experience) {
   const samples = experience.play?.samples || [];
   const start = experience.provenance?.windowStartIndex ?? 0;
-  const decisionIndex = Number.isInteger(experience.provenance?.decisionSampleOffset)
-    ? experience.provenance.decisionSampleOffset
-    : (experience.provenance?.sampleIndex ?? start) - start;
+  const decisionIndex = (experience.provenance?.sampleIndex ?? start) - start;
   const idx = clamp(decisionIndex, 0, samples.length - 1);
   const sample = samples[idx];
   if (!sample?.ball || !Array.isArray(sample.players) || sample.players.length < 6) return null;
@@ -105,6 +129,7 @@ function initialStateOf(experience) {
   const perTeam = { red: 0, blue: 0 };
   for (const p of players) perTeam[p.team]++;
   if (perTeam.red !== 3 || perTeam.blue !== 3) return null;
+  normalizeBifurcationRoles(players);
   const ballV = velocityOf(s => s?.ball);
   const carrier = players.find(p => String(p.id) === String(sample.carrierId)) ||
     players.slice().sort((a, b) => dist(a, sample.ball) - dist(b, sample.ball))[0];
@@ -582,10 +607,10 @@ function supportTarget(state, p, seed, tick) {
 // Decisão do portador: passe, chute ou condução, por nota + ruído pareado.
 function carrierDecision(state, carrier, seed, tick) {
   const dir = attackDir(carrier.team);
-  // Urgência só no fim do teto: a jogada tem até 30s pra se resolver do
-  // jeito dela; depois de 12s o chute ganha nota aos poucos e conduzir
-  // perde, pra não tocar de lado até o teto (igual nos ramos A e B).
-  const urgency = Math.min(3, Math.max(0, (tick - 720) / 300));
+  // Urgência crescente: lance de bifurcação tem que resolver, não ficar
+  // tocando de lado até cortar no meio. Depois de ~4,5s o chute ganha
+  // nota, o alcance do chute abre e conduzir perde nota (igual A e B).
+  const urgency = Math.min(3, Math.max(0, (tick - 270) / 150));
   const options = [];
   for (const mate of state.players.filter(q => q.team === carrier.team && q.id !== carrier.id)) {
     const option = { kind: 'pass', targetPlayerId: mate.id,
@@ -844,14 +869,14 @@ export function simulateBranch(initialState, focalPlayerId, option, {
         outcome = 'bola_morta'; endTick = tick;
       }
     } else deadBallTicks = 0;
-    // Time que tinha a bola segurou 20s sem finalizar: fim com significado
+    // Time que tinha a bola segurou 7s sem finalizar: fim com significado
     // (manteve a posse), em vez de cortar no meio tocando de lado.
     // Passe (bola solta a caminho de companheiro) não zera a contagem.
     if (carrierTeam === attackingTeam ||
         (!carrierTeam && sameTeam === attackingTeam)) {
       sameTeam = attackingTeam; sameTeamTicks++;
     } else { sameTeam = carrierTeam; sameTeamTicks = 0; }
-    if (carrierTeam === attackingTeam && sameTeamTicks >= 1200 &&
+    if (carrierTeam === attackingTeam && sameTeamTicks >= 420 &&
         outcome === 'tempo_esgotado') {
       outcome = 'posse_mantida'; endTick = tick;
     }
@@ -873,10 +898,7 @@ export function simulateBranch(initialState, focalPlayerId, option, {
     prevFocalPos = { x: focal.x, y: focal.y };
     if (outcome === 'gol_do_time_com_a_bola' && attackingTeam === focal.team &&
         ev.recoveryTick !== null && tick - ev.recoveryTick <= 180) ev.counterattack = true;
-    // Frames: a cada 6 ticks ate 12s, depois a cada 30 (tela interpola pelo
-    // tick) — teto de ~157 frames mesmo num ramo de 30s.
-    if (collectFrames && ((tick <= 720 ? tick % 6 === 0 : tick % 30 === 0) ||
-        outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
+    if (collectFrames && (tick % 6 === 0 || outcome !== 'tempo_esgotado')) frames.push(snapshot(tick));
     if (outcome !== 'tempo_esgotado') break;
     if (tick === maxTicks) endTick = tick;
   }
