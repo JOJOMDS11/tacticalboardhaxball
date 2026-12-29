@@ -1171,12 +1171,35 @@ export function createHandler({ store: storeRaw, env }) {
             .includes(focusLabel.toLowerCase().slice(0, 24)));
         const focoDepoisDoDiario = !!(saved?.updatedAt && diarioHoje?.writtenAt &&
           saved.updatedAt > diarioHoje.writtenAt);
+        // Quanto ele esta manjando do foco: proxy honesto do cofre.
+        // Jogadas ligadas ao foco que ele ja decidiu (bom/ruim) sobre
+        // todas as ligadas ao foco. Provisorio, com amostra declarada;
+        // sem jogada do foco = sem dados, nunca numero inventado.
+        let manjandoFoco = { pct: null, jogadas: 0, decididas: 0,
+          rotulo: 'sem dados ainda' };
+        try {
+          const palavras = focusLabel.toLowerCase().normalize('NFD')
+            .replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/)
+            .filter(w => w.length > 3 && !['foque','foco','jogadas','atual'].includes(w));
+          const entradas = decidirCofre(await cofreEntries());
+          const doFoco = entradas.filter(e => {
+            const texto = JSON.stringify([e.category,e.criterioDecisao,
+              e.duvidaMotivo,e.numbers?.opcoes]).toLowerCase()
+              .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+            return palavras.some(w => texto.includes(w.slice(0,6)));
+          });
+          const decididas = doFoco.filter(e => e.marca !== 'duvida').length;
+          if (doFoco.length) manjandoFoco = {
+            pct: Math.round(decididas / doFoco.length * 100),
+            jogadas: doFoco.length, decididas,
+            rotulo: 'provisório pelo cofre' };
+        } catch {}
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,
           secondaryFocusText: saved?.secondaryFocusText || '',
           secondaryFocusLabel: focusLabel,
           options: { ...SECONDARY_FOCUSES, personalizado: 'Personalizado (texto teu)' },
-          configuredBy: saved?.configuredBy || null,
+          configuredBy: saved?.configuredBy || null, manjandoFoco,
           updatedAt: saved?.updatedAt || null, trainingStarted: false, modelTouched: false,
           provaFoco: { diarioHoje: !!diarioHoje, focoNoDiario,
             focoDepoisDoDiario,
@@ -2914,9 +2937,25 @@ export function createHandler({ store: storeRaw, env }) {
             const fr = lado => item.simulation?.branches?.[lado]
               ?.representative?.frames || [];
             if (!fr('A').length && !fr('B').length) continue;
+            const resultadoLado = lado => {
+              const br = item.simulation?.branches?.[lado] || {};
+              const oc = br.outcomeCounts || null;
+              const reps = item.simulation?.repetitions ||
+                (oc ? Object.values(oc).reduce((a,v)=>a+(Number(v)||0),0) : 0);
+              const pct = k => oc && reps ? Math.round((Number(oc[k])||0)/reps*100) : null;
+              return { repeticoes: reps || null, outcomeCounts: oc,
+                frequentOutcome: br.frequentOutcome || null,
+                frequentShare: br.frequentShare ?? null,
+                golPct: pct('gol_do_time_com_a_bola'),
+                chuteSemGolPct: pct('chute_sem_gol'),
+                posseAdversarioPct: pct('posse_controlada_adversario'),
+                posseMantidaPct: pct('posse_mantida'),
+                bolaMortaPct: pct('bola_morta') };
+            };
             const cena = { focalId: item.focalPlayerId ?? null,
               focalLabel: item.focalLabel || null,
               opcoes: (item.options || []).map(o => o.label || o.id),
+              resultado: { A: resultadoLado('A'), B: resultadoLado('B') },
               A: fr('A'), B: fr('B') };
             if (item.playId) cenaPorPlay.set(item.playId, cena);
             if (item.itemId) cenaPorPlay.set(item.itemId, cena);
@@ -2945,7 +2984,7 @@ export function createHandler({ store: storeRaw, env }) {
             criterio: e.criterioDecisao, duvidaMotivo: e.duvidaMotivo,
             preferred: e.opiniao?.preferred || null,
             probabilityA: e.opiniao?.probabilityA ?? null,
-            opcoes: e.numbers?.opcoes || null, cena: cenaDe(e),
+            opcoes: e.numbers?.opcoes || null, cena: cenaDe(e), resultado: cenaDe(e)?.resultado || null,
             frame: e.frame || e.state || null,
             replay: e.replay || e.replayFile || e.sourceReplay || null }));
         const usados = new Set(doCofre.map(d => d.playId));
@@ -2964,14 +3003,23 @@ export function createHandler({ store: storeRaw, env }) {
               marca: 'duvida',
               notaThor: Math.round((5 + (Math.max(prob,1-prob)-0.5)*8)*10)/10,
               criterio: null, preferred: pref, probabilityA: prob,
-              duvidaMotivo: 'dúvida explicada: ' +
-                (item.options[0].label || 'A') + ' × ' +
-                (item.options[1].label || 'B') + ' em ' +
-                String(item.category || 'lance').replace(/_/g,' ') +
-                ' — ele prefere ' + pref + ' com só ' + conv +
-                '% de convicção; assiste o replay A/B e diz se ele tá certo',
+              duvidaMotivo: (() => {
+                const rA = cena.resultado?.A, rB = cena.resultado?.B;
+                const res = (r, lado) => r?.golPct == null
+                  ? 'no ramo ' + lado + ' eu não tenho contagem de gol guardada'
+                  : 'no ramo ' + lado + ' sai gol em ' + r.golPct + '% das repetições' +
+                    (r.chuteSemGolPct ? ', chute sem gol em ' + r.chuteSemGolPct + '%' : '') +
+                    (r.posseAdversarioPct ? ' e o adversário fica com a posse em ' + r.posseAdversarioPct + '%' : '');
+                return 'Eu tô em dúvida de verdade aqui. De um lado, ' +
+                  (item.options[0].label || 'opção A') + '; do outro, ' +
+                  (item.options[1].label || 'opção B') + '. Eu prefiro o ' + pref +
+                  ', mas com só ' + conv + '% de convicção, então quase empatou na minha cabeça. ' +
+                  'O resultado que eu vi foi este: ' + res(rA,'A') + '; ' + res(rB,'B') + '. ' +
+                  'Minha dúvida é se eu tô escolhendo pela jogada certa ou só pelo resultado que apareceu mais. ' +
+                  'Assiste o A e o B separados e me diz onde eu li errado.';
+              })(),
               opcoes: item.options.map(o => [o.label || o.id]),
-              cena, frame: null, replay: null, _prob: prob };
+              cena, resultado: cena.resultado || null, frame: null, replay: null, _prob: prob };
           })
           .sort((a,b) => Math.abs(a._prob-0.5) - Math.abs(b._prob-0.5) ||
             String(b.date).localeCompare(String(a.date)));

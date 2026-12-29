@@ -345,7 +345,7 @@ function blueTargetFor(s,p,i,ballPath){
    // mesmo que seja antes da area. Se a bola esta perto e lenta, sai nela.
    const hit=blueInterceptTarget(p,ballPath,0);
    const vel=Math.hypot(b.vx,b.vy);
-   if(b.vx>0.5&&hit.x>90)return{x:Math.max(300,Math.min(515,hit.x-12)),y:cl(hit.y,120)};
+   if(b.vx>0.5&&hit.x>40)return{x:Math.max(300,Math.min(515,hit.x-12)),y:cl(hit.y,120)};
    if(dist(p,b)<260&&vel<5.5)return{x:cl(b.x+b.vx*5,540),y:cl(b.y+b.vy*5,160)}; // ABAFAR bola solta perto
   }
   const carrier=s.own!=null?s.a[s.own]:null;
@@ -380,7 +380,7 @@ function blueTargetFor(s,p,i,ballPath){
   const carrier=s.a[s.own];
   if(i===perto)return{x:cl(carrier.x+carrier.vx*7+15,590),y:cl(carrier.y+carrier.vy*7,245)};
   const recv=s.a.filter((_,j)=>j!==s.own).sort((u,v)=>v.x-u.x)[0];
-  return recv?{x:cl(b.x+(recv.x-b.x)*0.58+18,590),y:cl(b.y+(recv.y-b.y)*0.58,245)}
+  return recv?{x:cl(b.x+(recv.x-b.x)*0.74+10,590),y:cl(b.y+(recv.y-b.y)*0.74,245)} // marca a linha do passe mais perto do recebedor
              :{x:cl(b.x+70,590),y:cl(b.y,245)};
  }
  if(i===perto)return blueInterceptTarget(p,ballPath,0);
@@ -466,7 +466,7 @@ function simBase(S0,o,def){
    // acompanha — inclusive durante carregada e espera do passe. Depois que
    // a bola sai, o atraso de percepção só atrasa a troca pra interceptar:
    // ele continua correndo pro último alvo, nunca congela.
-   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?1.35:.88); // GK sai rapido pra abafar
+   const acc=HAXBALL_PHYSICS.player.acceleration*(i===0?1.35:.98); // GK abafa; azul marca passe mais forte
    if(i!==0&&s.own==null&&kicked>0&&t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES){
     run(p,blueLastTarget[i],acc);return;
    }

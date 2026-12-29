@@ -1093,7 +1093,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           sel.value = f.secondaryFocus; sel.disabled = false;
           setText("focusBadge", "🎯 Foco atual: " + (f.secondaryFocusLabel || "") +
             (f.updatedAt ? " · salvo em " + new Date(f.updatedAt).toLocaleString("pt-BR") : " · padrão") +
-            " · " + (f.provaFoco?.aviso || "Prova do foco indisponível agora."));
+            " · manjando " + (f.manjandoFoco?.pct == null ? "sem dados ainda" : f.manjandoFoco.pct + "% (" + f.manjandoFoco.decididas + "/" + f.manjandoFoco.jogadas + " jogadas do foco decididas no cofre, provisório)") + " · " + (f.provaFoco?.aviso || "Prova do foco indisponível agora."));
           setText("focusLine", "Foco principal: chute, passe e física da bola. Foco secundário: " + (f.secondaryFocusLabel || FOCUS_LABELS[f.secondaryFocus]) + (f.updatedAt ? " (configurado em " + new Date(f.updatedAt).toLocaleString("pt-BR") + ")" : " (padrão)") + ". Prioriza desafio e diário; não treina nem muda o modelo ativo.");
         } catch {
           state.focus = state.focus || "defesa-posicionamento-gk";
@@ -1910,7 +1910,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           wrap.innerHTML="<p class='stat-sub'>⚠ Esta dúvida antiga entrou no cofre sem cena gravada — não dá pra assistir esta. As próximas já vêm com replay.</p>";
           return wrap;
         }
-        wrap.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin:8px 0";
+        wrap.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin:8px 0";
         const canvases={};
         for(const lado of["A","B"]){
           const box=document.createElement("div");
@@ -1923,9 +1923,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         }
         const bar=document.createElement("div");
         bar.style.cssText="display:flex;gap:8px;align-items:center;margin:4px 0 8px";
-        const btn=document.createElement("button");btn.type="button";btn.textContent="▶ Assistir replay";
+        const btnA=document.createElement("button");btnA.type="button";btnA.textContent="▶ Play A";
+        const btnB=document.createElement("button");btnB.type="button";btnB.textContent="▶ Play B";
         const tempo=document.createElement("span");tempo.className="stat-sub";
-        bar.append(btn,tempo);
+        bar.append(btnA,btnB,tempo);
         const outer=document.createElement("div");outer.append(wrap,bar);
         const draw=(cv,entities,ball)=>{
           const x=cv.getContext("2d");
@@ -1975,33 +1976,37 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             y:a.ball.y+(b.ball.y-a.ball.y)*t}:a.ball;
           return{entities,ball};
         };
-        let playing=false,raf=null,startStamp=null,offsetMs=0;
-        const render=ms=>{
-          for(const lado of["A","B"]){const f=frameAt(tracks[lado],ms);
-            if(f)draw(canvases[lado],f.entities,f.ball);}
-          tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s";
+        let playing=false,raf=null,startStamp=null,offsetMs=0,playingSide=null;
+        const offsets={A:0,B:0};
+        const render=(ms,lado)=>{
+          for(const l of(lado?[lado]:["A","B"])){const f=frameAt(tracks[l],ms);
+            if(f)draw(canvases[l],f.entities,f.ball);}
+          tempo.textContent=(lado?"Ramo "+lado+" · ":"")+(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s";
         };
         const stop=()=>{playing=false;if(raf)cancelAnimationFrame(raf);raf=null;};
-        btn.onclick=()=>{
-          if(playing){stop();btn.textContent="▶ Continuar replay";return;}
-          if(offsetMs>=totalMs)offsetMs=0;
-          playing=true;btn.textContent="⏸ Pausar replay";startStamp=null;
+        const playSide=(lado,btn)=>{
+          if(playing&&playingSide===lado){stop();btn.textContent="▶ Continuar "+lado;return;}
+          stop();playingSide=lado;
+          if(offsets[lado]>=totalMs)offsets[lado]=0;
+          playing=true;btn.textContent="⏸ Pausar "+lado;startStamp=null;
           const step=stamp=>{
-            if(!playing)return;
-            if(startStamp==null)startStamp=stamp-offsetMs;
-            offsetMs=stamp-startStamp;
-            if(offsetMs>=totalMs){offsetMs=totalMs;render(offsetMs);stop();
-              btn.textContent="↻ Rever replay";return;}
-            render(offsetMs);raf=requestAnimationFrame(step);
+            if(!playing||playingSide!==lado)return;
+            if(startStamp==null)startStamp=stamp-offsets[lado];
+            offsets[lado]=stamp-startStamp;
+            if(offsets[lado]>=totalMs){offsets[lado]=totalMs;render(offsets[lado],lado);stop();
+              btn.textContent="↻ Rever "+lado;return;}
+            render(offsets[lado],lado);raf=requestAnimationFrame(step);
           };
           raf=requestAnimationFrame(step);
         };
+        btnA.onclick=()=>playSide("A",btnA);
+        btnB.onclick=()=>playSide("B",btnB);
         render(0);
         return outer;
       }
 
       const $ = id => document.getElementById(id);
-      let cofreDuvidasAll=[],cofreCalSel=null,cofreCalUpd=null;
+      let cofreDuvidasAll=[],cofreCalSel=null,cofreCalUpd=null,cofreDuvidaPage=0;
       async function loadCofreDuvidas(){
         const root=$("cofreDuvidasList"); if(!root)return;
         try{
@@ -2019,7 +2024,20 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           root.replaceChildren();
           if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
           if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">Sem dúvida pendente no cofre agora ('+(d.totalDuvidas||0)+' dúvida(s), '+(d.respondidas||0)+' respondida(s)).</div>';return;}
-          duvidasFiltradas.forEach((e,i)=>{
+          if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
+          const nav=document.createElement("div");nav.className="players-tools";
+          nav.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";
+          const prev=document.createElement("button");prev.type="button";prev.textContent="‹ Anterior";prev.disabled=cofreDuvidaPage===0;
+          prev.onclick=()=>{cofreDuvidaPage--;loadCofreDuvidas();};
+          const next=document.createElement("button");next.type="button";next.textContent="Próxima ›";next.disabled=cofreDuvidaPage>=duvidasFiltradas.length-1;
+          next.onclick=()=>{cofreDuvidaPage++;loadCofreDuvidas();};
+          nav.append(prev);
+          duvidasFiltradas.forEach((_,i)=>{const chip=document.createElement("button");chip.type="button";
+            chip.textContent="Dúvida "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
+            if(i===cofreDuvidaPage)chip.style.cssText="background:#7c3aed;color:#fff;font-weight:700";
+            chip.onclick=()=>{cofreDuvidaPage=i;loadCofreDuvidas();};nav.append(chip);});
+          nav.append(next);root.append(nav);
+          [duvidasFiltradas[cofreDuvidaPage]].forEach((e)=>{const i=cofreDuvidaPage;
             const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
             const op=(e.opcoes||[]).map(o=>Array.isArray(o)?o[0]:o).filter(Boolean).join(" × ");
@@ -2027,7 +2045,15 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
               "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>"+
               (op?"<p class='stat-sub'>Opções dele: "+esc(op)+(e.preferred?" · ele prefere "+e.preferred:"")+"</p>":"")+
-              (e.replay?"<p class='stat-sub'>Replay: "+esc(e.replay)+"</p>":"");
+              (e.replay?"<p class='stat-sub'>Replay: "+esc(e.replay)+"</p>":"")+
+              (()=>{const r=e.resultado||e.cena?.resultado;if(!r)return "<p class='stat-sub'><strong>Resultado:</strong> sem contagem guardada nesta dúvida antiga.</p>";
+                const linha=lado=>{const x=r[lado]||{};return x.golPct==null?"<strong>"+lado+":</strong> sem contagem de gol guardada"
+                  :"<strong>"+lado+":</strong> "+(x.golPct>0?"saiu gol em "+x.golPct+"%":"não saiu gol")+
+                   " das "+(x.repeticoes||"")+" repetições"+
+                   (x.chuteSemGolPct?", chute sem gol "+x.chuteSemGolPct+"%":"")+
+                   (x.posseAdversarioPct?", posse do adversário "+x.posseAdversarioPct+"%":"")+
+                   (x.posseMantidaPct?", posse mantida "+x.posseMantidaPct+"%":"");};
+                return "<p><strong>Resultado — foi gol ou não:</strong><br>"+linha("A")+"<br>"+linha("B")+"</p>";})();
             const ta=document.createElement("textarea");ta.rows=3;ta.style.width="100%";
             ta.placeholder="Explica pra ele o que tu achas dessa jogada…";
             const row=document.createElement("div");row.className="players-tools";
