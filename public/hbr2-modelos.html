@@ -1101,7 +1101,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         perSel.value = String(adminCommentsPerPage);
         perSel.addEventListener("change", () => { adminCommentsPerPage = Number(perSel.value); adminCommentsPage = 1; renderAdminComments(); });
         tools.append(search, typeSel, perSel,
-          node("span", "comments-count", rows.length + " comentário(s) · página " + adminCommentsPage + " de " + pages));
+          node("span", "comments-count", rows.length + " comentário(s)" + (window.__thorDiagBif ? " · bifurcação por avaliador: " + JSON.stringify(window.__thorDiagBif.porAvaliador) : "") + " · página " + adminCommentsPage + " de " + pages));
         const scroll = node("div", "comments-scroll");
         const table = node("table", "comments-table");
         const thead = document.createElement("thead"), htr = document.createElement("tr");
@@ -1150,7 +1150,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         try {
           const r = await fetch("/api/thor-review/admin/comments?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
           if (!r.ok) throw new Error("sem sessão adm");
-          adminCommentsRows = adminCommentRows(await r.json());
+          const _d=await r.json(); window.__thorDiagBif=_d.diagnosticoBifurcacao||null; adminCommentsRows = adminCommentRows(_d);
           adminCommentsPage = 1;
           renderAdminComments();
         } catch {
@@ -1270,7 +1270,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const todos=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
         const lista=state.playerMin10?todos.filter(j=>(Number(j.partidas||j.jogadas)||0)>=10):todos;
         const classe=j=> ["bom","duvida","ruim"].includes(j.classe)?j.classe:Number(j.notaThor)>=6.2?"bom":j.notaThor!==null&&j.notaThor!==undefined&&Number(j.notaThor)<=4.8?"ruim":"duvida";
-        const motivo=j=>j.classeMotivo||(classe(j)==="bom"?"nota THOR "+(j.notaThor??"sem dados")+" ≥ 6,2: pelos critérios dele, rende acima do meio da lista":classe(j)==="ruim"?"nota THOR "+(j.notaThor??"sem dados")+" ≤ 4,8: pelos critérios dele, rende abaixo do meio da lista":"nota THOR "+(j.notaThor??"sem dados")+" no meio: ainda não decide bom/ruim sem mais partidas");
+        const motivo=j=>j.classeMotivo||(classe(j)==="bom"?"bom pelos critérios de jogo dele, nota é só o resumo":classe(j)==="ruim"?"ruim pelos critérios de jogo dele, nota é só o resumo":"dúvida: critérios no meio, sem mais partidas não decide");
         let filtrada=state.playerFilter==="todos"?[...lista]:lista.filter(j=>classe(j)===state.playerFilter);
         const sorters={"nota-desc":(a,b)=>(Number(b.notaThor)||-1)-(Number(a.notaThor)||-1)||String(a.nome).localeCompare(String(b.nome),"pt-BR"),
           "nota-asc":(a,b)=>(Number(a.notaThor)??99)-(Number(b.notaThor)??99)||String(a.nome).localeCompare(String(b.nome),"pt-BR"),
@@ -1300,8 +1300,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim?</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
         const tb=node("tbody");
         for(const j of pageRows){const tr=node("tr");
-          const crit=Object.entries(j.criterios||{}).map(([c,v])=>c+" "+v.nota+(v.base?" ("+v.base+")":"")).join(" · ");
-          const sem=(j.criteriosSemDados||[]).length?" · sem dados: "+j.criteriosSemDados.join(", "):"";
+          const frase=(c,n)=>({passe:n>=7.5?"passa muito bem":n>=6?"passa bem":n>=5?"passa normal":"passa pouco",decisao:n>=7.5?"chuta muito bem e decide perto do gol":n>=6?"chuta bem perto do gol":n>=5?"decide normal perto do gol":"chuta/decide pouco perto do gol",gk:n>=7.5?"fecha muito bem o gol":n>=6?"fecha bem o gol":n>=5?"fecha o gol normal":"fecha pouco o gol",posicao:n>=7.5?"segura muito bem jogo fechado e contexto difícil":n>=6?"segura bem o contexto do jogo":n>=5?"segura o contexto normal":"sofre no contexto do jogo"}[c]||c);const crit=Object.entries(j.criterios||{}).map(([c,v])=>(v.rotulo||frase(c,Number(v.nota)))+": "+v.nota+"/10"+(v.base?" — "+v.base:"")).join(" · ");
+          const sem=(j.criteriosSemDados||[]).length?" · sem dados, não invento: "+j.criteriosSemDados.join(", "):"";
           const f=j.fatos||{};const fatos=j.fatos?(f.gols+" gol(s) · "+f.assistencias+" assist. · "+f.passes+" passes · "+f.chutesAGol+" chutes a gol · "+f.defesas+" defesas · gol contra "+f.golsContraFato+" (fato, sem culpa)"):"sem fatos gravados";
           [j.nome,classe(j),motivo(j),j.notaThor??"sem dados",j.partidas||j.jogadas||0,(crit||"sem critério ainda")+sem,fatos].forEach((v,i)=>tr.append(node("td",i===3||i===4?"num":"",v)));tb.append(tr);}
         table.append(tb);wrap.append(table);root.append(wrap);

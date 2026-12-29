@@ -818,23 +818,23 @@ export function classificarJogadoresThor(lista) {
     const f = j.fatos || {};
     const porPartida = x => (Number(x) || 0) / partidasN;
     const fortes = [], fracos = [];
-    if ((crit.passe ?? 0) >= 1 || porPartida(f.passes) >= 15)
-      fortes.push('fecha o passe e dá apoio pra sair jogando');
+    if ((crit.passe ?? 0) >= 6 || porPartida(f.passes) >= 15)
+      fortes.push(porPartida(f.passes) >= 20 ? 'passa muito bem e dá apoio pra sair jogando' : 'passa bem e dá apoio pra sair jogando');
     if (porPartida(f.assistencias) >= 0.5)
-      fortes.push('tabela, devolve e deixa o companheiro na cara');
-    if ((crit.decisao ?? 0) >= 1.5 || porPartida((Number(f.gols)||0)+(Number(f.assistencias)||0)) >= 0.8)
-      fortes.push('decide rápido perto do gol');
-    if ((crit.gk ?? 0) >= 1 || porPartida(f.defesas) >= 2)
-      fortes.push('fecha o gol e sai pra abafar na hora certa');
-    if ((crit.posicao ?? 0) >= 1)
-      fortes.push('cobre a linha e tá no lugar certo antes da bola');
-    if ((crit.passe ?? 9) < 0.5) fracos.push('o passe não fecha e o time perde a saída');
-    if ((crit.decisao ?? 9) < 0.5) fracos.push('demora pra decidir e a jogada morre');
-    if ((crit.gk ?? 9) < 0.5 && porPartida(f.defesas) < 1)
-      fracos.push('no gol não fecha o ângulo');
-    if ((crit.posicao ?? 9) < 0.5) fracos.push('perde a linha e deixa buraco atrás');
+      fortes.push('deixa o companheiro na cara do gol');
+    if ((crit.decisao ?? 0) >= 6.5 || porPartida((Number(f.gols)||0)+(Number(f.assistencias)||0)) >= 0.8)
+      fortes.push('chuta bem e decide perto do gol');
+    if ((crit.gk ?? 0) >= 6 || porPartida(f.defesas) >= 2)
+      fortes.push('fecha bem o gol e defende muito');
+    if ((crit.posicao ?? 0) >= 6)
+      fortes.push('segura bem jogo fechado e contexto difícil');
+    if ((crit.passe ?? 9) < 5) fracos.push('passa pouco e o time perde a saída (passe errado: sem dados, não afirmo que erra)');
+    if ((crit.decisao ?? 9) < 5) fracos.push('chuta/decide pouco perto do gol');
+    if ((crit.gk ?? 9) < 5 && porPartida(f.defesas) < 1)
+      fracos.push('fecha pouco o gol');
+    if ((crit.posicao ?? 9) < 5) fracos.push('sofre no contexto do jogo');
     const critTxt = Object.entries(crit).sort((a,b)=>b[1]-a[1])
-      .map(([c,v]) => c + ' ' + v).join(' · ');
+      .map(([c,v]) => (j.criterios?.[c]?.rotulo || {passe:'passa bem',decisao:'chuta/decide perto do gol',gk:'fecha o gol',posicao:'segura o contexto'}[c]||c) + ' ' + v + '/10').join(' · ');
     const amostra = partidasN + ' partida(s)' +
       (partidasN < 10 ? ' — amostra curta, olho com desconfiança' : '');
     let motivo = classe === 'bom'
@@ -2576,8 +2576,9 @@ export function createHandler({ store: storeRaw, env }) {
             testOnly: !!v.testOnly, viaResumo: !!v.viaResumo,
             viaReceipt: !!v.viaReceipt, fonte: v.fonte || null }))
           .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
+        const porAvaliador={}; for(const v of bifVotes) porAvaliador[v.reviewerName]=(porAvaliador[v.reviewerName]||0)+1;
         return json({ humanReviews, bifurcationVotes: bifVotes,
-          receiptsBifurcacao,
+          receiptsBifurcacao, diagnosticoBifurcacao:{total:bifVotes.length,porAvaliador,soAdm:bifVotes.length>0&&bifVotes.every(v=>v.isOwner),nota:'Se soAdm=true, outros ainda nao tem voto bifurcacao gravado na nuvem (voto/resumo/recibo); envio novo exige recibo servidor.'},
           rule: 'Só adm. Todos os avaliadores, adm incluso. Só comentários humanos (voto, resumo e recibo do inbox); opinião do THOR não entra aqui.' });
       }
       // Absorção diária 04:00 America/Sao_Paulo (timer na VPS chama esta
@@ -2777,17 +2778,17 @@ export function createHandler({ store: storeRaw, env }) {
             for (const [c, v] of Object.entries(j.criterios)) {
               const nota = Number(v?.nota);
               if (Number.isFinite(nota)) cur.criterios[c] =
-                { soma: nota, n: Math.max(1, Number(v.n) || 1), base: String(v.base || '').slice(0, 160) };
+                { soma: nota, n: Math.max(1, Number(v.n) || 1), base: String(v.base || '').slice(0, 220), rotulo: String(v.rotulo || '').slice(0, 60) };
             }
           }
-          if (j.fatos && typeof j.fatos === 'object') cur.fatos = j.fatos;
+          if (j.fatos && typeof j.fatos === 'object') cur.fatos = j.fatos; cur.funcaoInferida = String(j.funcaoInferida||'').slice(0,80);
           cur.criteriosSemDados = Array.isArray(j.criteriosSemDados)
-            ? j.criteriosSemDados.slice(0, 6) : ['drible', 'parede'];
+            ? j.criteriosSemDados.slice(0, 8) : ['passe errado: sem dados','perda de posse: sem dados','usa bem a parede: sem dados','drible: sem dados'];
           byName.set(nome, cur);
         }
         const lista = classificarJogadoresThor([...byName.values()].map(j => {
           const criterios = Object.fromEntries(Object.entries(j.criterios)
-            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '' }]));
+            .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '', rotulo:s.rotulo || '' }]));
           const critNotas = Object.values(criterios).map(v => v.nota);
           const notaThor = Number.isFinite(Number(j.notaThor))
             ? Number(j.notaThor)
@@ -2842,10 +2843,11 @@ export function createHandler({ store: storeRaw, env }) {
                   .map(([c, v]) => [String(c).slice(0, 30),
                     { nota: Math.max(1, Math.min(10, Number(v.nota))),
                       n: Math.max(1, Number(v.n) || 1),
-                      base: String(v.base || '').slice(0, 160) }])) : {},
+                      base: String(v.base || '').slice(0, 220), rotulo: String(v.rotulo || '').slice(0, 80) }])) : {},
+            funcaoInferida: String(j?.funcaoInferida || '').slice(0, 80),
             criteriosSemDados: Array.isArray(j?.criteriosSemDados)
-              ? j.criteriosSemDados.map(x => String(x).slice(0, 30)).slice(0, 6)
-              : ['drible', 'parede'],
+              ? j.criteriosSemDados.map(x => String(x).slice(0, 90)).slice(0, 8)
+              : ['passe errado: sem dados','perda de posse: sem dados','usa bem a parede: sem dados','drible: sem dados'],
             fatos: (j?.fatos && typeof j.fatos === 'object') ? {
               gols: Number(j.fatos.gols) || 0,
               assistencias: Number(j.fatos.assistencias) || 0,
