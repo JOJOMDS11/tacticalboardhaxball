@@ -1646,6 +1646,10 @@ export function createHandler({ store: storeRaw, env }) {
           request.headers.get('x-vercel-ip-country') ||
           request.headers.get('x-country') || '';
         const rec = { stars, contexto: String(body.contexto || 'desafio').slice(0, 40),
+          // ID estavel do desafio avaliado (jojos 29/12): a nota sabe de
+          // qual desafio e, e o THOR puxa agrupado na reflexao das 04:00.
+          desafioId: /^[a-z0-9-]{3,60}$/i.test(String(body.desafioId || ''))
+            ? String(body.desafioId) : null,
           modo: String(body.modo || '').slice(0, 20), date: todaySaoPaulo(),
           nome: String(body.nome || 'visitante').slice(0, 30),
           pais: String(body.pais || paisHeader || 'sem dados').slice(0, 40),
@@ -1911,6 +1915,82 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ ok: true, reply: record,
           absorption: { nextRun: '04:00 America/Sao_Paulo',
             note: 'Retrucada entra na absorção das 04:00.' } }, 201);
+      }
+      // Lab privado (jojos 29/12): avaliacao do desenho do THOR.
+      // Nota 1-5 por partes + azul + pensamentos certo/errado entram
+      // como review-reply (reflexao 04:00 + inbox). trainingEligible
+      // false: nota/comentario do azul e calibracao/reflexao, nunca
+      // treino neural direto. So adm, append-only, recibo relido.
+      if (route === '/lab-desenho-avaliacao' && request.method === 'POST') {
+        if (me.role !== 'owner') return json(
+          { error: 'Avaliação do desenho é só do adm no laboratório.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const nota = v => Number.isInteger(v) && v >= 1 && v <= 5 ? v : null;
+        const notas = { passe: nota(body.notas?.passe),
+          movimento: nota(body.notas?.movimento),
+          chute: nota(body.notas?.chute),
+          decisao: nota(body.notas?.decisao), azul: nota(body.notas?.azul) };
+        const pensamentos = (Array.isArray(body.pensamentos)
+          ? body.pensamentos : []).slice(0, 8).map(p => ({
+          texto: String(p?.texto || '').slice(0, 400),
+          veredito: ['certo', 'errado'].includes(p?.veredito)
+            ? p.veredito : null })).filter(p => p.texto);
+        const azulComentario = String(body.azulComentario || '')
+          .trim().slice(0, 1000);
+        const textoLivre = String(body.textoLivre || '').trim().slice(0, 2000);
+        const desafioId = /^[a-z0-9-]{3,60}$/i
+          .test(String(body.desafioId || '')) ? String(body.desafioId) : null;
+        const tema = String(body.tema || '').slice(0, 40) || null;
+        if (!Object.values(notas).some(v => v != null) &&
+            !pensamentos.some(p => p.veredito) &&
+            !azulComentario && !textoLivre)
+          return json({ error: 'Marca uma nota, um pensamento ou ' +
+            'escreve algo antes de enviar.' }, 400);
+        const rotulo = { passe: 'Passe', movimento: 'Movimento sem bola',
+          chute: 'Chute', decisao: 'Decisão geral', azul: 'Marcação do azul' };
+        const linhas = ['[lab · desenho do THOR' +
+          (tema ? ' · tema ' + tema : '') +
+          (desafioId ? ' · ' + desafioId : '') + ']'];
+        for (const [k, v] of Object.entries(notas))
+          if (v != null) linhas.push(rotulo[k] + ': ' + v + '/5');
+        if (azulComentario) linhas.push('Azul: ' + azulComentario);
+        for (const p of pensamentos) if (p.veredito)
+          linhas.push('Pensamento ' + p.veredito + ': ' + p.texto);
+        if (textoLivre) linhas.push('Geral: ' + textoLivre);
+        const texto = linhas.join('\n');
+        const date = todaySaoPaulo();
+        const itemId = 'lab-desenho-' + (desafioId || date);
+        const prefixo = 'review-replies/' + date + '/' + itemId + '/' +
+          me.reviewerId + '/';
+        const keys = await store.list(prefixo);
+        const record = { replyId: await sha(JSON.stringify(
+            ['lab-desenho', date, itemId, me.reviewerId,
+             keys.length + 1, texto])),
+          kind: 'lab-desenho', date, itemId, category: 'lab_desenho',
+          reviewerId: me.reviewerId, choice: null, thorPreferred: null,
+          text: texto, notas, pensamentos, azulComentario, tema, desafioId,
+          plano: String(body.plano || '').slice(0, 1000),
+          recordedAt: new Date().toISOString(),
+          trainingEligible: false, measuredOnly: false, testOnly: false };
+        const chave = prefixo +
+          String(keys.length + 1).padStart(6, '0') + '.json';
+        const ok = await store.setNew(chave, record);
+        const relido = ok ? await store.get(chave) : null;
+        if (!relido || relido.replyId !== record.replyId)
+          return json({ error: 'Não consegui reler a avaliação ' +
+            'gravada; nada foi confirmado.' }, 502);
+        const certos = pensamentos.filter(p => p.veredito === 'certo').length;
+        const errados = pensamentos.filter(p => p.veredito === 'errado').length;
+        const respostaThor = 'Recebi tua avaliação do meu desenho' +
+          (notas.decisao ? ' (decisão ' + notas.decisao + '/5)' : '') +
+          (certos || errados ? ': ' + certos + ' pensamento(s) meu(s) ' +
+            'tu marcou certo e ' + errados + ' errado' : '') +
+          '. Vou reler isso na reflexão das 04:00 e te conto no inbox ' +
+          'se minha leitura mudar.';
+        return json({ ok: true, record: relido, respostaThor,
+          receipt: { confirmed: true, replyId: record.replyId,
+            note: 'Avaliação guardada e relida: entra na reflexão ' +
+              'das 04:00 e ele responde no inbox.' } }, 201);
       }
       if (route === '/reviews/replies' && request.method === 'GET') {
         const playKey = url.searchParams.get('playKey');
@@ -3775,7 +3855,17 @@ export function createHandler({ store: storeRaw, env }) {
           .filter(r => r && Number.isInteger(r.stars))
           .sort((a, b) => String(b.at).localeCompare(String(a.at)));
         const media = itens.length ? itens.reduce((t, r) => t + r.stars, 0) / itens.length : null;
-        return json({ ok: true, total: itens.length, media, itens: itens.slice(0, 200) });
+        const porId = new Map();
+        for (const r of itens) {
+          if (!r.desafioId) continue;
+          const g = porId.get(r.desafioId) || { desafioId: r.desafioId, total: 0, soma: 0 };
+          g.total++; g.soma += r.stars; porId.set(r.desafioId, g);
+        }
+        const porDesafio = [...porId.values()]
+          .map(g => ({ desafioId: g.desafioId, total: g.total, media: g.soma / g.total }))
+          .sort((a, b) => b.total - a.total);
+        return json({ ok: true, total: itens.length, media, porDesafio,
+          itens: itens.slice(0, 200) });
       }
       if (route === '/admin/mente-dms' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê DMs e mente do THOR.' }, 403);
@@ -5637,6 +5727,30 @@ export function createHandler({ store: storeRaw, env }) {
         // Backlog pendente das 04:00: tudo que nunca foi absorvido, de
         // qualquer dia (sem corte de data). Rerun soma a releitura da
         // data pedida mesmo se já absorvida, sem duplicar contagem.
+        const absorbedDificuldadeKeys = new Set(previous.flatMap(r =>
+          r.absorbedDificuldadeKeys || []));
+        const dificuldadeNovas = [];
+        for (const k of await store.list('dificuldade/')) {
+          if (absorbedDificuldadeKeys.has(k)) continue;
+          const v = await store.get(k).catch(() => null);
+          if (v && Number.isInteger(v.stars))
+            dificuldadeNovas.push({ key: k, ...v });
+        }
+        const dificuldadePorDesafio = (() => {
+          const porId = new Map();
+          for (const r of dificuldadeNovas) {
+            const id = r.desafioId || 'sem-id';
+            const g = porId.get(id) || { desafioId: id, total: 0, soma: 0,
+              contextos: {} };
+            g.total++; g.soma += r.stars;
+            g.contextos[r.contexto || 'desafio'] =
+              (g.contextos[r.contexto || 'desafio'] || 0) + 1;
+            porId.set(id, g);
+          }
+          return [...porId.values()].map(g => ({ desafioId: g.desafioId,
+            total: g.total, media: g.soma / g.total, contextos: g.contextos }))
+            .sort((a, b) => b.total - a.total);
+        })();
         const backlogDays = [...new Set([
           ...backlogReviews.map(r => dateSaoPauloOf(r.recordedAt)),
           ...backlogVotes.map(v => v.date),
@@ -5756,6 +5870,7 @@ export function createHandler({ store: storeRaw, env }) {
         };
         if (!rerunDate && !newReviews.length && !newVotes.length && !newReplies.length &&
             !newThorDesafios.length && !cofreDuvidaFbs.length && !hasPendingConfirms &&
+            !dificuldadeNovas.length &&
             !hasUnreviewed && !hasPendingOpinions &&
             ((!cofreBefore.length && !hasSeedable) || cofreReviewedToday)) {
           const anexosTrechoApagados = await limparAnexosAbsorvidos();
@@ -6372,6 +6487,27 @@ export function createHandler({ store: storeRaw, env }) {
             ? 'Transcendi pra ' + transcendedModel.versionLabel + ' sozinho, sem aprovação.'
             : 'Transcendência de hoje foi 0%: cabeça ativa continua ' + (activeBefore?.versionLabel || 'base') + '.',
           backlogDias: backlogDays.length });
+        if (dificuldadeNovas.length) {
+          const piores = dificuldadePorDesafio.filter(d => d.media <= 2.5);
+          const melhores = dificuldadePorDesafio.filter(d => d.media >= 4);
+          diarioNovo.paragrafos.push(
+            'Puxei ' + dificuldadeNovas.length + ' nota(s) de dificuldade ' +
+            'por ID de desafio: ' + dificuldadePorDesafio.slice(0, 5).map(d =>
+              d.desafioId + ' média ' + d.media.toFixed(1).replace('.', ',') +
+              '/5 em ' + d.total + ' nota(s)').join('; ') + '. ' +
+            (piores.length
+              ? 'Desafio com média baixa é recado, não azar: ' +
+                piores.map(d => d.desafioId).join(', ') +
+                ' ficou fácil demais ou injusto, e eu levo isso pra ' +
+                'calibrar o próximo cenário. '
+              : '') +
+            (melhores.length
+              ? 'E ' + melhores.map(d => d.desafioId).join(', ') +
+                ' acertou a mão na dificuldade. '
+              : '') +
+            'Nota de dificuldade não treina a rede; ela calibra o ' +
+            'desafio que eu gero.');
+        }
         const diarySections = [{ title: 'O que absorvi e o que eu acho',
           lines: diarioNovo.paragrafos }];
         // A seção 'Ressalva sobre os avaliadores' é o quadro/tabela
@@ -6391,7 +6527,10 @@ export function createHandler({ store: storeRaw, env }) {
           schedule: '04:00 America/Sao_Paulo', absorbedAt: new Date().toISOString(),
           absorbedBy: me.reviewerId,
           counts: { reviews: newReviews.length, bifurcationVotes: newVotes.length,
-            replies: newReplies.length, thorDesafios: newThorDesafios.length, cofreDuvidas: cofreDuvidaFbs.length },
+            replies: newReplies.length, thorDesafios: newThorDesafios.length, cofreDuvidas: cofreDuvidaFbs.length,
+            dificuldadeNotas: dificuldadeNovas.length },
+          absorbedDificuldadeKeys: dificuldadeNovas.map(r => r.key),
+          dificuldadePorDesafio,
           ratingCounts, aspectCounts, themeCounts, byCategory,
           absorbedReviewKeys: newReviews.map(reviewKey),
           absorbedVoteIds: newVotes.map(v => v.voteId),

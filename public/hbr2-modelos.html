@@ -4441,3 +4441,62 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
   if(b){b.disabled=false;b.textContent='Atualizar';}},14000);
 })();
 </script>
+
+<style id="patch1925css">
+/* patch1925 mapa Stitch: painel unico, abas no topo, campo no meio,
+   5 opcoes 2 em 2 com a quinta embaixo, enviar verde grande */
+#mapa-calor{max-width:1024px;margin:14px auto!important;padding:20px 24px!important;
+ border:2px solid #494454!important;border-radius:16px;background:#1d1a23}
+#mapa-calor .panel-title{font-size:26px!important;margin:0!important}
+#mapa-calor .stat-sub{font-size:14px!important;color:#cbc3d7}
+#mapaTabs{float:right;margin:-38px 0 8px}
+#mapaTabs button{padding:8px 16px!important;border-radius:10px!important;border:2px solid #494454!important;
+ background:#211e27;color:#e7e0ed;font-weight:800;font-size:15px;margin-left:6px}
+#mapaTabs button[aria-pressed="true"]{background:#d0bcff!important;color:#3c0091!important;border-color:#d0bcff!important}
+#mapaBox .campo-bazinga{max-width:768px!important;background:#4b554d!important;
+ border:2px solid #e7e0ed!important;border-radius:10px}
+#mapaExplica{clear:both;font-size:15px!important;line-height:1.5!important;padding:12px 14px!important;
+ border:2px solid #494454!important;border-radius:12px;background:#211e27}
+#mapaOpcoes .ops1805{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mapaOpcoes .mapa-op-btn{margin:0!important;padding:11px 14px!important;border:2px solid #494454!important;
+ border-radius:12px!important;background:#211e27!important;font-size:14px!important;font-weight:600}
+#mapaOpcoes .ops1805>*:last-child:nth-child(odd){grid-column:1/-1}
+#mapaOpcoes .mapa-op-btn.sel{border-color:#d0bcff!important;background:#513e7f!important;color:#eaddff!important}
+#mapaTexto{border:2px solid #494454!important;border-radius:12px!important;background:#0f0d15!important;
+ padding:13px!important;font-size:14px!important;box-sizing:border-box}
+#mapa-calor .pager{display:flex;gap:12px}
+#mapaGerar{padding:13px 18px!important;border:2px solid #d0bcff!important;border-radius:12px!important;
+ background:#513e7f!important;color:#eaddff!important;font-weight:800;font-size:15px}
+#mapaEnviar{flex:1;padding:13px 20px!important;border:2px solid #86efac!important;border-radius:12px!important;
+ background:#22c55e!important;color:#042610!important;font-weight:800;font-size:15px}
+@media(max-width:700px){#mapaTabs{float:none;margin:8px 0}#mapaOpcoes .ops1805{grid-template-columns:1fr}}
+</style>
+<script>
+// patch1925 modelos: planilha de dificuldade com ID do desafio +
+// media por desafio (ele puxa as notas na reflexao das 04:00)
+(()=>{const box=document.getElementById('difBox');if(!box)return;
+ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let pagina=0,itens=[],porDesafio=[];
+ function pinta(){if(!itens.length){box.textContent='Nenhuma avaliação ainda.';return}
+  const media=(itens.reduce((t,r)=>t+r.stars,0)/itens.length).toFixed(1).replace('.',',');
+  const paginas=Math.max(1,Math.ceil(itens.length/5));pagina=Math.min(pagina,paginas-1);
+  const linhas=itens.slice(pagina*5,pagina*5+5).map(r=>'<tr><td>'+esc(r.nome||'visitante')+'</td><td>'+
+   new Date(r.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+'</td><td>'+esc(r.pais||'sem dados')+
+   '</td><td>'+'★'.repeat(r.stars)+' '+r.stars+'/5</td><td>'+esc(r.contexto||'')+'</td><td><code>'+
+   esc(r.desafioId||'sem ID (nota antiga)')+'</code></td></tr>').join('');
+  const resumo=porDesafio.length?'<p class="stat-sub">Por desafio: '+porDesafio.slice(0,8).map(d=>
+   '<code>'+esc(d.desafioId)+'</code> média '+String(d.media.toFixed(1)).replace('.',',')+
+   '/5 em '+d.total+' nota(s)').join(' · ')+
+   '. O THOR puxa essas notas por ID na reflexão das 04:00.</p>':'';
+  box.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p>'+resumo+
+   '<table class="aval-table"><thead><tr><th>Jogador</th><th>Hora</th><th>País</th><th>Nota</th><th>Onde</th><th>ID do desafio</th></tr></thead><tbody>'+
+   linhas+'</tbody></table>'+
+   (paginas>1?'<div class="pager"><button id="difAnt1925">‹ Anterior</button><span>Página '+(pagina+1)+'/'+paginas+'</span><button id="difProx1925">Próxima ›</button></div>':'');
+  const a=document.getElementById('difAnt1925'),x=document.getElementById('difProx1925');
+  if(a)a.onclick=()=>{pagina--;pinta()};if(x)x.onclick=()=>{pagina++;pinta()}}
+ fetch('/api/thor-review/admin/dificuldade',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+   itens=j.itens||[];porDesafio=j.porDesafio||[];pinta();})
+  .catch(()=>{});
+})();
+</script>
