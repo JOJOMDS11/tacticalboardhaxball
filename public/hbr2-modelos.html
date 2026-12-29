@@ -1935,7 +1935,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         bar.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0 8px";
         const btn=document.createElement("button");btn.type="button";btn.textContent="▶ Assistir jogada";
         const tempo=document.createElement("span");tempo.className="stat-sub";
-        const dica=document.createElement("span");dica.className="stat-sub";dica.textContent="Espaço = pausar/iniciar";bar.append(btn,tempo,dica);outer.append(cv,bar);
+        const dica=document.createElement("span");dica.className="stat-sub";
+        const quemLbl=e.quem?.label||(()=>{for(const f of track)for(const q of f.entities)
+          if(cena.focalId!=null&&String(q.id)===String(cena.focalId)&&q.role)
+            return q.role+" "+(q.team==="blue"?"azul":"vermelho");return null;})();
+        dica.textContent="Espaço = pausar/iniciar"+(quemLbl?" · 🎯 anel amarelo = "+quemLbl:"");
+        bar.append(btn,tempo,dica);outer.append(cv,bar);
         const draw=(entities,ball)=>{cv.__thorPosicoes={bola:ball,jogadores:entities};
           const x=cv.getContext("2d");
           x.fillStyle="#3f3f3f";x.fillRect(0,0,1240,540);
@@ -1962,6 +1967,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             x.beginPath();x.arc(q.dx,q.dy,15,0,7);x.fill();
             const focal=cena.focalId!=null&&String(q.id)===String(cena.focalId);
             x.strokeStyle=focal?"#ffc95c":"#000";x.lineWidth=focal?5:2;x.stroke();
+            if(focal){x.strokeStyle="#ffc95c";x.lineWidth=3;
+              x.beginPath();x.arc(q.dx,q.dy,21,0,7);x.stroke();
+              x.fillStyle="#ffc95c";x.font="bold 14px system-ui";
+              x.fillText("▼",q.dx,q.dy-27);}
             x.fillStyle="#fff";x.font="bold 11px system-ui";
             x.fillText(q.role||"",q.dx,q.dy+4);}
           if(ball){x.fillStyle="#fff";x.beginPath();
@@ -2057,14 +2066,16 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           [duvidasFiltradas[cofreDuvidaPage]].forEach((e)=>{const i=cofreDuvidaPage;
             const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+            const quemLbl=e.quem?.label||null;
             card.innerHTML="<strong>Dúvida "+(i+1)+" de "+duvidasFiltradas.length+"</strong> · "+esc(e.category||"lance")+
+              (quemLbl?" · 🎯 <strong>"+esc(quemLbl)+"</strong> (anel amarelo)":"")+
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
               "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>";
             // Botoes da duvida dele (jojos 29/12): 3-5 opcoes, marca
             // quantas quiser (todas), junto do texto. Ajuda ele pensar.
             const marcados=new Set();
             const botoesBox=document.createElement("div");
-            botoesBox.innerHTML="<strong>Marca o que tu achas (pode marcar todos):</strong>";
+            botoesBox.innerHTML="<strong>Marca o que tu achas"+(quemLbl?" do "+esc(quemLbl):"")+" (pode marcar todos):</strong>";
             const botoesRow=document.createElement("div");botoesRow.className="players-tools";
             botoesRow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
             (e.botoes||[]).forEach(op=>{const bb=document.createElement("button");bb.type="button";bb.textContent=op;bb.setAttribute("aria-pressed","false");

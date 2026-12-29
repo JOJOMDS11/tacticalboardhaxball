@@ -905,6 +905,10 @@ export function jogadaRealCofre(e) {
 export function mesmaJogadaCofre(a, b) {
   const fa = jogadaRealCofre(a)?.frames, fb = jogadaRealCofre(b)?.frames;
   if (!fa || !fb) return false;
+  // Replay de origem diferente = jogada diferente, mesmo se os ticks
+  // e a bola coincidirem (tick recomeca em cada partida).
+  if (a?.origemReplay && b?.origemReplay &&
+      String(a.origemReplay) !== String(b.origemReplay)) return false;
   const bola = f => Array.isArray(f?.ball) ? f.ball
     : f?.ball ? [f.ball.x, f.ball.y] : null;
   const ass = fr => [fr[0], fr[Math.floor(fr.length/2)], fr[fr.length-1]]
@@ -926,61 +930,124 @@ export function mesmaJogadaCofre(a, b) {
 }
 // Motivo da duvida variado: categoria + opcoes + convicção + o que falta
 // separar muda por tipo de lance. Nada de mesma frase pra todo mundo.
+// Quem e o jogador da duvida (jojos 29/12: "ele nao diz quem; quero
+// que ele digite GK red"): focal da cena (anel amarelo no campinho)
+// vira nome falado "GK vermelho"/"PV azul" no texto, nos botoes e
+// nas perguntas. Sem focal gravado, declara sem inventar quem.
+export function quemDuvidaCofre(e) {
+  const cor = t => t === 'blue' ? 'azul' : t === 'red' ? 'vermelho' : null;
+  const q0 = e?.quem;
+  if (q0?.role && cor(q0.team))
+    return { id: q0.id ?? null, team: q0.team, role: q0.role,
+      label: q0.role + ' ' + cor(q0.team) };
+  const jog = jogadaRealCofre(e);
+  const focalId = jog?.focalId ?? e?.cena?.focalId ?? null;
+  if (focalId != null && jog?.frames) {
+    for (const f of jog.frames) {
+      for (const q of (f.players || f.entities || [])) {
+        const id = Array.isArray(q) ? q[0] : q?.id;
+        if (String(id) !== String(focalId)) continue;
+        const team = Array.isArray(q) ? q[1] : q?.team;
+        const role = Array.isArray(q) ? q[2] : q?.role;
+        if (role && cor(team))
+          return { id, team, role, label: role + ' ' + cor(team) };
+      }
+    }
+  }
+  return null;
+}
 export function motivoDuvidaCofre(e) {
   // UMA jogada real do cofre, sem ramo A/B (jojos 29/12). Duvida bem
-  // explicada em portugues normal: o que aconteceu, onde ele travou e
-  // o que ele quer que o jojos julgue. Nada de "prefiro o A".
+  // explicada em portugues normal, dizendo QUEM (GK vermelho etc.,
+  // anel amarelo): o que aconteceu, onde ele travou e o que ele quer
+  // que o jojos julgue. Nada de "prefiro o A", nada de "ele" solto.
   const pref = e?.opiniao?.preferred==='B'?'B':'A';
   const pA = Number.isFinite(e?.opiniao?.probabilityA)?e.opiniao.probabilityA:0.5;
   const conv = Math.round((pref==='A'?pA:1-pA)*100);
   const cat = String(e?.category||'lance').replace(/_/g,' ');
   const nota = Number.isFinite(Number(e?.notaThor)) ? Number(e.notaThor) : null;
-  const cenaTxt = { 'com bola':'Ele tá com a bola e precisa decidir rápido: '+
-      'continuar a jogada, passar pra quem tá livre ou chutar antes que fechem ele.',
-    'sem bola':'Ele tá sem a bola e precisa se posicionar: fechar a linha '+
-      'do passe, dar apoio pra quem tá com a bola ou atacar o espaço livre.',
-    'defensiva':'O outro time tá atacando e ele precisa defender: sair pra '+
-      'pressionar quem tá com a bola ou ficar cobrindo a linha do gol.' }[cat]
-    || 'É um lance que ele guardou no cofre porque não conseguiu fechar a leitura dele.';
-  const travou = { 'com bola':'Minha dúvida é se a decisão dele na hora foi a certa '+
-      'ou se ele demorou e deixou a jogada morrer.',
-    'sem bola':'Minha dúvida é se ele se posicionou onde a jogada pedia '+
-      'ou se só correu atrás dela e chegou atrasado.',
-    'defensiva':'Minha dúvida é se pressionar ali abre o gol atrás dele '+
-      'ou se ficar cobrindo deixa o chute livre na frente.' }[cat]
-    || 'Minha dúvida é se a leitura dele dessa jogada tá certa ou errada.';
+  const quem = quemDuvidaCofre(e);
+  const Q = quem ? 'o ' + quem.label : 'o jogador do anel amarelo';
+  const Qc = Q.charAt(0).toUpperCase() + Q.slice(1);
+  const ehGK = quem?.role === 'GK';
+  const cenaTxt = ehGK && cat==='defensiva'
+    ? Qc+' é o goleiro e o outro time tá atacando: ele tem que decidir '+
+      'se sai pra abafar quem tá com a bola ou se fica na linha do gol.'
+    : ehGK && cat==='com bola'
+    ? Qc+' tá com a bola no pé: precisa decidir se sai jogando com o '+
+      'time ou se solta a bola rápido pra frente.'
+    : ehGK
+    ? Qc+' tá sem a bola e precisa se posicionar: fechar o ângulo do '+
+      'chute ou adiantar pra cortar o passe antes dele chegar.'
+    : { 'com bola':Qc+' tá com a bola e precisa decidir rápido: '+
+        'continuar a jogada, passar pra quem tá livre ou chutar antes que fechem ele.',
+      'sem bola':Qc+' tá sem a bola e precisa se posicionar: fechar a linha '+
+        'do passe, dar apoio pra quem tá com a bola ou atacar o espaço livre.',
+      'defensiva':'O outro time tá atacando e '+Q+' precisa defender: sair pra '+
+        'pressionar quem tá com a bola ou ficar cobrindo a linha do gol.' }[cat]
+      || 'É um lance que ele guardou no cofre porque não conseguiu fechar a leitura dele.';
+  const travou = ehGK && cat==='defensiva'
+    ? 'Minha dúvida é se sair pra abafar ali abre o gol atrás dele '+
+      'ou se ficar na linha deixa o chute livre na frente.'
+    : { 'com bola':'Minha dúvida é se a decisão dele na hora foi a certa '+
+        'ou se ele demorou e deixou a jogada morrer.',
+      'sem bola':'Minha dúvida é se ele se posicionou onde a jogada pedia '+
+        'ou se só correu atrás dela e chegou atrasado.',
+      'defensiva':'Minha dúvida é se pressionar ali abre o gol atrás dele '+
+        'ou se ficar cobrindo deixa o chute livre na frente.' }[cat]
+      || 'Minha dúvida é se a leitura dele dessa jogada tá certa ou errada.';
+  let tema = e?.temaDuvida || null;
+  if (tema && ehGK) tema = tema
+    .replace(/pressionar/g,'sair pra abafar')
+    .replace(/cobrir deixa/g,'ficar na linha deixa')
+    .replace(/cobrir/g,'ficar na linha');
   return 'Eu guardei essa jogada no meu cofre porque fiquei em dúvida nela ('+cat+'). '+
+    'Minha dúvida é n'+Q+' — o do anel amarelo no campinho. '+
     cenaTxt+' '+travou+' Dei nota '+(nota??'sem dados')+'/10 pra jogada, com só '+
     conv+'% de convicção — ou seja, quase empatou na minha cabeça e eu não '+
     'consigo separar sozinho se foi escolha errada, tempo errado ou posição '+
-    'anterior errada.'+(e?.temaDuvida?' O que eu fico pensando durante o dia e: '+e.temaDuvida+'.':'')+' Assiste a jogada inteira (um replay só, sem ramo A/B) '+
+    'anterior errada.'+(tema?' O que eu fico pensando durante o dia e: '+tema+'.':'')+' Assiste a jogada inteira (um replay só, sem ramo A/B) '+
     'e me diz: foi bom, foi ruim ou é dúvida mesmo? E me explica onde eu li errado.';
 }
 
 // Botoes da duvida (jojos 29/12): 3-5 opcoes geradas da duvida dele,
-// marca quantas quiser (todas se for o caso) + texto. Ajuda ele a
-// pensar: resposta vira reflexao estruturada, nao ordem. Ele pode
-// fazer mais perguntas depois e o jojos responde botao+texto.
+// CONDIZENDO com quem e o jogador (GK nao "pressiona", GK sai pra
+// abafar ou fica na linha; PV sem bola fecha linha/apoia). Marca
+// quantas quiser (todas) + texto. Ajuda ele a pensar: resposta vira
+// reflexao estruturada, nao ordem. Ele faz mais perguntas depois.
 export function botoesDuvidaCofre(e) {
   const cat = String(e?.category||'lance').replace(/_/g,' ');
+  const quem = quemDuvidaCofre(e);
+  const role = quem?.role || null;
   const por = {
+    'GK|defensiva': ['Sair pra abafar era o certo','Ficar na linha era o certo','Saiu e abriu o gol','Ficou e deixou o chute livre','Tempo de sair foi errado'],
+    'GK|com bola': ['Saiu jogando certo','Demorou pra soltar a bola','Devia ter passado pro VL','Devia ter chutado pra frente','Posição anterior já tava errada'],
+    'GK|sem bola': ['Fechou bem o ângulo','Adiantou certo pra cortar','Ficou preso na linha','Saiu sem precisar','Posição anterior já tava errada'],
+    'VL|defensiva': ['VL pressionar era o certo','VL cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'],
+    'PV|defensiva': ['PV pressionar era o certo','PV cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'],
     'com bola': ['Decidiu certo na hora','Demorou pra decidir','Devia ter passado antes','Devia ter chutado antes','Posição anterior já tava errada'],
     'sem bola': ['Fechou bem a linha do passe','Chegou atrasado','Deu apoio certo pra quem tinha a bola','Correu atrás da jogada','Posição anterior já tava errada'],
     'defensiva': ['Pressionar era o certo','Cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'] };
-  return (por[cat] || ['Leitura dele tá certa','Leitura dele tá errada','Foi escolha errada','Foi tempo errado','Foi posição anterior errada']).slice(0,5);
+  return (por[role+'|'+cat] || por[cat] ||
+    ['Leitura dele tá certa','Leitura dele tá errada','Foi escolha errada','Foi tempo errado','Foi posição anterior errada']).slice(0,5);
 }
 export function perguntasDuvidaCofre(e, marcados=[]) {
   const cat = String(e?.category||'lance').replace(/_/g,' ');
+  const quem = quemDuvidaCofre(e);
+  const Q = quem ? 'o ' + quem.label : 'esse jogador';
   const base = [
-    { pergunta:'Se essa mesma jogada voltar amanhã, o que eu olho primeiro pra não travar de novo?',
+    { pergunta:'Se essa mesma jogada voltar amanhã, o que eu olho primeiro n'+Q+' pra não travar de novo?',
       botoes:['Quem tá livre','A linha do gol','O tempo da decisão','A posição anterior'] },
-    { pergunta:'O erro maior aqui foi de escolha, de tempo ou de posição anterior?',
+    { pergunta:'O erro maior d'+Q+' aqui foi de escolha, de tempo ou de posição anterior?',
       botoes:['Escolha','Tempo','Posição anterior','Não foi erro'] } ];
-  if (cat==='defensiva') base.push({ pergunta:'Quando o PV sai pra pressionar, quem tem que fechar atrás dele?',
+  if (quem?.role==='GK' && cat==='defensiva') base.push({
+    pergunta:'Quando '+Q+' sai pra abafar, quem tem que fechar atrás dele?',
+    botoes:['O VL fecha a linha','O PV volta pra cobrir','Ninguém, fica o buraco mesmo','Depende de onde tá a bola'] });
+  else if (cat==='defensiva') base.push({ pergunta:'Quando '+Q+' sai pra pressionar, quem tem que fechar atrás dele?',
     botoes:['O GK sai junto','O VL fecha a linha','Ninguém, fica o buraco mesmo','Depende de onde tá a bola'] });
-  else if (cat==='com bola') base.push({ pergunta:'Com a bola ali, o que pesa mais: chutar logo ou esperar o companheiro livre?',
+  else if (cat==='com bola') base.push({ pergunta:'Com a bola ali, o que pesa mais pra '+Q+': chutar logo ou esperar o companheiro livre?',
     botoes:['Chutar logo','Esperar o livre','Depende da pressão','Depende do placar/tempo'] });
-  else base.push({ pergunta:'Sem bola, vale mais fechar a linha do passe ou dar apoio perto de quem tem a bola?',
+  else base.push({ pergunta:'Sem bola, vale mais '+Q+' fechar a linha do passe ou dar apoio perto de quem tem a bola?',
     botoes:['Fechar a linha','Dar apoio','Atacar o espaço livre','Depende de onde tá a bola'] });
   if (marcados.length) base[0].pergunta += ' (tu marcaste: '+marcados.slice(0,3).join('; ')+')';
   return base.slice(0,3);
@@ -3195,23 +3262,36 @@ export function createHandler({ store: storeRaw, env }) {
         // Diversifica categoria e NUNCA repete a mesma jogada
         // (jojos 29/12: duvida 2 e 3 eram a mesma). Repetida fica fora
         // mesmo se faltar candidata: melhor 2 distintas que 3 com clone.
-        const escolhidas = [], cats = new Set();
+        const escolhidas = [], cats = new Set(), replaysUsados = new Set();
         const repetida = e => escolhidas.some(x =>
           x.playId === e.playId || mesmaJogadaCofre(x, e));
+        const pega = e => { escolhidas.push(e); cats.add(e.category);
+          if (e.origemReplay) replaysUsados.add(String(e.origemReplay)); };
+        // 3 replays distintos primeiro (jojos 29/12: QUERO 3): categoria
+        // nova + replay de origem novo; depois relaxa, clone nunca.
         for (const e of candidatas) {
           if (escolhidas.length >= 3) break;
           if (repetida(e)) continue;
           if (cats.has(e.category) && candidatas.length > 3) continue;
-          escolhidas.push(e); cats.add(e.category);
+          if (e.origemReplay && replaysUsados.has(String(e.origemReplay)) &&
+              candidatas.length > 3) continue;
+          pega(e);
         }
         for (const e of candidatas) {
           if (escolhidas.length >= 3) break;
-          if (!escolhidas.includes(e) && !repetida(e)) escolhidas.push(e);
+          if (!escolhidas.includes(e) && !repetida(e) &&
+              !(e.origemReplay && replaysUsados.has(String(e.origemReplay))))
+            pega(e);
+        }
+        for (const e of candidatas) {
+          if (escolhidas.length >= 3) break;
+          if (!escolhidas.includes(e) && !repetida(e)) pega(e);
         }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
           playId: e.playId, date: e.date || todaySaoPaulo(),
           category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
           criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
+          quem: quemDuvidaCofre(e),
           botoes: botoesDuvidaCofre(e), perguntas: perguntasDuvidaCofre(e),
           preferred: e.opiniao?.preferred || null,
           probabilityA: e.opiniao?.probabilityA ?? null,
@@ -3273,7 +3353,9 @@ export function createHandler({ store: storeRaw, env }) {
               'mensagem no inbox com o que eu concluir.' };
         const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
           entryId: String(b.entryId), playId: b.playId || null, veredito,
-          texto: texto + (botoesMarcados.length?' [botoes da duvida marcados: '+botoesMarcados.join('; ')+']':'') + (perguntasRespostas.length?' [respostas as perguntas dele: '+perguntasRespostas.map(p=>p.pergunta+' -> '+p.marcados.join(', ')).join(' | ')+']':'') + momentosTexto(cleanMomentos(b.momentos)),
+          texto: texto + (quemDuvidaCofre(entrada) ? ' [duvida sobre ' +
+            quemDuvidaCofre(entrada).label + ', anel amarelo]' : '') +
+            (botoesMarcados.length?' [botoes da duvida marcados: '+botoesMarcados.join('; ')+']':'') + (perguntasRespostas.length?' [respostas as perguntas dele: '+perguntasRespostas.map(p=>p.pergunta+' -> '+p.marcados.join(', ')).join(' | ')+']':'') + momentosTexto(cleanMomentos(b.momentos)),
           botoesMarcados, perguntasRespostas,
           momentos: cleanMomentos(b.momentos),
           opiniaoThor, categoria: entrada?.category || null,
@@ -3325,6 +3407,8 @@ export function createHandler({ store: storeRaw, env }) {
           const nova = novaPorPlay.get(e.playId);
           return nova ? { ...e, cena: nova.cena || e.cena || null,
             origem: 'estudo-replay',
+            origemReplay: nova.origemReplay || e.origemReplay || null,
+            quem: nova.quem || e.quem || null,
             temaDuvida: nova.temaDuvida || e.temaDuvida || null,
             temaPensarDia: nova.temaPensarDia || e.temaPensarDia || null,
             resultado: nova.resultado || e.resultado || null,
