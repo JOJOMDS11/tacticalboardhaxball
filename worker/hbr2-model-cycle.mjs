@@ -1127,8 +1127,11 @@ async function senhasAdmDoAmbiente() {
 }
 async function publicarLabSite(entry, html, report, items) {
   const { env, senhas } = await senhasAdmDoAmbiente();
+  // Base sem sufixo de API: THOR_REVIEW_API_URL da VPS pode vir com
+  // /api/thor-review no fim; somar de novo dava login 401 sem diag.
   const base = String(env.THOR_REVIEW_API_URL || env.THOR_API_BASE ||
-    env.HBR2_SITE_URL || 'https://haxballboard.netlify.app').replace(/\/$/, '');
+    env.HBR2_SITE_URL || 'https://haxballboard.netlify.app')
+    .replace(/\/+$/, '').replace(/(\/api\/thor-review)+$/, '');
   if (!senhas.length) return { published: false, via: 'site-blobs', reason: 'senha adm ausente no ambiente e no thor-schedule.env' };
   try {
     let login = null, tentadas = [], diag = null;

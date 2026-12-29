@@ -1568,7 +1568,14 @@ export function createHandler({ store: storeRaw, env }) {
 
   return async function handler(request) {
     const url = new URL(request.url);
-    const route = url.pathname.replace(/^\/api\/thor-review/, '') || '/';
+    // Rota tolerante: cliente VPS com THOR_REVIEW_API_URL terminando em
+    // /api/thor-review somava o prefixo de novo (/api/thor-review/api/
+    // thor-review/login) e caia no 401 de sessao SEM diag (29/12, lab
+    // v9-v12 + cofre sem estudo novo). Normaliza prefixo repetido e o
+    // caminho interno da function.
+    const route = url.pathname
+      .replace(/^(\/api\/thor-review)+/, '')
+      .replace(/^\/\.netlify\/functions\/thor-review/, '') || '/';
     try {
       // Nomes de exibição pro login mostrar o nome criado (não 'avaliador 3').
       // Só slot+nome de quem está ativo; nenhuma senha/hash/opinião aqui.
@@ -1626,6 +1633,21 @@ export function createHandler({ store: storeRaw, env }) {
         if (!dia) return json({ ok: true, date, postado: false, lista: [] });
         return json({ ok: true, date, postado: true,
           lista: (dia.desafios || []).map(d => ({ n: d.n, name: d.name, s: d.s })) });
+      }
+
+      // Nota de dificuldade do desafio publico (5 estrelas, opcional):
+      // publico envia, so adm le a planilha em Modelos. Sem nome/email.
+      if (route === '/dificuldade' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const stars = Number(body.stars);
+        if (!Number.isInteger(stars) || stars < 1 || stars > 5)
+          return json({ error: 'Nota de 1 a 5 estrelas.' }, 400);
+        const rec = { stars, contexto: String(body.contexto || 'desafio').slice(0, 40),
+          modo: String(body.modo || '').slice(0, 20), date: todaySaoPaulo(),
+          at: new Date().toISOString() };
+        await store.setNew('dificuldade/' + rec.date + '/' + Date.now() + '-' +
+          Math.random().toString(36).slice(2, 8) + '.json', rec);
+        return json({ ok: true });
       }
 
       const me = await session(request);
@@ -3652,6 +3674,14 @@ export function createHandler({ store: storeRaw, env }) {
       // todos avaliadores somente leitura; badge nova/vista é do ADM
       // (admin-dm-seen), nunca marca lida nem responde pelo avaliador.
       // Kun/guest: 403, nunca vê DM do jojos nem de outro.
+      if (route === '/admin/dificuldade' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê a planilha de dificuldade.' }, 403);
+        const itens = (await getMany(await store.list('dificuldade/')))
+          .filter(r => r && Number.isInteger(r.stars))
+          .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+        const media = itens.length ? itens.reduce((t, r) => t + r.stars, 0) / itens.length : null;
+        return json({ ok: true, total: itens.length, media, itens: itens.slice(0, 200) });
+      }
       if (route === '/admin/mente-dms' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê DMs e mente do THOR.' }, 403);
         const names = await reviewerNames();

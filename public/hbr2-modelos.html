@@ -3762,11 +3762,20 @@ function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
  const porPagina=5,paginas=Math.max(1,Math.ceil(todas.length/porPagina));dmPagina=Math.min(dmPagina,paginas-1);
  const lista=todas.slice(dmPagina*porPagina,dmPagina*porPagina+porPagina);
  if(!lista.length)box.append(el('p','empty','Nenhuma DM aqui ainda.'));
- lista.forEach(d=>{const card=el('article','dm-card');
-  card.append(el('strong','',d.reviewerName+' · '+(d.date||'')+' · '+d.sourceType+(d.novaProAdm?' · 🔴 nova pra ti':' · ✓ já viste')+(d.lidaPeloAvaliador?' · lida por ele':' · não lida por ele')));
-  if(d.comentario)card.append(el('p','stat-sub','Ele escreveu: '+d.comentario));
-  card.append(el('p','dm-resposta','🤖 '+d.thorResponde));
-  card.append(el('p','dm-pergunta','❓ Pergunta dele no fim: corrige aí se a leitura dele não foi bem essa — ele quer saber onde quebrou.'));
+ lista.forEach(d=>{const card=el('article','dm-card dm-row');
+  const nota=(String(d.thorResponde||'').match(/([1-5])\s*\/\s*5/)||[])[1];
+  const topo=el('div','dm-topo');
+  topo.append(el('strong','dm-nome',d.reviewerName));
+  if(nota)topo.append(el('span','nota '+(+nota>=4?'bom':+nota>=3?'medio':'ruim'),nota+'/5'));
+  topo.append(el('span','dm-status',d.novaProAdm?'🔴 nova':'✓ vista'));
+  card.append(topo);
+  card.append(el('div','dm-meta',(d.date||'')+' · '+d.sourceType+(d.lidaPeloAvaliador?' · lida por ele':' · não lida por ele')));
+  card.append(el('div','dm-preview',String(d.comentario||d.thorResponde||'').slice(0,110)+'…  abrir ›'));
+  const full=el('div','dm-full');full.hidden=true;
+  if(d.comentario)full.append(el('p','stat-sub','Ele escreveu: '+d.comentario));
+  full.append(el('p','dm-resposta','🤖 '+d.thorResponde));
+  full.append(el('p','dm-pergunta','❓ Pergunta dele no fim: corrige aí se a leitura dele não foi bem essa — ele quer saber onde quebrou.'));
+  card.append(full);
   box.append(card)});
  if(paginas>1){const nav=el('div','pager');const ant=el('button','','‹ Anterior');ant.disabled=dmPagina===0;ant.onclick=()=>{dmPagina--;pinta()};
   const prox=el('button','','Próxima ›');prox.disabled=dmPagina>=paginas-1;prox.onclick=()=>{dmPagina++;pinta()};
@@ -3798,8 +3807,8 @@ function pop(html,side){document.getElementById('megaPop')?.remove();const d=doc
 const notaHtml=t=>{const m=esc(t).match(/([1-5])\s*\/\s*5|(\d+[.,]?\d*)\s*\/\s*10/);if(!m)return esc(t);const v=m[1]?+m[1]:(parseFloat(m[2].replace(',','.'))/2);return '<span class="nota '+(v>=4?'bom':v>=2.5?'medio':'ruim')+'">'+esc(t)+'</span>'};
 document.addEventListener('click',e=>{
  const card=e.target.closest('.dm-card');
- if(card){const ps=[...card.querySelectorAll('p')].map(x=>x.textContent);const head=card.querySelector('strong')?.textContent||'DM';
-  pop('<h3>📱 '+esc(head)+'</h3>'+ps.map((t,i)=>'<div class="bubble '+(i===0&&/Ele escreveu/.test(t)?'me':'thor')+'">'+esc(t)+'</div>').join(''));return}
+ if(card){const ps=[...card.querySelectorAll('.dm-full p')].map(x=>x.textContent);const head=card.querySelector('.dm-nome')?.textContent||'DM';
+  pop('<h3>📱 '+esc(head)+'</h3>'+ps.map(t=>{const me=/^Ele escreveu/.test(t);return '<div class="bubble '+(me?'me':'thor')+'"><small style="display:block;opacity:.75;font-weight:800">'+(me?esc(head):'🤖 THOR')+'</small>'+esc(t.replace(/^Ele escreveu: |^🤖 /,''))+'</div>'}).join(''));return}
  const tr=e.target.closest('tbody tr');if(!tr||e.target.closest('button,a,input,select'))return;
  const cells=[...tr.cells].map(c=>c.textContent.trim());if(!cells.length)return;
  const isCofre=!!tr.closest('.ct-table');
@@ -3807,5 +3816,32 @@ document.addEventListener('click',e=>{
  pop('<h3>'+esc(cells[0])+'</h3>'+cells.map((c,i)=>'<div class="bubble '+(i%2?'thor':'me')+'"><b>'+esc(heads[i]||'')+':</b> '+(i===3||/nota/i.test(heads[i]||'')?notaHtml(c):esc(c))+'</div>').join(''),isCofre);
 });
 })();
-</script></body>
+</script><style id="mega1525-css">
+.dm-row{padding:10px 12px}.dm-topo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dm-nome{font-size:16px}
+.dm-status{margin-left:auto;font-size:12px;color:#c9baff}.dm-meta{font-size:12px;color:#9d94bd;margin:3px 0}
+.dm-preview{font-size:13px;color:#ddd6f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){
+ body{overflow-x:hidden}table{table-layout:fixed;width:100%}table th,table td{min-width:0!important;font-size:12px;padding:7px 6px;overflow-wrap:anywhere}
+ .aval-table td:first-child{white-space:normal}.comments-scroll,.aval-wrap,.table-scroll{overflow-x:hidden}
+ #fofoqueiroBox button{padding:9px 12px}.dm-card{margin:8px 0}.bubble{max-width:92%}
+ #megaPop{inset:auto 0 0 0;width:auto;max-height:86vh;border-radius:18px 18px 0 0}
+}
+</style><script>// dificuldade-planilha-1525 so adm
+(()=>{const box=document.getElementById('fofoqueiroBox');if(!box)return;
+const sec=document.createElement('section');sec.className='card';sec.style.marginTop='16px';
+sec.innerHTML='<h3>⭐ Dificuldade do desafio — avaliações</h3><p class="stat-sub">5 estrelas do público no fim da jogada. Só tu (adm) vê esta planilha.</p><div id="difBox" class="empty">Carregando…</div>';
+box.after(sec);let pagina=0,itens=[];
+function pinta(){const d=document.getElementById('difBox');if(!itens.length){d.textContent='Nenhuma avaliação ainda.';return}
+ const media=(itens.reduce((t,r)=>t+r.stars,0)/itens.length).toFixed(1).replace('.',',');
+ const paginas=Math.max(1,Math.ceil(itens.length/5));pagina=Math.min(pagina,paginas-1);
+ const linhas=itens.slice(pagina*5,pagina*5+5).map(r=>'<tr><td>'+String(r.at||'').slice(0,10)+'</td><td>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' '+r.stars+'/5</td><td>'+String(r.contexto||'')+'</td></tr>').join('');
+ d.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p><table class="aval-table"><thead><tr><th>Data</th><th>Nota</th><th>Onde</th></tr></thead><tbody>'+linhas+'</tbody></table>'
+ +(paginas>1?'<div class="pager"><button id="difAnt">‹ Anterior</button><span>Página '+(pagina+1)+'/'+paginas+'</span><button id="difProx">Próxima ›</button></div>':'');
+ const a=document.getElementById('difAnt'),x=document.getElementById('difProx');
+ if(a)a.onclick=()=>{pagina--;pinta()};if(x)x.onclick=()=>{pagina++;pinta()}}
+fetch('/api/thor-review/admin/dificuldade',{credentials:'same-origin',cache:'no-store'})
+ .then(r=>r.ok?r.json():Promise.reject()).then(j=>{itens=j.itens||[];pinta()})
+ .catch(()=>{document.getElementById('difBox').textContent='Entra como jojos (adm) pra ver.'})})();
+</script>
+</body>
 </html>
