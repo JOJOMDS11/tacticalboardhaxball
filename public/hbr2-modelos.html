@@ -1112,7 +1112,13 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
             comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" })),
           ...(rev.bifurcationVotes || []).map(x => ({ who: (x.reviewerName || x.reviewerId) + (x.isOwner ? " (tu, adm)" : ""), type: "Bifurcação",
             play: (x.date || "") + " · " + (x.category || x.itemId || "") + (x.fonte === "recibo" ? " · via recibo" : ""), verdict: "Escolheu " + (x.choice || "—") + (x.bothHaveError ? " · as duas têm erro" : "") + (x.confidenceLabel ? " · " + x.confidenceLabel : ""),
-            comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" }))];
+            comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || x.confirmedAt || "" })),
+          ...(rev.cofreComments || []).map(x => ({ who: (x.reviewerName || x.reviewerId) + (x.isOwner ? " (tu, adm)" : ""), type: "Cofre",
+            play: (x.date || "") + " · " + (x.category || "dúvida") + (x.quem ? " · " + x.quem : "") + (x.anexos ? " · " + x.anexos + " anexo(s) de trecho" : ""),
+            verdict: ({ bom: "Bom", ruim: "Ruim", duvida: "Dúvida mesmo", retrucada: "Retrucada", continuacao: "Resposta às perguntas dele" }[x.veredito] || x.veredito || "—") +
+              ((x.botoesMarcados || []).length ? " · botões: " + x.botoesMarcados.join("; ") : "") +
+              ((x.perguntasRespostas || []).length ? " · perguntas: " + x.perguntasRespostas.map(p => (p.marcados || []).join(", ")).filter(Boolean).join(" | ") : ""),
+            comment: x.comment || x.text || "(sem texto)", at: x.recordedAt || "" }))];
         return rows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
       }
       function renderAdminComments() {
@@ -1135,7 +1141,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         search.addEventListener("input", () => { adminCommentsQuery = search.value; adminCommentsPage = 1; renderAdminComments();
           const again = root.querySelector("input[type=search]"); again.focus(); again.setSelectionRange(again.value.length, again.value.length); });
         const typeSel = document.createElement("select");
-        for (const t of ["todos", "Avaliação", "Bifurcação"]) { const o = document.createElement("option"); o.value = t; o.textContent = t === "todos" ? "Todos os tipos" : t; typeSel.append(o); }
+        for (const t of ["todos", "Avaliação", "Bifurcação", "Cofre"]) { const o = document.createElement("option"); o.value = t; o.textContent = t === "todos" ? "Todos os tipos" : t; typeSel.append(o); }
         typeSel.value = adminCommentsType;
         typeSel.addEventListener("change", () => { adminCommentsType = typeSel.value; adminCommentsPage = 1; renderAdminComments(); });
         const perSel = document.createElement("select");
@@ -1143,7 +1149,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         perSel.value = String(adminCommentsPerPage);
         perSel.addEventListener("change", () => { adminCommentsPerPage = Number(perSel.value); adminCommentsPage = 1; renderAdminComments(); });
         tools.append(search, typeSel, perSel,
-          node("span", "comments-count", rows.length + " comentário(s)" + (window.__thorDiagBif ? " · bifurcação por avaliador: " + JSON.stringify(window.__thorDiagBif.porAvaliador) : "") + " · página " + adminCommentsPage + " de " + pages));
+          node("span", "comments-count", rows.length + " comentário(s)" + (window.__thorDiagBif ? " · bifurcação por avaliador: " + JSON.stringify(window.__thorDiagBif.porAvaliador) : "") + (window.__thorDiagCofre ? " · cofre por avaliador: " + JSON.stringify(window.__thorDiagCofre.porAvaliador) : "") + " · página " + adminCommentsPage + " de " + pages));
         const scroll = node("div", "comments-scroll");
         const table = node("table", "comments-table");
         const thead = document.createElement("thead"), htr = document.createElement("tr");
@@ -1192,7 +1198,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         try {
           const r = await fetch("/api/thor-review/admin/comments?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" });
           if (!r.ok) throw new Error("sem sessão adm");
-          const _d=await r.json(); window.__thorDiagBif=_d.diagnosticoBifurcacao||null; adminCommentsRows = adminCommentRows(_d);
+          const _d=await r.json(); window.__thorDiagBif=_d.diagnosticoBifurcacao||null; window.__thorDiagCofre=_d.diagnosticoCofre||null; adminCommentsRows = adminCommentRows(_d);
           adminCommentsPage = 1;
           renderAdminComments();
         } catch {

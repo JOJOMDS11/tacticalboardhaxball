@@ -2899,10 +2899,43 @@ export function createHandler({ store: storeRaw, env }) {
             testOnly: !!v.testOnly, viaResumo: !!v.viaResumo,
             viaReceipt: !!v.viaReceipt, fonte: v.fonte || null }))
           .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
+        // Cofre (jojos 29/12): duvida respondida tambem aparece em
+        // Ver comentarios, tipo Cofre. So campo humano: veredito,
+        // botoes marcados, respostas as perguntas e texto. Opiniao
+        // do THOR (opiniaoThor) e anexo pesado NUNCA entram aqui.
+        const cofreEntryById = new Map();
+        try { for (const e of decidirCofre(await cofreEntries()))
+          cofreEntryById.set(String(e.entryId), e); } catch {}
+        const cofreComments = [];
+        try { for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const f = await store.get(k);
+          if (!f || typeof f !== 'object' || !f.feedbackId) continue;
+          const entrada = cofreEntryById.get(String(f.entryId));
+          let textoLimpo = String(f.texto || '').trim();
+          for (let i = 0; i < 5; i++) {
+            const sem = textoLimpo.replace(/\s*\[(duvida sobre|botoes da duvida marcados|respostas as perguntas dele|anexos de trecho marcados|momentos marcados)[^\]]*\]\s*$/, '').trim();
+            if (sem === textoLimpo) break; textoLimpo = sem;
+          }
+          cofreComments.push({ kind: 'cofre', feedbackId: f.feedbackId,
+            entryId: f.entryId || null, playId: f.playId || null,
+            date: f.date || null, category: f.categoria || entrada?.category || null,
+            quem: entrada ? quemDuvidaCofre(entrada)?.label || null : null,
+            reviewerId: f.reviewerId || null,
+            reviewerName: names[f.reviewerId] || f.reviewerId || 'jojos',
+            isOwner: f.reviewerId === me.reviewerId,
+            veredito: f.veredito || null,
+            botoesMarcados: Array.isArray(f.botoesMarcados) ? f.botoesMarcados : [],
+            perguntasRespostas: Array.isArray(f.perguntasRespostas) ? f.perguntasRespostas : [],
+            anexos: Array.isArray(f.momentos) ? f.momentos.length : 0,
+            comment: textoLimpo, recordedAt: f.recordedAt || null });
+        } } catch {}
+        cofreComments.sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
+        const porAvaliadorCofre={}; for(const v of cofreComments) porAvaliadorCofre[v.reviewerName]=(porAvaliadorCofre[v.reviewerName]||0)+1;
         const porAvaliador={}; for(const v of bifVotes) porAvaliador[v.reviewerName]=(porAvaliador[v.reviewerName]||0)+1;
-        return json({ humanReviews, bifurcationVotes: bifVotes,
+        return json({ humanReviews, bifurcationVotes: bifVotes, cofreComments,
+          diagnosticoCofre:{total:cofreComments.length,porAvaliador:porAvaliadorCofre},
           receiptsBifurcacao, diagnosticoBifurcacao:{total:bifVotes.length,porAvaliador,soAdm:bifVotes.length>0&&bifVotes.every(v=>v.isOwner),nota:'Se soAdm=true, outros ainda nao tem voto bifurcacao gravado na nuvem (voto/resumo/recibo); envio novo exige recibo servidor.'},
-          rule: 'Só adm. Todos os avaliadores, adm incluso. Só comentários humanos (voto, resumo e recibo do inbox); opinião do THOR não entra aqui.' });
+          rule: 'Só adm. Todos os avaliadores, adm incluso. Só comentários humanos (avaliação, bifurcação e cofre); opinião do THOR não entra aqui.' });
       }
       // Absorção diária 04:00 America/Sao_Paulo (timer na VPS chama esta
       // rota como adm): todo voto novo de avaliação + bifurcação entra no
