@@ -2087,12 +2087,34 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             botoesRow.append(todos);botoesBox.append(botoesRow);
             const ta=document.createElement("textarea");ta.rows=3;ta.style.width="100%";
             ta.placeholder="Explica pra ele o que tu achas dessa jogada… (botões marcados vão junto)";
+            // Avaliar o questionamento dele (jojos 29/12): Bom/Ruim/
+            // Duvida mesmo e escolha OBRIGATORIA (marca, nao envia);
+            // botao Enviar essa jogada manda veredito+ botoes+texto+
+            // anexos juntos. Sem marcar um dos tres, nao envia.
+            const avalBox=document.createElement("div");
+            avalBox.innerHTML="<strong>Avalia o questionamento dele (obrigatório marcar um):</strong>";
             const row=document.createElement("div");row.className="players-tools";
+            row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center";
             const msg=document.createElement("span");msg.className="stat-sub";
+            let vereditoSel=null;
+            const enviar=document.createElement("button");enviar.type="button";
+            enviar.textContent="Enviar essa jogada";enviar.disabled=true;
+            enviar.style.cssText="background:#7c3aed;color:#fff;font-weight:700;opacity:.45";
+            msg.textContent="Marca Bom, Ruim ou Dúvida mesmo pra liberar o envio.";
             ["bom","ruim","duvida"].forEach(v=>{
-              const b=document.createElement("button");b.type="button";
+              const b=document.createElement("button");b.type="button";b.dataset.veredito=v;
               b.textContent=v==="bom"?"Bom":v==="ruim"?"Ruim":"Dúvida mesmo";
-              b.onclick=async()=>{b.disabled=true;msg.textContent="Enviando…";
+              b.setAttribute("aria-pressed","false");
+              b.onclick=()=>{vereditoSel=v;
+                row.querySelectorAll("[data-veredito]").forEach(x=>{const on=x===b;
+                  x.setAttribute("aria-pressed",String(on));
+                  x.style.cssText=on?"background:#7c3aed;color:#fff;font-weight:700":"";});
+                enviar.disabled=false;enviar.style.opacity="1";
+                msg.textContent="Marcado: "+b.textContent+". Agora clica Enviar essa jogada.";};
+              row.append(b);});
+            enviar.onclick=async()=>{const v=vereditoSel;
+              if(!v){msg.textContent="⚠ Marca Bom, Ruim ou Dúvida mesmo primeiro — avaliar o questionamento dele é obrigatório.";return;}
+              enviar.disabled=true;msg.textContent="Enviando…";
                 try{const rr=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:v,texto:ta.value,botoesMarcados:[...marcados]})});
                   const dd=await rr.json().catch(()=>({}));
                   if(!rr.ok||!dd.receipt?.confirmed)throw new Error(dd.error||"sem recibo do servidor");
@@ -2135,9 +2157,9 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                     pq.append(prow,pta,pb,pmsg);op.append(pq);});
                   op.append(rta,rb,rmsg);card.append(op);ta.disabled=true;
                   row.querySelectorAll("button").forEach(x=>x.disabled=true);
-                }catch(err){msg.textContent="⚠ "+err.message;b.disabled=false;}};
-              row.append(b);});
-            card.append(cofreReplay(e),botoesBox,ta,row,msg);root.append(card);});
+                }catch(err){msg.textContent="⚠ "+err.message;enviar.disabled=false;}};
+            row.append(enviar);avalBox.append(row);
+            card.append(cofreReplay(e),botoesBox,ta,avalBox,msg);root.append(card);});
         }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
       }
       loadCofreDuvidas();
