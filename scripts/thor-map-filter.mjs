@@ -4,7 +4,13 @@
 // Referência: BAZINGA.hbs — 620x270, fundo 550x240, gol de 160,
 // bola r6.25/bCoef0.4/damping0.99/invMass1.5, jogador bCoef0/accel0.11/
 // kickingAccel0.083/kick5, 3x3 simultâneo.
-export const MAP_FILTER_VERSION = 3;
+// v4 (29/12): ingest-log da VPS provou decisao por nome fragil
+// (nome_nao_e_bazinga_x3 derrubando "Futsal x3  by Bazinga" com dois
+// espacos, observed null). Bump de versao faz o ingest limpar os
+// descartados antigos do manifest e reprocessar o backlog pelo filtro
+// de dimensao/fisica/3x3; a coleta tambem reabre descartado de versao
+// velha. Nome continua so pista normalizada, nunca decisao.
+export const MAP_FILTER_VERSION = 4;
 export const BAZINGA_X3 = Object.freeze({
   width: 620, height: 270, bgWidth: 550, bgHeight: 240,
   goalWidth: 160, goalCount: 2,
@@ -83,16 +89,26 @@ export function assessBazingaX3Stadium(summary, roster = null) {
   const physics = physicsEvidence(s);
   const players = rosterEvidence(roster);
   const reasons = [];
-  if (!dimensions.ok) reasons.push('dimensoes_fora_do_bazinga_x3');
-  if (background.ok === false) reasons.push('fundo_fora_do_bazinga_x3');
-  if (goals.ok === false) reasons.push('gols_fora_do_bazinga_x3');
-  if (!physics.ok) reasons.push('fisica_nao_comprovada');
-  if (players.ok === false) reasons.push('nao_e_3x3_simultaneo');
+  if (!dimensions.ok) reasons.push('dimensao_errada');
+  if (background.ok === false) reasons.push('fundo_errado');
+  if (goals.ok === false) reasons.push('gol_errado');
+  if (!physics.ok) reasons.push('fisica_diferente');
+  if (players.ok === false) reasons.push('nao_3x3');
   return {
     accepted: reasons.length === 0,
     reasons,
     nameHint: nameLooksBazingaX3(s.name),
     dimensions, background, goals, physics, players,
+    // Medido de verdade, pra log/manifest nunca vir observed null.
+    observed: {
+      name: s.name ?? null,
+      width: s.width ?? null, height: s.height ?? null,
+      bgWidth: bgWidth ?? null, bgHeight: bgHeight ?? null,
+      goalWidth: goalWidth ?? null, goalCount: goalCount ?? null,
+      physicsSha256: s.physicsSha256 ?? null,
+      physicsChecked: physics.checked, physicsMatched: physics.matched,
+      players: { red: players.red, blue: players.blue },
+    },
   };
 }
 

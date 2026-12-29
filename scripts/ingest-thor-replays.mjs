@@ -27,15 +27,26 @@ function shaFile(file) {
     fs.createReadStream(file).on('data', c => h.update(c)).on('end', () => resolve(h.digest('hex'))).on('error', reject);
   });
 }
-// IDs já na memória, em streaming por trechos (linha pode ter MBs).
+// IDs já na memória, em streaming de Buffer (linha pode ter MBs).
+// NUNCA voltar pra string com `carry = text.slice(-128)`: slice segura a
+// string-mãe no V8 e a cadeia retém o jsonl inteiro no heap — foi o OOM
+// de 29/12 (memoria 211MB, teto 192MB, core-dump na coleta+ingest).
 async function memoryIds() {
   const ids = new Set();
   if (!fs.existsSync(MEMORY)) return ids;
-  let carry = '';
-  for await (const chunk of fs.createReadStream(MEMORY, { encoding: 'utf8', highWaterMark: 1 << 20 })) {
-    const text = carry + chunk;
-    for (const m of text.matchAll(/"sourceReplayId"\s*:\s*"([0-9a-f]{16,64})"/g)) ids.add(m[1]);
-    carry = text.slice(-128);
+  let overlap = Buffer.alloc(0);
+  for await (const chunk of fs.createReadStream(MEMORY, { highWaterMark: 256 * 1024 })) {
+    // Scan em Buffer: capture de regex é slice e segura o chunk inteiro
+    // no heap (mesma família do OOM); Buffer.toString cria string nova.
+    const buf = Buffer.concat([overlap, chunk]);
+    const marca = Buffer.from('"sourceReplayId":');
+    for (let i = buf.indexOf(marca); i >= 0; i = buf.indexOf(marca, i + 1)) {
+      let j = i + marca.length;
+      while (j < buf.length && (buf[j] === 0x20 || buf[j] === 0x22)) j++;
+      const ini = j; while (j < buf.length && /[0-9a-f]/.test(String.fromCharCode(buf[j]))) j++;
+      if (j - ini >= 16) ids.add(buf.toString('latin1', ini, j));
+    }
+    overlap = Buffer.from(chunk.subarray(Math.max(0, chunk.length - 256)));
   }
   return ids;
 }
@@ -111,21 +122,29 @@ async function convertOne(file, sha) {
   const r = analyzeReplay(bytes, { positionsEvery: 10, collectPlayerPos: false,
     maxTicks: 60 * 60 * 90, maxInflatedBytes: 128 * 1024 * 1024 });
   const records = [];
+  const matchesInfo = [];
   r.matches.forEach((match, matchIndex) => {
     const name = match.stadium?.name || match.stadiumSummary?.name || '';
     // Nome não decide: física/dimensões do stadiumSummary + 3x3 nas amostras.
+    // "Futsal x3  by Bazinga" (dois espaços) passa se dimensão/física bater;
+    // nome certo com dimensão errada não passa. observed sempre preenchido.
     const summary = match.stadiumSummary || match.stadium || {};
     const verdict = assessBazingaX3Stadium({ ...summary, name });
-    if (!verdict.accepted) return;
-    if ((match.gameTicks || 0) < 1800) return; // <30s: aquecimento, fora
+    const observed = { ...verdict.observed, gameTicks: match.gameTicks || 0, playersMax: null };
+    if (!verdict.accepted) { matchesInfo.push({ accepted: false, reasons: verdict.reasons, observed }); return; }
+    if ((match.gameTicks || 0) < 1800) { // <30s: aquecimento, fora
+      matchesInfo.push({ accepted: false, reasons: ['partida_curta'], observed }); return;
+    }
     const samples = [];
-    let prev = null;
+    let prev = null, maxRed = 0, maxBlue = 0;
     for (const pos of r.positions || []) {
       if (pos.matchIndex !== matchIndex || !pos.ball) continue;
       const players = (pos.players || []).map(p => ({
         id: String(p[0]), x: f2(p[1]), y: f2(p[2]),
         team: /red|vermelh/i.test(String(p[3])) ? 1 : /blue|azul/i.test(String(p[3])) ? 2 : 0
       })).filter(p => p.team);
+      maxRed = Math.max(maxRed, players.filter(p => p.team === 1).length);
+      maxBlue = Math.max(maxBlue, players.filter(p => p.team === 2).length);
       if (players.filter(p => p.team === 1).length !== 3 || players.filter(p => p.team === 2).length !== 3) { prev = null; continue; }
       const ballObj = { x: f2(pos.ball[0]), y: f2(pos.ball[1]),
         vx: prev ? f2((pos.ball[0] - prev[0]) / 10) : 0, vy: prev ? f2((pos.ball[1] - prev[1]) / 10) : 0 };
@@ -146,7 +165,8 @@ async function convertOne(file, sha) {
         width: f2(Math.max(...players.map(p => p.y)) - Math.min(...players.map(p => p.y))),
         players: players.map(p => [p.x, p.y, p.team, p.id]) });
     }
-    if (samples.length < 100) return;
+    observed.playersMax = { red: maxRed, blue: maxBlue };
+    if (samples.length < 100) { matchesInfo.push({ accepted: false, reasons: ['nao_3x3'], observed }); return; }
     const shotSamples = [];
     for (let i = 1; i < samples.length; i++) {
       const a = {vx:samples[i-1].ball[2],vy:samples[i-1].ball[3]}, b = {vx:samples[i].ball[2],vy:samples[i].ball[3]};
@@ -167,8 +187,9 @@ async function convertOne(file, sha) {
       eventTotals: { kicks: match.kicks?.length || 0, shots: match.shots?.length || 0,
         goals: (match.scoreRed || 0) + (match.scoreBlue || 0) },
       tacticalMetrics: {}, referenceSequences: [], stateSamples: samples, shotSamples });
+    matchesInfo.push({ accepted: true, reasons: [], observed });
   });
-  return records;
+  return { records, matches: matchesInfo };
 }
 
 function runChild(file, sha) {
@@ -183,7 +204,8 @@ function runChild(file, sha) {
     child.on('close', code => {
       clearTimeout(timer);
       if (code !== 0) return resolve({ error: err.trim().split('\n').pop() || ('filho saiu ' + code) });
-      try { resolve({ records: JSON.parse(out) }); }
+      try { const parsed = JSON.parse(out);
+        resolve(Array.isArray(parsed) ? { records: parsed, matches: [] } : parsed); }
       catch { resolve({ error: 'saída do conversor inválida' }); }
     });
   });
@@ -192,8 +214,7 @@ function runChild(file, sha) {
 async function main() {
   const args = process.argv.slice(2);
   if (args[0] === '--one') {
-    const records = await convertOne(args[1], args[2]);
-    process.stdout.write(JSON.stringify(records));
+    process.stdout.write(JSON.stringify(await convertOne(args[1], args[2])));
     return;
   }
   const input = args.find(a => !a.startsWith('--')) ||
@@ -242,15 +263,20 @@ async function main() {
       saveManifest(manifest); continue;
     }
     if (manifest.files[sha]?.status === 'erro' && (manifest.files[sha].tentativas || 0) >= 3) { summary.erros++; continue; }
-    const { records, error } = await runChild(file, sha);
+    const { records, matches, error } = await runChild(file, sha);
     if (error) {
       summary.erros++;
       manifest.files[sha] = { status: 'erro', nome: path.basename(file), erro: error,
         tentativas: (manifest.files[sha]?.tentativas || 0) + 1 };
     } else if (!records.length) {
       summary.descartados++;
+      const reasons = [...new Set((matches || []).flatMap(m => m.reasons || []))];
       manifest.files[sha] = { status: 'descartado', nome: path.basename(file),
-        motivo: 'sem partida com física/dimensões Bazinga x3 e 3x3 simultâneo aproveitável', mapFilterVersion: MAP_FILTER_VERSION };
+        reason: reasons[0] || 'sem_partida_aproveitavel', reasons,
+        motivo: 'rejeitado por dimensao/fisica/3x3 medidos (nome nao decide): ' + (reasons.join(',') || 'sem partida aproveitavel'),
+        observed: matches?.[0]?.observed || null,
+        matches: (matches || []).map(m => ({ reasons: m.reasons, observed: m.observed })),
+        mapFilterVersion: MAP_FILTER_VERSION };
     } else {
       const fd = fs.openSync(MEMORY, 'a');
       for (const rec of records) fs.writeSync(fd, JSON.stringify(rec) + '\n');
@@ -263,8 +289,10 @@ async function main() {
         em: new Date().toISOString() };
     }
     saveManifest(manifest);
-    console.log(i + 1 + '/' + files.length, path.basename(file), manifest.files[sha].status,
-      manifest.files[sha].partidas ? manifest.files[sha].partidas + ' partidas' : '');
+    const entrada = manifest.files[sha];
+    console.log(i + 1 + '/' + files.length, path.basename(file), entrada.status,
+      entrada.partidas ? entrada.partidas + ' partidas'
+        : entrada.reason ? entrada.reason + ' observed=' + JSON.stringify(entrada.observed) : '');
   }
   const report = { em: new Date().toISOString(), entrada: input, ...summary,
     memoria: MEMORY, modeloTocado: false };
