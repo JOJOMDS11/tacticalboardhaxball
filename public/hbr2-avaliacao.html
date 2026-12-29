@@ -192,6 +192,17 @@ body{font-size:14.5px}.card{padding:16px}h1{font-size:clamp(26px,3vw,38px)}
 .team-col .player{margin-bottom:8px;padding:8px}.team-col .player .seg{grid-template-columns:repeat(3,1fr);gap:4px}.team-col .player .seg button{padding:7px 2px;font-size:11.5px}
 @media(max-width:640px){.team-col{padding:6px}.team-head{font-size:14px}.team-col .player-head strong{font-size:12px}.team-col .player .seg button{font-size:9.5px;padding:6px 1px}.player-obs{font-size:11px;padding:6px}}
 *{font-variant-numeric:tabular-nums}
+
+/* RED/BLUE mesma altura por posicao GK/VL/PV, grade igual */
+#players,#modalPlayers{align-items:stretch}
+.team-col{display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr));gap:8px;height:100%;box-sizing:border-box}
+.team-col .player{display:grid;grid-template-rows:auto 1fr auto;gap:6px;margin:0;height:100%;box-sizing:border-box}
+.team-col .player-head{display:flex;align-items:center;gap:6px;min-height:24px;flex-wrap:nowrap;overflow:hidden}
+.team-col .player-head strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-col .player .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;height:100%}
+.team-col .player .seg button{min-height:38px;height:100%;white-space:normal;line-height:1.15;padding:6px 2px}
+.player-obs{box-sizing:border-box;width:100%;min-height:38px;text-overflow:ellipsis}
+@media(max-width:640px){.team-col{gap:6px}.team-col .player .seg button{min-height:34px;font-size:9px}.player-obs{min-height:34px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -730,10 +741,12 @@ function playerCard(pl){
   const name=document.createElement('strong');
   name.textContent=(pl.label&&!/slot-/.test(pl.label)?pl.label:(rl?rl.label:(pl.role?pl.role+' '+(pl.team==='blue'?'azul':'vermelho'):pl.playerKey)));
   head.append(name);
-  for(const t of [pl.team==='blue'?'BLUE':pl.team==='red'?'RED':(pl.team||'time sem dados'),pl.role].filter(Boolean)){const sp=document.createElement('span');sp.className='pill';sp.textContent=t;head.append(sp);}
+  // Badge sem duplicar: nome ja diz papel/time; so papel curto.
+  if(pl.role&&!name.textContent.includes(pl.role)){const sp=document.createElement('span');sp.className='pill';sp.textContent=pl.role;head.append(sp);}
   const seg=playerScaleControl(state);
   const obs=document.createElement('input');obs.type='text';obs.className='player-obs';
-  obs.placeholder='Caixa de texto da posição — adicionar algo a mais (opcional)';obs.maxLength=500;
+  obs.placeholder={GK:'ex: saiu bem pra abafar...',VL:'ex: cobriu a linha...',PV:'ex: parou a bola e tocou de primeira...'}[pl.role]||'ex: observação da posição (opcional)...';
+  obs.title='Caixa de texto da posição — adicionar algo a mais (opcional)';obs.maxLength=500;
   obs.value=state.comment||'';
   obs.oninput=()=>{state.comment=obs.value;saveDraft();};
   div.append(head,seg,obs);return div;

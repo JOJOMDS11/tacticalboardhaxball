@@ -70,7 +70,27 @@
     .comments-pager .pages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
     .comments-pager button{padding:6px 10px;font-size:12px}
     .comments-pager button[aria-current="page"]{background:#6f4fe4;border-color:#b39cff;color:#fff;font-weight:800}
-  </style>
+  
+/* Stitch Memória Tática: obsidiana/violeta, quadrinhos, badges pílula, tabular */
+:root{--stitch-primary:#7A5AFD;--stitch-surface:#0D0D14;--stitch-card:#161622;--stitch-high:#1E1E2E;--stitch-line:#252538;--stitch-text:#F1EFF8;--stitch-muted:#9E9AB0}
+body{background:var(--stitch-surface);color:var(--stitch-text);font-variant-numeric:tabular-nums}
+.card{background:var(--stitch-card);border:1px solid var(--stitch-line);border-radius:12px}
+.pill,.badge{border-radius:999px!important;border:1px solid var(--stitch-line);background:#26223D;color:#CABEFF;padding:3px 9px;white-space:nowrap}
+.stitch-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.stitch-tab{text-align:left;background:var(--stitch-card);border:1px solid var(--stitch-line);border-radius:12px;padding:14px;color:var(--stitch-text)}
+.stitch-tab[aria-selected="true"]{background:var(--stitch-high);border-color:var(--stitch-primary)}
+.sheet{width:100%;border-collapse:collapse;font-size:13px;background:#12121C}
+.sheet th,.sheet td{border:1px solid var(--stitch-line);padding:8px 10px;vertical-align:middle;text-align:left}
+.sheet th{background:var(--stitch-high);color:#E6DEFF;white-space:nowrap}
+.sheet td.num,.sheet th.num{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet tr:nth-child(even) td{background:#141420}
+.table-scroll{overflow-x:auto;border:1px solid var(--stitch-line);border-radius:12px}
+details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:pointer;color:#CABEFF;font-weight:750}
+#evaluatorForm{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:12px}
+#evaluatorForm label{display:grid;gap:5px}#evaluatorForm input{width:100%;box-sizing:border-box;min-height:40px}
+#evaluatorForm button{min-height:40px;white-space:nowrap}#evaluatorMsg{grid-column:1/-1}
+@media(max-width:700px){.stitch-tabs{grid-template-columns:1fr}#evaluatorForm{grid-template-columns:1fr}.sheet{font-size:12px}.sheet th,.sheet td{padding:7px 8px}}
+</style>
 </head>
 <body>
   <header>
@@ -147,10 +167,8 @@
       <h3>Avaliadores (limite 8)</h3>
       <div id="evaluatorsList"><div class="empty">Carregando avaliadores…</div></div>
       <form id="evaluatorForm">
-        <label class="stat-sub" for="evaluatorName">Nome do novo avaliador</label>
-        <input id="evaluatorName" maxlength="60" required autocomplete="off">
-        <label class="stat-sub" for="evaluatorPassword">Senha (mínimo 12 caracteres; guardada só como hash no servidor)</label>
-        <input id="evaluatorPassword" type="password" minlength="12" required autocomplete="new-password">
+        <label class="stat-sub">Nome do novo avaliador<input id="evaluatorName" maxlength="60" required autocomplete="off"></label>
+        <label class="stat-sub">Senha (mínimo 12 caracteres; guardada só como hash no servidor)<input id="evaluatorPassword" type="password" minlength="12" required autocomplete="new-password"></label>
         <button type="submit">Criar avaliador</button>
         <span class="stat-sub" id="evaluatorMsg"></span>
       </form>
@@ -536,31 +554,36 @@
           { credentials: "same-origin", cache: "no-store" });
           if (r.ok) coleta = (await r.json()).fundamentos || null; } catch {}
         const cats = model?.categories || {};
-        const conta = termo => {
+        const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const conta = rotulos => {
           let total = 0, achou = false;
           for (const c of Object.values(cats))
             for (const f of c.features || [])
-              if (String(f.label || f.key || "").toLowerCase().includes(termo)) {
+              if (rotulos.includes(norm(f.label || f.key))) {
                 total += Number(f.count) || 0; achou = true; }
           return achou ? total : null;
         };
-        const itens = [["GK", "goleiro"], ["VL", "volante"], ["PV", "pivo"],
-          ["Física da bola", "fisica"], ["Drible", "drible"],
-          ["Parede", "parede"], ["Tabela", "tabelinha"],
-          ["Cobertura", "cobertura"], ["Pressão", "pressao"],
-          ["GK saindo pra abafar", "antecipacao"], ["Corpo / bloqueio", "corpo"],
-          ["Contra-ataque", "contra"], ["Recuo pro GK", "recuo"]];
+        // Categorias reais do conhecimento tatico publicado (rotulo exato).
+        const itens = [["GK", ["posicionamento", "saida do gol", "antecipacao", "deslocamento lateral"]],
+          ["VL", []], ["PV", []], ["Física da bola", []], ["Drible", []],
+          ["Parede", ["wall_pass"]], ["Tabela", ["tabelinha / devolucao"]],
+          ["Cobertura", ["cobertura"]], ["Pressão", ["atracao de pressao", "passe sob pressao"]],
+          ["GK saindo pra abafar", ["saida do gol", "antecipacao"]],
+          ["Corpo / bloqueio", ["defesa / bloqueio"]],
+          ["Contra-ataque", []], ["Recuo pro GK", []]];
         for (const [nome, termo] of itens) {
           const daColeta = coleta && coleta.counts &&
             Number.isFinite(Number(coleta.counts[nome])) ? Number(coleta.counts[nome]) : null;
-          const n = daColeta !== null ? daColeta : conta(termo);
+          const doModelo = conta(termo);
+          const n = (daColeta !== null && daColeta > 0) ? daColeta : doModelo;
+          const fonte = (daColeta !== null && daColeta > 0) ? "coleta VPS" : "conhecimento tático publicado";
           const tile = node("div", "understanding-tile");
           tile.append(node("small", "", nome),
             node("strong", "", n === null ? "sem dados" : fmt(n)),
             node("p", "", n === null
               ? "Sem contagem real nos dados ainda — roda a coleta na VPS."
-              : "Registros por categoria real da memória/cofre — evidência, não entendimento." +
-                (coleta && coleta.updatedAt ? " Coleta da VPS em " +
+              : "Registros por categoria real (" + fonte + ") — evidência, não entendimento." +
+                (coleta && coleta.updatedAt && fonte === "coleta VPS" ? " Coleta da VPS em " +
                   new Date(coleta.updatedAt).toLocaleString("pt-BR") + "." : "")));
           root.append(tile);
         }
@@ -1079,60 +1102,94 @@
             " · depois " +
             (ba.after.accuracy === null ? "sem dados" : Math.round(ba.after.accuracy * 100) + "% (" + ba.after.thorMatch + "/" + ba.after.votes + ")") +
             ". Amostra pequena não prova melhora."));
+          const pct = v => v === null || v === undefined ? "sem dados" : Math.round(v * 100) + "%";
+          const wrap = node("div", "table-scroll");
+          const table = node("table", "sheet");
+          table.innerHTML = "<thead><tr><th>Versão</th><th class=num>Votos treino</th><th class=num>Treino heurística → rede</th><th class=num>Sorteadas base → candidato</th><th>Estado</th><th>Ação</th></tr></thead>";
+          const tbody = document.createElement("tbody");
           for (const c of [...(d.candidates || [])].reverse()) {
-            const pct = v => v === null || v === undefined ? "sem dados" : Math.round(v * 100) + "%";
-            const neuralText = c.neural?.weights
-              ? " · rede neural treinada em " + c.neural.training.votesUsed +
-                " votos (acerto no treino " + pct(c.neural.training.heuristicAccuracy) +
-                " heurística → " + pct(c.neural.training.combinedAccuracyAfter) +
-                " com a rede) · sorteadas (só medem): base " +
-                pct(c.neural.sorteada.baseHeuristicAccuracy) + " → candidato " +
-                pct(c.neural.sorteada.candidateCombinedAccuracy) + " (" +
-                c.neural.sorteada.votes + " votos; amostra pequena não prova)"
-              : (c.neural?.reason ? " · rede neural: " + c.neural.reason : "");
-            const row = node("div", "stat-sub",
-              c.candidateId + " · " + (c.preferenceWeights?.votesUsed ?? c.trainingVotes ?? 0) +
-              " votos" + neuralText + " · " + (c.approval ? "ativo como " + (c.approval.modelVersion || "") : "sem transcendência (0%)"));
+            const tr = document.createElement("tr");
+            const td = (txt, cls) => { const x = node("td", cls || "", txt); tr.append(x); return x; };
+            td((c.approval?.modelVersion || "—") + " · " + c.candidateId);
+            td(String(c.preferenceWeights?.votesUsed ?? c.trainingVotes ?? 0), "num");
+            td(c.neural?.weights ? pct(c.neural.training.heuristicAccuracy) + " → " + pct(c.neural.training.combinedAccuracyAfter) : (c.neural?.reason || "sem rede"), "num");
+            td(c.neural?.weights ? pct(c.neural.sorteada.baseHeuristicAccuracy) + " → " + pct(c.neural.sorteada.candidateCombinedAccuracy) + " (" + c.neural.sorteada.votes + " voto(s))" : "sem dados", "num");
+            td(c.approval ? "ativo" : "sem transcendência (0%)");
+            const action = td("");
             if (!c.approval) {
-              const btn = node("button", "", "Aprovar e virar versão nova");
-              btn.type = "button";
+              const btn = node("button", "", "Aprovar e virar versão nova"); btn.type = "button";
               btn.addEventListener("click", async () => {
                 const rr = await fetch("/api/thor-review/bifurcation/candidates/approve",
-                  { method: "POST", credentials: "same-origin",
-                    headers: { "Content-Type": "application/json" },
+                  { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ candidateId: c.candidateId }) });
                 if (rr.ok) await loadModel();
-                else row.append(" Erro: " + ((await rr.json().catch(() => ({}))).error || rr.status));
+                else action.append(" Erro: " + ((await rr.json().catch(() => ({}))).error || rr.status));
               });
-              row.append(" ", btn);
-            }
-            root.append(row);
+              action.append(btn);
+            } else action.textContent = "—";
+            tbody.append(tr);
           }
+          table.append(tbody); wrap.append(table); root.append(wrap);
+          root.append(node("p", "stat-sub", "Sorteadas só medem, nunca treinaram. Amostra pequena não prova melhora."));
           if (active) {
-            const rb = node("button", "", "Rollback pra versão anterior");
-            rb.type = "button";
+            const rb = node("button", "", "Rollback pra versão anterior"); rb.type = "button";
             rb.addEventListener("click", async () => {
               const rr = await fetch("/api/thor-review/bifurcation/model/rollback",
-                { method: "POST", credentials: "same-origin",
-                  headers: { "Content-Type": "application/json" }, body: "{}" });
+                { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
               if (rr.ok) await loadModel();
             });
             root.append(rb);
           }
-          if ((d.modelVersions || []).length)
-            root.append(node("p", "stat-sub", "Histórico: " +
-              d.modelVersions.map(v => v.versionLabel +
-                (v.rollbackTo ? " (rollback pra " + v.rollbackTo + ")" : "")).join(" → ")));
+          if ((d.modelVersions || []).length) {
+            const det = node("details", "stitch-details");
+            det.append(node("summary", "", "▶ Histórico de versões"));
+            det.append(node("p", "stat-sub", d.modelVersions.map(v => v.versionLabel +
+              (v.rollbackTo ? " (rollback pra " + v.rollbackTo + ")" : "")).join(" → ")));
+            root.append(det);
+          }
         } catch {
           root.replaceChildren(node("div", "empty", "Entra como jojos (adm) pra ver o modelo."));
         }
       }
+      function renderEvaluatorsTable(listRoot, ev) {
+        listRoot.replaceChildren();
+        const wrap = node("div", "table-scroll"), table = node("table", "sheet");
+        table.innerHTML = "<thead><tr><th class=num>Acesso</th><th>Nome</th><th>Estado</th><th>Último acesso</th><th>Ação</th></tr></thead>";
+        const tbody = document.createElement("tbody");
+        for (const e of ev.evaluators || []) {
+          const tr = document.createElement("tr");
+          const td = (txt, cls) => { const x = node("td", cls || "", txt); tr.append(x); return x; };
+          td(String(e.slot), "num"); td(e.name + " (" + e.reviewerId + ")");
+          td(e.active ? "ativo" : "desativado");
+          td(e.lastAccessAt ? new Date(e.lastAccessAt).toLocaleString("pt-BR") +
+            (e.lastAccessKind === "login" ? " (login)" : "") : "nunca acessou / sem dados");
+          const action = td("");
+          if (e.reviewerId !== "avaliador-1") {
+            const btn = node("button", "", e.active ? "Desativar" : "Ativar"); btn.type = "button";
+            btn.addEventListener("click", async () => {
+              const r = await fetch("/api/thor-review/admin/evaluators/" + e.reviewerId + "/active",
+                { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ active: !e.active }) });
+              $("evaluatorMsg").textContent = r.ok ? "✓ " + e.name + (!e.active ? " ativado." : " desativado.")
+                : "Não mudou: " + ((await r.json().catch(() => ({}))).error || r.status);
+              if (r.ok) await loadAdmin();
+            });
+            action.append(btn);
+          } else action.textContent = "adm";
+          tbody.append(tr);
+        }
+        table.append(tbody); wrap.append(table);
+        listRoot.append(wrap, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
+        $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
+      }
       async function loadAdmin() {
         const diaryRoot = $("absorptionDiary"), reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
         try {
-          const [absR, evR] = await Promise.all([
+          const [absR, evR, diaryR] = await Promise.all([
             fetch("/api/thor-review/absorption?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
-            fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
+            fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
+            fetch("/api/thor-review/diary?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
+          const diaryPayload = diaryR.ok ? await diaryR.json().catch(() => null) : null;
           if (!evR.ok) throw new Error("sem sessão adm");
           // Absorção falhando não derruba avaliadores/modelo junto:
           // diário mostra o aviso, resto da tela segue.
@@ -1144,18 +1201,22 @@
               (absR.ok ? "" : " (HTTP " + absR.status + ")") +
               " — entra como jojos (adm) na avaliação ou tenta Atualizar. A próxima absorção roda às 04:00."));
             await loadModel();
-            listRoot.replaceChildren();
-            const ul0 = node("ul", "beta-list");
-            for (const e of ev.evaluators || [])
-              ul0.append(node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado") + " · último acesso: " + (e.lastAccessAt ? new Date(e.lastAccessAt).toLocaleString("pt-BR") + (e.lastAccessKind === "login" ? " (login)" : "") : "nunca acessou / sem dados")));
-            listRoot.append(ul0, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
-            $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
+            renderEvaluatorsTable(listRoot, ev);
             return;
           }
           // Diário por dia: calendário em cima + setinhas < >.
           // Uma página = um dia; seta vai pro dia anterior/seguinte
           // que tem diário, calendário escolhe a data direto.
-          const diaryData = abs; const diaryEntries = [...abs.diary].reverse();
+          const diaryData = { ...abs,
+            jogadoresNotados: diaryPayload?.jogadoresNotados || abs.jogadoresNotados || [],
+            jogadoresNotadosRessalva: diaryPayload?.jogadoresNotadosRessalva || abs.jogadoresNotadosRessalva || "",
+            jogadoresNotadosFonte: diaryPayload?.jogadoresNotadosFonte || abs.jogadoresNotadosFonte || "" };
+          // FONTE UNICA, hoje no topo: /diary manda; absorcao completa.
+          const byDate = new Map();
+          for (const e of [...(abs.diary || []), ...(diaryPayload?.diary || [])])
+            if (e?.date) byDate.set(e.date, { ...(byDate.get(e.date) || {}), ...e });
+          const diaryEntries = [...byDate.values()]
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)));
           let diaryIndex = 0;
           const renderDiaryPage = () => {
             diaryRoot.replaceChildren();
@@ -1233,7 +1294,27 @@
               }
               secBox.append(list); box.append(secBox);
             }
-            if ((diaryData.jogadoresNotados || []).length) {
+            if (diaryIndex === 0) {
+              const secBox = node("section", "diary-sec");
+              secBox.append(node("h4", "", "👥 Jogadores que eu notei (só adm)"));
+              if ((diaryData.jogadoresNotados || []).length) {
+                secBox.append(node("p", "stat-sub", diaryData.jogadoresNotadosRessalva || ""));
+                const ul = node("ul", "beta-list");
+                for (const j of diaryData.jogadoresNotados.slice(0, 30)) {
+                  const crit = Object.entries(j.criterios || {})
+                    .map(([c, s]) => c + " " + s.nota + " (" + s.n + ")").join(" · ");
+                  ul.append(node("li", "", j.nome + ": bom " + (j.bom || 0) +
+                    " · dúvida " + (j.duvida || 0) + " · ruim " + (j.ruim || 0) +
+                    " · " + (j.jogadas || 0) + " jogada(s)" + (crit ? " · " + crit : "")));
+                }
+                secBox.append(ul);
+              } else secBox.append(node("p", "stat-sub",
+                "Sem nick na fonte ainda: memória/cofre guardam papel e time, não nome. " +
+                "Roda a coleta de nomes do replay bruto na VPS (comando do zip). " +
+                (diaryData.jogadoresNotadosFonte || "")));
+              box.append(secBox);
+            }
+            if (false && (diaryData.jogadoresNotados || []).length) {
               const secBox = node("section", "diary-sec");
               secBox.append(node("h4", "", "👥 Jogadores que eu notei no cofre (só adm)"));
               secBox.append(node("p", "stat-sub", diaryData.jogadoresNotadosRessalva || ""));
@@ -1251,27 +1332,7 @@
           };
           renderDiaryPage();
           await loadModel();
-          listRoot.replaceChildren();
-          const ul = node("ul", "beta-list");
-          for (const e of ev.evaluators) {
-            const li = node("li", "", "Acesso " + e.slot + " · " + e.name + " (" + e.reviewerId + ") · " + (e.active ? "ativo" : "desativado") + " · último acesso: " + (e.lastAccessAt ? new Date(e.lastAccessAt).toLocaleString("pt-BR") + (e.lastAccessKind === "login" ? " (login)" : "") : "nunca acessou / sem dados"));
-            if (e.reviewerId !== "avaliador-1") {
-              const btn = node("button", "", e.active ? "Desativar" : "Ativar");
-              btn.type = "button";
-              btn.addEventListener("click", async () => {
-                const r = await fetch("/api/thor-review/admin/evaluators/" + e.reviewerId + "/active",
-                  { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ active: !e.active }) });
-                $("evaluatorMsg").textContent = r.ok ? "✓ " + e.name + (!e.active ? " ativado." : " desativado.")
-                  : "Não mudou: " + ((await r.json().catch(() => ({}))).error || r.status);
-                if (r.ok) await loadAdmin();
-              });
-              li.append(" ", btn);
-            }
-            ul.append(li);
-          }
-          listRoot.append(ul, node("p", "stat-sub", ev.total + "/" + ev.limit + " avaliadores."));
-          $("evaluatorForm").style.display = ev.canCreate ? "" : "none";
+          renderEvaluatorsTable(listRoot, ev);
         } catch {
           const msg = "Entra na avaliação humana como jojos (adm) pra ver absorção, avaliações dos outros e avaliadores.";
           diaryRoot.replaceChildren(node("div", "empty", msg));
@@ -1283,10 +1344,12 @@
         // FONTE UNICA: /diary funde thor-diary (hoje refeito) + absorcao.
         // reflexao.json antigo so entra como secao se a data nao estiver la.
         const root = $("thorDiary"); root.replaceChildren();
-        let entries = [];
+        let entries = [], jogadoresNotados = [], jogadoresFonte = "";
         try { const r = await fetch("/api/thor-review/diary?v=" + Date.now(),
           { credentials: "same-origin", cache: "no-store" });
-          if (r.ok) entries = (await r.json()).diary || []; } catch {}
+          if (r.ok) { const payload = await r.json(); entries = payload.diary || [];
+            jogadoresNotados = payload.jogadoresNotados || [];
+            jogadoresFonte = payload.jogadoresNotadosFonte || ""; } } catch {}
         const have = new Set(entries.map(e => e.date));
         const dates = (state.modelDates.length ? state.modelDates : state.dates).slice(0, 14);
         for (const date of dates) {
@@ -1351,6 +1414,19 @@
           }
           if ((entry.problems || []).length)
             box.append(node("p", "stat-sub", humanizaDiarioTexto("Ainda crítico: " + entry.problems.join(" "))));
+          if (idx === 0) {
+            const secBox = node("section", "diary-sec");
+            secBox.append(node("h4", "", "👥 Jogadores que eu notei (só adm)"));
+            if (jogadoresNotados.length) {
+              const ul = node("ul", "beta-list");
+              for (const j of jogadoresNotados.slice(0, 30))
+                ul.append(node("li", "", j.nome + ": bom " + (j.bom || 0) + " · dúvida " +
+                  (j.duvida || 0) + " · ruim " + (j.ruim || 0) + " · " + (j.jogadas || 0) + " jogada(s)"));
+              secBox.append(ul);
+            } else secBox.append(node("p", "stat-sub",
+              "Sem nick na fonte ainda — roda a coleta de nomes do replay bruto na VPS. " + jogadoresFonte));
+            box.append(secBox);
+          }
           root.append(box);
         };
         paint();

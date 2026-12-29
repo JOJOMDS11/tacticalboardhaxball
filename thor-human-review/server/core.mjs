@@ -2420,14 +2420,17 @@ export function createHandler({ store: storeRaw, env }) {
       // do replay, bom/duvida/ruim e nota por criterio quando houver.
       // Nick pode repetir/ser de outro: ressalva sempre, nunca verdade
       // sobre a pessoa, nunca publico nem pra kun.
-      const jogadoresNotados = async () => {
+      const jogadoresNotadosInfo = async () => {
         const entries = await cofreEntries().catch(() => []);
         const byName = new Map();
         const crit = ['passe','posicao','drible','parede','gk','decisao'];
         for (const e of entries) {
           const nome = e.playerName || e.name || e.nick || e.label ||
             e.focalLabel || e.jogador || null;
-          if (!nome || typeof nome !== 'string') continue;
+          // Papel/time (VL azul) NAO e nome: nunca fingir nick.
+          if (!nome || typeof nome !== 'string' ||
+              /^(GK|VL|PV)\s+(azul|vermelho)$/i.test(nome.trim()) ||
+              /^(red|blue|azul|vermelho)$/i.test(nome.trim())) continue;
           const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
             criterios:{}, jogadas:0 };
           cur.jogadas++;
@@ -2443,17 +2446,62 @@ export function createHandler({ store: storeRaw, env }) {
           }
           byName.set(nome, cur);
         }
-        return [...byName.values()].map(j => ({ ...j,
+        // Coleta de nick do replay bruto (VPS, parser/inflate) posta aqui;
+        // merge sem inventar: so nome que veio da coleta.
+        let coleta = null;
+        try {
+          const ks = (await store.list('thor-jogadores-notados/')).sort();
+          if (ks.length) coleta = await store.get(ks.at(-1));
+        } catch {}
+        for (const j of (coleta?.jogadores || [])) {
+          const nome = String(j?.nome || '').trim().slice(0, 60);
+          if (!nome || /^(GK|VL|PV)\s+(azul|vermelho)$/i.test(nome)) continue;
+          const cur = byName.get(nome) || { nome, bom:0, duvida:0, ruim:0,
+            criterios:{}, jogadas:0 };
+          cur.jogadas += Math.max(0, Number(j.jogadas) || 0);
+          cur.bom += Math.max(0, Number(j.bom) || 0);
+          cur.duvida += Math.max(0, Number(j.duvida) || 0);
+          cur.ruim += Math.max(0, Number(j.ruim) || 0);
+          byName.set(nome, cur);
+        }
+        const lista = [...byName.values()].map(j => ({ ...j,
           criterios: Object.fromEntries(Object.entries(j.criterios)
             .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n }])) }))
-          .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim));
+          .sort((a,b) => (b.bom-b.ruim)-(a.bom-a.ruim) || b.jogadas - a.jogadas);
+        return { lista,
+          fonte: coleta ? ('Coleta de nick do replay bruto em ' +
+            (coleta.updatedAt || 'sem data') + ' · ' +
+            (coleta.arquivosLidos || 0) + ' replay(s) lido(s), ' +
+            (coleta.comNick || 0) + ' com nick.')
+            : 'Coleta de nick do replay bruto ainda nao rodou.' };
       };
+      const jogadoresNotados = async () => (await jogadoresNotadosInfo()).lista;
       if (route === '/diary' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê o diário do THOR.' }, 403);
+        const jogInfo = await jogadoresNotadosInfo();
         return json({ schedule: THOR_SCHEDULE, fonteUnica: true,
-          jogadoresNotados: await jogadoresNotados(),
+          jogadoresNotados: jogInfo.lista,
+          jogadoresNotadosFonte: jogInfo.fonte,
           jogadoresNotadosRessalva: 'Nome/nick como aparece no replay: pode repetir ou ser nick de outro. É o que ele notou no cofre, não verdade sobre a pessoa. Só adm.',
           diary: await diarioUnificado() });
+      }
+      if (route === '/jogadores-notados' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm posta nomes do replay.' }, 403);
+        const b = await request.json().catch(() => ({}));
+        const jogadores = (Array.isArray(b.jogadores) ? b.jogadores : [])
+          .slice(0, 300).map(j => ({ nome: String(j?.nome || '').trim().slice(0, 60),
+            jogadas: Math.max(0, Number(j?.jogadas) || 0),
+            bom: Math.max(0, Number(j?.bom) || 0),
+            duvida: Math.max(0, Number(j?.duvida) || 0),
+            ruim: Math.max(0, Number(j?.ruim) || 0) }))
+          .filter(j => j.nome && !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(j.nome));
+        const coleta = { jogadores, arquivosLidos: Math.max(0, Number(b.arquivosLidos) || 0),
+          comNick: Math.max(0, Number(b.comNick) || 0),
+          source: String(b.source || 'vps-replay-bruto').slice(0, 160),
+          updatedAt: new Date().toISOString() };
+        await store.setNew('thor-jogadores-notados/' +
+          coleta.updatedAt.replace(/[:.]/g, '-') + '.json', coleta);
+        return json({ ok: true, coleta });
       }
       if (route === '/cofre' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (jojos) vê o cofre do THOR.' }, 403);
@@ -2961,8 +3009,12 @@ export function createHandler({ store: storeRaw, env }) {
         }
         const diary = [...porData.values()]
           .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        const jogInfoAbs = await jogadoresNotadosInfo().catch(() => ({ lista: [], fonte: '' }));
         return json({ schedule: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE,
           fonteUnica: true, diary, absorptions: records,
+          jogadoresNotados: jogInfoAbs.lista,
+          jogadoresNotadosFonte: jogInfoAbs.fonte,
+          jogadoresNotadosRessalva: 'Nick como aparece no replay: pode repetir ou ser de outro. Só adm.',
           latestCandidate: records.at(-1)?.candidate || null });
       }
       if (route === '/absorption/run' && request.method === 'POST') {

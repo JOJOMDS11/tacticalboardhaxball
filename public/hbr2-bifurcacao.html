@@ -109,6 +109,16 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 .star-label{background:#2a214d;border:1px solid #6d5bd0;border-radius:999px;padding:3px 11px;color:#ffe082!important}
 @media(max-width:760px){.seg button[aria-pressed="true"]{transform:scale(1.02)}}
 .player-obs{width:100%;margin-top:6px;background:#0d0d14;border:1px solid #252538;border-radius:8px;color:#f1eff8;padding:7px 9px;font-size:13px}.team-col{border-radius:12px}.chip{border-radius:999px}*{font-variant-numeric:tabular-nums}
+
+/* RED/BLUE mesma altura por posicao, botoes grade igual */
+#bifPlayers{align-items:stretch}
+.team-col{display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr));gap:6px;height:100%;box-sizing:border-box}
+.player-row{display:grid;grid-template-rows:auto auto;gap:6px;height:100%;box-sizing:border-box;align-content:start}
+.player-top{display:grid;grid-template-columns:30px 1fr;align-items:start;gap:6px}
+.player-top .chip-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:4px;width:100%}
+#bifPlayers .chip{min-height:34px;height:100%;white-space:normal;line-height:1.15;padding:5px 3px}
+.player-obs{box-sizing:border-box;width:100%;min-height:38px;text-overflow:ellipsis}
+@media(max-width:640px){.player-top{grid-template-columns:24px 1fr}#bifPlayers .chip{min-height:32px;font-size:9px;padding:4px 2px}.player-obs{min-height:34px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -740,7 +750,8 @@ function renderBifExtras(){
   ns.onclick=()=>setPlayerRating(playerKey,{stars:null,naoSeiAvaliar:!pr.naoSeiAvaliar});
   stars.append(ns);top.append(stars);row.append(top);
   const obs=document.createElement('input');obs.type='text';obs.className='player-obs';
-  obs.placeholder='Caixa de texto da posição — adicionar algo a mais (opcional)';obs.maxLength=500;
+  obs.placeholder={GK:'ex: saiu bem pra abafar...',VL:'ex: cobriu a linha...',PV:'ex: parou a bola e tocou de primeira...'}[label]||'ex: observação da posição (opcional)...';
+  obs.title='Caixa de texto da posição — adicionar algo a mais (opcional)';obs.maxLength=500;
   obs.value=pr.comment||'';obs.disabled=locked;
   obs.oninput=()=>{const prev=(drafts[current.itemId]?.playerRatings||[]).find(p=>p.playerKey===playerKey)||{playerKey};let list=(drafts[current.itemId]?.playerRatings||[]).filter(p=>p.playerKey!==playerKey);const next={...prev,comment:obs.value};if(next.naoSeiAvaliar||next.stars||next.comment.trim())list.push(next);setDraft({comment:$('voteComment').value,playerRatings:list});};obs.onchange=()=>setPlayerRating(playerKey,{comment:obs.value.trim()});
   row.append(obs);col.append(row);
