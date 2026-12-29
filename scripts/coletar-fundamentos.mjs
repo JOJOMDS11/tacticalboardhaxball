@@ -47,8 +47,26 @@ export function processarPartida(acc, row) {
   acc.records++;
   acc.matches.add(String(row.sourceReplayId || row.matchIndex || acc.records));
   let prev = null, prevRoles = null, carrier = null, carrierSince = 0;
+  // Episodios, nao frames: condicao que fica ligada 100 amostras conta
+  // 1 vez; denominador = episodios/oportunidades elegiveis.
+  const episodios = new Map(); const ultimoEvento = new Map();
+  let posseSeq = 0, atual = 0;
+  const episodio = (chave, f, elegivel, ativo) => {
+    const antes = episodios.get(chave) || { elegivel: false, ativo: false };
+    if (elegivel && !antes.elegivel) f.total++;
+    if (elegivel && ativo && !antes.ativo) f.count++;
+    episodios.set(chave, { elegivel: !!elegivel, ativo: !!(elegivel && ativo) });
+  };
+  const evento = (chave, f, oportunidade, aconteceu, cooldown = 30) => {
+    if (oportunidade && atual - (ultimoEvento.get(chave + ':den') ?? -999) >= cooldown) {
+      f.total++; ultimoEvento.set(chave + ':den', atual);
+    }
+    if (aconteceu && atual - (ultimoEvento.get(chave) ?? -999) >= cooldown) {
+      f.count++; ultimoEvento.set(chave, atual);
+    }
+  };
   let lastPass = null, lastPassFromId = null, possessionTeam = null, possessionSince = 0, lastKickAt = -99;
-  for (let i = 0; i < samples.length; i++) {
+  for (let i = 0; i < samples.length; i++) { atual = i;
     const s = samples[i];
     const ballArr = Array.isArray(s.ball) ? s.ball : [s.ball?.x, s.ball?.y, s.ball?.vx, s.ball?.vy];
     const ball = { x: +ballArr[0], y: +ballArr[1], vx: +(ballArr[2] || 0), vy: +(ballArr[3] || 0) };
@@ -77,7 +95,7 @@ export function processarPartida(acc, row) {
       if (possessionTeam !== null && newCarrier.team !== possessionTeam) {
         possessionSince = i; bump(acc.f.recuperacao, true);
       }
-      possessionTeam = newCarrier.team;
+      possessionTeam = newCarrier.team; posseSeq++;
       carrier = newCarrier; carrierSince = i;
     } else if (newCarrier) carrier = newCarrier;
 
@@ -89,45 +107,48 @@ export function processarPartida(acc, row) {
         // Posicionamento: GK perto da linha bola->gol.
         const t = Math.max(0, Math.min(1, (gk.x - ball.x) / ((r.goalX - ball.x) || 1)));
         const idealY = ball.y + t * (0 - ball.y);
-        bump(acc.f.gkPosicionamento, Math.abs(gk.y - idealY) < 55);
+        episodio('gkPos' + team, acc.f.gkPosicionamento, true, Math.abs(gk.y - idealY) < 55);
         // Saída/abafar: GK adiantado quando adversário conduz perto.
         const foeCarrier = carrier && carrier.team !== team;
-        if (foeCarrier && r.dir * ball.x < -150)
-          bump(acc.f.gkSaida, r.dir * (gk.x - r.goalX) > 110);
+        episodio('gkSaida' + team, acc.f.gkSaida,
+          !!(foeCarrier && r.dir * ball.x < -150),
+          r.dir * (gk.x - r.goalX) > 110);
         if (prevRoles) {
           const pg = prevRoles[team].gk;
           const dyBall = ball.y - prev.ball.y, dyGk = gk.y - pg.y;
-          if (Math.abs(dyBall) > 1) bump(acc.f.gkLateral, Math.sign(dyGk) === Math.sign(dyBall) && Math.abs(dyGk) > .3);
+          episodio('gkLat' + team, acc.f.gkLateral, Math.abs(dyBall) > 1, Math.sign(dyGk) === Math.sign(dyBall) && Math.abs(dyGk) > .3);
           // Antecipação: GK se move em direção à bola solta vindo pro gol.
           const looseToward = !carrier && r.dir * ball.vx < -1.5;
-          if (looseToward) bump(acc.f.gkAntecipacao, dist(gk, ball) < dist(pg, prev.ball));
+          episodio('gkAnt' + team, acc.f.gkAntecipacao, looseToward, dist(gk, ball) < dist(pg, prev.ball));
         }
       }
+      if (!defensive) for (const k of ['gkPos', 'gkSaida', 'gkLat', 'gkAnt'])
+        episodios.set(k + team, { elegivel: false, ativo: false });
       // Defesa/bloqueio do GK: bola rápida pro gol reverte perto dele.
-      if (prev && r.dir * prev.ball.vx < -3 && r.dir * ball.vx > .5 && dist(gk, ball) < 70)
-        bump(acc.f.gkDefesa, true);
-      else if (prev && r.dir * prev.ball.vx < -3 && Math.abs(ball.x - r.goalX) < 160)
-        bump(acc.f.gkDefesa, false);
+      evento('gkDefesa' + team, acc.f.gkDefesa,
+        !!(prev && r.dir * prev.ball.vx < -3 && Math.abs(ball.x - r.goalX) < 160),
+        !!(prev && r.dir * prev.ball.vx < -3 && r.dir * ball.vx > .5 && dist(gk, ball) < 70));
     }
     // Corpo/bloqueio (não-GK): bola reverte perto de defensor de linha.
     if (prev && Math.hypot(prev.ball.vx, prev.ball.vy) > 3 && speed < Math.hypot(prev.ball.vx, prev.ball.vy) * .45) {
       const blocker = players.find(p => dist(p, ball) < 32 &&
         p.id !== roles[p.team].gk.id && (!carrier || p.id !== carrier.id));
-      if (blocker) bump(acc.f.corpo, true);
+      evento('corpo', acc.f.corpo, true, !!blocker);
     }
     // Física/parede: rebote na parede lateral (|y|~240) ou trave.
-    if (prev && Math.abs(ball.y) > 225 && Math.sign(ball.vy) !== Math.sign(prev.ball.vy) && Math.abs(prev.ball.vy) > .8) {
-      bump(acc.f.fisicaBola, true); bump(acc.f.parede, true);
-    } else if (prev && Math.abs(ball.x) > 530 && Math.abs(ball.y) > 60 && Math.abs(ball.y) < 100 &&
-      Math.sign(ball.vx) !== Math.sign(prev.ball.vx) && Math.abs(prev.ball.vx) > 1) {
-      bump(acc.f.fisicaBola, true);
-    }
+    const paredeCand = !!(prev && Math.abs(ball.y) > 225 && Math.abs(prev.ball.vy) > .8);
+    const paredeHit = paredeCand && Math.sign(ball.vy) !== Math.sign(prev.ball.vy);
+    const traveCand = !!(prev && Math.abs(ball.x) > 530 && Math.abs(ball.y) > 60 &&
+      Math.abs(ball.y) < 100 && Math.abs(prev.ball.vx) > 1);
+    const traveHit = traveCand && Math.sign(ball.vx) !== Math.sign(prev.ball.vx);
+    evento('parede', acc.f.parede, paredeCand, paredeHit);
+    evento('fisica', acc.f.fisicaBola, paredeCand || traveCand, paredeHit || traveHit);
     // Pressão/cobertura/apoio/corrida (amostras com portador).
     if (carrier && prev) {
       const mates = players.filter(p => p.team === carrier.team && p.id !== carrier.id);
       const foes = players.filter(p => p.team !== carrier.team);
       const nearestFoe = Math.min(...foes.map(p => dist(p, carrier)));
-      bump(acc.f.pressao, nearestFoe < 75);
+      episodio('pressao' + posseSeq, acc.f.pressao, true, nearestFoe < 75);
       const r = roles[carrier.team];
       const openMate = mates.some(m => {
         const lane = foes.every(foe => {
@@ -137,20 +158,20 @@ export function processarPartida(acc, row) {
         });
         return lane && dist(m, carrier) > 70 && dist(m, carrier) < 380;
       });
-      bump(acc.f.apoio, openMate);
+      episodio('apoio' + posseSeq, acc.f.apoio, true, openMate);
       // Atração: portador com 2+ adversários perto abre espaço.
-      bump(acc.f.atracaoPressao, foes.filter(p => dist(p, carrier) < 130).length >= 2);
+      episodio('atracao' + posseSeq, acc.f.atracaoPressao, true, foes.filter(p => dist(p, carrier) < 130).length >= 2);
       const def = roles[3 - carrier.team];
-      bump(acc.f.cobertura, def.dir * (def.vl.x - ball.x) < 0 || Math.abs(def.vl.y - ball.y) < 90);
+      episodio('cobertura' + posseSeq, acc.f.cobertura, true, def.dir * (def.vl.x - ball.x) < 0 || Math.abs(def.vl.y - ball.y) < 90);
       // Corrida sem bola: companheiro se movendo rápido sem a bola.
       const prevById = new Map(prev.players.map(p => [p.id, p]));
       for (const m of mates) {
         const pm = prevById.get(m.id);
-        if (pm) bump(acc.f.corridaSemBola, dist(m, pm) > 2.2);
+        if (pm) episodio('corrida' + posseSeq + m.id, acc.f.corridaSemBola, true, dist(m, pm) > 2.2);
       }
       // Drible: portador passa pelo marcador mantendo a bola.
       const foeAhead = foes.find(p => r.dir * (p.x - carrier.x) > 0 && r.dir * (p.x - carrier.x) < 55 && Math.abs(p.y - carrier.y) < 45);
-      if (foeAhead && prev.carrierId === carrier.id) bump(acc.f.drible, r.dir * (carrier.x - prev.ball.x) > 0);
+      episodio('drible' + posseSeq, acc.f.drible, !!(foeAhead && prev.carrierId === carrier.id), r.dir * (carrier.x - prev.ball.x) > 0);
     }
     // --- Chute/passe: salto de velocidade da bola perto do portador ---
     const prevSpeed = prev ? Math.hypot(prev.ball.vx, prev.ball.vy) : 0;
@@ -192,7 +213,8 @@ export function processarPartida(acc, row) {
   }
   return acc;
 }
-const feat = (label, f, proxy) => ({ label, count: f.count, total: f.total,
+const feat = (label, f, proxy) => ({ label, count: Math.min(f.count, f.total || f.count), total: f.total,
+  pct: f.total ? Math.round(Math.min(f.count, f.total) / f.total * 1000) / 10 : null,
   observed: f.total > 0, proxy });
 export function finalizar(acc, extra = {}) {
   const f = acc.f;
@@ -232,15 +254,52 @@ export function finalizar(acc, extra = {}) {
     'Contra-ataque': f.contraAtaque.count, 'Recuo pro GK': f.recuoGk.count
   };
   const denominators = {
-    'GK': f.gkPosicionamento.total, 'VL': f.apoio.total, 'PV': acc.samples,
-    'Física da bola': acc.samples, 'Drible': f.drible.total, 'Parede': acc.samples,
+    'GK': f.gkPosicionamento.total + f.gkDefesa.total + f.gkSaida.total,
+    'VL': f.apoio.total + f.cobertura.total,
+    'PV': f.chuteTotal.total + f.corridaSemBola.total,
+    'Física da bola': f.fisicaBola.total, 'Drible': f.drible.total,
+    'Parede': f.parede.total,
     'Tabela': f.tabelinha.total, 'Cobertura': f.cobertura.total,
     'Pressão': f.pressao.total, 'GK saindo pra abafar': f.gkSaida.total,
-    'Corpo / bloqueio': acc.samples, 'Contra-ataque': f.contraAtaque.total,
+    'Corpo / bloqueio': f.corpo.total, 'Contra-ataque': f.contraAtaque.total,
     'Recuo pro GK': f.recuoGk.total
   };
+  // Trava de coerencia: numerador nunca passa do denominador.
+  for (const k of Object.keys(counts))
+    counts[k] = Math.min(counts[k], denominators[k] || counts[k]);
+  const percentuais = Object.fromEntries(Object.keys(counts).map(k =>
+    [k, denominators[k] ? Math.round(counts[k] / denominators[k] * 1000) / 10 : null]));
+  const explicacoes = {
+    'GK': 'Episodios de posicionamento/defesa/saida do goleiro. Numerador: episodios em que ele tava na linha bola-gol, defendeu ou saiu. Denominador: episodios defensivos observados.',
+    'VL': 'Episodios de apoio e cobertura por posse. Numerador: posses com linha de passe livre ou VL cobrindo. Denominador: posses observadas (apoio+cobertura).',
+    'PV': 'Chutes mais episodios de corrida sem bola. Denominador: chutes mais episodios de corrida observados.',
+    'Física da bola': 'Rebotes em parede/trave. Denominador: chegadas da bola perto da parede/trave.',
+    'Drible': 'Episodios em que o portador encara marcador a frente e avanca. Denominador: episodios com marcador a frente.',
+    'Parede': 'Rebotes na parede lateral. Denominador: chegadas da bola na parede. Parede e recurso: nao e bom nem ruim sozinha.',
+    'Tabela': 'Passes que voltam pro mesmo jogador. Denominador: passes tentados.',
+    'Cobertura': 'Posses em que o VL defensor fecha a linha. Denominador: posses observadas.',
+    'Pressão': 'Posses com adversario perto do portador. Denominador: posses observadas.',
+    'GK saindo pra abafar': 'Episodios com adversario conduzindo perto em que o GK adianta. Denominador: esses episodios.',
+    'Corpo / bloqueio': 'Desaceleracoes bruscas da bola perto de defensor de linha. Denominador: desaceleracoes observadas.',
+    'Contra-ataque': 'Chutes logo apos recuperar a posse. Denominador: chutes observados.',
+    'Recuo pro GK': 'Passes completos que voltam pro goleiro. Denominador: passes completos.'
+  };
+  const soma = (...fs) => ({ count: fs.reduce((a,x)=>a+x.count,0), total: fs.reduce((a,x)=>a+x.total,0) });
+  const dom = (label, f) => ({ label, count: Math.min(f.count, f.total || f.count), total: f.total,
+    pct: f.total ? Math.round(Math.min(f.count,f.total)/f.total*1000)/10 : null,
+    observations: Math.min(f.count, f.total || f.count), distinctMatches: acc.matches.size });
+  const dominiosReais = {
+    possession: dom('Posse', f.apoio),
+    spatialStructure: dom('Estrutura espacial', soma(f.apoio, f.cobertura)),
+    pressureAndCover: dom('Pressão e cobertura', soma(f.pressao, f.cobertura)),
+    passing: dom('Passe', soma(f.tabelinha, f.terceiroHomem, f.passeProfundidade)),
+    receiving: dom('Recepção', f.tabelinha),
+    finishing: dom('Finalização', soma(f.finPrimeira, f.finForte, f.finColocada, f.finCruzada, f.finDominio)),
+    goalkeeper: dom('Goleiro', soma(f.gkPosicionamento, f.gkAntecipacao, f.gkLateral, f.gkDefesa, f.gkSaida)),
+    offBallMovement: dom('Movimentação sem bola', f.corridaSemBola),
+    transitions: dom('Transições', f.contraAtaque) };
   const medidos = Object.values(counts).filter(n => n > 0).length;
-  return { counts, denominators, categoriasReais,
+  return { counts, denominators, percentuais, explicacoes, categoriasReais, dominiosReais,
     records: acc.records, distinctMatches: acc.matches.size, samples: acc.samples,
     kicks: acc.kicks, passes: acc.passes, shots: acc.shots,
     coberturaFundamentos: { medidos, total: Object.keys(counts).length,

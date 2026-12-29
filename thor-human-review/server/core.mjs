@@ -507,6 +507,76 @@ export function respostaThorInbox(recibo = {}) {
       'contra usar a parede como tabela.';
   }
 
+
+  // Desafio: defende a jogada inteira com os dados gravados (acoes,
+  // solucao, azul, comentario) — nunca generico "3/5 anotado".
+  if (tipo === 'thor-desafios' && Array.isArray(minha.desafios) &&
+      minha.desafios.length) {
+    const ds = minha.desafios;
+    const acoes = ds.flatMap(d => (d.acoes || []).map(a =>
+      ({ ...a, desafio: d.desafio })));
+    const ordens = ds.flatMap(d => d.solucao?.ordens || []);
+    const gols = ds.filter(d => d.solucao?.gol).length;
+    const media = stars || Math.round(ds.reduce((t, d) =>
+      t + (Number(d.stars) || 0), 0) / ds.length);
+    const concordoPct = { 1: 85, 2: 70, 3: 55, 4: 40, 5: 25 }[media] || 55;
+    const piores = acoes.filter(a => a.semNota ||
+      (Number.isFinite(a.stars) && a.stars <= 2));
+    const melhor = acoes.filter(a => Number(a.stars) >= 4)
+      .sort((a, b) => b.stars - a.stars)[0];
+    const azulTxt = ds.map(d => {
+      const b = d.blueRealism, bt = d.blueTotal;
+      const rot = v => v === 'realista' ? 'realista'
+        : v === 'nao_faria_assim' ? 'não faria assim'
+        : v === 'nao_sei' ? 'não sei' : null;
+      const partesAzul = b ? [['GK azul', rot(b.gk)], ['VL azul', rot(b.vl)],
+        ['PV azul', rot(b.pv)]].filter(([, v]) => v)
+        .map(([k, v]) => k + ' ' + v).join(', ') : '';
+      return [partesAzul, bt?.stars ? 'azul no total ' + bt.stars + '/5' : '',
+        bt?.naoSei ? 'azul no total: não sei' : ''].filter(Boolean).join('; ');
+    }).filter(Boolean).join(' · ');
+    const defesa = [];
+    defesa.push(quem + 'defendendo minha jogada inteira: eu tentei ' +
+      (ordens.length ? 'a sequência ' + ordens.slice(0, 6).join(' → ')
+        : acoes.length ? 'resolver em ' + acoes.length + ' ação(ões) numerada(s)'
+        : 'resolver o desafio do meu jeito') +
+      (ds.some(d => d.solucao) ? ', e o desfecho foi ' +
+        (gols ? gols + ' gol(s) em ' + ds.length + ' desafio(s)'
+          : 'sem gol em ' + ds.length + ' desafio(s)') : '') +
+      '. Tu deste ' + media + '/5' +
+      (escalaLabel(media) ? ' (' + escalaLabel(media) + ')' : '') + '.');
+    if (melhor) defesa.push('O pedaço que eu sustento é a ação #' +
+      melhor.acao + ' (' + melhor.stars + '/5): ali a ideia tinha ' +
+      'sentido e eu faria de novo.');
+    if (piores.length) defesa.push('Onde quebrou pra mim foi ' +
+      piores.slice(0, 3).map(a => 'na ação #' + a.acao +
+        (a.semNota ? ' (tu marcaste não entendi/sem nota)'
+          : ' (' + a.stars + '/5)') +
+        (a.comment ? ' — “' + limparTagsInternas(a.comment).slice(0, 160) + '”' : '')
+      ).join('; ') + '. É aí que minha leitura do azul/timing falhou, ' +
+      'não na jogada inteira.');
+    else if (!gols && ds.some(d => d.solucao))
+      defesa.push('Onde quebrou: a sequência não virou gol, então ' +
+        'alguma ação demorou ou o azul fechou antes do chute.');
+    if (azulTxt) defesa.push('Do azul, teu julgamento foi: ' + azulTxt +
+      '. Isso entra como caso de teste da minha leitura de defesa, ' +
+      'sem mudar o azul sozinho.');
+    if (comentarioReal) defesa.push('Teu comentário que ficou na minha ' +
+      'cabeça: “' + comentarioReal.slice(0, 220) + '”.');
+    defesa.push('Hoje eu concordo ' + concordoPct + '% com tua ' +
+      'avaliação — concordância minha, não probabilidade de verdade. ' +
+      (concordoPct >= 55
+        ? 'O resto eu defendo porque a ideia da sequência não era absurda; a execução é que custou.'
+        : 'Defendo mais a jogada porque o desfecho/ações boas sustentam a ideia.'));
+    defesa.push('O que aprendi: separar ideia boa de execução que ' +
+      'quebra numa ação só. Na absorção das 04:00 vou testar a mesma ' +
+      'sequência trocando ' + (piores[0] ? 'a ação #' + piores[0].acao
+        : 'o tempo do último passe/chute') +
+      ' contra manter, e te conto no inbox o que mudou.');
+    defesa.push(fechamentoCorrecaoThor(recibo));
+    return defesa.join(' ');
+  }
+
   const partes = [];
   if (entendimento) {
     partes.push(quem + entendimento);
@@ -1895,7 +1965,8 @@ export function createHandler({ store: storeRaw, env }) {
         for (const set of await getMany(await store.list('bifurcations/')))
           for (const item of (Array.isArray(set?.items) ? set.items : []))
             itemByDateItem.set(set.date + '/' + item.itemId,
-              { ...item, date: set.date, total: set.items.length });
+              { ...item, date: set.date, total: set.items.length,
+              thorPreferred: item.thorPreference?.preferred || null });
         return { challengeByPlayKey, itemByDateItem };
       };
       const lanceAvaliacao = (playKey, playId, date, maps) => {
@@ -1931,16 +2002,17 @@ export function createHandler({ store: storeRaw, env }) {
       const gerarDmInbox = async (src, existingKeys = null) => {
         if (!src?.reviewerId || !src.sourceKey)
           return { created: false, receiptId: null };
-        if (existingKeys?.has(src.sourceKey))
-          return { created: false, duplicada: true, receiptId: null };
-        const receiptId = 'recibo-' + (await sha(src.sourceKey)).slice(0, 16);
+        const receiptId = src.existingReceipt?.receiptId ||
+          'recibo-' + (await sha(src.sourceKey)).slice(0, 16);
         const key = 'inbox/' + receiptId + '.json';
-        const existente = await store.get(key);
-        if (existente) {
+        const existente = src.existingReceipt || await store.get(key);
+        if (existente && !src.regenerar) {
           existingKeys?.add(src.sourceKey);
           return { created: false, duplicada: true, receiptId,
             receipt: existente };
         }
+        if (existente && existingKeys?.has(src.sourceKey) && !src.regenerar)
+          return { created: false, duplicada: true, receiptId };
         const name = src.name ||
           (await reviewerNames())[src.reviewerId] || src.reviewerId;
         const recibo = src.resumo || reciboInbox(src.minha?.comment || '');
@@ -1969,14 +2041,28 @@ export function createHandler({ store: storeRaw, env }) {
             interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
             comentarioOriginal: recibo.comentarioOriginal || '' }),
           text: textoReciboInbox(recibo) };
+        if (existente) {
+          // Refazer msg de hoje: regenera resposta/tema no MESMO recibo
+          // (sem duplicar, sem apagar leitura/criacao original).
+          const refeito = { ...existente, ...receipt,
+            receiptId: existente.receiptId,
+            sourceKey: existente.sourceKey,
+            createdAt: existente.createdAt || receipt.createdAt,
+            readAt: existente.readAt || null,
+            regeneradaEm: new Date().toISOString() };
+          if (typeof store.set === 'function') await store.set(key, refeito);
+          existingKeys?.add(src.sourceKey);
+          return { created: false, duplicada: true, regenerada: true,
+            receiptId, receipt: refeito };
+        }
         const created = await store.setNew(key, receipt);
         if (created) existingKeys?.add(src.sourceKey);
         return { created, duplicada: !created, receiptId,
           receipt: created ? receipt : await store.get(key) };
       };
-      const fonteDmBifurcacao = (v, maps = null) => ({
+      const fonteDmBifurcacao = (v, maps = null, dateOverride = null) => ({
         sourceType: 'bifurcacao', sourceKey: 'vote:' + v.voteId,
-        reviewerId: v.reviewerId, date: v.date, choice: v.choice,
+        reviewerId: v.reviewerId, date: dateOverride || v.date, choice: v.choice,
         thorChoice: v.thorPreferred || null,
         minha: { choice: v.choice, bothHaveError: !!v.bothHaveError,
           objective: v.objective || null, comment: v.comment || '' },
@@ -1986,13 +2072,75 @@ export function createHandler({ store: storeRaw, env }) {
       const mapsDoSet = (set, date) => ({ itemByDateItem: new Map(
         (set?.items || []).map(i => [date + '/' + i.itemId,
           { ...i, date, total: set.items.length }])) });
+
+      // Varredura completa dos votos gravados: registro de voto (com
+      // fallback de campos pela chave e voteId legado) + escolhas do
+      // resumo confirmado sem registro de voto. Nada e inventado:
+      // resumo so vira fonte de DM, voto/treino nao e recriado.
+      const dataRegistroSP = r => {
+        for (const campo of ['recordedAt', 'confirmedAt', 'createdAt',
+          'voteDate', 'at']) {
+          const v = r?.[campo];
+          if (!v) continue;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v);
+          const d = dateSaoPauloOf(v); if (d) return d;
+        }
+        return null;
+      };
+      const scanBifurcationVotes = async () => {
+        const keys = await store.list('bifurcation-votes/');
+        const values = await getMany(keys);
+        const votes = []; const vistos = new Set();
+        for (let i = 0; i < keys.length; i++) {
+          const m = keys[i].match(/^bifurcation-votes\/(\d{4}-\d{2}-\d{2})\/([^/]+)\/([^/]+)\.json$/);
+          const raw = values[i] && typeof values[i] === 'object' ? values[i] : {};
+          const date = raw.date || m?.[1], itemId = raw.itemId || m?.[2],
+            reviewerId = raw.reviewerId || m?.[3];
+          if (!date || !itemId || !reviewerId) continue;
+          const voteId = raw.voteId ||
+            await sha(JSON.stringify([date, itemId, reviewerId]));
+          const v = { ...raw, voteId, date, itemId, reviewerId,
+            choice: raw.choice || null,
+            thorPreferred: raw.thorPreferred || raw.thorChoice || null,
+            comment: raw.comment || '' };
+          votes.push(v); vistos.add(date + '/' + itemId + '/' + reviewerId);
+        }
+        const summaryKeys = await store.list('bifurcation-summaries/');
+        const summaries = await getMany(summaryKeys);
+        const maps = await lanceMaps();
+        let escolhasResumo = 0;
+        for (let i = 0; i < summaryKeys.length; i++) {
+          const m = summaryKeys[i].match(/^bifurcation-summaries\/(\d{4}-\d{2}-\d{2})\/([^/]+)\.json$/);
+          const sum = summaries[i];
+          if (!sum || typeof sum !== 'object') continue;
+          const date = sum.date || m?.[1], reviewerId = sum.reviewerId || m?.[2];
+          if (!date || !reviewerId) continue;
+          for (const c of (Array.isArray(sum.choices) ? sum.choices : [])) {
+            escolhasResumo++;
+            if (!c?.itemId || vistos.has(date + '/' + c.itemId + '/' + reviewerId)) continue;
+            const item = maps.itemByDateItem.get(date + '/' + c.itemId);
+            votes.push({ voteId: await sha(JSON.stringify([date, c.itemId, reviewerId])),
+              date, itemId: c.itemId, reviewerId, category: c.category || item?.category || null,
+              choice: c.choice || null, bothHaveError: !!c.bothHaveError,
+              objective: c.objective || null, comment: c.comment || '',
+              thorPreferred: item?.thorPreferred || null,
+              recordedAt: sum.confirmedAt || sum.recordedAt || null,
+              confirmedAt: sum.confirmedAt || null, fonteResumo: true });
+            vistos.add(date + '/' + c.itemId + '/' + reviewerId);
+          }
+        }
+        votes.sort((a, b) => String(a.recordedAt || a.confirmedAt || '')
+          .localeCompare(String(b.recordedAt || b.confirmedAt || '')));
+        return { votes, escaneados: { registros: keys.length,
+          resumos: summaryKeys.length, escolhasResumo, total: votes.length } };
+      };
       // Backfill: voto antigo/hoje sem DM ganha a mensagem que faltava,
       // sem duplicar (sourceKey). reviewerId=null so na absorcao/adm
       // all=1; na leitura normal, so os votos do proprio avaliador
       // (kun nunca recebe nem ve DM/voto do jojos).
       const backfillDmBifurcacao = async (reviewerId = null) => {
-        const votes = (await bifurcationVotes()).filter(v => v?.voteId &&
-          (!reviewerId || v.reviewerId === reviewerId));
+        const votes = (await scanBifurcationVotes()).votes.filter(v =>
+          !reviewerId || v.reviewerId === reviewerId);
         if (!votes.length) return 0;
         const existing = new Set();
         for (const r of await getMany(await store.list('inbox/')))
@@ -2016,36 +2164,53 @@ export function createHandler({ store: storeRaw, env }) {
       // registros gravados, cada avaliador no proprio inbox
       // (kun nunca ve jojos), dedup sourceKey/assinatura cofre sem
       // duplicar. Retorna so contagens por tipo/avaliador.
-      const backfillInboxDia = async (date, reviewerId = null) => {
+      const backfillInboxDia = async (date, reviewerId = null, opts = {}) => {
+        const regenerar = !!opts.regenerar;
         const meu = id => !reviewerId || id === reviewerId;
-        const existing = new Set(); const cofreAssinaturas = new Set();
+        const existing = new Set(); const cofreAssinaturas = new Map();
+        const cofrePorLance = new Map();
         for (const r of await getMany(await store.list('inbox/'))) {
           if (!r?.sourceKey) continue;
           existing.add(r.sourceKey);
-          if (r.sourceType === 'cofre-duvida')
-            cofreAssinaturas.add(chaveDedupCofre(r.reviewerId,
+          if (r.sourceType === 'cofre-duvida') {
+            cofreAssinaturas.set(chaveDedupCofre(r.reviewerId,
               r.lance?.playId, r.lance?.entryId,
-              r.comentarioOriginal || r.minha?.comment || ''));
+              r.comentarioOriginal || r.minha?.comment || ''), r);
+            // Recibo antigo pode ter comentario truncado: casa tambem
+            // por avaliador+jogada pra regenerar no mesmo recibo.
+            const lk = [r.reviewerId, r.lance?.playId || '',
+              r.lance?.entryId || ''].join('|');
+            if (!cofrePorLance.has(lk)) cofrePorLance.set(lk, r);
+          }
         }
         const maps = await lanceMaps(); const names = await reviewerNames();
-        const contagem = {}; let created = 0;
+        const contagem = {}; let created = 0, regeneradas = 0;
+        const escaneados = { avaliacao: 0, bifurcacao: 0,
+          'cofre-duvida': 0, 'thor-desafios': 0 };
+        const bucket = (tipo, rid) => {
+          contagem[tipo] = contagem[tipo] || {};
+          contagem[tipo][rid] = contagem[tipo][rid] ||
+            { escaneados: 0, criadas: 0, jaExistiam: 0, regeneradas: 0 };
+          return contagem[tipo][rid];
+        };
         const registra = async src => {
           if (!src.reviewerId || !meu(src.reviewerId)) return;
-          const tipo = src.sourceType;
-          contagem[tipo] = contagem[tipo] || {};
-          contagem[tipo][src.reviewerId] =
-            contagem[tipo][src.reviewerId] || { criadas: 0, jaExistiam: 0 };
+          const b = bucket(src.sourceType, src.reviewerId);
+          b.escaneados++; escaneados[src.sourceType]++;
           src.name = names[src.reviewerId] || src.reviewerId;
           src.backfill = true; src.schedule = 'backfill dia ' + date;
+          src.regenerar = regenerar;
           const dm = await gerarDmInbox(src, existing);
-          if (dm.created) { created++; contagem[tipo][src.reviewerId].criadas++; }
-          else contagem[tipo][src.reviewerId].jaExistiam++;
+          if (dm.created) { created++; b.criadas++; }
+          else if (dm.regenerada) { regeneradas++; b.regeneradas++; b.jaExistiam++; }
+          else b.jaExistiam++;
         };
+        // Avaliacao humana (replay): ultima revisao, dia do registro SP.
         const latest = new Map();
         for (const r of await allReviews())
           latest.set(r.playKey + '/' + r.reviewerId, r);
         for (const r of latest.values()) {
-          if (dateSaoPauloOf(r.recordedAt) !== date) continue;
+          if (dataRegistroSP(r) !== date) continue;
           await registra({ sourceType: 'avaliacao',
             sourceKey: 'review:' + r.playKey + '/' + r.reviewerId + '/' + r.revision,
             reviewerId: r.reviewerId, date, stars: r.stars,
@@ -2057,25 +2222,37 @@ export function createHandler({ store: storeRaw, env }) {
             lance: lanceAvaliacao(r.playKey, r.playId, date, maps),
             resumo: reciboInbox(r.comment || '') });
         }
-        for (const v of await bifurcationVotes())
-          if (v.date === date && v.voteId)
-            await registra(fonteDmBifurcacao(v, maps));
+        // Bifurcacao (replay): conjunto de ontem votado hoje entra —
+        // elegivel por data do conjunto OU data do registro (SP).
+        const scanBif = await scanBifurcationVotes();
+        escaneados.bifurcacaoRegistros = scanBif.escaneados.registros;
+        escaneados.bifurcacaoResumos = scanBif.escaneados.resumos;
+        escaneados.bifurcacaoEscolhasResumo = scanBif.escaneados.escolhasResumo;
+        for (const v of scanBif.votes) {
+          const registroDia = dataRegistroSP(v);
+          if (v.date !== date && registroDia !== date) continue;
+          await registra(fonteDmBifurcacao(v, maps,
+            registroDia === date ? date : v.date));
+        }
+        // Cofre (replay): feedback do dia, dedup por assinatura;
+        // recibo antigo errado regenera no mesmo recibo.
         const cofreVistos = new Set();
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
           const f = await store.get(k).catch(() => null);
-          if (!f || (f.date || dateSaoPauloOf(f.recordedAt)) !== date) continue;
+          if (!f || (f.date || dataRegistroSP(f)) !== date) continue;
           const rid = f.reviewerId || OWNER_REVIEWER_ID;
+          if (!meu(rid)) continue;
           const assinatura = chaveDedupCofre(rid, f.playId, f.entryId, f.texto);
-          if (cofreVistos.has(assinatura) || cofreAssinaturas.has(assinatura)) {
-            contagem['cofre-duvida'] = contagem['cofre-duvida'] || {};
-            contagem['cofre-duvida'][rid] =
-              contagem['cofre-duvida'][rid] || { criadas: 0, jaExistiam: 0 };
-            if (meu(rid)) contagem['cofre-duvida'][rid].jaExistiam++;
+          if (cofreVistos.has(assinatura)) {
+            const b = bucket('cofre-duvida', rid);
+            b.escaneados++; escaneados['cofre-duvida']++; b.jaExistiam++;
             continue;
           }
           cofreVistos.add(assinatura);
           await registra({ sourceType: 'cofre-duvida',
             sourceKey: 'cofre-duvida:' + (await sha(assinatura)).slice(0, 24),
+            existingReceipt: cofreAssinaturas.get(assinatura) ||
+              cofrePorLance.get([rid, f.playId || '', f.entryId || ''].join('|')) || null,
             reviewerId: rid, date,
             minha: { comment: limparTagsInternas(f.texto || ''),
               veredito: f.veredito, botoesMarcados: f.botoesMarcados || [] },
@@ -2087,23 +2264,35 @@ export function createHandler({ store: storeRaw, env }) {
               comentarioOriginal: limparTagsInternas(f.texto || ''),
               interpretacaoConfianca: 'baixa', pergunta: 'Quer completar algo?' } });
         }
-        const desafios = (await thorDesafioLatest()).filter(r => r.date === date);
+        // Desafio/solucao (replay): dia do desafio ou do registro SP.
+        const desafios = (await thorDesafioLatest())
+          .filter(r => r.date === date || dataRegistroSP(r) === date);
         if (desafios.length && meu(OWNER_REVIEWER_ID)) {
           const media = desafios.reduce((t, r) => t + (r.stars || 0), 0) / desafios.length;
           const textos = desafios.map(r => r.retrucada || '').filter(Boolean);
+          const comentarios = desafios.flatMap(r => [r.retrucada || '',
+            ...(r.acoes || []).map(a => a.comment || ''),
+            r.blueTotal?.comment || '', r.blueRealism?.comment || ''])
+            .map(t => limparTagsInternas(t)).filter(Boolean);
           await registra({ sourceType: 'thor-desafios',
             sourceKey: 'thor-desafios:' + desafios.map(thorDesafioKey).sort().join(','),
             reviewerId: OWNER_REVIEWER_ID, date, stars: Math.round(media),
-            minha: { comment: textos.join(' ') },
+            minha: { comment: comentarios.join(' '), stars: Math.round(media),
+              desafios: desafios.map(r => ({ desafio: r.desafio,
+                stars: r.stars, retrucada: limparTagsInternas(r.retrucada || ''),
+                acoes: r.acoes || [], solucao: r.solucao || null,
+                blueRealism: r.blueRealism || null,
+                blueTotal: r.blueTotal || null,
+                opiniaoResposta: r.opiniaoResposta || null })) },
             lance: { kind: 'thor-desafios', date,
-              label: '🧠 Solução do THOR · desafios de ' + lanceDataBR(date),
+              label: '🎬 Solução do THOR · desafios de ' + lanceDataBR(date),
               href: '/hbr2-thor-desafios.html?date=' + encodeURIComponent(date) },
             resumo: { interpretacao: 'Tu avaliaste minha solução em ' +
                 desafios.length + ' desafio(s), média ' + media.toFixed(1) + '/5.',
-              comentarioOriginal: textos.join(' '),
+              comentarioOriginal: comentarios.join(' '),
               interpretacaoConfianca: 'alta', pergunta: null } });
         }
-        return { date, created, contagem };
+        return { date, created, regeneradas, escaneados, contagem };
       };
       const isLegacyBifurcationSet = set => !!set &&
         (set.items?.length !== 3 || set.bifurcationVersion === 'thor-bifurcation-v1' ||
@@ -3872,6 +4061,9 @@ export function createHandler({ store: storeRaw, env }) {
           cofre: b.cofre || null,
           source: String(b.source || 'vps-coleta').slice(0, 160),
           categoriasReais: b.categoriasReais && typeof b.categoriasReais === 'object' ? b.categoriasReais : null,
+          dominiosReais: b.dominiosReais && typeof b.dominiosReais === 'object' ? b.dominiosReais : null,
+          percentuais: b.percentuais && typeof b.percentuais === 'object' ? b.percentuais : null,
+          explicacoes: b.explicacoes && typeof b.explicacoes === 'object' ? b.explicacoes : null,
           generatedAt: b.generatedAt || null,
           updatedAt: new Date().toISOString() };
         await store.setNew('thor-fundamentos/' +
@@ -3903,7 +4095,7 @@ export function createHandler({ store: storeRaw, env }) {
           bifurcacoes: votes.length, cofre: cofreFbs.length, desafios: desafioFbs.length,
           partidasDistintas: partidasHumanas.size,
           qualidadeDecisao: comEscolha.length ? concordou / comEscolha.length : null,
-          qualidadeDecisaoAmostra: comEscolha.length,
+          qualidadeDecisaoAmostra: comEscolha.length, qualidadeDecisaoConcordou: concordou,
           qualidadeExecucao: estrelas.length ? (estrelas.reduce((a, b) => a + b, 0) / estrelas.length) / 5 : null,
           qualidadeExecucaoAmostra: estrelas.length,
           atualizadoEm: new Date().toISOString() };
@@ -5400,7 +5592,8 @@ export function createHandler({ store: storeRaw, env }) {
           ? body.date : todaySaoPaulo();
         if (date > todaySaoPaulo())
           return json({ error: 'Backfill não lê o futuro.' }, 400);
-        const resultado = await backfillInboxDia(date, null);
+        const resultado = await backfillInboxDia(date, null,
+          { regenerar: body.regenerar !== false });
         // Log/resposta so contagem por tipo/avaliador, sem conteudo.
         return json({ ok: true, ...resultado });
       }

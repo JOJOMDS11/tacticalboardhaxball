@@ -6,28 +6,41 @@
 const API_URL = (process.env.THOR_REVIEW_API_URL || process.env.THOR_API_BASE ||
   'https://haxballboard.netlify.app')
   .replace(/\/api\/thor-review\/?$/, '').replace(/\/$/, '');
-const OWNER_PASSWORD = process.env.THOR_OWNER_PASSWORD ||
-  process.env.THOR_REVIEW_PASSWORD_1 || '';
+const SENHAS = ['THOR_OWNER_PASSWORD', 'THOR_REVIEW_PASSWORD_1']
+  .map(nome => ({ nome, valor: process.env[nome] || '' }))
+  .filter((c, i, a) => c.valor && a.findIndex(x => x.valor === c.valor) === i);
 const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo',
   year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const date = process.env.THOR_INBOX_BACKFILL_DATE || hoje;
-if (!OWNER_PASSWORD) {
-  console.error('Backfill inbox nao rodou: senha adm ausente no ambiente.');
+if (!SENHAS.length) {
+  console.error('Backfill inbox nao rodou: senha adm ausente no ambiente ' +
+    '(THOR_OWNER_PASSWORD/THOR_REVIEW_PASSWORD_1).');
   process.exit(1);
 }
-const login = await fetch(API_URL + '/api/thor-review/login', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ slot: '1', password: OWNER_PASSWORD }),
-  signal: AbortSignal.timeout(15000) });
-if (!login.ok) {
-  console.error('Backfill inbox nao rodou: login adm HTTP ' + login.status);
+let cookie = '', loginErro = '';
+for (const c of SENHAS) {
+  const login = await fetch(API_URL + '/api/thor-review/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slot: '1', password: c.valor }),
+    signal: AbortSignal.timeout(15000) });
+  if (login.ok) {
+    cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    console.log('Backfill inbox: base=' + API_URL + ' auth=' + c.nome);
+    break;
+  }
+  loginErro = c.nome + ' HTTP ' + login.status;
+  if (login.status !== 401) break;
+}
+if (!cookie) {
+  console.error('Backfill inbox nao rodou: login adm falhou (' + loginErro +
+    ') base=' + API_URL);
   process.exit(1);
 }
-const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
 const resp = await fetch(API_URL + '/api/thor-review/inbox/backfill', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Cookie: cookie },
-  body: JSON.stringify({ date }), signal: AbortSignal.timeout(120000) });
+  body: JSON.stringify({ date, regenerar: true }),
+  signal: AbortSignal.timeout(120000) });
 const data = await resp.json().catch(() => ({}));
 if (!resp.ok) {
   console.error('Backfill inbox falhou HTTP ' + resp.status + ': ' +
@@ -35,6 +48,10 @@ if (!resp.ok) {
   process.exit(1);
 }
 console.log('Backfill inbox ' + data.date + ': criadas=' + data.created +
+  ' regeneradas=' + (data.regeneradas || 0) +
+  ' escaneados=' + JSON.stringify(data.escaneados || {}) +
   ' contagem=' + JSON.stringify(data.contagem));
 console.log('RESUMO: backfill_inbox_hoje=True criadas=' + data.created +
+  ' regeneradas=' + (data.regeneradas || 0) +
+  ' escaneados_bifurcacao=' + (data.escaneados?.bifurcacao || 0) +
   ' tipos=' + Object.keys(data.contagem || {}).join(','));

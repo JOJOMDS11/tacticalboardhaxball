@@ -247,7 +247,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>HBR2 · Evolução tática</strong><small>JOJO Haxball · Central de modelos</small></div></div>
-      <div class="actions"><a class="back" style="background:#7c3aed;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-avaliacao.html">⭐ Ir para Avaliação Humana</a><a class="back" style="background:#5b21b6;color:#fff;border-color:#a78bfa;font-weight:900" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;font-weight:900" href="/hbr2-cofre.html">🤔 Dúvidas do cofre</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -381,8 +381,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 <div class="drop-panel" data-under-panel="metricas"><div class="understanding-overview">
         <div class="understanding-tile"><small>Cobertura observada dos fundamentos</small><strong id="observedCoverageValue">—</strong><p><b>Cobertura é evidência presente nos dados, NÃO é entendimento.</b> 100% aqui não quer dizer que ele já sabe tudo.</p></div>
         <div class="understanding-tile"><small>Entendimento tático validado</small><strong id="verifiedUnderstandingValue">Ainda não mensurável</strong><p id="verifiedUnderstandingSub">Depende de decisões revisadas por humanos.</p></div>
-        <div class="understanding-tile"><small>Qualidade da decisão</small><strong id="decisionAccuracyValue">—</strong><p>Concordância do THOR com os rótulos humanos.</p></div>
-        <div class="understanding-tile"><small>Qualidade da execução</small><strong id="executionAccuracyValue">—</strong><p>Avaliação mecânica separada da escolha tática.</p></div>
+        <div class="understanding-tile"><small>Qualidade da decisão</small><strong id="decisionAccuracyValue">—</strong><p id="decisionAccuracySub">Concordância do THOR com os rótulos humanos.</p></div>
+        <div class="understanding-tile"><small>Qualidade da execução</small><strong id="executionAccuracyValue">—</strong><p id="executionAccuracySub">Avaliação mecânica separada da escolha tática.</p></div>
         <div class="understanding-tile"><small>Acerto ao julgar jogadas · provisório</small><strong id="playJudgmentAccuracyValue">—</strong><p id="playJudgmentAccuracySub">Classificação boa, neutra ou ruim em partidas reservadas para teste.</p></div>
         <div class="understanding-tile"><small>Acerto ao avaliar desempenho do jogador · provisório</small><strong id="playerEvaluationAccuracyValue">Ainda não mensurável</strong><p id="playerEvaluationAccuracySub">Exige várias ações do mesmo atleta e teste em partidas separadas.</p></div>
       </div>
@@ -707,15 +707,22 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const head=node("div","category-head"); const cat=categories[key];
           head.append(node("h3","",label),node("span","pill",cat?"Confiança "+confidence(cat.confidence):"posição · observação core"));
           panel.append(head,node("p","stat-sub", coletaData?.fundamentos ? ("Medido na memória atual: "+fmt(coletaData.fundamentos.records||0)+" registros · "+fmt(coletaData.fundamentos.distinctMatches||0)+" partidas · coleta "+(coletaData.fundamentos.updatedAt?new Date(coletaData.fundamentos.updatedAt).toLocaleString("pt-BR"):"sem data")+". Denominador por categoria, proxy declarado.") : "Stats e observações core que ele realmente registrou; sem coleta nova, cai no conhecimento publicado."),featureRows(features));
-          if (["GK","VL","PV"].includes(key)) {
+          {
             const visao={GK:"Minha visão do GK no jogo: ele manda no ângulo antes do chute. Se fecha o primeiro pau cedo e sai pra abafar na hora certa, o chute vira defesa; se fica preso na linha, reage tarde e entrega o canto.",
               VL:"Minha visão do VL no jogo: ele é o equilíbrio do time. Tem que dar apoio pra sair jogando, cobrir a linha quando o PV sobe, atrair pressão sem rifar e aparecer como terceiro homem. VL bom não é só quem passa: é quem tá no lugar certo antes da bola chegar.",
-              PV:"Minha visão do PV no jogo: ele prende a defesa, para a bola de costas, tabela de primeira e finaliza sem demorar. PV bom cria espaço pros outros mesmo quando não chuta."};
-            const top3=[...features].sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0)).slice(0,3);
+              PV:"Minha visão do PV no jogo: ele prende a defesa, para a bola de costas, tabela de primeira e finaliza sem demorar. PV bom cria espaço pros outros mesmo quando não chuta.",
+              passes:"Minha percepção dos passes: passe bom não é só chegar no companheiro, é chegar no tempo de ele já saber o próximo passo. Tabela e terceiro homem quebram marcação; passe sob pressão sem apoio vira rifada.",
+              finishing:"Minha percepção das finalizações: de primeira pega o GK andando, forte assusta mas espalha, colocada pede calma e cruzada abre o canto. Chutar depois de dominar demais deixa a defesa fechar o ângulo.",
+              goalkeeper:"Minha percepção do goleiro: posicionamento e deslocamento lateral são o trabalho invisível; defesa e saída pra abafar são o momento que todo mundo vê. Quem só reage depois do chute já perdeu meio gol.",
+              movement:"Minha percepção da movimentação: quem se move sem bola cria a linha de passe antes dela existir. Apoio parado vira marcação fácil; corrida na hora certa atrai pressão e abre o companheiro."};
+            const comPct=[...features].filter(f=>Number(f.total)>0).map(f=>({...f,pctF:Math.min(100,(Number(f.count)||0)/Number(f.total)*100)}));
+            const top3=[...comPct].sort((a,b)=>b.pctF-a.pctF).slice(0,3);
+            const fraco=[...comPct].sort((a,b)=>a.pctF-b.pctF)[0];
             const box=node("div","pos-vision");
-            box.append(node("h4","","Resumo — minha visão do "+key+" no jogo"),
-              node("p","stat-sub",visao[key]),
-              node("p","stat-sub",top3.length?("O que mais registrei dele: "+top3.map(f=>(f.label||f.key)+" ("+fmt(f.count)+")").join(" · ")+"."):"Sem evidência real desta posição ainda — sem dados, nada inventado."));
+            box.append(node("h4","","Resumo — minha percepção: "+label),
+              node("p","stat-sub",visao[key]||""),
+              node("p","stat-sub",top3.length?("O que mais aparece nos episódios medidos: "+top3.map(f=>(f.label||f.key)+" "+Math.round(f.pctF)+"% ("+fmt(f.count)+" de "+fmt(f.total)+")").join(" · ")+". Percentual é episódio em que aconteceu dividido pelas oportunidades observadas — evidência do que vi, não nota de qualidade."):"Sem evidência real desta aba ainda — sem dados, nada inventado."),
+              node("p","stat-sub",fraco?("Onde vejo menos: "+(fraco.label||fraco.key)+" "+Math.round(fraco.pctF)+"% ("+fmt(fraco.count)+" de "+fmt(fraco.total)+"). Pode ser raro no jogo ou ponto cego meu; só feedback humano separa os dois."):""));
             panel.append(box);
           }
         };
@@ -770,8 +777,12 @@ const coleta = coletaData?.fundamentos || null;
           const denomColeta = coleta?.denominators && Number.isFinite(Number(coleta.denominators[nome])) ? Number(coleta.denominators[nome]) : null;
           const fonte = (daColeta !== null && daColeta > 0) ? "coleta VPS" : "conhecimento tático publicado";
           const tile = node("div", "understanding-tile");
+          const pctColeta = coleta?.percentuais && Number.isFinite(Number(coleta.percentuais[nome]))
+            ? Number(coleta.percentuais[nome])
+            : (n !== null && denomColeta ? Math.round(n / denomColeta * 1000) / 10 : null);
           tile.append(node("small", "", nome),
-            node("strong", "", n === null ? "sem dados" : fmt(n) + (denomColeta ? " de " + fmt(denomColeta) : "")),
+            node("strong", "", n === null ? "sem dados" : fmt(n) + (denomColeta ? " de " + fmt(denomColeta) : "") +
+              (pctColeta !== null ? " · " + pctColeta.toLocaleString("pt-BR") + "%" : "")),
             node("p", "", n === null
               ? "Sem contagem real nos dados ainda — roda a coleta na VPS."
               : "Proxy medido (" + fonte + ") — evidência, não entendimento." +
@@ -788,6 +799,42 @@ const coleta = coletaData?.fundamentos || null;
           if (nome.startsWith("Gíria")) {
             tile.querySelector("strong").textContent = "explicado";
             tile.querySelector("p").textContent = "\u201CFaltou o x\u201D = faltou apertar o botão de chute na janela certa. Tempo de decisão, não mira.";
+          }
+          if (daColeta !== null) {
+            const btnEntender = node("button", "back", "Entender esse número");
+            btnEntender.type = "button";
+            btnEntender.addEventListener("click", () => {
+              let dlg = document.getElementById("fundamentoPop");
+              if (!dlg) {
+                dlg = document.createElement("dialog");
+                dlg.id = "fundamentoPop";
+                dlg.style.cssText = "max-width:min(560px,calc(100vw - 24px));border:1px solid #4b4269;border-radius:14px;background:#171529;color:#f5f2ff;padding:20px";
+                document.body.append(dlg);
+              }
+              const explicacao = coleta.explicacoes?.[nome] ||
+                "Contagem por episódio/evento nos replays, não por frame repetido.";
+              dlg.replaceChildren(
+                node("h3", "", nome + " — em linguagem simples"),
+                node("p", "", explicacao),
+                node("p", "", "Numerador: " + fmt(n) + " episódio(s)/evento(s) em que aconteceu. " +
+                  "Denominador: " + fmt(denomColeta || 0) + " episódio(s)/oportunidade(s) observada(s). " +
+                  (pctColeta !== null
+                    ? "Percentual: " + pctColeta.toLocaleString("pt-BR") + "% — de cada 100 oportunidades parecidas, aconteceu em cerca de " +
+                      Math.round(pctColeta) + "."
+                    : "Sem denominador ainda: sem percentual, nada inventado.")),
+                node("p", "", "Proxy e limitação: é uma medida aproximada tirada das posições da bola e dos jogadores no replay. " +
+                  "Ela mostra evidência do que ele observou, não prova que ele entendeu nem que a jogada era boa."),
+                node("p", "", "Base: " + fmt(coleta.records || 0) + " registros · " +
+                  fmt(coleta.distinctMatches || 0) + " partidas · " +
+                  fmt(coleta.samples || 0) + " amostras de replay."),
+                (() => { const fechar = node("button", "back", "Fechar");
+                  fechar.type = "button";
+                  fechar.addEventListener("click", () => dlg.close());
+                  return fechar; })());
+              if (typeof dlg.showModal === "function") dlg.showModal();
+              else dlg.setAttribute("open", "");
+            });
+            tile.append(btnEntender);
           }
           root.append(tile);
         }
@@ -1102,15 +1149,21 @@ const coleta = coletaData?.fundamentos || null;
         const verified = report && report.verifiedUnderstandingStatus === "validated" &&
           Number.isFinite(Number(report.verifiedUnderstandingPercent))
           ? Number(report.verifiedUnderstandingPercent) : null;
-        const accuracyRaw = validation.decisionAccuracy;
+        const accuracyRaw = humano?.qualidadeDecisao ?? validation.decisionAccuracy;
         const executionRaw = validation.executionAccuracy;
         const accuracy = accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw);
         const execution = humano?.qualidadeExecucao != null ? Number(humano.qualidadeExecucao)
           : (executionRaw === null || executionRaw === undefined || !Number.isFinite(Number(executionRaw)) ? null : Number(executionRaw));
         setText("observedCoverageValue", coverage === null ? "—" : coverage.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
         setText("verifiedUnderstandingValue", verified === null ? "Ainda não mensurável" : verified.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
-        setText("decisionAccuracyValue", accuracy === null ? "—" : pct(accuracy));
-        setText("executionAccuracyValue", execution === null ? "—" : pct(execution));
+        setText("decisionAccuracyValue", accuracy === null ? "sem dados" : pct(accuracy));
+        setText("decisionAccuracySub", humano?.qualidadeDecisaoAmostra
+          ? "Concordou com o humano em " + fmt(humano.qualidadeDecisaoConcordou ?? Math.round(accuracy*humano.qualidadeDecisaoAmostra)) + " de " + fmt(humano.qualidadeDecisaoAmostra) + " votos de bifurcação com escolha dele e tua. Amostra pequena = lê com desconfiança; não é nota de inteligência."
+          : "Sem dados ainda: precisa de voto de bifurcação com a escolha dele e a do avaliador gravadas. Sem isso, nada inventado.");
+        setText("executionAccuracyValue", execution === null ? "sem dados" : pct(execution));
+        setText("executionAccuracySub", humano?.qualidadeExecucaoAmostra
+          ? "Média das estrelas da solução do desafio dividida por 5 · amostra de " + fmt(humano.qualidadeExecucaoAmostra) + " ação(ões) julgada(s). Mede execução da jogada dele, separada da escolha tática."
+          : "Sem dados ainda: precisa de estrela dada nas ações da solução do desafio.");
         const classification = report && report.classification || {};
         const play = classification.playJudgment || {};
         const player = classification.playerPerformance || {};
@@ -1123,12 +1176,12 @@ const coleta = coletaData?.fundamentos || null;
         setText("playJudgmentAccuracyValue", playAccuracy === null ? "Ainda não mensurável" : pct(playAccuracy));
         setText("playJudgmentAccuracySub", playAccuracy === null
           ? "O classificador ainda não publicou uma avaliação em partidas separadas."
-          : fmt(playExamples) + " ações testadas · " + fmt(playMatches) + " partidas · balanceada " + (playBalanced == null ? "—" : pct(playBalanced)) + " · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)) + " (provisório, rótulo automático)");
+          : fmt(playExamples) + " ações testadas · " + fmt(playMatches) + " partidas · balanceada " + (playBalanced == null ? "—" : pct(playBalanced)) + " · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)) + " (provisório, rótulo automático). Em linguagem simples: de cada 100 jogadas de teste, ele classificou cerca de " + Math.round(playAccuracy*100) + " igual ao rótulo automático. Não é concordância com humano.");
         const playerAccuracy = player.accuracy === null || player.accuracy === undefined || !Number.isFinite(Number(player.accuracy)) ? null : Number(player.accuracy);
         setText("playerEvaluationAccuracyValue", playerAccuracy === null ? "Ainda não mensurável" : pct(playerAccuracy));
         setText("playerEvaluationAccuracySub", playerAccuracy === null
           ? "Aguardando avaliação por atleta em partidas de teste."
-          : fmt(player.players || 0) + " atletas avaliados · " + fmt(player.matches || 0) + " partidas · mínimo de " + fmt(player.minimumActionsPerPlayer || 3) + " ações por atleta · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)));
+          : fmt(player.players || 0) + " atletas avaliados · " + fmt(player.matches || 0) + " partidas · mínimo de " + fmt(player.minimumActionsPerPlayer || 3) + " ações por atleta · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)) + ". Provisório: compara a nota dele com rótulo automático em partidas de teste, não com opinião de avaliador.");
         const reviewed = humano ? Number(humano.decisoes) || 0 : (Number(validation.evaluatedDecisions) || 0);
         const matches = humano ? Number(humano.partidasDistintas) || 0 : (Number(validation.distinctMatches) || 0);
         setText("verifiedUnderstandingSub", verified === null
@@ -1157,15 +1210,29 @@ const coleta = coletaData?.fundamentos || null;
           passing: "Passe", receiving: "Recepção", finishing: "Finalização",
           goalkeeper: "Goleiro", offBallMovement: "Movimentação sem bola", transitions: "Transições"
         };
-        const domains = report && report.domains || {};
+        const domains = coleta?.dominiosReais || report && report.domains || {};
+        const dominioTexto = {
+          possession:"O que observo: quem tem a bola tem apoio com linha de passe livre. Exemplo: VL abre do lado e o portador não fica encurralado. Limitação: linha livre no desenho não garante passe bom.",
+          spatialStructure:"O que observo: apoio e cobertura ao mesmo tempo, o time ocupando os espaços. Exemplo: um oferece passe e outro fecha a linha de volta. Limitação: posição certa sem timing ainda pode falhar.",
+          pressureAndCover:"O que observo: adversário perto do portador e VL fechando a linha. Exemplo: pressão força o passe e a cobertura espera o erro. Limitação: perto não quer dizer que roubou a bola.",
+          passing:"O que observo: tabela, terceiro homem e passe em profundidade. Exemplo: toca, recebe de volta e o terceiro aparece livre. Limitação: conto o desenho do passe, não se era a melhor escolha.",
+          receiving:"O que observo: passe que volta pro mesmo jogador, sinal de recepção e devolução. Exemplo: tabela de primeira na parede do companheiro. Limitação: nem toda recepção boa vira devolução.",
+          finishing:"O que observo: tipos de chute — de primeira, forte, colocada, cruzada e após domínio. Exemplo: de primeira pega o GK andando. Limitação: tipo de chute não diz se foi no gol.",
+          goalkeeper:"O que observo: posicionamento, antecipação, lateral, defesa e saída do GK. Exemplo: fecha o ângulo antes do chute e abafa na hora. Limitação: proxy de posição, não leio intenção do goleiro.",
+          offBallMovement:"O que observo: companheiro sem bola se deslocando rápido. Exemplo: PV corre pro espaço e arrasta o marcador. Limitação: correr muito não é correr certo.",
+          transitions:"O que observo: chute logo depois de recuperar a posse. Exemplo: rouba no meio e finaliza antes da defesa voltar. Limitação: contra-ataque sem chute não entra nesta conta."};
         for (const key of Object.keys(names)) {
           const item = domains[key] || {};
           const card = node("div", "understanding-domain");
           const head = node("div", "understanding-domain-head");
-          const value = Number.isFinite(Number(item.coverage)) ? Number(item.coverage) * 100 : null;
+          const value = Number.isFinite(Number(item.pct)) ? Number(item.pct)
+            : Number.isFinite(Number(item.coverage)) ? Number(item.coverage) * 100 : null;
           head.append(node("span", "", names[key]), node("strong", "", value === null ? "—" : value.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%"));
           card.append(head);
-          card.append(node("small", "", fmt(item.observations || 0) + " observações · " + fmt(item.distinctMatches || 0) + " partidas"));
+          card.append(node("small", "", coleta?.dominiosReais
+            ? fmt(item.count || 0) + " de " + fmt(item.total || 0) + " episódios · base atual " + fmt(coleta.records||0) + " registros · " + fmt(coleta.distinctMatches||0) + " partidas"
+            : fmt(item.observations || 0) + " observações · " + fmt(item.distinctMatches || 0) + " partidas (auditoria antiga)"));
+          card.append(node("p", "stat-sub", dominioTexto[key] || ""));
           const bar = node("div", "bar");
           const fill = node("span");
           fill.style.width = Math.max(0, Math.min(100, value || 0)) + "%";
@@ -2693,7 +2760,7 @@ textarea::placeholder{color:#8a8a8a!important}
   }
   function drawDay(){
     var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
-    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var cont={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';cont[t]=(cont[t]||0)+1;});tiposEl.innerHTML=[['todos','Todos ('+d.receipts.length+')']].concat(Object.keys(TIPO_LBL).filter(function(t){return cont[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+cont[t]+')'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){inboxTipo=b.getAttribute('data-inbox-tipo');inboxMsg=0;drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
+    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var contTotal={},contDia={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';contTotal[t]=(contTotal[t]||0)+1;});doDiaTodos.forEach(function(r){var t=r.sourceType||'outro';contDia[t]=(contDia[t]||0)+1;});var rotuloDia=function(n){return n+' nesse dia';};tiposEl.innerHTML=[['todos','Todos ('+rotuloDia(doDiaTodos.length)+' · '+d.receipts.length+' total)']].concat(Object.keys(TIPO_LBL).filter(function(t){return contTotal[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+rotuloDia(contDia[t]||0)+' · '+contTotal[t]+' total)'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" title="Contagem do dia selecionado e total de todos os dias; clicar num tipo sem mensagem nesse dia salta pro dia mais recente com esse tipo" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){var tipo=b.getAttribute('data-inbox-tipo');inboxTipo=tipo;inboxMsg=0;if(tipo!=='todos'&&!doDiaTodos.some(function(r){return r.sourceType===tipo;})){var diasTipo=inboxDays().filter(function(day){return d.receipts.some(function(r){return r.sourceType===tipo&&String(r.date||'').slice(0,10)===day;});});if(diasTipo.length)inboxDay=diasTipo[0];}drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
     var pendDia=doDiaTodos.filter(function(r){return !r.confirmed;}).length;
     var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext');
     prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
@@ -3065,46 +3132,7 @@ header .back{padding:7px 10px!important;font-size:12px!important}
 .thor-big-nav a.thor-big.thor-devendo{background:#f59e0b!important;color:#111!important;border-color:#fbbf24!important;box-shadow:0 0 0 2px #f59e0b55}
 @media(max-width:640px){.thor-big-nav{width:100%}.thor-big-nav a.thor-big{flex:1 1 30%;padding:11px 6px!important;font-size:13px!important;white-space:normal}}
 </style>
-<script>
-(function(){
- if(window.__thorBigNavInit)return;window.__thorBigNavInit=true;
- var nav=document.querySelector('header .actions')||document.querySelector('header .row');
- if(!nav)return;
- var itens=[
-  ['/hbr2-avaliacao.html','⭐ Avaliação Humana'],
-  ['/hbr2-bifurcacao.html','⑂ Bifurcação A/B'],
-  ['/hbr2-cofre.html','🤔 Dúvidas do cofre']
- ];
- var box=document.createElement('span');box.className='thor-big-nav';
- var atual=location.pathname.replace(/\/$/,'');
- itens.forEach(function(it){
-  var a=nav.querySelector('a[href="'+it[0]+'"]');
-  if(!a){a=document.createElement('a');a.href=it[0];}
-  a.className='back thor-big';a.removeAttribute('style');a.textContent=it[1];
-  if(atual===it[0]||atual===it[0].replace('.html','')){a.classList.add('thor-atual');a.setAttribute('aria-current','page');}
-  box.appendChild(a);
- });
- nav.insertBefore(box,nav.firstChild);
- // Uma fileira grande so: apaga link repetido pras 3 paginas fora dela
- // (ex.: "Ir para Avaliacao Humana" que ficava do lado da fileira grande).
- document.querySelectorAll('a[href="/hbr2-avaliacao.html"],a[href="/hbr2-bifurcacao.html"],a[href="/hbr2-cofre.html"]').forEach(function(a){
-  if(!box.contains(a))a.remove();
- });
- function badge(href,n,rotulo){
-  var a=box.querySelector('a[href="'+href+'"]');if(!a||!n)return;
-  a.classList.add('thor-devendo');
-  a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+n+')';
-  a.title=rotulo;
- }
- fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
-  .then(function(r){return r.ok?r.json():null;})
-  .then(function(d){if(!d)return;
-    badge('/hbr2-avaliacao.html',d.avaliacaoDias,'Avaliação humana: '+d.avaliacaoDias+' dia(s) devendo');
-    badge('/hbr2-bifurcacao.html',d.bifurcacaoDias,'Bifurcação A/B: '+d.bifurcacaoDias+' dia(s) devendo');
-    badge('/hbr2-cofre.html',d.cofreAbertas,'Dúvidas do cofre abertas: '+d.cofreAbertas);
-  }).catch(function(){});
-})();
-</script>
+
 
 <!-- Caixa de comentario que cresce ao digitar + puxar pra aumentar, padrao da caixa Time azul (jojos 29/12) -->
 <style>

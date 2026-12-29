@@ -57,6 +57,29 @@ function cookieValue(request, name) {
   return "";
 }
 
+
+// Sessao do avaliador adm (login unificado nome+senha): cookie
+// thor_review_session assinado com THOR_REVIEW_SESSION_SECRET, papel
+// owner. Quem ja entrou como jojos nao digita segunda senha da
+// Central pra abrir lab/latest/v5; kun (guest) continua negado.
+async function isValidThorOwnerSession(request) {
+  const secret = readSecret("THOR_REVIEW_SESSION_SECRET");
+  const token = cookieValue(request, "thor_review_session");
+  if (!secret || !token || token.length > 2048) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.role !== "owner" || payload.reviewerId !== "avaliador-1") return false;
+    if (!Number.isInteger(payload.issuedAt) || !Number.isInteger(payload.expiresAt)) return false;
+    if (payload.issuedAt > now + 60 || payload.expiresAt <= now) return false;
+    if (payload.expiresAt - payload.issuedAt !== SESSION_TTL_SECONDS) return false;
+    return await crypto.subtle.verify("HMAC", await hmacKey(secret),
+      base64UrlDecode(parts[1]), encoder.encode(parts[0]));
+  } catch { return false; }
+}
+
 function secureHeaders(extra = {}) {
   return {
     "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -159,6 +182,7 @@ export default async function hbr2DashboardAuth(request, context) {
     if (!configured) return notConfiguredPage();
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "GET, HEAD" }) });
     if (await isValidSession(cookieValue(request, COOKIE_NAME), sessionSecret)) return context.next();
+    if (await isValidThorOwnerSession(request)) return context.next(); // jojos ja logado: sem segunda senha
     return new Response(loginPage(), { status: 401, headers: secureHeaders({ "Content-Type": "text/html; charset=utf-8" }) });
   }
   return context.next();
