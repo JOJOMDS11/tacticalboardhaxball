@@ -1438,13 +1438,14 @@ $('nextDay').onclick=()=>shiftDay(1);
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Recibo das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
     <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
     <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
     <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
   </div>
+  <div id="thorInboxTipos" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"></div>
   <div id="thorInboxList"></div>
  </div>
 </div>
@@ -1461,9 +1462,9 @@ $('nextDay').onclick=()=>shiftDay(1);
 </div>
 <script>
 (function(){
-  var esc=function(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
+  var limpaTags=function(t){return String(t==null?'':t).replace(/\s*\[(duvida sobre|botoes da duvida marcados|respostas as perguntas dele|anexos de trecho marcados|momentos marcados)[^\]]*\]\s*/g,' ').replace(/\s+/g,' ').trim();};var esc=function(t){return limpaTags(t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
   var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
-  var inboxData=null,inboxDay=null,inboxMsg=0,confirmPendente=null,confirmFocoAnterior=null,enviandoInbox=false;
+  var inboxData=null,inboxDay=null,inboxMsg=0,inboxTipo='todos',confirmPendente=null,confirmFocoAnterior=null,enviandoInbox=false;
   btn.onclick=function(){modal.classList.add('aberto');load();};
   var confirmModal=document.getElementById('thorInboxConfirmModal');
   function fecharConfirmacao(){
@@ -1529,7 +1530,7 @@ $('nextDay').onclick=()=>shiftDay(1);
     if(!txt)return '';
     return '<div class="thor-responde" style="margin:8px 0;background:#241b45;border:2px solid #7655dd;border-radius:11px;padding:11px 13px">'
       +'<div style="font-size:13px;color:#c4b5fd;font-weight:900;margin-bottom:4px">🤖 THOR responde</div>'
-      +'<div style="font-size:15px;line-height:1.5;white-space:pre-wrap">'+esc(txt)+'</div>'
+      +'<div style="font-size:18px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(txt)+'</div>'
       +(r&&r.statsThor?'<div style="margin-top:7px;font-size:13px;color:#a7f3d0;font-weight:800">📊 '+esc(r.statsThor)+'</div>':'')
       +'</div>';
   }
@@ -1555,10 +1556,11 @@ $('nextDay').onclick=()=>shiftDay(1);
     // Avaliacao humana sem A/B: sem quadro THOR ESCOLHEU/ainda nao sabe.
     var ehAB=!!(thor&&thor.choice&&(thor.tipo==='bifurcacao'||r.sourceType==='bifurcacao'||r.sourceType==='retrucada'));
     var cols=ehAB?('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
-      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div>'
-      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(thor))+'</div></div></div>'
+      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div>'
+      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(thor))+'</div></div></div>'
       +(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':''))
-      :(minha?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:17px;font-weight:900;margin-top:2px">'+esc(escolhaTxt(minha))+'</div></div></div>'):'');
+      :(minha&&minha.veredito?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TEU VEREDITO</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc({bom:'Bom',ruim:'Ruim',duvida:'Dúvida mesmo',retrucada:'Retrucada',continuacao:'Continuação'}[minha.veredito]||minha.veredito)+'</div></div></div>')
+      :(minha&&escolhaTxt(minha)!=='—'?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div></div>'):''));
     var detalhes='';
     var comentarioJaNoRecibo=!(r.interpretacaoConfianca==='alta'&&r.interpretacao)&&!!r.comentarioOriginal;
     if(minha&&minha.comment&&!comentarioJaNoRecibo)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
@@ -1587,7 +1589,7 @@ $('nextDay').onclick=()=>shiftDay(1);
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
       document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Quando ele ler teus comentários na absorção das 04:00, o recibo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -1607,8 +1609,8 @@ $('nextDay').onclick=()=>shiftDay(1);
   }
   function drawDay(){
     var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
-    var doDia=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});
-    var pendDia=doDia.filter(function(r){return !r.confirmed;}).length;
+    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var cont={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';cont[t]=(cont[t]||0)+1;});tiposEl.innerHTML=[['todos','Todos ('+d.receipts.length+')']].concat(Object.keys(TIPO_LBL).filter(function(t){return cont[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+cont[t]+')'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){inboxTipo=b.getAttribute('data-inbox-tipo');inboxMsg=0;drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
+    var pendDia=doDiaTodos.filter(function(r){return !r.confirmed;}).length;
     var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext'),input=document.getElementById('thorInboxDate');
     prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
     prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
@@ -1620,22 +1622,22 @@ $('nextDay').onclick=()=>shiftDay(1);
       else{var alvo=input.value,perto=days[0],diff=1e18;days.forEach(function(day){var dd=Math.abs(new Date(day)-new Date(alvo));if(dd<diff){diff=dd;perto=day;}});inboxDay=perto;}
       inboxMsg=0;drawDay();
     };
-    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDia.length+' mensagem(ns)'+(pendDia?(' · '+pendDia+' não lida(s)'):' · tudo lido ✓');
+    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDiaTodos.length+' mensagem(ns)'+(pendDia?(' · '+pendDia+' não lida(s)'):' · tudo lido ✓');
     inboxMsg=Math.min(Math.max(0,inboxMsg||0),Math.max(0,doDia.length-1));
     var msgNav='<div class="thor-msg-nav" aria-label="Mensagens do dia">'+doDia.map(function(r,i){return '<button type="button" class="thor-msg-chip" data-inbox-msg="'+i+'" aria-current="'+(i===inboxMsg)+'">Mensagem '+(i+1)+(r.confirmed?' <span class="ok">✓ lida</span>':' <span class="nova">• não lida</span>')+'</button>';}).join('')+'<span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="thor-msg-chip" data-inbox-msg-prev '+(inboxMsg<=0?'disabled':'')+'>‹ Anterior</button><button type="button" class="thor-msg-chip" data-inbox-msg-next '+(inboxMsg>=doDia.length-1?'disabled':'')+'>Próxima ›</button></span></div>';
-    list.innerHTML=msgNav+doDia.slice(inboxMsg,inboxMsg+1).map(function(r){
+    list.innerHTML=msgNav+(doDia.length?doDia.slice(inboxMsg,inboxMsg+1).map(function(r){
       var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
       var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
         ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
         :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':'Quer completar algo?');
-      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(r.sourceType||'')+'</div>'+lance+thorRespondeHtml(r)+'<div style="margin:6px 0;white-space:pre-wrap">'+reciboTxt+'</div>'+reverHtml(r);
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(TIPO_LBL[r.sourceType]||r.sourceType||'')+'</div>'+lance+thorRespondeHtml(r)+'<div style="margin:8px 0;white-space:pre-wrap;font-size:17px;line-height:1.65;overflow-wrap:anywhere">'+reciboTxt+'</div>'+reverHtml(r);
       if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
         return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
       var temParafrase=r.interpretacaoConfianca==='alta'&&r.interpretacao;
       return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="'+(temParafrase?'Correção da interpretação (obrigatória se corrigires)...':'Complemento (obrigatório se enviares)...')+'"></textarea>'
         +'<div class="thor-inbox-actions"><button data-inbox-sim="'+esc(r.receiptId)+'" style="background:#2e7d4f;color:#fff">'+(temParafrase?'Entendi corretamente':'Nada a completar')+'</button>'
         +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="background:#7655dd;color:#fff">'+(temParafrase?'Corrigir minha interpretação':'Enviar complemento')+'</button></div></div>';
-    }).join('');
+    }).join(''):'<div style="padding:14px 6px;color:#d8d2f5">Nenhuma mensagem desse tipo nesse dia. Troca o filtro ou o dia nas setinhas.</div>');
     list.querySelectorAll('[data-inbox-msg]').forEach(function(b){b.onclick=function(){inboxMsg=Number(b.getAttribute('data-inbox-msg'));drawDay();};});
     var mp=list.querySelector('[data-inbox-msg-prev]'),mn=list.querySelector('[data-inbox-msg-next]');
     if(mp)mp.onclick=function(){inboxMsg=Math.max(0,inboxMsg-1);drawDay();};
@@ -2008,5 +2010,59 @@ body{padding-bottom:76px}
  .thor-big-nav,.big-nav{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;max-width:100%}
  .thor-big-nav a,.big-nav a{font-size:13px!important;padding:10px 4px!important;text-align:center;white-space:normal}
 }
-</style></body>
+/* inbox-fonte-20261229: leitura confortavel PC/celular */
+#thorInboxDialog{font-size:17px;line-height:1.6}
+#thorInboxDialog h2{font-size:22px}
+.thor-inbox-item{font-size:17px;line-height:1.65;overflow-wrap:anywhere}
+.thor-inbox-item textarea{font-size:17px;line-height:1.55;min-height:76px}
+.thor-inbox-actions button{font-size:16px;line-height:1.35}
+#thorInboxDayInfo{font-size:14px!important}
+.thor-msg-chip{font-size:15px;padding:9px 13px}
+@media(max-width:640px){#thorInboxDialog{font-size:17px;padding:14px}.thor-inbox-item{font-size:17px;line-height:1.65}}
+</style><!-- nav-unica-20261229: uma fileira so, botoes grandes, atual+badge -->
+<style>
+.thor-big-nav{display:flex!important;gap:8px;flex-wrap:wrap;max-width:100%;box-sizing:border-box}
+.thor-big-nav a.thor-big{flex:1 1 180px;text-align:center;padding:14px 16px!important;font-size:17px!important;line-height:1.3;font-weight:900!important;border-radius:12px!important;border:2px solid #a78bfa!important;background:#5b21b6!important;color:#fff!important;text-decoration:none;white-space:normal;box-sizing:border-box}
+.thor-big-nav a.thor-big.thor-atual{background:#7c3aed!important;border-color:#fff!important;box-shadow:0 0 0 3px #7c3aed66}
+.thor-big-nav a.thor-big.thor-devendo{background:#f59e0b!important;color:#111!important;border-color:#fbbf24!important}
+header .back{font-size:14px!important;padding:9px 12px!important}
+@media(max-width:640px){.thor-big-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.thor-big-nav a.thor-big{flex:none;padding:12px 4px!important;font-size:15px!important;min-height:52px;display:flex;align-items:center;justify-content:center}}
+</style>
+<script>
+(function(){
+ var ITENS=[['/hbr2-avaliacao.html','⭐ Avaliação Humana'],['/hbr2-bifurcacao.html','⑂ Bifurcação A/B'],['/hbr2-cofre.html','🤔 Dúvidas do cofre']];
+ function limpa(){
+  var header=document.querySelector('header')||document.body;
+  var boxes=[].slice.call(document.querySelectorAll('.thor-big-nav'));
+  var box=boxes[0];
+  if(!box){box=document.createElement('span');box.className='thor-big-nav';
+   var alvo=header.querySelector('.actions,.row,nav')||header;
+   alvo.insertBefore(box,alvo.firstChild);}
+  var atual=location.pathname.replace(/\/$/,'');
+  ITENS.forEach(function(it){
+   var links=[].slice.call(document.querySelectorAll('a[href="'+it[0]+'"]'));
+   var a=links.filter(function(x){return box.contains(x);})[0]||links[0];
+   if(!a){a=document.createElement('a');a.href=it[0];}
+   links.forEach(function(x){if(x!==a)x.remove();});
+   a.className='back thor-big';a.removeAttribute('style');
+   if(!/\(\d+\)\s*$/.test(a.textContent))a.textContent=it[1];
+   if(atual===it[0]||atual===it[0].replace('.html','')){a.classList.add('thor-atual');a.setAttribute('aria-current','page');}
+   box.appendChild(a);
+  });
+  boxes.slice(1).forEach(function(b){b.remove();});
+  return box;
+ }
+ limpa();
+ document.addEventListener('DOMContentLoaded',limpa);
+ setTimeout(limpa,800);
+ fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
+  .then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;
+   [['/hbr2-avaliacao.html',d.avaliacaoDias],['/hbr2-bifurcacao.html',d.bifurcacaoDias],['/hbr2-cofre.html',d.cofreAbertas]]
+   .forEach(function(par){var a=document.querySelector('.thor-big-nav a[href="'+par[0]+'"]');
+    if(a&&par[1]){a.classList.add('thor-devendo');
+     a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+par[1]+')';}});
+  }).catch(function(){});
+})();
+</script>
+</body>
 </html>

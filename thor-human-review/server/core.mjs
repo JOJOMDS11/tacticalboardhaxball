@@ -226,8 +226,19 @@ const ASPECTS = ['passes', 'finalizacao', 'posicionamento', 'movimentacao', 'tat
 // Confirmar = leitura conferida (entendimento), nunca voto novo, nunca
 // treino tatico, nunca prova de que a jogada estava certa/errada.
 const RECIBO_OPINATIVO = /\b(muito\s+)?(burr[oa]s?|idiotas?|horr[ií]ve(?:l|is)|p[eé]ssim[oa]s?|rid[ií]cul[oa]s?|vergonhos[oa]s?|merda|lixo|noj[oa])\b/i;
+// Tags internas do feedback do cofre ([duvida sobre...],
+// [respostas as perguntas dele: ... -> ...]) sao metadado de
+// absorcao, NUNCA texto pro avaliador (vazavam no inbox 29/12).
+export function limparTagsInternas(texto) {
+  return String(texto || '')
+    .replace(/\s*\[(duvida sobre|botoes da duvida marcados|respostas as perguntas dele|anexos de trecho marcados|momentos marcados)[^\]]*\]\s*/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+export const chaveDedupCofre = (reviewerId, playId, entryId, texto) =>
+  [reviewerId || '', String(playId || entryId || ''),
+   limparTagsInternas(texto).toLowerCase()].join('|');
 export function reciboInbox(comentario, parafraseGuardada = '') {
-  const original = String(comentario || '').trim();
+  const original = limparTagsInternas(comentario);
   const parafrase = String(parafraseGuardada || '').trim().replace(/\s+/g, ' ');
   const norm = t => String(t || '').trim().replace(/\s+/g, ' ')
     .replace(/[.!?]+$/, '').toLowerCase();
@@ -304,8 +315,8 @@ export function respostaThorInbox(recibo = {}) {
   // Comentario de verdade e so o escrito pelo avaliador. Interpretacao
   // guardada (confianca alta) pode guiar tema; resumo agregado de
   // thor-desafios NAO e comentario e nao vira "li teu comentario".
-  const comentarioReal = String(recibo.comentarioOriginal ||
-    minha.comment || '').trim();
+  const comentarioReal = limparTagsInternas(recibo.comentarioOriginal ||
+    minha.comment || '');
   const comentario = comentarioReal ||
     (recibo.interpretacaoConfianca === 'alta'
       ? String(recibo.interpretacao || '').trim() : '');
@@ -365,7 +376,30 @@ export function respostaThorInbox(recibo = {}) {
 
   // Temas do mecanismo, do mais especifico pro mais geral.
   let entendimento = null, teste = null;
-  if (tem(/faltou o x|dar o x|apertar o x|botao de chute|\bx\b.*chut/)) {
+  if (tem(/aquecimento|gamestart|game start|\bafk\b|double|antes do jogo|nao valia|ninguem se mexia|todo mundo parado/)) {
+    entendimento = 'entendi: isso era aquecimento, antes do gamestart, ' +
+      'não jogada valendo. Ninguém se mexia de verdade e o lance que ' +
+      'eu guardei não prova nada sobre decisão em jogo — guardar isso ' +
+      'como dúvida foi erro meu de leitura de contexto, não do ' +
+      pv + ' nem do ' + vl + '.';
+    teste = 'Na absorção das 04:00 vou marcar aquecimento/antes do ' +
+      'gamestart como contexto que não treina leitura de jogada, e ' +
+      'separar double de aquecimento de chute em jogo valendo.';
+  } else if (tem(/movimentacao|movimento|atualizaram|atualizou|dar o corpo|deu o corpo|da o corpo/)) {
+    entendimento = 'entendi o ponto da movimentação: quem sai da bola ' +
+      'e dá o corpo muda a escapatória de quem tá com ela. Não é só ' +
+      'estar perto, é fechar o caminho com o corpo sem entregar o ' +
+      'outro lado.';
+    teste = 'Na absorção das 04:00 vou testar sair dando o corpo ' +
+      'contra só acompanhar de longe, separando pressão de cobertura.';
+  } else if (tem(/gk|goleiro/) && tem(/posicionad|bem posicionado|fechando o angulo|fecha o angulo|time pronto|pronto/)) {
+    entendimento = 'entendi: o ' + gk + ' tava bem posicionado e o ' +
+      'time pronto, então o lance não era erro de posicionamento. ' +
+      'Minha dúvida leu a cena pelo resultado e não por quem já ' +
+      'tava no lugar certo.';
+    teste = 'Na absorção das 04:00 vou separar GK bem posicionado de ' +
+      'GK só reagindo depois do chute antes de julgar a jogada.';
+  } else if (tem(/faltou o x|dar o x|apertar o x|botao de chute|\bx\b.*chut/)) {
     entendimento = 'entendi a gíria: "faltou o x" é faltou apertar o ' +
       'botão de chute na hora certa. Não é falta de mira, é tempo: a ' +
       'janela do chute abriu e fechou antes do x sair.';
@@ -833,6 +867,7 @@ export function wrapStoreRetry(storeRaw){
   throw last;};
  return {get:k=>retry(()=>storeRaw.get(k)),list:p=>retry(()=>storeRaw.list(p)),
   setNew:(k,v)=>retry(()=>storeRaw.setNew(k,v)),
+  set:(k,v)=>retry(()=>storeRaw.set?storeRaw.set(k,v):(async()=>{await storeRaw.delete(k).catch(()=>{});return storeRaw.setNew(k,v);})()),
   delete:k=>retry(()=>storeRaw.delete(k))};}
 
 // Nome real só de quem jogou (HBRA API/parser). Chat do replay
@@ -1887,6 +1922,189 @@ export function createHandler({ store: storeRaw, env }) {
           href: '/hbr2-bifurcacao.html?date=' + encodeURIComponent(date || '') +
             '&itemId=' + encodeURIComponent(itemId || '') };
       };
+      // DM do inbox (conserto 29/12/2026): bifurcacao feita HOJE nao
+      // tinha mensagem porque recibo so nascia na absorcao das 04:00
+      // (e voto sem comentario era filtrado fora). Agora o voto gera a
+      // DM na hora, com o MESMO sourceKey da absorcao
+      // ('vote:'+voteId): absorcao/backfill dedupe por sourceKey e
+      // rerun nunca duplica. Mensagem so do proprio avaliador.
+      const gerarDmInbox = async (src, existingKeys = null) => {
+        if (!src?.reviewerId || !src.sourceKey)
+          return { created: false, receiptId: null };
+        if (existingKeys?.has(src.sourceKey))
+          return { created: false, duplicada: true, receiptId: null };
+        const receiptId = 'recibo-' + (await sha(src.sourceKey)).slice(0, 16);
+        const key = 'inbox/' + receiptId + '.json';
+        const existente = await store.get(key);
+        if (existente) {
+          existingKeys?.add(src.sourceKey);
+          return { created: false, duplicada: true, receiptId,
+            receipt: existente };
+        }
+        const name = src.name ||
+          (await reviewerNames())[src.reviewerId] || src.reviewerId;
+        const recibo = src.resumo || reciboInbox(src.minha?.comment || '');
+        const receipt = {
+          receiptId, reviewerId: src.reviewerId, name,
+          sourceType: src.sourceType, sourceKey: src.sourceKey,
+          date: src.date, stars: src.stars ?? null,
+          choice: src.choice ?? null, thorChoice: src.thorChoice ?? null,
+          minha: src.minha || null, lance: src.lance || null,
+          interpretacao: recibo.interpretacao || '',
+          comentarioOriginal: recibo.comentarioOriginal || '',
+          interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
+          pergunta: recibo.pergunta || null,
+          absorptionId: src.absorptionId || null,
+          backfill: !!src.backfill,
+          createdAt: src.createdAt || new Date().toISOString(),
+          schedule: src.schedule || 'imediato (voto confirmado)',
+          status: 'ainda não testado',
+          thorResponde: respostaThorInbox({ name, receiptId,
+            sourceKey: src.sourceKey, reviewerId: src.reviewerId,
+            date: src.date, sourceType: src.sourceType,
+            status: 'ainda não testado', choice: src.choice ?? null,
+            stars: src.stars ?? null, thorChoice: src.thorChoice ?? null,
+            minha: src.minha || null, lance: src.lance || null,
+            interpretacao: recibo.interpretacao || '',
+            interpretacaoConfianca: recibo.interpretacaoConfianca || 'baixa',
+            comentarioOriginal: recibo.comentarioOriginal || '' }),
+          text: textoReciboInbox(recibo) };
+        const created = await store.setNew(key, receipt);
+        if (created) existingKeys?.add(src.sourceKey);
+        return { created, duplicada: !created, receiptId,
+          receipt: created ? receipt : await store.get(key) };
+      };
+      const fonteDmBifurcacao = (v, maps = null) => ({
+        sourceType: 'bifurcacao', sourceKey: 'vote:' + v.voteId,
+        reviewerId: v.reviewerId, date: v.date, choice: v.choice,
+        thorChoice: v.thorPreferred || null,
+        minha: { choice: v.choice, bothHaveError: !!v.bothHaveError,
+          objective: v.objective || null, comment: v.comment || '' },
+        lance: lanceBifurcacao(v.date, v.itemId, v.category,
+          maps || { itemByDateItem: new Map() }),
+        resumo: reciboInbox(v.comment || '') });
+      const mapsDoSet = (set, date) => ({ itemByDateItem: new Map(
+        (set?.items || []).map(i => [date + '/' + i.itemId,
+          { ...i, date, total: set.items.length }])) });
+      // Backfill: voto antigo/hoje sem DM ganha a mensagem que faltava,
+      // sem duplicar (sourceKey). reviewerId=null so na absorcao/adm
+      // all=1; na leitura normal, so os votos do proprio avaliador
+      // (kun nunca recebe nem ve DM/voto do jojos).
+      const backfillDmBifurcacao = async (reviewerId = null) => {
+        const votes = (await bifurcationVotes()).filter(v => v?.voteId &&
+          (!reviewerId || v.reviewerId === reviewerId));
+        if (!votes.length) return 0;
+        const existing = new Set();
+        for (const r of await getMany(await store.list('inbox/')))
+          if (r?.sourceKey) existing.add(r.sourceKey);
+        const faltando = votes.filter(v => !existing.has('vote:' + v.voteId));
+        if (!faltando.length) return 0;
+        const maps = await lanceMaps();
+        const names = await reviewerNames();
+        let created = 0;
+        for (const v of faltando) {
+          const src = fonteDmBifurcacao(v, maps);
+          src.name = names[v.reviewerId] || v.reviewerId;
+          src.backfill = true;
+          src.schedule = 'backfill (voto sem DM)';
+          if ((await gerarDmInbox(src, existing)).created) created++;
+        }
+        return created;
+      };
+      // Backfill do dia (jojos 29/12: refazer msgs de hoje pra
+      // todos): avaliacao+bifurcacao+cofre+desafio a partir dos
+      // registros gravados, cada avaliador no proprio inbox
+      // (kun nunca ve jojos), dedup sourceKey/assinatura cofre sem
+      // duplicar. Retorna so contagens por tipo/avaliador.
+      const backfillInboxDia = async (date, reviewerId = null) => {
+        const meu = id => !reviewerId || id === reviewerId;
+        const existing = new Set(); const cofreAssinaturas = new Set();
+        for (const r of await getMany(await store.list('inbox/'))) {
+          if (!r?.sourceKey) continue;
+          existing.add(r.sourceKey);
+          if (r.sourceType === 'cofre-duvida')
+            cofreAssinaturas.add(chaveDedupCofre(r.reviewerId,
+              r.lance?.playId, r.lance?.entryId,
+              r.comentarioOriginal || r.minha?.comment || ''));
+        }
+        const maps = await lanceMaps(); const names = await reviewerNames();
+        const contagem = {}; let created = 0;
+        const registra = async src => {
+          if (!src.reviewerId || !meu(src.reviewerId)) return;
+          const tipo = src.sourceType;
+          contagem[tipo] = contagem[tipo] || {};
+          contagem[tipo][src.reviewerId] =
+            contagem[tipo][src.reviewerId] || { criadas: 0, jaExistiam: 0 };
+          src.name = names[src.reviewerId] || src.reviewerId;
+          src.backfill = true; src.schedule = 'backfill dia ' + date;
+          const dm = await gerarDmInbox(src, existing);
+          if (dm.created) { created++; contagem[tipo][src.reviewerId].criadas++; }
+          else contagem[tipo][src.reviewerId].jaExistiam++;
+        };
+        const latest = new Map();
+        for (const r of await allReviews())
+          latest.set(r.playKey + '/' + r.reviewerId, r);
+        for (const r of latest.values()) {
+          if (dateSaoPauloOf(r.recordedAt) !== date) continue;
+          await registra({ sourceType: 'avaliacao',
+            sourceKey: 'review:' + r.playKey + '/' + r.reviewerId + '/' + r.revision,
+            reviewerId: r.reviewerId, date, stars: r.stars,
+            minha: { rating: r.rating, stars: r.stars,
+              scaleVersion: r.scaleVersion || ESCALA_ANTIGA,
+              scaleLabel: r.scaleVersion === ESCALA_UNIFICADA ? escalaLabel(r.stars) : null,
+              comment: limparTagsInternas(r.comment || ''),
+              aspects: r.aspects || {}, playerRatings: r.playerRatings || [] },
+            lance: lanceAvaliacao(r.playKey, r.playId, date, maps),
+            resumo: reciboInbox(r.comment || '') });
+        }
+        for (const v of await bifurcationVotes())
+          if (v.date === date && v.voteId)
+            await registra(fonteDmBifurcacao(v, maps));
+        const cofreVistos = new Set();
+        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const f = await store.get(k).catch(() => null);
+          if (!f || (f.date || dateSaoPauloOf(f.recordedAt)) !== date) continue;
+          const rid = f.reviewerId || OWNER_REVIEWER_ID;
+          const assinatura = chaveDedupCofre(rid, f.playId, f.entryId, f.texto);
+          if (cofreVistos.has(assinatura) || cofreAssinaturas.has(assinatura)) {
+            contagem['cofre-duvida'] = contagem['cofre-duvida'] || {};
+            contagem['cofre-duvida'][rid] =
+              contagem['cofre-duvida'][rid] || { criadas: 0, jaExistiam: 0 };
+            if (meu(rid)) contagem['cofre-duvida'][rid].jaExistiam++;
+            continue;
+          }
+          cofreVistos.add(assinatura);
+          await registra({ sourceType: 'cofre-duvida',
+            sourceKey: 'cofre-duvida:' + (await sha(assinatura)).slice(0, 24),
+            reviewerId: rid, date,
+            minha: { comment: limparTagsInternas(f.texto || ''),
+              veredito: f.veredito, botoesMarcados: f.botoesMarcados || [] },
+            lance: { kind: 'cofre-duvida', date, playId: f.playId || null,
+              entryId: f.entryId || null,
+              label: '🤔 Dúvida do cofre' + (f.categoria ? ' · ' + f.categoria : ''),
+              href: '/hbr2-cofre.html' },
+            resumo: { interpretacao: '',
+              comentarioOriginal: limparTagsInternas(f.texto || ''),
+              interpretacaoConfianca: 'baixa', pergunta: 'Quer completar algo?' } });
+        }
+        const desafios = (await thorDesafioLatest()).filter(r => r.date === date);
+        if (desafios.length && meu(OWNER_REVIEWER_ID)) {
+          const media = desafios.reduce((t, r) => t + (r.stars || 0), 0) / desafios.length;
+          const textos = desafios.map(r => r.retrucada || '').filter(Boolean);
+          await registra({ sourceType: 'thor-desafios',
+            sourceKey: 'thor-desafios:' + desafios.map(thorDesafioKey).sort().join(','),
+            reviewerId: OWNER_REVIEWER_ID, date, stars: Math.round(media),
+            minha: { comment: textos.join(' ') },
+            lance: { kind: 'thor-desafios', date,
+              label: '🧠 Solução do THOR · desafios de ' + lanceDataBR(date),
+              href: '/hbr2-thor-desafios.html?date=' + encodeURIComponent(date) },
+            resumo: { interpretacao: 'Tu avaliaste minha solução em ' +
+                desafios.length + ' desafio(s), média ' + media.toFixed(1) + '/5.',
+              comentarioOriginal: textos.join(' '),
+              interpretacaoConfianca: 'alta', pergunta: null } });
+        }
+        return { date, created, contagem };
+      };
       const isLegacyBifurcationSet = set => !!set &&
         (set.items?.length !== 3 || set.bifurcationVersion === 'thor-bifurcation-v1' ||
          set.testOnly === true);
@@ -2349,7 +2567,14 @@ export function createHandler({ store: storeRaw, env }) {
         const relido = await store.get(voteKey);
         if (!relido || relido.voteId !== record.voteId)
           return json({ error: 'Servidor não confirmou a gravação do voto. Rascunho mantido, tenta de novo.' }, 502);
+        // DM na hora (nao espera 04:00): lance, escolha dele e a tua,
+        // comentario e retrucar no inbox. Falha da DM nao desfaz voto
+        // confirmado: backfill na leitura do inbox cobre.
+        let dm = { created: false, receiptId: null };
+        try { dm = await gerarDmInbox(fonteDmBifurcacao(relido, mapsDoSet(set, date))); }
+        catch (e) { console.error('dm bifurcacao falhou', e?.message || e); }
         return json({ ok: true, vote: record,
+          inbox: { created: dm.created ? 1 : 0, receiptId: dm.receiptId },
           receipt: { confirmed: true, votes: 1, date,
             voteIds: [record.voteId], recordedAt: record.recordedAt },
           reveal: publicBifurcationItem(item, record, set), candidate: null,
@@ -2455,7 +2680,17 @@ export function createHandler({ store: storeRaw, env }) {
           return json({ error: 'Servidor não confirmou todos os votos (' +
             relidos.length + '/' + set.items.length +
             ' relidos). Nada foi dado como travado: rascunho mantido, tenta de novo.' }, 502);
+        let dmCriadas = 0; const dmIds = [];
+        try {
+          const mapsSet = mapsDoSet(set, date);
+          for (const v of relidos) {
+            const dm = await gerarDmInbox(fonteDmBifurcacao(v, mapsSet));
+            if (dm.created) dmCriadas++;
+            if (dm.receiptId) dmIds.push(dm.receiptId);
+          }
+        } catch (e) { console.error('dm bifurcacao resumo falhou', e?.message || e); }
         return json({ ok: true, summary, results,
+          inbox: { created: dmCriadas, receiptIds: dmIds },
           receipt: { confirmed: true, votes: relidos.length, date,
             voteIds: relidos.map(v => v.voteId), summaryHash,
             confirmedAt: resumoRelido.confirmedAt },
@@ -3466,9 +3701,31 @@ export function createHandler({ store: storeRaw, env }) {
           : veredito === opiniaoDele ? 'concorda'
           : (veredito === 'duvida' || opiniaoDele === 'duvida') ? 'duvida'
           : 'discorda';
+        // Dedup envio identico (mesmo avaliador+jogada+veredito+texto):
+        // feedbackId com Date.now() duplicava mensagem no inbox.
+        const chaveDedup = chaveDedupCofre(me.reviewerId,
+          b.playId || entrada?.playId, b.entryId, texto);
+        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
+          const antigo = await store.get(k).catch(() => null);
+          if (antigo && antigo.veredito === veredito &&
+              chaveDedupCofre(antigo.reviewerId, antigo.playId,
+                antigo.entryId, antigo.texto) === chaveDedup)
+            return json({ ok: true, duplicado: true,
+              opiniaoThor: antigo.opiniaoThor || null,
+              novasPerguntas: perguntasDuvidaCofre(entrada, botoesMarcados),
+              receipt: { confirmed: true, feedbackId: antigo.feedbackId,
+                note: 'Já estava gravado e relido — sem duplicar mensagem.' } });
+        }
         const opiniaoThor = { posicao, opiniaoDele,
           notaThor: Number.isFinite(nota) ? nota : null,
-          texto: posicao === 'concorda'
+          // Sem molde 'Continuo na duvida (nota 5.4/10)' repetido:
+          // resposta pelo tema real do comentario (aquecimento,
+          // movimento, GK posicionado...), nota fica campo interno.
+          texto: respostaThorInbox({ sourceType: 'cofre-duvida',
+            reviewerId: me.reviewerId, date: todaySaoPaulo(),
+            minha: { comment: texto, veredito },
+            comentarioOriginal: texto }) ||
+            (posicao === 'concorda'
             ? 'Concordo contigo nessa: eu tinha marcado ' + opiniaoDele +
               ' (nota ' + nota + '/10) e tua leitura bate com a minha. ' +
               'Leio tua explicação na reflexão das 04:00 e te mando mensagem no inbox.'
@@ -3479,9 +3736,9 @@ export function createHandler({ store: storeRaw, env }) {
             : posicao === 'retrucada'
             ? 'Li tua retrucada. Ela entra na reflexão das 04:00 e eu te ' +
               'respondo no inbox depois da absorção.'
-            : 'Continuo na dúvida nessa (nota ' + (Number.isFinite(nota) ? nota : 'sem dados') +
-              '/10): tua explicação entra na reflexão das 04:00 e te mando ' +
-              'mensagem no inbox com o que eu concluir.' };
+            : 'Continuo na dúvida nessa: tua explicação entra na ' +
+              'reflexão das 04:00 e te mando mensagem no inbox com o ' +
+              'que eu concluir.') };
         const rec = { feedbackId: await sha(JSON.stringify([b.entryId, veredito, texto, Date.now()])),
           entryId: String(b.entryId), playId: b.playId || null, veredito,
           texto: texto + (quemDuvidaCofre(entrada) ? ' [duvida sobre ' +
@@ -5000,23 +5257,37 @@ export function createHandler({ store: storeRaw, env }) {
                 interpretacaoConfianca: 'alta', pergunta: null } });
           }
         }
+        // Dedup cofre por avaliador+playId+comentario limpo: feedback
+        // duplicado (feedbackId diferente) vira UMA mensagem so.
+        const cofreVistos = new Set();
         for (const f of cofreDuvidaFbs) {
+          const dedup = chaveDedupCofre(f.reviewerId || OWNER_REVIEWER_ID,
+            f.playId, f.entryId, f.texto);
+          if (cofreVistos.has(dedup)) continue;
+          cofreVistos.add(dedup);
           receiptSources.push({ sourceType: 'cofre-duvida',
-            sourceKey: 'cofre-duvida:' + f.feedbackId,
+            sourceKey: 'cofre-duvida:' + (await sha(dedup)).slice(0, 24),
             reviewerId: f.reviewerId || OWNER_REVIEWER_ID,
             date: f.date || todaySaoPaulo(),
-            minha: { comment: f.texto || '', veredito: f.veredito },
+            minha: { comment: limparTagsInternas(f.texto || ''),
+              veredito: f.veredito, botoesMarcados: f.botoesMarcados || [] },
             lance: { kind: 'cofre-duvida', date: f.date || todaySaoPaulo(),
+              playId: f.playId || null, entryId: f.entryId || null,
               label: '🤔 Dúvida do cofre' + (f.categoria ? ' · ' + f.categoria : ''),
-              href: '/hbr2-modelos.html' },
-            resumo: { interpretacao: f.opiniaoThor?.texto ||
-                'Li tua resposta da dúvida do cofre na reflexão das 04:00.',
-              comentarioOriginal: f.texto || '',
-              interpretacaoConfianca: 'alta', pergunta: null } });
+              href: '/hbr2-cofre.html' },
+            // Sem interpretacao molde (nota 5.4): comentario limpo
+            // inteiro + THOR responde pelo tema real na leitura.
+            resumo: { interpretacao: '',
+              comentarioOriginal: limparTagsInternas(f.texto || ''),
+              interpretacaoConfianca: 'baixa',
+              pergunta: 'Quer completar algo?' } });
         }
         let inboxCreated = 0;
         for (const src of receiptSources.filter(x =>
             x.sourceType === 'thor-desafios' ||
+            // Bifurcacao sempre tem sinal (escolha A/B/nenhuma): voto
+            // sem comentario tambem ganha DM, nunca filtrado fora.
+            x.sourceType === 'bifurcacao' ||
             x.resumo?.interpretacao || x.resumo?.comentarioOriginal)) {
           if (!src.reviewerId || existingReceiptKeys.has(src.sourceKey)) continue;
           const name = inboxNames[src.reviewerId] || src.reviewerId;
@@ -5053,6 +5324,10 @@ export function createHandler({ store: storeRaw, env }) {
             existingReceiptKeys.add(src.sourceKey);
           }
         }
+        // Backfill na absorcao: voto antigo que ficou sem DM (ex.:
+        // sem comentario, filtrado antes) ganha a mensagem, sem duplicar.
+        try { inboxCreated += await backfillDmBifurcacao(null); }
+        catch (e) { console.error('backfill dm bifurcacao falhou', e?.message || e); }
         await releaseLock();
         return json({ ok: true, created: true, absorption: record, anexosTrechoApagados, inbox: { created: inboxCreated, schedule: '04:00 America/Sao_Paulo', rerunDate: rerunDate || null, recibosDeOntem: rerunDate ? inboxCreated : 0 },
           backlog, diaryRefeito,
@@ -5066,6 +5341,69 @@ export function createHandler({ store: storeRaw, env }) {
       // Recibo NÃO diz concorda/discorda, NÃO fala da pessoa e NÃO
       // generaliza regra: só confirma se ele entendeu o comentário
       // daquele lance. Status honesto: ainda não testado.
+      // Laboratorio privado sem token GitHub: worker/VPS posta HTML+
+      // relatorio+versions aqui (adm), guarda em Blobs e a rota
+      // /hbr2-desafio/<data>-v<n>.html serve so pro adm. Idempotente
+      // por data+versao+sha: republicar o ja gerado nao duplica.
+      if (route === '/lab/publish' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm publica o laboratório.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = String(body.date || ''), version = Number(body.version);
+        const html = String(body.html || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(version) || version < 1)
+          return json({ error: 'Data/versão do laboratório inválidas.' }, 400);
+        if (html.length < 1000 || html.length > 2500000 || !/<html/i.test(html))
+          return json({ error: 'HTML do laboratório inválido ou grande demais.' }, 400);
+        const sha256 = await sha(html);
+        const key = 'lab/html/' + date + '-v' + version + '.json';
+        const existing = await store.get(key).catch(() => null);
+        const entry = { date, version, modelId: text(body.modelId, 200) || null,
+          path: 'public/hbr2-desafio/' + date + '-v' + version + '.html',
+          summary: body.summary && typeof body.summary === 'object' ? body.summary : {},
+          sha256, privateLab: true, approvalGate: 'jojos_manual_only' };
+        const duplicado = !!(existing && existing.sha256 === sha256);
+        if (!duplicado) await store.set(key, { ...entry, html,
+          report: String(body.report || '').slice(0, 200000),
+          publishedAt: new Date().toISOString(), publishedBy: me.reviewerId });
+        const idx = await store.get('lab/versions.json').catch(() => null) || { schemaVersion: 1, items: [] };
+        const items = (Array.isArray(idx.items) ? idx.items : [])
+          .filter(i => !(i.date === date && Number(i.version) === version));
+        // Itens antigos vindos do worker (v4 etc.) entram sem HTML aqui:
+        // servem pro calendario/status; o HTML deles continua estatico.
+        for (const i of (Array.isArray(body.items) ? body.items.slice(0, 60) : [])) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(i?.date || '')) && Number(i.version) >= 1 &&
+              !items.some(x => x.date === i.date && Number(x.version) === Number(i.version)))
+            items.push({ date: i.date, version: Number(i.version), modelId: text(i.modelId, 200) || null,
+              path: 'public/hbr2-desafio/' + i.date + '-v' + Number(i.version) + '.html',
+              summary: i.summary && typeof i.summary === 'object' ? i.summary : {} });
+        }
+        items.push(entry); items.sort((a, b) => Number(a.version) - Number(b.version));
+        const latest = items.at(-1);
+        await store.set('lab/versions.json', { schemaVersion: 1, latest, items });
+        if (Number(latest.version) === version && latest.date === date)
+          await store.set('lab/latest.json', { ...entry, html, report: String(body.report || '').slice(0, 200000) });
+        return json({ ok: true, duplicado, date, version, sha256,
+          url: '/hbr2-desafio/' + date + '-v' + version + '.html',
+          latestUrl: '/hbr2-desafio/latest.html', latestVersion: latest.version });
+      }
+      if ((route === '/lab/versions' || route === '/lab/status') && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê o laboratório.' }, 403);
+        const idx = await store.get('lab/versions.json').catch(() => null);
+        if (!idx) return json({ ok: true, latest: null, items: [], fonte: 'blobs-vazio' });
+        return json({ ok: true, ...idx, fonte: 'blobs' });
+      }
+      if (route === '/inbox/backfill' && request.method === 'POST') {
+        if (me.role !== 'owner')
+          return json({ error: 'Só o adm dispara backfill do inbox.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '')
+          ? body.date : todaySaoPaulo();
+        if (date > todaySaoPaulo())
+          return json({ error: 'Backfill não lê o futuro.' }, 400);
+        const resultado = await backfillInboxDia(date, null);
+        // Log/resposta so contagem por tipo/avaliador, sem conteudo.
+        return json({ ok: true, ...resultado });
+      }
       if (route === '/inbox' && request.method === 'GET') {
         const all = url.searchParams.get('all') === '1' && me.role === 'owner';
         // Mensagem de inbox NUNCA se apaga nem some: registro torto é
@@ -5077,6 +5415,16 @@ export function createHandler({ store: storeRaw, env }) {
         // (all=1 continua só do adm). Recibo só existe de lance já
         // votado, então ler na hora não é spoiler de voto atual.
         let ilegiveis = 0;
+        // Backfill na leitura: bifurcacao feita hoje (ou antiga) sem
+        // DM aparece agora, sem esperar 04:00 e sem duplicar. So os
+        // votos do proprio avaliador (all=1 adm: todos).
+        let backfillCriadas = 0;
+        try {
+          backfillCriadas = await backfillDmBifurcacao(all ? null : me.reviewerId);
+          backfillCriadas += (await backfillInboxDia(todaySaoPaulo(),
+            all ? null : me.reviewerId)).created;
+        }
+        catch (e) { console.error('backfill dm inbox falhou', e?.message || e); }
         let inboxKeys, confirmKeys;
         try {
           [inboxKeys, confirmKeys] = await Promise.all([
@@ -5227,6 +5575,39 @@ export function createHandler({ store: storeRaw, env }) {
           if (!r.text && !r.thorResponde)
             r.text = 'Mensagem do THOR (registro antigo, leitura parcial). Nada foi apagado.';
         } }
+        // Regenerar exibicao sem duplicar: cofre duplicado (mesmo
+        // avaliador+playId+comentario) mostra UMA vez, a confirmada
+        // ou mais antiga; original preservado no store. Tags internas
+        // e molde nota 5.4 somem da leitura, voto/comentario intactos.
+        receipts.sort((a, b) => String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+        const cofreChaves = new Set();
+        for (let i = 0; i < receipts.length; i++) {
+          const r = receipts[i];
+          r.comentarioOriginal = limparTagsInternas(r.comentarioOriginal || '');
+          if (r.minha?.comment) r.minha = { ...r.minha,
+            comment: limparTagsInternas(r.minha.comment) };
+          if (r.minhaResposta?.comment) r.minhaResposta = { ...r.minhaResposta,
+            comment: limparTagsInternas(r.minhaResposta.comment) };
+          if (r.sourceType === 'cofre-duvida') {
+            if (/continuo na d[uú]vida nessa \(nota|nota 5\.4\/10/i.test(r.interpretacao || '')) {
+              r.interpretacao = ''; r.interpretacaoConfianca = 'baixa';
+              r.pergunta = 'Quer completar algo?';
+            }
+            if (!r.minhaResposta && (r.minha?.veredito || r.minha?.comment))
+              r.minhaResposta = { tipo: 'cofre-duvida',
+                veredito: r.minha?.veredito || null,
+                comment: r.minha?.comment || r.comentarioOriginal || '' };
+            r.thorEscolheu = null; r.concordaram = null;
+            const chave = chaveDedupCofre(r.reviewerId,
+              r.lance?.playId, r.lance?.entryId,
+              r.comentarioOriginal || r.minha?.comment || '');
+            // Lista crescente: primeira vista e a mais antiga e fica;
+            // duplicada sai da exibicao (store preservado).
+            if (cofreChaves.has(chave)) { receipts.splice(i, 1); i--; continue; }
+            cofreChaves.add(chave);
+          }
+          r.thorResponde = respostaThorInbox(r);
+        }
         receipts.sort((a, b) => String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
         return json({ ok: true, schedule: '04:00 America/Sao_Paulo',
@@ -5238,7 +5619,12 @@ export function createHandler({ store: storeRaw, env }) {
             confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
               .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) || null })),
           pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length,
-          total: receipts.length,
+          total: receipts.length, backfillCriadas,
+          porTipo: receipts.reduce((acc, r) => {
+            const t = r.sourceType || 'outro';
+            acc[t] = acc[t] || { total: 0, naoLidas: 0 };
+            acc[t].total++; if (!confirmedIds.has(r.receiptId)) acc[t].naoLidas++;
+            return acc; }, {}),
           // Compat: campos antigos zerados — não existe mais mensagem
           // guardada/trancada; toda mensagem do avaliador é legível.
           seguradas: 0, seguradaMaisAntiga: null, ilegiveis,

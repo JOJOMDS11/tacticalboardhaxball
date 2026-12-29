@@ -1034,6 +1034,31 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   }
   return html;
 }
+// Publica o lab no site via API adm/Blobs (sem token GitHub): a VPS ja
+// tem a senha do adm no ambiente; HTML/relatorio/versions vao pro blob e
+// /hbr2-desafio/<data>-v<n>.html serve so pro adm. GitHub vira opcional.
+async function publicarLabSite(entry, html, report, items) {
+  const base = String(process.env.THOR_REVIEW_API_URL || process.env.THOR_API_BASE ||
+    process.env.HBR2_SITE_URL || 'https://haxballboard.netlify.app').replace(/\/$/, '');
+  const password = process.env.THOR_OWNER_PASSWORD || process.env.THOR_REVIEW_PASSWORD_1 || '';
+  if (!password) return { published: false, via: 'site-blobs', reason: 'senha adm ausente no ambiente' };
+  try {
+    const login = await fetch(base + '/api/thor-review/login', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slot: '1', password }),
+      signal: AbortSignal.timeout(20000) });
+    if (!login.ok) return { published: false, via: 'site-blobs', reason: 'login adm HTTP ' + login.status };
+    const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
+    const r = await fetch(base + '/api/thor-review/lab/publish', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ date: entry.date, version: entry.version, modelId: entry.modelId,
+        html, report, summary: entry.summary || {}, items }),
+      signal: AbortSignal.timeout(30000) });
+    const out = await r.json().catch(() => ({}));
+    return r.ok && out.ok ? { published: true, via: 'site-blobs', duplicado: !!out.duplicado, url: out.url }
+      : { published: false, via: 'site-blobs', reason: 'HTTP ' + r.status + ' ' + (out.error || '') };
+  } catch (e) { return { published: false, via: 'site-blobs', reason: e.message }; }
+}
 async function publishDailyCandidateHtml(date, candidate) {
   const folder = path.join(MODELS_DIR, date);
   const evaluationArtifact = await readJsonFile(path.join(folder, 'avaliacao.json'), {});
@@ -1062,11 +1087,15 @@ async function publishDailyCandidateHtml(date, candidate) {
   await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
   const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
-  results.push(await githubRequest('PUT', entry.path, html));
-  results.push(await githubRequest('PUT', 'public/hbr2-desafio/latest.html', html));
-  results.push(await githubRequest('PUT', 'public/hbr2-desafio/versions.json', JSON.stringify(publicIndex, null, 2) + String.fromCharCode(10)));
+  const sitePub = await publicarLabSite(entry, html, report, index.items);
+  results.push(sitePub);
+  if (GITHUB_TOKEN) {
+    results.push(await githubRequest('PUT', entry.path, html));
+    results.push(await githubRequest('PUT', 'public/hbr2-desafio/latest.html', html));
+    results.push(await githubRequest('PUT', 'public/hbr2-desafio/versions.json', JSON.stringify(publicIndex, null, 2) + String.fromCharCode(10)));
+  }
   const result = {
-    status: results.length && results.every(item => item.published) ? 'published' : 'local_or_partial',
+    status: sitePub.published ? 'published_site' : (results.length && results.every(item => item.published) ? 'published' : 'local_or_partial'),
     version: entry.version, date, modelId: candidate.modelId,
     url: 'https://haxballboard.netlify.app/hbr2-desafio/' + date + '-v' + entry.version + '.html',
     latestUrl: 'https://haxballboard.netlify.app/hbr2-desafio/latest.html',

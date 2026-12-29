@@ -33,6 +33,7 @@ function blobStore() {
       const result = await comStore(store => store.setJSON(key, value, { onlyIfNew: true }));
       return result.modified;
     },
+    async set(key, value) { await comStore(store => store.setJSON(key, value)); return true; },
     async list(prefix) {
       const { blobs } = await comStore(store => store.list({ prefix }));
       return blobs.map(b => b.key).sort();
