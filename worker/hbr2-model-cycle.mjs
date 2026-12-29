@@ -1187,7 +1187,18 @@ async function prepare(date) {
     let storedModel = await readJsonFile(path.join(folder, 'modelo.json'));
     let storedEvaluation = await readJsonFile(path.join(folder, 'avaliacao.json'));
     let storedReport = await fs.readFile(path.join(folder, 'relatorio.md'), 'utf8').catch(() => '');
-    if (!storedModel || !storedEvaluation || !storedReport) throw new Error(`A pasta do modelo ${date} está incompleta; não vou sobrescrever o histórico.`);
+    if (!storedModel || !storedEvaluation || !storedReport) {
+      // Pasta do dia incompleta (rodada anterior quebrou no meio): arquiva os
+      // restos sem apagar historico e gera a candidata do dia do zero.
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const archiveDir = path.join(folder, 'incompleto-' + stamp);
+      await fs.mkdir(archiveDir, { recursive: true, mode: 0o750 });
+      for (const name of await fs.readdir(folder)) {
+        if (name.startsWith('incompleto-')) continue;
+        await fs.rename(path.join(folder, name), path.join(archiveDir, name)).catch(() => {});
+      }
+      console.error('[HBR2 lab] pasta ' + date + ' incompleta arquivada em ' + archiveDir + '; gerando candidata nova (v5 padrao).');
+    } else {
     storedModel = await attachTechnicalGuidance(storedModel, date);
     await writeJsonAtomic(path.join(folder, 'modelo.json'), storedModel);
     const retryResults = [];
@@ -1212,6 +1223,7 @@ async function prepare(date) {
     const htmlPublication = await publishDailyCandidateHtml(date, storedModel);
     process.stdout.write(JSON.stringify({ ok: true, date, modelId: storedModel.modelId, reusedExistingModel: true, publication: publication.status, technicalLearning, html: htmlPublication, localPath: folder }, null, 2) + '\n');
     return;
+    }
   }
   const knowledge = await readJsonFile(KNOWLEDGE_FILE);
   if (!knowledge || typeof knowledge !== 'object') throw new Error(`Memória tática não encontrada ou inválida: ${KNOWLEDGE_FILE}`);

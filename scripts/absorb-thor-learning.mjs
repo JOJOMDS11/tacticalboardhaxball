@@ -42,3 +42,13 @@ if (!data.created) {
   console.log('Candidato ' + a.candidate.candidateId +
     ' aguardando aprovação do João; modelo ativo intacto.');
 }
+
+// Fundamentos: depois da absorção, coleta contagens reais da memória
+// e posta pro painel. Falha aqui não desfaz a absorção, mas declara.
+try {
+  const { coletar, postar } = await import('./coletar-fundamentos.mjs');
+  const fundamentos = await coletar();
+  await postar(fundamentos);
+  console.log('Fundamentos atualizados: ' + fundamentos.records + ' registros, cobertura ' +
+    fundamentos.coberturaFundamentos.medidos + '/' + fundamentos.coberturaFundamentos.total + '.');
+} catch (e) { console.error('Fundamentos NÃO atualizaram: ' + e.message); }

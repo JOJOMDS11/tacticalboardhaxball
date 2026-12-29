@@ -649,23 +649,23 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       }));
       function featureRows(features, totalBase) {
         const list = node("div", "features");
-        const total = totalBase || features.reduce((a,f)=>a+(Number(f.count)||0),0);
+        const total = totalBase || 0;
         const max = Math.max(1,...features.map(f=>Number(f.count)||0));
         if (!features.length) list.append(node("div","empty","Sem dados reais desta posição/tipo ainda — nada inventado."));
         for (const feature of features) {
           const line=node("div","feature"), top=node("div","feature-main");
-          const pctCat=total?Math.round((Number(feature.count)||0)/total*100):null;
-          top.append(node("span","feature-name",feature.label||"Evidência"),node("strong","feature-count",pctCat===null?"sem dados":pctCat+"% ("+fmt(feature.count)+" de "+fmt(total)+")"));
-          line.append(top,node("div","feature-sub "+(feature.observed?"":"feature-missing"),feature.observed?"Observação core identificada nos replays":"Sem evidência explícita nos dados"));
+          const denom=Number(feature.total)||total; const pctCat=denom?Math.round((Number(feature.count)||0)/denom*100):null;
+          top.append(node("span","feature-name",feature.label||"Evidência"),node("strong","feature-count",pctCat===null?"sem dados":pctCat+"% ("+fmt(feature.count)+" de "+fmt(denom)+")"));
+          line.append(top,node("div","feature-sub "+(feature.observed?"":"feature-missing"),feature.observed?("Proxy medido nos replays"+(feature.proxy?": "+feature.proxy:"")):"Sem medida ainda — sem dados, nada inventado"));
           const bar=node("div","bar"),fill=node("span");fill.style.width=Math.min(100,(Number(feature.count)||0)/max*100)+"%";bar.append(fill);line.append(bar);
           if (feature.evidence?.length){const d=node("details");d.append(node("summary","","Ver origem da contagem"));for(const it of feature.evidence)d.append(node("div","",(it.source||it.key||"origem")+" · "+fmt(it.count)));line.append(d);}
           list.append(line);
         }
         return list;
       }
-      function renderCategories(model) {
+      function renderCategories(model, coletaData) {
         const root = $("categories"); root.replaceChildren(); root.className="drop-panel";
-        const categories = model.categories || {};
+        const categories = (coletaData?.fundamentos?.categoriasReais) || model.categories || {};
         const all = Object.entries(categories).flatMap(([cat,c]) => (c.features||[]).map(f=>({...f,cat})));
         const norm = x => String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
         const pick = terms => all.filter(f => terms.some(t => norm(f.label||f.key).includes(t)));
@@ -685,7 +685,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           panel.replaceChildren();
           const head=node("div","category-head"); const cat=categories[key];
           head.append(node("h3","",label),node("span","pill",cat?"Confiança "+confidence(cat.confidence):"posição · observação core"));
-          panel.append(head,node("p","stat-sub","Stats e observações core que ele realmente registrou; posição reaproveita evidência do tipo, sem inventar contagem nova."),featureRows(features));
+          panel.append(head,node("p","stat-sub", coletaData?.fundamentos ? ("Medido na memória atual: "+fmt(coletaData.fundamentos.records||0)+" registros · "+fmt(coletaData.fundamentos.distinctMatches||0)+" partidas · coleta "+(coletaData.fundamentos.updatedAt?new Date(coletaData.fundamentos.updatedAt).toLocaleString("pt-BR"):"sem data")+". Denominador por categoria, proxy declarado.") : "Stats e observações core que ele realmente registrou; sem coleta nova, cai no conhecimento publicado."),featureRows(features));
           if (["GK","VL","PV"].includes(key)) {
             const visao={GK:"Minha visão do GK no jogo: ele manda no ângulo antes do chute. Se fecha o primeiro pau cedo e sai pra abafar na hora certa, o chute vira defesa; se fica preso na linha, reage tarde e entrega o canto.",
               VL:"Minha visão do VL no jogo: ele é o equilíbrio do time. Tem que dar apoio pra sair jogando, cobrir a linha quando o PV sobe, atrair pressão sem rifar e aparecer como terceiro homem. VL bom não é só quem passa: é quem tá no lugar certo antes da bola chegar.",
@@ -714,15 +714,12 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           node("h3","","Resumo do que ele acha mais importante em cada posição"),resumo);
         paint(groups[0]);
       }
-      async function renderFundamentos(model) {
+      async function renderFundamentos(model, coletaData) {
         const root = $("fundamentosLista"); if (!root) return;
         root.replaceChildren();
         // Coleta real da VPS (memoria/cofre) postada em /fundamentos;
         // sem coleta, cai pras categorias do modelo. Sem inventar.
-        let coleta = null;
-        try { const r = await fetch("/api/thor-review/fundamentos?v=" + Date.now(),
-          { credentials: "same-origin", cache: "no-store" });
-          if (r.ok) coleta = (await r.json()).fundamentos || null; } catch {}
+const coleta = coletaData?.fundamentos || null;
         const cats = model?.categories || {};
         const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const conta = rotulos => {
@@ -748,16 +745,18 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           const daColeta = coleta && coleta.counts &&
             Number.isFinite(Number(coleta.counts[nome])) ? Number(coleta.counts[nome]) : null;
           const doModelo = conta(termo);
-          const n = (daColeta !== null && daColeta > 0) ? daColeta : doModelo;
+          const n = daColeta !== null ? daColeta : doModelo;
+          const denomColeta = coleta?.denominators && Number.isFinite(Number(coleta.denominators[nome])) ? Number(coleta.denominators[nome]) : null;
           const fonte = (daColeta !== null && daColeta > 0) ? "coleta VPS" : "conhecimento tático publicado";
           const tile = node("div", "understanding-tile");
           tile.append(node("small", "", nome),
-            node("strong", "", n === null ? "sem dados" : fmt(n)),
+            node("strong", "", n === null ? "sem dados" : fmt(n) + (denomColeta ? " de " + fmt(denomColeta) : "")),
             node("p", "", n === null
               ? "Sem contagem real nos dados ainda — roda a coleta na VPS."
-              : "Registros por categoria real (" + fonte + ") — evidência, não entendimento." +
-                (coleta && coleta.updatedAt && fonte === "coleta VPS" ? " Coleta da VPS em " +
-                  new Date(coleta.updatedAt).toLocaleString("pt-BR") + "." : "")));
+              : "Proxy medido (" + fonte + ") — evidência, não entendimento." +
+                (coleta && fonte === "coleta VPS" ? " Base: " + fmt(coleta.records||0) + " registros · " +
+                  fmt(coleta.distinctMatches||0) + " partidas · coleta " +
+                  (coleta.updatedAt ? new Date(coleta.updatedAt).toLocaleString("pt-BR") : "sem data") + "." : "")));
           if (nome.startsWith("Extrapolation")) {
             tile.querySelector("strong").textContent = "explicado";
             tile.querySelector("p").textContent = "Ele decide olhando o estado previsto 200 ms (12 ticks) à frente, com rebote de parede/trave na previsão. Não muda a física: são os olhos dele com atraso de percepção.";
@@ -1007,7 +1006,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const requirements = report && report.evidenceRequirements || {};
         const accuracyRaw = validation.accuracy ?? summary.validationAccuracy ?? training.validationAccuracy;
         const balancedRaw = validation.balancedAccuracy ?? summary.validationBalancedAccuracy ?? training.validationBalancedAccuracy;
-        const accuracy = accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw);
+        const accuracy = humano?.qualidadeDecisao != null ? Number(humano.qualidadeDecisao)
+          : (accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw));
         const balanced = balancedRaw === null || balancedRaw === undefined || !Number.isFinite(Number(balancedRaw)) ? null : Number(balancedRaw);
         const target = Number(report && report.targetAccuracy) > 0
           ? Number(report.targetAccuracy)
@@ -1069,9 +1069,13 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
               ? "Meta ainda não pode ser confirmada: faltam " + missing.join(", ") + ". O modelo técnico continua sem autorização para orientar o gerador."
               : "A amostra mínima foi atingida, mas os dois indicadores precisam alcançar " + pct(target) + ". O modelo técnico continua sem autorização para orientar o gerador.";
       }
-      function renderUnderstandingAudit(report, model = null, technicalReport = null) {
-        const coverage = report && Number.isFinite(Number(report.observedDomainCoveragePercent))
-          ? Number(report.observedDomainCoveragePercent) : null;
+      function renderUnderstandingAudit(report, model = null, technicalReport = null, coletaData = null) {
+        const coleta = coletaData?.fundamentos || null;
+        const humano = coletaData?.humano || null;
+        const coverage = coleta?.coberturaFundamentos && Number.isFinite(Number(coleta.coberturaFundamentos.pct))
+          ? Number(coleta.coberturaFundamentos.pct)
+          : (report && Number.isFinite(Number(report.observedDomainCoveragePercent))
+            ? Number(report.observedDomainCoveragePercent) : null);
         const validation = report && report.validation || {};
         const verified = report && report.verifiedUnderstandingStatus === "validated" &&
           Number.isFinite(Number(report.verifiedUnderstandingPercent))
@@ -1079,7 +1083,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const accuracyRaw = validation.decisionAccuracy;
         const executionRaw = validation.executionAccuracy;
         const accuracy = accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw);
-        const execution = executionRaw === null || executionRaw === undefined || !Number.isFinite(Number(executionRaw)) ? null : Number(executionRaw);
+        const execution = humano?.qualidadeExecucao != null ? Number(humano.qualidadeExecucao)
+          : (executionRaw === null || executionRaw === undefined || !Number.isFinite(Number(executionRaw)) ? null : Number(executionRaw));
         setText("observedCoverageValue", coverage === null ? "—" : coverage.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
         setText("verifiedUnderstandingValue", verified === null ? "Ainda não mensurável" : verified.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%");
         setText("decisionAccuracyValue", accuracy === null ? "—" : pct(accuracy));
@@ -1096,14 +1101,14 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         setText("playJudgmentAccuracyValue", playAccuracy === null ? "Ainda não mensurável" : pct(playAccuracy));
         setText("playJudgmentAccuracySub", playAccuracy === null
           ? "O classificador ainda não publicou uma avaliação em partidas separadas."
-          : fmt(playExamples) + " ações testadas · " + fmt(playMatches) + " partidas · balanceada " + (playBalanced == null ? "—" : pct(playBalanced)));
+          : fmt(playExamples) + " ações testadas · " + fmt(playMatches) + " partidas · balanceada " + (playBalanced == null ? "—" : pct(playBalanced)) + " · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)) + " (provisório, rótulo automático)");
         const playerAccuracy = player.accuracy === null || player.accuracy === undefined || !Number.isFinite(Number(player.accuracy)) ? null : Number(player.accuracy);
         setText("playerEvaluationAccuracyValue", playerAccuracy === null ? "Ainda não mensurável" : pct(playerAccuracy));
         setText("playerEvaluationAccuracySub", playerAccuracy === null
           ? "Aguardando avaliação por atleta em partidas de teste."
-          : fmt(player.players || 0) + " atletas avaliados · " + fmt(player.matches || 0) + " partidas · mínimo de " + fmt(player.minimumActionsPerPlayer || 3) + " ações por atleta");
-        const reviewed = Number(validation.evaluatedDecisions) || 0;
-        const matches = Number(validation.distinctMatches) || 0;
+          : fmt(player.players || 0) + " atletas avaliados · " + fmt(player.matches || 0) + " partidas · mínimo de " + fmt(player.minimumActionsPerPlayer || 3) + " ações por atleta · base " + (report?.generatedAt ? new Date(report.generatedAt).toLocaleDateString("pt-BR") : dateFmt(report?.date)));
+        const reviewed = humano ? Number(humano.decisoes) || 0 : (Number(validation.evaluatedDecisions) || 0);
+        const matches = humano ? Number(humano.partidasDistintas) || 0 : (Number(validation.distinctMatches) || 0);
         setText("verifiedUnderstandingSub", verified === null
           ? reviewed + " / 200 decisões avaliadas · " + matches + " / 50 partidas"
           : reviewed + " decisões avaliadas em " + matches + " partidas independentes.");
@@ -1146,17 +1151,26 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           card.append(bar);
           root.append(card);
         }
-        setText("understandingLastUpdated", report
+        if (coleta) setText("understandingLastUpdated", "Fundamentos medidos na memória atual: " + fmt(coleta.records||0) + " registros · " + fmt(coleta.distinctMatches||0) + " partidas · coleta " + (coleta.updatedAt ? new Date(coleta.updatedAt).toLocaleString("pt-BR") : "sem data") + " · decisões humanas reais: " + fmt(reviewed) + " em " + fmt(matches) + " partidas/dias distintos. Cobertura = categorias com evidência medida, não entendimento.");
+        else setText("understandingLastUpdated", report
           ? "Auditoria publicada: " + (report.generatedAt ? new Date(report.generatedAt).toLocaleString("pt-BR") : dateFmt(report.date)) +
             " · decisões revisadas: " + fmt(reviewed) + " · teste independente por partidas."
           : "Aguardando modelos-desafio/<data>/understanding/summary.json. A consulta não inicia nenhum processo na VPS.");
+      }
+      let fundamentosCache = null;
+      async function loadFundamentos() {
+        if (fundamentosCache) return fundamentosCache;
+        try { const r = await fetch("/api/thor-review/fundamentos?v=" + Date.now(),
+          { credentials: "same-origin", cache: "no-store" });
+          if (r.ok) fundamentosCache = await r.json(); } catch {}
+        return fundamentosCache;
       }
       async function selectDate(date) {
         if (!date) return;
         const data = await loadDate(date);
         state.selected = date;
         const { model, evaluation, technicalReport, technicalSummary, understandingSummary } = data;
-        renderSummary(model); renderCategories(model); renderFundamentos(model); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active); renderTechnicalProgress(model, technicalReport, technicalSummary); renderUnderstandingAudit(understandingSummary, model, technicalReport);
+        const coletaData = await loadFundamentos(); renderSummary(model); renderCategories(model, coletaData); renderFundamentos(model, coletaData); renderComparison(evaluation); renderBenchmark(evaluation); renderDecision(model, evaluation, state.active); renderTechnicalProgress(model, technicalReport, technicalSummary); renderUnderstandingAudit(understandingSummary, model, technicalReport, coletaData);
         setText("technicalLastUpdated", "Fonte: JSONs técnicos publicados · versão " + dateFmt(date) + ".");
         $("dateSelect").value = date;
         const fileLinks = $("fileLinks"); fileLinks.replaceChildren();
@@ -3167,5 +3181,29 @@ textarea[data-acao-comment]{width:100%!important;max-width:760px!important;margi
   });
 })();
 </script>
-</body>
+<style>
+/* inbox-fix-20261229: popout acima do header sticky, sem overflow mobile */
+#thorInboxBtn{z-index:940!important;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));font-size:15px;padding:11px 16px}
+#thorInboxModal{z-index:1200!important;padding:10px;box-sizing:border-box}
+#thorInboxDialog{width:min(760px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow-x:hidden;overflow-y:auto;box-sizing:border-box}
+#thorInboxConfirmModal{z-index:1300!important}
+.thor-msg-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px;scrollbar-width:thin}
+.thor-msg-chip{flex:0 0 auto;white-space:nowrap}
+body{padding-bottom:76px}
+@media(max-width:640px){
+ #thorInboxModal{align-items:flex-start;padding:8px}
+ #thorInboxDialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:12px}
+ #thorInboxBtn{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:14px;padding:10px 14px;max-width:calc(100vw - 20px)}
+ header nav,header .nav,header .actions{flex-wrap:wrap!important}
+ html,body{overflow-x:hidden!important;max-width:100vw}
+}
+
+@media(max-width:640px){
+ header .wrap,header .top{flex-wrap:wrap!important;max-width:100vw;box-sizing:border-box}
+ header .row{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+ header a.back,header button.back{flex:1 1 30%;text-align:center;font-size:13px;padding:9px 6px;white-space:normal}
+ .thor-big-nav,.big-nav{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;max-width:100%}
+ .thor-big-nav a,.big-nav a{font-size:13px!important;padding:10px 4px!important;text-align:center;white-space:normal}
+}
+</style></body>
 </html>

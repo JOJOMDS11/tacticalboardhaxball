@@ -3605,9 +3605,17 @@ export function createHandler({ store: storeRaw, env }) {
         const counts = {};
         for (const [k, v] of Object.entries(b.counts || {}))
           if (Number.isFinite(Number(v))) counts[String(k).slice(0, 60)] = Math.max(0, Number(v));
-        const fundamentos = { counts, records: Math.max(0, Number(b.records) || 0),
+        const denominators = {};
+        for (const [k, v] of Object.entries(b.denominators || {}))
+          if (Number.isFinite(Number(v))) denominators[String(k).slice(0, 60)] = Math.max(0, Number(v));
+        const fundamentos = { counts, denominators, records: Math.max(0, Number(b.records) || 0),
+          distinctMatches: Math.max(0, Number(b.distinctMatches) || 0),
+          samples: Math.max(0, Number(b.samples) || 0),
+          coberturaFundamentos: b.coberturaFundamentos || null,
+          cofre: b.cofre || null,
           source: String(b.source || 'vps-coleta').slice(0, 160),
           categoriasReais: b.categoriasReais && typeof b.categoriasReais === 'object' ? b.categoriasReais : null,
+          generatedAt: b.generatedAt || null,
           updatedAt: new Date().toISOString() };
         await store.setNew('thor-fundamentos/' +
           fundamentos.updatedAt.replace(/[:.]/g, '-') + '.json', fundamentos);
@@ -3616,7 +3624,33 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/fundamentos' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê fundamentos.' }, 403);
         const ks = (await store.list('thor-fundamentos/')).sort();
-        return json({ ok: true, fundamentos: ks.length ? await store.get(ks.at(-1)) : null });
+        const fundamentos = ks.length ? await store.get(ks.at(-1)) : null;
+        // Decisões humanas reais: avaliação + bifurcação + cofre + desafio.
+        const contar = async prefixo => {
+          const keys = await store.list(prefixo).catch(() => []);
+          const itens = [];
+          for (const k of keys.slice(-400)) { const v = await store.get(k).catch(() => null); if (v) itens.push(v); }
+          return itens;
+        };
+        const [reviews, votes, cofreFbs, desafioFbs] = await Promise.all([
+          contar('reviews/'), contar('bifurcation-votes/'),
+          contar('thor-cofre-duvida-feedback/'), contar('thor-desafio-feedback/')]);
+        const decisoes = [...reviews, ...votes, ...cofreFbs, ...desafioFbs];
+        const partidasHumanas = new Set(decisoes.map(d =>
+          d.playId || d.challengeId || d.entryId || ((d.date || '') + ':' + (d.slot || d.evaluator || ''))).filter(Boolean));
+        const comEscolha = votes.filter(v => v.thorChoice || v.thorEscolheu || v.choice);
+        const concordou = comEscolha.filter(v =>
+          (v.thorChoice || v.thorEscolheu) && (v.thorChoice || v.thorEscolheu) === (v.choice || v.escolha)).length;
+        const estrelas = desafioFbs.flatMap(d => (d.acoes || d.actions || []).map(a => Number(a.estrela ?? a.stars)).filter(Number.isFinite));
+        const humano = { decisoes: decisoes.length, avaliacoes: reviews.length,
+          bifurcacoes: votes.length, cofre: cofreFbs.length, desafios: desafioFbs.length,
+          partidasDistintas: partidasHumanas.size,
+          qualidadeDecisao: comEscolha.length ? concordou / comEscolha.length : null,
+          qualidadeDecisaoAmostra: comEscolha.length,
+          qualidadeExecucao: estrelas.length ? (estrelas.reduce((a, b) => a + b, 0) / estrelas.length) / 5 : null,
+          qualidadeExecucaoAmostra: estrelas.length,
+          atualizadoEm: new Date().toISOString() };
+        return json({ ok: true, fundamentos, humano });
       }
       // 🧠 Solução do THOR nos desafios de hoje (fácil): página nova
       // só do adm. Nota/solução dele NÃO aparece no desafio público.
