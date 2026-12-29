@@ -2778,19 +2778,23 @@ export function createHandler({ store: storeRaw, env }) {
             for (const [c, v] of Object.entries(j.criterios)) {
               const nota = Number(v?.nota);
               if (Number.isFinite(nota)) cur.criterios[c] =
-                { soma: nota, n: Math.max(1, Number(v.n) || 1), base: String(v.base || '').slice(0, 220), rotulo: String(v.rotulo || '').slice(0, 60) };
+                { soma: nota, n: 1, // nota do criterio ja e por partida/percentil: dividir pelas partidas de novo derrubava BN pra 0,1/10
+                 base: String(v.base || '').slice(0, 220), rotulo: String(v.rotulo || '').slice(0, 60) };
             }
           }
           if (j.fatos && typeof j.fatos === 'object') cur.fatos = j.fatos; cur.funcaoInferida = String(j.funcaoInferida||'').slice(0,80);
           cur.criteriosSemDados = Array.isArray(j.criteriosSemDados)
-            ? j.criteriosSemDados.slice(0, 8) : ['passe errado: sem dados','perda de posse: sem dados','usa bem a parede: sem dados','drible: sem dados'];
+            ? j.criteriosSemDados.slice(0, 8) : ['passe errado: sem dados','perda de posse: sem dados','parede é recurso do jogo: sem medida de uso bom/ruim, não pune nem premia sozinha','drible: sem dados'];
           byName.set(nome, cur);
         }
         const lista = classificarJogadoresThor([...byName.values()].map(j => {
           const criterios = Object.fromEntries(Object.entries(j.criterios)
             .map(([c,s]) => [c, { nota: Math.round(s.soma/s.n*10)/10, n:s.n, base:s.base || '', rotulo:s.rotulo || '' }]));
           const critNotas = Object.values(criterios).map(v => v.nota);
-          const notaThor = Number.isFinite(Number(j.notaThor))
+          const mediaCrit = critNotas.length
+            ? Math.round(critNotas.reduce((a,b)=>a+b,0)/critNotas.length*10)/10 : null;
+          const notaThor = Number.isFinite(Number(j.notaThor)) &&
+              !(Number(j.notaThor) <= 1.05 && mediaCrit > 2)
             ? Number(j.notaThor)
             : critNotas.length
               ? Math.round(critNotas.reduce((a,b)=>a+b,0)/critNotas.length*10)/10
@@ -2847,7 +2851,7 @@ export function createHandler({ store: storeRaw, env }) {
             funcaoInferida: String(j?.funcaoInferida || '').slice(0, 80),
             criteriosSemDados: Array.isArray(j?.criteriosSemDados)
               ? j.criteriosSemDados.map(x => String(x).slice(0, 90)).slice(0, 8)
-              : ['passe errado: sem dados','perda de posse: sem dados','usa bem a parede: sem dados','drible: sem dados'],
+              : ['passe errado: sem dados','perda de posse: sem dados','parede é recurso do jogo: sem medida de uso bom/ruim, não pune nem premia sozinha','drible: sem dados'],
             fatos: (j?.fatos && typeof j.fatos === 'object') ? {
               gols: Number(j.fatos.gols) || 0,
               assistencias: Number(j.fatos.assistencias) || 0,

@@ -337,7 +337,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       const BASE = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/" + BRANCH + "/modelos-desafio/";
       const CHALLENGE_VERSIONS = "/hbr2-desafio/versions.json";
       const $ = id => document.getElementById(id);
-      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerMin10: true, playerSort: "nota-desc", jogadoresNotados: [], jogadoresFonte: "" };
+      const state = { dates: [], modelDates: [], cache: new Map(), fileLists: new Map(), selected: null, active: null, latestChallenge: null, latestUnderstanding: null, memoria: null, historyMonth: null, playerFilter: "todos", playerPage: 1, playerMin10: true, playerSort: "nota-desc", playerSearch: "", jogadoresNotados: [], jogadoresFonte: "" };
       const labels = { passes: "Passes", finishing: "Finalizações", goalkeeper: "Goleiro", movement: "Movimentação" };
       const fmt = n => Number(n || 0).toLocaleString("pt-BR");
       const pct = n => (Number(n || 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
@@ -642,6 +642,9 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           if (nome.startsWith("Extrapolation")) {
             tile.querySelector("strong").textContent = "explicado";
             tile.querySelector("p").textContent = "Ele decide olhando o estado previsto 200 ms (12 ticks) à frente, com rebote de parede/trave na previsão. Não muda a física: são os olhos dele com atraso de percepção.";
+          }
+          if (nome === "Parede") {
+            tile.querySelector("p").textContent = "Parede é recurso do jogo: tabela, rebote e saída usam a parede. Sem medida de uso bom/ruim, não pune nem premia sozinha — ele julga pelo que a jogada vira.";
           }
           if (nome.startsWith("Gíria")) {
             tile.querySelector("strong").textContent = "explicado";
@@ -1278,7 +1281,9 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
       function renderJogadoresNotados() {
         const root=$("jogadoresNotadosList"); if(!root)return; root.replaceChildren();
         const todos=(state.jogadoresNotados||[]).filter(j=>nickPlausivel(j.nome));
-        const lista=state.playerMin10?todos.filter(j=>(Number(j.partidas||j.jogadas)||0)>=10):todos;
+        const busca=String(state.playerSearch||"").trim().toLowerCase();
+        const lista=busca?todos.filter(j=>String(j.nome||"").toLowerCase().includes(busca))
+          :state.playerMin10?todos.filter(j=>(Number(j.partidas||j.jogadas)||0)>=10):todos;
         const classe=j=> ["bom","duvida","ruim"].includes(j.classe)?j.classe:Number(j.notaThor)>=6.2?"bom":j.notaThor!==null&&j.notaThor!==undefined&&Number(j.notaThor)<=4.8?"ruim":"duvida";
         const motivo=j=>j.classeMotivo||(classe(j)==="bom"?"bom pelos critérios de jogo dele, nota é só o resumo":classe(j)==="ruim"?"ruim pelos critérios de jogo dele, nota é só o resumo":"dúvida: critérios no meio, sem mais partidas não decide");
         let filtrada=state.playerFilter==="todos"?[...lista]:lista.filter(j=>classe(j)===state.playerFilter);
@@ -1301,11 +1306,16 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
         const minBtn=node("button","","Só ≥10 partidas: "+(state.playerMin10?"ligado":"desligado")+" — mostrar "+(state.playerMin10?"todos":"só ≥10"));
         minBtn.type="button";minBtn.setAttribute("aria-pressed",String(state.playerMin10));
         minBtn.addEventListener("click",()=>{state.playerMin10=!state.playerMin10;state.playerPage=1;renderJogadoresNotados();});
-        tools.append(node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),minBtn,sortSel,
+        const buscaInput=document.createElement("input");buscaInput.id="playerSearchInput";buscaInput.type="search";
+        buscaInput.placeholder="🔍 Buscar jogador pelo nome";buscaInput.value=state.playerSearch||"";
+        buscaInput.setAttribute("aria-label","Buscar jogador pelo nome");
+        buscaInput.addEventListener("input",()=>{state.playerSearch=buscaInput.value;state.playerPage=1;renderJogadoresNotados();
+          const el=$("playerSearchInput");if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n);}catch{}}});
+        tools.append(buscaInput,node("span","comments-count","Classes THOR: "+cont.bom+" bom · "+cont.duvida+" dúvida · "+cont.ruim+" ruim"),minBtn,sortSel,
           node("span","comments-count",filtrada.length+" jogador(es) · página "+state.playerPage+" de "+pages+" · 10 por página"));
         root.append(tools);
         if(!lista.length){root.append(node("p","stat-sub","Ninguém com ≥10 partidas ainda neste filtro — aperta mostrar todos."));return;}
-        if(!filtrada.length){root.append(node("p","stat-sub","Nenhum jogador neste filtro ainda."));return;}
+        if(!filtrada.length){root.append(node("p","stat-sub",busca?"Nenhum jogador com \""+busca+"\" neste filtro.":"Nenhum jogador neste filtro ainda."));return;}
         const wrap=node("div","table-scroll"),table=node("table","sheet");
         table.innerHTML="<thead><tr><th>Jogador (quem jogou)</th><th>Classe THOR</th><th>Por que bom/ruim?</th><th class='num'>Nota THOR /10</th><th class='num'>Partidas</th><th>Critérios do THOR</th><th>Fatos HBRA</th></tr></thead>";
         const tb=node("tbody");
