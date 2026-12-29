@@ -132,7 +132,8 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
    <button type="button" id="thorOpiniaoRetrucar" style="flex:1 1 160px;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:900;cursor:pointer">💬 Retrucar agora</button>
    <button type="button" id="thorOpiniaoProximo" style="flex:1 1 160px;padding:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:10px;font-weight:900;cursor:pointer">Próximo desafio ›</button>
-   <button type="button" id="thorOpiniaoFechar" style="flex:1 1 120px;padding:12px;background:#4b4269;color:#fff;border:0;border-radius:10px;font-weight:900;cursor:pointer">Fechar</button>
+   <button type="button" id="thorOpiniaoRever" style="flex:1 1 160px;padding:12px;background:#0ea5e9;color:#fff;border:0;border-radius:10px;font-weight:900;cursor:pointer">▶ Rever o lance</button>
+   <button type="button" id="thorOpiniaoFechar" style="flex:1 1 120px;padding:12px;background:#4b4269;color:#fff;border:0;border-radius:10px;font-weight:900;cursor:pointer">Fechar (não perde nada)</button>
   </div>
  </div>
 </div>
@@ -933,7 +934,7 @@ async function render(){
     '<div class="row" style="align-items:flex-end;gap:18px">'
     +(sol.resultadoEscondido
       ?'<div><div class="muted">🔒 RESULTADO ESCONDIDO</div><div style="font-size:22px;font-weight:900">estrela primeiro, gol depois</div></div>'
-      :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+sol.nota+'</div></div>'
+      :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+(sol.nota!=null?sol.nota:'sem nota')+'</div></div>'
        +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>')
     +(sol.provaSelada?.selada?'<span class="chip">🔐 prova selada <b>'+String(sol.provaSelada.hash||'').slice(0,8)+'</b>'+(sol.provaSelada.aberta?' · aberta':'')+'</span>':'<span class="chip">sem prova selada (dia antigo)</span>')
     +'<span class="chip">lances <b>'+sol.path.length+'/2</b></span>'
@@ -1278,7 +1279,7 @@ async function render(){
       clearDraftStages(fb?['stage2','stage1']:['stage1']);
       st.innerHTML='<span class="ok">✓ Salvo — '+(fb?'retrucada e azul guardados pra reflexão das 04:00.':'agora o resultado, a mente dele e a prova selada abrem; retrucar e julgar o azul aparecem embaixo.')+'</span>';
       const opiniaoTxt=(fb?'Retrucada guardada. ':'')+menteSimples()
-        +(Number.isFinite(Number(sol.nota))?'\n\nNota dele: '+sol.nota:'')
+        +(sol.nota!=null&&Number.isFinite(Number(sol.nota))?'\n\nNota dele: '+sol.nota:'\n\nSem nota dele nesse desafio (não inventa)')
         +(sol.gol?' · achou gol':' · não achou gol');
       await loadDay();
       const om=document.getElementById('thorOpiniaoModal');
@@ -1286,12 +1287,13 @@ async function render(){
       om.style.display='flex';
       const motivosSel=new Set();
       const chipsBox=document.getElementById('thorOpiniaoChips');
-      chipsBox.innerHTML=chipsCena().map(([v,rot])=>'<button type="button" data-opiniao-motivo="'+v+'" aria-pressed="false" style="padding:7px 11px;background:#241f3d;color:#cdbdff;border:1px solid #4b4269;border-radius:999px;font-weight:800;cursor:pointer">'+rot+'</button>').join('');
+      chipsBox.innerHTML='<div style="width:100%;font-weight:900;color:#ffe14a">❓ Dúvidas dele — clica nas que fazem sentido:</div>'
+        +chipsCena().map(([v,rot])=>'<button type="button" data-opiniao-motivo="'+v+'" aria-pressed="false" style="flex:1 1 46%;padding:14px 12px;font-size:16px;background:linear-gradient(135deg,#2b2450,#1c1838);color:#fff;border:3px solid #7655dd;border-radius:14px;font-weight:900;cursor:pointer;text-align:left">☐ '+rot+'</button>').join('');
       chipsBox.querySelectorAll('[data-opiniao-motivo]').forEach(b=>b.onclick=()=>{
         const v=b.dataset.opiniaoMotivo;
         motivosSel.has(v)?motivosSel.delete(v):motivosSel.add(v);
         b.setAttribute('aria-pressed',String(motivosSel.has(v)));
-        b.style.background=motivosSel.has(v)?'#7655dd':'#241f3d';b.style.color='#fff';});
+        const on=motivosSel.has(v);b.style.background=on?'linear-gradient(135deg,#7c4dff,#4527a0)':'linear-gradient(135deg,#2b2450,#1c1838)';b.style.borderColor=on?'#ffe14a':'#7655dd';b.textContent=(on?'☑ ':'☐ ')+b.textContent.replace(/^[☐☑] /,'');});
       const opiniaoStatus=document.getElementById('thorOpiniaoStatus');
       om.querySelectorAll('[data-opiniao-veredito]').forEach(b=>b.onclick=async()=>{
         om.querySelectorAll('[data-opiniao-veredito]').forEach(x=>x.disabled=true);
@@ -1307,6 +1309,11 @@ async function render(){
           om.querySelectorAll('[data-opiniao-veredito]').forEach(x=>x.disabled=false);}
       });
       document.getElementById('thorOpiniaoFechar').onclick=()=>{om.style.display='none';};
+      document.getElementById('thorOpiniaoRever').onclick=()=>{om.style.display='none';
+        const cv=document.getElementById('field');
+        if(cv){cv.scrollIntoView({behavior:'smooth',block:'center'});cv.click();}
+        const st2=document.getElementById('status');
+        if(st2)st2.innerHTML='<span class="ok">▶ Revendo o lance. Fechar o popout não perde nada: tua estrela/feedback já tão gravados e relidos; manda pra ele quando quiseres nos botões embaixo.</span>';};
       document.getElementById('thorOpiniaoRetrucar').onclick=()=>{om.style.display='none';const t=document.getElementById('retrucada');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();}};
       document.getElementById('thorOpiniaoProximo').onclick=()=>{om.style.display='none';const prox=[1,2,3,4,5].find(n=>!feedbacks[n]);if(prox){desafio=prox;render();window.scrollTo({top:0,behavior:'smooth'});}};
     }catch(e){st.innerHTML='<span class="error">'+e.message+'</span>'}

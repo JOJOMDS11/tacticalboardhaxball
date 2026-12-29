@@ -60,6 +60,93 @@
   status = 301
   force = true
 
+# Rotas limpas (jojos 29/12): clicar muda a URL de verdade.
+# Precisam vir ANTES do fallback /*, senao ele engole /replays e /desafios.
+[[redirects]]
+  from = "/desafios"
+  to = "/desafio-v13.html"
+  status = 200
+
+[[redirects]]
+  from = "/desafio"
+  to = "/desafio-v13.html"
+  status = 200
+
+[[redirects]]
+  from = "/daily-challenge"
+  to = "/desafio-v13.html"
+  status = 200
+
+[[redirects]]
+  from = "/replay"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/replays"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/tactical-board"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/quadro-tatico"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/modelos"
+  to = "/hbr2-modelos.html"
+  status = 200
+
+[[redirects]]
+  from = "/avaliacao"
+  to = "/hbr2-avaliacao.html"
+  status = 200
+
+[[redirects]]
+  from = "/bifurcacao"
+  to = "/hbr2-bifurcacao.html"
+  status = 200
+
+[[redirects]]
+  from = "/cofre"
+  to = "/hbr2-cofre.html"
+  status = 200
+
+[[redirects]]
+  from = "/solucao"
+  to = "/hbr2-thor-desafios.html"
+  status = 200
+
+[[redirects]]
+  from = "/lab"
+  to = "/hbr2-desafio/latest.html"
+  status = 200
+
+[[redirects]]
+  from = "/laboratorio"
+  to = "/hbr2-desafio/latest.html"
+  status = 200
+
+[[redirects]]
+  from = "/thor-lab"
+  to = "/hbr2-desafio/latest.html"
+  status = 200
+
+[[redirects]]
+  from = "/twitch"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/youtube"
+  to = "/index.html"
+  status = 200
+
 # Fallback da aplicação principal.
 [[redirects]]
   from = "/*"

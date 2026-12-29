@@ -3573,6 +3573,28 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
   const lanceFb=(fb.lances||[]).find(l=>l.passo===p.passo)||
    {explicacao:'',quadradinhos:[]};
   const quad=el('div','mr-caixinhas-thor');
+  const ta=document.createElement('textarea');
+  ta.className='mr-explicacao';ta.dataset.passo=p.passo;ta.rows=3;
+  ta.disabled=semServidor;ta.value=lanceFb.explicacao||'';
+  ta.placeholder='Explica esse lance inteiro pra ele: o que tu quis fazer, onde o azul marcou bem/mal… (pode mandar só a pergunta, sem explicar)';
+  const resp=el('div','mr-resposta');resp.hidden=true;
+  const responder=el('button','mr-enviar','🧠 THOR, critica esse lance');
+  responder.disabled=semServidor;
+  responder.onclick=async()=>{responder.disabled=true;resp.hidden=false;
+   resp.textContent='Ele tá lendo o lance…';
+   try{const d=await api('/jogadas-salvas/lance',{id:j.id,
+     lance:{passo:p.passo,explicacao:ta.value.trim(),quadradinhos:[]}});
+    sel=d.jogada;
+    resp.textContent='🧠 THOR: '+(d.respostaThor||'leu o lance.')
+     +'\n✅ '+(d.receipt?.note||'Gravado e relido.');
+    const cxs=d.caixinhasThor||[];
+    if(cxs.length){quad.replaceChildren(el('p','',
+      '❓ Dúvidas dele nesse lance — marca e responde embaixo:'));
+     cxs.forEach(c=>{const b=el('button','','☐ '+c.pergunta);
+      b.onclick=()=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')
+        +'Sobre “'+c.pergunta+'”: ';ta.focus()};quad.append(b)})}}
+   catch(e){resp.textContent='Não mandou: '+e.message}
+   responder.disabled=false};
   card.append(quad,ta,el('div','mr-row'),resp);
   card.querySelector('.mr-row').append(responder);box.append(card)});
  const geral=el('div','mr-geral');
@@ -3593,7 +3615,8 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  box.append(geral);
  const textoGeral=document.createElement('textarea');
  textoGeral.id='mrTexto';textoGeral.disabled=semServidor;
- textoGeral.placeholder='No geral, o que essa jogada ensina? (opcional)';
+ textoGeral.rows=3;
+ textoGeral.placeholder='✍️ Escreve aqui pra ele e aperta “Mandar essa jogada pro THOR” embaixo. Ex.: por que tu não passaria pro VL aqui? O azul marcou bem?';
  textoGeral.value=fb.texto||'';
  const wrapTexto=el('div','mr-lance');wrapTexto.append(textoGeral);
  box.append(wrapTexto);
@@ -3627,8 +3650,14 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
 // Timeline do cofre
 let ctEventos=[],ctPagina=0;
 const MOTIVO_CT={'excluiu_sozinho_estudando':'excluiu sozinho estudando',
+ 'reviu_sozinho_mudou_de_ideia':'reviu sozinho e mudou de ideia',
+ 'duvida_resolvida':'dúvida resolvida pra ele',
+ 'saiu_pra_cena_real_cofre':'saiu pra entrar cena real no cofre',
+ 'nao_confere':'não confere com o feedback',
  'removida na revisão do cofre (motivo não gravado na entrada)':
   'removida na revisão (motivo antigo não gravado)'};
+const motivoLegivel=m=>MOTIVO_CT[m]||String(m||'sem motivo gravado')
+ .replace(/_/g,' ');
 async function carregaTimeline(){try{const d=await api('/cofre');
   const tl=d.timeline;if(!tl)throw new Error('timeline ainda não veio do servidor');
   ctEventos=tl.eventos||[];const c=tl.contagens||{};window.__cofreAtual=c.atualTexto||((c.atual??0)+'/'+(c.cap||200));
@@ -3638,7 +3667,7 @@ async function carregaTimeline(){try{const d=await api('/cofre');
    el('span','ct-chip','salvou: '+(c.salvou||0)),
    el('span','ct-chip','salvou após feedback: '+(c.salvouAposFeedback||0)),
    ...Object.entries(c.porMotivo||{}).map(([m,n])=>
-    el('span','ct-chip',(MOTIVO_CT[m]||m)+': '+n)));
+    el('span','ct-chip',motivoLegivel(m)+': '+n)));
   pintaTimeline();
  }catch(e){$('ctStatus').textContent=
   'Timeline indisponível agora: '+e.message}}
@@ -3658,15 +3687,17 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
    const tipo=e.tipo==='apagou'?'🗑️ apagou'
     :e.tipo==='salvou-apos-feedback'?'💾 salvou após feedback':'💾 salvou';
    const f=e.feedback;
-   const fbTxt=!f?'sem contagem gravada'
-    :[f.votos!=null?f.votos+' voto(s)':null,
-      f.concordam!=null?f.concordam+' concordam':null,
-      f.divergem!=null?f.divergem+' divergem':null,
-      f.retrucadas?f.retrucadas+' retrucada(s)':null,
-      f.veredito?'veredito: '+f.veredito:null].filter(Boolean).join(' · ')
-      ||'sem feedback';
+   const fbTxt=!f?'ninguém avaliou essa ainda'
+    :!(f.votos>0)?'ninguém avaliou essa ainda'
+    :f.votos+' avaliador(es): '+(f.concordam||0)+' concordam com ele, '
+     +(f.divergem||0)+' divergem'
+     +(f.retrucadas?', '+f.retrucadas+' retrucada(s)':'')
+     +(f.veredito?'. Veredito: '+motivoLegivel(f.veredito):'');
+   const motivoTxt=String(e.motivoDetalhe||motivoLegivel(e.motivo))
+    .replace(/nao_confere/g,'não confere').replace(/duvida_resolvida/g,'dúvida resolvida')
+    .replace(/reviu_sozinho_mudou_de_ideia/g,'reviu sozinho e mudou de ideia');
    [quando,tipo,(e.marca||'—')+(e.notaThor!=null?' · '+e.notaThor+'/10':''),
-    e.motivoDetalhe||MOTIVO_CT[e.motivo]||e.motivo||'sem motivo gravado',fbTxt]
+    motivoTxt,fbTxt]
     .forEach(t=>linha.append(el('td','',t)));
    tbody.append(linha)});
  tabela.append(tbody);box.append(tabela);

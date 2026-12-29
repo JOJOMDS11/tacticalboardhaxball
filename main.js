@@ -1927,7 +1927,7 @@ class TabSystem {
     const rotaInicial={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical'}[location.pathname]
       ||new URLSearchParams(location.search).get('tab');
     if(rotaInicial&&rotaInicial!=='tactical')requestAnimationFrame(()=>this.switchTab(rotaInicial));
-    addEventListener('popstate',e=>{const t=e.state?.tab||{'/replays':'replays','/desafios':'challenge','/tactical-board':'tactical'}[location.pathname];if(t)this.switchTab(t);});}
+    addEventListener('popstate',e=>{const t=e.state?.tab||{'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical','/twitch':'stream','/youtube':'videos'}[location.pathname];if(t){window.__pop1718=1;this.switchTab(t);window.__pop1718=0;}});}
   initTabs(){
     document.querySelectorAll('.tab').forEach(button=>{
       button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
@@ -1941,7 +1941,7 @@ class TabSystem {
     document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
     activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
     const rota1645={replays:'/replays',challenge:'/desafios',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'}[tabName];
-    if(rota1645&&location.pathname!==rota1645)history.pushState({tab:tabName},'',rota1645);
+    if(rota1645&&location.pathname!==rota1645&&!window.__pop1718)history.pushState({tab:tabName},'',rota1645);
     if(tabName==='replays')requestAnimationFrame(()=>{window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
     if(tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }
