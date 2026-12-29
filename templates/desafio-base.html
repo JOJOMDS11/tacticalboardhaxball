@@ -1001,7 +1001,7 @@ const TEST_PLAYS=[
      d:[{x:505,y:0,vx:0,vy:0},{x:210,y:-90,vx:0,vy:0},{x:330,y:130,vx:0,vy:0}],
      b:{x:21,y:-150,vx:0,vy:0},own:2,ang:0},
   order:()=>{const q=empty();q.mv[2]={x:130,y:-30};q.mv[1]={x:120,y:60};return q},
-  hint:'PV carrega pro meio: BLUE 2 tem que sair na pressão e BLUE 3 cobrir, GK acompanhar. Aperta Jogar lance.'},
+  hint:'PV carrega pro meio: VL azul tem que sair na pressão e PV azul cobrir, GK acompanhar. Aperta Jogar lance.'},
  {name:'Teste azul 2 · passe com espera',
   s:{a:[{x:-220,y:80,vx:0,vy:0},{x:-60,y:0,vx:0,vy:0},{x:60,y:-140,vx:0,vy:0}],
      d:[{x:505,y:0,vx:0,vy:0},{x:120,y:60,vx:0,vy:0},{x:340,y:150,vx:0,vy:0}],
@@ -1014,7 +1014,7 @@ const TEST_PLAYS=[
      d:[{x:505,y:0,vx:0,vy:0},{x:54,y:-29,vx:0,vy:0},{x:320,y:120,vx:0,vy:0}],
      b:{x:1,y:0,vx:0,vy:0},own:1,ang:0},
   order:()=>{const q=empty();q.mv[1]={x:200,y:0};return q},
-  hint:'VL carrega reto na cara do BLUE 2: azul tem que encostar e roubar. Aperta Jogar lance.'}
+  hint:'VL carrega reto na cara do VL azul: azul tem que encostar e roubar. Aperta Jogar lance.'}
 ];
 function loadTestPlay(k){
  const play=TEST_PLAYS[k-1];if(!play)return false;
@@ -1076,7 +1076,7 @@ if(!busy&&o.k){
 }
 if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>{if(hard&&a.t==='chute')return;point(a,a.t==='passe'?'#35d9ff':'#ff48c4',(idx+2)+' · alvo')})
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
-d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
+d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','VL','PV'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const donoBola=s.own!=null?s.own:[0,1,2].sort((a,b)=>dist(s.a[a],s.b)-dist(s.a[b],s.b))[0];const tem=donoBola===i;$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} neste lance · Passes ${plannedPasses(o)}/${passMax()} neste lance · ${plannedShot(o)?'Finalização planejada':'chute livre (não é obrigatório)'}`;
 $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar').classList.toggle('pass-selected',selectedOrder?.type==='pass');$('bar').classList.toggle('move-selected',selectedOrder?.type==='move');$('bar').classList.toggle('carry-selected',selectedOrder?.type==='carry');
@@ -1238,7 +1238,7 @@ $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
-const domina=()=>{if(!pv||plannedPasses(o)<1||pv.ev.pass<plannedPasses(o)||pv.s.own==null)return null;return{i:pv.s.own,x:pv.s.b.x,y:pv.s.b.y}};
+const domina=()=>{if(s.own!=null)return{i:s.own,x:s.b.x,y:s.b.y};if(!pv||plannedPasses(o)<1||pv.ev.pass<plannedPasses(o)||pv.s.own==null)return null;return{i:pv.s.own,x:pv.s.b.x,y:pv.s.b.y}};
 $('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||(o.c&&!actionEndpointMouseEnabled))return;if(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
@@ -1580,7 +1580,7 @@ function injeta(){if(!wt.textContent.trim()||wt.querySelector('.dif-estrelas'))r
   b.onclick=async()=>{row.querySelectorAll('button').forEach(x=>x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
    lab.textContent='Obrigado pela avaliação!';
    try{await fetch('/api/thor-review/dificuldade',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({stars:i,contexto:location.pathname.includes('desafio')?'desafio-publico':'laboratorio'})})}catch(_){}};
+    body:JSON.stringify({stars:i,nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),pais:(()=>{try{return new Intl.DisplayNames(['pt'],{type:'region'}).of((navigator.language.split('-')[1]||'').toUpperCase())||navigator.language}catch(_){return navigator.language}})(),contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico'})})}catch(_){}};
   row.append(b)}
  box.append(row);wt.append(box)}
 new MutationObserver(injeta).observe(wt,{childList:true});injeta()})();

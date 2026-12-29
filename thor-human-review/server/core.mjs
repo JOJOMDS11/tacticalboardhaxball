@@ -1642,8 +1642,13 @@ export function createHandler({ store: storeRaw, env }) {
         const stars = Number(body.stars);
         if (!Number.isInteger(stars) || stars < 1 || stars > 5)
           return json({ error: 'Nota de 1 a 5 estrelas.' }, 400);
+        const paisHeader = request.headers.get('cf-ipcountry') ||
+          request.headers.get('x-vercel-ip-country') ||
+          request.headers.get('x-country') || '';
         const rec = { stars, contexto: String(body.contexto || 'desafio').slice(0, 40),
           modo: String(body.modo || '').slice(0, 20), date: todaySaoPaulo(),
+          nome: String(body.nome || 'visitante').slice(0, 30),
+          pais: String(body.pais || paisHeader || 'sem dados').slice(0, 40),
           at: new Date().toISOString() };
         await store.setNew('dificuldade/' + rec.date + '/' + Date.now() + '-' +
           Math.random().toString(36).slice(2, 8) + '.json', rec);
@@ -1704,7 +1709,20 @@ export function createHandler({ store: storeRaw, env }) {
             jogadas: doFoco.length, decididas,
             rotulo: 'provisório pelo cofre' };
         } catch {}
+        const linhaFoco = (diarioHoje?.lines || []).map(l =>
+          typeof l === 'string' ? l : (l?.text || l?.texto || ''))
+          .find(l => focusLabel && l.toLowerCase()
+            .includes(focusLabel.toLowerCase().slice(0, 18)));
+        const pensamentoFoco = linhaFoco
+          ? 'No diário de hoje eu escrevi: “' + linhaFoco.slice(0, 400) + '”'
+          : 'Ainda não escrevi sobre esse foco no diário de hoje — ' +
+            'entra na reflexão das 04:00 e eu volto aqui com o que ' +
+            'percebi. Manjando pelo cofre: ' +
+            (manjandoFoco.pct == null ? 'sem dados ainda'
+              : manjandoFoco.pct + '% (' + manjandoFoco.decididas +
+                '/' + manjandoFoco.jogadas + ' jogadas do foco decididas)') + '.';
         return json({ primaryFocus: PRIMARY_FOCUS, primaryFocusLabel: 'Chute, passe e física da bola',
+          pensamentoFoco,
           secondaryFocus: saved?.secondaryFocus || DEFAULT_SECONDARY_FOCUS,
           secondaryFocusText: saved?.secondaryFocusText || '',
           secondaryFocusLabel: focusLabel,
@@ -6599,6 +6617,113 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ ok: true, duplicado, date, version, sha256,
           url: '/hbr2-desafio/' + date + '-v' + version + '.html',
           latestUrl: '/hbr2-desafio/latest.html', latestVersion: latest.version });
+      }
+      if (route === '/lab/versions' && request.method === 'DELETE') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm exclui versão do laboratório.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const date = String(body.date || ''), version = Number(body.version);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(version))
+          return json({ error: 'Data/versão inválidas.' }, 400);
+        const idx = await store.get('lab/versions.json').catch(() => null) || { items: [] };
+        const items = (Array.isArray(idx.items) ? idx.items : [])
+          .filter(i => !(i.date === date && Number(i.version) === version));
+        await store.delete('lab/html/' + date + '-v' + version + '.json').catch(() => {});
+        const latest = items.at(-1) || null;
+        await store.set('lab/versions.json', { schemaVersion: 1, latest, items });
+        if (latest) {
+          const lh = await store.get('lab/html/' + latest.date + '-v' + latest.version + '.json').catch(() => null);
+          if (lh) await store.set('lab/latest.json', lh);
+        } else await store.delete('lab/latest.json').catch(() => {});
+        const relido = await store.get('lab/versions.json').catch(() => null);
+        return json({ ok: true, excluiu: date + '-v' + version,
+          restantes: relido?.items?.length ?? items.length,
+          latest: relido?.latest || null });
+      }
+      // Mapa de calor da dúvida (jojos 29/12): 4 mapas GK/VL/PV/geral
+      // da posição da bola nas jogadas do cofre onde ele travou
+      // (marca dúvida pesa mais). Gerar dúvida = 5 opções da zona;
+      // ele escolhe a mais próxima, feedback entra na reflexão 04:00.
+      if (route === '/admin/mapa-calor' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê o mapa de calor.' }, 403);
+        const entradas = decidirCofre(await cofreEntries().catch(() => []));
+        const mapas = { GK: {}, VL: {}, PV: {}, geral: {} };
+        const cats = {};
+        let comPosicao = 0;
+        for (const e of entradas) {
+          const jog = jogadaRealCofre(e);
+          const frames = jog?.frames || e?.cena?.jogada || e?.cena?.A || [];
+          const f = frames[Math.floor(frames.length / 2)];
+          const bola = Array.isArray(f?.ball) ? f.ball
+            : f?.ball ? [f.ball.x, f.ball.y] : null;
+          if (!bola || !Number.isFinite(bola[0])) continue;
+          comPosicao++;
+          const col = Math.max(0, Math.min(5, Math.floor((bola[0] + 550) / 1100 * 6)));
+          const lin = Math.max(0, Math.min(3, Math.floor((bola[1] + 240) / 480 * 4)));
+          const zona = lin + '-' + col;
+          const peso = e.marca === 'duvida' ? 3 : 1;
+          const quem = quemDuvidaCofre(e);
+          const pos = ['GK', 'VL', 'PV'].includes(quem?.role) ? quem.role : null;
+          mapas.geral[zona] = (mapas.geral[zona] || 0) + peso;
+          if (pos) mapas[pos][zona] = (mapas[pos][zona] || 0) + peso;
+          const cat = String(e.category || 'lance').replace(/_/g, ' ');
+          cats[cat] = (cats[cat] || 0) + peso;
+        }
+        const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1])
+          .slice(0, 5).map(([c]) => c);
+        const opcoes = pos => [
+          'Travo no tempo: não sei se espero ou solto já nessa zona',
+          'Travo na escolha: passe ou chute/carregar aqui me confunde',
+          'Travo na posição anterior: chego mal colocado nessa zona',
+          'Travo lendo o azul: não sei quem vai cortar aqui',
+          'Travo no apoio: não sei onde o companheiro tinha que estar'];
+        return json({ ok: true, geradoEm: new Date().toISOString(),
+          totalCofre: entradas.length, comPosicao, mapas,
+          topCategorias: topCats,
+          opcoesPorPosicao: { GK: opcoes('GK'), VL: opcoes('VL'),
+            PV: opcoes('PV'), geral: opcoes('geral') },
+          nota: 'Calor = dúvida do cofre por zona da bola (dúvida pesa 3). Sem posição gravada não entra, sem inventar.' });
+      }
+      if (route === '/admin/mapa-calor/feedback' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const rec = { posicao: String(body.posicao || 'geral').slice(0, 10),
+          zona: String(body.zona || '').slice(0, 10),
+          opcaoEscolhida: String(body.opcaoEscolhida || '').slice(0, 200),
+          texto: String(body.texto || '').slice(0, 500),
+          at: new Date().toISOString(), date: todaySaoPaulo(),
+          entraReflexao: '04:00' };
+        if (!rec.opcaoEscolhida && !rec.texto)
+          return json({ error: 'Escolhe uma opção ou escreve.' }, 400);
+        const key = 'mapa-calor-feedback/' + rec.date + '/' + Date.now() + '.json';
+        await store.setNew(key, rec);
+        const relido = await store.get(key).catch(() => null);
+        return json({ ok: true, recibo: !!relido, rec,
+          thorResponde: 'Anotei essa dúvida do mapa (' + rec.posicao +
+            (rec.zona ? ', zona ' + rec.zona : '') + '): “' +
+            (rec.opcaoEscolhida || rec.texto) + '”. Vou olhar as jogadas ' +
+            'dessa zona na reflexão das 04:00 e te respondo no inbox — ' +
+            'se eu discordar da leitura, digo o porquê.' });
+      }
+      if (route === '/admin/benchmark-feedback' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm.' }, 403);
+        const body = await request.json().catch(() => ({}));
+        const rec = { versao: String(body.versao || '').slice(0, 60),
+          veredito: String(body.veredito || '').slice(0, 30),
+          texto: String(body.texto || '').slice(0, 800),
+          at: new Date().toISOString(), date: todaySaoPaulo(),
+          entraReflexao: '04:00' };
+        if (!rec.texto && !rec.veredito)
+          return json({ error: 'Escreve o feedback ou marca concordo/discordo.' }, 400);
+        const key = 'benchmark-feedback/' + rec.date + '/' + Date.now() + '.json';
+        await store.setNew(key, rec);
+        const relido = await store.get(key).catch(() => null);
+        return json({ ok: true, recibo: !!relido, rec,
+          thorResponde: 'Li teu feedback do benchmark' +
+            (rec.versao ? ' da ' + rec.versao : '') +
+            (rec.veredito ? ' (' + rec.veredito + ')' : '') +
+            '. Minhas caixinhas: 1) o que mudou no gerador te convenceu ou foi só número? ' +
+            '2) onde o azul ainda tá burro nessa versão? 3) o orçamento de movimentos/passes fez sentido? ' +
+            'Responde aqui ou deixa pra reflexão das 04:00, que eu volto no inbox.' });
       }
       if ((route === '/lab/versions' || route === '/lab/status') && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê o laboratório.' }, 403);

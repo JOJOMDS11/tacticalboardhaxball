@@ -1045,7 +1045,7 @@ if(!busy&&o.k){
 }
 if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>{if(hard&&a.t==='chute')return;point(a,a.t==='passe'?'#35d9ff':'#ff48c4',(idx+2)+' · alvo')})
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
-d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','BLUE 2','BLUE 3'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
+d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','VL','PV'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const donoBola=s.own!=null?s.own:[0,1,2].sort((a,b)=>dist(s.a[a],s.b)-dist(s.a[b],s.b))[0];const tem=donoBola===i;$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
 const mv=o.mv.filter(Boolean).length;$('st').textContent=`Etapa ${lance} · ${'❤'.repeat(lives)} · Movimentos ${mv}/${max()} neste lance · Passes ${plannedPasses(o)}/${passMax()} neste lance · ${plannedShot(o)?'Finalização planejada':'chute livre (não é obrigatório)'}`;
 $('bar').classList.toggle('shot-selected',selectedOrder?.type==='shot');$('bar').classList.toggle('pass-selected',selectedOrder?.type==='pass');$('bar').classList.toggle('move-selected',selectedOrder?.type==='move');$('bar').classList.toggle('carry-selected',selectedOrder?.type==='carry');
@@ -1207,7 +1207,7 @@ $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
-const domina=()=>{if(!pv||plannedPasses(o)<1||pv.ev.pass<plannedPasses(o)||pv.s.own==null)return null;return{i:pv.s.own,x:pv.s.b.x,y:pv.s.b.y}};
+const domina=()=>{if(s.own!=null)return{i:s.own,x:s.b.x,y:s.b.y};if(!pv||plannedPasses(o)<1||pv.ev.pass<plannedPasses(o)||pv.s.own==null)return null;return{i:pv.s.own,x:pv.s.b.x,y:pv.s.b.y}};
 $('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||(o.c&&!actionEndpointMouseEnabled))return;if(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
@@ -1536,7 +1536,7 @@ function injeta(){if(!wt.textContent.trim()||wt.querySelector('.dif-estrelas'))r
   b.onclick=async()=>{row.querySelectorAll('button').forEach(x=>x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
    lab.textContent='Obrigado pela avaliação!';
    try{await fetch('/api/thor-review/dificuldade',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({stars:i,contexto:location.pathname.includes('desafio')?'desafio-publico':'laboratorio'})})}catch(_){}};
+    body:JSON.stringify({stars:i,nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),pais:(()=>{try{return new Intl.DisplayNames(['pt'],{type:'region'}).of((navigator.language.split('-')[1]||'').toUpperCase())||navigator.language}catch(_){return navigator.language}})(),contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico'})})}catch(_){}};
   row.append(b)}
  box.append(row);wt.append(box)}
 new MutationObserver(injeta).observe(wt,{childList:true});injeta()})();
@@ -1922,6 +1922,7 @@ let passos=[],pendente=null,ultima=null,reverTimer=null,reverIdx=0,reverFrames=[
 const box=make_('section');box.id='jogadaSalvaBox';box.hidden=true;
 box.innerHTML='<b>🎬 Jogada terminou — quer guardar?</b>'+
  '<div class="js-row"><button type="button" class="js-salvar" id="jsSalvar">💾 Salvar jogada</button>'+
+ (location.pathname.includes('hbr2-desafio')?'<button type="button" id="jsModelos">Enviar pra Modelos (Meus replays salvos)</button>':'')+
  '<button type="button" id="jsRever">▶ Rever passo a passo</button>'+
  '<button type="button" id="jsFechar">Agora não</button></div>'+
  '<div id="jogadaSalvaStatus" role="status"></div>'+
@@ -2030,12 +2031,10 @@ function geraGif(frames){
   f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','VL','PV'][i]));
   f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
   g.beginPath();g.arc(360+f.b[0]*0.6,162+f.b[1]*0.6,5,0,7);g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke();
-  g.fillStyle='rgba(20,8,32,.88)';g.beginPath();g.roundRect(150,0,420,24,12);g.fill();
-  g.strokeStyle='#b917ff';g.lineWidth=2;g.stroke();
-  g.fillStyle='#fff';g.font='bold 15px Arial';g.textAlign='left';
-  g.fillText('⚽ JOJO Haxball',205,20);
-  g.fillStyle='#e9b3ff';g.font='13px Arial';
-  g.fillText('haxballboard.netlify.app',330,20);
+  g.fillStyle='rgba(20,8,32,.88)';g.beginPath();g.roundRect(225,0,270,16,8);g.fill();
+  g.strokeStyle='#b917ff';g.lineWidth=1;g.stroke();
+  g.fillStyle='#fff';g.font='bold 10px Arial';g.textAlign='center';
+  g.fillText('⚽ JOJO Haxball · haxballboard.netlify.app',360,12);
   const img=g.getImageData(0,0,W,H).data,idx=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++){const d=((i%W)+(i/W|0))%2?10:-10;idx[i]=(((Math.max(0,Math.min(255,img[i*4]+d)))>>5)<<5)|(((Math.max(0,Math.min(255,img[i*4+1]+d)))>>5)<<2)|((Math.max(0,Math.min(255,img[i*4+2]+d)))>>6)}
   pushS('!\xF9\x04\x00');push16(6);bytes.push(0,0);
@@ -2054,6 +2053,7 @@ $('jsSalvar').onclick=()=>{if(!ultima)return;status('Gerando GIF…');
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   status('🎞️ GIF salvo com a logo do site. Compartilha aí!')}
  catch(e){status('Não gerou o GIF: '+e.message)}},30)};
+const _jm=document.getElementById('jsModelos');if(_jm)_jm.onclick=async()=>{if(!ultima)return;status('Enviando pra Modelos…');try{const r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({jogada:ultima})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));status('✅ '+(d.receipt?.note||'Enviada pra Modelos.'))}catch(e){status('Não entrou em Modelos: '+e.message+' Abre Modelos logado como adm e tenta de novo.')}};
 $('jsFechar').onclick=()=>{box.hidden=true;paraRever()};
 function paraRever(){if(reverTimer)clearInterval(reverTimer);
  reverTimer=null;$('jsPlay').textContent='▶'}

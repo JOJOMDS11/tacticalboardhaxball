@@ -471,26 +471,6 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
       <div id="ctContagens"></div>
       <div id="ctTabela"></div>
     </section>
-    <section class="section" id="rollbackLab">
-      <div class="section-head">
-        <div><h2>Laboratório de retorno da jogada</h2><p>Teste a restauração do estado real da etapa e a recuperação do desenho anterior, sem reiniciar o cenário.</p></div>
-      </div>
-      <article class="card">
-        <div class="debug-actions">
-          <button type="button" id="rollbackLoadPreview">▶ Carregar prévia do desafio atualizado</button>
-          <button type="button" id="rollbackRestoreFailed" disabled>↶ Voltar à falha com desenho</button>
-          <button type="button" id="rollbackRestoreClean" data-danger disabled>↶ Voltar à falha com tudo limpo</button>
-        </div>
-        <div class="debug-actions">
-          <button type="button" data-rollback-step="1" disabled>Voltar à etapa 1</button>
-          <button type="button" data-rollback-step="2" disabled>Voltar à etapa 2</button>
-          <button type="button" data-rollback-step="3" disabled>Voltar à etapa 3</button>
-        </div>
-        <p id="rollbackStatus" aria-live="polite">A prévia ainda não foi carregada. Clique em “Carregar prévia” para abrir a última candidata.</p>
-        <p class="debug-hint">Atalhos: <strong>Alt + 1 / 2 / 3</strong> volta à etapa correspondente com o desenho preservado. <strong>Alt + R</strong> volta ao ponto da falha mantendo o desenho. <strong>Alt + Shift + R</strong> volta ao mesmo estado real, mas limpa o desenho e as ordens daquela etapa. Os atalhos também funcionam com o foco dentro do campo.</p>
-        <iframe id="rollbackPreviewFrame" title="Prévia de teste da versão HBR2" src="about:blank" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </article>
-    </section>
 
     <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 17:45 coleta nomes HBRA + gera; 18:00 diário nomes atualizados + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
@@ -1465,7 +1445,7 @@ const coleta = coletaData?.fundamentos || null;
           const pct = v => v === null || v === undefined ? "sem dados" : Math.round(v * 100) + "%";
           const wrap = node("div", "table-scroll");
           const table = node("table", "sheet");
-          table.innerHTML = "<thead><tr><th>Versão</th><th class=num>Votos treino</th><th class=num>Treino heurística → rede</th><th class=num>Sorteadas base → candidato</th><th>Estado</th><th>Ação</th></tr></thead>";
+          table.innerHTML = "<thead><tr><th>Versão</th><th class=num>Votos treino</th><th class=num>Treino: regra antiga → rede</th><th class=num>Sorteadas base → candidato</th><th>Estado</th><th>Ação</th></tr></thead>";
           const tbody = document.createElement("tbody");
           for (const c of [...(d.candidates || [])].reverse()) {
             const tr = document.createElement("tr");
@@ -3808,14 +3788,113 @@ box.after(sec);let pagina=0,itens=[];
 function pinta(){const d=document.getElementById('difBox');if(!itens.length){d.textContent='Nenhuma avaliação ainda.';return}
  const media=(itens.reduce((t,r)=>t+r.stars,0)/itens.length).toFixed(1).replace('.',',');
  const paginas=Math.max(1,Math.ceil(itens.length/5));pagina=Math.min(pagina,paginas-1);
- const linhas=itens.slice(pagina*5,pagina*5+5).map(r=>'<tr><td>'+String(r.at||'').slice(0,10)+'</td><td>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' '+r.stars+'/5</td><td>'+String(r.contexto||'')+'</td></tr>').join('');
- d.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p><table class="aval-table"><thead><tr><th>Data</th><th>Nota</th><th>Onde</th></tr></thead><tbody>'+linhas+'</tbody></table>'
+ const linhas=itens.slice(pagina*5,pagina*5+5).map(r=>'<tr><td>'+String(r.nome||'visitante')+'</td><td>'+new Date(r.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+'</td><td>'+String(r.pais||'sem dados')+'</td><td>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' '+r.stars+'/5</td><td>'+String(r.contexto||'')+'</td></tr>').join('');
+ d.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p><table class="aval-table"><thead><tr><th>Jogador</th><th>Hora</th><th>País</th><th>Nota</th><th>Onde</th></tr></thead><tbody>'+linhas+'</tbody></table>'
  +(paginas>1?'<div class="pager"><button id="difAnt">‹ Anterior</button><span>Página '+(pagina+1)+'/'+paginas+'</span><button id="difProx">Próxima ›</button></div>':'');
  const a=document.getElementById('difAnt'),x=document.getElementById('difProx');
  if(a)a.onclick=()=>{pagina--;pinta()};if(x)x.onclick=()=>{pagina++;pinta()}}
 fetch('/api/thor-review/admin/dificuldade',{credentials:'same-origin',cache:'no-store'})
  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{itens=j.itens||[];pinta()})
  .catch(()=>{document.getElementById('difBox').textContent='Entra como jojos (adm) pra ver.'})})();
+</script>
+
+<style id="patch1610-css">
+.card,.section{border:3px solid #4a4066!important}
+table th,table td{border:2px solid #37324f!important}
+#voltarTopo{position:fixed;right:14px;bottom:14px;z-index:60;padding:10px 14px;border-radius:999px;background:#7c3aed;color:#fff;font-weight:900;border:3px solid #fff;cursor:pointer}
+.mapa-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;border:3px solid #fff;background:#263238;padding:4px}
+.mapa-cel{min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;cursor:pointer;border:1px solid #ffffff33}
+.mapa-cel.sel{outline:3px solid #ffe14a}
+</style>
+<script>// patch1610: versoes7 excluir, benchmark feedback, foco pensamento, ultima versao, mapa calor 4, 5 novos, voltar topo
+(()=>{const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// voltar ao topo (so Modelos, acima do inbox na pratica: fixo)
+const vt=document.createElement('button');vt.id='voltarTopo';vt.type='button';vt.textContent='⬆ Voltar ao topo';
+vt.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});document.body.append(vt);
+// ultima versao do THOR em Modelos (mantem botao antigo)
+const daily=$('dailyChallengeLink');
+if(daily){const b=document.createElement('a');b.className='daily-player-link';b.target='_blank';b.rel='noopener';
+ b.textContent='🧠 Última versão do THOR (laboratório)';b.href='/hbr2-desafio/latest.html';
+ daily.after(b);
+ fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j?.latest)b.textContent='🧠 Última versão do THOR: v'+j.latest.version+' ('+j.latest.date+')';}).catch(()=>{});}
+// versoes: paginacao 7/pagina + excluir lab
+let vpag=0;
+function paginaVersoes(){const root=$('history');if(!root)return;
+ const itens=[...root.querySelectorAll('.history-item')];if(!itens.length)return;
+ itens.forEach(it=>{const a=it.querySelector('a[href*="hbr2-desafio"]');
+  if(a&&!it.querySelector('.excluir-versao')){const m=a.getAttribute('href').match(/(\d{4}-\d{2}-\d{2})-v(\d+)\.html/);
+   if(m){const del=document.createElement('button');del.type='button';del.className='excluir-versao';del.textContent='🗑 Excluir';
+    del.onclick=async()=>{if(!confirm('Excluir a versão v'+m[2]+' do laboratório?'))return;
+     const r=await fetch('/api/thor-review/lab/versions',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:m[1],version:+m[2]})});
+     const d=await r.json().catch(()=>({}));alert(r.ok?('Excluída. Restam '+d.restantes+' versões. Atualiza a página.'):(d.error||'Erro '+r.status));};
+    it.append(del);}}});
+ const paginas=Math.max(1,Math.ceil(itens.length/7));vpag=Math.min(vpag,paginas-1);
+ itens.forEach((it,i)=>it.style.display=(i>=vpag*7&&i<vpag*7+7)?'':'none');
+ let pager=$('versoesPager');
+ if(!pager){pager=document.createElement('div');pager.id='versoesPager';pager.className='pager';root.after(pager);}
+ pager.innerHTML='<button type="button" id="vAnt">‹ Anterior</button><span>Versões página '+(vpag+1)+'/'+paginas+' · 7 por página · '+itens.length+' no total</span><button type="button" id="vProx">Próxima ›</button>';
+ $('vAnt').onclick=()=>{vpag=Math.max(0,vpag-1);paginaVersoes()};
+ $('vProx').onclick=()=>{vpag=Math.min(paginas-1,vpag+1);paginaVersoes()};}
+const hist=$('history');if(hist)new MutationObserver(()=>paginaVersoes()).observe(hist,{childList:true});
+// foco secundario: pensamento dele
+const fb=$('focusBadge');
+if(fb){const div=document.createElement('div');div.className='notice neutral';div.id='focoPensamento';
+ div.textContent='💭 O que o THOR pensa do foco secundário: carregando…';fb.after(div);
+ fetch('/api/thor-review/focus',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j)div.textContent='💭 O que o THOR pensa do foco secundário ('+(j.secondaryFocusLabel||'')+'): '+(j.pensamentoFoco||'sem pensamento gravado ainda.');})
+  .catch(()=>{div.textContent='💭 Pensamento do foco indisponível agora.'});}
+// benchmark feedback tempo real
+const bn=$('benchmarkNotice');
+if(bn){const box=document.createElement('div');box.style.marginTop='12px';
+ box.innerHTML='<h3>💬 Teu feedback sobre o que mudou</h3>'+
+ '<textarea id="benchTexto" rows="3" style="width:100%" placeholder="O que achou da mudança/benchmark? Ele responde na hora com caixinhas."></textarea>'+
+ '<div class="pager"><button type="button" id="benchConcordo">✅ Concordo</button><button type="button" id="benchDiscordo">❌ Discordo</button><button type="button" id="benchEnviar">Enviar pro THOR</button></div>'+
+ '<div id="benchResp" class="stat-sub" role="status"></div>';
+ bn.after(box);let veredito='';
+ $('benchConcordo').onclick=()=>{veredito='concordo';$('benchResp').textContent='Marcado: concordo. Escreve e envia.'};
+ $('benchDiscordo').onclick=()=>{veredito='discordo';$('benchResp').textContent='Marcado: discordo. Escreve e envia.'};
+ $('benchEnviar').onclick=async()=>{const texto=$('benchTexto').value.trim();
+  const r=await fetch('/api/thor-review/admin/benchmark-feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({veredito,texto})});
+  const d=await r.json().catch(()=>({}));
+  $('benchResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);}; }
+// mapa de calor 4 + 5 novos
+const cofre=$('cofre-timeline');
+if(cofre){const sec=document.createElement('section');sec.className='card section';sec.id='mapa-calor';
+ sec.innerHTML='<h2 class="panel-title">🔥 Mapa de calor da dúvida do THOR (só adm)</h2>'+
+ '<p class="stat-sub">4 mapas: GK, VL, PV e geral. Vermelho = zona onde ele mais trava no cofre. Clica numa zona, aperta Gerar dúvida, ele cola 5 opções e tu escolhes a mais próxima. Feedback entra na reflexão das 04:00.</p>'+
+ '<div class="pager" id="mapaTabs"></div><div id="mapaBox" class="empty">Carregando mapa de hoje…</div>'+
+ '<div class="pager"><button type="button" id="mapaGerar">🧠 Gerar dúvida</button></div>'+
+ '<div id="mapaOpcoes"></div><div id="mapaResp" class="stat-sub" role="status"></div>'+
+ '<h3>✨ 5 coisas novas no lugar da heurística</h3><div id="cincoNovos" class="stat-sub">Carregando…</div>';
+ cofre.after(sec);
+ let dados=null,pos='geral',zonaSel='';
+ const cor=v=>v>=9?'#c62828':v>=6?'#ef6c00':v>=3?'#f9a825':v>=1?'#2e7d32':'#37474f';
+ function pinta(){if(!dados)return;const mapa=dados.mapas[pos]||{};
+  $('mapaTabs').innerHTML=['GK','VL','PV','geral'].map(p=>'<button type="button" data-pos="'+p+'" '+(p===pos?'aria-pressed="true" style="background:#7c3aed;color:#fff"':'')+'>'+(p==='geral'?'Geral':p)+'</button>').join('');
+  $('mapaTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{pos=b.dataset.pos;zonaSel='';pinta()});
+  let html='<div class="mapa-grid">';
+  for(let l=0;l<4;l++)for(let c=0;c<6;c++){const z=l+'-'+c,v=mapa[z]||0;
+   html+='<div class="mapa-cel'+(z===zonaSel?' sel':'')+'" data-zona="'+z+'" style="background:'+cor(v)+'" title="zona '+z+': '+v+'">'+(v||'')+'</div>';}
+  $('mapaBox').innerHTML=html+'</div><p class="stat-sub">Mapa '+pos+' · gerado '+new Date(dados.geradoEm).toLocaleString('pt-BR')+' · '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre com posição. '+esc(dados.nota)+'</p>';
+  $('mapaBox').querySelectorAll('.mapa-cel').forEach(el=>el.onclick=()=>{zonaSel=el.dataset.zona;pinta()});
+  const top=Object.entries(dados.mapas.geral||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('cincoNovos').innerHTML='1) 🔥 Este mapa de calor da dúvida por posição<br>2) 🐜 Ranking de pulgas (zonas que mais voltam): '+(top.map(([z,v])=>'zona '+z+' ('+v+')').join(' · ')||'sem dados ainda')+'<br>3) 📈 Antes × depois do feedback (na tabela da rede, sorteadas)<br>4) 🎯 Foco secundário com % e pensamento dele (no Diário)<br>5) 🧪 Próxima prova: benchmark com teu feedback em tempo real (acima)';}
+ fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
+  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{dados=j;pinta()})
+  .catch(()=>{$('mapaBox').textContent='Entra como adm pra gerar o mapa de hoje.'});
+ $('mapaGerar').onclick=()=>{if(!dados)return;
+  const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);
+  $('mapaOpcoes').innerHTML='<p><b>🧠 Dúvidas dele no mapa '+pos+(zonaSel?', zona '+zonaSel:'')+' — escolhe a mais próxima:</b></p>'+
+   ops.map((o,i)=>'<label style="display:block;margin:6px 0"><input type="radio" name="mapaOp" value="'+esc(o)+'"> '+esc(o)+'</label>').join('')+
+   '<textarea id="mapaTexto" rows="2" style="width:100%" placeholder="Ou escreve teu feedback pra ele (opcional)"></textarea>'+
+   '<div class="pager"><button type="button" id="mapaEnviar">Enviar feedback pro THOR</button></div>';
+  $('mapaEnviar').onclick=async()=>{const sel=document.querySelector('input[name=mapaOp]:checked');
+   const r=await fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({posicao:pos,zona:zonaSel,opcaoEscolhida:sel?sel.value:'',texto:$('mapaTexto').value.trim()})});
+   const d=await r.json().catch(()=>({}));
+   $('mapaResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);};};}
+})();
 </script>
 </body>
 </html>
