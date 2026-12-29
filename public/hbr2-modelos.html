@@ -613,7 +613,8 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
           ["Cobertura", ["cobertura"]], ["Pressão", ["atracao de pressao", "passe sob pressao"]],
           ["GK saindo pra abafar", ["saida do gol", "antecipacao"]],
           ["Corpo / bloqueio", ["defesa / bloqueio","corpo","bloqueio"]],
-          ["Contra-ataque", ["contra-ataque","contra ataque"]], ["Recuo pro GK", ["recuo"]]];
+          ["Contra-ataque", ["contra-ataque","contra ataque"]], ["Recuo pro GK", ["recuo"]],
+          ["Extrapolation (extra 200)", []], ["Gíria: faltou o x", []]];
         for (const [nome, termo] of itens) {
           const daColeta = coleta && coleta.counts &&
             Number.isFinite(Number(coleta.counts[nome])) ? Number(coleta.counts[nome]) : null;
@@ -628,6 +629,14 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
               : "Registros por categoria real (" + fonte + ") — evidência, não entendimento." +
                 (coleta && coleta.updatedAt && fonte === "coleta VPS" ? " Coleta da VPS em " +
                   new Date(coleta.updatedAt).toLocaleString("pt-BR") + "." : "")));
+          if (nome.startsWith("Extrapolation")) {
+            tile.querySelector("strong").textContent = "explicado";
+            tile.querySelector("p").textContent = "Ele decide olhando o estado previsto 200 ms (12 ticks) à frente, com rebote de parede/trave na previsão. Não muda a física: são os olhos dele com atraso de percepção.";
+          }
+          if (nome.startsWith("Gíria")) {
+            tile.querySelector("strong").textContent = "explicado";
+            tile.querySelector("p").textContent = "\u201CFaltou o x\u201D = faltou apertar o botão de chute na janela certa. Tempo de decisão, não mira.";
+          }
           root.append(tile);
         }
       }

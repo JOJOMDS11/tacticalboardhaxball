@@ -150,7 +150,13 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 #thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
 #thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
 .thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.summary-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.summary-pager{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.summary-pager button{padding:6px 10px;font-size:13px;border-radius:999px}
+.summary-pager button.active{background:#7c5cff;color:#fff;border-color:#a78bfa;font-weight:900}
+.summary-pager button:disabled{opacity:.4}
 .thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.retrucar-box{margin:10px 0;padding:10px;border:1px solid #4b4269;border-radius:8px;background:#17142b}.retrucar-box textarea{width:100%;box-sizing:border-box;min-height:64px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:8px;padding:9px}.retrucar-box .actions{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .thor-vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .thor-vs>div{border:1px solid #2d2950;border-radius:6px;padding:10px 12px;background:#0c0b1a;overflow-wrap:anywhere}
 .thor-vs h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#bda9ff}
@@ -269,12 +275,17 @@ body{font-size:14.5px}.card{padding:16px}h1{font-size:clamp(26px,3vw,38px)}
 </main>
 <button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
 <button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="nextStepModal" hidden role="dialog" aria-modal="true" aria-labelledby="nextStepTitle">
+<div class="dialog" style="width:min(520px,100%)"><h2 id="nextStepTitle">Avaliação humana pronta ✓</h2>
+<p class="muted">Falta a bifurcação de hoje. Quer ir agora ou deixar pra depois?</p>
+<div class="actions"><button id="nextStepGo" class="primary" type="button">Ir pra bifurcação</button>
+<button id="nextStepLater" type="button">Deixar pra depois</button></div></div></div>
 <div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
 <div class="dialog" style="width:min(920px,100%)">
-<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<div class="summary-head"><h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2><nav class="summary-pager" id="thorSummaryPager" aria-label="Jogadas do resumo"></nav></div>
 <p class="muted" id="thorSummarySub"></p>
 <div id="thorSummaryBody"></div>
-<div class="save-row"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+<div class="save-row"><button id="thorSummaryPrev" type="button">‹ Anterior</button><button id="thorSummaryNext" type="button">Próxima ›</button><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
 </div></div>
 <div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
 <div class="dialog"><h2 id="voteTitle">Avalia este lance</h2>
@@ -633,6 +644,37 @@ function syncThorSummaryBtn(){
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+thorSummaryItems().length+')';
 }
+function retrucarBox(c){
+ const box=document.createElement('div');box.className='retrucar-box';
+ const lab=document.createElement('strong');lab.textContent='↩ Retrucar o THOR neste lance';
+ const ta=document.createElement('textarea');ta.placeholder='Discorda dele? Escreve aqui — entra na reflexão das 04:00, não vira verdade sozinho.';
+ const row=document.createElement('div');row.className='actions';
+ const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Enviar retrucada';
+ const msg=document.createElement('span');msg.className='muted';
+ btn.onclick=async()=>{const text=ta.value.trim();if(!text){msg.textContent='Escreve a retrucada primeiro.';ta.focus();return;}
+  btn.disabled=true;msg.textContent='Enviando…';
+  try{await api('/reviews/reply',{method:'POST',body:JSON.stringify({playKey:c.playKey,date:selectedDate,text})});
+   ta.value='';msg.innerHTML='<span class="ok">✓</span> Retrucada enviada — ele lê na absorção das 04:00.';
+  }catch(err){msg.textContent='⚠ Não enviou: '+err.message;}
+  btn.disabled=false;};
+ row.append(btn,msg);box.append(lab,ta,row);return box;
+}
+let summaryPage=0;
+function renderSummaryPage(){
+ const cards=[...$('thorSummaryBody').querySelectorAll('.thor-summary-card')];
+ if(!cards.length){$('thorSummaryPager').innerHTML='';return;}
+ summaryPage=Math.max(0,Math.min(summaryPage,cards.length-1));
+ cards.forEach((c,i)=>{c.hidden=i!==summaryPage;});
+ const pager=$('thorSummaryPager');pager.innerHTML='';
+ cards.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
+  b.textContent='Jogada '+(i+1);b.className=i===summaryPage?'active':'';
+  b.setAttribute('aria-current',i===summaryPage?'page':'false');
+  b.onclick=()=>{summaryPage=i;renderSummaryPage();};pager.append(b);});
+ $('thorSummaryPrev').disabled=summaryPage===0;
+ $('thorSummaryNext').disabled=summaryPage===cards.length-1;
+}
+$('thorSummaryPrev').onclick=()=>{summaryPage--;renderSummaryPage();};
+$('thorSummaryNext').onclick=()=>{summaryPage++;renderSummaryPage();};
 function openThorSummary(){
  const items=thorSummaryItems();
  const answered=items.filter(c=>c.evaluatedByMe);
@@ -666,6 +708,7 @@ function openThorSummary(){
      :'🤖 THOR: ainda não sabe — sem opinião registrada neste lance.');
   }
   card.append(h,lines);
+  if(mine)card.append(retrucarBox(c));
   if(mine&&thor.status==='known'){const d=document.createElement('details');
    const sm=document.createElement('summary');sm.textContent='Detalhe matemático';sm.style.cursor='pointer';
    const mp=document.createElement('p');mp.style.whiteSpace='pre-wrap';mp.style.margin='6px 0 0';
@@ -675,11 +718,18 @@ function openThorSummary(){
    d.append(sm,mp);card.append(d);}
   body.append(card);
  });
+ const lastAnswered=items.map((it,i)=>it.evaluatedByMe?i:-1).filter(i=>i>=0).pop();
+ summaryPage=lastAnswered??0;renderSummaryPage();
  $('thorSummaryModal').hidden=false;
 }
-function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;
+ const next=thorSummaryItems().find(c=>!c.evaluatedByMe);
+ if(next&&next.playKey!==current?.playKey){$('plays').value=next.playKey;
+  selectPlay(next.playKey).then(renderDayChallenges).catch(()=>{});}}
 $('thorSummaryBtn').onclick=openThorSummary;
 $('thorSummaryClose').onclick=closeThorSummary;
+$('nextStepGo').onclick=()=>{location.href='hbr2-bifurcacao.html';};
+$('nextStepLater').onclick=()=>{$('nextStepModal').hidden=true;openThorSummary();};
 $('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
 async function openDay(date){
  selectedDate=date;renderCalendar();renderDayChallenges();
@@ -832,11 +882,17 @@ $('save').onclick=async()=>{
   clearDraft(current.playKey); // salvou de verdade: rascunho cumpriu o papel
   await selectPlay(current.playKey);await loadChallenges();
   const day=selectedDate?dayChallenges(selectedDate):[];
-  const next=day.find(c=>!c.evaluatedByMe);
-  if(next&&next.playKey!==current.playKey){$('plays').value=next.playKey;await selectPlay(next.playKey);renderDayChallenges();}
-  // Mensagem depois de trocar de lance: selectPlay limpa/restaura o formulário.
-  if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';openThorSummary();}
-  else $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
+  // Enviar um por um e ver o resumo já: resumo abre a cada lance salvo;
+  // fechar o resumo avança pro próximo pendente.
+  if(day.length&&day.every(c=>c.evaluatedByMe)){$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Dia '+fmtDate(selectedDate)+' pronto ✓</span>';
+   // Terminou avaliação: oferece bifurcação, salvo já feita hoje.
+   let bifurcacaoFeita=true;
+   try{const d=await api('/bifurcation');
+    const set=(d.sets||[]).find(x=>x.date===selectedDate);
+    bifurcacaoFeita=!set||(set.items>0&&set.votedByMe>=set.items);
+   }catch(e){}
+   if(bifurcacaoFeita)openThorSummary();else $('nextStepModal').hidden=false;}
+  else{$('saveMsg').innerHTML='<span class="ok">✓ Salvo. Resumo aberto — retruca se discordar.</span>';openThorSummary();}
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
 $('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};

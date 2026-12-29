@@ -72,7 +72,13 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 #thorSummaryBtn{position:fixed;left:18px;bottom:18px;z-index:40;font-size:17px;font-weight:900;padding:15px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
 #thorSummaryBtn:hover{filter:brightness(1.08)}#thorSummaryBtn[hidden]{display:none}
 .thor-summary-card{border:2px solid #3a3566;border-radius:8px;padding:12px 14px;margin:10px 0;background:#11101f}
+.summary-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.summary-pager{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.summary-pager button{padding:6px 10px;font-size:13px;border-radius:999px}
+.summary-pager button.active{background:#7c5cff;color:#fff;border-color:#a78bfa;font-weight:900}
+.summary-pager button:disabled{opacity:.4}
 .thor-summary-card h3{margin:0 0 8px;font-size:15px}
+.retrucar-box{margin:10px 0;padding:10px;border:1px solid #4b4269;border-radius:8px;background:#17142b}.retrucar-box textarea{width:100%;box-sizing:border-box;min-height:64px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:8px;padding:9px}.retrucar-box .actions{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stats-wrap{margin-top:10px}.stats-wrap>summary{cursor:pointer;font-weight:900;color:#ffe08a;background:#1a1733;border:2px solid #3a3566;border-radius:6px;padding:8px 10px;list-style-position:inside}.stats-wrap>summary:hover{filter:brightness(1.25)}.stats-wrap>summary .stats-hint{color:#aaa4c4;font-weight:700;font-size:12px}.stats-wrap[open]>summary{border-radius:6px 6px 0 0}.stats-scroll{overflow-x:auto}.stats-table{width:100%;min-width:520px;border-collapse:collapse;font-size:13px}
 .stats-table th,.stats-table td{border:2px solid #3a3566;padding:6px 8px;text-align:center;vertical-align:middle;font-variant-numeric:tabular-nums}
 .stats-table th{background:#1a1733;color:#cfc3ff}.stats-table td:first-child{text-align:left}
@@ -128,7 +134,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 </div></header>
 <main class="wrap">
 <h1 style="font-size:clamp(28px,5vw,44px);background:linear-gradient(90deg,#ffd34d,#ff9f1a,#a884ff);-webkit-background-clip:text;background-clip:text;color:transparent">⚡ Escolha a melhor opção do lance: A ou B?</h1>
-<p class="intro">Bifurcação é o sistema secundário (a avaliação humana, 5 lances/dia, é a principal): <strong>3 bifurcações por dia</strong> da memória real do THOR — 1 com a bola, 1 sem bola e 1 defensiva. Só um jogador muda a decisão; os seis seguem autônomos nos dois ramos. <strong>Sem spoiler:</strong> a escolha do THOR não aparece antes de confirmares o voto. Assiste A e B, escolhe, confere o resumo das 3 e confirma — depois de confirmar, trava e só aí revela.</p>
+<p class="intro">Bifurcação é o sistema secundário (a avaliação humana, 5 lances/dia, é a principal): <strong>3 bifurcações por dia</strong> da memória real do THOR — 1 com a bola, 1 sem bola e 1 defensiva. Só um jogador muda a decisão; os seis seguem autônomos nos dois ramos. <strong>Sem spoiler:</strong> a escolha do THOR não aparece antes de confirmares o voto. Assiste A e B, escolhe e envia uma por uma: cada envio trava aquela, revela a opinião dele e abre o resumo já. Sem spoiler nas pendentes.</p>
 
 <section class="card">
 <div class="row" style="justify-content:space-between"><h2 class="panel-title" style="margin:0">Bifurcações do dia</h2>
@@ -170,12 +176,17 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 
 <button id="avaliarBtn" class="primary" hidden>★ Avaliar</button>
 <button id="thorSummaryBtn" type="button" hidden>📋 Resumo do THOR</button>
+<div class="modal" id="nextStepModal" hidden role="dialog" aria-modal="true" aria-labelledby="nextStepTitle">
+<div class="dialog" style="width:min(520px,100%)"><h2 id="nextStepTitle">Bifurcação pronta ✓</h2>
+<p class="muted">Falta a avaliação humana de hoje. Quer ir agora ou deixar pra depois?</p>
+<div class="actions"><button id="nextStepGo" class="primary" type="button">Ir pra avaliação humana</button>
+<button id="nextStepLater" type="button">Deixar pra depois</button></div></div></div>
 <div class="modal" id="thorSummaryModal" hidden role="dialog" aria-modal="true" aria-labelledby="thorSummaryTitle">
 <div class="dialog" style="width:min(920px,100%)">
-<h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2>
+<div class="summary-head"><h2 id="thorSummaryTitle">📋 Resumo do THOR — tuas respostas × opinião dele</h2><nav class="summary-pager" id="thorSummaryPager" aria-label="Jogadas do resumo"></nav></div>
 <p class="muted" id="thorSummarySub"></p>
 <div id="thorSummaryBody"></div>
-<div class="actions"><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
+<div class="actions"><button id="thorSummaryPrev" type="button">‹ Anterior</button><button id="thorSummaryNext" type="button">Próxima ›</button><button class="primary" id="thorSummaryClose">Fechar (Esc)</button></div>
 </div></div>
 
 <div class="modal" id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="voteTitle">
@@ -204,7 +215,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <textarea id="voteComment" placeholder="Ex.: o VL azul tinha que abrir antes; a cobertura do GK vermelho tava estranha…"></textarea>
 <div class="reveal" id="voteReveal" hidden></div>
 <div class="actions">
-<button id="saveDraft" class="primary">Guardar escolha</button>
+<button id="saveDraft" class="primary">Enviar esta e ver resumo</button>
 <button id="modalSummary">Ver resumo das 3</button>
 <button id="modalRewatch">↺ Rever lance</button>
 <button id="modalClose">Fechar</button>
@@ -257,13 +268,31 @@ function drawEntities(canvas,entities,ball,focalId){
  x.drawImage(fieldBackground(),0,0);
  const px=v=>600+(Number(v)||0),py=v=>270+(Number(v)||0);
  x.textAlign='center';
+ // Dois bonecos no mesmo ponto (ex.: PV dentro do PV) viravam um só:
+ // dedupe exato e separação só do DESENHO (posição real não muda),
+ // empurrando os círculos até caberem lado a lado com rótulo legível.
+ const seen=new Set(),drawn=[];
  for(const p of entities||[]){
+  const key=p.team+':'+p.id+':'+p.role;
+  if(seen.has(key))continue;seen.add(key);
+  drawn.push({...p,dx:px(p.x),dy:py(p.y)});
+ }
+ for(let pass=0;pass<8;pass++)for(let i=0;i<drawn.length;i++)
+  for(let j=i+1;j<drawn.length;j++){
+   const a=drawn[i],b=drawn[j];
+   let vx=b.dx-a.dx,vy=b.dy-a.dy;const d=Math.hypot(vx,vy);
+   if(d>=31)continue;
+   if(d<0.01){vx=j%2?1:-1;vy=(j%3)-1;}
+   const push=(31-Math.max(d,0.01))/2,n=Math.hypot(vx,vy)||1;
+   a.dx-=vx/n*push;a.dy-=vy/n*push;b.dx+=vx/n*push;b.dy+=vy/n*push;
+  }
+ for(const p of drawn){
   x.fillStyle=p.team==='blue'?'#6666ff':'#ff6666';
-  x.beginPath();x.arc(px(p.x),py(p.y),15,0,7);x.fill();
+  x.beginPath();x.arc(p.dx,p.dy,15,0,7);x.fill();
   const focal=focalId&&String(p.id)===String(focalId);
   x.strokeStyle=focal?'#ffc95c':'#000';x.lineWidth=focal?5:2;x.stroke();
   x.fillStyle='#fff';x.font='bold 11px system-ui';
-  x.fillText(p.role||'',px(p.x),py(p.y)+4);
+  x.fillText(p.role||'',p.dx,p.dy+4);
  }
  x.textAlign='left';
  if(ball){x.fillStyle='#fff';x.beginPath();x.arc(px(ball.x),py(ball.y),10,0,7);
@@ -477,13 +506,44 @@ function renderItems(){syncThorSummaryBtn();
  $('summaryBtn').disabled=!ready;
  $('summaryBtn').textContent='Ver resumo das '+items.length+(items.some(i=>i.testOnly)?' (teste)':'');
  const pending=items.filter(item=>!item.myVote&&!drafts[item.itemId]?.choice).length;
- $('pendingLine').textContent=(items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — confere o resumo e confirma.'):'')+(Object.values(drafts).some(v=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective||v.confidence||(v.playerRatings||[]).length))?' ✏️ Rascunho guardado neste navegador — podes sair e voltar.':'');
+ $('pendingLine').textContent=(items.length?(pending?pending+' de '+items.length+' ainda sem escolha.':'As '+items.length+' têm escolha — envia uma por uma ou confere o resumo das 3.'):'')+(Object.values(drafts).some(v=>v&&(v.choice||(v.comment||'').trim()||v.bothHaveError||v.objective||v.confidence||(v.playerRatings||[]).length))?' ✏️ Rascunho guardado neste navegador — podes sair e voltar.':'');
 }
 function syncThorSummaryBtn(){
  const answered=items.filter(item=>item.myVote).length;
  $('thorSummaryBtn').hidden=answered===0;
  $('thorSummaryBtn').textContent='📋 Resumo do THOR ('+answered+'/'+items.length+')';
 }
+function retrucarBox(item){
+ const box=document.createElement('div');box.className='retrucar-box';
+ const lab=document.createElement('strong');lab.textContent='↩ Retrucar o THOR nesta bifurcação';
+ const ta=document.createElement('textarea');ta.placeholder='Discorda dele? Escreve aqui — entra na reflexão das 04:00, não vira verdade sozinho.';
+ const row=document.createElement('div');row.className='actions';
+ const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Enviar retrucada';
+ const msg=document.createElement('span');msg.className='muted';
+ btn.onclick=async()=>{const text=ta.value.trim();if(!text){msg.textContent='Escreve a retrucada primeiro.';ta.focus();return;}
+  btn.disabled=true;msg.textContent='Enviando…';
+  try{await api('/bifurcation/reply',{method:'POST',body:JSON.stringify({date,itemId:item.itemId,text})});
+   ta.value='';msg.innerHTML='<span class="check">✓</span> Retrucada enviada — ele lê na absorção das 04:00.';
+  }catch(err){msg.textContent='⚠ Não enviou: '+err.message;}
+  btn.disabled=false;};
+ row.append(btn,msg);box.append(lab,ta,row);return box;
+}
+let summaryPage=0;
+function renderSummaryPage(){
+ const cards=[...$('thorSummaryBody').querySelectorAll('.thor-summary-card')];
+ if(!cards.length){$('thorSummaryPager').innerHTML='';return;}
+ summaryPage=Math.max(0,Math.min(summaryPage,cards.length-1));
+ cards.forEach((c,i)=>{c.hidden=i!==summaryPage;});
+ const pager=$('thorSummaryPager');pager.innerHTML='';
+ cards.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
+  b.textContent='Jogada '+(i+1);b.className=i===summaryPage?'active':'';
+  b.setAttribute('aria-current',i===summaryPage?'page':'false');
+  b.onclick=()=>{summaryPage=i;renderSummaryPage();};pager.append(b);});
+ $('thorSummaryPrev').disabled=summaryPage===0;
+ $('thorSummaryNext').disabled=summaryPage===cards.length-1;
+}
+$('thorSummaryPrev').onclick=()=>{summaryPage--;renderSummaryPage();};
+$('thorSummaryNext').onclick=()=>{summaryPage++;renderSummaryPage();};
 function openThorSummary(){
  const answered=items.filter(item=>item.myVote);
  $('thorSummarySub').textContent=(date?fmtDate(date)+' · ':'')+
@@ -509,12 +569,14 @@ function openThorSummary(){
     (mine.objective?' · objetivo: '+objectiveLabel(mine.objective):'')+
     (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
   card.append(h,lines);
-  if(mine)card.append(statsTable(item));
+  if(mine)card.append(retrucarBox(item),statsTable(item));
   body.append(card);
  });
+ const lastAnswered=items.map((it,i)=>it.myVote?i:-1).filter(i=>i>=0).pop();
+ summaryPage=lastAnswered??0;renderSummaryPage();
  $('thorSummaryModal').hidden=false;
 }
-function closeThorSummary(){$('thorSummaryModal').hidden=true;}
+function closeThorSummary(){$('thorSummaryModal').hidden=true;const next=items.find(i=>!i.myVote);if(next&&next.itemId!==current?.itemId)selectItem(next);}
 $('thorSummaryBtn').onclick=openThorSummary;
 $('thorSummaryClose').onclick=closeThorSummary;
 $('thorSummaryModal').addEventListener('click',e=>{if(e.target===$('thorSummaryModal'))closeThorSummary();});
@@ -583,51 +645,30 @@ function statsRows(item){
  const passPct=(branch,ok,att)=>ev[branch]&&ev[branch][att]
   ?ev[branch][ok]/ev[branch][att]*100:null;
  const perRep=(branch,key)=>ev[branch]?(ev[branch][key]||0)/reps:null;
+ const share=(branch,key)=>ev[branch]&&ev[branch][key]!==null&&ev[branch][key]!==undefined?ev[branch][key]*100:null;
  group('No lance — espaço e quebra de linha');
  num('Espaço de quem recebe / no destino (marcador mais perto)',passos(m.A?.pressureDistance),passos(m.B?.pressureDistance),'passos','high');
- num('Espaço livre ao redor do destino',passos(m.A?.targetSpace),passos(m.B?.targetSpace),'passos','high');
  num('Linha livre — folga do caminho até o destino',passos(m.A?.laneClearance),passos(m.B?.laneClearance),'passos','high');
  num('Quebra de linha — avanço do destino rumo ao ataque',passos(m.A?.progress),passos(m.B?.progress),'passos','high');
- num('Deslocamento lateral (troca de faixa)',passos(m.A?.lateralShift),passos(m.B?.lateralShift),'passos','high');
- num('Caminho até o destino',passos(m.A?.moveDistance),passos(m.B?.moveDistance),'passos','low');
- num('Destino até a bola',passos(m.A?.targetBallDistance),passos(m.B?.targetBallDistance),'passos','low');
- num('Destino até o gol de ataque',passos(m.A?.targetAttackGoalDistance),passos(m.B?.targetAttackGoalDistance),'passos','low');
- num('Destino até o gol próprio',passos(m.A?.targetOwnGoalDistance),passos(m.B?.targetOwnGoalDistance),'passos','high');
  num('Fecho da linha bola → gol próprio (menor = mais fechada)',passos(m.A?.goalLaneDistance),passos(m.B?.goalLaneDistance),'passos','low');
  group('Nas '+reps+' repetições — desfecho');
  num('Gol do time',pctOf('A','gol_do_time_com_a_bola'),pctOf('B','gol_do_time_com_a_bola'),'%','high');
  num('Gol contra',pctOf('A','gol_contra'),pctOf('B','gol_contra'),'%','low');
  num('Posse controlada do adversário',pctOf('A','posse_controlada_adversario'),pctOf('B','posse_controlada_adversario'),'%','low');
- num('Chute sem gol (defesa ficou com a bola)',pctOf('A','chute_sem_gol'),pctOf('B','chute_sem_gol'),'%','high');
  num('Posse mantida até o fim',pctOf('A','posse_mantida'),pctOf('B','posse_mantida'),'%','high');
- num('Sem desfecho (tempo esgotado)',pctOf('A','tempo_esgotado'),pctOf('B','tempo_esgotado'),'%','low');
- group('Nas repetições — posse, passe e contra-ataque');
+ group('Nas repetições — posse, passe e chute');
  num('Recuperou a posse',evPct('A','recoveredPossessionCount'),evPct('B','recoveredPossessionCount'),'%','high');
  num('Contra-ataque (recuperar e chutar em até 3s)',evPct('A','counterattackCount'),evPct('B','counterattackCount'),'%','high');
- num('Terminou com a posse',evPct('A','finalFocalPossessionCount'),evPct('B','finalFocalPossessionCount'),'%','high');
- num('Teve a posse em algum momento',evPct('A','focalPossessionEverCount'),evPct('B','focalPossessionEverCount'),'%','high');
  num('Passe certo do time',passPct('A','passCompletedFocalTeam','passAttemptsFocalTeam'),passPct('B','passCompletedFocalTeam','passAttemptsFocalTeam'),'%','high');
  num('Passe cortado do time',passPct('A','passInterceptedFocalTeam','passAttemptsFocalTeam'),passPct('B','passInterceptedFocalTeam','passAttemptsFocalTeam'),'%','low');
- num('Passes tentados do time (por repetição)',perRep('A','passAttemptsFocalTeam'),perRep('B','passAttemptsFocalTeam'),'x','high');
- num('Passe certo do adversário',passPct('A','passCompletedOpponent','passAttemptsOpponent'),passPct('B','passCompletedOpponent','passAttemptsOpponent'),'%','low');
- num('Passe cortado do adversário',passPct('A','passInterceptedOpponent','passAttemptsOpponent'),passPct('B','passInterceptedOpponent','passAttemptsOpponent'),'%','high');
  num('Chutes do time (por repetição)',perRep('A','shotsFocalTeam'),perRep('B','shotsFocalTeam'),'x','high');
  num('Chutes do adversário (por repetição)',perRep('A','shotsOpponent'),perRep('B','shotsOpponent'),'x','low');
- num('Roubadas do time (por repetição)',perRep('A','stealsFocalTeam'),perRep('B','stealsFocalTeam'),'x','high');
- num('Roubadas do adversário (por repetição)',perRep('A','stealsOpponent'),perRep('B','stealsOpponent'),'x','low');
- group('Nas repetições — tempo, avanço e distância');
- const share=(branch,key)=>ev[branch]&&ev[branch][key]!==null&&ev[branch][key]!==undefined?ev[branch][key]*100:null;
  num('Tempo com a posse',share('A','focalPossessionShareMean'),share('B','focalPossessionShareMean'),'%','high');
- num('Tempo de posse do adversário',share('A','opponentPossessionShareMean'),share('B','opponentPossessionShareMean'),'%','low');
- num('Tempo de bola solta',share('A','looseBallShareMean'),share('B','looseBallShareMean'),'%','low');
- num('Avanço máximo da bola (média)',passos(ev.A?.ballAdvanceMean),passos(ev.B?.ballAdvanceMean),'passos','high');
  num('Chegou mais perto do gol de ataque (média)',passos(ev.A?.minAttackGoalDistanceMean),passos(ev.B?.minAttackGoalDistanceMean),'passos','low');
- num('Chegou mais perto do gol próprio (média)',passos(ev.A?.minOwnGoalDistanceMean),passos(ev.B?.minOwnGoalDistanceMean),'passos','high');
- num('Distância que a bola andou (média)',passos(ev.A?.ballDistanceTravelledMean),passos(ev.B?.ballDistanceTravelledMean),'passos','high');
- num('Distância que o jogador andou (média)',passos(ev.A?.focalDistanceTravelledMean),passos(ev.B?.focalDistanceTravelledMean),'passos','high');
- num('Duração média do lance',ev.A?.durationSecondsMean??null,ev.B?.durationSecondsMean??null,'s','high');
- num('Tempo médio até recuperar a posse',ev.A?.recoverySecondsMean??null,ev.B?.recoverySecondsMean??null,'s','low');
- return rows;
+ // Linha 0×0 ou sem dado dos dois lados não ensina nada: fora.
+ return rows.filter((r,i)=>r.group
+  ? rows.slice(i+1).some(x=>!x.group&&x.a!==null&&x.b!==null&&!(x.a===0&&x.b===0))
+  : r.a!==null&&r.b!==null&&!(r.a===0&&r.b===0));
 }
 function fmtStat(v,fmt){
  if(v===null||v===undefined||Number.isNaN(v))return 'sem dados';
@@ -640,7 +681,7 @@ function statsTable(item){
  // Minimizada por padrão: só abre se clicar (details sem 'open').
  const wrap=document.createElement('details');wrap.className='stats-wrap';
  const sum=document.createElement('summary');
- sum.textContent='Estatísticas completas A × B ';
+ sum.textContent='Estatísticas que fazem sentido A × B ';
  const hint=document.createElement('span');hint.className='stats-hint';
  hint.textContent='(minimizado — clica pra expandir)';
  sum.append(hint);wrap.append(sum);
@@ -805,13 +846,21 @@ for(const [id,choice] of [['choiceA','A'],['choiceB','B'],['choiceNone','nenhuma
   syncPickButtons();renderItems();};
 $('bothHaveError').onchange=()=>setDraft({bothHaveError:$('bothHaveError').checked,comment:$('voteComment').value});
 $('voteComment').oninput=()=>{if(!current||current.myVote)return;setDraft({comment:$('voteComment').value});};
-$('saveDraft').onclick=()=>{
+$('saveDraft').onclick=async()=>{
  if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A, B ou Não dá pra escolher primeiro.';return;}
  setDraft({comment:$('voteComment').value,bothHaveError:$('bothHaveError').checked});
- closeVote();renderItems();
- const next=items.find(item=>!item.myVote&&!drafts[item.itemId]?.choice);
- if(next)selectItem(next);
- else openSummary();
+ const src=drafts[current.itemId],itemId=current.itemId;
+ $('saveDraft').disabled=true;$('voteMsg').textContent='Enviando esta bifurcação…';
+ try{
+  const result=await api('/bifurcation/votes',{method:'POST',body:JSON.stringify({date,itemId,choice:src.choice,bothHaveError:!!src.bothHaveError,objective:src.objective||null,confidence:src.confidence||null,playerRatings:src.playerRatings||[],comment:src.comment||''})});
+  if(!result.receipt?.confirmed)throw new Error('Servidor não devolveu recibo. Rascunho mantido, tenta de novo.');
+  delete drafts[itemId];persistDrafts();
+  const fresh=await api('/bifurcation');sets=fresh.sets;
+  await loadDate(date);await loadMetrics();
+  closeVote();openThorSummary();
+ }catch(err){$('voteMsg').innerHTML='<span style="color:#ff9aa2;font-weight:800">⚠ Não enviou: </span>';
+  $('voteMsg').append(document.createTextNode(err.message+' Rascunho continua guardado.'));}
+ $('saveDraft').disabled=false;
 };
 function openSummary(){
  $('summaryTitle').textContent='Resumo das '+items.length+' — confere antes de confirmar';
@@ -825,7 +874,7 @@ function openSummary(){
   const extra=(src.bothHaveError?' · as duas têm erro':'')+
    (src.objective?' · objetivo: '+objectiveLabel(src.objective):'')+
    (src.confidence?' · confiança: '+confidenceLabel(src.confidence):'')+
-   ((src.playerRatings||[]).length?' · jogadores opcionais: '+src.playerRatings.map(pr=>pr.label+' '+(pr.naoSeiAvaliar?'não sei':pr.stars?pr.stars+'/5':'')+((pr.best||[]).length?' ('+pr.best.map(bestLabel).join(', ')+')':'')+(pr.mainError?' erro '+errorLabel(pr.mainError):'')).join('; '):'');
+   ((src.playerRatings||[]).length?' · jogadores opcionais: '+src.playerRatings.map(pr=>(pr.label||pr.playerKey||'jogador')+' '+(pr.naoSeiAvaliar?'não sei':pr.stars?pr.stars+'/5':'')+((pr.best||[]).length?' ('+pr.best.map(bestLabel).join(', ')+')':'')+(pr.mainError?' erro '+errorLabel(pr.mainError):'')).join('; '):'');
   return '<tr><td>'+item.slot+'</td><td>'+CATEGORY_LABEL[item.category]+'</td><td>'+item.focalLabel+
    '</td><td class="left"><strong>'+choiceLabel(choice)+'</strong>'+(choice==='nenhuma'?'':' — ')+extra+'</td><td>'+
    (item.myVote?'<span class="check">✓ travado</span>':'<button type="button" data-change="'+i+'">Mudar</button>')+'</td></tr>';}).join('');
@@ -847,16 +896,36 @@ $('confirmSummary').onclick=async()=>{
     comment:src.comment||''};});
   const result=await api('/bifurcation/summary-confirm',{method:'POST',
    body:JSON.stringify({date,choices})});
-  $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável. Votos travados.';
-  drafts={};clearDrafts(date); // confirmou de verdade: rascunho cumpriu o papel
+  // Só trava com recibo do servidor (votos relidos do store). Sem
+  // recibo = não chegou: erro visível e rascunho fica intacto.
+  if(!result.receipt?.confirmed||result.receipt.votes!==items.length)
+   throw new Error('Servidor não devolveu recibo dos '+items.length+
+    ' votos. Nada foi travado: teu rascunho continua guardado, tenta de novo.');
+  $('summaryMsg').innerHTML='<span class="check">✓</span> Recibo do servidor: '+
+   result.receipt.votes+' votos gravados e relidos. Resumo imutável.';
+  drafts={};clearDrafts(date); // recibo na mão: rascunho cumpriu o papel
   const fresh=await api('/bifurcation');sets=fresh.sets;
   await loadDate(date);await loadMetrics();
-  setTimeout(()=>{$('summaryModal').hidden=true;openThorSummary();},700);
- }catch(err){$('summaryMsg').textContent=err.message;$('confirmSummary').disabled=false;}
+  setTimeout(async()=>{$('summaryModal').hidden=true;
+   // Terminou bifurcação: oferece avaliação humana, salvo já feita.
+   let avaliacaoFeita=true;
+   try{const d=await api('/challenges');
+    const doDia=(d.challenges||[]).filter(c=>c.date===date&&c.slot!=='teste');
+    avaliacaoFeita=doDia.length>0&&doDia.every(c=>c.evaluatedByMe);
+   }catch(e){}
+   if(avaliacaoFeita)openThorSummary();
+   else $('nextStepModal').hidden=false;
+  },700);
+ }catch(err){$('summaryMsg').innerHTML='<span style="color:#ff9aa2;font-weight:800">⚠ Não confirmou: </span>';
+  $('summaryMsg').append(document.createTextNode(err.message+
+   ' Teu rascunho continua guardado nesta página.'));
+  $('confirmSummary').disabled=false;}
 };
 $('summaryBtn').onclick=openSummary;
 $('modalSummary').onclick=openSummary;
 $('summaryClose').onclick=()=>{$('summaryModal').hidden=true;};
+$('nextStepGo').onclick=()=>{location.href='hbr2-avaliacao.html';};
+$('nextStepLater').onclick=()=>{$('nextStepModal').hidden=true;openThorSummary();};
 $('modalClose').onclick=closeVote;
 $('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
 $('playBtn').onclick=playReplay;

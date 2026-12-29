@@ -269,7 +269,21 @@ export function respostaThorInbox(recibo = {}) {
 
   // Temas do mecanismo, do mais especifico pro mais geral.
   let entendimento = null, teste = null;
-  if (tem(/parede/) && tem(/parar|parado|dominar|dominio|segurar/) &&
+  if (tem(/faltou o x|dar o x|apertar o x|botao de chute|\bx\b.*chut/)) {
+    entendimento = 'entendi a gíria: "faltou o x" é faltou apertar o ' +
+      'botão de chute na hora certa. Não é falta de mira, é tempo: a ' +
+      'janela do chute abriu e fechou antes do x sair.';
+    teste = 'Na absorção das 04:00 vou testar apertar o x na primeira ' +
+      'janela contra dominar mais uma vez, separando chute de primeira ' +
+      'de chute depois do domínio.';
+  } else if (tem(/extrapolat|extra 200|200 ?ms/)) {
+    entendimento = 'entendi o extrapolation: eu decido olhando o estado ' +
+      'previsto 200 ms (12 ticks) à frente, com rebote de parede e ' +
+      'trave na previsão. Isso não muda a física de verdade, só meus ' +
+      'olhos com atraso de percepção — se prevejo errado, chego errado.';
+    teste = 'Na absorção das 04:00 vou separar erro de previsão (200 ms) ' +
+      'de erro de decisão, pra não culpar a escolha pelo que foi atraso.';
+  } else if (tem(/parede/) && tem(/parar|parado|dominar|dominio|segurar/) &&
       tem(/primeira|vl|volante/)) {
     entendimento = 'entendi o ponto: se o ' + pv + ' parava a bola na ' +
       'hora, ele mantinha o tempo da jogada e podia arriscar o passe ' +
@@ -1994,10 +2008,18 @@ export function createHandler({ store: storeRaw, env }) {
                 frequentOutcome: item.simulation.branches.A.frequentOutcome },
               B: { outcomeCounts: item.simulation.branches.B.outcomeCounts,
                 frequentOutcome: item.simulation.branches.B.frequentOutcome } } } };
-        const ok = await store.setNew('bifurcation-votes/' + date + '/' + item.itemId +
-          '/' + me.reviewerId + '.json', record);
+        const voteKey = 'bifurcation-votes/' + date + '/' + item.itemId +
+          '/' + me.reviewerId + '.json';
+        const ok = await store.setNew(voteKey, record);
         if (!ok) return json({ error: 'Voto já confirmado e travado nesta bifurcação.' }, 409);
+        // Recibo só depois de reler do store: sem leitura de volta,
+        // nada de dizer "confirmado" (foi assim que voto sumiu da tela).
+        const relido = await store.get(voteKey);
+        if (!relido || relido.voteId !== record.voteId)
+          return json({ error: 'Servidor não confirmou a gravação do voto. Rascunho mantido, tenta de novo.' }, 502);
         return json({ ok: true, vote: record,
+          receipt: { confirmed: true, votes: 1, date,
+            voteIds: [record.voteId], recordedAt: record.recordedAt },
           reveal: publicBifurcationItem(item, record, set), candidate: null,
           absorption: { nextRun: '04:00 America/Sao_Paulo', note: ABSORPTION_NOTE } }, 201);
       }
@@ -2083,7 +2105,26 @@ export function createHandler({ store: storeRaw, env }) {
               return json({ error: 'Resumo já confirmado e imutável.' }, 409);
           }
         }
+        // Recibo com leitura de volta de CADA voto + resumo: a tela só
+        // trava/limpa rascunho com receipt.confirmed. Se reler falhar,
+        // erro visível 502 e rascunho do avaliador fica intacto.
+        const relidos = [];
+        for (const r of results) {
+          const v = await store.get('bifurcation-votes/' + date + '/' +
+            r.itemId + '/' + me.reviewerId + '.json');
+          if (v && v.choice === ordered.find(c => c.itemId === r.itemId)?.choice)
+            relidos.push(v);
+        }
+        const resumoRelido = await store.get(summaryKey);
+        if (relidos.length !== set.items.length || !resumoRelido ||
+            resumoRelido.summaryHash !== summaryHash)
+          return json({ error: 'Servidor não confirmou todos os votos (' +
+            relidos.length + '/' + set.items.length +
+            ' relidos). Nada foi dado como travado: rascunho mantido, tenta de novo.' }, 502);
         return json({ ok: true, summary, results,
+          receipt: { confirmed: true, votes: relidos.length, date,
+            voteIds: relidos.map(v => v.voteId), summaryHash,
+            confirmedAt: resumoRelido.confirmedAt },
           reveal: await Promise.all(set.items.map(item => attachSimilarLessons(item,
             publicBifurcationItem(item,
               results.find(r => r.itemId === item.itemId)?.vote || null, set), date))),
@@ -3503,6 +3544,7 @@ export function createHandler({ store: storeRaw, env }) {
           [/parede|tabela na parede/, 'drible/tabela na parede'],
           [/trave/, 'bola na trave'],
           [/extra|extrapolat/, 'extrapolation (extra 200)'],
+          [/faltou o x|dar o x|apertar o x/, 'faltou o x (botão de chute)'],
           [/contra[- ]?ataque/, 'contra-ataque'],
           [/cobertura|cobrir/, 'cobertura'],
           [/press[aã]o|pressiona/, 'pressão'],
