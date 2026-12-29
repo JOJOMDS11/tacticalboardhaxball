@@ -298,7 +298,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
     <section class="card section beta-card" data-view="modelo historico" id="newBetaCard" hidden aria-live="polite">
       <div class="row"><div><div class="beta-kicker" id="newBetaKicker">Autoavaliação do THOR</div><h2 id="newBetaTitle">AUTOAVALIAÇÃO DO THOR · V1</h2><p class="beta-meta" id="newBetaMeta">Aguardando uma nova versão publicada.</p></div><span class="status" id="newBetaStatus"><span class="dot"></span>Aguardando</span></div>
       <div class="notice neutral" id="newBetaAssessment">A avaliação será preenchida com os dados publicados.</div><div class="beta-self" id="newBetaSelfAssessment">Aguardando a autoavaliação gerada pelo THOR.</div>
-      <div class="beta-grid"><article class="beta-panel"><h3>O que o THOR acredita ter melhorado</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
+      <div class="beta-grid"><article class="beta-panel"><h3>O que mudou no gerador (benchmark, não evidência)</h3><ul class="beta-list" id="newBetaChanges"><li>O resumo será formado a partir da comparação real com a versão anterior.</li></ul></article><article class="beta-panel"><h3>Benchmark · versão anterior → nova</h3><div id="newBetaBenchmark"><p class="stat-sub">Aguardando benchmark publicado.</p></div></article></div>
       <div class="notice neutral" id="newBetaExplain">Antes de testar: o que mudou nesta versão aparece aqui.</div>
       <a class="beta-open" id="newBetaLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir laboratório privado do THOR ↗</a>
     </section>
@@ -1099,7 +1099,7 @@ const coleta = coletaData?.fundamentos || null;
           ["Participação dos 3 atacantes", value => percentage(value.threePlayerShare)],
           ["Diversidade de categorias", value => String(Number(value.categoryDiversity) || 0)],
           ["Jogadas únicas", value => percentage(value.uniqueFingerprintShare)],
-          ["Exatamente 1 chute", value => percentage(value.exactlyOneShotShare)]
+          ["Chute na jogada", value => percentage(value.exactlyOneShotShare)]
         ];
         if (!benchmark.baseline || !benchmark.candidate) metrics.append(node("p", "stat-sub", "O benchmark comparativo ainda não foi publicado para este Beta."));
         else for (const pair of pairs) {
@@ -1116,7 +1116,7 @@ const coleta = coletaData?.fundamentos || null;
         const requirements = report && report.evidenceRequirements || {};
         const accuracyRaw = validation.accuracy ?? summary.validationAccuracy ?? training.validationAccuracy;
         const balancedRaw = validation.balancedAccuracy ?? summary.validationBalancedAccuracy ?? training.validationBalancedAccuracy;
-        const accuracy = humano?.qualidadeDecisao != null ? Number(humano.qualidadeDecisao)
+        const accuracy = humano?.qualidadeDecisao > 0 ? Number(humano.qualidadeDecisao)
           : (accuracyRaw === null || accuracyRaw === undefined || !Number.isFinite(Number(accuracyRaw)) ? null : Number(accuracyRaw));
         const balanced = balancedRaw === null || balancedRaw === undefined || !Number.isFinite(Number(balancedRaw)) ? null : Number(balancedRaw);
         const target = Number(report && report.targetAccuracy) > 0
@@ -1902,7 +1902,7 @@ const coleta = coletaData?.fundamentos || null;
       let technicalRefreshInProgress = false;
       async function refreshTechnicalProgress() {
         if (technicalRefreshInProgress) return;
-        const date = state.selected;
+        const date = (state.modelDates&&state.modelDates[0])||state.selected;
         const button = $("technicalRefreshBtn");
         if (!date) {
           $("technicalProgressStatus").className = "tech-status warn";
@@ -3777,5 +3777,35 @@ $('fofoqueiroBtn').addEventListener('click',async()=>{aberto=!aberto;$('fofoquei
  try{await carrega()}catch(e){$('fofoqueiroBox').replaceChildren(el('div','empty','Entra como jojos (adm) pra ver.'))}});
 })();
 </script>
-</body>
+<style id="mega1420-css">
+table th,table td{word-break:normal!important;overflow-wrap:break-word;min-width:74px;vertical-align:middle}
+.comments-table td.who,.ct-table td:first-child{min-width:110px;white-space:normal}
+.comments-scroll,.ct-table{overflow-x:auto}
+tbody tr{cursor:pointer}tbody tr:hover{outline:2px solid #7c3aed55}
+.dm-card{cursor:pointer}
+#megaPop{position:fixed;inset:auto 0 0 0;z-index:9999;background:#171126;border-top:3px solid #b917ff;border-radius:18px 18px 0 0;padding:16px;max-height:82vh;overflow:auto;box-shadow:0 -12px 40px #000c}
+#megaPop.side{inset:0 0 0 auto;width:min(430px,92vw);border-radius:0;border-top:0;border-left:3px solid #b917ff;max-height:none}
+@media(min-width:800px){#megaPop:not(.side){inset:auto 50% 24px auto;transform:translateX(50%);width:min(620px,94vw);border-radius:18px;border:2px solid #b917ff}}
+.bubble{max-width:86%;padding:10px 13px;border-radius:18px;margin:8px 0;white-space:pre-wrap;line-height:1.45}
+.bubble.me{background:#0b84ff;color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+.bubble.thor{background:#2c2540;color:#f3efff;border-bottom-left-radius:5px}
+.nota{font-weight:900;padding:2px 9px;border-radius:99px}.nota.bom{background:#14532d;color:#86efac}.nota.medio{background:#713f12;color:#fde68a}.nota.ruim{background:#7f1d1d;color:#fca5a5}
+@media(max-width:640px){table th,table td{min-width:64px;font-size:12px;padding:7px}.comments-table td.comment{min-width:150px}}
+</style><script>// mega1420 stitch popout1 imessage comentarios1 reflexao1 cofre3
+(()=>{const esc=t=>String(t||'');
+function pop(html,side){document.getElementById('megaPop')?.remove();const d=document.createElement('div');d.id='megaPop';if(side)d.className='side';
+ d.innerHTML='<button style="float:right" onclick="this.parentNode.remove()">✕ Fechar</button>'+html;document.body.append(d)}
+const notaHtml=t=>{const m=esc(t).match(/([1-5])\s*\/\s*5|(\d+[.,]?\d*)\s*\/\s*10/);if(!m)return esc(t);const v=m[1]?+m[1]:(parseFloat(m[2].replace(',','.'))/2);return '<span class="nota '+(v>=4?'bom':v>=2.5?'medio':'ruim')+'">'+esc(t)+'</span>'};
+document.addEventListener('click',e=>{
+ const card=e.target.closest('.dm-card');
+ if(card){const ps=[...card.querySelectorAll('p')].map(x=>x.textContent);const head=card.querySelector('strong')?.textContent||'DM';
+  pop('<h3>📱 '+esc(head)+'</h3>'+ps.map((t,i)=>'<div class="bubble '+(i===0&&/Ele escreveu/.test(t)?'me':'thor')+'">'+esc(t)+'</div>').join(''));return}
+ const tr=e.target.closest('tbody tr');if(!tr||e.target.closest('button,a,input,select'))return;
+ const cells=[...tr.cells].map(c=>c.textContent.trim());if(!cells.length)return;
+ const isCofre=!!tr.closest('.ct-table');
+ const heads=[...tr.closest('table').querySelectorAll('th')].map(h=>h.textContent.trim());
+ pop('<h3>'+esc(cells[0])+'</h3>'+cells.map((c,i)=>'<div class="bubble '+(i%2?'thor':'me')+'"><b>'+esc(heads[i]||'')+':</b> '+(i===3||/nota/i.test(heads[i]||'')?notaHtml(c):esc(c))+'</div>').join(''),isCofre);
+});
+})();
+</script></body>
 </html>

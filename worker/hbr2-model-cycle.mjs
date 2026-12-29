@@ -815,6 +815,14 @@ function replaceHtmlExactlyOnce(source, needle, replacement, label) {
   if (count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + count + '.');
   return source.replace(needle, replacement);
 }
+// Base do desafio muda (memoria/engatilhado 1318): aceita o texto novo
+// ou o velho, mas exige exatamente 1 ocorrencia de um deles.
+function replaceHtmlOneOf(source, options, label) {
+  for (const [needle, replacement] of options) {
+    if (source.split(needle).length - 1 === 1) return source.replace(needle, replacement);
+  }
+  throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado 0.');
+}
 function enforceFutureShotOrigin(html) {
   const fixed = 'const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
   const outdated = /const esperando=(?:!o\.junto&&)?!!kickOrder&&kicked===0&&t<220&&!!o\.mv\[kickOrder\.i\]&&dist\(s\.a\[kickOrder\.i\],o\.mv\[kickOrder\.i\]\)>8;/g;
@@ -1030,19 +1038,23 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
   if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
   html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
-  html = replaceHtmlExactlyOnce(html, "  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", "", 'remover login do playtest');
-  html = replaceHtmlExactlyOnce(
-    html,
-    "const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
-    "const response=await challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});",
-    'requisição do cenário playtest'
-  );
+  html = replaceHtmlOneOf(html, [
+    ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
+    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
+  ], 'remover login do playtest');
+  html = replaceHtmlOneOf(html, [
+    ["const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
+     "const response=await challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});"],
+    ["challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}})",
+     "challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}})"]
+  ], 'requisição do cenário playtest');
   html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
-  html = replaceHtmlExactlyOnce(html, "say('HBR2 · '+GEN.name", "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name", 'mensagem de versão');
-  html = replaceHtmlExactlyOnce(html,
-    "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
-    "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();",
-    'atualizar resumo após gerar jogada');
+  html = replaceHtmlOneOf(html, [
+    ["say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
+     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();"],
+    ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');",
+     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"]
+  ], 'atualizar resumo após gerar jogada');
 
   const htmlPatches = [
     ["async function initChallengeRanking(){\n  if(!challengeApiBase)", "async function initChallengeRanking(){\n  if(window.HBR2_DAILY_CANDIDATE)return;\n  if(!challengeApiBase)", "desativar ranking"],

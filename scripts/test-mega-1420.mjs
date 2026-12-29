@@ -1,0 +1,7 @@
+import fs from 'node:fs';import assert from 'node:assert';
+const d=fs.readFileSync('public/desafio-v13.html','utf8'),t=fs.readFileSync('templates/desafio-base.html','utf8'),m=fs.readFileSync('public/hbr2-modelos.html','utf8'),i=fs.readFileSync('index.html','utf8'),r=fs.readFileSync('public/_redirects','utf8');
+assert(d.includes('strokeRect(690,114,21,96)'),'goleira gif');for(const s of [d,t]){assert(!s.includes("haxballboard.netlify.app/desafios',150"),'logo sem desafios');assert(s.includes('mega1420 lapis'),'lapis');assert(!s.includes('#4cff7a'),'sem verde');assert(s.includes('505-195*progress'),'gk fecha');assert(s.includes('donoBola'),'bola desenho')}
+assert(m.includes('mega1420 stitch'),'stitch');assert(m.includes('bubble me')||m.includes("'me'"),'imessage');assert(m.includes('qualidadeDecisao > 0'),'metrica nao zera');assert(m.includes('benchmark, não evidência'),'acredita refazer');
+assert(i.includes('mega1420-hotkey'),'hotkey modelos');assert(r.includes('/tactical-board')&&r.includes('/replay'),'rotas');
+for(const f of ['public/desafio-v13.html','templates/desafio-base.html','public/hbr2-modelos.html']){const h=fs.readFileSync(f,'utf8');for(const mm of h.matchAll(/<script>([\s\S]*?)<\/script>/g)){try{new Function(mm[1])}catch(e){if(!/import|export/.test(mm[1]))throw new Error(f+': '+e.message)}}}
+console.log('RESUMO: mega1420 OK stitch-imessage gif-goleira bola gk sem-verde rotas hotkey metrica');

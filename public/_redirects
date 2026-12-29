@@ -1,8 +1,8 @@
-# Rotas do site dentro do index (menu sempre, sem jogar pra fora).
-/desafios  /index.html  200!
-/desafio   /index.html  200!
-/replay    /index.html  200!
-/replays   /index.html  200!
-/twitch    /index.html  200!
-/youtube   /index.html  200!
-/quadro    /index.html  200!
+/desafios /desafio-v13.html 200
+/desafio /desafio-v13.html 200
+/daily-challenge /desafio-v13.html 200
+/replay /?tab=replays 200
+/replays /?tab=replays 200
+/tactical-board /?tab=tactical 200
+/quadro-tatico /?tab=tactical 200
+/modelos /hbr2-modelos.html 200
