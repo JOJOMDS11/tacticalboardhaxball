@@ -2116,7 +2116,8 @@ export function createHandler({ store: storeRaw, env }) {
           if (e.marca) contagens.porMarca[e.marca] =
             (contagens.porMarca[e.marca] || 0) + 1;
         }
-        return { contagens, eventos: eventos.slice(0, 200),
+        const atualCofre = (await cofreEntries().catch(()=>[])).length;
+        return { contagens: { ...contagens, atual: atualCofre, cap: COFRE_CAP, atualTexto: atualCofre + '/' + COFRE_CAP }, eventos: eventos.slice(0, 200),
           note: 'Só adm, sem inbox. Apagou = saiu do cofre (opinião ' +
             'dele já capturada pra neural antes do delete); salvou = ' +
             'marcou/manteve; salvou-apos-feedback = revisou com ' +
@@ -4258,6 +4259,13 @@ export function createHandler({ store: storeRaw, env }) {
         return 'Lance ' + lanceFb.passo + ' (' + resumo + '): ' +
           frases.join('; ') + '.';
       };
+      const caixinhasThorLance = (jogada, lanceFb) => { const passo=jogada.passos.find(p=>p.passo===lanceFb.passo); const r=(passo?.resumo||'').toLowerCase(); const qs=[];
+  if(/passa|passe/.test(r)) qs.push({id:'passe-'+lanceFb.passo,pergunta:'Nesse passe, o que pesou mais pra ti?',opcoes:['saiu da pressão','foi forçado','azul leu mal','tempo certo']});
+  if(/chuta|chute/.test(r)) qs.push({id:'chute-'+lanceFb.passo,pergunta:'O chute foi na hora certa ou dava pra melhorar o ângulo?',opcoes:['hora certa','cedo demais','tarde demais','ângulo ruim']});
+  if(/corre|movimenta/.test(r)) qs.push({id:'mov-'+lanceFb.passo,pergunta:'A movimentação sem bola abriu linha ou só correu?',opcoes:['abriu linha','atraiu marcação','correu à toa','chegou atrasado']});
+  qs.push({id:'azul-'+lanceFb.passo,pergunta:'O azul marcou bem esse lance?',opcoes:['marcou bem','marcou mal','GK fechou mal','VL/PV azul cortou bem']});
+  qs.push({id:'duvida-'+lanceFb.passo,pergunta:'O que tu quer que eu aprenda desse lance?',opcoes:['copiar a ideia','evitar esse erro','testar às 04:00','só guardar']});
+  return qs.slice(0,4); };
       const respostaThorJogada = (jogada, feedback) => {
         const linhas = ['Li tua jogada salva (' + jogada.titulo +
           ', ' + jogada.passos.length + ' lance(s), resultado: ' +
@@ -4434,7 +4442,8 @@ export function createHandler({ store: storeRaw, env }) {
         const relida = await gravarJogadaSalva(jogada);
         if (!relida) return json(
           { error: 'Não consegui reler o rascunho do lance.' }, 502);
-        return json({ ok: true, jogada: relida,
+        jogada.thorCaixinhas={...(jogada.thorCaixinhas||{}),[lanceFb.passo]:caixinhasThorLance(relida,lanceFb)}; const relida2=await gravarJogadaSalva(jogada);
+        return json({ ok: true, jogada: relida2||relida, caixinhasThor: caixinhasThorLance(relida,lanceFb),
           respostaThor: respostaThorLance(relida, lanceFb),
           receipt: { confirmed: true, passo: lanceFb.passo,
             note: ['enviada-thor','pendente-04','refletida-04'].includes(relida.status)
@@ -4509,11 +4518,13 @@ export function createHandler({ store: storeRaw, env }) {
         jogada.enviadaEm = new Date().toISOString();
         jogada.respostaThor = respostaThor;
         jogada.ultimaReflexaoId = reflexao.replyId;
+        jogada.thorCaixinhas = Object.fromEntries(jogada.passos.map(p=>[p.passo, caixinhasThorLance(jogada,{passo:p.passo,explicacao:'',quadradinhos:[]})]));
+        jogada.leuMensagemEm = jogada.enviadaEm; jogada.teste04 = { agendado:true, real: jogada.passos.some(p=>p.frames?.length>=2), nota:'Teste 04:00 só promete simulação se cena clonável; senão reflexão + inbox, sem fingir teste.' };
         const relida = await gravarJogadaSalva(jogada);
         if (!relida || relida.status !== 'pendente-04') return json(
           { error: 'Reflexão gravada, mas não reli o envio.' }, 502);
         const enriquecida = await enriquecerJogada(relida);
-        return json({ ok: true, jogada: enriquecida, respostaThor,
+        return json({ ok: true, jogada: enriquecida, respostaThor, caixinhasThor: jogada.thorCaixinhas, teste04: jogada.teste04,
           receipt: { confirmed: true, id: jogada.id,
             replyId: reflexao.replyId, enviadaEm: jogada.enviadaEm,
             status: 'pendente-04',
@@ -4522,6 +4533,16 @@ export function createHandler({ store: storeRaw, env }) {
               'vem no inbox depois da absorção.' } }, 201);
       }
 
+      if (route === '/jogadas-salvas/caixinhas' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({error:'Só adm.'},403);
+        const body=await request.json().catch(()=>({})); const jogada=await lerJogadaSalva(body?.id);
+        if(!jogada) return json({error:'Jogada não encontrada.'},404);
+        const respostas=(Array.isArray(body?.respostas)?body.respostas:[]).slice(0,20).map(r=>({passo:Number(r.passo)||null,caixinha:String(r.caixinha||'').slice(0,80),pergunta:String(r.pergunta||'').slice(0,300),marcados:(Array.isArray(r.marcados)?r.marcados:[]).slice(0,8).map(x=>String(x).slice(0,120)),texto:String(r.texto||'').slice(0,1000)}));
+        jogada.caixinhasRespostas=[...(jogada.caixinhasRespostas||[]),...respostas];
+        const reflexao=await gravarReflexaoJogada(jogada,'[respostas às caixinhas do THOR]\n'+respostas.map(r=>'Lance '+r.passo+' · '+r.pergunta+' -> '+[...r.marcados,r.texto].filter(Boolean).join(', ')).join('\n'));
+        jogada.ultimaReflexaoId=reflexao?.replyId||jogada.ultimaReflexaoId; jogada.status='pendente-04';
+        const relida=await gravarJogadaSalva(jogada);
+        return json({ok:true,jogada:await enriquecerJogada(relida),receipt:{confirmed:true,entrou04:!!reflexao,note:'Respostas gravadas e relidas; entram na reflexão das 04:00 e resultado vem no inbox.'}}); }
       if (route === '/jogadas-salvas/editar' &&
           request.method === 'POST') {
         if (me.role !== 'owner') return json(
@@ -4638,12 +4659,10 @@ export function createHandler({ store: storeRaw, env }) {
         const ehEstudo = e => e.origem === 'estudo-replay' ||
           (Array.isArray(e.cena?.jogada) && e.cena.jogada.length >= 2 &&
            !e.cena?.reconstruida && e.origem !== 'bifurcacao');
-        const candidatas = entries.filter(e =>
-            ehEstudo(e) &&
-            !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) &&
-            !usadosFora.has(String(e.playId)) &&
-            !usadosFora.has(String(e.entryId)) &&
-            jogadaRealCofre(e))
+        let candidatas = entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && !usadosFora.has(String(e.playId)) && !usadosFora.has(String(e.entryId)) && jogadaRealCofre(e));
+        // Obrigatorio 3 reais: se usadosFora (plays/bifurcacoes antigas
+        // com mesmo playId) zerou, relaxa so isso; respondida nunca volta.
+        if (candidatas.length < 3) candidatas = entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
         const diagnostico = { versaoCofre: 'jogada-real-v2',
           entradas: entries.length,
@@ -4851,6 +4870,13 @@ export function createHandler({ store: storeRaw, env }) {
             resultado: nova.resultado || e.resultado || null,
             atualizadoEm: todaySaoPaulo() } : e;
         });
+        // Teto 200 expulsava as jogadas novas COM cena (duvidas=0 com
+        // comCenaReal=18): cena real do estudo entra, sai sem cena.
+        { const comCena = merged.entries.filter(e=>jogadaRealCofre(e));
+          const faltam = novas.filter(n=>jogadaRealCofre(n) && !merged.entries.some(e=>e.playId===n.playId));
+          for (const n of faltam) { const idx = merged.entries.findIndex(e=>!jogadaRealCofre(e) && !novaPorPlay.has(e.playId));
+            if (idx>=0) { merged.evicted.push({...merged.entries[idx], motivo:'saiu_pra_cena_real_cofre'}); merged.entries[idx]={...n, cena:n.cena, origem:'estudo-replay'}; }
+            else if (merged.entries.length < COFRE_CAP) merged.entries.push(n); } }
         const excluirIds = new Set(excluir.map(x => x.playId));
         const kept = merged.entries.filter(e => !excluirIds.has(e.playId));
         const removedByStudy = merged.entries

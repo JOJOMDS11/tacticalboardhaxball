@@ -129,7 +129,7 @@ details.stitch-details{margin-top:10px}details.stitch-details summary{cursor:poi
 .calleg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;opacity:.85}
 .calleg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:5px}
 .calleg .g{background:#22c55e}.calleg .r{background:#ef4444}.calleg .n{border:2px solid #55507a}
-</style>
+.card,.mr-lance,table{border:3px solid #6d28d9!important} .dm-popout,.popout{border:3px solid #a855f7!important}</style>
 <style id="thor-comentarios-linha">table{width:100%}td,th{white-space:normal!important;word-break:break-word;vertical-align:top}td:last-child{min-width:340px}</style><style id="cal-compacto-20261229">
 .history-cal.cal-compacto{max-width:360px;margin:10px auto;padding:10px}
 .cal-compacto .history-cal-head{display:flex;align-items:center;gap:6px;justify-content:space-between}
@@ -459,7 +459,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
     </div>
     <section class="card section" data-view="replays" id="meus-replays" aria-label="Meus replays salvos">
       <h2 class="panel-title">🎬 Meus replays salvos (só adm)</h2>
-      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, marca os quadradinhos e ele responde na hora — criticando o lance desenhado, podendo refutar passe/movimentação/azul, não só reagindo às caixinhas. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
+      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, manda tua mensagem sem botão fixo e ele responde na hora criando as caixinhas com as dúvidas dele — criticando o lance desenhado, podendo refutar passe/movimentação/azul, não só reagindo às caixinhas. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
       <div id="mrStatus" class="stat-sub" role="status">Carregando jogadas salvas…</div>
       <div id="mrLista"></div>
       <div id="mrDetalhe"></div>
@@ -2086,7 +2086,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
  function close(){pop.hidden=true;btn.setAttribute('aria-expanded','false');}
  btn.onclick=e=>{e.stopPropagation();if(pop.hidden){month=(getSel()||hojeBR()).slice(0,7);render();pop.hidden=false;btn.setAttribute('aria-expanded','true');}else close();};
  document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('.calwrap'))close();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.dm-popout,.popout,[data-popout]').forEach(x=>x.hidden=true)});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  updateBtn();
  return updateBtn;
 }
@@ -3503,10 +3503,20 @@ function desenha(cv,f){const g=cv.getContext('2d');
   g.fillStyle=cor;g.fill();g.strokeStyle='#111';g.stroke();
   g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';
   g.fillText(r,600+p[0],274+p[1])};
- f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','B2','B3'][i]));
+ f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','VL','PV'][i]));
  f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
  g.beginPath();g.arc(600+f.b[0],270+f.b[1],7,0,7);
  g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke()}
+function pintaCaixinhas(box,j,passo,caixinhas){box.replaceChildren(); if(!caixinhas?.length)return;
+ box.append(el('b','','❓ Caixinhas que o THOR criou desse lance'));
+ const respostas=[];
+ caixinhas.forEach(c=>{const card=el('div','mr-lance');card.append(el('p','',c.pergunta));const marcados=new Set();
+  (c.opcoes||[]).forEach(op=>{const b=el('button','',op);b.onclick=()=>{marcados.has(op)?marcados.delete(op):marcados.add(op);b.classList.toggle('on')};card.append(b)});
+  const ta=document.createElement('textarea');ta.placeholder='Ou escreve tua resposta…';card.append(ta);
+  respostas.push(()=>({passo,caixinha:c.id,pergunta:c.pergunta,marcados:[...marcados],texto:ta.value.trim()}));box.append(card)});
+ const enviar=el('button','mr-enviar','Enviar respostas das caixinhas pro THOR');
+ enviar.onclick=async()=>{enviar.disabled=true;try{const d=await api('/jogadas-salvas/caixinhas',{id:j.id,respostas:respostas.map(f=>f())});sel=d.jogada;$('mrStatus').textContent='✅ '+(d.receipt?.note||'')}catch(e){$('mrStatus').textContent='Não enviou caixinhas: '+e.message}enviar.disabled=false};
+ box.append(enviar)}
 function feedbackAtual(){return sel?.feedbackDraft||sel?.feedback||{lances:[]}}
 function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  if(timer){clearInterval(timer);timer=null}
@@ -3582,41 +3592,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
    (p.fim?' ('+p.fim+')':'')));
   const lanceFb=(fb.lances||[]).find(l=>l.passo===p.passo)||
    {explicacao:'',quadradinhos:[]};
-  const quad=el('div','mr-quad');
-  Object.entries(quadradinhos).forEach(([id,rot])=>{
-   const b=el('button',lanceFb.quadradinhos.includes(id)?'on':'',rot);
-   b.disabled=semServidor;
-   b.onclick=async()=>{if(b.classList.contains('on'))return;
-    b.disabled=true;
-    try{const d=await api('/jogadas-salvas/quadradinho',
-      {id:j.id,passo:p.passo,quadradinho:id,
-       texto:ta.value.trim()||undefined});
-     sel=d.jogada;b.classList.add('on');
-     respostas[p.passo].textContent='🧠 THOR: '+d.respostaThor+
-      '\n'+(d.receipt?.note||'');respostas[p.passo].hidden=false}
-    catch(e){respostas[p.passo].textContent='Não marcou: '+e.message;
-     respostas[p.passo].hidden=false}
-    b.disabled=false};
-   quad.append(b)});
-  const ta=document.createElement('textarea');
-  ta.placeholder='Explica o lance '+p.passo+' inteiro: o que tu quiseste fazer, o que o azul fez, onde a jogada ganhou/perdeu…';
-  ta.value=lanceFb.explicacao||'';ta.disabled=semServidor;
-  ta.dataset.passo=p.passo;ta.className='mr-explicacao';
-  const responder=el('button','','🧠 THOR, critica esse lance');
-  responder.disabled=semServidor;
-  const resp=el('div','mr-resposta');resp.hidden=true;
-  respostas[p.passo]=resp;
-  responder.onclick=async()=>{responder.disabled=true;
-   try{const marcados=[...quad.querySelectorAll('button.on')]
-     .map(b=>Object.keys(quadradinhos)
-      .find(k=>quadradinhos[k]===b.textContent));
-    const d=await api('/jogadas-salvas/lance',{id:j.id,
-     lance:{passo:p.passo,explicacao:ta.value.trim(),
-      quadradinhos:marcados}});
-    sel=d.jogada;resp.textContent='🧠 THOR: '+d.respostaThor+
-     '\n'+(d.receipt?.note||'');resp.hidden=false}
-   catch(e){resp.textContent='Não respondeu: '+e.message;resp.hidden=false}
-   responder.disabled=false};
+  const quad=el('div','mr-caixinhas-thor');
   card.append(quad,ta,el('div','mr-row'),resp);
   card.querySelector('.mr-row').append(responder);box.append(card)});
  const geral=el('div','mr-geral');
@@ -3652,9 +3628,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
   const lances=j.passos.map(p=>{const ta=box.querySelector(
     'textarea.mr-explicacao[data-passo="'+p.passo+'"]');
    const card=ta.closest('.mr-lance');
-   const marcados=[...card.querySelectorAll('.mr-quad button.on')]
-    .map(b=>Object.keys(quadradinhos)
-     .find(k=>quadradinhos[k]===b.textContent)).filter(Boolean);
+   const marcados=[];
    return{passo:p.passo,explicacao:ta.value.trim(),
     quadradinhos:marcados}});
   try{const d=await api('/jogadas-salvas/enviar',{id:j.id,feedback:{
@@ -3677,7 +3651,7 @@ const MOTIVO_CT={'excluiu_sozinho_estudando':'excluiu sozinho estudando',
   'removida na revisão (motivo antigo não gravado)'};
 async function carregaTimeline(){try{const d=await api('/cofre');
   const tl=d.timeline;if(!tl)throw new Error('timeline ainda não veio do servidor');
-  ctEventos=tl.eventos||[];const c=tl.contagens||{};
+  ctEventos=tl.eventos||[];const c=tl.contagens||{};window.__cofreAtual=c.atualTexto||((c.atual??0)+'/'+(c.cap||200));
   $('ctStatus').textContent=tl.note||'';
   const box=$('ctContagens');box.replaceChildren(
    el('span','ct-chip','apagou: '+(c.apagou||0)),

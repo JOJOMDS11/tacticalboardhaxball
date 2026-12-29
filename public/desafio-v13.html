@@ -2030,12 +2030,12 @@ function geraGif(frames){
   f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','VL','PV'][i]));
   f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
   g.beginPath();g.arc(360+f.b[0]*0.6,162+f.b[1]*0.6,5,0,7);g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke();
-  g.fillStyle='rgba(20,8,32,.88)';g.beginPath();g.roundRect(195,2,330,26,13);g.fill();
+  g.fillStyle='rgba(20,8,32,.88)';g.beginPath();g.roundRect(150,0,420,24,12);g.fill();
   g.strokeStyle='#b917ff';g.lineWidth=2;g.stroke();
   g.fillStyle='#fff';g.font='bold 15px Arial';g.textAlign='left';
   g.fillText('⚽ JOJO Haxball',205,20);
   g.fillStyle='#e9b3ff';g.font='13px Arial';
-  g.fillText('haxballboard.netlify.app',170,22);
+  g.fillText('haxballboard.netlify.app',330,20);
   const img=g.getImageData(0,0,W,H).data,idx=new Uint8Array(W*H);
   for(let i=0;i<W*H;i++){const d=((i%W)+(i/W|0))%2?10:-10;idx[i]=(((Math.max(0,Math.min(255,img[i*4]+d)))>>5)<<5)|(((Math.max(0,Math.min(255,img[i*4+1]+d)))>>5)<<2)|((Math.max(0,Math.min(255,img[i*4+2]+d)))>>6)}
   pushS('!\xF9\x04\x00');push16(6);bytes.push(0,0);
@@ -2067,7 +2067,7 @@ function desenhaFrame(f){const cv=$('jogadaSalvaCanvas'),g=cv.getContext('2d');
   g.fillStyle=cor;g.fill();g.lineWidth=3;g.strokeStyle='#111';g.stroke();
   g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';
   g.fillText(rotulo,600+p[0],274+p[1])};
- f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','B2','B3'][i]));
+ f.d.forEach((p,i)=>disco(p,'#1e88e5',['GK','VL','PV'][i]));
  f.a.forEach((p,i)=>disco(p,'#e53935',NM[i]));
  g.beginPath();g.arc(600+f.b[0],270+f.b[1],7,0,7);
  g.fillStyle='#9b10e0';g.fill();g.strokeStyle='#fff';g.stroke()}
