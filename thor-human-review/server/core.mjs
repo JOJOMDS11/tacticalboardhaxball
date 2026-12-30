@@ -7290,8 +7290,9 @@ export function createHandler({ store: storeRaw, env }) {
         const entradas = decidirCofre(await cofreEntries().catch(() => []));
         const mapas = { GK: {}, VL: {}, PV: {}, geral: {} };
         const cats = {};
+        const evidencias = { GK: {}, VL: {}, PV: {}, geral: {} };
         let comPosicao = 0;
-        for (const e of entradas) {
+        for (const [idxEntrada, e] of entradas.entries()) {
           const jog = jogadaRealCofre(e);
           const frames = jog?.frames || e?.cena?.jogada || e?.cena?.frames ||
             e?.cena?.A || e?.frames || e?.jogada || [];
@@ -7317,6 +7318,7 @@ export function createHandler({ store: storeRaw, env }) {
             Array.isArray(direta) ? direta : [direta.x, direta.y]);
           if (!pontos.length) continue;
           comPosicao++;
+          const tocadas = new Set();
           for (const bola of pontos) {
             const bx = Math.abs(bola[0]) > 700 ? bola[0] - 620 : bola[0];
             const by = Math.abs(bola[1]) > 400 ? bola[1] - 270 : bola[1];
@@ -7326,6 +7328,37 @@ export function createHandler({ store: storeRaw, env }) {
             const w = peso / pontos.length;
             mapas.geral[zona] = (mapas.geral[zona] || 0) + w;
             if (pos) mapas[pos][zona] = (mapas[pos][zona] || 0) + w;
+            tocadas.add(zona);
+            // aud88: evidencia real por posicao/zona pra gerar a duvida
+            // na hora (nada de 5 textos fixos iguais pra todo mundo)
+            for (const pk of ['geral', pos].filter(Boolean)) {
+              const ev = evidencias[pk][zona] ||= { jogadas: new Set(),
+                cats: {}, marcas: {}, quem: {}, acoes: {}, temas: [],
+                bolaX: 0, bolaY: 0, bolaPeso: 0, conv: 0 };
+              ev.jogadas.add(idxEntrada);
+              ev.bolaX += (bx + 620) / 1240 * 100 * w;
+              ev.bolaY += (by + 270) / 540 * 100 * w;
+              ev.bolaPeso += w;
+            }
+          }
+          for (const zona of tocadas) {
+            for (const pk of ['geral', pos].filter(Boolean)) {
+              const ev = evidencias[pk][zona];
+              const catE = String(e.category || 'lance').replace(/_/g, ' ');
+              ev.cats[catE] = (ev.cats[catE] || 0) + 1;
+              ev.marcas[e.marca || 'duvida'] = (ev.marcas[e.marca || 'duvida'] || 0) + 1;
+              if (quem?.label) ev.quem[quem.label] = (ev.quem[quem.label] || 0) + 1;
+              for (const op of (e.numbers?.opcoes || [])) {
+                const rot = rotuloOpcaoCofre(op);
+                if (rot) ev.acoes[rot] = (ev.acoes[rot] || 0) + 1;
+              }
+              if (e.temaDuvida && ev.temas.length < 2 &&
+                  !ev.temas.includes(String(e.temaDuvida).slice(0, 120)))
+                ev.temas.push(String(e.temaDuvida).slice(0, 120));
+              const pA = Number.isFinite(e?.opiniao?.probabilityA)
+                ? e.opiniao.probabilityA : 0.5;
+              ev.conv += Math.max(pA, 1 - pA);
+            }
           }
           const cat = String(e.category || 'lance').replace(/_/g, ' ');
           cats[cat] = (cats[cat] || 0) + peso;
@@ -7335,18 +7368,88 @@ export function createHandler({ store: storeRaw, env }) {
             mapa[z] = Math.round(mapa[z] * 10) / 10;
         const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1])
           .slice(0, 5).map(([c]) => c);
-        const opcoes = pos => [
-          'Travo no tempo: não sei se espero ou solto já nessa zona',
-          'Travo na escolha: passe ou chute/carregar aqui me confunde',
-          'Travo na posição anterior: chego mal colocado nessa zona',
-          'Travo lendo o azul: não sei quem vai cortar aqui',
-          'Travo no apoio: não sei onde o companheiro tinha que estar'];
+        // aud88: duvida e botoes gerados NA HORA da evidencia daquela
+        // posicao/zona (jogadas reais do cofre que esquentaram ali).
+        const ondeZona = zona => {
+          const [l, c] = zona.split('-').map(Number);
+          return (c <= 1 ? 'perto do gol vermelho' : c >= 4
+            ? 'perto do gol azul' : 'no meio do campo') + ', ' +
+            (l === 0 ? 'parte de cima' : l === 3 ? 'parte de baixo' : 'miolo');
+        };
+        const gerarDuvidaZona = (pk, zona, ev) => {
+          const n = ev.jogadas.size;
+          const calor = mapas[pk][zona] || 0;
+          const top = obj => Object.entries(obj).sort((a, b) => b[1] - a[1]);
+          const catTop = top(ev.cats)[0]?.[0] || 'lance';
+          const quemTop = top(ev.quem)[0]?.[0] || null;
+          const role = pk !== 'geral' ? pk
+            : (quemTop ? quemTop.split(' ')[0] : 'jogador');
+          const quemTxt = pk !== 'geral' ? 'o ' + pk + ' vermelho'
+            : quemTop ? 'o ' + quemTop : 'o jogador da zona';
+          const acoes = top(ev.acoes).map(([a]) => role === 'GK'
+            ? a.replace('pressionar quem tá com a bola', 'sair pra abafar')
+               .replace('segurar a posicao', 'ficar na linha') : a);
+          const onde = ondeZona(zona);
+          const fraca = n < 3 || (entradas.length > 0 &&
+            comPosicao / entradas.length < 0.2);
+          const conv = n ? Math.round(ev.conv / n * 100) : null;
+          const duvida = (fraca
+            ? 'Amostra fraca: só ' + comPosicao + '/' + entradas.length +
+              ' jogadas do cofre têm posição e ' + n + (n === 1 ? ' passou' : ' passaram') + ' aqui — ' +
+              'não cravo que travo, é só o sinal que tem. '
+            : '') + 'Nas ' + n + ' jogada(s) do cofre ' + onde +
+            ' (zona ' + zona + ', maioria ' + catTop + '), minha dúvida é ' +
+            quemTxt + (conv ? ', com só ' + conv + '% de convicção média' : '') +
+            '. Calor ' + calor + ' não é % nem chance: é a soma dos pesos ' +
+            'dessas jogadas (dúvida pesa 3).' +
+            (ev.temas[0] ? ' O que eu fico pensando: ' + ev.temas[0] + '.' : '');
+          const par = acoes.length >= 2
+            ? acoes[0] + ' ou ' + acoes[1] : null;
+          const porRole = {
+            GK: catTop === 'defensiva'
+              ? ['GK sair pra abafar ' + onde + ' era o certo',
+                 'GK ficar na linha ' + onde + ' era o certo',
+                 'GK saiu e abriu o gol atrás dele']
+              : ['GK soltar rápido a bola ' + onde + ' era o certo',
+                 'GK sair jogando com o VL ' + onde + ' era o certo',
+                 'GK demorou e deixou a pressão chegar'],
+            VL: ['VL virar o jogo ' + onde + ' era o certo',
+                 'VL tocar curto e dar apoio ' + onde + ' era o certo',
+                 'VL ficou escondido atrás da marcação ' + onde],
+            PV: ['PV girar pra frente ' + onde + ' era o certo',
+                 'PV devolver pro VL ' + onde + ' era o certo',
+                 'PV de costas pro gol azul já chegou torto ' + onde],
+          };
+          const opcoes = [...new Set([
+            par ? role + ' ' + onde + ': ' + par + ' — qual era a certa?'
+              : null,
+            ...(porRole[role] || [
+              role + ' decidiu certo ' + onde,
+              role + ' demorou pra decidir ' + onde,
+              role + ' chegou mal posicionado ' + onde]),
+            catTop === 'sem bola'
+              ? role + ' sem bola tinha que fechar a linha do passe ' + onde
+              : role + ' leu mal quem do azul ia cortar ' + onde,
+            'Foi a posição anterior d' + quemTxt + ', antes de chegar ' + onde,
+          ].filter(Boolean))].slice(0, 5);
+          return { duvida, opcoes, fraca, jogadas: n, calor,
+            bola: ev.bolaPeso ? {
+              x: Math.round(ev.bolaX / ev.bolaPeso * 10) / 10,
+              y: Math.round(ev.bolaY / ev.bolaPeso * 10) / 10,
+              fonte: 'posição média real da bola nas jogadas dessa zona',
+            } : null };
+        };
+        const duvidas = {};
+        for (const pk of Object.keys(evidencias)) {
+          duvidas[pk] = {};
+          for (const [zona, ev] of Object.entries(evidencias[pk]))
+            if ((mapas[pk][zona] || 0) > 0)
+              duvidas[pk][zona] = gerarDuvidaZona(pk, zona, ev);
+        }
         return json({ ok: true, geradoEm: new Date().toISOString(),
-          totalCofre: entradas.length, comPosicao, mapas,
+          totalCofre: entradas.length, comPosicao, mapas, duvidas,
           topCategorias: topCats,
-          opcoesPorPosicao: { GK: opcoes('GK'), VL: opcoes('VL'),
-            PV: opcoes('PV'), geral: opcoes('geral') },
-          nota: 'Calor = dúvida do cofre por zona da bola (dúvida pesa 3). Sem posição gravada não entra, sem inventar.' });
+          nota: 'Calor = soma dos pesos das jogadas do cofre por zona da bola (dúvida pesa 3), não é % nem chance. Sem posição gravada não entra, sem inventar.' });
       }
       if (route === '/admin/mapa-calor/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm.' }, 403);
@@ -7363,11 +7466,11 @@ export function createHandler({ store: storeRaw, env }) {
         await store.setNew(key, rec);
         const relido = await store.get(key).catch(() => null);
         return json({ ok: true, recibo: !!relido, rec,
-          caixinhas: ['Travo no tempo: espero ou solto já nessa zona?','Travo na escolha: passe ou chute aqui?','Travo lendo o azul: quem corta aqui?','Travo no apoio: onde o companheiro tinha que estar?'],
+          caixinhas: [],
           thorResponde: 'Anotei essa dúvida do mapa (' + rec.posicao +
             (rec.zona ? ', zona ' + rec.zona : '') + '): “' +
             (rec.opcaoEscolhida || rec.texto) + '”. Vou olhar as jogadas ' +
-            'dessa zona na reflexão das 04:00 e te respondo no inbox — ' +
+            'dessa zona na minha reflexão e te respondo no inbox — ' +
             'se eu discordar da leitura, digo o porquê.' });
       }
       if (route === '/admin/benchmark-feedback' && request.method === 'POST') {
