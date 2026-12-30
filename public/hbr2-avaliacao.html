@@ -1699,46 +1699,14 @@ section.layout .seg{max-width:none!important}
 .teach{max-width:none!important}
 html,body{overflow-x:clip!important;max-width:100vw!important}
 </style>
-<script>
-/* aud85 lupinha: zoom SO no campo do replay (canvas), nunca na pagina.
-   Clique cicla 100% -> 150% -> 200% -> 100%. Com zoom, arrastar move
-   (pan) dentro do campo; duplo clique volta pra 100%. Controles do
-   replay (play/velocidade/seek) ficam fora e nao mudam de tamanho. */
-(()=>{const monta=()=>{
-  const wrap=document.querySelector('.field-wrap');
-  const canvas=document.getElementById('field');
-  if(!wrap||!canvas||wrap.querySelector('.aud85-lupa'))return;
-  const btn=document.createElement('button');
-  btn.type='button';btn.className='aud85-lupa';
-  btn.setAttribute('aria-label','Zoom só no campo do replay');
-  btn.title='Zoom só no campo — clique pra aumentar, arrasta pra mover, duplo clique volta';
-  btn.innerHTML='🔍<span class="pct">100%</span>';
-  wrap.appendChild(btn);
-  let zoom=1,panX=0,panY=0;
-  const aplica=()=>{
-    const maxX=wrap.clientWidth*(zoom-1)/2,maxY=wrap.clientHeight*(zoom-1)/2;
-    panX=Math.max(-maxX,Math.min(maxX,panX));
-    panY=Math.max(-maxY,Math.min(maxY,panY));
-    canvas.style.transform=zoom===1?'':'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
-    wrap.classList.toggle('aud85-zoom',zoom>1);
-    btn.querySelector('.pct').textContent=Math.round(zoom*100)+'%';
-  };
-  btn.onclick=e=>{e.preventDefault();e.stopPropagation();
-    zoom=zoom===1?1.5:zoom===1.5?2:1;
-    if(zoom===1){panX=0;panY=0;}
-    aplica();};
-  canvas.addEventListener('dblclick',e=>{e.preventDefault();zoom=1;panX=0;panY=0;aplica();});
-  let drag=null;
-  canvas.addEventListener('pointerdown',e=>{
-    if(zoom===1)return;
-    drag={x:e.clientX,y:e.clientY,panX,panY};
-    canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{
-    if(!drag)return;
-    panX=drag.panX+(e.clientX-drag.x);panY=drag.panY+(e.clientY-drag.y);aplica();});
-  const solta=()=>{drag=null;};
-  canvas.addEventListener('pointerup',solta);
-  canvas.addEventListener('pointercancel',solta);
-  window.addEventListener('resize',aplica);
- };monta();document.addEventListener('DOMContentLoaded',monta);})();
-</script>
+
+
+<style id="aud90">
+#playMeta,#plays{display:none!important}
+.aud85-lupa{display:none!important}
+html body section .field-wrap,html body .field-wrap{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:6px 0!important;padding:0!important}
+html body #field{display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:1200/540;transform:none!important}
+@media(min-width:1200px){main.wrap,main .wrap,.wrap{width:min(1400px,calc(100vw - 370px))!important}}
+main{padding-bottom:140px!important}
+.aspect span{font-size:13.5px!important}.aspect .mini button{font-size:12.5px!important}
+</style>
