@@ -107,7 +107,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
    com tentar de novo; reduced-motion = bola parada pulsando suave. */
 (function(){
   var css=document.createElement('style');
-  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.45)/* aud86: area escura nao cobre a tela */;display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.45);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
    +'#thorLoading .cx{text-align:center;max-width:92vw}'
    +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
    +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
@@ -131,6 +131,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
       +'<span class="bola"></span></div><div class="txt"></div><div class="demora"></div></div>';
     el.querySelector('.txt').textContent=texto||'carregando\u2026';
     (document.body||document.documentElement).appendChild(el);
+    setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},4000);/*aud87 nunca preso*/
     timer=setTimeout(function(){
       if(!el)return;
       var d=el.querySelector('.demora');
@@ -146,7 +147,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
   };
 })();
 </script>
-<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},2500)/* aud86: loading some rapido, nunca preso escuro */;</script>
+<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},2500);</script>
 
 <div id="jojoLanguageBar" class="jojo-language-bar" role="group" aria-label="Idioma">
   <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2030%2021%27%3E%3Crect%20width%3D%2730%27%20height%3D%2721%27%20fill%3D%27%23009739%27%2F%3E%3Cpath%20d%3D%27M15%202%2028%2010.5%2015%2019%202%2010.5Z%27%20fill%3D%27%23fedD00%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2710.5%27%20r%3D%274%27%20fill%3D%27%23012169%27%2F%3E%3C%2Fsvg%3E" alt="" aria-hidden="true"><span>PT</span></button>
@@ -5046,7 +5047,32 @@ body>*{margin-left:auto;margin-right:auto}
 #zoom2000 button{width:auto;min-width:26px;padding:0 7px;font-size:13px}
 @media(max-width:900px){#aud31-stage{grid-template-columns:1fr!important}#aud31-stage #c{width:100%!important;grid-column:1}#aud31-stage #bar{width:100%!important;grid-column:1}}
 </style>
-
+<script>
+// aud33: importante DO LADO de verdade. Camadas antigas (patch2000 e
+// afins) forcavam campo/comandos a 1040px !important e jogavam o trilho
+// pra baixo gigante; inline !important vence todas sem mexer no motor.
+(()=>{const aplica=()=>{const s=document.getElementById('aud31-stage'),
+ c=document.getElementById('c'),b=document.getElementById('bar');
+ if(!s||!c||!b)return;
+ // patch0014 puxa o canvas de volta pro palco nos timeouts: recoloca
+ if(c.parentElement!==s)s.prepend(c);
+ if(b.parentElement!==s)s.append(b);
+ const lado=innerWidth>900;
+ s.style.setProperty('display','grid','important');
+ s.style.setProperty('grid-template-columns',lado?'minmax(0,1fr) 172px':'1fr','important');
+ s.style.setProperty('gap','8px','important');
+ c.style.setProperty('width','100%','important');
+ c.style.setProperty('min-width','0','important');
+ c.style.setProperty('grid-column','1','important');
+ c.style.setProperty('grid-row','1','important');
+ c.style.setProperty('margin','0','important');
+ b.style.setProperty('width',lado?'172px':'100%','important');
+ b.style.setProperty('grid-column',lado?'2':'1','important');
+ b.style.setProperty('grid-row',lado?'1':'2','important');
+ b.style.setProperty('margin','0','important');};
+ aplica(); /* aud81: sem observer/resize/timeout brigando com o tamanho final (piscava) */
+})();
+</script>
 
 <style>
 /* aud34: campo MAIOR (zoom de verdade), importante DO LADO, comandos
@@ -5509,7 +5535,36 @@ body:not(.casa)>.r{margin:1px 0!important;font-size:16px!important}
 #passWaitRow small{flex:0 1 300px!important;margin:0!important;text-align:left!important}
 @media(max-width:900px){#passWaitRow{flex-wrap:wrap!important}#passWaitRow small{flex:1 1 100%!important;text-align:center!important}}
 </style>
-
+<script>
+// aud41b: aud33 forcava inline !important (campo col1, trilho 172px);
+// aqui o layout novo afirma inline do mesmo jeito, sempre.
+(()=>{const afirma=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  br=document.getElementById('bar'),cm=document.getElementById('aud34-cmds'),
+  rail=document.getElementById('aud41-jogadores'),msg=document.getElementById('msg');
+ if(!st||!cv||!br)return;
+ const lado=innerWidth>900,imp='important';
+ st.style.setProperty('display','grid',imp);
+ st.style.setProperty('grid-template-columns',lado?'190px minmax(0,1fr) 0px':'1fr',imp);
+ st.style.setProperty('gap','7px',imp);
+ if(cm){cm.style.setProperty('grid-column',lado?'1 / -1':'1',imp);
+  cm.style.setProperty('grid-row','1',imp);cm.style.setProperty('width','100%',imp)}
+ cv.style.setProperty('grid-column',lado?'2':'1',imp);
+ cv.style.setProperty('grid-row','2',imp);
+ cv.style.setProperty('width',lado?'min(100%,calc((100vh - '+(innerWidth>=1200?399:452)+'px)*2.2222))':'100%',imp);
+ cv.style.setProperty('min-width',lado?'540px':'0',imp);
+ cv.style.setProperty('justify-self','center',imp);
+ if(rail){rail.style.setProperty('grid-column','1',imp);
+  rail.style.setProperty('grid-row',lado?'2':'3',imp)}
+ br.style.setProperty('grid-column',lado?'3':'1',imp);
+ br.style.setProperty('grid-row',lado?'2':'4',imp);
+ br.style.setProperty('width',lado?'220px':'100%',imp);
+ br.style.setProperty('position','static',imp);
+ if(msg){msg.style.setProperty('grid-column',lado?'1 / -1':'1',imp);
+  msg.style.setProperty('grid-row',lado?'3':'5',imp)}
+};
+afirma();/* aud81: afirma 1x; intervalo 300ms brigava com aud43/aud47d = tela piscando/zoom voltando */})();
+</script>
 
 <style>
 /* aud41c: trilho movimentos na altura do campo, chips/zoom curtos */
@@ -5563,9 +5618,56 @@ f();setInterval(f,500);})();
 }
 </style>
 
+<script>
+// aud41g: camada antiga (aud33) reaplica inline em timeouts/observer;
+// reafirma na hora que ela mexer, sem esperar o intervalo.
+(()=>{let ocupado=false;
+ const confere=()=>{return;if(ocupado)return;
+  const cv=document.getElementById('c'),st=document.getElementById('aud31-stage');
+  if(!cv||!st||innerWidth<=900)return;
+  if(cv.style.width.includes('vh')&&st.style.gridTemplateColumns.includes('150px'))return;
+  ocupado=true;
+  const imp='important',cm=document.getElementById('aud34-cmds'),
+   br=document.getElementById('bar'),rail=document.getElementById('aud41-jogadores'),
+   msg=document.getElementById('msg');
+  st.style.setProperty('display','grid',imp);
+  st.style.setProperty('grid-template-columns','190px minmax(0,1fr) 0px',imp);
+  if(cm){cm.style.setProperty('grid-column','1 / -1',imp);cm.style.setProperty('grid-row','1',imp)}
+  cv.style.setProperty('grid-column','2',imp);cv.style.setProperty('grid-row','2',imp);
+  cv.style.setProperty('width','min(100%,calc((100vh - '+(innerWidth>=1200?399:452)+'px)*2.2222))',imp);
+  if(rail){rail.style.setProperty('grid-column','1',imp);rail.style.setProperty('grid-row','2',imp)}
+  if(br){br.style.setProperty('grid-column','3',imp);br.style.setProperty('grid-row','2',imp);
+   br.style.setProperty('width','260px',imp);br.style.setProperty('position','static',imp)}
+  if(msg){msg.style.setProperty('grid-column','1 / -1',imp);msg.style.setProperty('grid-row','3',imp)}
+  ocupado=false};
+ new MutationObserver(()=>setTimeout(confere,0))
+  .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+ setInterval(confere,150);confere();})();
+</script>
 
-
-
+<script>
+// aud41h: celular tambem reafirma (comandos em cima, campo, jogadores, movimentos)
+(()=>{const confere=()=>{if(innerWidth>900)return;
+ const cv=document.getElementById('c'),st=document.getElementById('aud31-stage'),
+  cm=document.getElementById('aud34-cmds'),br=document.getElementById('bar'),
+  rail=document.getElementById('aud41-jogadores'),msg=document.getElementById('msg');
+ if(!cv||!st||!cm)return;
+ if(cm.style.gridRow==='1'&&cv.style.gridRow==='2')return;
+ const imp='important';
+ st.style.setProperty('display','grid',imp);
+ st.style.setProperty('grid-template-columns','1fr',imp);
+ cm.style.setProperty('grid-column','1',imp);cm.style.setProperty('grid-row','1',imp);
+ cm.style.setProperty('width','100%',imp);
+ cv.style.setProperty('grid-column','1',imp);cv.style.setProperty('grid-row','2',imp);
+ cv.style.setProperty('width','100%',imp);cv.style.setProperty('min-width','0',imp);
+ if(rail){rail.style.setProperty('grid-column','1',imp);rail.style.setProperty('grid-row','3',imp)}
+ if(br){br.style.setProperty('grid-column','1',imp);br.style.setProperty('grid-row','4',imp);
+  br.style.setProperty('width','100%',imp);br.style.setProperty('position','static',imp)}
+ if(msg){msg.style.setProperty('grid-column','1',imp);msg.style.setProperty('grid-row','5',imp)}};
+new MutationObserver(()=>setTimeout(confere,0))
+ .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+setInterval(confere,150);confere();})();
+</script>
 
 <style>
 /* aud41i: celular sem texto cortado */
@@ -5611,7 +5713,66 @@ f();setInterval(f,500);})();
  #msg{width:100%!important;box-sizing:border-box!important}
 }
 </style>
-
+<script>
+// aud42: mede a altura que sobra de verdade (janela ou, no iframe do
+// shell, a janela do pai menos onde o iframe comeca) e dimensiona o
+// bloco inferior inteiro: campo o maior possivel sem estourar a tela,
+// paineis colados nele e botoes na mesma largura do bloco.
+(()=>{return;const JOG=190,MOV=0,GAP=8;let ultimo='';
+ const ajusta=()=>{
+  const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+   rail=document.getElementById('aud41-jogadores'),br=document.getElementById('bar'),
+   cm=document.getElementById('aud34-cmds'),msg=document.getElementById('msg');
+  if(!st||!cv||!cm||innerWidth<=900||document.body.classList.contains('casa'))return;/*aud87*/
+  const asp=(cv.width||1200)/(cv.height||540);
+  const larguraBody=Math.min(document.body.clientWidth,1600);
+  const campoMaxLargura=larguraBody-JOG-MOV-GAP*2-4;
+  // fundo da tela em coordenadas do documento deste frame
+  let fundo=scrollY+innerHeight;
+  try{if(window.frameElement&&window.parent!==window){
+   const topoFrame=window.frameElement.getBoundingClientRect().top;
+   fundo=Math.min(fundo,scrollY+window.parent.innerHeight-topoFrame);
+  }}catch(_){}
+  const cmR=cm.getBoundingClientRect();
+  const campoTopo=cmR.bottom+scrollY+GAP;
+  const msgH=msg?Math.max(msg.getBoundingClientRect().height,20):20;
+  const alturaSobra=fundo-10-campoTopo-GAP-msgH;
+  let campoW=Math.min(campoMaxLargura,Math.floor(alturaSobra*asp));
+  campoW=Math.max(540,Math.min(campoW,campoMaxLargura));
+  const blocoW=campoW+JOG+MOV+GAP*2;
+  const chave=blocoW+'x'+campoW;
+  if(chave===ultimo)return;ultimo=chave;
+  const imp='important';
+  st.style.setProperty('display','grid',imp);
+  st.style.setProperty('width',blocoW+'px',imp);
+  st.style.setProperty('max-width','100%',imp);
+  st.style.setProperty('grid-template-columns',JOG+'px '+campoW+'px '+MOV+'px',imp);
+  st.style.setProperty('gap',GAP+'px',imp);
+  st.style.setProperty('align-items','stretch',imp);
+  cm.style.setProperty('grid-column','1 / -1',imp);
+  cm.style.setProperty('grid-row','1',imp);
+  cm.style.setProperty('width','100%',imp);
+  cv.style.setProperty('grid-column','2',imp);
+  cv.style.setProperty('grid-row','2',imp);
+  cv.style.setProperty('width',campoW+'px',imp);
+  cv.style.setProperty('min-width','0',imp);
+  cv.style.setProperty('justify-self','stretch',imp);
+  if(rail){rail.style.setProperty('grid-column','1',imp);
+   rail.style.setProperty('grid-row','2',imp);
+   rail.style.setProperty('align-self','stretch',imp)}
+  if(br){br.style.setProperty('grid-column','3',imp);
+   br.style.setProperty('grid-row','2',imp);
+   br.style.setProperty('width',MOV+'px',imp);
+   br.style.setProperty('position','static',imp);
+   br.style.setProperty('align-self','stretch',imp)}
+  if(msg){msg.style.setProperty('grid-column','1 / -1',imp);
+   msg.style.setProperty('grid-row','3',imp);
+   msg.style.setProperty('width','100%',imp)}
+ };
+ ajusta();setInterval(ajusta,200);addEventListener('resize',ajusta);
+ try{window.parent&&window.parent.addEventListener('resize',ajusta)}catch(_){}
+})();
+</script>
 
 <style id="aud42b-ajuste">
 /* aud42b: painel preenche a altura do campo sem vazio interno;
@@ -5664,7 +5825,32 @@ f();setInterval(f,500);})();
  #hud2255 .vidas2255 b{font-size:24px!important}
 }
 </style>
-
+<script>
+// aud43: trava o campo no tamanho aprovado (altura <=46,5% da tela do
+// pai quando embutido), alinha a faixa Etapa/Vidas na largura exata do
+// bloco jogadores|campo|movimentos e garante zero scroll interno.
+(()=>{const ajusta=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  hud=document.getElementById('hud2255');
+ if(!st||!cv||innerWidth<=900)return;
+ let telaH=innerHeight;
+ try{if(window.parent!==window)telaH=window.parent.innerHeight}catch(_){}
+ const asp=(cv.width||1200)/(cv.height||540);
+ const tetoW=Math.floor(telaH*0.465*asp);
+ const atual=cv.getBoundingClientRect().width;
+ if(atual>tetoW+1){
+  const blocoW=tetoW+190+260+16,imp='important';
+  st.style.setProperty('width',blocoW+'px',imp);
+  st.style.setProperty('grid-template-columns','190px '+tetoW+'px 260px',imp);
+  cv.style.setProperty('width',tetoW+'px',imp);
+ }
+ if(hud){const bw=st.getBoundingClientRect().width;
+  if(bw>0){hud.style.setProperty('width',bw+'px','important');
+   hud.style.setProperty('max-width','100%','important')}}
+ if(scrollY)scrollTo(0,0);
+};
+ajusta();/* aud81: sem intervalo 250ms brigando pelo tamanho do campo */})();
+</script>
 
 <style id="aud43b-faixa">
 /* aud43b: faixa sem texto cortado e painel compacto em tela baixa
@@ -5759,7 +5945,24 @@ move();setInterval(move,500);})();
  #aud41-jogadores #aud36-hotkeys{font-size:10.5px!important;line-height:1.75!important}
 }
 </style>
-
+<script>
+// aud44b: reafirma trilhos 190/260 mantendo largura do campo travada
+(()=>{const f=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  br=document.getElementById('bar');
+ if(!st||!cv||innerWidth<=900)return;
+ const cw=Math.round(cv.getBoundingClientRect().width);if(!cw)return;
+ const imp='important',bloco=cw+190+260+16;
+ if(Math.round(st.getBoundingClientRect().width)!==bloco){
+  st.style.setProperty('width',bloco+'px',imp);
+  st.style.setProperty('grid-template-columns','190px '+cw+'px 260px',imp);
+ }
+ if(br)br.style.setProperty('width','260px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+};
+f();/* aud86: sem loop 300ms brigando pelo palco (piscava/zoom) */})();
+</script>
 
 <style id="aud44c">
 @media(min-width:901px){
@@ -5797,7 +6000,16 @@ f();setInterval(f,500);})();
  #aud41-jogadores,#aud31-stage #bar{overflow:hidden!important}
 }
 </style>
-
+<script>
+// aud44e: linha do campo travada na altura do campo, painel nao estica
+(()=>{const f=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const ch=Math.round(cv.getBoundingClientRect().height);if(!ch)return;
+ st.style.setProperty('grid-template-rows','auto '+ch+'px auto','important');
+};
+f();/* aud86: sem loop grid-rows */})();
+</script>
 
 <style id="aud44f">
 @media(min-width:901px){
@@ -5899,7 +6111,18 @@ f();setInterval(f,300);})();
  #aud41-jogadores #aud36-hotkeys{font-size:10.5px!important;grid-template-columns:1.15fr .85fr!important}
 }
 </style>
-
+<script>
+// aud46b: Desafio do dia centralizado de verdade
+(()=>{const f=()=>{document.querySelectorAll('div').forEach(e=>{
+ if(e.children.length===0&&/^Desafio do dia \d\/5/.test(e.textContent.trim())){
+  e.style.setProperty('position','static','important');
+  e.style.setProperty('text-align','center','important');
+  e.style.setProperty('margin','2px auto','important');
+  e.style.setProperty('font-size','16px','important');
+  e.style.setProperty('width','100%','important');
+ }});};
+f();setInterval(f,500);})();
+</script>
 
 <style id="aud47-faixa-acoes">
 /* aud47 ideia aprovada: embaixo do campo uma faixa so centralizada com
@@ -5949,11 +6172,69 @@ f();setInterval(f,300);})();
 f();setInterval(f,300);})();
 </script>
 
+<script>
+// aud47b: trava largura do campo no maior tamanho medido (sem encolher)
+(()=>{let travado=0;const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const cw=Math.round(cv.getBoundingClientRect().width);
+ travado=cw; /* aud82 sem trava: recalcula cabendo na tela */
+ if(!travado)return;
+ const imp='important',bloco=travado+190+8;
+ cv.style.setProperty('width',travado+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+travado+'px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();/* aud86: sem loop trava largura */})();
+</script>
 
+<script>
+// aud47c: trava pela largura inline do aud42, nao pelo rect cortado
+(()=>{let travado=0;const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const inline=parseInt(cv.style.width)||0;
+ const rect=Math.round(cv.getBoundingClientRect().width);
+ const cw=Math.max(inline,rect);
+ travado=cw; /* aud82 sem trava: recalcula cabendo na tela */
+ if(!travado)return;
+ const imp='important',bloco=travado+190+8;
+ cv.style.setProperty('width',travado+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+travado+'px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();/* aud86: sem loop trava largura */})();
+</script>
 
-
-
-
+<script>
+// aud47d: dimensionamento final autoritativo, campo travado no tamanho
+// aprovado, bloco = jogadores + campo, faixa embaixo sem duplicar
+(()=>{const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  cm=document.getElementById('aud34-cmds'),msg=document.getElementById('msg'),
+  fx=document.getElementById('aud47-faixa');
+ if(!st||!cv||!cm||innerWidth<=900)return;
+ let telaH=innerHeight,frameTopo=0;
+ try{if(window.parent!==window){telaH=window.parent.innerHeight;
+  frameTopo=window.frameElement?window.frameElement.getBoundingClientRect().top:0}}catch(_){}
+ const asp=(cv.width||1200)/(cv.height||540);
+ /* aud86: tamanho so da tela (reserva fixa 404 = topo+comandos+faixa+msg, conta do aud82); antes media cmBottom, que desce quando o campo cresce -> campo encolhia pra 540 e voltava: zoom piscando */
+ let cw=Math.min(Math.floor((telaH-frameTopo-404)*asp),document.body.clientWidth-198-4);
+ cw=Math.max(540,cw);
+ const imp='important',bloco=cw+190+8;
+ cv.style.setProperty('width',cw+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+cw+'px',imp);
+ st.style.setProperty('grid-template-rows','auto '+Math.round(cw/asp)+'px auto auto',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();[300,800,1600,3000].forEach(ms=>setTimeout(f,ms));/* aud86: sem intervalo 500ms; tamanho deterministico, so carga+resize */addEventListener('resize',f);try{window.parent&&window.parent!==window&&window.parent.addEventListener('resize',f)}catch(_){}/* aud81: tamanho final 1 fonte so, sem loop 150ms */})();
+</script>
 
 <style id="aud48">
 @media(min-width:901px){
@@ -6500,48 +6781,55 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#zo
   const st=document.getElementById('aud31-stage'),pw=document.getElementById('passWaitRow');if(st&&pw&&innerWidth>900){pw.style.setProperty('width',st.getBoundingClientRect().width+'px','important');pw.style.setProperty('margin-left','auto','important');pw.style.setProperty('margin-right','auto','important')}}
 };fixa();[300,1000,2500].forEach(ms=>setTimeout(fixa,ms));addEventListener('resize',fixa);/* aud86: sem loop 400ms */})();
 </script>
-<style id="aud90">
-@media(min-width:901px){html body #aud31-stage #aud34-cmds .jogar button[class],html body #aud31-stage #aud34-cmds button[id]{white-space:normal!important;font-size:11px!important;padding:3px 2px!important;line-height:1.1!important;overflow-wrap:anywhere!important}}
-@media(min-width:901px) and (max-height:620px){html body{--t:266px!important}html body #aud31-stage #msg,html body #aud31-stage #aud47-faixa{display:none!important}}
+
+<!-- aud87 jojos 30/12: Desafio sem area escura vazia sem campo (junta aud85+aud86) -->
+<style id="aud87-desafio-campo">
+#aud87-campo-casa{display:none}
 @media(min-width:901px){
-html body #ferr{position:absolute!important;top:6px!important;left:12px!important;margin:0!important}
-html body{--t:324px}
-html body #hud2255>*{min-height:30px!important;height:30px!important;padding-top:2px!important;padding-bottom:2px!important}
-html body #aud41-jogadores #pick{gap:4px!important}
-html body #aud41-jogadores #pick button{min-height:34px!important;font-size:15px!important}
-html body #aud41-jogadores button{min-height:32px!important;padding:4px 6px!important;margin-top:4px!important;font-size:13px!important}
-html body #aud41-jogadores h3{margin:0 0 4px!important}
-}
-@media(min-width:901px){
-html body{width:100%!important;max-width:none!important}
-html body #palco2000,html body #hud2255{width:100%!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;left:auto!important;transform:none!important}
-html body #hud2255{width:min(1200px,96vw)!important}
-}
-@media(min-width:901px){
-html body #passWaitRow{width:1080px!important;min-width:1080px!important;align-self:center!important;justify-content:center!important;border-radius:10px!important}
-html body #aud34-cmds button{font-size:11.5px!important;padding-left:3px!important;padding-right:3px!important}
-html body #aud34-cmds button kbd{margin-left:3px!important}
-html body #aud47-faixa *{white-space:normal!important;text-overflow:clip!important;font-size:11.5px!important;line-height:1.1!important}
-}
-@media(min-width:901px){
-html,body{height:100dvh!important;overflow:hidden!important;margin:0!important;padding:0!important}
-html body #aud31-stage{display:grid!important;position:relative!important;box-sizing:border-box!important;--w:min(calc(100vw - 210px),calc((100dvh - var(--t,412px))*2.22));width:max(calc(var(--w) + 198px),min(1180px,calc(100vw - 16px)))!important;grid-template-columns:190px var(--w)!important;justify-content:center!important;grid-template-rows:auto auto auto auto!important;gap:6px 8px!important;margin:0 auto!important}
-html body #aud31-stage #aud34-cmds{grid-area:1/1/2/3!important;width:100%!important;margin:0!important}
-html body #aud31-stage #aud41-jogadores{grid-area:2/1/3/2!important;width:190px!important;min-height:0!important;height:0!important;min-height:100%!important;overflow:auto!important}
-html body #aud31-stage #c{grid-area:2/2/3/3!important;width:var(--w)!important;height:auto!important;min-width:0!important}
-html body #aud31-stage #bar{display:none!important}
-html body #aud31-stage #aud47-faixa{grid-area:3/1/4/3!important;width:100%!important;margin:0!important}
-html body #aud31-stage #msg{grid-area:4/1/5/3!important;margin:0!important}
-html body #aud34-cmds button{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:13px!important;line-height:1.15!important;min-width:0!important}
-html body #passWaitRow{height:auto!important;min-height:0!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;margin:2px auto!important;width:min(980px,96vw)!important}
-html body #passWaitRow small{flex:1 1 320px!important;width:auto!important}
-}
-@media(min-width:901px){
-html body #passWaitRow{height:38px!important;max-height:38px!important;padding:2px 12px!important;box-sizing:border-box!important;overflow:hidden!important;font-size:14px!important}
-html body #passWaitRow::before,html body #passWaitRow::after{display:none!important}
-html body #passWaitRow small{min-width:0!important;max-width:none!important;flex:0 1 auto!important;white-space:nowrap!important;font-size:11px!important;margin:0!important}
-html body #howToPlayButton{width:min(560px,44vw)!important}
-html body #cab button[class*="hot"],html body #cab #hotkeysBtn{display:none!important}
+ body.casa #top{margin-top:4dvh!important}
+ body.casa #aud87-campo-casa{display:block;position:relative;width:min(900px,92vw);height:23dvh;margin:16px auto 0;border:3px solid #ffe14a;border-radius:10px;background:repeating-linear-gradient(90deg,#666 0 90px,#5d5d5d 90px 180px);overflow:hidden;box-sizing:border-box}
+ #aud87-campo-casa:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffffaa}
+ #aud87-campo-casa:after{content:"";position:absolute;left:50%;top:50%;width:110px;height:110px;border:2px solid #ffffffaa;border-radius:50%;transform:translate(-50%,-50%)}
+ #aud87-campo-casa .p{position:absolute;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 10px system-ui;color:#fff;border:2px solid #0009;transform:translate(-50%,-50%);z-index:1}
+ #aud87-campo-casa .bola{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);z-index:1}
 }
 </style>
-<script>(()=>{if(window.self!==window.top){const n=document.getElementById('navTopo1835');if(n)n.style.display='none'}for(const b of document.querySelectorAll('#cab button'))if(/hotkeys/i.test(b.textContent))b.style.display='none'})();</script>
+<script id="aud87-desafio-campo-js">
+(()=>{try{
+ const campo=document.createElement('div');campo.id='aud87-campo-casa';campo.setAttribute('aria-hidden','true');
+ campo.innerHTML='<span class="p" style="left:18%;top:50%;background:#e5484d">GK</span>'
+  +'<span class="p" style="left:38%;top:72%;background:#e5484d">VL</span>'
+  +'<span class="p" style="left:52%;top:38%;background:#e5484d">PV</span>'
+  +'<span class="bola" style="left:55%;top:44%"></span>'
+  +'<span class="p" style="left:68%;top:30%;background:#5b7cff">PV</span>'
+  +'<span class="p" style="left:80%;top:58%;background:#5b7cff">VL</span>'
+  +'<span class="p" style="left:92%;top:50%;background:#5b7cff">GK</span>';
+ document.body.appendChild(campo);/*aud87 fora do palco oculto da casa*/
+ // vigia: em jogo, canvas nunca colapsado (palco 0px = area escura vazia)
+ setInterval(()=>{try{
+  if(document.body.classList.contains('casa'))return;
+  const cv=document.getElementById('c'),st=document.getElementById('aud31-stage');
+  if(!cv||cv.getBoundingClientRect().width>=100)return;
+  if(st){st.style.removeProperty('width');st.style.removeProperty('grid-template-columns');st.style.removeProperty('grid-template-rows')}
+  cv.style.removeProperty('width');cv.style.removeProperty('height');
+  dispatchEvent(new Event('resize'));if(typeof draw==='function')draw();
+ }catch(_){}},700);
+}catch(_){}})();
+</script>
+
+<style id="aud90-desafio-contadores">
+/* aud90 urgente: contador uma vez so (hud2255 no topo, X/Y).
+   #st e faixa .lim duplicavam e Finalizacao divergia. */
+#st{display:none!important}
+#aud47-faixa .lim{display:none!important}
+#hud2255 .vidas2255 small{display:none!important}
+</style>
+<script id="aud90-desafio-contadores-js">
+(()=>{const f=()=>{try{
+ const chip=document.querySelector('#hud2255 .vidas2255');if(!chip)return;
+ const n=(typeof lives=='number')?Math.max(0,Math.min(3,lives)):null;if(n===null)return;
+ const html='Vidas <b>'+'♥'.repeat(n)+'<span class="perdida">'+'♥'.repeat(3-n)+'</span></b> '+n+'/3';
+ if(chip.dataset.aud90!==html){chip.dataset.aud90=html;chip.innerHTML=html;
+  chip.title='Vidas: '+n+' de 3 — errou o lance, perde 1.';}
+}catch(_){}};f();setInterval(f,250);})();
+</script>

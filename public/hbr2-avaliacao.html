@@ -290,7 +290,7 @@ html,body{overflow-x:hidden}
 <section class="card section">
 <div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Lance do dia</h2><button id="reload" hidden>↻ Atualizar lista</button></div>
 <div class="play-picker" hidden><select id="plays" aria-label="Lance do dia"></select></div>
-<div id="navBar"><span id="lanceChips" aria-label="Lances do dia, um por um"></span><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
+<div id="navBar"><span id="lanceChips" aria-label="Lances do dia, um por um"></span><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">escolhe o lance que quer responder · <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
 <div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="howBtn" class="how-btn" type="button">❓ Como funciona</button><button id="rewatchBtn">↺ Rever lance</button>
@@ -613,9 +613,10 @@ function loadReplay(){
  replayPlayer.load([{canvas:$('field'),frames:normalizedFrames(current)}]);
  $('seekRange').value='0';
  $('frameInfo').textContent=current?.samples?.length
-  ?current.samples.length+' amostras · play/pause e velocidade sem lag':'';
+  ?'replay pronto · play/pause e velocidade sem lag':'';
 }
 const fmtDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+const tituloLimpo=t=>{const x=String(t||'').split(' · ')[0].replace(/amostra\s*\d+/gi,'').replace(/\s{2,}/g,' ').trim();return x||'lance da memória do THOR'};
 function dayChallenges(date){return challenges.filter(c=>c.date===date&&c.slot!=='teste')
  .sort((a,b)=>(a.itemIndex||0)-(b.itemIndex||0));}
 function renderCalendar(){
@@ -644,8 +645,8 @@ function renderDayChallenges(){syncThorSummaryBtn();
  all.map((c,i)=>'<tr class="'+(current?.playKey===c.playKey?'day-row selected':'')+'"><td style="white-space:nowrap">'+(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||1)+' de 5')+'</td><td class="comment"></td><td class="comment"></td><td>'+(c.evaluatedByMe?'<span class="check" title="Já avaliaste este lance">✓</span>':'<span class="muted">—</span>')+'</td><td><button type="button" data-open-challenge="'+i+'">Avaliar</button></td><td><button type="button" data-info-challenge="'+i+'" aria-expanded="false">+ Info</button></td></tr><tr data-info-row="'+i+'" hidden><td colspan="6" class="comment"></td></tr>').join('')+'</tbody></table></div>';
  all.forEach((c,i)=>{
   const tr=$('challenges').querySelectorAll('tbody tr')[i*2];
-  tr.children[1].textContent=(c.title||c.playId).split(' · ')[0];
-  tr.children[2].textContent='memória · amostra '+(c.provenance?.sampleIndex??'sem dados');
+  tr.children[1].textContent=tituloLimpo(c.title);
+  tr.children[2].textContent='memória do THOR';
   const info=$('challenges').querySelector('[data-info-row="'+i+'"] td');
   info.textContent=c.notes?.length?c.notes.map(n=>reviewerLabel(n.reviewerId)+': '+(RATING_LABEL[n.rating]||n.rating)+' · '+'★'.repeat(n.stars)+' '+n.stars+'/5'+(n.comment?' — '+n.comment:'')).join(' | '):(c.evaluatedByMe?'Ainda sem notas registradas neste lance.':'Notas de outro convidado só aparecem depois da tua avaliação; as do adm nunca aparecem pra convidado — independência e privacidade, sem spoiler.');
  });
@@ -678,7 +679,7 @@ function openThorSummary(){
     :'<span class="badge unknown">THOR ainda não sabe</span>';
   const h=document.createElement('h3');
   h.innerHTML=(c.slot==='teste'?'🧪 Teste #00':'⭐ Lance '+(c.itemIndex||i+1)+' de 5')+' — '+badge;
-  h.append(document.createTextNode(' '+(c.title||c.playId||'').split(' · ')[0]));
+  h.append(document.createTextNode(' '+tituloLimpo(c.title)));
   const lines=document.createElement('p');lines.style.whiteSpace='pre-wrap';lines.style.margin='0';
   if(!mine)lines.textContent='🙋 Tu: ainda não respondeste.\n🤖 THOR: Escondido até responderes.';
   else{
@@ -734,8 +735,8 @@ async function loadPlays(){
  // selecao e SEMPRE o lance exibido (comeca no Lance 1 do dia).
  const day0=selectedDate?dayChallenges(selectedDate):[];
  const opcoes=day0.length?day0.map(c=>({playKey:c.playKey,
-   label:'⭐ Lance '+(c.itemIndex||1)+' de 5 · '+(c.title||c.playId||'').split(' · ')[0]}))
-  :plays.map(p=>({playKey:p.playKey,label:(p.title||p.playId)}));
+   label:'⭐ Lance '+(c.itemIndex||1)+' de 5 · '+tituloLimpo(c.title)}))
+  :plays.map(p=>({playKey:p.playKey,label:tituloLimpo(p.title)}));
  $('plays').innerHTML=opcoes.length?opcoes.map(p=>'<option value="'+p.playKey+'"></option>').join(''):'<option value="">Nenhuma jogada cadastrada ainda</option>';
  [...$('plays').options].forEach((o,i)=>{if(opcoes[i])o.textContent=opcoes[i].label;});
  if(plays.length){const first=day0[0];
@@ -744,12 +745,11 @@ async function loadPlays(){
 }
 async function selectPlay(key){
  if($('plays').value!==key&&[...$('plays').options].some(o=>o.value===key))$('plays').value=key;
- const d=await api('/plays/'+key);current=d.play;($('avaliarBtn')||{}).hidden=false;reviews=d.reviews||[];playerState={};currentRoles=roleLabels(current);
+ const d=await api('/plays/'+key);current=d.play;($('avaliarBtn')||{}).hidden=true;/*aud90 sem Avaliar flutuante duplicado*/reviews=d.reviews||[];playerState={};currentRoles=roleLabels(current);
  const mine=reviews.filter(r=>r.reviewerId===me?.reviewerId).at(-1)||null;
  applySavedReview(mine); // sem salvo: limpa tudo; com salvo: restaura tudo
  const savedPlayers=new Map((mine?.playerRatings||[]).map(p=>[p.playerKey,p]));
- $('playMeta').innerHTML=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')].map(t=>'<span class="pill"></span>').join('');
- [...$('playMeta').children].forEach((el,i)=>el.textContent=['Missão '+current.missionId,'Replay '+current.replayId,'Partida '+current.matchId,'Lance '+current.playId,'Frames '+(current.frameStart??'sem dados')+'–'+(current.frameEnd??'sem dados')][i]);
+ $('playMeta').innerHTML='<span class="pill">Lance do dia · memória do THOR</span>';
  const thor=current.thor||{};
  $('thorBox').textContent=thor.status==='known'
   ?'🤖 Opinião do THOR (revelada depois do teu voto): ele achou a jogada '+(RATING_LABEL[thor.rating]||thor.rating)+'.'+(thor.bestOption?' Melhor opção pra ele: '+thor.bestOption+'.':'')+' Por quê: '+(thor.reason||thor.summary||thor.message||'sem justificativa registrada.')
@@ -1699,14 +1699,66 @@ section.layout .seg{max-width:none!important}
 .teach{max-width:none!important}
 html,body{overflow-x:clip!important;max-width:100vw!important}
 </style>
+<script>
+/* aud85 lupinha: zoom SO no campo do replay (canvas), nunca na pagina.
+   Clique cicla 100% -> 150% -> 200% -> 100%. Com zoom, arrastar move
+   (pan) dentro do campo; duplo clique volta pra 100%. Controles do
+   replay (play/velocidade/seek) ficam fora e nao mudam de tamanho. */
+(()=>{const monta=()=>{
+  const wrap=document.querySelector('.field-wrap');
+  const canvas=document.getElementById('field');
+  if(!wrap||!canvas||wrap.querySelector('.aud85-lupa'))return;
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='aud85-lupa';
+  btn.setAttribute('aria-label','Zoom só no campo do replay');
+  btn.title='Zoom só no campo — clique pra aumentar, arrasta pra mover, duplo clique volta';
+  btn.innerHTML='🔍<span class="pct">100%</span>';
+  wrap.appendChild(btn);
+  let zoom=1,panX=0,panY=0;
+  const aplica=()=>{
+    const maxX=wrap.clientWidth*(zoom-1)/2,maxY=wrap.clientHeight*(zoom-1)/2;
+    panX=Math.max(-maxX,Math.min(maxX,panX));
+    panY=Math.max(-maxY,Math.min(maxY,panY));
+    canvas.style.transform=zoom===1?'':'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+    wrap.classList.toggle('aud85-zoom',zoom>1);
+    btn.querySelector('.pct').textContent=Math.round(zoom*100)+'%';
+  };
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();
+    zoom=zoom===1?1.5:zoom===1.5?2:1;
+    if(zoom===1){panX=0;panY=0;}
+    aplica();};
+  canvas.addEventListener('dblclick',e=>{e.preventDefault();zoom=1;panX=0;panY=0;aplica();});
+  let drag=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(zoom===1)return;
+    drag={x:e.clientX,y:e.clientY,panX,panY};
+    canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    panX=drag.panX+(e.clientX-drag.x);panY=drag.panY+(e.clientY-drag.y);aplica();});
+  const solta=()=>{drag=null;};
+  canvas.addEventListener('pointerup',solta);
+  canvas.addEventListener('pointercancel',solta);
+  window.addEventListener('resize',aplica);
+ };monta();document.addEventListener('DOMContentLoaded',monta);})();
+</script>
 
-
-<style id="aud90">
-#playMeta,#plays{display:none!important}
-.aud85-lupa{display:none!important}
-html body section .field-wrap,html body .field-wrap{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;margin:6px 0!important;padding:0!important}
-html body #field{display:block!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:1200/540;transform:none!important}
-@media(min-width:1200px){main.wrap,main .wrap,.wrap{width:min(1400px,calc(100vw - 370px))!important}}
-main{padding-bottom:140px!important}
-.aspect span{font-size:13.5px!important}.aspect .mini button{font-size:12.5px!important}
+<style id="aud90-avaliacao-urgente">
+/* aud90 urgente: ID cru fora, sem flutuante sobrepondo/duplicando,
+   sem lupinha/zoom dentro do campo (campo fisico 41dvh mantido).
+   Seletor de lance FICA (jojos escolhe qual responder). */
+#avaliarBtn,.aud85-lupa{display:none!important}
+#thorInboxBtn{position:static!important;font-size:14px!important;padding:9px 14px!important;box-shadow:none!important;animation:none!important}
+body{padding-bottom:24px!important}
+#thorSummaryBtn{bottom:12px!important;left:12px!important}
 </style>
+<script id="aud90-avaliacao-urgente-js">
+(()=>{const f=()=>{try{
+ const inbox=document.getElementById('thorInboxBtn');
+ const row=document.querySelector('header .top .row');
+ if(inbox&&row&&inbox.parentNode!==row)row.appendChild(inbox);
+ document.querySelectorAll('.aud85-lupa').forEach(e=>e.remove());
+ const cv=document.getElementById('field');if(cv)cv.style.transform='';
+ const av=document.getElementById('avaliarBtn');if(av)av.hidden=true;
+}catch(_){}};f();document.addEventListener('DOMContentLoaded',f);setTimeout(f,600);})();
+</script>

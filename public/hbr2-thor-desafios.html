@@ -997,9 +997,10 @@ async function render(){
    }}
   /* aud65 jojos ao vivo: como o replay termina VISIVEL no lance
      (gol/perdeu/passe certo); mente e nota do THOR seguem depois da estrela. */
+  /* aud91 jojos: fim do lance VISIVEL antes da estrela (pedido dele, nao e spoiler); mente/nota seguem depois. */
   const chipResultado=li=>'<span class="chip aud65-resultado"><b>fim do lance: '+(resultadoLance[li]||'—')+'</b></span>';
   const visao=sol.resultadoEscondido
-    ?'Em cada #, dá estrela ou marca Não entendi / sem nota — julga a ideia. O fim de cada lance tá do lado dele; a mente e a nota do THOR só abrem depois da tua estrela.'
+    ?'Em cada #, dá estrela ou marca Não entendi / sem nota — julga a ideia. O fim de cada lance tá do lado dele; a mente e a nota do THOR só abrem depois de salvar a tua estrela.'
     :menteSimples();
   panel.innerHTML=
     '<div class="row" style="align-items:flex-end;gap:18px">'

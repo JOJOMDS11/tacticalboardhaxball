@@ -33,7 +33,12 @@ const LAB_BASE_MARKERS = [
   'plannedPasses(o)',
   'plannedShot(o)',
   'TABELA',
-  'passWaitRow'
+  'passWaitRow',
+  // aud90: base = latest do desafio (nao tao bugada), com criar
+  // jogada + perguntar o que ele faria; base velha sem isso cai
+  // pro proximo candidato (template atual) em vez de gerar bugada.
+  'pedeCriar1940',
+  'desenha o que tu faria'
 ];
 export const THOR_LAB_CHANGES = Object.freeze([
   'base atual do site (desafio V24) em vez do template velho da v4',
@@ -831,7 +836,10 @@ function enforceFutureShotOrigin(html) {
   const currentTabela = 'const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
   // Atual (1645): só o passe espera o movimento; o chute final executa direto.
   const currentPasse = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
-  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1)) return html;
+  // aud90: latest do desafio (aud86) soma !o.pos?.[i] na mesma regra;
+  // sem aceitar, gerar nova versao da latest quebrava e ficava na velha.
+  const currentLatest = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
+  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1 || html.split(currentLatest).length - 1 === 1)) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
 
@@ -978,7 +986,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   const meta = {
     version, date: candidate.date, modelId: candidate.modelId,
     comparedTo: candidate.comparedTo || null, status: 'candidate',
-    privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only',
+    privateLab: true, publicSiteChanged: false, approvalGate: 'lab_sem_aprovacao_previa',
     baseSource: baseInfo.source || 'base atual do site', baseSha256: baseInfo.sha256 || null,
     previousVersion: Math.max(0, version - 1), changes: [...THOR_LAB_CHANGES],
     approvalEligible: candidate.approvalEligible === true,
@@ -1041,11 +1049,16 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n';
   html = replaceHtmlExactlyOnce(html, '</div>\n<div class="r" id="top"></div>', '</div>\n' + banner + '<div class="r" id="top"></div>', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
-  if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
-  html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  // aud90: latest traz default sslip em vez de ''; aceita os dois.
+  if (!apiLine || !/get\('api'\)\|\|/.test(apiLine)) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
+  html = replaceHtmlExactlyOnce(html, apiLine,
+    apiLine.replace(/get\('api'\)\|\|(''|"[^"]*"|'[^']*')/,
+      "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
   html = replaceHtmlOneOf(html, [
     ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
-    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
+    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""],
+    // aud90 latest: timeout 2500 na mesma trava de login
+    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),2500))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
   ], 'remover login do playtest');
   html = replaceHtmlOneOf(html, [
     ["const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
@@ -1058,7 +1071,9 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     ["say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
      "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();"],
     ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');",
-     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"]
+     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"],
+    ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s)'+(GEN.apiFalhou?' · servidor do cenário fora do ar — cenário local da memória, joga normal sem travar.':' · próximo já engatilhado.'));",
+     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking.');window.HBR2RefreshSummary?.();"]
   ], 'atualizar resumo após gerar jogada');
 
   const htmlPatches = [
@@ -1068,7 +1083,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     ["$('retry').onclick=()=>{close();if(DIA)", "$('retry').onclick=()=>{close();if(window.HBR2_DAILY_CANDIDATE){lives=3;streak=0;infiniteScore=0;infiniteWins=0;return void novo()}if(DIA)", "corrigir jogar novamente"],
     ["$('again').onclick=()=>{if(DIA)", "$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "novo playtest após vitória"],
     ["$('nx').onclick=()=>{if(DIA)", "$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "próxima jogada playtest"],
-    ["lives=3;load();void initChallengeRanking();", "lives=3;load();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}", "abrir direto no playtest"]
+    ["lives=3;load();if(window.thorLoadingFim)thorLoadingFim();void initChallengeRanking();", "lives=3;load();if(window.thorLoadingFim)thorLoadingFim();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}", "abrir direto no playtest"]
   ];
   for (const [needle, replacement, label] of htmlPatches) {
     html = replaceHtmlExactlyOnce(html, needle, replacement, label);
@@ -1188,7 +1203,7 @@ async function publishDailyCandidateHtml(date, candidate) {
   const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary, base);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
-  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
+  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'lab_sem_aprovacao_previa', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
   const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
   const sitePub = await publicarLabSite(entry, html, report, index.items);
@@ -1697,7 +1712,8 @@ async function regenerarRelatorio(dateArg) {
     JSON.stringify(publicado) + String.fromCharCode(10));
   process.stdout.write(recorded.narrative + String.fromCharCode(10));
 }
-// Publica NOVA versao do lab (v6+) do template atual, mesmo candidato:
+// Publica NOVA versao do lab (v6+) da latest atual do desafio, mesmo
+// sem aprovacao final do desafio e mesmo candidato:
 // regenerar-relatorio republicava a v5 velha; isto forca versao nova
 // com salvar/rever e motor atual, via Blobs adm (senha no ambiente).
 async function publicarLab(dateArg) {

@@ -5089,3 +5089,94 @@ html,body{overflow-x:clip!important}
 body{padding-bottom:110px!important} /* inbox flutuante nao cobre rodape/opcoes */
 @media(max-width:700px){#mapaOpcoes{grid-template-columns:1fr}}
 </style>
+<style id="aud90-mapa-fluxo">
+/* aud90: THOR trava area -> gerar duvida -> entendimento -> resumo+
+   botoes na hora -> estrelas 1-3 da ideia -> escolher -> enviar so depois.
+   Enviar/feedback NUNCA antes das opcoes (patch2101 order punha antes). */
+#mapa-calor .panel-title{order:1!important}#mapa-calor>p.stat-sub{order:2!important}
+#mapaTabs{order:3!important}#mapaBox{order:4!important}#mapaExplica{order:5!important}
+#mapa-calor .pager{order:6!important}#mapaResumo90{order:7!important}
+#mapaOpcoes{order:8!important}#mapa-calor label{order:9!important}
+#mapaTexto{order:10!important}#mapaEstrelas90{order:11!important}
+#mapaEnviar{order:12!important}#mapaCaixaEnviar2136{order:12!important}
+#mapaResp{order:13!important}
+#mapa-calor:not(.duvida-gerada90) #mapaEnviar,
+#mapa-calor:not(.duvida-gerada90) #mapaTexto,
+#mapa-calor:not(.duvida-gerada90) label{display:none!important}
+.zona-calor.travada90{outline:5px solid #ffe14a!important;outline-offset:-5px;z-index:4}
+#mapaResumo90{border:3px solid #7c3aed;border-radius:12px;padding:12px;background:#1d1433;text-align:left;font-size:16px;line-height:1.5}
+#mapaEstrelas90{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0;font-weight:900}
+#mapaEstrelas90 button{font-size:24px;padding:8px 16px;border-radius:10px;background:#372464;color:#fff;border:2px solid #a078ff;cursor:pointer}
+#mapaEstrelas90 button.sel90{background:#facc15;color:#17102b}
+</style>
+<script>
+// aud90 mapa: fluxo do jojos, sem inventar sem dado e sem fluxo morto
+(()=>{const $=id=>document.getElementById(id);
+ const sec=$('mapa-calor');if(!sec||sec.dataset.aud90)return;sec.dataset.aud90='1';
+ let estrelas=0,gerou=false;
+ const resumo=document.createElement('div');resumo.id='mapaResumo90';resumo.hidden=true;
+ const stars=document.createElement('div');stars.id='mapaEstrelas90';stars.hidden=true;
+ stars.innerHTML='<span>⭐ Nota pra ideia dele:</span>'+[1,2,3].map(n=>
+  '<button type="button" data-star90="'+n+'" aria-label="'+n+' estrela(s)">'+'★'.repeat(n)+'</button>').join('')+
+  '<span id="mapaStarTxt90">escolhe 1 a 3</span>';
+ sec.append(resumo,stars);
+ stars.querySelectorAll('[data-star90]').forEach(b=>b.onclick=()=>{
+  estrelas=+b.dataset.star90;
+  stars.querySelectorAll('[data-star90]').forEach(x=>x.classList.toggle('sel90',+x.dataset.star90<=estrelas));
+  $('mapaStarTxt90').textContent=estrelas+' de 3 pra ideia dele';});
+ const zonas=()=>[...sec.querySelectorAll('.zona-calor')];
+ const travaQuente=()=>{const zs=zonas();if(!zs.length)return null;
+  const quente=zs.slice().sort((a,b)=>(parseFloat(b.textContent)||0)-(parseFloat(a.textContent)||0))[0];
+  zs.forEach(z=>z.classList.toggle('travada90',z===quente&&(parseFloat(z.textContent)||0)>0));
+  return quente;};
+ const espera=setInterval(()=>{if(zonas().length){travaQuente();clearInterval(espera);}},300);
+ setTimeout(()=>clearInterval(espera),15000);
+ // clicar zona so TRAVA a area; duvida so quando apertar Gerar
+ document.addEventListener('click',e=>{
+  const z=e.target.closest?.('#mapa-calor .zona-calor');
+  if(z){e.preventDefault();e.stopPropagation();
+   zonas().forEach(x=>x.classList.toggle('travada90',x===z));
+   gerou=false;sec.classList.remove('duvida-gerada90');
+   resumo.hidden=true;stars.hidden=true;
+   const op=$('mapaOpcoes');if(op)op.innerHTML='';
+   const ex=$('mapaExplica');if(ex)ex.textContent='🔒 THOR travou essa área'+
+    ((parseFloat(z.textContent)||0)>0?' (calor '+z.textContent.trim()+')':' (sem dado real aqui)')+
+    '. Aperta “Gerar dúvida da zona” que ele pergunta — nada enviado antes disso.';
+   return;}
+  if(e.target.closest?.('#mapaGerar')){
+   // deixa o gerar antigo rodar (botões da evidencia real) e completa o fluxo
+   setTimeout(()=>{gerou=true;sec.classList.add('duvida-gerada90');
+    const ex=$('mapaExplica'),op=$('mapaOpcoes');
+    const temBotoes=!!op?.querySelector('.mapa-op-btn');
+    resumo.hidden=false;stars.hidden=false;
+    resumo.innerHTML='<b>🧠 Resumo do THOR:</b> '+(ex?ex.textContent.replace(/^🧠\s*/,''):'')+
+     (temBotoes?'<br><b>Agora:</b> escreve o que tu entendeu (opcional), dá 1 a 3 estrelas pra ideia dele, escolhe o botão mais próximo e só então envia.'
+      :'<br><b>Sem dado real nessa área eu não invento botão.</b> Escreve o que tu entendeu, dá 1 a 3 estrelas pra ideia dele e envia — o fluxo não morre e eu guardo pra quando a cena tiver posição.');
+    const lab=sec.querySelector('label');
+    if(lab)lab.innerHTML='<b>✍️ O que tu entendeu da dúvida dele? (opcional)</b>';
+    const tx=$('mapaTexto');if(tx)tx.placeholder='Escreve o que tu entendeu / o que ele devia fazer nessa área…';
+   },60);return;}
+  const enviar=e.target.closest?.('#mapaEnviar,#mapaEnviarZona');
+  if(enviar){e.preventDefault();e.stopPropagation();
+   const resp=$('mapaResp');
+   if(!gerou){if(resp)resp.textContent='Primeiro aperta “Gerar dúvida da zona” — enviar só depois.';return;}
+   if(!estrelas){if(resp)resp.textContent='Dá 1 a 3 estrelas pra ideia dele antes de enviar.';return;}
+   const escolhidos=[...sec.querySelectorAll('.mapa-op-btn.sel')].map(b=>b.dataset.op);
+   const temBotoes=!!sec.querySelector('.mapa-op-btn');
+   const texto=($('mapaTexto')?.value||'').trim();
+   if(temBotoes&&!escolhidos.length&&!texto){
+    if(resp)resp.textContent='Escolhe um botão gerado (ou escreve o que entendeu) antes de enviar.';return;}
+   const travada=sec.querySelector('.zona-calor.travada90');
+   const posBtn=sec.querySelector('#mapaTabs [aria-pressed="true"]');
+   fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({posicao:posBtn?.dataset.pos||'geral',
+     zona:travada?.dataset.zona||'',opcaoEscolhida:escolhidos.join(' + '),
+     texto,entendimento:texto,estrelasIdeia:estrelas})})
+    .then(async r=>{const d=await r.json().catch(()=>({}));
+     if(resp)resp.textContent=r.ok?('🧠 '+(d.resumo||d.thorResponde||'Recebido.')):(d.error||'Erro '+r.status);})
+    .catch(err=>{if(resp)resp.textContent='Não enviou ('+err.message+'). Texto ficou na caixa.';});
+  }
+ },true);
+})();
+</script>

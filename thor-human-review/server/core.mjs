@@ -5130,21 +5130,48 @@ export function createHandler({ store: storeRaw, env }) {
       // ate o desfecho, teto 30s, velocidade normal, campo maior.
       // 3 todo dia: GET ja forca, renova 04:00, respondida sai e
       // entra a proxima. POST /cofre/duvidas/forcar = comando VPS.
-      const gerarDuvidasCofre = async (entriesProntas = null) => {
+      const gerarDuvidasCofre = async (entriesProntas = null, opts = {}) => {
         // cache 60s por avaliador: sem isso cada clique no dia varre
         // todos os blobs (plays/bifurcacoes/reviews) e fica carregando
         const cacheKey = me.reviewerId + ':' + todaySaoPaulo();
         const hit = globalThis.__thorCofreCache?.get(cacheKey);
-        if (!entriesProntas && hit && Date.now() - hit.at < 60000) return hit.valor;
+        if (!entriesProntas && !opts.forcar && hit && Date.now() - hit.at < 60000) return hit.valor;
         const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
         const entries = decidirCofre(entriesProntas || await cofreEntries());
         const fbs = (await getMany(
           await store.list('thor-cofre-duvida-feedback/'))).filter(Boolean);
-        const minhasFbs = fbs.filter(ehMinha); const respondidas = new Set(minhasFbs.map(f => f.entryId));
+        const minhasFbs = fbs.filter(ehMinha);
+        // HOTFIX 30/12 bug critico: respondida de QUALQUER dia bloqueava
+        // pra sempre e o cofre zerava (1/3 feita, 0 aberta). So a de
+        // HOJE bloqueia; a de outro dia volta como candidata de refazer,
+        // atras de quem nunca foi respondida (ultima resposta mais
+        // antiga primeiro). Isolamento por avaliador continua.
+        const hojeCofre = todaySaoPaulo();
+        const fbsHoje = minhasFbs.filter(f => f.date === hojeCofre &&
+          ['bom','ruim','duvida'].includes(f.veredito));
+        const respondidas = new Set(fbsHoje.map(f => f.entryId));
+        const ultimaResposta = new Map();
+        for (const f of minhasFbs) {
+          if (!['bom','ruim','duvida'].includes(f.veredito)) continue;
+          const quando = String(f.date || '');
+          for (const chave of [f.entryId, f.playId != null ? String(f.playId) : null])
+            if (chave && quando > (ultimaResposta.get(chave) || ''))
+              ultimaResposta.set(chave, quando);
+        }
+        const jaRespondidaAntes = e =>
+          ultimaResposta.has(e.entryId) ||
+          (e.playId != null && ultimaResposta.has(String(e.playId)));
+        const ordenaRefazer = lista => lista.sort((a, b) =>
+          (jaRespondidaAntes(a) ? 1 : 0) - (jaRespondidaAntes(b) ? 1 : 0) ||
+          String(ultimaResposta.get(a.entryId) ||
+            ultimaResposta.get(String(a.playId)) || '')
+            .localeCompare(String(ultimaResposta.get(b.entryId) ||
+            ultimaResposta.get(String(b.playId)) || '')) ||
+          Math.abs(a.notaThor - 5.5) - Math.abs(b.notaThor - 5.5));
         // Respondida nao volta (jojos 29/12: enviou e parecia ter que
         // digitar tudo de novo): casa tambem por playId, porque o
         // entryId muda quando o estudo reposta a mesma jogada.
-        const respondidasPlay = new Set(minhasFbs.map(f => f.playId).filter(Boolean).map(String));
+        const respondidasPlay = new Set(fbsHoje.map(f => f.playId).filter(Boolean).map(String));
         const usadosFora = new Set();
         const colheIds = (v, prof=0) => {
           if (!v || prof > 4) return;
@@ -5174,19 +5201,17 @@ export function createHandler({ store: storeRaw, env }) {
         const ehEstudo = e => e.origem === 'estudo-replay' ||
           (Array.isArray(e.cena?.jogada) && e.cena.jogada.length >= 2 &&
            !e.cena?.reconstruida && e.origem !== 'bifurcacao');
-        let candidatas = entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && !usadosFora.has(String(e.playId)) && !usadosFora.has(String(e.entryId)) && jogadaRealCofre(e));
+        let candidatas = ordenaRefazer(entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && !usadosFora.has(String(e.playId)) && !usadosFora.has(String(e.entryId)) && jogadaRealCofre(e)));
         // Obrigatorio 3 reais: se usadosFora (plays/bifurcacoes antigas
         // com mesmo playId) zerou, relaxa so isso; respondida nunca volta.
-        if (candidatas.length < 3) candidatas = entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e))
-          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
+        if (candidatas.length < 3) candidatas = ordenaRefazer(entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e)));
         // auditoria 30/12: timeline salvou mas duvidas=0. Ultimo
         // relaxo seguro: cena real guardada de qualquer origem que
         // nao seja outro sistema; respondida nunca volta.
-        if (candidatas.length < 3) candidatas = entries.filter(e =>
+        if (candidatas.length < 3) candidatas = ordenaRefazer(entries.filter(e =>
           !['bifurcacao','desafio','avaliacao'].includes(e.origem) &&
           !respondidas.has(e.entryId) &&
-          !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e))
-          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
+          !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e)));
         const diagnostico = { versaoCofre: 'jogada-real-v2',
           entradas: entries.length,
           comCenaJogada: entries.filter(e => e.cena?.jogada?.length >= 2).length,
@@ -5257,9 +5282,8 @@ export function createHandler({ store: storeRaw, env }) {
           return [...porDia.values()].sort((a,b) => a.date.localeCompare(b.date))
             .map(g => { const abertas = g.date === hoje ? duvidas.length : 0;
               const respondidos = Math.min(3, g.feitas.size);
-              const total = Math.max(respondidos + abertas,
-                g.date === hoje || respondidos ? 3 : 0);
-              return { date: g.date, respondidos, total,
+              const total = respondidos + abertas;
+              return { date: g.date, respondidos, total, meta: 3, abertas,
                 estado: total && respondidos >= total ? 'feito' : 'aberto' }; })
             .filter(g => g.total > 0);
         })();
@@ -5276,10 +5300,15 @@ export function createHandler({ store: storeRaw, env }) {
               categoria:f.categoria||null,recordedAt:f.recordedAt||null,
               botoesMarcados:f.botoesMarcados||[],
               texto:String(f.texto||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()})),
-          note: duvidas.length >= 3
-            ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia depois da reflexao dele; respondida sai e entra a proxima. Teu veredito vira reflexao, nao ordem.'
-            : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
-        (globalThis.__thorCofreCache ??= new Map()).set(cacheKey, { at: Date.now(), valor: resultadoCofre });
+          abertasHoje: duvidas.length,
+          totalHoje: Math.min(3, duvidas.length +
+            new Set(fbsHoje.map(f => f.entryId)).size),
+          note: duvidas.length + new Set(fbsHoje.map(f => f.entryId)).size >= 3
+            ? '3 dúvidas reais de hoje, uma jogada cada. Teu veredito vira reflexão dele, não ordem.'
+            : 'Hoje só tenho ' + duvidas.length + ' dúvida(s) real(is) guardada(s) pra te mostrar. Não invento cena nem pego jogada de outro sistema.' };
+        if (resultadoCofre.totalHoje >= 3)
+          (globalThis.__thorCofreCache ??= new Map()).set(cacheKey, { at: Date.now(), valor: resultadoCofre });
+        else globalThis.__thorCofreCache?.delete(cacheKey);
         return resultadoCofre;
       };
       if (route === '/pendencias' && request.method === 'GET') {
@@ -5317,7 +5346,7 @@ export function createHandler({ store: storeRaw, env }) {
       }
       if (route === '/cofre/duvidas/forcar' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm força dúvida do cofre.' }, 403);
-        return json(await gerarDuvidasCofre());
+        return json(await gerarDuvidasCofre(null, { forcar: true }));
       }
       if (route === '/cofre/duvidas/feedback' && request.method === 'POST') { // todos avaliadores
         const b = await request.json().catch(() => ({}));
@@ -5389,6 +5418,7 @@ export function createHandler({ store: storeRaw, env }) {
           date: todaySaoPaulo(), destino: 'reflexao-04h+inbox' };
         const key = 'thor-cofre-duvida-feedback/' + rec.feedbackId + '.json';
         await store.setNew(key, rec);
+        globalThis.__thorCofreCache?.delete(me.reviewerId + ':' + todaySaoPaulo());
         const relido = await store.get(key);
         if (!relido || relido.feedbackId !== rec.feedbackId)
           return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
@@ -7228,13 +7258,18 @@ export function createHandler({ store: storeRaw, env }) {
           return json({ error: 'Data/versão do laboratório inválidas.' }, 400);
         if (html.length < 1000 || html.length > 2500000 || !/<html/i.test(html))
           return json({ error: 'HTML do laboratório inválido ou grande demais.' }, 400);
+        // aud90: nova versao nasce da latest do desafio (nao tao bugada),
+        // mesmo sem aprovacao final; base velha sem criar jogada/o que
+        // ele faria nao publica nem vira latest.
+        if (!html.includes('pedeCriar1940') || !/desenha o que tu faria/.test(html))
+          return json({ error: 'Base velha do desafio: falta criar jogada / o que ele faria. Gera da latest atual.' }, 400);
         const sha256 = await sha(html);
         const key = 'lab/html/' + date + '-v' + version + '.json';
         const existing = await store.get(key).catch(() => null);
         const entry = { date, version, modelId: text(body.modelId, 200) || null,
           path: 'public/hbr2-desafio/' + date + '-v' + version + '.html',
           summary: body.summary && typeof body.summary === 'object' ? body.summary : {},
-          sha256, privateLab: true, approvalGate: 'jojos_manual_only' };
+          sha256, privateLab: true, approvalGate: 'lab_sem_aprovacao_previa', baseLatestDesafio: true };
         const duplicado = !!(existing && existing.sha256 === sha256);
         if (!duplicado) await store.set(key, { ...entry, html,
           report: String(body.report || '').slice(0, 200000),
@@ -7454,18 +7489,29 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/admin/mapa-calor/feedback' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm.' }, 403);
         const body = await request.json().catch(() => ({}));
+        const estrelasIdeia = Math.max(0, Math.min(3,
+          Number(body.estrelasIdeia) || 0));
         const rec = { posicao: String(body.posicao || 'geral').slice(0, 10),
           zona: String(body.zona || '').slice(0, 10),
           opcaoEscolhida: String(body.opcaoEscolhida || '').slice(0, 200),
           texto: String(body.texto || '').slice(0, 500),
+          entendimento: String(body.entendimento || body.texto || '').slice(0, 500),
+          estrelasIdeia,
           at: new Date().toISOString(), date: todaySaoPaulo(),
           entraReflexao: '04:00' };
+        if (!rec.estrelasIdeia)
+          return json({ error: 'Dá 1 a 3 estrelas pra ideia dele antes de enviar.' }, 400);
         if (!rec.opcaoEscolhida && !rec.texto)
-          return json({ error: 'Escolhe uma opção ou escreve.' }, 400);
+          return json({ error: 'Escolhe uma opção ou escreve o que entendeu.' }, 400);
         const key = 'mapa-calor-feedback/' + rec.date + '/' + Date.now() + '.json';
         await store.setNew(key, rec);
         const relido = await store.get(key).catch(() => null);
-        return json({ ok: true, recibo: !!relido, rec,
+        const resumo = 'Resumo: área ' + (rec.zona || 'travada') + ' do mapa ' +
+          rec.posicao + ', ideia com ' + rec.estrelasIdeia + '/3 estrelas' +
+          (rec.opcaoEscolhida ? ', botão escolhido: “' + rec.opcaoEscolhida + '”' : '') +
+          (rec.entendimento ? ', teu entendimento: “' + rec.entendimento + '”' : '') +
+          '. Entra na minha reflexão e respondo no inbox.';
+        return json({ ok: true, recibo: !!relido, rec, resumo,
           caixinhas: [],
           thorResponde: 'Anotei essa dúvida do mapa (' + rec.posicao +
             (rec.zona ? ', zona ' + rec.zona : '') + '): “' +
