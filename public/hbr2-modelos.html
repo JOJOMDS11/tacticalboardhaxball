@@ -207,7 +207,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
   };
 })();
 </script>
-<script>thorLoading('carregando modelos do THOR…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+<script>thorLoading('carregando modelos do THOR…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
 
 <script>
 /* Token do Netlify Blobs expirado nunca vira alerta nativo (jojos
@@ -550,7 +550,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
           try {
             const isApi = candidate.startsWith("https://api.github.com/");
             const response = await fetch(candidate + (candidate.includes("?") ? "&" : "?") + "v=" + Date.now(),
-              { cache: "no-store", headers: isApi ? { Accept: "application/vnd.github.raw+json" } : undefined });
+              { cache: "no-store", signal: AbortSignal.timeout(8000), headers: isApi ? { Accept: "application/vnd.github.raw+json" } : undefined });
             if (!response.ok) { errors.push(candidate + " -> HTTP " + response.status); continue; }
             return await response.json();
           } catch (error) { errors.push(candidate + " -> " + (error?.message || error)); }
@@ -768,7 +768,7 @@ const coleta = coletaData?.fundamentos || null;
           ["VL", ["apoio","corrida sem bola","atracao de pressao","cobertura"]],
           ["PV", ["finalizacao de primeira","finalizacao forte","finalizacao colocada","finalizacao cruzada","finalizacao apos dominio","corrida sem bola"]],
           ["Física da bola", []], ["Drible", []],
-          ["Parede", ["wall_pass","parede"]], ["Tabela", ["tabelinha / devolucao"]],
+          ["Passe", ["passe","tabelinha / devolucao","terceiro homem"]], ["Parede", ["wall_pass","parede"]], ["Tabela", ["tabelinha / devolucao"]],
           ["Cobertura", ["cobertura"]], ["Pressão", ["atracao de pressao", "passe sob pressao"]],
           ["GK saindo pra abafar", ["saida do gol", "antecipacao"]],
           ["Corpo / bloqueio", ["defesa / bloqueio","corpo","bloqueio"]],
@@ -1309,7 +1309,7 @@ const coleta = coletaData?.fundamentos || null;
         }
       }
 
-      let adminCommentsOpen = false, adminCommentsRows = [], adminCommentsPage = 1, adminCommentsPerPage = 5, adminCommentsQuery = "", adminCommentsType = "todos";
+      let adminCommentsOpen = false, adminCommentsRows = [], adminCommentsPage = 1, adminCommentsPerPage = 3, adminCommentsQuery = "", adminCommentsType = "todos";
       function adminCommentRows(rev) {
         const rows = [
           ...(rev.humanReviews || []).map(x => ({ who: (x.reviewerName || x.reviewerId) + (x.isOwner ? " (tu, adm)" : ""), type: "Avaliação",
@@ -1350,7 +1350,7 @@ const coleta = coletaData?.fundamentos || null;
         typeSel.value = adminCommentsType;
         typeSel.addEventListener("change", () => { adminCommentsType = typeSel.value; adminCommentsPage = 1; renderAdminComments(); });
         const perSel = document.createElement("select");
-        for (const n of [5, 10, 20]) { const o = document.createElement("option"); o.value = n; o.textContent = n + " por página"; perSel.append(o); }
+        for (const n of [3]) { const o = document.createElement("option"); o.value = n; o.textContent = n + " por página"; perSel.append(o); }
         perSel.value = String(adminCommentsPerPage);
         perSel.addEventListener("change", () => { adminCommentsPerPage = Number(perSel.value); adminCommentsPage = 1; renderAdminComments(); });
         tools.append(search, typeSel, perSel,
@@ -1538,7 +1538,7 @@ const coleta = coletaData?.fundamentos || null;
         for(const [v,t] of [["nota-desc","Nota: maior → menor"],["nota-asc","Nota: menor → maior"],["az","Nome: A–Z"],["za","Nome: Z–A"],["partidas","Mais partidas"]]){const o=document.createElement("option");o.value=v;o.textContent=t;sortSel.append(o);}
         sortSel.value=state.playerSort;
         sortSel.addEventListener("change",()=>{state.playerSort=sortSel.value;state.playerPage=1;renderJogadoresNotados();});
-        const perPage=5,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
+        const perPage=3,pages=Math.max(1,Math.ceil(filtrada.length/perPage));
         state.playerPage=Math.min(Math.max(1,state.playerPage||1),pages);
         const start=(state.playerPage-1)*perPage,pageRows=filtrada.slice(start,start+perPage);
         const minBtn=node("button","","Só ≥10 partidas: "+(state.playerMin10?"ligado":"desligado")+" — mostrar "+(state.playerMin10?"todos":"só ≥10"));
@@ -1863,7 +1863,9 @@ const coleta = coletaData?.fundamentos || null;
         $("refreshBtn").disabled = true;
         state.cache.clear();
         try {
-          const [versionIndex, active, latestUnderstanding, discoveredDates] = await Promise.all([getJsonOptional(CHALLENGE_VERSIONS).then(v=>v||{versions:[],latest:null}), getJson(BASE + "active.json"), loadLatestUnderstanding().catch(() => null), discoverPublishedDates()]);
+          // aud59 defeito: uma fonte fora (GitHub/active.json) derrubava
+          // a pagina inteira ("Modelos nem abre"). Cada fonte isolada.
+          const [versionIndex, active, latestUnderstanding, discoveredDates] = await Promise.all([getJsonOptional(CHALLENGE_VERSIONS).then(v=>v||{versions:[],latest:null}), getJson(BASE + "active.json").catch(() => null), loadLatestUnderstanding().catch(() => null), discoverPublishedDates().catch(() => [])]);
           state.active = active;
           state.latestUnderstanding = latestUnderstanding;
           try { const lr = await fetch('/api/thor-review/lab/versions?v=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' });
@@ -1881,10 +1883,20 @@ const coleta = coletaData?.fundamentos || null;
           // abre data que a API do GitHub confirmou ter pasta de modelo;
           // sem isso o painel tentava modelo.json de hoje e morria em 404.
           state.modelDates = [...new Set(discoveredDates)].sort().reverse();
-          if (!state.dates.length) throw new Error("O índice publicado não contém versões diárias.");
+          if (!state.dates.length) {
+            // Sem versao publicada legivel: pagina ABRE mesmo assim,
+            // secoes do adm/foco/diario carregam, aviso honesto no topo.
+            renderHistory();
+            $("loadStatus").className = "status warn";
+            $("loadStatus").replaceChildren(node("span", "dot"),
+              document.createTextNode("Sem versão publicada legível agora — o resto da página abriu"));
+            await Promise.allSettled([loadFocus(), renderDiary(), loadAdmin()]);
+            await memoriaPromise;
+            return;
+          }
           if (!state.modelDates.length) state.modelDates = state.dates.slice();
           renderDailyChallenge(versionIndex);
-          renderActive(active);
+          if (active) renderActive(active);
           renderHistory();
           const betaDate = versionIndex.latest && versionIndex.latest.date;
           const latestDate = state.modelDates[0];
@@ -1910,7 +1922,8 @@ const coleta = coletaData?.fundamentos || null;
           (function(){var el=document.getElementById("newBetaMeta");if(el&&betaDate){var hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});el.textContent+=" · labStatusHonesto: candidata de "+dateFmt(betaDate)+(betaDate<hoje?" (antiga; v5 padrão nasce no ciclo/instalação, não publica sozinha)":" (v5 padrão gerada hoje, só adm, não publica sozinha)")+" · base lida: atual do site";}})();
         setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência das 04:00; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
-        finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
+        finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar";
+          if (window.thorLoadingFim) thorLoadingFim(); }
       }
       $("refreshBtn").addEventListener("click", () => refresh({ preferLatest: true }));
       let technicalRefreshInProgress = false;
@@ -2605,13 +2618,23 @@ textarea::placeholder{color:#8a8a8a!important}
 <script>
 (function(){ // Modelos aba normal so adm: sem tela de senha; nao-adm = erro/negado
  function negado(){ document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#090914;color:#f5f2ff;font-family:system-ui;padding:20px"><div style="text-align:center;background:#17151c;border:3px solid #0b0b10;box-shadow:6px 6px 0 #000;padding:34px 40px;max-width:440px"><div style="font-size:44px">🔒</div><h1 style="color:#ffe14a;margin:8px 0">Acesso negado</h1><p>Modelos é só do adm.</p><p style="margin-top:18px"><a style="display:inline-block;background:#7c3aed;color:#fff;font-weight:800;text-decoration:none;border:3px solid #0b0b10;box-shadow:3px 3px 0 #000;padding:12px 20px" href="/avaliacao">⭐ Voltar pra Avaliação</a></p></div></main>'; }
- (async function(){for(var t=0;t<3;t++){try{
-   var r=await fetch('/api/thor-review/me',{credentials:'same-origin',cache:'no-store'});
+ (async function(){
+  // aud59 defeito "Modelos nem abre": fetch sem timeout + qualquer
+  // falha virava Acesso negado apagando a pagina. Agora: timeout,
+  // negado SO com sessao confirmada nao-adm; rede/5xx = aviso com
+  // tentar de novo, pagina intacta atras.
+  for(var t=0;t<4;t++){try{
+   var r=await fetch('/api/thor-review/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(6000)});
    if(r.ok){var me=await r.json();window.__thorMe=me;
-     if(me.role==='owner'||me.reviewerId==='avaliador-1')return;break;}
-   if(r.status===401||r.status===403)break;
-  }catch(e){} await new Promise(function(x){setTimeout(x,500*(t+1))});}
-  negado();})();
+     if(me.role==='owner'||me.reviewerId==='avaliador-1')return;
+     negado();return;}
+   if(r.status===401){negado();return;}
+  }catch(e){} await new Promise(function(x){setTimeout(x,600*(t+1))});}
+  var aviso=document.createElement('div');
+  aviso.id='modelosGateAviso';
+  aviso.style.cssText='position:fixed;inset:auto 12px 12px 12px;z-index:99999;background:#2a0f18;border:3px solid #e11d48;border-radius:14px;padding:16px;color:#fff;font-family:system-ui;font-weight:800;text-align:center';
+  aviso.innerHTML='⚠️ Não confirmei tua sessão de adm agora (servidor/rede). A página não foi apagada. <button type="button" style="margin-left:10px;padding:10px 16px;border-radius:9px;border:0;background:#ffe14a;font-weight:900;cursor:pointer" onclick="location.reload()">↻ Tentar de novo</button>';
+  document.body.append(aviso);})();
 })();
 </script>
 <!-- Inbox do avaliador: botão flutuante chamativo + popout -->
@@ -3872,8 +3895,8 @@ sec.innerHTML='<h3>⭐ Dificuldade do desafio — avaliações</h3><p class="sta
 box.after(sec);let pagina=0,itens=[];
 function pinta(){const d=document.getElementById('difBox');if(!itens.length){d.textContent='Nenhuma avaliação ainda.';return}
  const media=(itens.reduce((t,r)=>t+r.stars,0)/itens.length).toFixed(1).replace('.',',');
- const paginas=Math.max(1,Math.ceil(itens.length/5));pagina=Math.min(pagina,paginas-1);
- const linhas=itens.slice(pagina*5,pagina*5+5).map(r=>'<tr><td>'+String(r.nome||'visitante')+'</td><td>'+new Date(r.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+'</td><td>'+String(r.pais||'sem dados')+'</td><td>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' '+r.stars+'/5</td><td>'+String(r.contexto||'')+'</td></tr>').join('');
+ const paginas=Math.max(1,Math.ceil(itens.length/3));pagina=Math.min(pagina,paginas-1);
+ const linhas=itens.slice(pagina*3,pagina*3+3).map(r=>'<tr><td>'+String(r.nome||'visitante')+'</td><td>'+new Date(r.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+'</td><td>'+String(r.pais||'sem dados')+'</td><td>'+'★'.repeat(r.stars)+'☆'.repeat(5-r.stars)+' '+r.stars+'/5</td><td>'+String(r.contexto||'')+'</td></tr>').join('');
  d.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p><table class="aval-table"><thead><tr><th>Jogador</th><th>Hora</th><th>País</th><th>Nota</th><th>Onde</th></tr></thead><tbody>'+linhas+'</tbody></table>'
  +(paginas>1?'<div class="pager"><button id="difAnt">‹ Anterior</button><span>Página '+(pagina+1)+'/'+paginas+'</span><button id="difProx">Próxima ›</button></div>':'');
  const a=document.getElementById('difAnt'),x=document.getElementById('difProx');
@@ -3925,11 +3948,11 @@ function paginaVersoes(){const root=$('history');if(!root)return;
      const r=await fetch('/api/thor-review/lab/versions',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:m[1],version:+m[2]})});
      const d=await r.json().catch(()=>({}));alert(r.ok?('Excluída. Restam '+d.restantes+' versões. Atualiza a página.'):(d.error||'Erro '+r.status));};
     it.append(del);}}});
- const paginas=Math.max(1,Math.ceil(itens.length/7));vpag=Math.min(vpag,paginas-1);
- itens.forEach((it,i)=>it.style.display=(i>=vpag*7&&i<vpag*7+7)?'':'none');
+ const paginas=Math.max(1,Math.ceil(itens.length/3));vpag=Math.min(vpag,paginas-1);
+ itens.forEach((it,i)=>it.style.display=(i>=vpag*3&&i<vpag*3+3)?'':'none');
  let pager=$('versoesPager');
  if(!pager){pager=document.createElement('div');pager.id='versoesPager';pager.className='pager';root.after(pager);}
- pager.innerHTML='<button type="button" id="vAnt">‹ Anterior</button><span>Versões página '+(vpag+1)+'/'+paginas+' · 7 por página · '+itens.length+' no total</span><button type="button" id="vProx">Próxima ›</button>';
+ pager.innerHTML='<button type="button" id="vAnt">‹ Anterior</button><span>Versões página '+(vpag+1)+'/'+paginas+' · 3 por página · '+itens.length+' no total</span><button type="button" id="vProx">Próxima ›</button>';
  $('vAnt').onclick=()=>{vpag=Math.max(0,vpag-1);paginaVersoes()};
  $('vProx').onclick=()=>{vpag=Math.min(paginas-1,vpag+1);paginaVersoes()};}
 const hist=$('history');let vTimer=null;
@@ -3953,7 +3976,7 @@ if(bn){const box=document.createElement('div');box.style.marginTop='12px';
 const cofre=$('cofre-timeline');
 if(cofre){const sec=document.createElement('section');sec.className='card section';sec.id='mapa-calor';
  sec.innerHTML='<h2 class="panel-title">🔥 Mapa de calor da dúvida do THOR (só adm)</h2>'+
- '<p class="stat-sub">4 mapas: GK, VL, PV e geral. Vermelho = zona onde ele mais trava no cofre. Clica numa zona, aperta Gerar dúvida, ele cola 5 opções e tu escolhes a mais próxima. Feedback entra na reflexão das 04:00.</p>'+
+ '<p class="stat-sub"><b>Como ler:</b> cada quadrado é um pedaço do campo e o número é quantas vezes a bola estava ali quando ele ficou na dúvida no cofre. <b style="color:#f87171">Vermelho = ele trava muito ali</b> · amarelo = trava às vezes · verde = ali ele está tranquilo. Não é onde ele joga bem ou mal: é onde a cabeça dele não sabe o que fazer. 4 mapas: GK, VL, PV e geral. Clica numa zona quente que ele explica o que pensa ali e cola 5 opções pra tu escolheres a mais próxima.</p>'+
  '<div class="pager" id="mapaTabs"></div><div id="mapaBox" class="empty">Carregando mapa de hoje…</div>'+
  '<div id="mapaExplica" class="notice neutral" role="status">Clica numa zona quente do campo Bazinga: ele explica a dúvida e cola 5 botões.</div>'+
  '<div class="pager"><button type="button" id="mapaGerar">🧠 Gerar dúvida da zona</button></div>'+
@@ -4119,10 +4142,12 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   const ex=$('mapaExplica');
   if(ex&&quente&&(parseInt(quente.textContent)||0)>0&&!ex.dataset.z1645){
    ex.dataset.z1645=quente.dataset.zona;
-   ex.textContent='🧠 Onde ele trava: zona marcada em amarelo no campo — '+ondeZona(quente.dataset.zona)+
-    ' (calor '+quente.textContent.trim()+'). Significa: nas jogadas do cofre, é ali que a bola estava quando ele ficou na dúvida mais vezes. '+
+   const posTxt={'GK':'como goleiro, a dúvida dele costuma ser sair ou ficar, e pra quem sair jogando','VL':'como volante, a dúvida dele costuma ser virar o jogo, tocar curto ou conduzir','PV':'como pivô, a dúvida dele costuma ser girar, tabelar ou finalizar','geral':'no geral, a dúvida dele é o que fazer com a bola nessa zona'}[quente.closest('#mapa-calor')?.querySelector('#mapaTabs [aria-pressed="true"]')?.dataset.pos||'geral']||'a dúvida dele é o que fazer com a bola nessa zona';
+   ex.textContent='🧠 O que ele pensa aqui: a zona marcada em amarelo — '+ondeZona(quente.dataset.zona)+
+    ' — é onde ele mais trava (calor '+quente.textContent.trim()+' = a bola estava ali em '+quente.textContent.trim()+' jogadas do cofre em que ele ficou na dúvida). '+
+    'Na cabeça dele, '+posTxt+'. Ele não está dizendo que joga mal ali: está dizendo "nessa situação eu não sei qual é a certa". '+
     'Clica nessa zona: ele cola 5 botões com o que pode ser o problema, tu escolhes a explicação mais próxima e/ou digitas teu feedback. '+
-    'Tua resposta entra na reflexão das 04:00 e ele te responde no inbox.';}
+    'Tua resposta entra na reflexão dele e ele te responde no inbox.';}
  }
  const obs=new MutationObserver(()=>{graficos();timelineLegivel();mapaLegivel();});
  obs.observe(document.body,{childList:true,subtree:true});
@@ -4215,7 +4240,12 @@ button{max-width:100%}
    :'Aprendendo os fundamentos: ainda sem % medido — sem inventar número.';};
  arruma();new MutationObserver(arruma).observe(lista,{childList:true});setInterval(arruma,3000);})();
 </script>
-<!--/aud40b--></body>
+<!--/aud40b--><style id="aud58-inbox-sempre">/* aud58: inbox SEMPRE visivel todas paginas, por cima de popout */
+#thorInboxBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:18px!important;bottom:18px!important;z-index:9999!important;font-size:17px!important;font-weight:900!important;padding:14px 20px!important}
+#thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
+@media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
+</style>
+</body>
 </html>
 <style>/*patch1705 modelos*/
 #dmBox1705 .dm-linha,section .dm-linha{border:3px solid #4a4066!important;border-radius:12px;padding:12px;margin:10px 0;background:#17132a}
@@ -4874,3 +4904,48 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
 })();
 </script>
 
+
+<style id="aud57-modelos">
+/* aud57: max3 pequenininho, anotacoes legivel, mapa cabe, inbox livre */
+#adminReviews .comments-table{font-size:16px;line-height:1.55}
+#adminReviews .comments-table td{padding:12px 10px;vertical-align:top}
+#adminReviews .comments-table td.who{font-weight:900;color:#ffe9a8;min-width:110px}
+#adminReviews .comments-table td.comment{font-size:17px;min-width:min(420px,45vw);white-space:pre-wrap}
+#adminReviews .comments-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#mapa-calor{max-width:100%;box-sizing:border-box;overflow:hidden}
+#mapaBox .campo-bazinga{width:min(100%,920px,calc(58vh * 620 / 270));max-width:100%;margin:0 auto}
+#mapaBox .zona-calor{font-size:clamp(11px,1.6vw,18px)}
+#mapaBox .jogador{width:clamp(24px,3.4vw,34px);height:clamp(24px,3.4vw,34px)}
+#thorInboxBtn{z-index:80!important}
+#voltarTopo{bottom:92px!important;z-index:79!important}
+.history-item,.dm-card{font-size:14px}
+@media(max-width:640px){#adminReviews .comments-table td.comment{min-width:180px;font-size:15px}#mapaBox .campo-bazinga{width:100%}}
+</style>
+
+<style id="aud59">.aud59-apagar{margin-top:8px;padding:10px 16px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer;font-size:15px}.aud59-apagar:disabled{opacity:.5}</style>
+<script>
+// aud59: apagar DM NO SERVIDOR (tombstone): so some da tela depois do ok
+// relido; recarregar nao traz de volta. Erro = mensagem fica.
+(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
+ const ta=it.querySelector('textarea[id^="inboxTxt-"]');
+ const sim=it.querySelector('[data-inbox-sim]');
+ const id=ta?ta.id.replace('inboxTxt-',''):(sim?sim.getAttribute('data-inbox-sim'):'');
+ if(!id)return;
+ let b=it.querySelector('.aud59-apagar');
+ if(!b){const velho=it.querySelector('.aud55-apagar');
+  b=document.createElement('button');b.type='button';b.className='aud59-apagar';
+  b.textContent='🗑 Apagar esta mensagem';
+  if(velho)velho.replaceWith(b);else it.append(b);}
+ if(b.dataset.aud59)return;b.dataset.aud59='1';
+ b.onclick=async()=>{if(!confirm('Apagar esta mensagem do inbox?'))return;
+  b.disabled=true;b.textContent='Apagando…';
+  try{const r=await fetch('/api/thor-review/inbox/delete',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiptId:id})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.apagada)throw new Error(d.error||('Erro '+r.status));
+   it.remove();
+  }catch(e){b.disabled=false;b.textContent='🗑 Apagar esta mensagem';
+   alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
+});};f();setInterval(f,600);})();
+</script>

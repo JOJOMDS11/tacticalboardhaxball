@@ -260,7 +260,7 @@ html,body{overflow-x:hidden}
   };
 })();
 </script>
-<script>thorLoading('carregando avaliação humana…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+<script>thorLoading('carregando avaliação humana…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
 
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
@@ -944,7 +944,12 @@ button{max-width:100%}
  .card,section.card{padding:10px!important}
  #mapaBox .campo-bazinga{width:100%!important}
 }
-</style></body></html>
+</style><style id="aud58-inbox-sempre">/* aud58: inbox SEMPRE visivel todas paginas, por cima de popout */
+#thorInboxBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:18px!important;bottom:18px!important;z-index:9999!important;font-size:17px!important;font-weight:900!important;padding:14px 20px!important}
+#thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
+@media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
+</style>
+</body></html>
 
 <script>
 // aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
@@ -993,3 +998,428 @@ label.lab{margin:12px 0 6px!important}
 .card{padding:10px 12px!important}.teach{padding:10px!important;margin-top:12px!important}
 textarea{min-height:64px!important}
 </style>
+
+<style id="aud53-avaliacao">
+/* aud53: campo maior ocupando o espaco, assistir+timer visiveis,
+   nota 1-5 grande de um lado, caixa de respostas embaixo */
+@media(min-width:901px){
+ main,.wrap,.container{max-width:1680px!important;width:calc(100vw - 32px)!important;margin-left:auto!important;margin-right:auto!important}
+ .field-wrap{width:100%!important}
+ .field-wrap canvas{width:100%!important;height:auto!important}
+ .stars button{font-size:34px!important;padding:8px 14px!important;min-width:58px!important}
+ .stars-num{font-size:20px!important;font-weight:900!important}
+ #seekRange{height:28px!important}
+ #comment{min-height:130px!important;font-size:17px!important}
+ .intro{max-width:1200px!important}
+}
+</style>
+<!-- Inbox do avaliador: botão flutuante chamativo + popout -->
+<style>
+#thorInboxBtn{position:fixed;right:18px;bottom:18px;top:auto;z-index:55;font-size:17px;font-weight:900;padding:14px 20px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 24px #ffb02099;display:inline-flex;align-items:center;gap:9px}
+#thorInboxBtn:hover{filter:brightness(1.08)}
+#thorInboxBtn.tem-nova{animation:thorInboxPulse 1.1s ease-in-out infinite}
+@keyframes thorInboxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+#thorInboxBadge{background:#e11d48;color:#fff;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border:2px solid #fff}
+.thor-msg-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.thor-msg-chip{padding:7px 11px;border-radius:999px;border:1px solid #4b4269;background:#241f3d;color:#fff;font-weight:850;cursor:pointer}.thor-msg-chip[aria-current="true"]{background:#7655dd;border-color:#fff}.thor-msg-chip .ok{color:#4ade80}.thor-msg-chip .nova{color:#ffd34d;font-size:11px}
+#thorInboxModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,4,12,.86)}
+#thorInboxModal.aberto{display:flex}
+#thorInboxDialog{width:min(760px,calc(100vw - 16px));box-sizing:border-box;max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:14px;padding:16px 18px;color:#f5f2ff;font-family:system-ui;box-shadow:0 18px 50px #000c}
+#thorInboxDialog h2{margin:0;font-size:20px}
+.thor-inbox-item{border-top:1px solid #332b52;padding:12px 0}
+.thor-inbox-item textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;padding:10px;margin-top:8px;font:inherit}
+#thorInboxConfirmModal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,4,12,.72);backdrop-filter:blur(3px)}
+#thorInboxConfirmModal.aberto{display:flex}
+#thorInboxConfirmDialog{width:min(440px,100%);box-sizing:border-box;background:linear-gradient(160deg,#211b40,#171529);border:2px solid #ffd34d;border-radius:18px;padding:20px;color:#f5f2ff;font-family:system-ui;box-shadow:0 24px 70px #000d}
+#thorInboxConfirmDialog h3{margin:0 0 10px;font-size:22px;line-height:1.2}
+#thorInboxConfirmResumo{background:#0d0c18;border:1px solid #4b4269;border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#thorInboxConfirmDialog .thor-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#thorInboxConfirmDialog button{flex:1 1 150px;min-height:48px;padding:12px 16px;border:0;border-radius:11px;font:inherit;font-weight:900;cursor:pointer}
+#thorInboxConfirmNao{background:#4b4269;color:#fff}
+#thorInboxConfirmSim{background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200}
+#thorInboxConfirmDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:560px){#thorInboxBtn{right:10px;bottom:12px;top:auto;max-width:calc(100vw - 20px);font-size:15px;padding:12px 15px}#thorInboxConfirmDialog{padding:17px}#thorInboxConfirmDialog button{flex-basis:100%}}
+.thor-inbox-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 0 2px;background:#171529;border-top:1px solid #332b52}
+.thor-inbox-actions button{flex:1 1 150px;min-height:48px;padding:11px 14px;border:0;border-radius:10px;font:inherit;font-weight:900;cursor:pointer}
+@media(max-width:560px){.thor-inbox-actions button{flex-basis:100%}}
+</style>
+<button id="thorInboxBtn" type="button">📥 Inbox do THOR <span id="thorInboxBadge" style="display:none">0</span></button>
+<div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
+ <div id="thorInboxDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
+    <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
+    <span class="calwrap"><button id="thorInboxCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Escolher dia do inbox"></button><span id="thorInboxCalPop" class="cal-pop" style="z-index:90" hidden></span></span>
+    <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
+    <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
+  </div>
+  <div id="thorInboxTipos" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"></div>
+  <div id="thorInboxList"></div>
+ </div>
+</div>
+<div id="thorInboxConfirmModal" role="alertdialog" aria-modal="true" aria-labelledby="thorInboxConfirmTitulo" aria-describedby="thorInboxConfirmResumo thorInboxConfirmNota">
+ <div id="thorInboxConfirmDialog">
+  <h3 id="thorInboxConfirmTitulo">Enviar isso para o THOR?</h3>
+  <div id="thorInboxConfirmResumo"></div>
+  <div id="thorInboxConfirmNota" style="color:#aaa4bc;font-size:13px;margin-top:10px">Confere antes de enviar. Se voltares, nada é enviado.</div>
+  <div class="thor-confirm-actions">
+   <button id="thorInboxConfirmNao" type="button">Não, voltar</button>
+   <button id="thorInboxConfirmSim" type="button">Sim, enviar</button>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+  var limpaTags=function(t){return String(t==null?'':t).replace(/\s*\[(duvida sobre|botoes da duvida marcados|respostas as perguntas dele|anexos de trecho marcados|momentos marcados)[^\]]*\]\s*/g,' ').replace(/\s+/g,' ').trim();};var esc=function(t){return limpaTags(t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
+  var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
+  var inboxData=null,inboxDay=null,inboxMsg=0,inboxTipo='todos',confirmPendente=null,confirmFocoAnterior=null,enviandoInbox=false;
+  btn.onclick=function(){modal.classList.add('aberto');load();};
+  var confirmModal=document.getElementById('thorInboxConfirmModal');
+  function fecharConfirmacao(){
+    confirmModal.classList.remove('aberto');confirmPendente=null;
+    if(confirmFocoAnterior&&confirmFocoAnterior.focus)confirmFocoAnterior.focus();
+    confirmFocoAnterior=null;
+  }
+  function abrirConfirmacao(resumo,acao,origem){
+    confirmPendente=acao;confirmFocoAnterior=origem||document.activeElement;
+    document.getElementById('thorInboxConfirmResumo').textContent=resumo;
+    confirmModal.classList.add('aberto');
+    document.getElementById('thorInboxConfirmNao').focus();
+  }
+  document.getElementById('thorInboxConfirmNao').onclick=fecharConfirmacao;
+  document.getElementById('thorInboxConfirmSim').onclick=function(){
+    var acao=confirmPendente;fecharConfirmacao();if(acao)acao();
+  };
+  confirmModal.addEventListener('click',function(e){if(e.target===confirmModal)fecharConfirmacao();});
+  document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(confirmModal.classList.contains('aberto'))fecharConfirmacao();
+    else modal.classList.remove('aberto');
+  });
+  function resumoCurto(texto,limite){
+    var t=String(texto||'').replace(/\s+/g,' ').trim(),max=limite||180;
+    return t.length>max?t.slice(0,max-1).trim()+'…':t;
+  }
+  // Voz do THOR: bloco claro em todo recibo, pra todo avaliador
+  // (kun incluso), so com dados do proprio recibo. Sem parafrase
+  // de modelo de linguagem: comentario inteiro uma vez so.
+  var FECHAMENTOS_CORRECAO=['Se eu entendi errado, corrige aí embaixo.','Se troquei papel, objetivo ou tempo da jogada, me corrige aí.','Se não foi isso que tu quiseste dizer, corrige aí que eu leio na próxima absorção.','Errei a leitura? Corrige aí embaixo.','Se minha leitura ficou torta, corrige aí.','Se eu li o lance pelo lado errado, me corrige aí embaixo.','Não foi bem isso? Corrige aí que eu ajusto a leitura.','Se escapou o ponto principal, corrige aí — quero entender do teu jeito.','Se eu confundi quem fez o quê, corrige aí embaixo.'];
+  function fechamentoCorrecaoThor(r){
+    var lance=(r&&r.lance)||{};
+    var semente=[r&&r.receiptId,r&&r.sourceKey,r&&r.reviewerId,r&&r.name,r&&r.date,r&&r.sourceType,lance.date,lance.label,lance.kind].filter(Boolean).join('|')||String((r&&(r.comentarioOriginal||r.interpretacao))||'');
+    var h=2166136261;
+    for(var i=0;i<semente.length;i++){h^=semente.charCodeAt(i);h=Math.imul(h,16777619);}
+    return FECHAMENTOS_CORRECAO[(h>>>0)%FECHAMENTOS_CORRECAO.length];
+  }
+  function thorRespondeTxt(r){
+    if(r&&typeof r.thorResponde==='string')return r.thorResponde;
+    var nome=r&&r.name&&!/^avaliador-\d+$/.test(r.name)?(r.name+', '):'';
+    var tipo=String((r&&r.sourceType)||'');
+    var escolha=r&&((r.minhaResposta&&r.minhaResposta.choice)||r.choice);
+    var nota=r&&((r.minhaResposta&&r.minhaResposta.stars)||r.stars);
+    var comentario=String((r&&(r.comentarioOriginal||(r.minhaResposta&&r.minhaResposta.comment)))||'').trim();
+    // Sem comentario e sem sinal aplicavel: sem mensagem inventada.
+    if(!comentario&&!escolha&&!nota)return '';
+    var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
+    var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
+    var partes=[nome+abertura+sinal,
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+    if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
+    else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
+    if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
+    if(String((r&&r.status)||'ainda não testado').toLowerCase().indexOf('ainda não testado')>=0)partes.push('Ainda não testei isso no jogo.');
+    partes.push(fechamentoCorrecaoThor(r));
+    return partes.join(' ');
+  }
+  function thorRespondeHtml(r){
+    var txt=thorRespondeTxt(r);
+    if(!txt)return '';
+    return '<div class="thor-responde" style="margin:8px 0;background:#241b45;border:2px solid #7655dd;border-radius:11px;padding:11px 13px">'
+      +'<div style="font-size:13px;color:#c4b5fd;font-weight:900;margin-bottom:4px">🤖 THOR responde</div>'
+      +'<div style="font-size:18px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(txt)+'</div>'
+      +(r&&r.statsThor?'<div style="margin-top:7px;font-size:13px;color:#a7f3d0;font-weight:800">📊 '+esc(r.statsThor)+'</div>':'')
+      +'</div>';
+  }
+  var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
+  var ESCALA_TXT={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
+  var OBJETIVO_TXT={cobrir:'cobrir',pressionar:'pressionar','contra-ataque':'contra-ataque','manutencao-posse':'manutenção de posse',outro:'outro'};
+  function escolhaTxt(e){
+    if(!e)return '—';
+    if(e.choice==='nenhuma')return 'Não deu pra escolher'+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.choice)return 'Opção '+e.choice+(e.bothHaveError?' · as duas têm erro':'')+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.naoSeiAvaliar||e.rating==='nao_sei')return 'Não sei avaliar';
+    if(e.scaleVersion==='escala-unificada-v1'&&e.stars)return e.stars+'/5 · '+ESCALA_TXT[e.stars];
+    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'')+' (escala antiga)';
+    if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
+    return '—';
+  }
+  function reverHtml(r){
+    var minha=r.minhaResposta,thor=r.thorEscolheu;
+    if(!minha&&!thor)return '';
+    var selo=r.concordaram===true?'<span style="background:#14532d;color:#8fe3b0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✓ concordaram</span>'
+      :r.concordaram===false?'<span style="background:#5b1a2a;color:#fda4af;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✗ divergiram</span>':'';
+    // Bifurcacao pos-voto: TU x THOR A/B faz sentido e fica.
+    // Avaliacao humana sem A/B: sem quadro THOR ESCOLHEU/ainda nao sabe.
+    var ehAB=!!(thor&&thor.choice&&(thor.tipo==='bifurcacao'||r.sourceType==='bifurcacao'||r.sourceType==='retrucada'));
+    var cols=ehAB?('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
+      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div>'
+      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(thor))+'</div></div></div>'
+      +(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':''))
+      :(minha&&minha.veredito?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TEU VEREDITO</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc({bom:'Bom',ruim:'Ruim',duvida:'Dúvida mesmo',retrucada:'Retrucada',continuacao:'Continuação'}[minha.veredito]||minha.veredito)+'</div></div></div>')
+      :(minha&&escolhaTxt(minha)!=='—'?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div></div>'):''));
+    var detalhes='';
+    var comentarioJaNoRecibo=!(r.interpretacaoConfianca==='alta'&&r.interpretacao)&&!!r.comentarioOriginal;
+    if(minha&&minha.comment&&!comentarioJaNoRecibo)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
+    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(escolhaTxt(pr))+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
+    if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
+    return cols+'<details class="thor-rever-fechado" style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
+  }
+  function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
+  function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
+  function renderErro(){
+    var list=document.getElementById('thorInboxList');
+    btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
+    if(inboxData&&inboxData.receipts&&inboxData.receipts.length){drawDay();return;}
+    document.getElementById('thorInboxCount').textContent='· não consegui carregar agora';
+    document.getElementById('thorInboxNav').style.display='none';
+    list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">⚠️ Não consegui carregar o inbox agora — <b>tuas mensagens NÃO foram apagadas</b>, é só a leitura que falhou.<div style="margin-top:10px"><button id="thorInboxRetry" type="button" style="padding:9px 16px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;font-weight:900;cursor:pointer">↻ Tentar de novo</button></div></div>';
+    var rb=document.getElementById('thorInboxRetry');if(rb)rb.onclick=load;
+  }
+  function render(d){
+    var list=document.getElementById('thorInboxList');
+    btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
+    if(!d||!d.receipts){renderErro();return;}
+    if(!d.receipts.length){
+      inboxData={receipts:[],pending:0};
+      btn.classList.remove('tem-nova');
+      document.getElementById('thorInboxBadge').style.display='none';
+      document.getElementById('thorInboxNav').style.display='none';
+      document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      return;
+    }
+    document.getElementById('thorInboxNav').style.display='flex';
+    inboxData=d;
+    var pending=d.pending||0;
+    btn.style.display='inline-flex';
+    btn.classList.toggle('tem-nova',pending>0);
+    document.getElementById('thorInboxBadge').textContent=pending;
+    document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
+    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' mensagem(ns)'+(pending?(' · '+pending+' não lida(s)'):' · tudo lido ✓');
+    var days=inboxDays();
+    if(!inboxDay||days.indexOf(inboxDay)<0){
+      inboxDay=days[0];
+      for(var k=0;k<days.length;k++){if(d.receipts.some(function(r){return String(r.date||'').slice(0,10)===days[k]&&!r.confirmed;})){inboxDay=days[k];break;}}
+    }
+    drawDay();
+  }
+  function drawDay(){
+    var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
+    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var contTotal={},contDia={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';contTotal[t]=(contTotal[t]||0)+1;});doDiaTodos.forEach(function(r){var t=r.sourceType||'outro';contDia[t]=(contDia[t]||0)+1;});var rotuloDia=function(n){return n+' nesse dia';};tiposEl.innerHTML=[['todos','Todos ('+rotuloDia(doDiaTodos.length)+' · '+d.receipts.length+' total)']].concat(Object.keys(TIPO_LBL).filter(function(t){return contTotal[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+rotuloDia(contDia[t]||0)+' · '+contTotal[t]+' total)'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" title="Contagem do dia selecionado e total de todos os dias; clicar num tipo sem mensagem nesse dia salta pro dia mais recente com esse tipo" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){var tipo=b.getAttribute('data-inbox-tipo');inboxTipo=tipo;inboxMsg=0;if(tipo!=='todos'&&!doDiaTodos.some(function(r){return r.sourceType===tipo;})){var diasTipo=inboxDays().filter(function(day){return d.receipts.some(function(r){return r.sourceType===tipo&&String(r.date||'').slice(0,10)===day;});});if(diasTipo.length)inboxDay=diasTipo[0];}drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
+    var pendDia=doDiaTodos.filter(function(r){return !r.confirmed;}).length;
+    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext');
+    prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
+    prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
+    prev.onclick=function(){if(idx<days.length-1){inboxDay=days[idx+1];inboxMsg=0;drawDay();}};
+    next.onclick=function(){if(idx>0){inboxDay=days[idx-1];inboxMsg=0;drawDay();}};
+    // Calendario do inbox = modelo aprovado (popout mes, setinhas,
+    // legenda, Hoje/Fechar): verde nao lida com contagem, vermelho
+    // tudo lido, cinza sem mensagem desabilitado, sem futuro clicavel.
+    if(!window.__thorInboxCalUpd&&typeof thorCalPop==='function'){
+      window.__thorInboxCalUpd=thorCalPop('thorInboxCalBtn','thorInboxCalPop',
+        function(){var por={};(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(!day)return;por[day]=por[day]||{date:day,total:0,naoLidas:0};por[day].total++;if(!r.confirmed)por[day].naoLidas++;});
+          return Object.values(por).map(function(d){return{date:d.date,estado:d.naoLidas?'aberto':'feito',respondidos:d.naoLidas,total:d.total};});},
+        function(){return inboxDay;},
+        function(ds){var ds2=inboxDays();if(ds2.indexOf(ds)>=0)inboxDay=ds;else{var antes=ds2.filter(function(d){return d<=ds;});inboxDay=antes.length?antes[0]:ds2[0];}inboxMsg=0;drawDay();},
+        {semDesabilitado:true,legenda:['não lida','tudo lido','sem mensagem'],
+         rotulo:function(est){return est.estado==='feito'?'tudo lido':est.respondidos+' não lida(s) de '+est.total;}});
+    }
+    if(window.__thorInboxCalUpd)window.__thorInboxCalUpd();
+    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDiaTodos.length+' mensagem(ns)'+(pendDia?(' · '+pendDia+' não lida(s)'):' · tudo lido ✓');
+    inboxMsg=Math.min(Math.max(0,inboxMsg||0),Math.max(0,doDia.length-1));
+    var msgNav='<div class="thor-msg-nav" aria-label="Mensagens do dia">'+doDia.map(function(r,i){return '<button type="button" class="thor-msg-chip" data-inbox-msg="'+i+'" aria-current="'+(i===inboxMsg)+'">Mensagem '+(i+1)+(r.confirmed?' <span class="ok">✓ lida</span>':' <span class="nova">• não lida</span>')+'</button>';}).join('')+'<span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="thor-msg-chip" data-inbox-msg-prev '+(inboxMsg<=0?'disabled':'')+'>‹ Anterior</button><button type="button" class="thor-msg-chip" data-inbox-msg-next '+(inboxMsg>=doDia.length-1?'disabled':'')+'>Próxima ›</button></span></div>';
+    list.innerHTML=msgNav+(doDia.length?doDia.slice(inboxMsg,inboxMsg+1).map(function(r){
+      var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
+      var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
+        ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
+        :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':'Quer completar algo?');
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(TIPO_LBL[r.sourceType]||r.sourceType||'')+'</div>'+lance+thorRespondeHtml(r)+'<div style="margin:8px 0;white-space:pre-wrap;font-size:17px;line-height:1.65;overflow-wrap:anywhere">'+reciboTxt+'</div>'+reverHtml(r);
+      if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
+        return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
+      var temParafrase=r.interpretacaoConfianca==='alta'&&r.interpretacao;
+      return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="'+(temParafrase?'Correção da interpretação (obrigatória se corrigires)...':'Complemento (obrigatório se enviares)...')+'"></textarea>'
+        +'<div class="thor-inbox-actions"><button data-inbox-sim="'+esc(r.receiptId)+'" style="background:#2e7d4f;color:#fff">'+(temParafrase?'Entendi corretamente':'Nada a completar')+'</button>'
+        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="background:#7655dd;color:#fff">'+(temParafrase?'Corrigir minha interpretação':'Enviar complemento')+'</button></div></div>';
+    }).join(''):'<div style="padding:14px 6px;color:#d8d2f5">Nenhuma mensagem desse tipo nesse dia. Troca o filtro ou o dia nas setinhas.</div>');
+    list.querySelectorAll('[data-inbox-msg]').forEach(function(b){b.onclick=function(){inboxMsg=Number(b.getAttribute('data-inbox-msg'));drawDay();};});
+    var mp=list.querySelector('[data-inbox-msg-prev]'),mn=list.querySelector('[data-inbox-msg-next]');
+    if(mp)mp.onclick=function(){inboxMsg=Math.max(0,inboxMsg-1);drawDay();};
+    if(mn)mn.onclick=function(){inboxMsg=Math.min(doDia.length-1,inboxMsg+1);drawDay();};
+    function confirm(id,answer,text){
+      if(enviandoInbox)return;enviandoInbox=true;
+      fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
+        .then(function(r){if(!r.ok)throw new Error('erro');return load();})
+        .catch(function(){thorAvisoInline('Não consegui confirmar agora. Tenta de novo.');})
+        .then(function(){enviandoInbox=false;});
+    }
+    list.querySelectorAll('a[href*="date="]').forEach(function(a){
+      a.onclick=function(ev){
+        try{
+          var u=new URL(a.getAttribute('href'),location.href);
+          if(u.pathname===location.pathname&&window.__thorGoToLance){
+            ev.preventDefault();
+            modal.classList.remove('aberto');
+            history.replaceState(null,'',u.pathname+u.search);
+            window.__thorGoToLance(u.searchParams);
+          }
+        }catch(e){}
+      };
+    });
+    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-sim');
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var base=(r.interpretacaoConfianca==='alta'&&r.interpretacao)?r.interpretacao:(r.comentarioOriginal||r.text||'');
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Confirmar que ele entendeu corretamente: “'+resumoCurto(base)+'”':'Confirmar: nada a completar neste comentário.'),function(){confirm(id,'sim');},b);
+    };});
+    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);
+      if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve aqui antes de enviar';return;}
+      var texto=t?t.value:'';
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Enviar correção da interpretação: “':'Enviar complemento: “')+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
+    };});
+  }
+  var INBOX_CACHE='thorInboxCacheV1';
+  function load(){
+    // Cache do ultimo inbox: reabre instantaneo e atualiza atras.
+    // Cache e so do proprio avaliador (servidor ja filtra); sai no logout.
+    try{var c=JSON.parse(localStorage.getItem(INBOX_CACHE)||'null');
+      if(c&&c.receipts&&!inboxData)render(c);}catch(e){}
+    if(!inboxData){
+      var list=document.getElementById('thorInboxList');
+      if(list)list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">\u26bd carregando inbox\u2026 <span style="color:#aaa4bc;font-size:13px">bola passando GK \u2192 VL \u2192 PV</span></div>';
+    }
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
+    return fetch('/api/thor-review/inbox',{credentials:'same-origin',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(function(d){try{localStorage.setItem(INBOX_CACHE,JSON.stringify(d));}catch(e){}render(d);})
+      .catch(function(){if(to)clearTimeout(to);renderErro();});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+})();
+</script>
+<style id="aud54">
+/* aud54 jojos: inbox chamativo, metricas de baixo fora, campo maior */
+#thorInboxBtn{font-size:18px!important;padding:16px 24px!important;right:18px!important;bottom:18px!important;z-index:940!important}
+.metrics,#metrics{display:none!important}
+@media(min-width:901px){main,.wrap,.container{max-width:1680px!important;width:calc(100vw - 32px)!important;margin-left:auto!important;margin-right:auto!important}
+ .branches{gap:14px!important}.branch canvas{width:100%!important;height:auto!important}
+ .aud36-cofre-grid{grid-template-columns:minmax(0,3fr) minmax(280px,.7fr)!important}
+ .aud36-duvida{font-size:19px!important;padding:14px 16px!important}
+ h1{font-size:38px!important}}
+#aud54-feedback{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:900;font-size:18px}
+#aud54-feedback button{font-size:30px;padding:8px 22px;border-radius:12px;border:3px solid #4b4269;background:#241f3d;cursor:pointer}
+#aud54-feedback button.on{border-color:#ffe14a;background:#3d2b5c}
+</style>
+<script>
+// aud54 substituido pelo aud59 (campo proprio)
+</script>
+
+<style id="aud55">
+/* aud55: jogadores pequenos lado a lado subindo; DM apagar */
+.elencos{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+.player{padding:6px 8px!important;margin-bottom:6px!important}
+.player-head strong{font-size:14px!important}
+.player .stars button{font-size:22px!important;padding:0 2px!important}
+.player .seg button{padding:5px 3px!important;font-size:12px!important}
+#players,#modalPlayers{margin-top:4px!important}
+.aud55-apagar{margin-top:8px;padding:8px 14px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer}
+</style>
+<script>
+// aud55: apagar DM da jogada na tela (some da lista; servidor sem endpoint)
+(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
+ if(it.querySelector('.aud55-apagar'))return;
+ const b=document.createElement('button');b.type='button';b.className='aud55-apagar';
+ b.textContent='🗑 Apagar esta mensagem';
+ b.onclick=()=>{if(confirm('Apagar esta mensagem do inbox?'))it.remove();};
+ it.append(b);});};f();setInterval(f,600);})();
+</script>
+<style id="aud56-cabecalho">
+/* aud56: UM cabecalho chamativo, sem duplicar Avaliacao Humana */
+.thor-big-nav a[href*="avaliacao"],.big-nav a[href*="avaliacao"]{display:none!important}
+main h1{font-size:44px!important;font-weight:900!important;text-align:center!important;
+ padding:18px 16px!important;border:3px solid #ffe14a!important;border-radius:14px!important;
+ background:linear-gradient(110deg,#ff2ea6,#8d12c9 60%,#5420a8)!important;color:#fff!important;
+ box-shadow:0 4px 0 #000,0 0 24px #ff2ea666!important;margin:10px auto 14px!important}
+</style>
+<script>
+// aud56: titulo da secao nao repete o cabecalho
+(()=>{const f=()=>{document.querySelectorAll('h2,h3').forEach(h=>{
+ if(/^AVALIAÇÃO HUMANA/i.test(h.textContent.trim()))
+  h.textContent='5 lances por dia';});};f();setInterval(f,600);})();
+</script>
+
+<style id="aud59">.aud59-apagar{margin-top:8px;padding:10px 16px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer;font-size:15px}.aud59-apagar:disabled{opacity:.5}</style>
+<script>
+// aud59: apagar DM NO SERVIDOR (tombstone): so some da tela depois do ok
+// relido; recarregar nao traz de volta. Erro = mensagem fica.
+(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
+ const ta=it.querySelector('textarea[id^="inboxTxt-"]');
+ const sim=it.querySelector('[data-inbox-sim]');
+ const id=ta?ta.id.replace('inboxTxt-',''):(sim?sim.getAttribute('data-inbox-sim'):'');
+ if(!id)return;
+ let b=it.querySelector('.aud59-apagar');
+ if(!b){const velho=it.querySelector('.aud55-apagar');
+  b=document.createElement('button');b.type='button';b.className='aud59-apagar';
+  b.textContent='🗑 Apagar esta mensagem';
+  if(velho)velho.replaceWith(b);else it.append(b);}
+ if(b.dataset.aud59)return;b.dataset.aud59='1';
+ b.onclick=async()=>{if(!confirm('Apagar esta mensagem do inbox?'))return;
+  b.disabled=true;b.textContent='Apagando…';
+  try{const r=await fetch('/api/thor-review/inbox/delete',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiptId:id})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.apagada)throw new Error(d.error||('Erro '+r.status));
+   it.remove();
+  }catch(e){b.disabled=false;b.textContent='🗑 Apagar esta mensagem';
+   alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
+});};f();setInterval(f,600);})();
+</script>
+
+<style id="aud59-feedback">.aud59-feedback{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:900;font-size:18px}.aud59-feedback button{font-size:30px;padding:8px 22px;border-radius:12px;border:3px solid #4b4269;background:#241f3d;cursor:pointer}.aud59-feedback button.on{border-color:#ffe14a;background:#3d2b5c}</style>
+<script>
+// aud59: joinha/dislike CAMPO PROPRIO (feedbackReaction no corpo),
+// nunca marca no comentario. Vale avaliacao/bifurcacao/cofre.
+(()=>{if(window.__aud59fb)return;window.__aud59fb=1;
+ const fetch0=window.fetch.bind(window);
+ window.fetch=(u,o={})=>{try{
+   const url=String(u&&u.url||u);
+   if(/\/api\/thor-review\/(reviews|bifurcation\/votes|cofre\/duvidas\/feedback)$/.test(url.split('?')[0])&&o.body){
+     const b=JSON.parse(o.body);
+     if(window.__feedbackReaction)b.feedbackReaction=window.__feedbackReaction;
+     if(typeof b.comment==='string')b.comment=b.comment.replace(/^\[feedback: (joinha|dislike)\] /,'');
+     if(typeof b.texto==='string')b.texto=b.texto.replace(/^\[feedback: (joinha|dislike)\] /,'');
+     o={...o,body:JSON.stringify(b)};
+   }}catch(_){}
+  return fetch0(u,o);};
+ const f=()=>{const principais=document.querySelectorAll('#comment,#voteComment');
+  (principais.length?principais:document.querySelectorAll(
+   'textarea:not([id^="inboxTxt-"])')).forEach(c=>{
+  if(c.dataset.aud59fb||c.closest('#thorInboxModal'))return;
+  c.dataset.aud59fb='1';
+  const d=document.createElement('div');d.className='aud59-feedback';
+  d.innerHTML='<span>Feedback:</span><button type="button" data-v="joinha" aria-label="Joinha">👍</button><button type="button" data-v="dislike" aria-label="Dislike">👎</button>';
+  c.before(d);
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+   const ja=b.classList.contains('on');
+   document.querySelectorAll('.aud59-feedback button').forEach(x=>x.classList.remove('on'));
+   window.__feedbackReaction=ja?null:b.dataset.v;
+   if(!ja)b.classList.add('on');};});};
+ f();setInterval(f,600);})();
+</script>

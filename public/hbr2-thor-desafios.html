@@ -143,7 +143,7 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
   };
 })();
 </script>
-<script>thorLoading('carregando a solução do THOR…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+<script>thorLoading('carregando a solução do THOR…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
 <div class="wrap"><main>
 <div class="muted">SÓ ADM · não aparece no desafio público</div>
 <h1>🧠 Solução do THOR — desafios de hoje</h1>
@@ -2219,7 +2219,12 @@ button{max-width:100%}
  .card,section.card{padding:10px!important}
  #mapaBox .campo-bazinga{width:100%!important}
 }
-</style></body>
+</style><style id="aud58-inbox-sempre">/* aud58: inbox SEMPRE visivel todas paginas, por cima de popout */
+#thorInboxBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:18px!important;bottom:18px!important;z-index:9999!important;font-size:17px!important;font-weight:900!important;padding:14px 20px!important}
+#thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
+@media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
+</style>
+</body>
 </html>
 <script>
 // patch1705 solucao: trocar data recarrega com ?date= e titulo acompanha
@@ -2286,3 +2291,63 @@ canvas{max-width:100%;height:auto}
  arruma();setInterval(arruma,1500);})();
 </script>
 <style>/* aud37 nav nao estica */a.back,button.back{flex:0 1 auto!important;width:auto!important}</style>
+
+<style id="aud59">.aud59-apagar{margin-top:8px;padding:10px 16px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer;font-size:15px}.aud59-apagar:disabled{opacity:.5}</style>
+<script>
+// aud59: apagar DM NO SERVIDOR (tombstone): so some da tela depois do ok
+// relido; recarregar nao traz de volta. Erro = mensagem fica.
+(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
+ const ta=it.querySelector('textarea[id^="inboxTxt-"]');
+ const sim=it.querySelector('[data-inbox-sim]');
+ const id=ta?ta.id.replace('inboxTxt-',''):(sim?sim.getAttribute('data-inbox-sim'):'');
+ if(!id)return;
+ let b=it.querySelector('.aud59-apagar');
+ if(!b){const velho=it.querySelector('.aud55-apagar');
+  b=document.createElement('button');b.type='button';b.className='aud59-apagar';
+  b.textContent='🗑 Apagar esta mensagem';
+  if(velho)velho.replaceWith(b);else it.append(b);}
+ if(b.dataset.aud59)return;b.dataset.aud59='1';
+ b.onclick=async()=>{if(!confirm('Apagar esta mensagem do inbox?'))return;
+  b.disabled=true;b.textContent='Apagando…';
+  try{const r=await fetch('/api/thor-review/inbox/delete',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiptId:id})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.apagada)throw new Error(d.error||('Erro '+r.status));
+   it.remove();
+  }catch(e){b.disabled=false;b.textContent='🗑 Apagar esta mensagem';
+   alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
+});};f();setInterval(f,600);})();
+</script>
+
+<style id="aud60-solucao">
+/* aud60 Solucao (cruzamento THOR-COMPLETO x auditoria x zip 0753):
+   defeitos: wrap estreito 1100 boiando, roxo dominando fundo,
+   chips sem denominador (lances 3/3, passes/movimentos soltos),
+   ordens sem borda de planilha, tabs pequenas. */
+body{background:#0d0d14!important}
+.wrap{width:min(1680px,calc(100% - 32px))!important}
+main{padding:14px 0 40px!important}
+h1{font-size:34px!important;margin:4px 0 6px!important;text-align:center}
+h1+p.muted{text-align:center;font-size:15px!important}
+.card{border:3px solid #4a4276!important;border-radius:14px!important;padding:16px!important}
+.tabs button{padding:16px 6px!important;font-size:17px!important;border:3px solid #4a4276!important}
+.tabs button[aria-pressed="true"]{background:#7c2d12!important;border-color:#facc15!important;color:#fff!important;outline:none!important}
+canvas#field{border:4px solid #e5e7eb!important;border-radius:8px!important;background:#585858!important}
+#playerBar{justify-content:center!important;border:3px solid #4a4276!important}
+.ordens>div{border:2px solid #37335c;border-radius:10px;padding:8px 12px;margin:10px 0!important;background:#121121}
+.ordens textarea{min-height:52px!important;margin-top:6px!important}
+.chip{border-width:2px!important;font-size:15px!important;padding:7px 14px!important}
+</style>
+<script>
+// aud60: chip honesto — passes com denominador da regra (2 passes
+// + chute nos 3 lances), lances sem 3/3 tautologico, movimentos
+// rotulado como usados (sem inventar limite que a cena nao manda).
+(()=>{const f=()=>{document.querySelectorAll('.chip').forEach(c=>{
+ if(c.dataset.aud60)return;const t=c.textContent.trim();
+ let m=t.match(/^lances\s+(\d+)\/\1$/);if(m){c.dataset.aud60='1';c.innerHTML='lances <b>'+m[1]+'</b>';return}
+ m=t.match(/^passes\s+(\d+)$/);if(m){c.dataset.aud60='1';c.innerHTML='passes <b>'+m[1]+'/2</b>';return}
+ m=t.match(/^movimentos\s+(\d+)$/);if(m){c.dataset.aud60='1';c.innerHTML='movimentos usados <b>'+m[1]+'</b>'}})};
+ f();new MutationObserver(()=>setTimeout(f,60)).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+<style id="aud60b">main>.row,main>.tabs{justify-content:center!important}main>.muted:first-child{text-align:center}</style>
