@@ -73,11 +73,66 @@
   status = 200
   force = true
 
-# Fallback da aplicação principal.
+# patch2156 rotas limpas explicitas (aba certa pelo pathname no main.js)
 [[redirects]]
-  from = "/*"
+  from = "/replays"
   to = "/index.html"
   status = 200
+  force = true
+
+[[redirects]]
+  from = "/replay"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/desafios"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/desafio"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tactical-board"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/quadro-tatico"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/modelos"
+  to = "/hbr2-modelos.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/avaliacao"
+  to = "/hbr2-avaliacao.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/bifurcacao"
+  to = "/hbr2-bifurcacao.html"
+  status = 200
+  force = true
+
+# Desconhecida (inclui /* literal vindo de redirect velho): 404 de verdade, sem cair no desafio.
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
 
 # Headers globais seguros, sem substituir políticas específicas de framing.
 [[headers]]

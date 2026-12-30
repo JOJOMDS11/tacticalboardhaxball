@@ -1929,7 +1929,7 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 
 // Sistema de Abas
 class TabSystem {
-  constructor(){this.currentTab='tactical';this.initTabs();}
+  constructor(){this.currentTab='tactical';this.initTabs();/*patch2156 rota limpa manda na aba; /* literal volta home*/const rota=location.pathname.replace(/\/+$/,'')||'/';const mapa={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical'};if(rota==='/*'||rota==='/%2A'||rota==='/%2a'){try{window.history.replaceState({},'', '/'+location.search+location.hash);}catch(_){}}else if(mapa[rota])this.switchTab(mapa[rota]);}
   initTabs(){
     document.querySelectorAll('.tab').forEach(button=>{
       button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});

@@ -10,12 +10,12 @@
     {
       "source": "/",
       "destination": "https://haxballboard.netlify.app/",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/:path+",
       "destination": "https://haxballboard.netlify.app/:path+",
-      "permanent": true
+      "permanent": false
     }
   ]
 }
