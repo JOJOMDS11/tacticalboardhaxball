@@ -891,8 +891,11 @@ function enforceActionEndpointEditing(html) {
   if (!html.includes('function beginActionEndpointDrag(p){')) {
     html = replaceHtmlExactlyOnce(html, "$('c').onpointerdown=e=>", helper + "$('c').onpointerdown=e=>", 'seletor de ponta das linhas');
   }
-  const toggleInit = "let actionEndpointMouseEnabled=true;const lineDragToggle=$('lineDragToggle');if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;refreshLineDragToggle()});refreshLineDragToggle()}";
-  if (!html.includes('let actionEndpointMouseEnabled=true')) html = replaceHtmlExactlyOnce(html, "const say=t=>$('msg').textContent=t;", "const say=t=>$('msg').textContent=t;\n" + toggleInit, 'controle para mover linhas');
+  const toggleInit = "let actionEndpointMouseEnabled=false;const lineDragToggle=$('lineDragToggle');if(lineDragToggle){const refreshLineDragToggle=()=>{lineDragToggle.setAttribute('aria-pressed',String(actionEndpointMouseEnabled));lineDragToggle.textContent='↗ Mover linhas: '+(actionEndpointMouseEnabled?'ligado':'desligado');lineDragToggle.style.opacity=actionEndpointMouseEnabled?'1':'.65'};lineDragToggle.addEventListener('click',()=>{actionEndpointMouseEnabled=!actionEndpointMouseEnabled;refreshLineDragToggle()});refreshLineDragToggle()}";
+  // patch2210: template ja declara =false (2150); guard antigo so via =true e injetava 2a declaracao -> SyntaxError no lab
+  let seenEndpointDecl=false;
+  html=html.replace(/let actionEndpointMouseEnabled=(?:true|false);/g,m=>{if(seenEndpointDecl)return '';seenEndpointDecl=true;return 'let actionEndpointMouseEnabled=false;'});
+  if (!seenEndpointDecl) html = replaceHtmlExactlyOnce(html, "const say=t=>$('msg').textContent=t;", "const say=t=>$('msg').textContent=t;\n" + toggleInit, 'controle para mover linhas');
   const hook = "const p=pt(e);$('c').setPointerCapture(e.pointerId);";
   const activeHook = hook + "if(!mode&&beginActionEndpointDrag(p))return;";
   if (!html.includes(activeHook)) {
@@ -1038,14 +1041,8 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n';
   html = replaceHtmlExactlyOnce(html, '</div>\n<div class="r" id="top"></div>', '</div>\n' + banner + '<div class="r" id="top"></div>', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
-  // Template atual ja traz default da API (ranking/Google no /desafios
-  // direto, 29/12/2026): get('api')||'https://...sslip.io'. Aceitar
-  // qualquer default ('' ou URL) e por o HBR2_DAILY_API_BASE__ na
-  // frente, mantendo o default do template como ultimo fallback.
-  const apiDefault = apiLine && apiLine.match(/get\('api'\)\|\|('[^']*'|"[^"]*")/);
-  if (!apiLine || !apiDefault) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
-  html = replaceHtmlExactlyOnce(html, apiLine,
-    apiLine.replace(apiDefault[0], "get('api')||window.HBR2_DAILY_API_BASE__||" + apiDefault[1]), 'API fallback');
+  if (!apiLine || !apiLine.includes("get('api')||''")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
+  html = replaceHtmlExactlyOnce(html, apiLine, apiLine.replace("get('api')||''", "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
   html = replaceHtmlOneOf(html, [
     ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
     ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]

@@ -490,7 +490,7 @@ function simBase(S0,o,def){
   if(cd)cd--;
   if(s.own!=null){
    if(alvo&&o.c?.via?.length&&s.own===o.c.i&&dist(s.a[s.own],alvo)<=14){o.c.via.shift();const dest=o.c.via[0]||o.c;alvo={x:dest.x,y:dest.y}}
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&(chain[kicked]?.t==='passe'||chain[kicked]?.t==='chute')&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8) // patch2150: corre primeiro, chuta depois no alvo,leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&(chain[kicked]?.t==='passe'||chain[kicked]?.t==='chute')&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -1215,13 +1215,13 @@ const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).forma
 if(!c)return say('O desafio de hoje ainda não saiu.');
 DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/')+' · pontuação local, fora do ranking oficial')};$('top').append(e)}
 let toque=null;
-$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>535&&Math.abs(p.y)<80&&s.own!=null&&!congelado('primary','secondary')&&!plannedShot(o)&&!o.mv.some(m=>m&&dist(m,p)<45))mode='chute' // patch2150: clique no destino da corrida nao vira chute},true);
+$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>535&&Math.abs(p.y)<80&&s.own!=null&&!congelado('primary','secondary')&&!plannedShot(o)&&!o.mv.some(m=>m&&dist(m,p)<45))mode='chute'},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p,toque_modo=toque.mode;toque=null;if(toque_modo!=='passe'||Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
 const domina=()=>{const passes=chainOf(o).filter(a=>a.t==='passe');const ultimo=passes.at(-1);const pretendido=ultimo?(Number.isInteger(ultimo.to)?ultimo.to:(passes.length===1&&Number.isInteger(o.to)?o.to:null)):null;const i=(sel!=null&&pretendido!=null&&sel===pretendido)?sel:(pretendido!=null?pretendido:(pv&&plannedPasses(o)>=1&&pv.ev.pass>=plannedPasses(o)&&pv.s.own!=null?pv.s.own:s.own));if(i==null)return null;const pos=(o.mv[i])||(pv?.s?.a?.[i])||s.a[i];return{i,x:pos.x,y:pos.y}};
-$('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||!actionEndpointMouseEnabled)return; // patch2150: carregar implicito so com Mover linhas ligado; CARREGAR explicito continuaif(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
+$('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||!actionEndpointMouseEnabled)return;if(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Clique num vermelho pra escolher, arraste pra correr. Use PASSE pra passar. Toque no gol pra chutar.';

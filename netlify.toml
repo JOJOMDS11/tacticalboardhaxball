@@ -128,6 +128,24 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/cofre"
+  to = "/hbr2-cofre.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/solucao"
+  to = "/hbr2-thor-desafios.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/lab"
+  to = "/hbr2-desafio/latest.html"
+  status = 200
+  force = true
+
 # Desconhecida (inclui /* literal vindo de redirect velho): 404 de verdade, sem cair no desafio.
 [[redirects]]
   from = "/*"
