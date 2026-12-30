@@ -1031,6 +1031,54 @@ export function validarDuracoesAvaliacao(duracoes, { exigirConhecidas = false } 
     curtas: conhecidas.length - ate20OuMais,
     desconhecidas: lista.length - conhecidas.length };
 }
+// aud71 (2/5): gerador tenta proximo candidato ate fechar 5 dentro
+// da cota, sem afrouxar regra. Candidato fora da cota e pulado.
+export function selecionarCandidatosAvaliacao(candidatos, jaEscolhidas=[]) {
+  const escolhidos=[...jaEscolhidas], pulados=[];
+  for (const c of candidatos||[]) {
+    if (escolhidos.length>=5) break;
+    const d=duracaoJogadaSegundos(c);
+    const regra=validarDuracoesAvaliacao(
+      [...escolhidos.map(duracaoJogadaSegundos),d],{exigirConhecidas:true});
+    if (regra.ok) escolhidos.push(c); else pulados.push({candidato:c,erro:regra.erro});
+  }
+  return {escolhidos,pulados,completo:escolhidos.length===5,
+    faltam:Math.max(0,5-escolhidos.length)};
+}
+// aud77 (bifurcação 29/12 HTTP400 GK/VL/PV): candidato sem GK,VL,PV
+// por time é pulado e o gerador tenta substituto da MESMA categoria
+// até fechar 1 com_bola + 1 sem_bola + 1 defensiva; regra não afrouxa.
+export function estadoBifurcacaoValido(item) {
+  const players = item?.initialState?.players || [];
+  if (players.length !== 6) return false;
+  const copia = players.map(p => ({ ...p, id: String(p.id) }));
+  try { normalizeBifurcationRoles(copia); } catch { return false; }
+  const ok = time => copia.filter(p => p.team === time)
+    .map(p => String(p.role || p.label || '').trim().toUpperCase().split(/\s+/)[0])
+    .sort().join(',') === 'GK,PV,VL';
+  return ok('red') && ok('blue') &&
+    copia.some(p => p.id === String(item.focalPlayerId ?? ''));
+}
+export function selecionarCandidatosBifurcacao(candidatos, jaEscolhidos=[]) {
+  const escolhidos=[...jaEscolhidos], pulados=[];
+  const cats=new Set(escolhidos.map(i=>i.category));
+  const plays=new Set(escolhidos.map(i=>i.playId));
+  for (const c of candidatos||[]) {
+    if (escolhidos.length>=3) break;
+    if (!['com_bola','sem_bola','defensiva'].includes(c?.category) ||
+        cats.has(c.category) || plays.has(c.playId)) {
+      pulados.push({candidato:c,erro:'categoria/playId repetido'}); continue;
+    }
+    if (!estadoBifurcacaoValido(c)) {
+      pulados.push({candidato:c,erro:'sem GK, VL e PV em cada time; tenta substituto'});
+      continue;
+    }
+    escolhidos.push(c); cats.add(c.category); plays.add(c.playId);
+  }
+  return {escolhidos,pulados,completo:escolhidos.length===3,
+    faltam:Math.max(0,3-escolhidos.length),
+    categoriasFaltando:['com_bola','sem_bola','defensiva'].filter(c=>!cats.has(c))};
+}
 // aud59: joinha/dislike campo proprio (nunca marca no comentario).
 export function cleanFeedbackReaction(v) {
   return v === 'joinha' || v === 'dislike' ? v : null;
@@ -2131,9 +2179,7 @@ export function createHandler({ store: storeRaw, env }) {
           play.playKey + '/' + me.reviewerId + '/' +
           String(keys.length + 1).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
-        return json({ ok: true, reply: record,
-          absorption: { nextRun: '04:00 America/Sao_Paulo',
-            note: 'Retrucada entra na absorção das 04:00.' } }, 201);
+        return json({ ok: true, reply: record }, 201);
       }
       // Lab privado (jojos 29/12): avaliacao do desenho do THOR.
       // Nota 1-5 por partes + azul + pensamentos certo/errado entram
@@ -2302,7 +2348,7 @@ export function createHandler({ store: storeRaw, env }) {
           }
           const regra = validarDuracoesAvaliacao([...doDia, duracaoSegundos],
             { exigirConhecidas: true });
-          if (!regra.ok) return json({ error: regra.erro }, 400);
+          if (!regra.ok) return json({ error: regra.erro, retry: true, motivo: 'cota-duracao', cota: regra, faltam: Math.max(0, DAILY_REVIEW_COUNT - doDia.length), instrucao: 'Tenta o proximo candidato dentro da cota (2 ate 30s, 1 ate 20s, 2 menores) ate fechar 5; nao afrouxa a regra.' }, 400);
         }
         // Sem repetir lance dentro de 1 ano (avaliação e bifurcação).
         const usedYear = usedWithinYear(allChallenges, date);
@@ -3362,7 +3408,9 @@ export function createHandler({ store: storeRaw, env }) {
         const existing = await bifurcationSetOf(date);
         if (existing) return json({ ok: true, created: false, date, items: existing.items.length });
         const valid = await validateBifurcationSet(body, date);
-        if (!valid.ok) return json({ error: valid.error }, valid.status || 400);
+        if (!valid.ok) return json({ error: valid.error, retry: true,
+          motivo: /GK, VL e PV/.test(valid.error||'') ? 'gk-vl-pv' : 'candidato-invalido',
+          instrucao: 'Descarta esse candidato e tenta substituto da mesma categoria (com_bola/sem_bola/defensiva) com GK, VL e PV em cada time ate fechar 3; nao afrouxa a regra.' }, valid.status || 400);
         const model = await activeModel();
         const items = body.items.map(item => applyPreferenceModel(item, model));
         const record = { ...body, items, date, testOnly: false,
@@ -3402,7 +3450,9 @@ export function createHandler({ store: storeRaw, env }) {
         if (!set || set.date !== date)
           return json({ error: 'Conjunto novo precisa ter a mesma data.' }, 400);
         const valid = await validateBifurcationSet(set, date, true);
-        if (!valid.ok) return json({ error: valid.error }, valid.status || 400);
+        if (!valid.ok) return json({ error: valid.error, retry: true,
+          motivo: /GK, VL e PV/.test(valid.error||'') ? 'gk-vl-pv' : 'candidato-invalido',
+          instrucao: 'Descarta esse candidato e tenta substituto da mesma categoria (com_bola/sem_bola/defensiva) com GK, VL e PV em cada time ate fechar 3; nao afrouxa a regra.' }, valid.status || 400);
         const replacedAt = new Date().toISOString();
         const archiveKey = 'bifurcations-replaced/' + date + '/' +
           replacedAt.replaceAll(':', '-') + '-' +
@@ -3635,7 +3685,9 @@ export function createHandler({ store: storeRaw, env }) {
           v.date === date && v.itemId === item.itemId && v.reviewerId === me.reviewerId);
         if (!myVote) return json({ error: 'Retrucar só depois de votar (sem spoiler).' }, 403);
         const replyText = typeof body.text === 'string' ? body.text.trim().slice(0, 4000) : '';
-        if (!replyText) return json({ error: 'Escreve a retrucada.' }, 400);
+        const feedbackReaction = cleanFeedbackReaction(body.feedbackReaction);
+        if (!replyText && !feedbackReaction)
+          return json({ error: 'Marca joinha/dislike ou escreve a retrucada.' }, 400);
         const keys = await store.list('bifurcation-replies/' + date + '/' +
           item.itemId + '/' + me.reviewerId + '/');
         const record = { replyId: await sha(JSON.stringify([date, item.itemId,
@@ -3643,16 +3695,22 @@ export function createHandler({ store: storeRaw, env }) {
           date, itemId: item.itemId, category: item.category,
           reviewerId: me.reviewerId, choice: myVote.choice,
           thorPreferred: item.thorPreference.preferred,
-          text: replyText, recordedAt: new Date().toISOString(),
+          text: replyText, feedbackReaction, recordedAt: new Date().toISOString(),
           trainingEligible: !!myVote.trainingEligible && !myVote.measuredOnly,
           measuredOnly: !!myVote.measuredOnly, testOnly: !!myVote.testOnly };
         const ok = await store.setNew('bifurcation-replies/' + date + '/' +
           item.itemId + '/' + me.reviewerId + '/' +
           String(keys.length + 1).padStart(6, '0') + '.json', record);
         if (!ok) return json({ error: 'Conflito, tenta de novo.' }, 409);
+        const relidoReply = await store.get('bifurcation-replies/' + date + '/' +
+          item.itemId + '/' + me.reviewerId + '/' +
+          String(keys.length + 1).padStart(6, '0') + '.json');
+        if (!relidoReply || relidoReply.replyId !== record.replyId)
+          return json({ error: 'Servidor não confirmou o feedback. Tenta de novo.' }, 502);
         return json({ ok: true, reply: record,
-          absorption: { nextRun: '04:00 America/Sao_Paulo',
-            note: 'Retrucada entra na absorção das 04:00.' } }, 201);
+          receipt: { confirmed: true, replyId: record.replyId,
+            feedbackReaction: record.feedbackReaction },
+          absorption: { note: 'Feedback entra na reflexão dele; resposta no Inbox.' } }, 201);
       }
       if (route === '/bifurcation/replies' && request.method === 'GET') {
         const date = url.searchParams.get('date'), itemId = url.searchParams.get('itemId');
@@ -5219,7 +5277,7 @@ export function createHandler({ store: storeRaw, env }) {
               botoesMarcados:f.botoesMarcados||[],
               texto:String(f.texto||'').replace(/\s*\[[^\]]*\]\s*/g,' ').trim()})),
           note: duvidas.length >= 3
-            ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
+            ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia depois da reflexao dele; respondida sai e entra a proxima. Teu veredito vira reflexao, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
         (globalThis.__thorCofreCache ??= new Map()).set(cacheKey, { at: Date.now(), valor: resultadoCofre });
         return resultadoCofre;
@@ -5860,10 +5918,11 @@ export function createHandler({ store: storeRaw, env }) {
           stars: playStars, retrucada: retrucadaFinal + momentosTexto(cleanMomentos(body.momentos)),
           momentos: cleanMomentos(body.momentos),
           blueRealism, blueTotal, playerRatings, acoes: acoesFb, solucao, revision,
+          feedbackReaction: cleanFeedbackReaction(body.feedbackReaction),
           opiniaoResposta,
           recordedAt: new Date().toISOString(),
           note: 'Só adm respondeu; recibo relido do servidor. Entra na ' +
-            'reflexão das 04:00, não treina a rede (sem par A/B).' };
+            'reflexão dele, não treina a rede (sem par A/B).' };
         const recordKey = 'thor-desafio-feedback/' + date +
           '-' + desafio + '-' + String(revision).padStart(4, '0') + '.json';
         const ok = await store.setNew(recordKey, record);

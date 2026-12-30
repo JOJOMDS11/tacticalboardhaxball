@@ -322,8 +322,8 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
 
     <section class="card section" data-view="diario modelo" aria-label="Adm do THOR">
       <h2 class="panel-title">🔐 Adm (só jojos)</h2>
-      <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
-      <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Absorção das 04:00 e diário das 18:00 escrevem no mesmo diário.</p>
+      <p class="stat-sub">Reflexão dele diária: lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Na reflexão dele ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
+      <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Reflexão dele e diário das 18:00 escrevem no mesmo diário.</p>
 
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
       <h3>Modelo</h3>
@@ -354,8 +354,8 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
           <p>Às 17:45 ele coleta nomes HBRA com limite/cache e gera; às 18:00 escreve o diário com nomes atualizados e manda bifurcação (3) e avaliação humana (5) pros professores (America/Sao_Paulo). Lance não repete dentro de 1 ano.</p>
         </div>
         <div class="schedule-item">
-          <strong>04:00 absorção · 22:30 prepara desafio público · 00:00 posta</strong>
-          <p>04:00 absorção do feedback + revisão do cofre · 22:30 prepara o desafio público · 00:00 posta.</p>
+          <strong>Reflexão dele · 22:30 prepara desafio público · 00:00 posta</strong>
+          <p>Reflexão dele: absorção do feedback + revisão do cofre · 22:30 prepara o desafio público · 00:00 posta.</p>
         </div>
         <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
         <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir última versão privada pra testar ↗</a>
@@ -411,7 +411,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         <h2 class="panel-title">Modelo atualmente ativo</h2>
         <div class="row"><span class="status"><span class="dot"></span><span id="activeStatus">Carregando</span></span><span class="stat-sub" id="activeDate">—</span></div>
         <p class="model-id" id="activeId">—</p>
-        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Às 04:00 a transcendência substitui esta versão sozinha; rollback manual volta.</p>
+        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Na reflexão dele a transcendência substitui esta versão sozinha; rollback manual volta.</p>
         <div class="links"><a id="activeJson" href="#" target="_blank" rel="noopener">Abrir JSON ativo ↗</a></div>
       </article>
       <article class="card">
@@ -419,7 +419,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         <div class="row"><strong id="decisionTitle">Carregando</strong><span id="decisionPill" class="pill">—</span></div>
         <p id="decisionText" class="stat-sub">—</p>
         <div id="decisionNotice" class="notice neutral">Os dados serão carregados automaticamente.</div>
-        <p class="footer-note">A página é de consulta. Transcendência 04:00 é automática; rollback continua protegido no VPS.</p>
+        <p class="footer-note">A página é de consulta. Transcendência na reflexão dele é automática; rollback continua protegido no VPS.</p>
       </article>
     </section>
 
@@ -457,7 +457,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
     </div>
     <section class="card section" data-view="replays" id="meus-replays" aria-label="Meus replays salvos">
       <h2 class="panel-title">🎬 Meus replays salvos (só adm)</h2>
-      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, manda tua mensagem sem botão fixo e ele responde na hora criando as caixinhas com as dúvidas dele — criticando o lance desenhado, podendo refutar passe/movimentação/azul, não só reagindo às caixinhas. Só manda pro THOR a que tu escolheres: entra na reflexão das 04:00 e o resultado vem no inbox.</p>
+      <p class="stat-sub">Jogada que tu salvaste no fim do infinito/desafio, passo a passo. Revê lance a lance, explica <b>cada lance inteiro (1/2/3)</b> — sem microação —, manda tua mensagem sem botão fixo e ele responde na hora criando as caixinhas com as dúvidas dele — criticando o lance desenhado, podendo refutar passe/movimentação/azul, não só reagindo às caixinhas. Só manda pro THOR a que tu escolheres: entra na reflexão dele e o resultado vem no inbox.</p>
       <div id="mrStatus" class="stat-sub" role="status">Carregando jogadas salvas…</div>
       <div id="mrLista"></div>
       <div id="mrDetalhe"></div>
@@ -925,7 +925,7 @@ const coleta = coletaData?.fundamentos || null;
         const hojeSP = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
         setText("candidateState", statusText(model.evaluationStatus || model.status) +
           (model.date && model.date < hojeSP
-            ? " · versão de hoje (" + dateFmt(hojeSP) + ") ainda não nasceu: diário de hoje existe, modelo/versão só na transcendência das 04:00"
+            ? " · versão de hoje (" + dateFmt(hojeSP) + ") ainda não nasceu: diário de hoje existe, modelo/versão só na transcendência da reflexão dele"
             : ""));
       }
       function renderActive(active) {
@@ -1353,8 +1353,18 @@ const coleta = coletaData?.fundamentos || null;
         for (const n of [3]) { const o = document.createElement("option"); o.value = n; o.textContent = n + " por página"; perSel.append(o); }
         perSel.value = String(adminCommentsPerPage);
         perSel.addEventListener("change", () => { adminCommentsPerPage = Number(perSel.value); adminCommentsPage = 1; renderAdminComments(); });
+        // aud76 jojos: sem JSON cru; por avaliador legivel e soma fecha
+        // (conta das MESMAS linhas da tela: total = soma dos avaliadores)
+        const porAv={}; rows.forEach(r=>{porAv[r.who]=(porAv[r.who]||0)+1});
+        const somaAv=Object.values(porAv).reduce((a,b)=>a+b,0);
+        const porTipo={}; rows.forEach(r=>{porTipo[r.type]=(porTipo[r.type]||0)+1});
+        const txtAv=Object.entries(porAv).sort((a,b)=>b[1]-a[1]).map(([n,c])=>n+" "+c).join(" · ");
+        const txtTipo=Object.entries(porTipo).map(([n,c])=>n+" "+c).join(" · ");
         tools.append(search, typeSel, perSel,
-          node("span", "comments-count", rows.length + " comentário(s)" + (window.__thorDiagBif ? " · bifurcação por avaliador: " + JSON.stringify(window.__thorDiagBif.porAvaliador) : "") + (window.__thorDiagCofre ? " · cofre por avaliador: " + JSON.stringify(window.__thorDiagCofre.porAvaliador) : "") + " · página " + adminCommentsPage + " de " + pages));
+          node("span", "comments-count", rows.length + " comentário(s) no total" +
+            (txtAv ? " — por avaliador: " + txtAv + " (soma " + somaAv + (somaAv===rows.length ? ", fecha ✓" : ", NÃO fecha ✗") + ")" : "") +
+            (txtTipo ? " · por tipo: " + txtTipo : "") +
+            " · página " + adminCommentsPage + " de " + pages + " (3 por página)"));
         const scroll = node("div", "comments-scroll");
         const table = node("table", "comments-table");
         const thead = document.createElement("thead"), htr = document.createElement("tr");
@@ -1920,7 +1930,7 @@ const coleta = coletaData?.fundamentos || null;
           await memoriaPromise;
           if (state.memoria?.records && state.latestChallenge) renderNewBeta({ latest: state.latestChallenge, items: [state.latestChallenge] });
           (function(){var el=document.getElementById("newBetaMeta");if(el&&betaDate){var hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});el.textContent+=" · labStatusHonesto: candidata de "+dateFmt(betaDate)+(betaDate<hoje?" (antiga; v5 padrão nasce no ciclo/instalação, não publica sozinha)":" (v5 padrão gerada hoje, só adm, não publica sozinha)")+" · base lida: atual do site";}})();
-        setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência das 04:00; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+        setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência da reflexão dele; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar";
           if (window.thorLoadingFim) thorLoadingFim(); }
@@ -2349,11 +2359,11 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                   const dd=await rr.json().catch(()=>({}));
                   if(!rr.ok||!dd.receipt?.confirmed)throw new Error(dd.error||"sem recibo do servidor");
                   try{localStorage.removeItem(draftKey);}catch(_){}
-                  msg.textContent="✓ Gravado e relido — reflexão das 04:00 e mensagem no teu inbox depois da absorção.";
+                  msg.textContent="✓ Gravado e relido — reflexão dele e mensagem no teu inbox depois da absorção.";
                   const op=document.createElement("div");op.className="card";op.style.margin="10px 0";
-                  op.innerHTML="<strong>Opinião do THOR:</strong> "+esc(dd.opiniaoThor?.texto||"Ele lê na absorção das 04:00 e te manda mensagem no inbox.");
+                  op.innerHTML="<strong>Opinião do THOR:</strong> "+esc(dd.opiniaoThor?.texto||"Ele lê na reflexão dele e te manda mensagem no inbox.");
                   const rta=document.createElement("textarea");rta.rows=2;rta.style.width="100%";
-                  rta.placeholder="Retrucar ele aqui… entra na reflexão das 04:00.";
+                  rta.placeholder="Retrucar ele aqui… entra na reflexão dele.";
                   const rb=document.createElement("button");rb.type="button";rb.textContent="Enviar retrucada";
                   const rmsg=document.createElement("span");rmsg.className="stat-sub";
                   rb.onclick=async()=>{if(!rta.value.trim()){rmsg.textContent="Escreve a retrucada primeiro.";return;}
@@ -2361,7 +2371,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                     try{const r2=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:"retrucada",texto:rta.value})});
                       const d2=await r2.json().catch(()=>({}));
                       if(!r2.ok||!d2.receipt?.confirmed)throw new Error(d2.error||"sem recibo do servidor");
-                      rmsg.textContent="✓ Retrucada gravada e relida — ele responde no inbox depois das 04:00.";rta.disabled=true;
+                      rmsg.textContent="✓ Retrucada gravada e relida — ele responde no inbox depois da reflexão dele.";rta.disabled=true;
                     }catch(err){rmsg.textContent="⚠ "+err.message;rb.disabled=false;}};
                   // Ele faz mais perguntas (jojos 29/12): responde botao+texto e continua.
                   (dd.novasPerguntas||[]).forEach(pg=>{
@@ -2382,7 +2392,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                       try{const r3=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:"continuacao",texto:pta.value,botoesMarcados:[...pm],perguntasRespostas:[{pergunta:pg.pergunta,marcados:[...pm]}]})});
                         const d3=await r3.json().catch(()=>({}));
                         if(!r3.ok||!d3.receipt?.confirmed)throw new Error(d3.error||"sem recibo do servidor");
-                        pmsg.textContent="✓ Gravado e relido — entra na reflexão das 04:00, ele te responde no inbox.";pta.disabled=true;
+                        pmsg.textContent="✓ Gravado e relido — entra na reflexão dele, ele te responde no inbox.";pta.disabled=true;
                         prow.querySelectorAll("button").forEach(x=>x.disabled=true);
                       }catch(err){pmsg.textContent="⚠ "+err.message;pb.disabled=false;}};
                     pq.append(prow,pta,pb,pmsg);op.append(pq);});
@@ -2670,7 +2680,7 @@ textarea::placeholder{color:#8a8a8a!important}
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na reflexão dele. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
     <span class="calwrap"><button id="thorInboxCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Escolher dia do inbox"></button><span id="thorInboxCalPop" class="cal-pop" style="z-index:90" hidden></span></span>
@@ -2749,7 +2759,7 @@ textarea::placeholder{color:#8a8a8a!important}
     var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
     var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
     var partes=[nome+abertura+sinal,
-      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na reflexão dele vou reler esse lance com esse sinal do lado.'];
     if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
     else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
     if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
@@ -2821,7 +2831,7 @@ textarea::placeholder{color:#8a8a8a!important}
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
       document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na reflexão dele. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -3481,9 +3491,9 @@ function pintaLista(){const box=$('mrLista');box.replaceChildren();
    const item=el('div','mr-item mr-compacto'+
    (sel?.id===j.id||sel?.clientId===j.clientId?' sel':''));
    const rotStatus=local?' · só neste aparelho':
-    j.status==='refletida-04'?' · ✅ refletida às 04:00':
+    j.status==='refletida-04'?' · ✅ refletida':
     (j.status==='pendente-04'||j.status==='enviada-thor')
-     ?' · ⏳ pendente da reflexão das 04:00':' · salva (não mandada)';
+     ?' · ⏳ pendente da reflexão dele':' · salva (não mandada)';
    const info=el('button','mr-abrir',numero+'. '+j.titulo+' · '+j.passos.length+' lance(s) · '+
     j.modo+' · THOR '+(j.versaoThor||'sem versão')+
     ' · azul '+(j.dificuldadeAzul||'normal')+rotStatus);
@@ -3550,9 +3560,9 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  if(timer){clearInterval(timer);timer=null}
  if(!sel)return;const j=sel,fb=feedbackAtual();
  box.append(el('h3','',j.titulo));
- const rotStatus=j.status==='refletida-04'?'✅ refletida às 04:00':
+ const rotStatus=j.status==='refletida-04'?'✅ refletida':
   (j.status==='pendente-04'||j.status==='enviada-thor')
-   ?'⏳ pendente da reflexão das 04:00':'salva, ainda não mandada';
+   ?'⏳ pendente da reflexão dele':'salva, ainda não mandada';
  box.append(el('p','stat-sub','Status: '+rotStatus+
   ' · versão do THOR: '+(j.versaoThor||'sem versão registrada')+
   ' · dificuldade do azul: '+(j.dificuldadeAzul||'normal')+
@@ -3763,7 +3773,7 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
    const f=e.feedback;
    const conf=(String(e.motivoDetalhe||'').match(/(\d+)% de convicção/)||[])[1];
    const fbTxt=(!f||!(f.votos>0))
-    ?'🧠 decisão só dele'+(conf?' · convicção '+conf+'%':'')+' · ninguém avaliou essa ainda — se discordar, vota no cofre/avaliação que ele revê às 04:00'
+    ?'🧠 decisão só dele'+(conf?' · convicção '+conf+'%':'')+' · ninguém avaliou essa ainda — se discordar, vota no cofre/avaliação que ele revê na reflexão dele'
     :f.votos+' avaliador(es): '+(f.concordam||0)+' concordam com ele, '
      +(f.divergem||0)+' divergem'
      +(f.retrucadas?', '+f.retrucadas+' retrucada(s)':'')
@@ -3987,15 +3997,20 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  '<h3>✨ 5 coisas novas no lugar da heurística</h3><div id="cincoNovos" class="stat-sub">Carregando…</div>';
  cofre.after(sec);
  let dados=null,pos='geral',zonaSel='';
- const cor=v=>v>=9?'#c62828':v>=6?'#ef6c00':v>=3?'#f9a825':v>=1?'#2e7d32':'#37474f';
+ // aud76 mapa: calor RELATIVO ao maximo do mapa (antes limiar fixo 9
+ // deixava mapa sem vermelho; zona 0 nao pinta amarelo)
+ const cor=(v,max)=>{if(!v||!max)return '#37474f';const r=v/max;
+  return r>=0.99?'#c62828':r>=0.66?'#ef6c00':r>=0.33?'#f9a825':'#2e7d32'};
  function pinta(){if(!dados)return;const mapa=dados.mapas[pos]||{};
   $('mapaTabs').innerHTML=['GK','VL','PV','geral'].map(p=>'<button type="button" data-pos="'+p+'" '+(p===pos?'aria-pressed="true" style="background:#7c3aed;color:#fff"':'')+'>'+(p==='geral'?'Geral':p)+'</button>').join('');
   $('mapaTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{pos=b.dataset.pos;zonaSel='';pinta()});
   const jogadores={GK:[8,50,'#c62828'],VL:[30,82,'#c62828'],PV:[34,38,'#c62828']};
   const azuis={GK:[92,50],VL:[66,20],PV:[62,58]};
   let html='<div class="campo-bazinga" role="img" aria-label="Campo Bazinga com mapa de calor da dúvida"><div class="linha-meio"></div><div class="circulo"></div><div class="goleira esq"></div><div class="goleira dir"></div>';
+  const maxCalor=Math.max(0,...Object.values(mapa));
   for(let l=0;l<4;l++)for(let c=0;c<6;c++){const z=l+'-'+c,v=mapa[z]||0;
-   html+='<div class="zona-calor'+(z===zonaSel?' sel':'')+'" data-zona="'+z+'" title="zona '+z+': '+v+' de calor" style="left:'+(c*100/6)+'%;top:'+(l*25)+'%;width:'+(100/6)+'%;height:25%;background:'+cor(v)+(v?'cc':'33')+'">'+(v||'')+'</div>';}
+   const quente=maxCalor>0&&v===maxCalor;
+   html+='<div class="zona-calor'+(z===zonaSel?' sel':'')+(quente?' trava-aqui':'')+'" data-zona="'+z+'" title="zona '+z+': calor '+v+(quente?' — é aqui que ele mais trava':'')+'" style="left:'+(c*100/6)+'%;top:'+(l*25)+'%;width:'+(100/6)+'%;height:25%;background:'+cor(v,maxCalor)+(v?'dd':'14')+'">'+(v||'')+'</div>';}
   for(const [nome,[x,y,corJ]] of Object.entries(jogadores))html+='<div class="jogador" style="left:'+x+'%;top:'+y+'%;background:'+corJ+'">'+nome+'</div>';
   for(const [nome,[x,y]] of Object.entries(azuis))html+='<div class="jogador" style="left:'+x+'%;top:'+y+'%;background:#1565c0">'+nome+'</div>';
   html+='</div>';
@@ -4019,7 +4034,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   const _l=zonaSel?Number(zonaSel.split('-')[0]):null,_c=zonaSel?Number(zonaSel.split('-')[1]):null;
   const onde=_l===null?'nessa zona':((_c<=1?'perto do gol vermelho':_c>=4?'perto do gol azul':'no meio do campo')+', '+(_l===0?'parte de cima':_l===3?'parte de baixo':'miolo'));
   const olhar=pos==='GK'?'olha a saída do GK e o ângulo que ele fecha':pos==='VL'?'olha se o VL dá opção de passe ou fica escondido atrás da marcação':pos==='PV'?'olha se o PV gira pra frente ou devolve sem olhar':'olha quem tá com a bola nessa zona e quem sobra livre do outro lado';
-  $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava '+onde+' nas jogadas do cofre. Direcionamento pra ti, sem entregar a resposta: '+olhar+'. Aí escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua. Só depois que tu responder ele reage em tempo real; entra na reflexão das 04:00 e ele te responde no inbox.';
+  $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava '+onde+' nas jogadas do cofre. Direcionamento pra ti, sem entregar a resposta: '+olhar+'. Aí escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua. Só depois que tu responder ele reage em tempo real; entra na reflexão dele e ele te responde no inbox.';
   $('mapaResp').textContent=''; // feedback dele so depois da tua resposta
   $('mapaOpcoes').innerHTML='<p><b>🧠 Escolhe a dúvida mais próxima (5 botões):</b></p>'+
    ops.map((o,i)=>'<button type="button" class="mapa-op-btn" data-op="'+esc(o)+'">'+(i+1)+'. '+esc(o)+'</button>').join('')+
@@ -4115,7 +4130,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
      '💭 <b>O que ele pensa:</b> '+(j.pensamentoFoco||'ainda não escreveu pensamento gravado desse foco.')+'<br>'+
      '📚 <b>O que ele está aprendendo:</b> '+(pct==null?'ainda sem jogadas do foco decididas no cofre — sem dados, não é 0%.':
        'já decidiu '+j.manjandoFoco.decididas+' de '+j.manjandoFoco.jogadas+' jogadas desse foco no cofre ('+pct+'% manjando, provisório).')+
-     '<br>🧪 <b>Prova:</b> '+(j.provaFoco?.aviso||'entra no diário/reflexão das 04:00.');
+     '<br>🧪 <b>Prova:</b> '+(j.provaFoco?.aviso||'entra no diário/reflexão dele.');
     if(pct!=null)div.append(barras('🎯 Manjando o foco','% das jogadas do foco que ele já decidiu no cofre.',[['Foco secundário',0,pct,'%']]));
    }).catch(()=>{div.textContent='🎯 Foco: não consegui carregar agora.';});
  }
@@ -4245,6 +4260,7 @@ button{max-width:100%}
 #thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
+
 </body>
 </html>
 <style>/*patch1705 modelos*/
@@ -4277,7 +4293,7 @@ button{max-width:100%}
   d.innerHTML='<h3>✅ O que agrega de verdade</h3><div class="leg">Sem repetir a evidência da lista acima. O que importa pra ti decidir:</div>'+
    '<p>1) <b>Diversidade caiu?</b> Se caiu, ele ficou repetitivo gerando jogada.<br>'+
    '2) <b>Soluções válidas</b> subiram ou só manteve? Manter com mais evidência já é ganho.<br>'+
-   '3) <b>Próxima prova:</b> teu feedback abaixo (ele responde na hora) + reflexão das 04:00.<br>'+
+   '3) <b>Próxima prova:</b> teu feedback abaixo (ele responde na hora) + reflexão dele.<br>'+
    '4) <b>Onde ele trava:</b> mapa de calor da dúvida, mais embaixo.</p>';
   ch.after(d);}
  // feedback: botao ir pra ele + caixinhas clicaveis na resposta tempo real
@@ -4308,7 +4324,7 @@ button{max-width:100%}
  if(!ta||document.getElementById('pergunta1705'))return;
  const box=document.createElement('div');box.className='mr-lance';box.id='pergunta1705';
  box.innerHTML='<h3>❓ Pergunta pro THOR sobre essa jogada</h3>'+
- '<p class="stat-sub">Escreve a pergunta, marca a posição/azul que tu quer que ele avalie, e aperta “Mandar essa jogada pro THOR”. Ele responde na hora com caixinhas e entra na reflexão das 04:00.</p>'+
+ '<p class="stat-sub">Escreve a pergunta, marca a posição/azul que tu quer que ele avalie, e aperta “Mandar essa jogada pro THOR”. Ele responde na hora com caixinhas e entra na reflexão dele.</p>'+
  '<textarea id="perguntaTexto1705" rows="2" style="width:100%" placeholder="Ex.: por que tu não passaria pro VL aqui? O azul marcou bem?"></textarea>'+
  '<div class="caixinhas1705" id="posBotoes1705"></div>';
  ta.closest('.mr-lance')?.before(box);
@@ -4652,7 +4668,7 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
 </style>
 <script>
 // patch1925 modelos: planilha de dificuldade com ID do desafio +
-// media por desafio (ele puxa as notas na reflexao das 04:00)
+// media por desafio (ele puxa as notas na reflexao da reflexão dele)
 (()=>{const box=document.getElementById('difBox');if(!box)return;
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let pagina=0,itens=[],porDesafio=[];
@@ -4666,7 +4682,7 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
   const resumo=porDesafio.length?'<p class="stat-sub">Por desafio: '+porDesafio.slice(0,8).map(d=>
    '<code>'+esc(d.desafioId)+'</code> média '+String(d.media.toFixed(1)).replace('.',',')+
    '/5 em '+d.total+' nota(s)').join(' · ')+
-   '. O THOR puxa essas notas por ID na reflexão das 04:00.</p>':'';
+   '. O THOR puxa essas notas por ID na reflexão dele.</p>':'';
   box.innerHTML='<p><b>Média '+media+'/5</b> · '+itens.length+' avaliação(ões)</p>'+resumo+
    '<table class="aval-table"><thead><tr><th>Jogador</th><th>Hora</th><th>País</th><th>Nota</th><th>Onde</th><th>ID do desafio</th></tr></thead><tbody>'+
    linhas+'</tbody></table>'+
@@ -4772,7 +4788,7 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
    if(!banner){banner=document.createElement('p');banner.id='dadosDefasados2255';
     banner.style.cssText='border:2px solid #ffe14a;border-radius:10px;padding:10px;background:#241a08;color:#ffe9a8;font-weight:700';
     panel.prepend(banner);}
-   banner.textContent='⚠️ Fundamentos medidos numa coleta anterior ('+fund+' registros) e a memória atual já tem '+mem+' — regenera na próxima coleta/absorção das 04:00. Não mistura os dois números.';
+   banner.textContent='⚠️ Fundamentos medidos numa coleta anterior ('+fund+' registros) e a memória atual já tem '+mem+' — regenera na próxima coleta/reflexão dele. Não mistura os dois números.';
   }else banner?.remove();
  }catch(_){}};
  avisa();setInterval(avisa,3000);})();
@@ -4782,13 +4798,13 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
 // aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
 // visivel e placeholder, em qualquer pagina. Horario interno nao muda.
 (()=>{const limpa=t=>t
-  .replace(/reflexão das 04:00/g,'reflexão dele')
-  .replace(/absorção das 04:00/g,'absorção dele')
-  .replace(/transcendência das 04:00/g,'transcendência dele')
-  .replace(/depois das 04:00/g,'depois da reflexão')
-  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
-  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
-  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/reflexão dele/g,'reflexão dele')
+  .replace(/reflexão dele/g,'absorção dele')
+  .replace(/transcendência da reflexão dele/g,'transcendência dele')
+  .replace(/depois da reflexão dele/g,'depois da reflexão')
+  .replace(/depois da reflexão dele/g,'depois da reflexão')
+  .replace(/na reflexão dele/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/reflexão dele/g,'absorção').replace(/04:00/g,'reflexão')
   .replace(/04:20/g,'depois da reflexão');
  const roda=()=>{if(!document.body)return;
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
@@ -4845,7 +4861,7 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
  const adminBtn=$('adminCommentsBtn');
  if(adminBtn&&!$('relatorioAvaliadores')){
   const d=document.createElement('div');d.id='relatorioAvaliadores';d.className='final-simples';
-  d.innerHTML='<b>O que eu acho das avaliações dos avaliadores</b><div id="relatorioAvaliadoresTxt">Abre os comentários aí embaixo: eu conto quantos vieram e resumo aqui. Avaliação ensina critério/gosto pra ele; não é ordem e não treina direto igual bifurcação.</div>';
+  d.innerHTML='<b>O que eu acho das avaliações dos avaliadores</b><div id="relatorioAvaliadoresTxt">Minha opinião sobre cada avaliador fica na reflexão das 18h, casada no diário logo acima (nome a nome: onde concordei, onde discordei, pulga). Aqui embaixo são só os comentários deles, pra tu conferir. Sem comentário carregado ainda = aperta o botão e eles aparecem; eu não invento opinião sem ler.</div>';
   adminBtn.before(d);
   const upd=()=>{const box=$('adminReviews');if(!box||box.hidden)return;
    const linhas=box.querySelectorAll('tbody tr, .dm-card, li').length;
@@ -4855,7 +4871,7 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
    if(notas.length){const media=(notas.reduce((a,b)=>a+b,0)/notas.length).toFixed(1);
     const boas=Math.round(100*notas.filter(n=>n>=4).length/notas.length);
     extra=' Nota média '+media+'/5 · '+boas+'% notas boas (4–5).';}
-   $('relatorioAvaliadoresTxt').textContent=(linhas?linhas+' comentário(s) na tela.':'Sem comentário carregado ainda.')+extra+' Isso influencia o critério dele na reflexão; quem manda na decisão continua sendo ele.';};
+   $('relatorioAvaliadoresTxt').textContent=(linhas?linhas+' comentário(s) carregados (conta por avaliador logo abaixo, soma fecha).':'Sem comentário carregado ainda.')+extra+' A opinião dele sobre isso entra na reflexão das 18h no diário; avaliação ensina critério/gosto, não é ordem.';};
   setInterval(upd,3000);
  }
  // 4) teste do gerador legivel: explica a %
@@ -4949,3 +4965,122 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
    alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
 });};f();setInterval(f,600);})();
 </script>
+<style id="aud72-modelos">
+/* aud72 Modelos jojos: muita coisa pra ler, enxuta sem tirar funcao */
+.card,section.card{padding:12px 14px!important}
+.card p,.card li{font-size:14px!important;line-height:1.45!important}
+.card h3{font-size:18px!important;margin:4px 0 6px!important}
+.stat-sub{font-size:12.5px!important;line-height:1.4!important}
+</style>
+<style id="aud73-modelos">
+/* aud73 jojos: avaliadores visivel, gerador/benchmark bate-olho, diario no lugar */
+#aud73-avaliadores{border:3px solid #ffe14a!important}
+#aud73-avaliadores h2{font-size:24px!important;font-weight:900!important}
+.beta-panel h3{font-size:17px!important}
+</style>
+<script>
+/* aud73: move diario pra logo depois do historico; avaliadores pra cima;
+   gerador/benchmark em linguagem simples, sem tirar funcao */
+(()=>{const roda=()=>{
+ const diario=document.querySelector('section[data-view="diario"]');
+ const hist=document.querySelector('#dateSelect')?.closest('section');
+ if(diario&&hist&&hist.nextElementSibling!==diario)hist.after(diario);
+ if(diario&&!document.getElementById('aud73-avaliadores')){
+  const sec=document.createElement('section');sec.id='aud73-avaliadores';sec.className='card section';
+  sec.innerHTML='<h2>👥 Avaliadores — o que eles falaram (só adm)</h2>';
+  diario.after(sec);
+  document.querySelectorAll('h3').forEach(h=>{
+   if(/Comentários dos avaliadores|Fofoqueiro|^Avaliadores/.test(h.textContent)){
+    let el=h;const bloco=[h];
+    while(el.nextElementSibling&&el.nextElementSibling.tagName!=='H3'){el=el.nextElementSibling;bloco.push(el);}
+    bloco.forEach(x=>sec.append(x));}});}
+ document.querySelectorAll('h3,h2').forEach(h=>{
+  if(h.textContent.startsWith('O que mudou no gerador'))h.textContent='Gerador: o que mudou (bate o olho)';
+  if(h.textContent.startsWith('Benchmark ·'))h.textContent='Teste simples: melhorou ou não?';
+  if(h.textContent.trim()==='Teste do gerador')h.textContent='Teste simples do gerador: melhorou ou não?';});
+};roda();setTimeout(roda,600);setTimeout(roda,1800);})();
+</script>
+<style id="aud74-modelos">
+/* aud74 jojos: tabela sem corte, relatorio legivel, avaliadores legivel */
+table{display:block;max-width:100%;overflow-x:auto}
+.bench-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important}
+#newBetaSelfAssessment,.md{font-size:14.5px!important;line-height:1.55!important;max-width:900px}
+#aud73-avaliadores p,#aud73-avaliadores li{font-size:15px!important;line-height:1.5!important}
+img,canvas{max-width:100%!important}
+html,body{overflow-x:clip!important}
+</style>
+<style id="aud75-modelos">
+#relatorioAvaliadores{font-size:15.5px!important;line-height:1.55!important;padding:12px 14px!important;border:3px solid #ffe14a!important;margin:8px 0!important}
+#relatorioAvaliadores b{font-size:18px!important}
+</style>
+<script>
+/* aud75: O que acho + comentarios casados dentro da secao avaliadores */
+(()=>{const roda=()=>{const sec=document.getElementById('aud73-avaliadores'),rel=document.getElementById('relatorioAvaliadores'),btn=document.getElementById('adminCommentsBtn');
+ if(sec&&rel&&!sec.contains(rel)){const h=sec.querySelector('h2');h?h.after(rel):sec.prepend(rel);}
+ if(sec&&btn&&!sec.contains(btn))rel?rel.after(btn):sec.append(btn);};
+ roda();setInterval(roda,700);})();
+</script>
+<style id="aud76-modelos">
+/* aud76 jojos: foco lugarzinho, meus replays menor uma caixa, etapa2 2col */
+#focoPct{display:none!important} /* duplicava o % do focoAprendendo */
+#focoAprendendo{max-width:760px!important;padding:10px 12px!important;font-size:14.5px!important;line-height:1.5!important}
+#meus-replays{max-width:980px;margin-left:auto;margin-right:auto}
+#meus-replays .mr-item{padding:6px 10px!important;font-size:14px!important}
+#meus-replays .mr-canvas{max-width:760px!important;width:100%!important;height:auto!important;display:block;margin:6px auto}
+#meus-replays .mr-lance{padding:10px 12px!important;margin:8px 0!important}
+.mr-caixa-etapa2 .mr-geral{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.mr-caixa-etapa2 .mr-enviar{background:#16a34a!important;color:#fff!important;font-weight:900!important;padding:12px 18px!important}
+#aud76-versoes-hoje{border:3px solid #ffe14a;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.5}
+@media(max-width:700px){.mr-caixa-etapa2 .mr-geral{grid-template-columns:1fr}}
+</style>
+<script>
+/* aud76: versoes hoje/uso simples; foco reflexaozinha; intencao rotulada;
+   benchmark = teste simples (palavra que ele entende) */
+(()=>{const $=id=>document.getElementById(id);
+ const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+ const fmt=d=>d?d.split('-').reverse().join('/'):'—';
+ const hist=document.querySelector('#dateSelect')?.closest('section');
+ if(hist&&!$('aud76-versoes-hoje')){
+  const d=document.createElement('div');d.id='aud76-versoes-hoje';
+  d.textContent='Versões do modelo (3 por página): carregando a última…';
+  hist.querySelector('.section-head')?.after(d);
+  fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
+   .then(r=>r.ok?r.json():null).then(j=>{
+    const u=j?.latest;
+    d.innerHTML='<b>Versões do modelo — 3 por página, pequenininho.</b> '+
+     (u?('Última: <b>v'+u.version+' de '+fmt(u.date)+'</b>'+(u.date===hoje?' (é a de hoje ✓).':'. <b>Hoje ('+fmt(hoje)+') ainda não gerou versão nova</b> — ela nasce no gerador/reflexão da VPS; aqui a página só mostra, não inventa.'))
+       :'Sem versão do laboratório publicada ainda.')+
+     '<br>Uso simples: <b>Abrir lab</b> = testar aquela versão · <b>Excluir</b> = apagar a versão do lab · aprovar/rollback fica no bloco Modelo, embaixo.';
+   }).catch(()=>{d.textContent='Versões do modelo (3 por página): não consegui ler a última agora.';});}
+ const roda=()=>{
+  const fa=$('focoAprendendo');
+  if(fa&&!fa.dataset.aud76){fa.dataset.aud76='1';
+   const t=document.createElement('div');
+   t.innerHTML='<b>🎯 Foco secundário — lugarzinho dele:</b> % medido + reflexãozinha do que ele aprendeu, casado aqui no diário (sem duplicar em outro bloco).';
+   fa.prepend(t);}
+  const mr=$('meus-replays');
+  if(mr&&!$('aud76-intencao')){const n=document.createElement('p');
+   n.id='aud76-intencao';n.className='stat-sub';
+   n.innerHTML='Fluxo: escreve/explica lance 1/2/3 → <b>THOR critica em tempo real</b> (botões/texto) → <b>só depois</b> libera facilidade / azul marcou bem / gostou / escolha em foco e o “pergunte sobre essa jogada”. <b>Intenção simulada</b> = chute rotulado do que o lance queria fazer, não é leitura de mente.';
+   $('mrStatus')?.after(n);}
+  document.querySelectorAll('h2,h3').forEach(h=>{
+   if(/benchmark/i.test(h.textContent)&&!/teste simples/i.test(h.textContent))
+    h.textContent=h.textContent.replace(/benchmark/gi,'teste simples');});
+ };roda();setInterval(roda,900);})();
+</script>
+<style id="aud76-mapa-stitch-v4">
+/* aud76 Stitch V4 mapa: painel unico, abas topo, campo meio,
+   5 opcoes 2+2+quinta largura toda, feedback + botao verde grande */
+#mapa-calor{max-width:980px;margin-left:auto;margin-right:auto;padding-bottom:18px!important}
+#mapaTabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#mapaTabs button{padding:10px 22px;font-weight:900;font-size:16px}
+#mapaBox .campo-bazinga{max-width:min(100%,760px)!important;margin:0 auto!important}
+#mapaOpcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#mapaOpcoes p{grid-column:1/-1;margin:4px 0}
+#mapaOpcoes .mapa-op-btn{width:100%;text-align:left;padding:12px;font-size:15px;line-height:1.4}
+#mapaOpcoes .mapa-op-btn:nth-of-type(5){grid-column:1/-1}
+#mapaEnviarZona{grid-column:1/-1;background:#16a34a!important;color:#fff!important;font-size:18px!important;padding:16px!important;border-radius:12px!important}
+#mapaEnviar{background:#16a34a!important;color:#fff!important;font-weight:900!important;font-size:17px!important;padding:14px!important;width:100%}
+body{padding-bottom:110px!important} /* inbox flutuante nao cobre rodape/opcoes */
+@media(max-width:700px){#mapaOpcoes{grid-template-columns:1fr}}
+</style>

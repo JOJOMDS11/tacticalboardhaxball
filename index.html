@@ -5378,6 +5378,11 @@ button{max-width:100%}
 #thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
+
+<!-- aud62 doar grande -->
+<style id="aud62-doar">.aud62-doar{position:fixed;right:14px;bottom:14px;z-index:9998;display:flex;gap:8px}.aud62-doar button,.aud62-doar a{font:900 18px system-ui;padding:16px 20px;border-radius:12px;border:3px solid #ffd23f;background:#135d42;color:#fff;cursor:pointer;text-decoration:none}.aud62-doar a{background:#5865f2}</style>
+<div class="aud62-doar"><button type="button" class="openPixDonationBtn" onclick="document.querySelector('.openPixDonationBtn:not(.aud62-doar *)')?.click()">💚 <span data-aud62>Contribua · Pix</span></button><a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener">💙 PayPal</a></div>
+<script>(function(){var t={pt:'Contribua · Pix',en:'Support · Pix',es:'Contribuye · Pix',tr:'Destek ol · Pix'};function f(){var l=(document.documentElement.lang||'pt').slice(0,2);document.querySelector('[data-aud62]').textContent=t[l]||t.pt}new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});f()})()</script>
 </body>
 
 </html>
@@ -5476,4 +5481,29 @@ button{max-width:100%}
  if(document.body&&window.MutationObserver)
   new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['data-language']});
  apply();setInterval(apply,800);})();
+</script>
+<style id="aud61-shell-estavel">
+/* aud61 jojos 30/12: inbox/box so avaliadores (senha), nao Home/Desafio
+   publico; Twitch sem selo AO VIVO mentiroso espremendo o botao;
+   sem tremor de scrollbar no shell. */
+#thorInboxBtn,#thorInboxModal,#thorInboxConfirmModal{display:none!important;animation:none!important}
+.tabs .tab[data-tab="stream"]::before{content:none!important}
+.tabs .tab{white-space:nowrap!important;overflow:hidden!important}
+html{scrollbar-gutter:stable!important;overscroll-behavior:none!important}
+body:has(#challenge-tab.active){overflow:hidden!important}
+</style>
+<style id="aud63-youtube-doar-desafio">
+/* aud63 jojos 30/12: Ajude/Contribua so no Desafio; YouTube sem painel,
+   so redirect direto pro canal apos perguntar. */
+.aud62-doar{display:none!important}
+body:has(#challenge-tab.active) .aud62-doar{display:flex!important}
+#videos-tab{display:none!important}
+</style>
+<script id="aud63-youtube-redirect">
+(()=>{const URL='https://www.youtube.com/@jojohaxball';
+const MSG={pt:'Quer abrir o canal do YouTube do JOJO Haxball?',en:'Open the JOJO Haxball YouTube channel?',es:'¿Quieres abrir el canal de YouTube de JOJO Haxball?',tr:'JOJO Haxball YouTube kanalını açmak ister misin?'};
+const lang=()=>{let l=document.body?.dataset?.language||document.documentElement.lang||'';l=String(l).slice(0,2).toLowerCase();if(!MSG[l]){try{l=(localStorage.getItem('haxball-language')||'pt').slice(0,2)}catch(_){l='pt'}}return MSG[l]?l:'pt'};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.tab[data-tab="videos"]');if(!b)return;
+e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+if(window.confirm(MSG[lang()]))window.open(URL,'_blank','noopener,noreferrer');},true);})();
 </script>

@@ -949,6 +949,7 @@ button{max-width:100%}
 #thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
+
 </body></html>
 
 <script>
@@ -1422,4 +1423,188 @@ main h1{font-size:44px!important;font-weight:900!important;text-align:center!imp
    window.__feedbackReaction=ja?null:b.dataset.v;
    if(!ja)b.classList.add('on');};});};
  f();setInterval(f,600);})();
+</script>
+<style id="aud64-avaliacao-tamanho">
+/* aud64 (jojos 30/12): Avaliacao esta bonita, defeito e TAMANHO/zoom.
+   Nao redesenha, nao tira funcao: caixinhas pequenininhas lado a lado
+   e subindo, campo limitado pela altura da tela (nao cortado em 100%),
+   um cabecalho chamativo menor, inbox sem cobrir o fim da pagina. */
+html,body{overflow-x:clip!important;max-width:100vw!important}
+body{padding-bottom:76px!important}
+main.wrap,.wrap{width:min(1440px,calc(100vw - 24px))!important;max-width:1440px!important;margin-inline:auto!important}
+main{padding:8px 0 24px!important}
+.top{padding:6px 0!important;gap:8px!important}.mark{width:30px!important;height:30px!important}
+.brand strong{font-size:14px!important}.brand small{font-size:11px!important}
+.back{padding:6px 10px!important;font-size:13px!important}.pill{font-size:11px!important;padding:3px 8px!important}
+.hero{margin:4px 0 8px!important;gap:10px!important}.eyebrow{font-size:10px!important}
+main h1{font-size:28px!important;padding:8px 14px!important;margin:4px auto 6px!important;border-radius:10px!important;line-height:1.15!important}
+.intro{font-size:12.5px!important;line-height:1.4!important;max-width:none!important}
+.card,section.card{padding:10px 12px!important}.section{margin-top:8px!important}
+.panel-head{margin-bottom:6px!important;gap:8px!important}.panel-title{font-size:15px!important}
+table{font-size:12px!important}th,td{padding:3px 8px!important}th{font-size:10.5px!important}
+.pager{margin:6px 0!important;gap:6px!important}.pager button{padding:5px 10px!important;font-size:12.5px!important}
+.empty{padding:10px 12px!important}
+.play-picker select{min-height:36px!important;font-size:14px!important;padding:6px 10px!important}
+#navBar{margin:5px 0!important;gap:6px!important}#navBar button{padding:6px 10px!important;font-size:13px!important}
+.meta{margin:6px 0!important;gap:6px!important}
+/* campo: largura manda na altura, teto pela altura da tela dele */
+.field-wrap{width:min(100%,calc(44dvh*2.2222))!important;margin-inline:auto!important}
+.field-wrap canvas{width:100%!important;height:auto!important;display:block!important}
+.field-bar{margin-top:7px!important;gap:7px!important;justify-content:center!important}
+.field-bar button,.field-bar select{padding:6px 11px!important;font-size:13.5px!important;min-height:0!important}
+#seekRange{height:22px!important;min-width:120px!important}
+label.lab{margin:10px 0 5px!important;font-size:11.5px!important}
+.seg button{padding:8px 6px!important;font-size:14px!important}
+.stars button{font-size:29px!important;padding:2px 6px!important;min-width:42px!important}
+.stars .stars-num,.stars-num{font-size:14px!important}
+/* caixinhas aspectos: 9 pequenininhas lado a lado (5+4), nao 400px cada */
+.aspects{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+.aspect{padding:6px!important;border-radius:8px!important;min-width:0!important}
+.aspect span{font-size:12px!important;margin-bottom:4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aspect .mini{gap:4px!important}.aspect .mini button{padding:4px 2px!important;font-size:11.5px!important}
+.teach{padding:10px!important;margin-top:10px!important}.teach label{font-size:14.5px!important}
+textarea#comment{min-height:82px!important;font-size:15px!important}
+.save-row{margin-top:10px!important}
+/* caixinhas jogadores: vermelho|azul mantido, compactas e subindo */
+.elencos{gap:10px!important}.elenco-col{padding-right:8px!important}
+.elenco-col.time-azul{padding-left:8px!important;padding-right:0!important}
+.elenco-head{font-size:13.5px!important;padding:5px 8px!important;margin:0 0 7px!important}
+.player{padding:6px 8px!important;margin-bottom:6px!important;border-radius:8px!important}
+.player-head{margin-bottom:3px!important;gap:6px!important}
+.player-head strong{font-size:14px!important}
+.player .papel{min-width:34px!important;height:22px!important;font-size:11.5px!important}
+.player .seg button{padding:5px 3px!important;font-size:12px!important}
+.player .stars button{font-size:21px!important;padding:0 2px!important;min-width:0!important}
+.player .stars .stars-num{font-size:11.5px!important;margin-left:5px!important}
+/* popout: mesmo tamanho contido, caixinhas nao estouram */
+.dialog{width:min(1100px,96vw)!important;max-height:94dvh!important;padding:10px 12px!important}
+.dialog .aspects{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.dialog textarea{min-height:48px!important}
+/* inbox presente (avaliador), menor; nao cobre Avaliar nem o fim */
+#thorInboxBtn{font-size:14.5px!important;padding:10px 16px!important;right:12px!important;bottom:12px!important;z-index:940!important}
+#avaliarBtn{right:12px!important;bottom:70px!important;font-size:15px!important;padding:11px 18px!important}
+#thorSummaryBtn{left:12px!important;bottom:12px!important;font-size:14.5px!important;padding:11px 16px!important}
+@media(max-width:1100px){.aspects{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:700px){
+ .aspects{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ main h1{font-size:22px!important}
+ .field-wrap{width:100%!important}
+ #thorInboxBtn{font-size:13.5px!important;padding:9px 13px!important}
+}
+</style>
+<style id="aud64b-avaliacao">
+/* aud64b: campo sobe (calendario/hero enxutos), jogador numa linha */
+.hero{margin:2px 0 6px!important}.intro{line-height:1.32!important}
+th,td{padding:2px 8px!important}.empty{padding:7px 10px!important}
+.field-wrap{width:min(100%,calc(34dvh*2.2222))!important}
+.player{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important}
+.player-head{margin:0!important;flex-wrap:nowrap!important}
+.player .stars{flex-wrap:nowrap!important}
+.dialog .player{display:block!important}
+@media(max-width:1100px){.player{grid-template-columns:auto minmax(0,1fr)!important}.player .stars{grid-column:1/-1!important}}
+</style>
+<style id="aud69-avaliacao-cantinho">
+/* aud69 (jojos ao vivo): caixinhas pequenininhas no cantinho lado a
+   lado, jogadores junto (nao escondido embaixo do Salvar), joinha
+   pequeno, texto menor, ESCOLHE A JOGADA/lista sem corte no rodape,
+   Inbox sem sobrepor. Opcional continua opcional (branco nao zero). */
+body{padding-bottom:92px!important}
+.hero .steps{display:none!important}
+.intro{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important}
+#calendar table,#challenges table{font-size:11.5px!important}
+#calendar th,#calendar td,#challenges th,#challenges td{padding:2px 8px!important;line-height:1.25!important}
+.field-wrap{width:min(100%,calc(30dvh*2.2222))!important}
+section.layout{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr)!important;gap:10px!important;align-items:start!important}
+section.layout>.card{min-width:0!important}
+.aud69-jogadores{margin-top:0!important}
+.aud69-jogadores .elencos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important}
+.aud69-jogadores .player{display:block!important;padding:5px 7px!important}
+.aud69-jogadores .player .seg button{padding:4px 2px!important;font-size:11px!important}
+.aud69-jogadores .player .stars button{font-size:18px!important}
+/* cantinho: aspectos 3x3 pequenininhos, largura contida */
+.aspects{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:600px!important;gap:5px!important}
+.aspect{padding:5px 6px!important}
+.aspect span{font-size:11px!important;margin-bottom:3px!important}
+.aspect .mini{gap:3px!important}
+.aspect .mini button{padding:3px 1px!important;font-size:10.5px!important}
+.dialog .aspects{max-width:none!important}
+/* joinha pequeno inline, nao caixa grande */
+.aud59-feedback{font-size:13px!important;gap:6px!important;margin:6px 0!important}
+.aud59-feedback button{font-size:19px!important;padding:3px 12px!important;border-width:2px!important;border-radius:9px!important}
+/* texto menor, sem largura toda gigante */
+.teach{padding:8px 10px!important;margin-top:8px!important;max-width:760px!important}
+.teach .muted{font-size:11.5px!important;margin:3px 0!important}
+.teach .muted:last-of-type{display:none!important}
+textarea#comment{min-height:52px!important;height:52px!important;font-size:14px!important}
+.seg{max-width:560px!important}.seg button{padding:7px 6px!important;font-size:13.5px!important}
+.stars button{font-size:26px!important}
+#thorInboxBtn{font-size:13.5px!important;padding:9px 14px!important}
+@media(max-width:1100px){section.layout{grid-template-columns:minmax(0,1fr)!important}.aspects{max-width:none!important}}
+</style>
+<script>
+/* aud69: jogadores sobem pra junto da avaliacao (coluna do lado),
+   nao escondidos embaixo do Salvar. */
+(()=>{const move=()=>{
+  const layout=document.querySelector('section.layout');
+  const jog=[...document.querySelectorAll('section.card')]
+    .find(s=>s.querySelector('#players'));
+  if(!layout||!jog||jog.parentElement===layout)return;
+  jog.classList.add('aud69-jogadores');layout.appendChild(jog);
+ };move();document.addEventListener('DOMContentLoaded',move);})();
+</script>
+<style id="aud70-avaliacao-opcional">
+/* aud70 (jojos): opcional EXPLICITO em cada bloco opcional, jogadores
+   pequenininhos lado a lado no cantinho junto do Salvar, numeros
+   2/3 confusos fora, DM/cadastrar jogada fora do rodape. */
+#ownerBox{display:none!important}
+.panel-title .num{display:none!important}
+.aud70-opc{display:inline-block;background:#3d2b5c;border:2px solid #a78bfa;color:#e9d5ff;
+ border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:900;margin-left:8px;vertical-align:middle}
+.aud69-jogadores .elencos{gap:6px!important}
+.aud69-jogadores .elenco-head{font-size:12px!important;padding:4px 7px!important;margin-bottom:5px!important}
+.aud69-jogadores .player{padding:4px 6px!important;margin-bottom:5px!important}
+.aud69-jogadores .player-head strong{font-size:12.5px!important}
+.aud69-jogadores .player .papel{min-width:30px!important;height:19px!important;font-size:10.5px!important}
+.aud69-jogadores .player .seg{gap:3px!important}
+.aud69-jogadores .player .seg button{font-size:10.5px!important;padding:3px 1px!important}
+.aud69-jogadores .player .stars button{font-size:16px!important;padding:0 1px!important}
+.aud69-jogadores>p.muted{font-size:11.5px!important;line-height:1.35!important}
+</style>
+<script>
+/* aud70: selo OPCIONAL explicito em aspectos, jogadores e texto;
+   cadastrar jogada/DM fora (ele mandou tirar). */
+(()=>{const roda=()=>{
+  const owner=document.getElementById('ownerBox');if(owner)owner.remove();
+  document.querySelectorAll('label.lab,.panel-title,.teach label').forEach(el=>{
+    if(el.dataset.aud70)return;
+    if(/Aspectos|Avaliação dos jogadores|Jogadores \(opcional\)|Ensina o THOR/.test(el.textContent)){
+      el.dataset.aud70='1';
+      const s=document.createElement('span');s.className='aud70-opc';
+      s.textContent='OPCIONAL — em branco não bloqueia, não vira zero';
+      el.appendChild(s);
+    }});
+ };roda();document.addEventListener('DOMContentLoaded',roda);
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+
+<style id="aud71-feedback-depois-resposta">
+/* aud71 jojos: feedback/joinha SO depois da resposta dele, nunca antes */
+.aud59-feedback{display:none!important}
+.aud71-fb-on .aud59-feedback,.aud59-feedback.aud71-liberado{display:flex!important;font-size:13px!important;gap:6px!important;margin:6px 0!important}
+.aud59-feedback button{font-size:19px!important;padding:3px 12px!important;border-width:2px!important;border-radius:9px!important}
+body{padding-bottom:84px!important}
+#thorInboxBtn{font-size:13.5px!important;padding:9px 14px!important;right:12px!important;bottom:12px!important}
+html,body{overflow-x:clip!important;max-width:100vw!important}
+</style>
+<script>
+/* aud71: libera joinha so com resposta dele visivel (resumo/opiniao/mente) */
+(()=>{const resp=()=>document.querySelector('#thorSummaryModal:not([hidden]) #thorSummaryBody,.thor-pop-box,.aud68-resumo,.visao');
+ const roda=()=>{const r=resp();document.querySelectorAll('.aud59-feedback').forEach(d=>{
+   const dentro=r&&r.contains(d);
+   if(r&&!dentro&&!d.dataset.aud71){d.dataset.aud71='1';
+     d.querySelector('span')&&(d.querySelector('span').textContent='Feedback da resposta dele:');
+     r.appendChild(d);}
+   d.classList.toggle('aud71-liberado',!!(r&&r.contains(d)));});};
+ roda();setInterval(roda,500);})();
 </script>

@@ -6696,3 +6696,29 @@ f();setInterval(f,120);})();
    alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
 });};f();setInterval(f,600);})();
 </script>
+<style id="aud61-desafio-estavel">
+/* aud61 jojos 30/12: Desafio tremendo/auto-refresh + inbox fora do lugar
+   + zoom duplicado. Inbox/box e so dos avaliadores (senha): some do
+   Desafio publico, fica Avaliacao/Bifurcacao/Cofre/Modelos/Solucao.
+   Zoom lupinha duplicado some (zoom fazia dar scroll e o trava-scroll
+   puxava de volta a cada 120ms = tremor). Pagina trava sem scroll. */
+#thorInboxBtn,#thorInboxModal,#thorInboxConfirmModal{display:none!important;animation:none!important}
+#zoom2000{display:none!important}
+@media(min-width:901px){
+ html,body{overflow:hidden!important;height:100dvh!important;overscroll-behavior:none!important;scrollbar-gutter:stable!important}
+ #fieldZoomTools{display:none!important}
+}
+</style>
+<script>
+// aud61: para a briga de scroll (aud52/aud43 scrollTo a cada 120-250ms
+// contra zoom/layout = tela tremendo). Sem scroll, scrollTo vira no-op;
+// aqui so garante posicao 0 uma vez e mata animacao do inbox.
+(()=>{try{scrollTo(0,0)}catch(_){}
+ const b=document.getElementById('thorInboxBtn');
+ if(b){b.style.display='none';b.classList.remove('tem-nova');}})();
+</script>
+
+<!-- aud62 doar grande -->
+<style id="aud62-doar">.aud62-doar{position:fixed;right:14px;bottom:14px;z-index:9998;display:flex;gap:8px}.aud62-doar button,.aud62-doar a{font:900 18px system-ui;padding:16px 20px;border-radius:12px;border:3px solid #ffd23f;background:#135d42;color:#fff;cursor:pointer;text-decoration:none}.aud62-doar a{background:#5865f2}</style>
+<div class="aud62-doar"><button type="button" class="openPixDonationBtn" onclick="document.querySelector('.openPixDonationBtn:not(.aud62-doar *)')?.click()">💚 <span data-aud62>Contribua · Pix</span></button><a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener">💙 PayPal</a></div>
+<script>(function(){var t={pt:'Contribua · Pix',en:'Support · Pix',es:'Contribuye · Pix',tr:'Destek ol · Pix'};function f(){var l=(document.documentElement.lang||'pt').slice(0,2);document.querySelector('[data-aud62]').textContent=t[l]||t.pt}new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});f()})()</script>

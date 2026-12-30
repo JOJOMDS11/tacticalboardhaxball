@@ -147,7 +147,8 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 <div class="wrap"><main>
 <div class="muted">SÓ ADM · não aparece no desafio público</div>
 <h1>🧠 Solução do THOR — desafios de hoje</h1>
-<p class="muted">Ele só mexe o <b style="color:#ff8a8a">vermelho</b>. Só os desafios reais postados do dia, com a solução dele gerada ao postar. Vê lance a lance, dá a nota e retruca ele: entra no mental dele na absorção das 04:00, igual avaliação humana. Enviar um por um: opinião dele abre, retruca embaixo e o recibo cai no inbox depois da absorção das 04:00.</p>
+<p class="muted">Ele só mexe o <b style="color:#ff8a8a">vermelho</b>. Só os desafios reais postados do dia, com a solução dele gerada ao postar. Vê lance a lance, dá a nota e retruca ele: entra no mental dele na reflexão dele, igual avaliação humana. Mente dele depois da tua estrela, retrucada embaixo e a resposta à retrucada cai no 📥 Inbox do THOR.</p>
+<div class="aud66-fluxo" style="text-align:center;font-weight:850;font-size:13.5px;margin:0 0 8px;color:#ffe082">⭐ tua estrela → 🧠 mente dele abre → 💬 retrucada embaixo → 📥 resposta à retrucada no Inbox do THOR</div>
 <div class="row">
   <button id="prevDay" type="button" aria-label="Dia anterior">‹</button>
   <span class="calwrap">
@@ -167,7 +168,7 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
  <div style="width:min(640px,100%);max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:16px;padding:18px;color:#f5f2ff;box-shadow:0 18px 50px #000c">
   <h2 style="margin:0 0 8px">🧠 Opinião do THOR</h2>
   <div id="thorOpiniaoTxt" style="line-height:1.55;white-space:pre-wrap"></div>
-  <div style="color:#aaa4bc;font-size:13px;margin-top:10px">Um toque já responde, sem retrucar. Chips de motivo são opcionais. Depois da absorção das 04:00, o recibo cai no 📥 Inbox do THOR.</div>
+  <div style="color:#aaa4bc;font-size:13px;margin-top:10px">Um toque já responde, sem retrucar. Chips de motivo são opcionais. Depois da reflexão dele, a resposta cai no 📥 Inbox do THOR.</div>
   <div id="thorOpiniaoChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
    <button type="button" data-opiniao-veredito="concordo" style="flex:1 1 120px;padding:11px;background:#14532d;color:#fff;border:1px solid #22c55e;border-radius:10px;font-weight:900;cursor:pointer">Concordo</button>
@@ -994,11 +995,11 @@ async function render(){
        :'não chutou e não deu gol');
      if(r.ev.end)break;
    }}
-  const chipResultado=li=>sol.resultadoEscondido
-    ?'<span class="chip">🔒 resultado depois da estrela</span>'
-    :'<span class="chip"><b>'+(resultadoLance[li]||'—')+'</b></span>';
+  /* aud65 jojos ao vivo: como o replay termina VISIVEL no lance
+     (gol/perdeu/passe certo); mente e nota do THOR seguem depois da estrela. */
+  const chipResultado=li=>'<span class="chip aud65-resultado"><b>fim do lance: '+(resultadoLance[li]||'—')+'</b></span>';
   const visao=sol.resultadoEscondido
-    ?'Em cada #, dá estrela ou marca Não entendi / sem nota antes de saber se deu gol — julga a ideia, não o resultado. Sem nota não inventa nota: vira dúvida/pergunta pra reflexão.'
+    ?'Em cada #, dá estrela ou marca Não entendi / sem nota — julga a ideia. O fim de cada lance tá do lado dele; a mente e a nota do THOR só abrem depois da tua estrela.'
     :menteSimples();
   panel.innerHTML=
     '<div class="row" style="align-items:flex-end;gap:18px">'
@@ -1012,7 +1013,7 @@ async function render(){
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
     +'</div>'
-    +'<div class="visao"><b>🧠 Mente do THOR:</b> '+visao.replace(/[<>&]/g,'')+'</div>'
+    +'<div class="visao aud67-mente" id="menteThor"><b>'+(sol.resultadoEscondido?'🧠 Mente do THOR — abre depois da tua estrela':'🧠 Mente do THOR — o que ele falou')+':</b> '+visao.replace(/[<>&]/g,'')+'</div>'
     +'<canvas id="field" width="1200" height="540" title="Clica no desenho pra pausar/continuar" style="margin-top:14px;cursor:pointer"></canvas>'
     /* Abre PAUSADO NO DESENHO do lance 1 pra olhar o setup. Play
        grande comeca; Ver replay todo fica sempre visivel ao lado e
@@ -1060,13 +1061,19 @@ async function render(){
     +(sol.provaAberta?'<div class="visao" style="margin-top:12px"><b>🔐 Prova selada aberta</b> (hash '+String(sol.provaAberta.hash||'').slice(0,8)+', guardada antes da tentativa dele):<br>'+sol.provaAberta.ordens.map(o=>o.replace(/[<>&]/g,'')).join('<br>')+'</div>':'')
     +'<label class="lab">O que tu farias? (opcional — vira par adm &gt; THOR guardado, não treina direto)</label>'
     +'<textarea id="alternativa" placeholder="Se a ação foi ruim, diz o que seria melhor…"></textarea>'
-    +(fb?'<section class="blue-real" id="blueRealism"><b>🔵 O azul foi real?</b><div class="muted">Opcional, sem estrela: isto não muda tua nota da solução, não treina a rede direto e não muda o azul sozinho. Vira marca de defesa/caso de teste pra reflexão das 04:00.</div>'
+    +(fb?'<section class="blue-real" id="blueRealism"><b>🔵 O azul foi real?</b><div class="muted">Opcional, sem estrela: isto não muda tua nota da solução, não treina a rede direto e não muda o azul sozinho. Vira marca de defesa/caso de teste pra reflexão dele.</div>'
       +[['gk','GK azul'],['vl','VL azul'],['pv','PV azul']].map(([k,nome])=>'<div class="blue-row"><b>'+nome+'</b>'
         +[['realista','Realista'],['nao_faria_assim','Não faria assim'],['nao_sei','Não sei']].map(([v,rot])=>'<button type="button" class="blue-chip" data-blue-pos="'+k+'" data-blue-val="'+v+'" aria-pressed="false">'+rot+'</button>').join('')+'</div>').join('')
       +'<div class="muted">O texto sobre GK/VL/PV azul fica no bloco azul acima — um espaço só, sem duplicar.</div></section>'
       +'<label class="lab">💬 Retrucar o THOR</label>'
       +'<textarea id="retrucada" placeholder="Agora que viste resultado e mente dele: onde a escolha foi certa, onde foi burra, o que tu farias…"></textarea>'
       :'')
+    +(fb?'<div class="aud67-resposta"><b>🧠 O que ele falou (mente dele):</b><div>'+menteSimples().replace(/[<>&]/g,'')+'</div>'
+      +'<div class="aud67-feedback"><span>Concorda com o que ele disse?</span>'
+      +'<button type="button" data-aud67-feedback="joinha" aria-label="Joinha — concordo">👍</button>'
+      +'<button type="button" data-aud67-feedback="dislike" aria-label="Dislike — não concordo">👎</button>'
+      +'<span class="muted">joinha/dislike vai em campo próprio, não marca no comentário. Retrucar é o texto embaixo, se quiser.</span></div></div>'
+      :'<div class="aud67-resposta travada"><b>🧠 Mente dele:</b> ainda fechada — dá a estrela (ou Não entendi) em cada ação, nota da solução e salva. Aí a mente abre aqui, no mesmo lugar, com retrucar + joinha/dislike. Nunca retrucar no vazio.</div>')
     +'<div class="row" style="margin-top:14px"><button type="button" class="primary" id="save">'+(fb?'Salvar retrucada e azul pro mental dele':'Salvar estrela e revelar resultado')+'</button>'
     +'<span class="muted" id="saveStatus">'
     +(fb?'✓ Já respondeste ('+fb.stars+'/5) — salvar de novo guarda revisão nova, histórico fica.':'Ainda sem resposta neste desafio.')
@@ -1267,7 +1274,7 @@ async function render(){
   const plStop=()=>{pl.playing=false;if(pl.raf)cancelAnimationFrame(pl.raf);pl.raf=null;anim=null;pl.last=null;plBtn()};
   const plFim=()=>{
     pl.pos=Math.max(0,pl.frames.length-1);pl.playing=false;plDraw(true);plStop();
-    const res=sol.resultadoEscondido?'':(' — '+(resultadoLance[pl.lance]||''));
+    const res=' — fim do lance: '+(resultadoLance[pl.lance]||'—');
     plStatus(pl.mode==='all'?'Fim do replay todo'+res+'. Play revê tudo; Lance 1/2/2 congela no desenho de um lance.':'Fim do lance '+(pl.lance+1)+res+'. Play revê este lance; Ver replay todo roda os 3 seguidos.');
   };
   const plStep=now=>{
@@ -1359,7 +1366,7 @@ async function render(){
     try{
       const payloadBase={
         date,desafio,rating,ratingValue,scaleVersion:'escala-unificada-v1',scaleLabel:ESCALA_SOLUCAO[ratingValue],stars:starsSel,
-        retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',
+        retrucada:$('retrucada')?.value||'',alternativa:$('alternativa')?.value||'',feedbackReaction:window.__feedbackReaction||null,
         blueTotal:collectBlueTotal(),playerRatings:[],
         blueRealism:fb?{...blueRealism,comment:'',role:'defesa',caseTest:true,trainsNetwork:false,changesBlue:false}:null,
         acoes:sol.ordens.map(o=>{const num=Number((o.match(/^#(\d+)/)||[])[1])||0;
@@ -1376,7 +1383,7 @@ async function render(){
          a etapa 1 e preserva a etapa 2; segundo envio tambem leva
          a etapa 1 revisada no mesmo payload, entao limpa as duas. */
       clearDraftStages(fb?['stage2','stage1']:['stage1']);
-      st.innerHTML='<span class="ok">✓ Salvo — '+(fb?'retrucada e azul guardados pra reflexão das 04:00.':'agora o resultado, a mente dele e a prova selada abrem; retrucar e julgar o azul aparecem embaixo.')+'</span>';
+      st.innerHTML='<span class="ok">✓ Salvo — '+(fb?'retrucada e azul guardados pra reflexão dele — a resposta à retrucada cai no 📥 Inbox.':'agora o resultado, a mente dele e a prova selada abrem; retrucar e julgar o azul aparecem embaixo.')+'</span>';
       const opiniaoTxt=(fb?'Retrucada guardada. ':'')+menteSimples()
         +(sol.nota!=null&&Number.isFinite(Number(sol.nota))?'\n\nNota dele: '+sol.nota:'\n\nSem nota dele nesse desafio (não inventa)')
         +(sol.gol?' · achou gol':' · não achou gol');
@@ -1401,7 +1408,7 @@ async function render(){
           const r=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify(
             {...payloadBase,opiniaoResposta:{veredito:b.dataset.opiniaoVeredito,motivos:[...motivosSel]}})});
           opiniaoStatus.textContent=r.receipt?.confirmed
-            ?'✓ Recibo do servidor: resposta gravada e relida. Entra na reflexão das 04:00.'
+            ?'✓ Recibo do servidor: resposta gravada e relida. Entra na reflexão dele; a resposta cai no 📥 Inbox.'
             :'Enviado, mas sem recibo confirmado — confere antes de repetir.';
           feedbacks[desafio]=r.feedback;
         }catch(e){opiniaoStatus.textContent=e.message;
@@ -1437,7 +1444,7 @@ async function loadPend(){
     $('pendChip').innerHTML=(d.exameExterno?('🎓 exame externo (sorteada replay real): <b>'+(d.exameExterno.concordancia===null?'sem dados':Math.round(d.exameExterno.concordancia*100)+'%')+'</b> em '+d.exameExterno.votos+' voto(s)'+(d.exameExterno.votos<10?' (amostra pequena, não é nota)':'')+' · '):'')
       +(d.postado
       ?'✓ postado · solução gerada ao postar · ':'ainda não postado · ')
-      +'pendente pra absorção das 04:00: <b>'+d.pendenteAbsorcao+'</b>';
+      +'pendente pra reflexão dele: <b>'+d.pendenteAbsorcao+'</b>';
     return true;
   }catch(e){if(seq!==loadSeq)return false;$('pendChip').textContent=e.message;throw e}
 }
@@ -1555,7 +1562,7 @@ $('nextDay').onclick=()=>shiftDay(1);
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na reflexão dele, e a resposta volta aqui no Inbox. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
     <input id="thorInboxDate" type="date" aria-label="Escolher dia do inbox" style="padding:8px 10px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;font:inherit;font-weight:800">
@@ -1634,7 +1641,7 @@ $('nextDay').onclick=()=>shiftDay(1);
     var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
     var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
     var partes=[nome+abertura+sinal,
-      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na reflexão dele, vou reler esse lance com esse sinal do lado.'];
     if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
     else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
     if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
@@ -1706,7 +1713,7 @@ $('nextDay').onclick=()=>shiftDay(1);
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
       document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na reflexão dele, e a resposta volta aqui. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -2224,6 +2231,7 @@ button{max-width:100%}
 #thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
+
 </body>
 </html>
 <script>
@@ -2351,3 +2359,185 @@ canvas#field{border:4px solid #e5e7eb!important;border-radius:8px!important;back
  f();new MutationObserver(()=>setTimeout(f,60)).observe(document.documentElement,{childList:true,subtree:true});})();
 </script>
 <style id="aud60b">main>.row,main>.tabs{justify-content:center!important}main>.muted:first-child{text-align:center}</style>
+<style id="aud64-solucao-tamanho">
+/* aud64 (jojos 30/12): Solucao defeito e TAMANHO/espaco, nao redesenho.
+   Campo nao cortado em 100% (teto pela altura da tela), caixinhas
+   #1#2#3 lado a lado (nao largas tela toda), comentario ocupa a
+   caixinha inteira (sem vazio direita, sem teto 760px), trancar
+   colado no canto do comentario, inbox sem cobrir o fim.
+   Mantem: so adm, estrela antes do resultado, ordem #1#2#3,
+   ja respondida minimiza/tranca, chips passes X/2. */
+html,body{overflow-x:clip!important;max-width:100vw!important}
+body{padding-bottom:76px!important}
+.wrap{width:min(1440px,calc(100vw - 24px))!important;max-width:1440px!important;margin-inline:auto!important}
+main{padding:8px 0 24px!important}
+main>.muted:first-child{font-size:11.5px!important}
+h1{font-size:26px!important;margin:2px 0 3px!important;line-height:1.15!important;text-align:center!important}
+h1+p.muted{text-align:center!important;font-size:13px!important;margin:0 0 8px!important;line-height:1.4!important}
+main>.row{gap:6px!important;justify-content:center!important}
+main>.row button,main>.row a{padding:7px 12px!important;font-size:13.5px!important}
+.tabs{gap:6px!important;margin-top:8px!important}
+.tabs button{padding:9px 6px!important;font-size:15px!important;border-width:2px!important}
+.tabs small{font-size:10.5px!important}
+.card,section.card{padding:11px 13px!important;margin-top:9px!important;border-width:2px!important}
+#panel h2{font-size:19px!important;margin:2px 0 6px!important}
+.chip{font-size:13px!important;padding:5px 10px!important;border-width:1.5px!important}
+.nota{font-size:36px!important}
+.visao{padding:8px 12px!important;margin-top:8px!important;font-size:14px!important;line-height:1.45!important}
+/* campo: cabe na altura, centralizado, estrela/nota aparecem em 100% */
+canvas#field{width:min(100%,calc(40dvh*2.2222))!important;height:auto!important;
+ margin:8px auto 0!important;display:block!important;border-width:3px!important}
+#playerBar{margin-top:7px!important;padding:7px 10px!important;gap:6px!important;justify-content:center!important}
+#playerBar button{padding:8px 13px!important;font-size:14px!important}
+#playerBar button.play{font-size:16px!important;padding:9px 18px!important}
+#animStatus{font-size:12px!important;flex:1 1 260px!important}
+/* caixinhas dos lances lado a lado, comentario inteiro dentro */
+.ordens{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:10px!important;align-items:start!important;padding-left:0!important;margin:8px 0 0!important}
+.ordens .aud64-lance{border:2px solid #37335c!important;border-radius:10px!important;
+ padding:8px 10px!important;background:#121121!important;min-width:0!important;margin:0!important}
+.ordens .aud64-lance>.row{margin:0 0 5px!important;gap:6px!important;flex-wrap:wrap!important}
+.ordens .aud64-lance>div{margin:4px 0!important;padding:0!important;border:0!important;background:none!important}
+.ordens .stars button{font-size:23px!important;padding:0 1px!important}
+.ordens .star-label{font-size:12px!important;min-width:0!important;padding:2px 8px!important;white-space:normal!important}
+.ordens .sem-nota{font-size:12px!important;padding:5px 9px!important}
+.ordens textarea,textarea[data-acao-comment]{width:100%!important;max-width:none!important;
+ min-height:54px!important;margin:5px 0 2px!important;padding:8px 10px!important;font-size:14px!important;box-sizing:border-box!important}
+/* cadeado colado: wrap do comentario ocupa a caixinha, botao no canto dele */
+.ordens span:has(>textarea){display:block!important;width:100%!important;position:relative!important}
+label.lab{margin:12px 0 4px!important}
+.seg{gap:6px!important}.seg button{padding:9px 6px!important;font-size:14px!important}
+.stars button{font-size:32px!important;padding:1px 4px!important}
+.sol-blue{padding:10px 12px!important;margin-top:10px!important}
+.sol-blue textarea,#alternativa,#retrucada{min-height:62px!important;font-size:14.5px!important}
+#save{padding:11px 18px!important;font-size:15px!important}
+/* inbox presente (adm/avaliador), menor; nao cobre salvar nem o fim */
+#thorInboxBtn{font-size:14.5px!important;padding:10px 16px!important;right:12px!important;bottom:12px!important;z-index:940!important}
+@media(max-width:980px){.ordens{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:700px){
+ h1{font-size:21px!important}.tabs button{font-size:13px!important;padding:8px 2px!important}
+ canvas#field{width:100%!important}
+ #thorInboxBtn{font-size:13.5px!important;padding:9px 13px!important}
+}
+</style>
+<script>
+/* aud64: agrupa Lance N + acoes dele numa caixinha (so espaco/layout;
+   nao muda estrela, ordem #1#2#3, salvar, rascunho nem tranca). */
+(()=>{const agrupa=()=>{document.querySelectorAll('.ordens:not([data-aud64])').forEach(ord=>{
+  const filhos=[...ord.children];if(!filhos.length)return;
+  let grupo=null;
+  filhos.forEach(el=>{
+    const ehLance=el.classList.contains('row')&&/^Lance \d+/.test(el.textContent.trim());
+    if(ehLance||!grupo){grupo=document.createElement('div');grupo.className='aud64-lance';ord.appendChild(grupo);}
+    grupo.appendChild(el);
+  });
+  ord.dataset.aud64='1';
+ });};
+ agrupa();new MutationObserver(()=>setTimeout(agrupa,30))
+  .observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+<style id="aud65-solucao-lance">
+/* aud65 (jojos ao vivo 30/12): "perfeito, mas trancar muito distante.
+   Colocar sobre o lance e essa parte do lado. Setinha pro proximo
+   lance: lance 1, preenche, setinha, enviar no fim. Resultado de
+   como o replay termina visivel no lance." */
+.aud65-dupla{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr)!important;
+ gap:12px!important;align-items:start!important;margin-top:8px!important}
+.aud65-campo{min-width:0!important}.aud65-lado{min-width:0!important}
+.aud65-campo canvas#field{width:100%!important;margin:0 auto!important}
+.aud65-lado .ordens{grid-template-columns:minmax(0,1fr)!important;margin-top:0!important}
+.aud65-nav{display:flex!important;align-items:center!important;gap:8px!important;
+ margin:0 0 8px!important;flex-wrap:wrap!important}
+.aud65-nav button{padding:9px 14px!important;font-size:14.5px!important;font-weight:900!important}
+.aud65-nav .aud65-pos{font-weight:900!important;font-size:14.5px!important}
+.aud65-nav .aud65-prox{margin-left:auto!important;background:#14532d!important;
+ border-color:#22c55e!important;color:#bbf7d0!important}
+.aud65-nav button:disabled{opacity:.4!important;cursor:not-allowed!important}
+.ordens .aud64-lance[hidden]{display:none!important}
+/* resultado do fim do lance bem visivel, do lado do lance */
+.aud65-resultado{font-size:13.5px!important;padding:6px 11px!important;border-width:2px!important}
+.aud65-resultado.gol{background:#14532d!important;color:#bbf7d0!important;border-color:#22c55e!important}
+.aud65-resultado.perdeu{background:#450a0a!important;color:#fecaca!important;border-color:#ef4444!important}
+/* trancar SOBRE o lance/comentario, colado no canto, nunca distante */
+.ordens textarea[data-acao-comment]{padding-right:118px!important}
+.ordens span:has(>textarea)>button{top:6px!important;right:6px!important;z-index:6!important}
+@media(max-width:980px){.aud65-dupla{grid-template-columns:minmax(0,1fr)!important}}
+</style>
+<script>
+/* aud65: campo | avaliacao do lance ao lado, um lance por vez com
+   setinha (preenche -> proximo -> enviar no fim). So layout/navegacao:
+   estrela/sem nota/comentario/rascunho/salvar intactos, valores ficam
+   no DOM mesmo com lance escondido. */
+(()=>{const monta=()=>{
+  document.querySelectorAll('.ordens[data-aud64]:not([data-aud65])').forEach(ord=>{
+    const panel=ord.closest('#panel')||ord.parentElement;
+    const canvas=panel.querySelector('canvas#field');
+    const bar=panel.querySelector('#playerBar');
+    if(!canvas)return;
+    ord.dataset.aud65='1';
+    const dupla=document.createElement('div');dupla.className='aud65-dupla';
+    const campo=document.createElement('div');campo.className='aud65-campo';
+    const lado=document.createElement('div');lado.className='aud65-lado';
+    canvas.before(dupla);dupla.append(campo,lado);
+    campo.appendChild(canvas);if(bar)campo.appendChild(bar);
+    const nav=document.createElement('div');nav.className='aud65-nav';
+    nav.innerHTML='<button type="button" class="aud65-ant" aria-label="Lance anterior">‹</button>'
+      +'<span class="aud65-pos" aria-live="polite"></span>'
+      +'<button type="button" class="aud65-prox">Próximo lance →</button>';
+    lado.append(nav,ord);
+    const lances=[...ord.querySelectorAll(':scope>.aud64-lance')];
+    let i=0;
+    const mostra=n=>{
+      i=Math.max(0,Math.min(lances.length-1,n));
+      lances.forEach((l,j)=>{l.hidden=j!==i;});
+      nav.querySelector('.aud65-pos').textContent='Lance '+(i+1)+' de '+lances.length;
+      nav.querySelector('.aud65-ant').disabled=i===0;
+      nav.querySelector('.aud65-prox').textContent=
+        i<lances.length-1?'Próximo lance →':'Enviar embaixo ↓';
+    };
+    nav.querySelector('.aud65-ant').onclick=()=>mostra(i-1);
+    nav.querySelector('.aud65-prox').onclick=()=>{
+      if(i<lances.length-1)mostra(i+1);
+      else{const s=panel.querySelector('#save');
+        if(s)s.scrollIntoView({behavior:'smooth',block:'center'});}
+    };
+    panel.addEventListener('click',e=>{
+      const b=e.target.closest('[data-lance],[data-ver-lance]');
+      if(b)mostra(Number(b.dataset.lance??b.dataset.verLance)||0);
+    });
+    ord.querySelectorAll('.aud65-resultado').forEach(c=>{
+      if(/GOL/.test(c.textContent))c.classList.add('gol');
+      else if(/perdeu/.test(c.textContent))c.classList.add('perdeu');
+    });
+    mostra(0);
+  });};
+ monta();new MutationObserver(()=>setTimeout(monta,40))
+  .observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+<style id="aud67-mente">
+/* aud67 (jojos: "nao vi a mente dele"): mente grande e achavel,
+   resposta dele junto da retrucada/joinha, nunca retrucar no vazio. */
+.aud67-mente{border:3px solid #ffe14a!important;background:#241a05!important;
+ color:#fff7d6!important;font-size:15.5px!important;line-height:1.5!important;
+ border-radius:10px!important;padding:10px 13px!important}
+.aud67-resposta{border:3px solid #7655dd!important;background:#17112e!important;
+ border-radius:12px!important;padding:11px 13px!important;margin-top:12px!important;
+ font-size:15px!important;line-height:1.55!important}
+.aud67-resposta.travada{border-style:dashed!important;color:#d8d2f5!important}
+.aud67-feedback{display:flex!important;gap:9px!important;align-items:center!important;
+ flex-wrap:wrap!important;margin-top:9px!important;font-weight:900!important}
+.aud67-feedback button{font-size:27px!important;padding:6px 20px!important;
+ border-radius:12px!important;border:3px solid #4b4269!important;background:#241f3d!important;cursor:pointer!important}
+.aud67-feedback button.on{border-color:#ffe14a!important;background:#3d2b5c!important}
+</style>
+<script>
+/* aud67 joinha/dislike: campo proprio feedbackReaction no payload
+   (servidor grava separado), nunca marca no comentario/retrucada. */
+(()=>{document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-aud67-feedback]');if(!b)return;
+  const ja=b.classList.contains('on');
+  document.querySelectorAll('[data-aud67-feedback]').forEach(x=>x.classList.remove('on'));
+  window.__feedbackReaction=ja?null:b.dataset.aud67Feedback;
+  if(!ja)b.classList.add('on');
+});})();
+</script>

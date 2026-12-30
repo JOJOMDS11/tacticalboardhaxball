@@ -592,9 +592,9 @@ function statsTable(item){
  const all=statsRows(item).filter(r=>!r.group&&r.a!==null&&r.b!==null);
  let rows=CORE.map(label=>all.find(r=>r.label===label)).filter(Boolean).slice(0,5);
  if(rows.length<5)for(const r of all){if(rows.length>=5)break;if(!rows.includes(r))rows.push(r);}
- const wrap=document.createElement('div');wrap.className='stats-wrap';
- const sum=document.createElement('p');sum.style.cssText='font-weight:900;color:#ffe08a;margin:10px 0 6px';
- sum.textContent='📊 Top 5 stats que importam — A × B';wrap.append(sum);
+ const wrap=document.createElement('details');wrap.className='stats-wrap aud68-stats';
+ const sum=document.createElement('summary');sum.style.cssText='font-weight:900;color:#ffe08a;margin:10px 0 6px;cursor:pointer';
+ sum.textContent='📊 Top 5 stats que importam — A × B (clica pra abrir)';wrap.append(sum);
  if(!rows.length){const e=document.createElement('p');e.className='muted';e.textContent='Sem stats medidas neste conjunto antigo.';wrap.append(e);return wrap;}
  const scroll=document.createElement('div');scroll.className='stats-scroll';
  const table=document.createElement('table');table.className='stats-table';
@@ -674,12 +674,12 @@ function openVote(preselected){
 function closeVote(){$('voteModal').hidden=true;}
 async function enviarRetrucada(item,texto,msgEl,btnEl){
  const text=String(texto||'').trim();
- if(!text){msgEl.textContent='Escreve a retrucada primeiro.';return false;}
- btnEl.disabled=true;msgEl.textContent='Enviando retrucada…';
+ if(!text&&!window.__feedbackReaction){msgEl.textContent='Marca joinha/dislike ou escreve a retrucada.';return false;}
+ btnEl.disabled=true;msgEl.textContent='Enviando feedback…';
  try{
   await api('/bifurcation/reply',{method:'POST',
    body:JSON.stringify({date,itemId:item.itemId,text})});
-  msgEl.textContent='✓ Retrucada guardada — entra na reflexão das 04:00.';
+  msgEl.textContent='✓ Feedback guardado — entra na reflexão dele; a resposta cai no 📥 Inbox.';
   return true;
  }catch(err){msgEl.textContent=err.message;return false;}
  finally{btnEl.disabled=false;}
@@ -706,6 +706,7 @@ $('saveDraft').onclick=async()=>{
    body:JSON.stringify({date,itemId:item.itemId,
     choice:drafts[item.itemId].choice,
     comment:drafts[item.itemId].comment||''})});
+  if(!result.receipt?.confirmed)throw new Error('Servidor não confirmou o recibo do voto. Rascunho mantido, tenta de novo.');
   if(result.reveal)Object.assign(item,result.reveal);
   else item.myVote=result.vote;
   delete drafts[item.itemId];
@@ -746,9 +747,16 @@ $('confirmSummary').onclick=async()=>{
   const choices=items.map(item=>({itemId:item.itemId,
    choice:item.myVote?.choice||drafts[item.itemId].choice,
    comment:item.myVote?.comment||drafts[item.itemId]?.comment||''}));
-  const result=await api('/bifurcation/summary-confirm',{method:'POST',
-   body:JSON.stringify({date,choices})});
-  $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável. Votos travados.';
+  let result=null,ultimoErro=null;
+  for(let tent=0;tent<3&&!result;tent++){
+   try{result=await api('/bifurcation/summary-confirm',{method:'POST',
+    body:JSON.stringify({date,choices})});
+    if(!result.receipt?.confirmed)throw new Error('Servidor não confirmou o recibo do resumo ('+(result.receipt?.votes??0)+' votos relidos). Rascunho mantido.');
+   }catch(err){ultimoErro=err;result=null;
+    if(/já confirmado|já travado|diferem|imutável/i.test(err.message))break;
+    if(tent<2)$('summaryMsg').textContent='Resumo demorou/falhou — tentando de novo ('+(tent+2)+'/3)…';}}
+  if(!result)throw ultimoErro||new Error('Resumo não confirmado. Rascunho mantido.');
+  $('summaryMsg').innerHTML='<span class="check">✓</span> Resumo confirmado e imutável ('+result.receipt.votes+' votos relidos). Votos travados.';
   drafts={};
   const fresh=await api('/bifurcation');sets=fresh.sets;
   await loadDate(date);await loadMetrics();
@@ -874,6 +882,7 @@ button{max-width:100%}
 #thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
+
 </body></html>
 
 <script>
@@ -1009,7 +1018,7 @@ button{max-width:100%}
     var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
     var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
     var partes=[nome+abertura+sinal,
-      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na reflexão dele, vou reler esse lance com esse sinal do lado.'];
     if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
     else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
     if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
@@ -1081,7 +1090,7 @@ button{max-width:100%}
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
       document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na reflexão dele, e a resposta volta aqui. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -1292,4 +1301,140 @@ button{max-width:100%}
    window.__feedbackReaction=ja?null:b.dataset.v;
    if(!ja)b.classList.add('on');};});};
  f();setInterval(f,600);})();
+</script>
+<style id="aud68-bifurcacao">
+/* aud68 (jojos/Wock): A/B lado a lado cabendo 100%, caixa THOR e
+   Top5 nao cortados, flutuantes sem sobrepor, metricas baixo fora,
+   resumo uma jogada por pagina, feedback so joinha/dislike+enviar. */
+html,body{overflow-x:clip!important;max-width:100vw!important}
+body{padding-bottom:76px!important}
+main.wrap,.wrap{width:min(1440px,calc(100vw - 24px))!important;max-width:1440px!important;margin-inline:auto!important}
+main{padding:8px 0 24px!important}
+.top{padding:6px 0!important;gap:8px!important}.mark{width:30px!important;height:30px!important}
+.back{padding:7px 12px!important;font-size:13.5px!important}
+main h1{font-size:27px!important;margin:4px 0 4px!important;line-height:1.15!important;text-align:center!important}
+.intro{font-size:12.5px!important;line-height:1.4!important;margin:0 0 8px!important}
+.card,section.card{padding:10px 12px!important;margin-top:8px!important}
+.panel-title{font-size:15.5px!important}
+table{font-size:12px!important}th,td{padding:3px 8px!important}
+.pager{margin:6px 0!important}.empty{padding:9px 11px!important}
+section.card:has(>#metrics){display:none!important}
+.branches{gap:10px!important}
+.branch h3{font-size:15px!important;margin:0 0 3px!important}
+.branch .option-label{min-height:0!important;font-size:13.5px!important;margin:0 0 6px!important}
+.branch canvas{width:min(100%,calc(32dvh*2.2222))!important;height:auto!important;margin-inline:auto!important;display:block!important}
+.field-bar{margin-top:7px!important;gap:7px!important;flex-wrap:wrap!important}
+.field-bar button,.field-bar select{padding:6px 11px!important;font-size:13.5px!important;min-height:0!important}
+.pick-btn{width:100%!important;padding:10px!important;font-size:15px!important;margin-top:7px!important}
+.reveal{margin-top:8px!important;padding:9px 12px!important;font-size:14.5px!important;line-height:1.5!important}
+.aud68-stats{margin-top:6px!important}.stats-scroll{overflow-x:auto!important;max-width:100%!important}
+.stats-table{font-size:12.5px!important;width:100%!important}
+/* flutuantes menores, sem cobrir fim (body padding) nem um ao outro */
+#thorInboxBtn{font-size:14.5px!important;padding:10px 16px!important;right:12px!important;bottom:12px!important;z-index:940!important}
+#thorSummaryBtn{font-size:14.5px!important;padding:10px 16px!important;left:12px!important;bottom:12px!important;z-index:940!important}
+#avaliarBtn{right:12px!important;bottom:70px!important;font-size:15px!important;padding:11px 18px!important;z-index:940!important}
+/* resumo uma jogada por pagina */
+.aud68-pager{display:flex!important;gap:7px!important;align-items:center!important;flex-wrap:wrap!important;margin:0 0 10px!important}
+.aud68-pager button{padding:8px 13px!important;font-size:14px!important;font-weight:900!important}
+.aud68-pager button[aria-pressed="true"]{background:#5b21b6!important;border-color:#ffe14a!important;color:#fff!important}
+.aud68-pager .aud68-prox{margin-left:auto!important;background:#14532d!important;border-color:#22c55e!important;color:#bbf7d0!important}
+.thor-summary-card[hidden],#summaryBody tr[hidden]{display:none!important}
+.dialog{width:min(920px,96vw)!important;max-height:94dvh!important;overflow:auto!important}
+.aud68-feedback{display:flex!important;gap:9px!important;align-items:center!important;flex-wrap:wrap!important;margin-top:9px!important;font-weight:900!important}
+.aud68-feedback button{font-size:26px!important;padding:6px 19px!important;border-radius:12px!important;border:3px solid #4b4269!important;background:#241f3d!important;cursor:pointer!important}
+.aud68-feedback button.on{border-color:#ffe14a!important;background:#3d2b5c!important}
+.aud68-feedback .aud68-enviar{font-size:15px!important;padding:10px 18px!important}
+@media(max-width:900px){.branches{grid-template-columns:minmax(0,1fr)!important}.branch canvas{width:100%!important}}
+</style>
+<script>
+/* aud68: resumo/relatorio UMA jogada por pagina (chips Jogada 1/2/3
+   no canto de cima + setinha avancar), feedback so joinha/dislike+
+   enviar (resposta dele ja visivel acima, no card). Sem spoiler:
+   card pendente continua escondido. */
+(()=>{const pagina=(container,itens)=>{
+  if(!container||itens.length<2||container.dataset.aud68)return;
+  container.dataset.aud68='1';
+  const nav=document.createElement('div');nav.className='aud68-pager';
+  nav.innerHTML=itens.map((_,i)=>'<button type="button" data-aud68-chip="'+i+'">Jogada '+(i+1)+'</button>').join('')
+    +'<button type="button" class="aud68-ant" aria-label="Jogada anterior">‹</button>'
+    +'<span class="aud68-pos" aria-live="polite"></span>'
+    +'<button type="button" class="aud68-prox">Avançar →</button>';
+  container.before(nav);
+  let i=0;const mostra=n=>{
+    i=Math.max(0,Math.min(itens.length-1,n));
+    itens.forEach((el,j)=>{el.hidden=j!==i;});
+    nav.querySelectorAll('[data-aud68-chip]').forEach((c,j)=>
+      c.setAttribute('aria-pressed',String(j===i)));
+    nav.querySelector('.aud68-pos').textContent='Jogada '+(i+1)+' de '+itens.length;
+    nav.querySelector('.aud68-ant').disabled=i===0;
+    nav.querySelector('.aud68-prox').disabled=i===itens.length-1;
+  };
+  nav.querySelectorAll('[data-aud68-chip]').forEach(c=>
+    c.onclick=()=>mostra(Number(c.dataset.aud68Chip)));
+  nav.querySelector('.aud68-ant').onclick=()=>mostra(i-1);
+  nav.querySelector('.aud68-prox').onclick=()=>mostra(i+1);
+  mostra(0);
+ };
+ const feedback=(box)=>{
+  box.querySelectorAll('textarea').forEach(ta=>{
+    if(ta.dataset.aud68)return;ta.dataset.aud68='1';
+    const enviar=[...box.querySelectorAll('button')]
+      .find(b=>/Enviar retrucada/.test(b.textContent));
+    const d=document.createElement('div');d.className='aud68-feedback';
+    d.innerHTML='<span>Concorda com o que ele disse?</span>'
+      +'<button type="button" data-aud68-fb="joinha" aria-label="Joinha — concordo">👍</button>'
+      +'<button type="button" data-aud68-fb="dislike" aria-label="Dislike — não concordo">👎</button>';
+    ta.before(d);
+    ta.placeholder='Retrucar (opcional) — a resposta dele tá acima…';
+    if(enviar){enviar.textContent='Enviar feedback';enviar.classList.add('aud68-enviar');d.appendChild(enviar);}
+    d.addEventListener('click',e=>{
+      const b=e.target.closest('[data-aud68-fb]');if(!b)return;
+      const ja=b.classList.contains('on');
+      d.querySelectorAll('[data-aud68-fb]').forEach(x=>x.classList.remove('on'));
+      window.__feedbackReaction=ja?null:b.dataset.aud68Fb;
+      if(!ja)b.classList.add('on');
+    });
+  });
+ };
+ /* enviar feedback: joinha/dislike campo proprio, texto opcional */
+ const fetch0=window.fetch.bind(window);
+ window.fetch=(u,o={})=>{try{
+   const url=String(u&&u.url||u);
+   if(/\/api\/thor-review\/bifurcation\/reply$/.test(url.split('?')[0])&&o.body){
+     const b=JSON.parse(o.body);
+     if(window.__feedbackReaction)b.feedbackReaction=window.__feedbackReaction;
+     o={...o,body:JSON.stringify(b)};
+   }}catch(_){}
+  return fetch0(u,o);};
+ const roda=()=>{
+  const body=document.getElementById('thorSummaryBody');
+  if(body)pagina(body,[...body.querySelectorAll(':scope>.thor-summary-card')]);
+  const sb=document.getElementById('summaryBody');
+  if(sb&&sb.rows.length)pagina(sb.closest('table'),[...sb.rows]);
+  document.querySelectorAll('.thor-summary-card,#voteReplyBox').forEach(feedback);
+ };
+ roda();new MutationObserver(()=>setTimeout(roda,40))
+  .observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
+<style id="aud71-feedback-depois-resposta">
+/* aud71 jojos: feedback/joinha SO depois da resposta dele, nunca antes */
+.aud59-feedback{display:none!important}
+.aud71-fb-on .aud59-feedback,.aud59-feedback.aud71-liberado{display:flex!important;font-size:13px!important;gap:6px!important;margin:6px 0!important}
+.aud59-feedback button{font-size:19px!important;padding:3px 12px!important;border-width:2px!important;border-radius:9px!important}
+body{padding-bottom:84px!important}
+#thorInboxBtn{font-size:13.5px!important;padding:9px 14px!important;right:12px!important;bottom:12px!important}
+html,body{overflow-x:clip!important;max-width:100vw!important}
+</style>
+<script>
+/* aud71: libera joinha so com resposta dele visivel (resumo/opiniao/mente) */
+(()=>{const resp=()=>document.querySelector('#thorSummaryModal:not([hidden]) #thorSummaryBody,.thor-pop-box,.aud68-resumo,.visao');
+ const roda=()=>{const r=resp();document.querySelectorAll('.aud59-feedback').forEach(d=>{
+   const dentro=r&&r.contains(d);
+   if(r&&!dentro&&!d.dataset.aud71){d.dataset.aud71='1';
+     d.querySelector('span')&&(d.querySelector('span').textContent='Feedback da resposta dele:');
+     r.appendChild(d);}
+   d.classList.toggle('aud71-liberado',!!(r&&r.contains(d)));});};
+ roda();setInterval(roda,500);})();
 </script>
