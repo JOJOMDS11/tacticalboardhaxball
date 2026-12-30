@@ -5379,10 +5379,9 @@ button{max-width:100%}
 @media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
 </style>
 
-<!-- aud62 doar grande -->
-<style id="aud62-doar">.aud62-doar{position:fixed;right:14px;bottom:14px;z-index:9998;display:flex;gap:8px}.aud62-doar button,.aud62-doar a{font:900 18px system-ui;padding:16px 20px;border-radius:12px;border:3px solid #ffd23f;background:#135d42;color:#fff;cursor:pointer;text-decoration:none}.aud62-doar a{background:#5865f2}</style>
-<div class="aud62-doar"><button type="button" class="openPixDonationBtn" onclick="document.querySelector('.openPixDonationBtn:not(.aud62-doar *)')?.click()">💚 <span data-aud62>Contribua · Pix</span></button><a href="https://www.paypal.com/donate/?hosted_button_id=Q29M6AVCECRFN" target="_blank" rel="noopener">💙 PayPal</a></div>
-<script>(function(){var t={pt:'Contribua · Pix',en:'Support · Pix',es:'Contribuye · Pix',tr:'Destek ol · Pix'};function f(){var l=(document.documentElement.lang||'pt').slice(0,2);document.querySelector('[data-aud62]').textContent=t[l]||t.pt}new MutationObserver(f).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});f()})()</script>
+<!-- aud78: Contribua so dentro do Desafio, sem copia no shell -->
+<style id="aud82-shell-sem-duplicado">#challenge-app .challenge-support-card,.aud62-doar{display:none!important}</style>
+<script id="aud82-shell-sem-duplicado-js">(()=>{const f=()=>document.querySelectorAll('#challenge-app .challenge-support-card').forEach(e=>e.remove());f();setInterval(f,800);})();</script>
 </body>
 
 </html>
@@ -5495,8 +5494,6 @@ body:has(#challenge-tab.active){overflow:hidden!important}
 <style id="aud63-youtube-doar-desafio">
 /* aud63 jojos 30/12: Ajude/Contribua so no Desafio; YouTube sem painel,
    so redirect direto pro canal apos perguntar. */
-.aud62-doar{display:none!important}
-body:has(#challenge-tab.active) .aud62-doar{display:flex!important}
 #videos-tab{display:none!important}
 </style>
 <script id="aud63-youtube-redirect">
@@ -5507,3 +5504,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
 if(window.confirm(MSG[lang()]))window.open(URL,'_blank','noopener,noreferrer');},true);})();
 </script>
+
+<style id="aud79-contribua-unico">
+/* aud79: card Ajude duplicava o Contribua do Desafio; fica um de cada, em cima, dentro do Desafio */
+#challenge-app .challenge-support-card{display:none!important}
+</style>
