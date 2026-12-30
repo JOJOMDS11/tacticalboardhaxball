@@ -1,61 +1,62 @@
 # JOJO Haxball — Tactical Board & Replay Studio
 
-**Site oficial:** [haxballboard.netlify.app](https://haxballboard.netlify.app)
+**Live: [tacticalboardhaxball.netlify.app](https://tacticalboardhaxball.netlify.app/)** — free, runs in the browser, nothing to install.
 
-Plataforma gratuita para montar jogadas, revisar partidas de Haxball e compartilhar análises táticas.
+Draw the play before the match, then open the replay after it and see what actually happened. That's the whole idea.
 
-## Funcionalidades
+- **Tactical Board** — move the players, draw arrows and zones, set up set pieces, share the board with a link.
+- **Replay Studio** — drop in a `.hbr2` file and review it frame by frame, with annotations on top of the play.
+- **Challenge** — a 3v3 mode built on the Bazinga stadium (current game version: **V24**). Modo Infinito and the ranking run through the rooms API.
 
-- **Quadro Tático:** formações, posicionamento, desenhos, setas, sombras e compartilhamento de jogadas.
-- **Replay Studio:** reprodução de arquivos `.hbr2`, câmera, linha do tempo, estatísticas, mapas, anotações e exportação de lances.
-- **Salas compartilhadas:** convites, chat e revisão simultânea com permissões de desenho.
-- **Desafio:** experiência 3v3 baseada no estádio Bazinga. A versão de jogo atual é a **V24**. O Modo Infinito solicita cenários validados ao motor HBR2 pela API da VPS; o caminho interno `/desafio-v13.html` foi mantido como rota compatível para não quebrar o carregador e links existentes.
+Feito para quem joga Haxball a sério no Brasil: monta a jogada, revisa o replay com o time e discute em cima da imagem, não de memória.
 
-## Organização
+Türk oyuncular için de ücretsizdir, tarayıcıdan açılır.
 
-| Caminho | Responsabilidade |
+## What's inside
+
+| Path | What it is |
 | --- | --- |
-| `index.html`, `main.js` | Aplicação principal e Quadro Tático |
-| `src/replay/` | Reprodução, renderização, análise e anotações |
-| `src/replay-layout.js`, `src/replay-layout.css` | Layout do Replay Studio |
-| `public/challenge-app.js` | Carregador da aba Desafio |
-| `public/desafio-v13.html` | Página servida à aba Desafio; conteúdo atual V24 |
-| `desafio-v24.html` | Arquivo-fonte da versão V24 |
-| `robo-replays/desafio-v13.html` | Cópia de auditoria sincronizada com a página publicada |
-| `BAZINGA.hbs` | Referência do estádio e da física Bazinga |
-| `server/` | API de salas, perfis e ranking |
-| `deploy/` | Scripts de instalação e atualização da VPS |
-| `replays/`, `robo-replays/dataset/` | Amostras HBR2 e dados de replay |
-| `docs/` | Documentação técnica e identidade visual |
+| `index.html`, `main.js` | Main app and Tactical Board |
+| `src/replay/` | Replay playback, rendering, analysis, annotations |
+| `src/replay-layout.js`, `src/replay-layout.css` | Replay Studio layout |
+| `public/challenge-app.js` | Loader for the Challenge tab |
+| `public/desafio-v13.html` | Page served to the Challenge tab; current content is V24 |
+| `desafio-v24.html` | Source file of the V24 version |
+| `robo-replays/desafio-v13.html` | Audit copy, kept in sync with the published page |
+| `BAZINGA.hbs` | Bazinga stadium and physics reference |
+| `server/` | Rooms, profiles and ranking API |
+| `deploy/` | VPS install and update scripts |
+| `replays/`, `robo-replays/dataset/` | HBR2 samples and replay data |
+| `docs/` | Technical docs and visual identity |
 
-## Desenvolvimento local
+## Run it locally
 
-Requisitos: **Node.js 24**, a mesma versão usada no build da Netlify.
+Needs **Node.js 24** (same version Netlify builds with).
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Build de produção:
+Production build:
 
 ```bash
 npm run build
 ```
 
-O Vite gera o site em `dist/`. O build executa o download limitado dos assets usados pelo Replay Studio.
+Vite outputs the site to `dist/`. The build also fetches the limited set of assets the Replay Studio uses.
 
-### API de salas
+### Rooms API
 
-O serviço Node roda separadamente:
+The Node service runs on its own:
 
 ```bash
 npm run start:rooms
 ```
 
-Para desenvolvimento local, configure `VITE_ROOMS_API_URL=http://127.0.0.1:3400`. O arquivo versionado `.env.production` contém somente o endereço público da API, não credenciais.
+For local work set `VITE_ROOMS_API_URL=http://127.0.0.1:3400`. The committed `.env.production` only holds the public API address, no credentials.
 
-## Testes
+## Tests
 
 ```bash
 npm run test:ui
@@ -67,26 +68,26 @@ npm run test:annotations
 npm run test:replay-gif
 ```
 
-Execute os testes relacionados à área alterada antes de publicar mudanças.
+Run the tests for the area you touched before publishing anything.
 
-## Publicação
+## Deploy
 
-- **Site:** a Netlify constrói a branch `main` com `npm run build`.
-- **VPS:** a API de salas é atualizada separadamente. Um commit do site não reinicia nem modifica o serviço da VPS.
+- **Site:** Netlify builds the `main` branch with `npm run build`.
+- **VPS:** the rooms API is updated separately. A site commit does not restart or change the VPS service.
 
-A atualização do runtime da VPS é documentada em `deploy/`. A API lê somente `tactical-knowledge.json` da memória HBR2 (ACL restrita ao usuário `www-data`) e grava histórico pseudonimizado por conta em `ROOMS_DATA_DIR/hbr2-infinite-history/`. Na pasta do serviço, o script de atualização é:
+VPS runtime updates are documented in `deploy/`. The API only reads `tactical-knowledge.json` from the HBR2 memory (ACL restricted to the `www-data` user) and writes pseudonymized per-account history to `ROOMS_DATA_DIR/hbr2-infinite-history/`. From the service folder, the update script is:
 
 ```bash
 sudo bash deploy/update-rooms-runtime.sh
 ```
 
-## Segurança e dados
+## Security and data
 
-- Não versione tokens, senhas, chaves privadas, cookies ou arquivos de ambiente com credenciais.
-- Não publique replays de terceiros sem autorização.
-- Mantenha dados de runtime, backups e credenciais fora do repositório.
-- `BAZINGA.hbs` é a referência do campo e da física do Desafio; alterações exigem revisão e testes específicos.
+- Never commit tokens, passwords, private keys, cookies or env files with credentials.
+- Don't publish other people's replays without permission.
+- Keep runtime data, backups and credentials outside this repo.
+- `BAZINGA.hbs` is the field/physics reference for the Challenge; changing it needs review and its own tests.
 
-## Ciclo diário de modelos HBR2
+## Daily HBR2 model cycle
 
-A HBR2 mantém snapshots táticos diários em `modelos-desafio/`. Cada snapshot contém o modelo candidato, o relatório do que foi observado e a avaliação comparativa. O gerador só passa a usar um novo snapshot após benchmark favorável e aprovação humana. Consulte [docs/hbr2-daily-model-cycle.md](docs/hbr2-daily-model-cycle.md) para instalação, publicação e comandos de aprovação.
+HBR2 keeps daily tactical snapshots in `modelos-desafio/`. Each snapshot has the candidate model, a report of what was observed and the comparative evaluation. The generator only switches to a new snapshot after a favorable benchmark and human approval. See [docs/hbr2-daily-model-cycle.md](docs/hbr2-daily-model-cycle.md) for setup, publishing and approval commands.
