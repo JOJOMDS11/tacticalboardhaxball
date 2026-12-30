@@ -942,7 +942,7 @@ const coleta = coletaData?.fundamentos || null;
         const latest = index && index.latest || entries.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] || null;
         state.latestChallenge = latest; state.labItems = entries; state.labDates = [...new Set(entries.map(e=>e.date).filter(Boolean))]; if (typeof renderHistory === 'function') try { renderHistory(); } catch {}
         renderNewBeta(index);
-        const link = $("dailyChallengeLink");
+        const link = $("dailyChallengeLink"); if (!link) return; // patch2116 guard
         const path = String(latest && latest.path || "");
         const publishedPath = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path)
           ? "/" + path.slice("public/".length)
@@ -1006,6 +1006,7 @@ const coleta = coletaData?.fundamentos || null;
       }
       function renderNewBeta(index) {
         const card = $("newBetaCard");
+        if (!card) return; // patch2116: sem card, sem crash (causa raiz era dedupe removendo links)
         const latest = index && index.latest || (Array.isArray(index && index.items) ? index.items.slice().sort((a,b) => Number(b.version || 0) - Number(a.version || 0))[0] : null);
         const version = Number(latest && latest.version) || 0;
         card.hidden = version < 1;
@@ -1015,9 +1016,10 @@ const coleta = coletaData?.fundamentos || null;
         setText("newBetaTitle", version >= 2 ? "LABORATÓRIO PRIVADO DO THOR · VERSÃO " + version + ".0" : "AUTOAVALIAÇÃO DO THOR · V" + version);
         setText("newBetaMeta", dateFmt(latest.date) + " · " + (latest.modelId || "modelo candidato"));
         const path = String(latest.path || "");
-        $("newBetaLink").href = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path) ? "/" + path.slice("public/".length) : "/hbr2-desafio/latest.html";
+        const betaLink = $("newBetaLink"); if (!betaLink) return;
+        betaLink.href = /^public\/hbr2-desafio\/\d{4}-\d{2}-\d{2}-v\d+\.html$/.test(path) ? "/" + path.slice("public/".length) : "/hbr2-desafio/latest.html";
 
-        $("newBetaLink").textContent = version >= 2 ? "Abrir laboratório privado do THOR ↗" : "Abrir desafio HBR2 V" + version + " ↗";
+        betaLink.textContent = version >= 2 ? "Abrir laboratório privado do THOR ↗" : "Abrir desafio HBR2 V" + version + " ↗";
         const summary = latest.summary || {};
         setText("newBetaExplain", "Antes de testar o desafio das 18h de " + dateFmt(latest.date) + ": " +
           ((summary.assessment && summary.assessment.summary) || (summary.benchmark && summary.benchmark.reason) ||
@@ -1028,10 +1030,10 @@ const coleta = coletaData?.fundamentos || null;
         renderMarkdown($("newBetaSelfAssessment"), humanizaDiarioTexto("## Relatório técnico do gerador (não é o diário)\n\n" + String(summary.selfAssessment || "O THOR ainda não publicou sua autoavaliação para esta versão.").replace(/^## Diário de reflexão do THOR\s*/i, "").replace(/`/g, "")));
         const verdict = assessment.status || benchmark.status || "nao_executado";
         const improved = verdict === "melhora_detectada" && assessment.approvalEligible === true;
-        const status = $("newBetaStatus");
+        const status = $("newBetaStatus"); if (!status) return;
         status.className = "status" + (improved ? "" : " warn");
         status.replaceChildren(node("span", "dot"), document.createTextNode(improved ? "Melhora detectada no benchmark" : "Melhora não comprovada"));
-        const assessmentBox = $("newBetaAssessment");
+        const assessmentBox = $("newBetaAssessment"); if (!assessmentBox) return;
         assessmentBox.className = "notice " + (improved ? "good" : "neutral");
         assessmentBox.textContent = (assessment.summary || benchmark.reason || "O novo Beta foi publicado, mas ainda não trouxe uma conclusão comparativa suficiente.") + (assessment.approvalEligible === true ? " A versão ficou elegível para revisão humana; não foi ativada automaticamente." : " O modelo ativo permanece protegido.");
 
@@ -1783,7 +1785,7 @@ const coleta = coletaData?.fundamentos || null;
         }
         calRoot.append(cal);
         // Lista de versoes compacta abaixo: lab (V) + modelo publicado.
-        const labItems=(state.labItems||[]).slice().sort((a,b)=>Number(b.version)-Number(a.version));
+        const labItems=[...new Map((state.labItems||[]).map(it=>[it.date+'-v'+it.version,it])).values()].sort((a,b)=>Number(b.version)-Number(a.version)); // patch2116 sem V duplicado
         for (const it of labItems) {
           const item=node("div","history-item compacta"+(it.date===state.historyDay?" active":""));
           const info=node("div");info.append(node("strong","","V"+it.version+" · "+dateFmt(it.date)),node("div","stat-sub",(it.sha256?("lab "+String(it.sha256).slice(0,8)):"laboratório privado")+" · só adm"));
@@ -4548,16 +4550,24 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
 #mapaResp{order:10}
 </style>
 <script>
-// patch2101 Modelos: sem links duplicados pro lab (fica topo + historico)
+// patch2116 Modelos: sem links duplicados pro lab SEM remover links
+// funcionais (2101 removia #newBetaLink/#dailyChallengeLink e o
+// renderNewBeta quebrava com href em null). Dedupe so de itens
+// dinamicos do historico, por href, observando renderizacoes.
 (()=>{
- const vistos=new Set();
- document.querySelectorAll('a[href*="/hbr2-desafio/"]').forEach(a=>{
-  if(a.id==='labTopo1705')return;
-  if(a.closest('.history-item'))return; // historico de versoes fica
-  const chave=a.getAttribute('href');
-  if(vistos.has(chave)||a.id==='newBetaLink'||a.id==='dailyChallengeLink'){
-   a.remove();return;}
-  vistos.add(chave);});
+ const dedupe=()=>{
+  const vistos=new Set();
+  document.querySelectorAll('.history-item a[href*="/hbr2-desafio/"]').forEach(a=>{
+   const chave=a.getAttribute('href');
+   if(vistos.has(chave)){a.closest('.history-item')?.remove();return;}
+   vistos.add(chave);});};
+ dedupe();
+ let pendente=false;
+ new MutationObserver(()=>{if(pendente)return;pendente=true;
+  setTimeout(()=>{pendente=false;dedupe();},120);})
+  .observe(document.body,{childList:true,subtree:true});
+})();
+(()=>{
  // caixa+botao do mapa sempre juntos, embaixo do campo
  const sec=document.getElementById('mapa-calor');
  const texto=document.getElementById('mapaTexto'),enviar=document.getElementById('mapaEnviar');

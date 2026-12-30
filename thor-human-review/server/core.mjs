@@ -6961,17 +6961,42 @@ export function createHandler({ store: storeRaw, env }) {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê o laboratório.' }, 403);
         const idx = await store.get('lab/versions.json').catch(() => null);
         if (!idx) return json({ ok: true, latest: null, items: [], fonte: 'blobs-vazio' });
+        // patch2116: dedupe por data+versao (mesma V vinha 2x: uma
+        // com sha "lab #hash", outra sem "laboratorio privado").
         const porSha = new Map();
         for (const i of (idx.items || [])) {
-          const k = i.sha256 || (i.date + '-v' + i.version);
-          if (!porSha.has(k) ||
-              Number(i.version) > Number(porSha.get(k).version))
-            porSha.set(k, i);
+          const k = i.date + '-v' + Number(i.version);
+          const atual = porSha.get(k);
+          if (!atual || (i.sha256 && !atual.sha256)) porSha.set(k, i);
         }
         const items = [...porSha.values()]
           .sort((a,b) => Number(a.version) - Number(b.version));
         return json({ ok: true, ...idx, items,
           latest: items.at(-1) || idx.latest || null, fonte: 'blobs' });
+      }
+      // patch2116: latest/lab servido dos blobs (HTML publicado pela
+      // VPS), so adm. latest.html busca aqui e abre a ultima versao.
+      if ((route === '/lab/latest' || route === '/lab/html') && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm vê o laboratório.' }, 403);
+        let rec = null;
+        if (route === '/lab/html') {
+          const date = url.searchParams.get('date') || '';
+          const version = Number(url.searchParams.get('version'));
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(version))
+            return json({ error: 'Data/versão inválidas.' }, 400);
+          rec = await store.get('lab/html/' + date + '-v' + version + '.json').catch(() => null);
+        } else {
+          rec = await store.get('lab/latest.json').catch(() => null);
+          if (!rec || !rec.html) {
+            const idx = await store.get('lab/versions.json').catch(() => null);
+            const items = (idx && idx.items) || [];
+            const ult = items.slice().sort((a,b)=>Number(b.version)-Number(a.version))[0];
+            if (ult) rec = await store.get('lab/html/' + ult.date + '-v' + Number(ult.version) + '.json').catch(() => null);
+          }
+        }
+        if (!rec || !rec.html)
+          return json({ error: 'Laboratório ainda não publicado nos blobs. Publica pela VPS e recarrega.' }, 404);
+        return json({ ok: true, date: rec.date, version: rec.version, html: rec.html });
       }
       if (route === '/inbox/backfill' && request.method === 'POST') {
         if (me.role !== 'owner')

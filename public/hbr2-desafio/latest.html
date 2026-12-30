@@ -3,17 +3,17 @@
 <body style="background:#120d1f;color:#fff;font-family:Arial;text-align:center;padding:40px">
 <h1>🧠 Laboratório do THOR</h1><p id="msg">Abrindo a última versão publicada…</p>
 <script>
-// patch2101: /latest e /latest.html abrem a ultima versao, sem tela branca
+// patch2116: latest abre o HTML da ultima versao publicada nos blobs
+// (lab v24+). Antes redirecionava pra arquivo estatico inexistente e
+// caia na mensagem "ainda nao publicado" do fallback.
 (async()=>{
  const msg=document.getElementById('msg');
  try{
-  const r=await fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'});
-  if(r.status===401){msg.innerHTML='Sessão de adm expirada. <a style="color:#ffe14a" href="/hbr2-modelos">Entra em Modelos</a> e volta aqui — a sessão dura 30 dias.';return;}
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json();
-  const l=j.latest||(Array.isArray(j.items)?j.items.at(-1):null);
-  if(!l)throw new Error('nenhuma versão publicada ainda');
-  location.replace('/hbr2-desafio/'+l.date+'-v'+l.version+'.html');
+  const r=await fetch('/api/thor-review/lab/latest',{credentials:'same-origin',cache:'no-store'});
+  if(r.status===401||r.status===403){msg.innerHTML='Sessão de adm expirada. <a style="color:#ffe14a" href="/hbr2-modelos">Entra em Modelos</a> e volta aqui — a sessão dura 30 dias.';return;}
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j||!j.html)throw new Error((j&&j.error)||('HTTP '+r.status));
+  document.open();document.write(j.html);document.close();
  }catch(e){
   msg.innerHTML='Não consegui abrir a última versão ('+e.message+').<br>Entra como adm em <a style="color:#ffe14a" href="/hbr2-modelos">Modelos</a> e abre o laboratório por lá.';
  }

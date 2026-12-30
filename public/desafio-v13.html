@@ -2986,7 +2986,7 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
    let melhor=null;
    for(let i=0;i<40;i++){try{
      const g=scene();const sol=solve(g.s);if(!sol?.length)continue;
-     const nota=notaTema(tema,g.s);
+     const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
      if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
     }catch(_){}}
    const base=melhor?{name:'Pedido do jojos · dúvida de '+
@@ -3368,3 +3368,497 @@ body.lab2000 #thorLateral2000{max-width:340px}
 })();
 </script>
 
+
+<style id="patch2116css">
+/* patch2116: sliders alinhados com a grade; Ranking fecha a grade */
+#passWaitRow{width:min(var(--campo2000,1040px),97vw)!important;margin:6px auto!important;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#passWaitRow input[type=range]{flex:1 1 140px;min-width:120px}
+#bar .jogar #rankBtn{grid-column:1/-1!important;width:100%!important}
+</style>
+<script>
+// patch2116 desafio/lab: botao painel THOR sempre presente (latest/lab)
+// + Pede jogada rapido (cache idle, chunked, feedback imediato).
+(()=>{
+ const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||/[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ // --- botao lateral abrir/fechar painel compacto, sem freezar ---
+ if(ehLab){
+  const garanteToggle=()=>{
+   let tog=$('thorToggle2010');
+   if(!tog){
+    tog=document.createElement('button');tog.type='button';tog.id='thorToggle2010';
+    tog.style.cssText='position:fixed;right:0;top:42%;z-index:10002;writing-mode:vertical-rl;background:#7c3aed;color:#fff;border:0;border-radius:10px 0 0 10px;padding:14px 8px;font-weight:900;cursor:pointer';
+    document.body.append(tog);
+   }
+   if(!tog.dataset.p2116){tog.dataset.p2116='1';
+    const aplica=()=>{const f=document.body.classList.contains('painelThorFechado');
+     tog.textContent=f?'🧠 THOR ‹ abrir':'🧠 THOR › fechar';
+     tog.setAttribute('aria-expanded',String(!f));};
+    tog.onclick=()=>{document.body.classList.toggle('painelThorFechado');aplica();};
+    aplica();}
+   const lado=$('thorLateral2000');
+   if(lado&&!document.body.classList.contains('painelThorFechado'))lado.hidden=false;
+   return !!lado;
+  };
+  garanteToggle();
+  let tentativas=0;
+  const iv=setInterval(()=>{if(garanteToggle()||++tentativas>20)clearInterval(iv);},500);
+ }
+ // --- Pede uma jogada: cache pre-calculado + busca em pedacos ---
+ const pede=$('pedeJogada1940');
+ if(pede&&!pede.dataset.p2116){
+  pede.dataset.p2116='1';
+  const notaTema=(tema,cena)=>{
+   const dono=cena.own??0;
+   const azulPerto=Math.min(...[0,1,2].map(i=>dist(cena.a[dono],cena.d[i])));
+   if(tema==='marcacao')return 300-azulPerto;
+   if(tema==='passe')return (azulPerto<200?100:0)+Math.max(...[0,1,2].filter(i=>i!==dono).map(i=>cena.a[i].x));
+   if(tema==='chute')return Math.max(...cena.a.map(p=>p.x));
+   if(tema==='parede')return Math.abs(cena.a[dono].y)+Math.max(...cena.a.map(p=>Math.abs(p.y)));
+   if(tema==='saida-gk')return (dono===0?200:0)-cena.a[0].x;
+   return Math.random()*100;};
+  const cache={};
+  const geraUma=tema=>{
+   let melhor=null;
+   for(let i=0;i<8;i++){try{
+     const g=scene();const sol=solve(g.s);if(!sol?.length)continue;
+     const nota=notaTema(tema,g.s);
+     if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
+    }catch(_){}}
+   return melhor;};
+  // pre-calculo em idle, 1 tema por vez, sem travar a tela
+  const temas=['marcacao','passe','chute','parede','saida-gk','livre'];
+  let ti=0;
+  const idle=window.requestIdleCallback||(f=>setTimeout(f,300));
+  const preenche=()=>{if(ti>=temas.length)return;
+   const t=temas[ti++];try{cache[t]=geraUma(t);}catch(_){}
+   idle(preenche);};
+  setTimeout(()=>idle(preenche),800);
+  const aplica=(tema,melhor,ms,fonte)=>{
+   const base=melhor?{name:'Pedido do jojos · dúvida de '+
+     ({marcacao:'marcação',passe:'passe',chute:'chute',parede:'parede','saida-gk':'saída do GK'}[tema]||'jogada livre')+' · memória do THOR',
+     s:copia(melhor.g.s),sol:copia(melhor.sol)}:cenarioDaMemoria();
+   GEN={...base,passCount:(base.sol||[]).reduce((a,o)=>a+chainOf(o).filter(x=>x.t==='passe').length,0),
+    movementCount:(base.sol||[]).reduce((a,o)=>a+(o.mv||[]).filter(Boolean).length+(o.c?1:0),0),memoria:true,won:false};
+   DIA=false;n=5;lives=3;hard=false;load();
+   const msg=$('pedeMsg1940');
+   if(msg)msg.textContent='THOR criou a jogada de '+(tema||'tema livre')+' ('+fonte+', '+Math.round(ms)+'ms) e já desenhou o plano — avalia aí embaixo.';
+   say(GEN.name+' · ele desenhou o plano dele, avalia as partes e os pensamentos.');
+   setTimeout(()=>{document.querySelectorAll('#treinos1835 button')
+     .forEach(x=>{if(/desenha o que tu faria/.test(x.textContent))x.click()})},80);
+  };
+  let pensando=false;
+  const criarRapido=tema=>{
+   tema=tema||'livre';
+   if(pensando)return;
+   const t0=performance.now();
+   const msg=$('pedeMsg1940');
+   if(cache[tema]){const m=cache[tema];delete cache[tema];
+    aplica(tema,m,performance.now()-t0,'cache da memória');
+    idle(()=>{try{cache[tema]=geraUma(tema);}catch(_){}});
+    return;}
+   pensando=true;
+   const botoes=[...pede.querySelectorAll('button')];
+   botoes.forEach(b=>b.disabled=true);
+   if(msg)msg.textContent='🧠 THOR pensando na jogada de '+tema+'…';
+   let melhor=null,feitas=0;
+   const passo=()=>{
+    const limite=performance.now()+50; // pedaco curto, tela livre
+    while(performance.now()<limite&&feitas<240){
+     feitas++;
+     try{const g=scene();const sol=solve(g.s);if(!sol?.length)continue;
+      const nota=notaTema(tema,g.s);
+      if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
+     }catch(_){}}
+    const gasto=performance.now()-t0;
+    if(feitas<40&&gasto<1200&&!(melhor&&melhor.nota>260)){
+     if(msg)msg.textContent='🧠 THOR pensando… '+feitas+'/40 cenas ('+Math.round(gasto)+'ms)';
+     setTimeout(passo,0);return;}
+    pensando=false;botoes.forEach(b=>b.disabled=false);
+    aplica(tema,melhor,gasto,melhor?'busca rápida':'timeout honesto, cena da memória');
+   };
+   setTimeout(passo,0);
+  };
+  // captura antes do onclick antigo (40 solves sincronos travavam)
+  pede.querySelectorAll('[data-pede]').forEach(b=>
+   b.addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();criarRapido(b.dataset.pede);},true));
+  const criarBtn=$('pedeCriar1940');
+  if(criarBtn)criarBtn.addEventListener('click',e=>{
+   e.stopImmediatePropagation();e.preventDefault();
+   const texto=($('pedeTexto1940')?.value||'').toLowerCase();
+   const tema=/marca|defes|azul/.test(texto)?'marcacao':/parede|tabela/.test(texto)?'parede':
+    /chut|finaliz/.test(texto)?'chute':/goleiro|gk|sa[ií]da/.test(texto)?'saida-gk':
+    /passe|passar/.test(texto)?'passe':'livre';
+   criarRapido(tema);},true);
+ }
+})();
+</script>
+
+<style id="patch2120css">
+/* patch2120: tema selecionado fica marcado, sem gerar/desenhar sozinho */
+#pedeJogada1940 [data-pede][aria-pressed="true"]{background:#7c3aed!important;color:#fff!important;outline:3px solid #ffe14a;outline-offset:1px}
+</style>
+<script>
+// patch2120 fluxo lab (pedido jojos 21:18): selecionar != criar != desenhar.
+// 1) Botoes de tema/texto do "Pede uma jogada" SO guardam o pedido na
+//    mente do THOR (marca o tema). Nao geram cena, nao desenham plano.
+// 2) "THOR, cria essa jogada" SO gera/carrega a cena. Plano fica na
+//    mente dele, nada desenhado no campo.
+// 3) So "THOR, desenha o que tu faria" desenha o plano (fluxo antigo).
+// Maior dificuldade idem: seleciona o tema, nao gera nem desenha sozinha.
+(()=>{
+ const $=id=>document.getElementById(id);
+ const pede=$('pedeJogada1940');
+ if(!pede||pede.dataset.p2120)return;
+ pede.dataset.p2120='1';
+ const rotulos={marcacao:'marcação',passe:'passe',chute:'chute',
+  parede:'parede','saida-gk':'saída do GK',livre:'jogada livre'};
+ const estado=window.__thorPedido2120={tema:'',temas:[],texto:'',origem:'',
+  cenaCriada:false,planoDesenhado:false};
+ const msg=t=>{const el=$('pedeMsg1940');if(el)el.textContent=t;};
+ const temaDoTexto=t=>{t=(t||'').toLowerCase();
+  if(/marca|defes|azul/.test(t))return'marcacao';
+  if(/parede|tabela/.test(t))return'parede';
+  if(/chut|finaliz/.test(t))return'chute';
+  if(/goleiro|gk|sa[ií]da/.test(t))return'saida-gk';
+  if(/passe|passar/.test(t))return'passe';
+  return t.trim()?'livre':'';};
+ const marcaTema=()=>{
+  pede.querySelectorAll('[data-pede]').forEach(b=>
+   b.setAttribute('aria-pressed',String(estado.temas.includes(b.dataset.pede))));};
+ const seleciona=(tema,origem,forcar)=>{
+  if(!tema)return;
+  if(forcar)estado.temas=[tema];
+  else if(estado.temas.includes(tema))
+   estado.temas=estado.temas.filter(t=>t!==tema); // clicar de novo desmarca
+  else if(estado.temas.length>=2){ // ate 2 temas ao mesmo tempo
+   msg('⚠️ No máximo 2 temas ao mesmo tempo — desmarca um pra trocar. '+
+    'Selecionados: '+estado.temas.map(t=>rotulos[t]).join(' + ')+'.');return;}
+  else estado.temas=[...estado.temas,tema];
+  estado.tema=estado.temas[0]||'';estado.origem=origem||'tema';
+  estado.cenaCriada=false;estado.planoDesenhado=false;
+  marcaTema();
+  msg(estado.temas.length?'🧠 Guardado na mente do THOR: dúvida de '+
+   estado.temas.map(t=>rotulos[t]).join(' + ')+
+   ' ('+estado.temas.length+'/2 temas). Nada gerado nem desenhado ainda — '+
+   'pode marcar outro tema, escrever algo, e clicar em “THOR, cria essa jogada”.'
+   :'Nenhum tema selecionado. Marca até 2 temas ou escreve o pedido.');
+ };
+ // texto explicativo do bloco acompanha o fluxo novo
+ const intro=pede.querySelector('span');
+ if(intro)intro.textContent='seleciona até 2 temas (fica na mente dele), '+
+  'clica “THOR, cria essa jogada” pra ele montar a cena e só depois '+
+  '“THOR, desenha o que tu faria” pra ver o plano.';
+ // ---- gerar cena (sem desenhar): busca em pedacos, tela livre ----
+ const notaTema=(tema,cena)=>{
+  const dono=cena.own??0;
+  const azulPerto=Math.min(...[0,1,2].map(i=>dist(cena.a[dono],cena.d[i])));
+  if(tema==='marcacao')return 300-azulPerto;
+  if(tema==='passe')return (azulPerto<200?100:0)+
+   Math.max(...[0,1,2].filter(i=>i!==dono).map(i=>cena.a[i].x));
+  if(tema==='chute')return Math.max(...cena.a.map(p=>p.x));
+  if(tema==='parede')return Math.abs(cena.a[dono].y)+
+   Math.max(...cena.a.map(p=>Math.abs(p.y)));
+  if(tema==='saida-gk')return (dono===0?200:0)-cena.a[0].x;
+  return Math.random()*100;};
+ let gerando=false;
+ const aplicaCena=(temas,melhor,ms)=>{const tema=temas[0];
+  const rotuloTemas=temas.map(t=>rotulos[t]).join(' + ');
+  const base=melhor?{name:'Pedido do jojos · dúvida de '+rotuloTemas+
+    ' · memória do THOR',s:copia(melhor.g.s),sol:copia(melhor.sol)}
+   :cenarioDaMemoria();
+  GEN={...base,
+   passCount:(base.sol||[]).reduce((a,o)=>a+chainOf(o)
+    .filter(x=>x.t==='passe').length,0),
+   movementCount:(base.sol||[]).reduce((a,o)=>a+(o.mv||[])
+    .filter(Boolean).length+(o.c?1:0),0),memoria:true,won:false};
+  DIA=false;n=5;lives=3;hard=false;load();
+  // cena nova: avaliacao/plano da cena anterior nao ficam pendurados
+  $('fluxoLab1940')?.remove();$('planoThor1925')?.remove();
+  $('avaliaToggle2010')?.remove();
+  estado.cenaCriada=true;estado.planoDesenhado=false;
+  msg('✅ THOR criou a cena de '+rotuloTemas+' ('+Math.round(ms)+
+   'ms). O plano tá na mente dele, NADA desenhado — clica em '+
+   '“THOR, desenha o que tu faria” quando quiser ver.');
+  say(GEN.name+' · cena criada, plano ainda na mente do THOR.');
+ };
+ const geraCena=temas=>{
+  if(gerando)return;
+  temas=Array.isArray(temas)?temas:[temas];
+  gerando=true;
+  const t0=performance.now();
+  const botoes=[...pede.querySelectorAll('button')];
+  botoes.forEach(b=>b.disabled=true);
+  msg('🧠 THOR buscando na memória dele uma cena de '+
+   temas.map(t=>rotulos[t]).join(' + ')+'… (pode levar até 30s)');
+  let melhor=null,feitas=0;
+  const passo=()=>{
+   const limite=performance.now()+50;
+   while(performance.now()<limite&&feitas<40){
+    feitas++;
+    try{const g=scene();const sol=solve(g.s);if(!sol?.length)continue;
+     const nota=notaTema(tema,g.s);
+     if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
+    }catch(_){}}
+   const gasto=performance.now()-t0;
+   if(feitas<240&&gasto<30000&&!(melhor&&melhor.nota>260*temas.length)){
+    msg('🧠 THOR buscando na memória… '+feitas+' cenas · '+
+     Math.round(gasto/1000)+'s (até 30s, só monta a cena, não desenha)');
+    setTimeout(passo,0);return;}
+   gerando=false;botoes.forEach(b=>b.disabled=false);
+   aplicaCena(temas,melhor,gasto);
+  };
+  setTimeout(passo,0);
+ };
+ // ---- intercepta ANTES dos handlers antigos (1940/2116 geravam e
+ // desenhavam sozinhos): captura no document roda antes do botao ----
+ document.addEventListener('click',e=>{
+  const temaBtn=e.target.closest?.('#pedeJogada1940 [data-pede]');
+  if(temaBtn){
+   e.preventDefault();e.stopPropagation();
+   seleciona(temaBtn.dataset.pede,'tema'); // texto livre fica, entra junto
+   return;
+  }
+  if(e.target.closest?.('#pedeCriar1940')){
+   e.preventDefault();e.stopPropagation();
+   const texto=($('pedeTexto1940')?.value||'').trim();
+   estado.texto=texto;
+   let temas=estado.temas.slice(); // ate 2 temas + texto livre opcional
+   if(!temas.length&&texto){const t=temaDoTexto(texto);if(t)temas=[t];}
+   if(!temas.length&&!texto){
+    msg('Seleciona até 2 temas aí em cima (ou escreve o pedido) primeiro — '+
+     'ele guarda na mente e só cria quando tu clicar aqui de novo.');
+    return;}
+   estado.temas=temas;estado.tema=temas[0]||'';marcaTema();
+   geraCena(temas.length?temas:['livre']); // cena sim, desenho NAO
+   return;
+  }
+  if(e.target.closest?.('#feedDifBtn2000')){
+   e.preventDefault();e.stopPropagation();
+   const textoFeed=($('feedDifTexto2000')?.textContent||'').toLowerCase();
+   const tema=temaDoTexto(textoFeed)||estado.tema||'marcacao';
+   seleciona(tema,'maior-dificuldade',true);
+   pede.scrollIntoView({behavior:'smooth',block:'nearest'});
+   return;
+  }
+  const btn=e.target.closest?.('button');
+  if(btn&&/desenha o que tu faria/.test(btn.textContent)){
+   // unico caminho que desenha: clique manual nesse botao
+   estado.planoDesenhado=true;
+  }
+ },true);
+ // escrever o pedido tambem so seleciona (Enter nao cria sozinho)
+ const campo=$('pedeTexto1940');
+ if(campo){
+  campo.addEventListener('input',()=>{
+   estado.texto=campo.value.trim();
+   if(estado.texto)msg('🧠 Texto guardado na mente do THOR, junto dos '+
+    estado.temas.length+' tema(s) selecionado(s). Nada gerado nem desenhado ainda.');
+  });
+  campo.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){e.preventDefault();
+    msg('Pedido guardado. Agora clica em “THOR, cria essa jogada”.');}});
+ }
+ // maior dificuldade: rotulo honesto com o fluxo novo
+ const feedBtn=$('feedDifBtn2000');
+ if(feedBtn)feedBtn.textContent='🎯 Usar essa dificuldade';
+ marcaTema();
+})();
+</script>
+
+<style id="patch2123css">
+/* patch2123: sem caixa duplicada/feedback no painel; so THOR responde popout */
+#treinoPergunta1835,#treinoFeedback1835,#treinoResposta1835{display:none!important}
+#thorPop2123{position:fixed;top:10px;right:10px;z-index:100000;width:min(390px,94vw);
+ max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:#17102b;
+ border:3px solid #7c3aed;border-radius:16px;color:#fff;box-shadow:0 18px 50px #000c;
+ font:14px system-ui,Arial}
+#thorPop2123 header{display:flex;align-items:center;gap:8px;padding:10px 12px;
+ border-bottom:2px solid #7c3aed}
+#thorPop2123 header b{flex:1;font-size:17px}
+#thorPop2123 .fechar{background:#372464;color:#fff;border:2px solid #a078ff;
+ border-radius:9px;padding:6px 11px;font-weight:900;cursor:pointer}
+#thorPop2123 .memoria{padding:8px 12px;color:#cdb8dd;font-size:12px;line-height:1.45;
+ border-bottom:1px solid #372464}
+#thorPop2123 .conversa{overflow:auto;padding:10px 12px;display:flex;
+ flex-direction:column;gap:8px;min-height:90px}
+#thorPop2123 .bolha{border-radius:12px;padding:9px 11px;line-height:1.45;white-space:pre-wrap}
+#thorPop2123 .dele{background:#241743;border:2px solid #7c3aed}
+#thorPop2123 .minha{background:#0a2e1a;border:2px solid #22c55e;align-self:flex-end}
+#thorPop2123 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+#thorPop2123 .chips button{background:#100d14;color:#fff;border:2px solid #765b88;
+ border-radius:999px;padding:8px 11px;font-weight:800;cursor:pointer;text-align:left}
+#thorPop2123 .chips button.on{background:#7c3aed;border-color:#ffe14a}
+#thorPop2123 .envio{display:flex;gap:7px;padding:10px 12px;border-top:2px solid #7c3aed}
+#thorPop2123 textarea{flex:1;min-height:48px;background:#100d14;color:#fff;
+ border:1px solid #765b88;border-radius:9px;padding:9px;box-sizing:border-box}
+#thorPop2123 .mandar{background:#22c55e;color:#042610;border:0;border-radius:10px;
+ padding:10px 14px;font-weight:900;cursor:pointer}
+#thorPop2123 .status{padding:0 12px 9px;color:#ffe14a;font-size:12px}
+@media(max-width:700px){#thorPop2123{top:auto;bottom:8px;right:8px;left:8px;width:auto;
+ max-height:62dvh}}
+</style>
+<script>
+// patch2123 fluxo lab (jojos 21:22): pede ate 2 temas+texto -> cria so cena
+// (busca ate 30s no 2120) -> desenha so no botao -> Jogar lance executa a
+// jogada INTEIRA da solucao dele. THOR responde = popout ao lado/sobre o
+// menu, mapa visivel, pergunta digitada, resposta tempo real, retrucar nos
+// botoes que ele coloca + texto. Sem Mandar feedback/caixa duplicada.
+(()=>{
+ const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||
+  /[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ if(!ehLab||window.__thor2123)return;window.__thor2123=1;
+ const NM2123=['GK','VL','PV'];
+ const pedido=()=>window.__thorPedido2120||{temas:[],texto:''};
+ const plano=()=>window.__thorPlano2123||
+  ((typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:null);
+ const descrevePlano=sol=>!sol?.length?'nenhum plano desenhado ainda':
+  sol.map((o,li)=>'Lance '+(li+1)+': '+[
+   ...(o.mv||[]).map((m,i)=>m?NM2123[i]+' corre sem bola':null),
+   o.k?NM2123[o.k.i]+(o.k.t==='chute'?' chuta':' passa'):null,
+   o.c?NM2123[o.c.i]+' carrega':null].filter(Boolean).join(', ')).join(' · ');
+ // memoria do popout: cena atual, temas, plano, orcamento, azul
+ const memoria=()=>{
+  const p=pedido(),cena=(typeof GEN!=='undefined'&&GEN?.s)?GEN.s:
+   (typeof s!=='undefined'?s:null);
+  const dono=cena?(cena.own!=null?cena.own:
+   [0,1,2].sort((a,b)=>dist(cena.a[a],cena.b)-dist(cena.a[b],cena.b))[0]):null;
+  let orc='';try{orc=max()+' movimentos, '+passMax()+' passe(s) neste lance';}catch(_){}
+  const azul=cena?cena.d.map((q,i)=>NM2123[i]+' azul ('+Math.round(q.x)+','+
+   Math.round(q.y)+')').join(' · '):'sem cena';
+  return {temas:p.temas||[],texto:p.texto||'',dono,orc,azul,
+   cenaNome:(typeof GEN!=='undefined'&&GEN?.name)||'cena atual',
+   planoTxt:descrevePlano(plano()),
+   resumo:'🧠 Na mente dele: cena “'+((typeof GEN!=='undefined'&&GEN?.name)||'atual')+
+    '” · temas: '+((p.temas||[]).join(' + ')||'nenhum')+
+    (p.texto?' · teu texto: “'+p.texto+'”':'')+
+    ' · bola com '+(dono!=null?NM2123[dono]:'?')+
+    (orc?' · orçamento: '+orc:'')+' · azul: '+azul+
+    ' · plano: '+descrevePlano(plano())};
+ };
+ const respondeTexto=(pergunta,mem)=>{
+  const q=(pergunta||'').toLowerCase();
+  const base='Nessa cena a bola tá com '+(mem.dono!=null?NM2123[mem.dono]:'quem chegar')+
+   ' e o azul fecha assim: '+mem.azul+'. Orçamento: '+(mem.orc||'do lance')+'.';
+  let foco='';
+  if(/gk|goleiro/.test(q))foco='O GK no meu plano: '+mem.planoTxt+
+   '. Desenhei ele assim pra sair da pressão do azul sem entregar a bola no meio — se o GK azul adiantar, a saída vira o passe longo.';
+  else if(/azul|marca/.test(q))foco='O azul marca bem onde tá perto da linha do passe; onde ele demora é na troca depois que a bola sai (atraso de percepção). Meu plano força essa troca: '+mem.planoTxt+'.';
+  else if(/passe|passa/.test(q))foco='O passe do plano existe pra tirar a bola de onde o azul tá fechando e botar no companheiro livre: '+mem.planoTxt+'.';
+  else if(/chute|chuta|gol/.test(q))foco='Só chuto no fim do plano, quando quem finaliza fica de frente e o GK azul ainda tá se mexendo: '+mem.planoTxt+'.';
+  else if(/parede|tabela/.test(q))foco='A parede/tabela aqui é o terceiro homem: bate e sai do outro lado da marcação, sem precisar driblar o azul de frente.';
+  else if(/desenh|plano|solu/.test(q))foco='Desenhei esse plano porque ele resolve a cena inteira, não só o lance 1: '+mem.planoTxt+'. Aperta Jogar lance que ele executa tudo pra tu testar contra o azul.';
+  else foco='Minha leitura: '+mem.planoTxt+'. Se tu viu outra saída, retruca aí embaixo ou escreve — entra na minha reflexão das 04:00 e volto no inbox.';
+  return base+' '+foco;
+ };
+ const chipsDe=mem=>['O azul marcou bem?','O treino fez sentido?',
+  'Fácil ou difícil demais?','Quer outro cenário desse tipo?',
+  ...(mem.temas.includes('parede')?['A parede foi bem usada?']:[]),
+  ...(mem.temas.includes('marcacao')?['A marcação tava realista?']:[])];
+ let pop=null;
+ const guarda=async(texto)=>{
+  try{const jogada={clientId:'treino-popout-'+Date.now(),
+    titulo:'Treino privado · popout THOR responde',origem:'desafio',
+    modo:'facil',resultado:'fim',versaoThor:'lab-treino-popout',
+    dificuldadeAzul:'normal',passos:[{passo:1,frames:[],fim:null,
+     resumo:texto+' | '+memoria().resumo}]};
+   const r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jogada})});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   return 'Guardado: entra na reflexão das 04:00 e volta no inbox.';
+  }catch(e){return 'Não guardou no servidor ('+e.message+') — conversa fica aqui, nada se perdeu.';}
+ };
+ const abrePopout=()=>{
+  if(pop){pop.remove();pop=null;}
+  const mem=memoria();
+  pop=document.createElement('div');pop.id='thorPop2123';
+  pop.setAttribute('role','dialog');pop.setAttribute('aria-label','THOR responde');
+  pop.innerHTML='<header><b>🧠 THOR responde</b>'+
+   '<button type="button" class="fechar" aria-label="Fechar">✕</button></header>'+
+   '<div class="memoria"></div><div class="conversa"></div>'+
+   '<div class="chips"></div>'+
+   '<div class="envio"><textarea placeholder="Pergunta pro THOR: por que tu desenhou o GK assim?"></textarea>'+
+   '<button type="button" class="mandar">Enviar</button></div>'+
+   '<div class="status"></div>';
+  document.body.append(pop); // sobre o menu dele, mapa continua visivel
+  pop.querySelector('.memoria').textContent=mem.resumo;
+  const conversa=pop.querySelector('.conversa');
+  const status=pop.querySelector('.status');
+  const bolha=(txt,classe)=>{const d=document.createElement('div');
+   d.className='bolha '+classe;d.textContent=txt;conversa.append(d);
+   conversa.scrollTop=conversa.scrollHeight;return d;};
+  bolha('🧠 THOR: '+respondeTexto('',mem)+' Ele quer saber:','dele');
+  const chips=pop.querySelector('.chips');
+  const retruca=async(texto)=>{
+   bolha(texto,'minha');
+   bolha('🧠 THOR: '+respondeTexto(texto,memoria()),'dele');
+   status.textContent=await guarda('Retrucada no popout: '+texto);
+  };
+  chipsDe(mem).forEach(c=>{const b=document.createElement('button');
+   b.type='button';b.textContent=c;
+   b.onclick=()=>{b.classList.toggle('on');retruca(c);};chips.append(b);});
+  const campo=pop.querySelector('textarea');
+  const enviar=()=>{const t=campo.value.trim();if(!t)return;
+   campo.value='';retruca(t);};
+  pop.querySelector('.mandar').onclick=enviar;
+  campo.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enviar();}});
+  pop.querySelector('.fechar').onclick=()=>{pop.remove();pop=null;};
+  campo.focus();
+ };
+ // ---- Jogar lance: jogada inteira da solucao dele, nao so o lance 1 ----
+ let executando=false;
+ const jogaSolucaoInteira=()=>{
+  const sol=plano();if(!sol?.length||executando)return false;
+  executando=true;
+  // volta pra cena inicial pra testar a solucao toda do comeco
+  if(typeof GEN!=='undefined'&&GEN?.s)s=copia(GEN.s);
+  o=empty();sel=null;hs=[];lance=1;passes=doms=movementActions=0;
+  if(lives<1)lives=1;draw();
+  say('▶ Executando a jogada INTEIRA da solução do THOR ('+sol.length+
+   ' lance(s)) contra o azul — não é só o lance 1.');
+  let i=0;
+  const passo=()=>{
+   if(i>=sol.length){executando=false;
+    say('Solução do THOR executada até o fim. Pergunta/retruca no “THOR, responde”.');
+    draw();return;}
+   const ordem=copia(sol[i]);i++;
+   try{timing(s,ordem);}catch(_){}
+   let resultado;try{resultado=sim(s,ordem,true);}
+   catch(e){executando=false;say('Solução quebrou no lance '+i+' ('+e.message+').');return;}
+   anima(resultado,()=>{
+    let fim=false;try{fim=end(resultado,ordem);}catch(_){fim=true;}
+    if(fim){executando=false;draw();return;}
+    lance++;draw();passo(); // emenda o proximo lance da solucao
+   });
+  };
+  passo();return true;
+ };
+ document.addEventListener('click',e=>{
+  const btn=e.target.closest?.('button');if(!btn)return;
+  if(btn.id==='treinoPerguntar1835'||/THOR, responde/.test(btn.textContent)){
+   e.preventDefault();e.stopPropagation();abrePopout();return;}
+  if(/desenha o que tu faria/.test(btn.textContent)){
+   setTimeout(()=>{try{const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?
+    GEN.sol:solve(s);if(sol?.length)window.__thorPlano2123=copia(sol);}catch(_){}},40);
+   return;}
+  if(['pa','ch','mv','cg'].includes(btn.id)){
+   // montando o teu plano: Jogar volta a ser o teu lance
+   if(window.__thorPedido2120)window.__thorPedido2120.planoDesenhado=false;
+   return;}
+  if(btn.id==='go'&&window.__thorPedido2120?.planoDesenhado&&plano()?.length){
+   if(typeof busy!=='undefined'&&busy)return;
+   e.preventDefault();e.stopPropagation();
+   jogaSolucaoInteira(); // solucao inteira dele, lance 1..fim emendado
+  }
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&pop){pop.remove();pop=null;}});
+ // caixa duplicada/feedback fora do painel (CSS ja esconde; remove do DOM)
+ const limpa=()=>{$('treinoPergunta1835')?.remove();
+  $('treinoFeedback1835')?.remove();$('treinoResposta1835')?.remove();};
+ limpa();setTimeout(limpa,600);setTimeout(limpa,2000);
+})();
+</script>
