@@ -977,13 +977,12 @@ export function validatePlay(input) {
       windowMaxSeconds: Number.isFinite(input.origin.windowMaxSeconds) ? input.origin.windowMaxSeconds : null
     } : null };
 }
-// Regra de duração da avaliação (30/12/2026): nos 5 lances do dia,
-// no máximo duas jogadas longas (até 30s), uma de até 20s e as outras
-// duas menores que 20s — sem extrapolar. Leitura em cotas (máximo, não
-// obrigação de encher): tudo curto também passa. Equivale a, ordenando
-// da maior pra menor: 1ª/2ª <= 30s, 3ª <= 20s, 4ª/5ª < 20s.
+// Regra de duração da avaliação (30/12/2026, jojos): nos 5 lances do
+// dia, duas de até 30s, uma de no máximo 20s e as outras duas entre
+// 10s e 20s. Ordenando da maior pra menor: 1ª/2ª <= 30s, 3ª <= 20s,
+// 4ª/5ª entre 10s e 20s (conjunto completo de 5).
 export const REGRA_DURACAO_AVALIACAO = { tetoSegundos: 30,
-  maxLongas: 2, longaAcimaDeSegundos: 20, maxAte20OuMais: 3 };
+  maxLongas: 2, longaAcimaDeSegundos: 20, maxAte20OuMais: 3, curtaMinSegundos: 10, curtaMaxSegundos: 20 };
 // Duração conhecida da jogada, em segundos, ou null se nada declara.
 // Vale a MAIOR fonte declarada (janela da origem, frames, amostras):
 // nenhuma fonte pode esconder uma jogada mais longa que o teto.
@@ -1014,12 +1013,17 @@ export function validarDuracoesAvaliacao(duracoes, { exigirConhecidas = false } 
   const conhecidas = lista.filter(d => Number.isFinite(d) && d > 0);
   const longas = conhecidas.filter(d => d > 20 + EPS).length;
   const ate20OuMais = conhecidas.filter(d => d >= 20 - EPS).length;
+  const ordenadas = [...conhecidas].sort((a, b) => b - a);
+  const curtasFora = lista.length >= 5
+    ? ordenadas.slice(3).filter(d => d < 10 - EPS || d > 20 + EPS).length : 0;
   const erro = conhecidas.some(d => d > 30 + EPS)
       ? 'Jogada passa do teto de 30s da avaliação.'
     : longas > REGRA_DURACAO_AVALIACAO.maxLongas
       ? 'Avaliação: no máximo duas jogadas longas (até 30s); as outras são de até 20s e menores que 20s.'
     : ate20OuMais > REGRA_DURACAO_AVALIACAO.maxAte20OuMais
       ? 'Avaliação: só uma jogada de até 20s além das duas longas; as outras duas são menores que 20s.'
+    : curtasFora > 0
+      ? 'Avaliação: as duas jogadas curtas ficam entre 10s e 20s.'
     : exigirConhecidas && conhecidas.length !== lista.length
       ? 'Avaliação: duração da jogada sem prova (janela/frames/amostras) não entra.'
     : null;
@@ -1027,11 +1031,50 @@ export function validarDuracoesAvaliacao(duracoes, { exigirConhecidas = false } 
     curtas: conhecidas.length - ate20OuMais,
     desconhecidas: lista.length - conhecidas.length };
 }
+// aud59: joinha/dislike campo proprio (nunca marca no comentario).
+export function cleanFeedbackReaction(v) {
+  return v === 'joinha' || v === 'dislike' ? v : null;
+}
+export function semMarcaFeedback(t) {
+  return String(t || '').replace(/^\[feedback: (joinha|dislike)\]\s*/, '');
+}
+// aud59: % passe (e qualquer fundamento) garantido no servidor a partir
+// de counts/denominators; sem denominador, deriva das features reais da
+// categoria passes (count/total). Sem dado real = sem %, nada inventado.
+export function completarPercentuais(f) {
+  if (!f || typeof f !== 'object') return f;
+  f.counts = f.counts && typeof f.counts === 'object' ? f.counts : {};
+  f.denominators = f.denominators && typeof f.denominators === 'object' ? f.denominators : {};
+  f.percentuais = f.percentuais && typeof f.percentuais === 'object' ? f.percentuais : {};
+  const feats = f.categoriasReais?.passes?.features;
+  if (Array.isArray(feats) && feats.length &&
+      !(Number(f.denominators.Passe) > 0)) {
+    let c = 0, d = 0;
+    for (const x of feats) {
+      const total = Number(x?.total), count = Number(x?.count);
+      if (Number.isFinite(total) && total > 0 && Number.isFinite(count)) {
+        c += Math.max(0, count); d += total;
+      }
+    }
+    if (d > 0) {
+      if (!(Number(f.counts.Passe) > 0)) f.counts.Passe = c;
+      f.denominators.Passe = d;
+    }
+  }
+  for (const [k, v] of Object.entries(f.counts)) {
+    const den = Number(f.denominators[k]);
+    if (Number.isFinite(Number(v)) && den > 0 &&
+        !Number.isFinite(Number(f.percentuais[k])))
+      f.percentuais[k] = Math.round(Number(v) / den * 1000) / 10;
+  }
+  return f;
+}
 export function validateReview(input, play) {
   const playStars = stars(input?.stars);
   if (!playStars) throw new Error(
     'Escala do lance: escolhe 1 Muito ruim, 2 Ruim, 3 Mais ou menos, 4 Bom ou 5 Muito bom.');
-  const comment = typeof input.comment === 'string' ? input.comment : '';
+  const comment = semMarcaFeedback(
+    typeof input.comment === 'string' ? input.comment : '');
   if (comment.length > 8000) throw new Error('Comentário longo demais.');
   // Aspectos (e qualquer campo extra tipo aquecimento, via references)
   // são OPCIONAIS: ausente/em branco/inválido simplesmente não entra —
@@ -1084,7 +1127,8 @@ export function validateReview(input, play) {
   const playerRatings = [...playerRatingsPorJogador.values()];
   // rating categorico derivado da escala so pra compatibilidade interna;
   // a fonte de verdade nova e stars + scaleVersion.
-  return { rating: ratingFromStars(playStars), stars: playStars,
+  return { feedbackReaction: cleanFeedbackReaction(input.feedbackReaction),
+    rating: ratingFromStars(playStars), stars: playStars,
     scaleVersion: ESCALA_UNIFICADA, scaleLabel: escalaLabel(playStars),
     aspects, playerRatings, comment,
     references: input.references && typeof input.references === 'object' ? input.references : {} };
@@ -1620,8 +1664,8 @@ export function createHandler({ store: storeRaw, env }) {
         source: record?.passwordHash ? 'adm' : 'env',
         active: record ? record.active !== false : true,
         createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null,
-        lastAccessAt: (await lastActivityOf(id))?.at || null,
-        lastAccessKind: (await lastActivityOf(id))?.kind || null });
+        ...(await (async () => { const la = await lastActivityOf(id);
+          return { lastAccessAt: la?.at || null, lastAccessKind: la?.kind || null }; })()) });
     }
     return out;
   }
@@ -3409,7 +3453,8 @@ export function createHandler({ store: storeRaw, env }) {
         const cleanChoice = cleanBifurcationChoice(body);
         if (!cleanChoice)
           return json({ error: 'Escolhe A, B ou Não dá pra escolher antes de confirmar.' }, 400);
-        const comment = typeof body.comment === 'string' ? body.comment.slice(0, 4000) : '';
+        const comment = semMarcaFeedback(
+          typeof body.comment === 'string' ? body.comment.slice(0, 4000) : '');
         const extras = cleanBifurcationExtras(body);
         const voteId = await sha(JSON.stringify([date, item.itemId, me.reviewerId]));
         // Snapshot completo do voto: estado inicial, comandos, sementes e
@@ -3418,6 +3463,7 @@ export function createHandler({ store: storeRaw, env }) {
           category: item.category, selectionMode: item.selectionMode,
           ...conditionalEligibility(set, item, cleanChoice),
           reviewerId: me.reviewerId, choice: cleanChoice.choice,
+          feedbackReaction: cleanFeedbackReaction(body.feedbackReaction),
           bothHaveError: cleanChoice.bothHaveError,
           objective: cleanChoice.objective,
           objectiveAsNetworkInput: false, comment: comment + momentosTexto(cleanMomentos(body.momentos)),
@@ -5220,7 +5266,7 @@ export function createHandler({ store: storeRaw, env }) {
         const veredito = ['bom','ruim','duvida','retrucada','continuacao'].includes(b.veredito) ? b.veredito : null;
         const botoesMarcados = (Array.isArray(b.botoesMarcados)?b.botoesMarcados:[]).map(x=>String(x).slice(0,120)).slice(0,10);
         const perguntasRespostas = (Array.isArray(b.perguntasRespostas)?b.perguntasRespostas:[]).slice(0,5).map(p=>({pergunta:String(p?.pergunta||'').slice(0,300),marcados:(Array.isArray(p?.marcados)?p.marcados:[]).map(x=>String(x).slice(0,120)).slice(0,6)}));
-        const texto = String(b.texto || '').trim().slice(0, 4000);
+        const texto = semMarcaFeedback(String(b.texto || '')).trim().slice(0, 4000);
         if (!b.entryId || !veredito) return json({ error: 'entryId e veredito bom/ruim/duvida obrigatórios.' }, 400);
         // Opiniao dele DEPOIS da resposta do jojos: concorda/discorda/
         // duvida pela nota que ele mesmo deu a jogada no cofre.
@@ -5277,6 +5323,7 @@ export function createHandler({ store: storeRaw, env }) {
           texto: texto + (quemDuvidaCofre(entrada) ? ' [duvida sobre ' +
             quemDuvidaCofre(entrada).label + ', anel amarelo]' : '') +
             (botoesMarcados.length?' [botoes da duvida marcados: '+botoesMarcados.join('; ')+']':'') + (perguntasRespostas.length?' [respostas as perguntas dele: '+perguntasRespostas.map(p=>p.pergunta+' -> '+p.marcados.join(', ')).join(' | ')+']':'') + momentosTexto(cleanMomentos(b.momentos)),
+          feedbackReaction: cleanFeedbackReaction(b.feedbackReaction),
           botoesMarcados, perguntasRespostas,
           momentos: cleanMomentos(b.momentos),
           opiniaoThor, categoria: entrada?.category || null,
@@ -5423,6 +5470,7 @@ export function createHandler({ store: storeRaw, env }) {
           explicacoes: b.explicacoes && typeof b.explicacoes === 'object' ? b.explicacoes : null,
           generatedAt: b.generatedAt || null,
           updatedAt: new Date().toISOString() };
+        completarPercentuais(fundamentos);
         await store.setNew('thor-fundamentos/' +
           fundamentos.updatedAt.replace(/[:.]/g, '-') + '.json', fundamentos);
         return json({ ok: true, fundamentos });
@@ -5430,7 +5478,8 @@ export function createHandler({ store: storeRaw, env }) {
       if (route === '/fundamentos' && request.method === 'GET') {
         if (me.role !== 'owner') return json({ error: 'Só o adm vê fundamentos.' }, 403);
         const ks = (await store.list('thor-fundamentos/')).sort();
-        const fundamentos = ks.length ? await store.get(ks.at(-1)) : null;
+        const fundamentos = completarPercentuais(
+          ks.length ? await store.get(ks.at(-1)) : null);
         // Decisões humanas reais: avaliação + bifurcação + cofre + desafio.
         const contar = async prefixo => {
           const keys = await store.list(prefixo).catch(() => []);
@@ -7349,6 +7398,33 @@ export function createHandler({ store: storeRaw, env }) {
         // Log/resposta so contagem por tipo/avaliador, sem conteudo.
         return json({ ok: true, ...resultado });
       }
+      // aud59: apagar DM de verdade no servidor (pedido do jojos).
+      // Tombstone por recibo: some do inbox do dono e nao volta ao
+      // recarregar nem no backfill; original preservado no store
+      // (historico nunca destruido, absorcao nao perde o feedback).
+      if (route === '/inbox/delete' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const receiptId = String(body.receiptId || '').slice(0, 200);
+        if (!receiptId) return json({ error: 'receiptId obrigatorio.' }, 400);
+        let receipt = null;
+        for (const k of await store.list('inbox/')) {
+          try {
+            const r = await store.get(k);
+            if (r?.receiptId === receiptId) { receipt = r; break; }
+          } catch { /* registro torto pulado */ }
+        }
+        if (!receipt) return json({ error: 'Recibo nao encontrado.' }, 404);
+        if (receipt.reviewerId !== me.reviewerId && me.role !== 'owner')
+          return json({ error: 'Essa mensagem e de outro avaliador.' }, 403);
+        const tomb = { receiptId, reviewerId: receipt.reviewerId,
+          apagadoPor: me.reviewerId, at: new Date().toISOString() };
+        const criada = await store.setNew(
+          'inbox-apagadas/' + receiptId + '.json', tomb);
+        const relida = await store.get('inbox-apagadas/' + receiptId + '.json');
+        if (!relida || relida.receiptId !== receiptId)
+          return json({ error: 'Nao confirmei o apagar relendo; tenta de novo.' }, 502);
+        return json({ ok: true, apagada: true, jaEstava: !criada, receiptId });
+      }
       if (route === '/inbox' && request.method === 'GET') {
         const all = url.searchParams.get('all') === '1' && me.role === 'owner';
         // Mensagem de inbox NUNCA se apaga nem some: registro torto é
@@ -7379,8 +7455,13 @@ export function createHandler({ store: storeRaw, env }) {
           return json({ error: 'Servidor renovando o acesso \u2014 tenta de novo em instantes. Nada foi perdido.',
             code: 'token_renovando' }, 503);
         }
+        const apagadas = new Set(
+          (await getMany(await store.list('inbox-apagadas/').catch(() => [])))
+            .filter(t => t && typeof t === 'object')
+            .map(t => t.receiptId));
         const receipts = [];
         for (const r of await getMany(inboxKeys)) {
+          if (r && typeof r === 'object' && apagadas.has(r.receiptId)) continue;
           if (r && typeof r === 'object' &&
               (all || r.reviewerId === me.reviewerId)) receipts.push(r);
           else if (r != null && typeof r !== 'object') ilegiveis++;
