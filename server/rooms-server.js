@@ -1047,7 +1047,9 @@ async function actionResponse(room, member, type, payload) {
     if (previousKey && previousKey !== objectKey) void deleteReplayObject(previousKey);
     schedulePersist();
   } else if (type === 'replay.state') {
-    // Participantes somente leitura também podem controlar a reprodução compartilhada.
+    // patch2101: sem permissao de desenho nao controla nada da sala:
+    // play/pause, tempo, velocidade, linha de passe/chute, camera, loop.
+    if (!mayDraw) throw Object.assign(new Error('O dono da sala precisa liberar sua permissão para controlar o replay.'), { status: 403 });
     const s = payloadData.state || {};
     const previousLoop = room.replay.state?.annotationLoop || null;
     const rawLoop = s.annotationLoop && typeof s.annotationLoop === 'object' ? s.annotationLoop : null;
@@ -1186,6 +1188,14 @@ async function actionResponse(room, member, type, payload) {
     if(!room.members.has(targetUid)||targetUid===room.hostUid)throw Object.assign(new Error('Participante inválido para expulsão.'),{status:400});
     removeRoomMember(room,targetUid,'owner');
   } else if (type === 'room.leave') {
+    // patch2101: dono saiu = replay excluido da sala (sala nova nao abre antigo)
+    if (member.uid === room.hostUid && room.replay?.file) {
+      const oldKey = room.replay.file.objectKey;
+      room.replay = { file: null, state: { closed: true, playing: false, frameIndex: 0, updatedBy: member.uid, updatedAt: Date.now() }, annotations: {}, challenge: null, responses: {} };
+      if (oldKey) void deleteReplayObject(oldKey);
+      broadcast(room, 'replay-state', room.replay.state);
+      broadcast(room, 'replay-annotations', {});
+    }
     member.online = false;
     member.disconnectedAt = Date.now();
     room.clients.delete(member.uid);

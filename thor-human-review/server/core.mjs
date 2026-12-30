@@ -28,7 +28,7 @@ import { PRIMARY_FOCUS, SECONDARY_FOCUSES, DEFAULT_SECONDARY_FOCUS,
   isNearDuplicateExperience } from '../challenge/from-memory.mjs';
 
 const COOKIE = 'thor_review_session';
-const TTL = 12 * 60 * 60;
+const TTL = 30 * 24 * 60 * 60; // patch2101 sessao adm dura 30 dias entre versoes do lab
 const enc = new TextEncoder();
 const PLAY_RATINGS = new Set(['boa', 'mais_ou_menos', 'ruim']);
 const PLAYER_RATINGS = new Set(['bom', 'neutro', 'ruim']);

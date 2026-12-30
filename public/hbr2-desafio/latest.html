@@ -1,12 +1,21 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Laboratório THOR — última versão</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratório THOR — última versão</title>
 <body style="background:#120d1f;color:#fff;font-family:Arial;text-align:center;padding:40px">
 <h1>🧠 Laboratório do THOR</h1><p id="msg">Abrindo a última versão publicada…</p>
 <script>
-fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'})
- .then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)))
- .then(j=>{const l=j.latest||j.items?.at(-1);
+// patch2101: /latest e /latest.html abrem a ultima versao, sem tela branca
+(async()=>{
+ const msg=document.getElementById('msg');
+ try{
+  const r=await fetch('/api/thor-review/lab/versions',{credentials:'same-origin',cache:'no-store'});
+  if(r.status===401){msg.innerHTML='Sessão de adm expirada. <a style="color:#ffe14a" href="/hbr2-modelos">Entra em Modelos</a> e volta aqui — a sessão dura 30 dias.';return;}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const l=j.latest||(Array.isArray(j.items)?j.items.at(-1):null);
   if(!l)throw new Error('nenhuma versão publicada ainda');
-  location.replace('/hbr2-desafio/'+l.date+'-v'+l.version+'.html');})
- .catch(e=>{document.getElementById('msg').innerHTML=
-  'Não consegui abrir a última versão ('+e.message+').<br>Entra como adm em <a style="color:#ffe14a" href="/hbr2-modelos">Modelos</a> e abre o laboratório por lá.';});
+  location.replace('/hbr2-desafio/'+l.date+'-v'+l.version+'.html');
+ }catch(e){
+  msg.innerHTML='Não consegui abrir a última versão ('+e.message+').<br>Entra como adm em <a style="color:#ffe14a" href="/hbr2-modelos">Modelos</a> e abre o laboratório por lá.';
+ }
+})();
 </script></body></html>

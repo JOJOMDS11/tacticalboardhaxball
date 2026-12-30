@@ -1373,7 +1373,7 @@ draw=function(f){drawBase(f);if(busy||f)return;const i=actor(),ultima=chainOf(o)
 badge.textContent=NM[i];badge.style.background=COR_J[i];badge.style.borderColor='#fff';badge.style.color='#17151c';pick.replaceChildren(...NM.map((nome,j)=>{const b=make_('button',j==i?'on':'',nome);b.onclick=()=>{if(busy)return;sel=j;mode=null;draw()};b.append(make_('kbd','',String(j+1)));b.style.setProperty('--cor',COR_J[j]);return b}),make_('button','bolaStatus','⚽ '+posse()));
 $('who').textContent=acao=='chute'?NM[i]+' vai chutar':acao=='passe'?NM[i]+' vai passar':NM[i]+': passe ou chute?';
 const p=s.a[i],g=pega(),t=acao=='chute'?'CHUTA':acao=='passe'?'PASSA':s.own==i?'COM A BOLA':g==i?'PEGA A BOLA':'VOCÊ';x.font='bold 13px Arial';x.textAlign='center';const w=x.measureText(t).width+14,cx=600+p.x,cy=270+p.y+(p.y<-190?44:-44);
-const ey=vaga(cx,cy,w,20);x.fillStyle=COR_J[i];x.fillRect(cx-w/2,ey-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,ey+4);const j=s.own??g;if(false){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);const vy=vaga(ux,uy,l,20);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,vy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,vy+4)}};
+const ey=Math.max(24,Math.min(516,vaga(cx,cy,w,20)));x.fillStyle=COR_J[i];x.fillRect(cx-w/2,ey-11,w,20);x.fillStyle='#17151c';x.fillText(t,cx,ey+4);const j=s.own??g;if(false){const q=s.a[j],u=s.own!=null?'COM A BOLA':'PEGA A BOLA',l=x.measureText(u).width+14,ux=600+q.x,uy=270+q.y+(q.y<-190?44:-44);const vy=vaga(ux,uy,l,20);x.fillStyle='#d9a6ff';x.fillRect(ux-l/2,vy-11,l,20);x.fillStyle='#17151c';x.fillText(u,ux,vy+4)}};
 const bMover=make_('button','big','✥ MOVER',make_('kbd','','M')),bCarregar=make_('button','big','➜ CARREGAR',make_('kbd','','V'));
 bMover.id='mv';bCarregar.id='cg';acoes.prepend(bMover);acoes.insertBefore(bCarregar,$('go'));acoes.insertBefore($('un'),$('go'));
 $('un').className='big';$('un').replaceChildren('↶ DESFAZER',make_('kbd','','Z'));
@@ -3226,3 +3226,138 @@ body.lab2000 #thorLateral2000 h2{font-size:16px!important;margin:0 0 6px!importa
  preparaFluxo();
 })();
 </script>
+
+<style id="patch2101css">
+/* patch2101: tela inicial centralizada, grade de comandos alinhada,
+   etiqueta sem cortar, chips clicaveis, lab core/feedback */
+body{margin-left:auto!important;margin-right:auto!important}
+#top,.jojo-language-bar,#howToPlayButton,#challenge-account,#challenge-player-record,#challenge-ranking{
+ width:min(1040px,97vw)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+#top{display:flex!important;justify-content:center!important;flex-wrap:wrap;gap:8px}
+.jojo-language-bar{display:flex!important;justify-content:center!important}
+#bar .jogar{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important;gap:8px!important;width:100%!important}
+#bar .jogar>*{min-width:0!important;width:auto!important}
+#bar{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:stretch!important}
+#bar>button{flex:1 1 140px!important;min-width:0!important}
+#ord{position:relative;z-index:5}
+#ord .order-action button{pointer-events:auto!important;cursor:pointer;min-width:34px;min-height:34px}
+#redoBtn2101{background:#3f3f46;color:#fff}
+body.lab2000 #thorLateral2000{max-width:340px}
+#fluxoLab1940[hidden]{display:none!important}
+</style>
+<script src="/jojo-gif.js" defer></script>
+<script>
+// patch2101 desafio/lab
+(()=>{
+ const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||/[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ // grade: Limpar/Velocidade/Ranking dentro do painel de comandos
+ const jogar=document.querySelector('#bar .jogar');
+ if(jogar){['cl','vel','rankBtn'].forEach(id=>{const el=$(id);if(el&&el.parentNode!==jogar)jogar.append(el);});}
+ // X/selecionar/congelar dos chips: ui() reconstroi #ord a cada draw e o
+ // click morria entre mousedown/mouseup. Dispara no mousedown.
+ const ord=$('ord');
+ if(ord&&!ord.dataset.chip2101){ord.dataset.chip2101='1';
+  ord.addEventListener('mousedown',e=>{
+   const b=e.target.closest('.order-delete,.order-select,.order-freeze');
+   if(!b)return;e.preventDefault();e.stopPropagation();b.click();},true);}
+ // Refazer (redo) ao lado do Desfazer + Ctrl+Shift+Z / Ctrl+Y
+ let redoStack=[];
+ const un=$('un');
+ if(un&&!$('redoBtn2101')){
+  const rb=document.createElement('button');rb.type='button';rb.id='redoBtn2101';
+  rb.className='big';rb.innerHTML='↷ REFAZER <kbd>Y</kbd>';rb.title='Refazer o que foi desfeito';
+  un.after(rb);
+  const undoAntes=undo;
+  undo=function(){if(busy||!hs.length)return;redoStack.push(JSON.stringify(o));undoAntes();};
+  rb.onclick=()=>{if(busy||!redoStack.length)return say('Nada pra refazer.');
+   hs.push(JSON.stringify(o));o=JSON.parse(redoStack.pop());mode=null;selectedOrder=null;draw();say('Refeito.');};
+  document.addEventListener('keydown',e=>{
+   if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){
+    e.preventDefault();rb.click();}});
+ }
+ // passe recebido troca posse: receptor (PV) libera CHUTE/CARREGAR/proximo passe
+ const receptor=()=>{try{const ps=chainOf(o).filter(a=>a.t==='passe');const ult=ps.at(-1);
+   if(!ult)return null;
+   return Number.isInteger(ult.to)?ult.to:(ps.length===1&&Number.isInteger(o.to)?o.to:(pv?.s?.own??null));}catch(_){return null}};
+ const drawAntes2101=draw;
+ draw=function(f){drawAntes2101(f);if(busy||f)return;
+  const rec=receptor();
+  if(rec!=null&&!plannedShot(o)){
+   ['pa','ch','cg'].forEach(id=>{const b=$(id);if(b){b.disabled=false;b.removeAttribute('aria-disabled');}});
+   const who=$('who');if(who)who.textContent=NM[rec]+' recebe a bola: passe, carregar ou CHUTE liberado';
+  }};
+ const ch=$('ch');
+ if(ch&&!ch.dataset.posse2101){ch.dataset.posse2101='1';
+  ch.addEventListener('click',()=>{const rec=receptor();if(rec!=null)sel=rec;},true);}
+ const cg=$('cg');
+ if(cg&&!cg.dataset.posse2101){cg.dataset.posse2101='1';
+  cg.addEventListener('click',()=>{const rec=receptor();if(rec!=null)sel=rec;},true);}
+ // preview volta com desenho: guarda plano (meu ou THOR) e restaura no fim
+ const btn=$('previewBtn');
+ if(btn&&!btn.dataset.volta2101){btn.dataset.volta2101='1';
+  const antes=btn.onclick;
+  btn.onclick=()=>{
+   const planoAntes=JSON.parse(JSON.stringify(o));
+   const solAntes=(typeof GEN!=='undefined'&&GEN?.sol)?JSON.parse(JSON.stringify(GEN.sol)):null;
+   const r=antes&&antes();
+   let viuBusy=false;
+   const restaura=setInterval(()=>{
+    if(busy){viuBusy=true;return;}
+    if(!viuBusy)return;
+    clearInterval(restaura);
+    const meu=planoAntes.k||planoAntes.c||planoAntes.mv.some(Boolean);
+    if(meu){o=planoAntes;}
+    else if(solAntes?.length){o=JSON.parse(JSON.stringify(solAntes[0]));}
+    else return;
+    mode=null;draw();
+    say('Preview acabou e o desenho voltou pro campo (linhas e chips no lugar). Nada consumido.');
+   },120);
+   setTimeout(()=>clearInterval(restaura),15000);
+   return r;};}
+ // traducao limpa: reaplica ao trocar idioma, sem mistura PT
+ const limpaTraducao=()=>{
+  const lang=(document.documentElement.lang||'pt').slice(0,2);if(lang==='pt')return;
+  const mapa={en:[['PRÉ-VISUALIZAR (só teu time)','PREVIEW (your team only)'],['Salvar GIF / Rever lance','Save GIF / Replay'],['Mover linhas: ligado','Move lines: on'],['Mover linhas: desligado','Move lines: off'],['Finalização marcada','Shot set'],['Finalização livre','Free shot'],['recebe a bola','receives the ball'],['está com a bola','has the ball'],['COM A BOLA','HAS THE BALL'],['PEGA A BOLA','GETS THE BALL'],['CHUTA','SHOOTS'],['PASSA','PASSES']],
+   tr:[['PRÉ-VISUALIZAR (só teu time)','ÖNİZLE (sadece takımın)'],['Salvar GIF / Rever lance','GIF kaydet / Tekrar izle'],['Mover linhas: ligado','Çizgileri taşı: açık'],['Finalização marcada','Şut hazır'],['Finalização livre','Serbest şut']],
+   es:[['PRÉ-VISUALIZAR (só teu time)','VISTA PREVIA (solo tu equipo)'],['Salvar GIF / Rever lance','Guardar GIF / Repetir'],['Mover linhas: ligado','Mover líneas: activado'],['Finalização marcada','Tiro marcado'],['Finalização livre','Tiro libre']]}[lang]||[];
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=walker.nextNode())){if(/SCRIPT|STYLE/.test(n.parentElement?.tagName||''))continue;
+   let v=n.nodeValue;for(const [de,para] of mapa)v=v.split(de).join(para);
+   if(v!==n.nodeValue)n.nodeValue=v;}};
+ document.querySelectorAll('[data-jojo-lang]').forEach(b=>b.addEventListener('click',()=>setTimeout(limpaTraducao,80)));
+ setTimeout(limpaTraducao,300);
+ // GIF Claude v2 (bola roxa, rastro curto, DEFESA pequeno mantido)
+ const jsSalvar=$('jsSalvar');
+ if(jsSalvar&&!jsSalvar.dataset.gif2101){jsSalvar.dataset.gif2101='1';
+  const antesGif=jsSalvar.onclick;
+  jsSalvar.onclick=()=>{
+   if(window.JojoGif&&typeof ultima!=='undefined'&&ultima?.passos?.length){
+    try{const g=window.JojoGif.gerar(ultima.passos,{chainOf});
+     const blob=new Blob([g.bytes],{type:'image/gif'});const a=document.createElement('a');
+     a.href=URL.createObjectURL(blob);a.download='jojo-haxball-jogada.gif';a.click();
+     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+     return;}catch(_){/* cai pro gerador antigo */}}
+   return antesGif&&antesGif();};}
+ // lab: core visivel na tela inicial, feedback so ao ativar, barrinha leve
+ if(ehLab){
+  const garanteCore=()=>{
+   const lado=$('thorLateral2000'),sec=$('treinos1835');
+   if(lado)lado.hidden=false;
+   const fluxo=$('fluxoLab1940');
+   if(fluxo&&!fluxo.dataset.ativado2101)fluxo.hidden=true;
+   const tog=$('thorToggle2010');
+   if(tog&&!tog.dataset.leve2101){tog.dataset.leve2101='1';
+    tog.onclick=()=>{document.body.classList.toggle('painelThorFechado');
+     const fechado=document.body.classList.contains('painelThorFechado');
+     tog.textContent=fechado?'🧠 THOR ‹ abrir':'🧠 THOR › fechar';
+     tog.setAttribute('aria-expanded',String(!fechado));};}
+  };
+  garanteCore();setTimeout(garanteCore,400);setTimeout(garanteCore,1200);
+  const aval=$('avaliaToggle2010');
+  if(aval)aval.addEventListener('click',()=>{const f=$('fluxoLab1940');if(f)f.dataset.ativado2101='1';});
+ }
+ if(typeof draw==='function')draw();
+})();
+</script>
+

@@ -374,7 +374,7 @@ let last = null;
 let startPos = null;
 let history = [];
 const maxHistory = 10;
-let currentLang = (new URLSearchParams(location.search).get('lang')||'').slice(0,2) || 'pt';
+let currentLang = 'pt';
 try {
   const savedLanguage = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('haxball-language');
   if (['pt', 'en', 'tr', 'es'].includes(savedLanguage)) currentLang = savedLanguage;
@@ -581,12 +581,6 @@ function replayShortcutSignature(value){
   const modifiers=parts.filter(part=>['ctrl','alt','meta','shift'].includes(part)).sort();
   return [...modifiers,key].join('+');
 }
-
-Object.assign(replayTranslations.pt,{newsTitle:'✨ NOVIDADES: REPLAY, DESAFIO E SALAS',newsIntro:'Replay HBR2, desafio tático, quadro e salas em tempo real para discutir com seu time. Veja tudo que tem no site.',newsChallengeTitle:'🧠 Desafio Haxball',newsChallengeText:'Planeje movimentos, passes e chute para fazer gol contra a defesa azul, no desafio do dia ou no modo infinito.',newsRoomTitle:'👥 Sala em tempo real',newsRoomText:'Crie uma sala, convide seu time e discutam replay, desenho e tática juntos em tempo real.',newsBoardTitle:'♟️ Quadro tático',newsBoardText:'Monte formações, desenhe jogadas, use sombras e exporte o quadro para explicar a estratégia.',newsHighlightTitle:'🎬 Baixe seu highlight',newsHighlightText:'Exporte o último gol do replay em MP4. Também dá para baixar cada gol diretamente na ficha ou na lista de eventos.',newsGoogleOptional:'Login com Google é opcional. Você pode continuar sem login.',newsDismiss:'Entendi, continuar'});
-Object.assign(replayTranslations.en,{newsTitle:'✨ NEW: REPLAY, CHALLENGE AND ROOMS',newsIntro:'HBR2 replay, tactical challenge, board and real-time rooms to discuss with your team. See everything on the site.',newsChallengeTitle:'🧠 Haxball Challenge',newsChallengeText:'Plan moves, passes and a shot to score against the blue defense in the daily or infinite challenge.',newsRoomTitle:'👥 Real-time room',newsRoomText:'Create a room, invite your team and discuss replays, drawings and tactics together in real time.',newsBoardTitle:'♟️ Tactical board',newsBoardText:'Build formations, draw plays, use shadows and export the board to explain your strategy.',newsHighlightTitle:'🎬 Download your highlight',newsHighlightText:'Export the latest replay goal as MP4, or download any goal from the player sheet or event list.',newsGoogleOptional:'Google sign-in is optional. You can continue without signing in.',newsDismiss:'Got it, continue'});
-Object.assign(replayTranslations.tr,{newsTitle:'✨ YENİLİK: REPLAY, MEYDAN OKUMA VE ODALAR',newsIntro:'HBR2 replay, taktik meydan okuma, tahta ve takımınla konuşmak için gerçek zamanlı odalar. Sitedeki her şeyi gör.',newsChallengeTitle:'🧠 Haxball Meydan Okuma',newsChallengeText:'Günlük veya sonsuz meydan okumada mavi savunmaya gol atmak için hareketleri, pasları ve şutu planla.',newsRoomTitle:'👥 Gerçek zamanlı oda',newsRoomText:'Oda oluştur, takımını davet et; replay, çizim ve taktikleri gerçek zamanlı birlikte konuşun.',newsBoardTitle:'♟️ Taktik tahtası',newsBoardText:'Dizilişler kur, oyunlar çiz, gölgeleri kullan ve stratejiyi anlatmak için tahtayı dışa aktar.',newsHighlightTitle:'🎬 Önemli anını indir',newsHighlightText:'Replay’deki son golü MP4 olarak dışa aktar veya oyuncu kartından ya da olay listesinden herhangi bir golü indir.',newsGoogleOptional:'Google ile giriş isteğe bağlıdır. Giriş yapmadan devam edebilirsin.',newsDismiss:'Anladım, devam et'});
-Object.assign(replayTranslations.es,{newsTitle:'✨ NOVEDADES: REPLAY, DESAFÍO Y SALAS',newsIntro:'Replay HBR2, desafío táctico, pizarra y salas en tiempo real para discutir con tu equipo. Mira todo lo que hay en el sitio.',newsChallengeTitle:'🧠 Desafío Haxball',newsChallengeText:'Planifica movimientos, pases y tiro para marcar contra la defensa azul en el desafío diario o infinito.',newsRoomTitle:'👥 Sala en tiempo real',newsRoomText:'Crea una sala, invita a tu equipo y discutan replay, dibujos y táctica juntos en tiempo real.',newsBoardTitle:'♟️ Pizarra táctica',newsBoardText:'Crea formaciones, dibuja jugadas, usa sombras y exporta la pizarra para explicar la estrategia.',newsHighlightTitle:'🎬 Descarga tu highlight',newsHighlightText:'Exporta el último gol del replay en MP4 o descarga cualquier gol desde la ficha o la lista de eventos.',newsGoogleOptional:'Iniciar sesión con Google es opcional. Puedes continuar sin iniciar sesión.',newsDismiss:'Entendido, continuar'});
-
 function replayText(key) {
   return (replayTranslations[currentLang] || replayTranslations.pt)[key] || replayTranslations.pt[key] || key;
 }
@@ -708,8 +702,9 @@ function updateTexts() {
   document.querySelectorAll('[data-i18n-pt][data-i18n-en]').forEach(element => {
     element.textContent = element.getAttribute(currentLang === 'en' ? 'data-i18n-en' : 'data-i18n-pt');
   });
-  document.title = ({pt:'Haxball Replay, Quadro Tático e Desafio | JOJO Haxball',en:'Haxball Replay Analyzer, Tactical Board & Challenge | JOJO Haxball',tr:'Haxball Replay Analizi, Taktik Tahtası ve Meydan Okuma | JOJO Haxball',es:'Haxball Replay, Pizarra Táctica y Desafío | JOJO Haxball'}[currentLang]||document.title);
-  window.dispatchEvent(new CustomEvent('jojo-language',{detail:currentLang}));
+  document.title = currentLang === 'en'
+    ? 'Haxball Tactical Board | JOJO Haxball'
+    : 'Quadro Tático Haxball | JOJO Haxball';
   const yearElement = document.getElementById('siteYear');
   if (yearElement) yearElement.textContent = new Date().getFullYear();
 
@@ -790,6 +785,17 @@ function updateRoomDrawingAccess(){
  const mouseToggle=document.getElementById('replayToggleMouseBtn'),replay=window.hbr2BoardReplay;
  if(mouseToggle){mouseToggle.disabled=readOnly;mouseToggle.title=readOnly?'O dono precisa liberar a permissão de desenho para alterar a visibilidade do mouse.':'Ocultar ou mostrar os cursores compartilhados';}
  if(readOnly)replay?.setReplayCursorVisibility(false,false);
+ // patch2101: sem permissao bloqueia TUDO que mexe na sala (so assiste/chat):
+ // play/pause, tempo, velocidade, ferramentas, desenho, mover, shadow/foco,
+ // formas, borracha, desfazer, linha passe/chute, camera/zoom, loop, importar.
+ const lockSel='#replays-tab button,#replays-tab input,#replays-tab select,#replays-tab textarea';
+ document.querySelectorAll(lockSel).forEach(el=>{
+  if(el.closest('#collaborationDock,#activeRoomPanel,.room-chat,#roomChatPanel'))return;
+  if(/leaveRoom|copyRoom|roomChat|sendRoom|createRoom|joinRoom|Hotkeys|Dicas|replayWhatsNew|replayDownloadHelp/.test(el.id||''))return;
+  if(readOnly){if(el.dataset.lock2101===undefined)el.dataset.lock2101=el.disabled?'1':'0';el.disabled=true;el.setAttribute('aria-disabled','true');}
+  else if(el.dataset.lock2101!==undefined){el.disabled=el.dataset.lock2101==='1';delete el.dataset.lock2101;el.removeAttribute('aria-disabled');}
+ });
+ const board=document.getElementById('replayBoard');if(board)board.style.pointerEvents=readOnly?'none':'';
  updateRoomChatComposer();
 }
 function roomSnapshot(){const replay=window.hbr2BoardReplay;const keepTacticalPlayers=!replay?.analysis||Boolean(replay.boardFrameTransferSnapshot);return{teamSize:currentTeamSize,mapType:currentMapType,redFormation:document.getElementById('redFormationSelect')?.value||'442',blueFormation:document.getElementById('blueFormationSelect')?.value||'442',players:keepTacticalPlayers?players.map(p=>({uid:p.uid,id:p.id,team:p.team,x:p.x,y:p.y,size:p.size})):[],primaryColor,secondaryColor,redShadowColor,blueShadowColor,shadowsEnabled};}
@@ -1112,7 +1118,7 @@ async function attachRoomSession(session){
  }
  roomSetStatus(replayText('connected')+session.code);
 }
-async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('collaborationDock')?.classList.remove('is-connected');setRoomChatOpen(false);roomChatKnownMessageIds=new Set();roomChatSessionUid=null;roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;updateRoomChatToggle();document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');window.history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');}
+async function leaveCollaborativeRoom(options={}){const replay=window.hbr2BoardReplay;/*patch2101 sair exclui replay local*/try{replay?.closeReplay?.({fromRoom:true});}catch(_){}if(replay?.roomSyncTimer){clearInterval(replay.roomSyncTimer);replay.roomSyncTimer=null;}if(roomSession)await roomSession.leave();roomSession=null;if(replay){replay.roomSession=null;replay.pendingRoomAnnotations=null;replay.applyRemoteRoomAnnotations({});replay.applyRemoteRoomChallenge(null);replay.applyRemoteRoomChallengeResponses({});}clearRoomDrawingLayers();document.getElementById('activeRoomPanel').hidden=true;document.getElementById('collaborationDock')?.classList.remove('is-connected');setRoomChatOpen(false);roomChatKnownMessageIds=new Set();roomChatSessionUid=null;roomChatHasInitialSnapshot=false;roomChatUnreadCount=0;updateRoomChatToggle();document.getElementById('createRoomButton').disabled=false;document.getElementById('joinRoomButton').disabled=false;const url=new URL(location.href);url.searchParams.delete('room');history.replaceState({},'',url);if(!options.keepStatus)roomSetStatus(replayText('left'));document.body.classList.remove('room-readonly');updateRoomDrawingAccess();}
 function setupPixDonation(){
  const dialog=document.getElementById('pixDonationDialog'),form=document.getElementById('pixDonationForm');
  const status=document.getElementById('pixDonationStatus'),result=document.getElementById('pixDonationResult');
@@ -1923,25 +1929,19 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 
 // Sistema de Abas
 class TabSystem {
-  constructor(){this.currentTab='tactical';this.initTabs();
-    const rotaInicial={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical'}[location.pathname]
-      ||({desafios:'challenge',desafio:'challenge',replay:'replays',quadro:'tactical',tactical:'tactical'})[new URLSearchParams(location.search).get('tab')]||new URLSearchParams(location.search).get('tab');
-    if(rotaInicial&&rotaInicial!=='tactical')requestAnimationFrame(()=>this.switchTab(rotaInicial));
-    addEventListener('popstate',e=>{const t=e.state?.tab||{'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical','/twitch':'stream','/youtube':'videos'}[location.pathname];if(t){window.__pop1718=1;this.switchTab(t);window.__pop1718=0;}});}
+  constructor(){this.currentTab='tactical';this.initTabs();}
   initTabs(){
     document.querySelectorAll('.tab').forEach(button=>{
       button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
     });
   }
-  switchTab(tabName){tabName=({desafios:'challenge',desafio:'challenge',replay:'replays',quadro:'tactical'})[tabName]||tabName;
+  switchTab(tabName){
     const activeButton=document.querySelector('[data-tab="' + tabName + '"]');
     const activeContent=document.getElementById(tabName + '-tab');
     if(!activeButton||!activeContent)return;
     document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
     activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
-    const rota1645={replays:'/replays',challenge:'/desafios',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'}[tabName];
-    if(rota1645&&location.pathname!==rota1645&&!window.__pop1718)window.history.pushState({tab:tabName},'',rota1645);
     if(tabName==='replays')requestAnimationFrame(()=>{window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
     if(tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }
@@ -2446,6 +2446,8 @@ class HBR2BoardReplay {
     const target=event.target;
     if(target&&(target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(target.tagName)))return;
     if(event.repeat)return;
+    // patch2101: hotkey nenhuma mexe na sala sem permissao
+    if(roomSession&&!roomCanDraw()&&event.key!=='Escape'){event.preventDefault();event.stopPropagation();return;}
     const keys=this.replayHotkeys||REPLAY_HOTKEY_DEFAULTS;
     const matches=name=>replayShortcutMatches(event,keys[name]);
     const handled=callback=>{event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();callback();};
@@ -3496,7 +3498,7 @@ class HBR2BoardReplay {
       this.publishSharedReplayState({playing:this.isPlaying,speed:this.speed,zoom:this.zoom,connectedMatches:this.connectedMatches,followTarget:this.followTargetId||''});
     }
   }
-  togglePlayback(){if(this.isPlaying)this.pause();else this.play();}
+  togglePlayback(){if(roomSession&&!roomCanDraw()){roomSetStatus(replayText('drawBlocked'),true);return;}if(this.isPlaying)this.pause();else this.play();}
   play(silent=false) {
     if(!this.frames.length)return;
     if(this.replayLoop?.enabled){if(this.frameCursor<this.replayLoop.startFrame||this.frameCursor>this.replayLoop.endFrame){this.frameCursor=this.replayLoop.startFrame;this.playCursor=this.frameCursor;this.setFrame(this.frameCursor);}}
@@ -4964,9 +4966,9 @@ document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{
       }
     });
     document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
-    const versionKey='jojo-replay-whats-new-20261224';try{if(localStorage.getItem(versionKey)==='read')news?.remove()}catch(_){}
+    const versionKey='jojo-replay-whats-new-20261224';
     if(news){
-      const marcaLida1705=()=>{try{localStorage.setItem(versionKey,'read')}catch(_){}};news.addEventListener('close',marcaLida1705);news.querySelectorAll('button').forEach(b=>b.addEventListener('click',marcaLida1705));
+      news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
       let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
       if(!alreadyRead){
         const joinDialog=document.getElementById('roomJoinModal');
@@ -5612,17 +5614,3 @@ document.addEventListener('DOMContentLoaded', () => {
     statsTracker.trackVisit();
   }, 100);
 });
-
-// patch1705: rotas ao clicar (jogar/desafio/replays/quadro) + desafio nunca preto
-(()=>{const rotaDe=t=>({challenge:'/desafios',replays:'/replays',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'})[t];
- document.addEventListener('click',e=>{const el=e.target.closest('[data-tab],[data-open-tab],a[href^="#"]');if(!el)return;
-  const t=el.dataset?.tab||el.dataset?.openTab||({'#challenge':'challenge','#desafio':'challenge','#desafios':'challenge','#replays':'replays','#replay':'replays','#tactical':'tactical'})[el.getAttribute?.('href')];
-  const r=t&&rotaDe(t);if(r&&location.pathname!==r){if(e.isTrusted){location.assign(r);return}window.history.pushState({tab:t},'',r)}},true);
- const vigia=()=>{const app=document.getElementById('challenge-app');const tab=document.getElementById('challenge-tab');
-  if(!app||!tab?.classList.contains('active'))return;
-  if(app.querySelector('canvas,iframe')||app.textContent.trim().length>400){document.getElementById('desafioFallback1705')?.remove();return}
-  if(document.getElementById('desafioFallback1705'))return;
-  const d=document.createElement('div');d.id='desafioFallback1705';
-  d.innerHTML='<p style="font-size:18px">O desafio não carregou aqui dentro. Abre direto:</p><a href="/desafios" style="display:inline-block;font-size:20px;font-weight:900;padding:16px 22px;border:3px solid #ffe14a;border-radius:14px;background:#7c3aed;color:#fff;text-decoration:none">▶ Jogar o Desafio</a>';
-  app.append(d);};
- setTimeout(()=>setInterval(vigia,2500),8000);})();

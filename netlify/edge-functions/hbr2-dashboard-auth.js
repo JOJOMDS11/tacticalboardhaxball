@@ -1,5 +1,5 @@
 const COOKIE_NAME = "jojo_hbr2_dashboard_session";
-const SESSION_TTL_SECONDS = 12 * 60 * 60;
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60; // patch2101 sessao dura 30 dias
 const MAX_ATTEMPTS = 8;
 const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
 const loginAttempts = new Map();
@@ -57,29 +57,6 @@ function cookieValue(request, name) {
   return "";
 }
 
-
-// Sessao do avaliador adm (login unificado nome+senha): cookie
-// thor_review_session assinado com THOR_REVIEW_SESSION_SECRET, papel
-// owner. Quem ja entrou como jojos nao digita segunda senha da
-// Central pra abrir lab/latest/v5; kun (guest) continua negado.
-async function isValidThorOwnerSession(request) {
-  const secret = readSecret("THOR_REVIEW_SESSION_SECRET");
-  const token = cookieValue(request, "thor_review_session");
-  if (!secret || !token || token.length > 2048) return false;
-  const parts = token.split(".");
-  if (parts.length !== 2) return false;
-  try {
-    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
-    const now = Math.floor(Date.now() / 1000);
-    if (payload.role !== "owner" || payload.reviewerId !== "avaliador-1") return false;
-    if (!Number.isInteger(payload.issuedAt) || !Number.isInteger(payload.expiresAt)) return false;
-    if (payload.issuedAt > now + 60 || payload.expiresAt <= now) return false;
-    if (payload.expiresAt - payload.issuedAt !== SESSION_TTL_SECONDS) return false;
-    return await crypto.subtle.verify("HMAC", await hmacKey(secret),
-      base64UrlDecode(parts[1]), encoder.encode(parts[0]));
-  } catch { return false; }
-}
-
 function secureHeaders(extra = {}) {
   return {
     "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -97,14 +74,14 @@ function loginPage() {
     "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">",
     '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">',
     "<title>Acesso interno · HBR2</title><style>",
-    ':root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#090914;color:#f5f2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 20% 0%,#241947 0,transparent 48%),#090914}main{width:min(430px,100%);padding:30px;border:1px solid #393153;border-radius:20px;background:linear-gradient(180deg,#171529,#10101c);box-shadow:0 24px 80px #0008}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#9c7aff,#5737c7);font-weight:900;font-size:18px}.eyebrow{margin:20px 0 6px;color:#bba9ff;font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}h1{margin:0;font-size:27px;line-height:1.15}p{color:#aaa4bc;font-size:13px;line-height:1.5}label{display:block;margin:22px 0 7px;font-size:12px;color:#c7c0dc}input{width:100%;padding:13px 14px;border:1px solid #4b4269;border-radius:11px;background:#0d0c18;color:#fff;font:inherit;outline:none}input:focus{border-color:#a58aff;box-shadow:0 0 0 3px #9b7cff25}button{width:100%;margin-top:14px;padding:12px;border:1px solid #8f70ee;border-radius:11px;background:#7655dd;color:#fff;font:700 14px system-ui;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#error{min-height:20px;margin:12px 0 0;color:#ff9aa2;font-size:12px}footer{margin-top:18px;color:#7f7897;font-size:11px}',
+    ':root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#090914;color:#f5f2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 20% 0%,#241947 0,transparent 48%),#090914}main{width:min(360px,100%);padding:22px;border:1px solid #393153;border-radius:20px;background:linear-gradient(180deg,#171529,#10101c);box-shadow:0 24px 80px #0008}.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#9c7aff,#5737c7);font-weight:900;font-size:18px}.eyebrow{margin:20px 0 6px;color:#bba9ff;font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}h1{margin:0;font-size:27px;line-height:1.15}p{color:#aaa4bc;font-size:13px;line-height:1.5}label{display:block;margin:22px 0 7px;font-size:12px;color:#c7c0dc}input{width:100%;padding:13px 14px;border:1px solid #4b4269;border-radius:11px;background:#0d0c18;color:#fff;font:inherit;outline:none}input:focus{border-color:#a58aff;box-shadow:0 0 0 3px #9b7cff25}button{width:100%;margin-top:14px;padding:12px;border:1px solid #8f70ee;border-radius:11px;background:#7655dd;color:#fff;font:700 14px system-ui;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#error{min-height:20px;margin:12px 0 0;color:#ff9aa2;font-size:12px}footer{margin-top:18px;color:#7f7897;font-size:11px}',
     "</style></head><body><main><div class=\"mark\">H2</div>",
     '<div class="eyebrow">Acesso restrito · JOJO Haxball</div><h1>Central HBR2</h1>',
     "<p>Digite a senha privada para abrir os modelos, relatórios e testes do THOR.</p>",
     '<form id="loginForm"><label for="password">Senha de acesso</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" autofocus>',
-    '<button id="submitButton" type="submit">Entrar na central</button><p id="error" role="alert" aria-live="polite"></p></form><footer>Sessão protegida · expira após 12 horas</footer></main>',
+    '<button id="submitButton" type="submit">Entrar na central</button><p id="error" role="alert" aria-live="polite"></p></form><footer>Sessão protegida · sessão dura 30 dias</footer></main>',
     "<script>",
-    'const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),error=document.getElementById("error");form.addEventListener("submit",async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent="Verificando…";error.textContent="";try{const response=await fetch("/_hbr2/auth/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Senha incorreta.");window.location.replace(location.pathname.startsWith("/hbr2-desafio")?location.pathname+location.search:"/hbr2-modelos.html");}catch(problem){error.textContent=problem.message||"Não foi possível validar o acesso.";button.disabled=false;button.textContent="Entrar na central";document.getElementById("password").focus();}});',
+    'const form=document.getElementById("loginForm"),button=document.getElementById("submitButton"),error=document.getElementById("error");form.addEventListener("submit",async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent="Verificando…";error.textContent="";try{const response=await fetch("/_hbr2/auth/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("password").value})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Senha incorreta.");window.location.replace("/hbr2-modelos.html");}catch(problem){error.textContent=problem.message||"Não foi possível validar o acesso.";button.disabled=false;button.textContent="Entrar na central";document.getElementById("password").focus();}});',
     "</script></body></html>"
   ];
   return html.join("");
@@ -176,16 +153,13 @@ export default async function hbr2DashboardAuth(request, context) {
     return new Response(null, { status: 204, headers: secureHeaders({ "Set-Cookie": COOKIE_NAME + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }) });
   }
 
-  const isPrivateLab = url.pathname === "/hbr2-desafio" || url.pathname.startsWith("/hbr2-desafio/");
-  if (url.pathname === "/hbr2-desafio/versions.json" && (request.method === "GET" || request.method === "HEAD")) return context.next(); // so indice de versoes; paginas do lab seguem so adm
-  if (isPrivateLab) {
+  if (url.pathname === "/hbr2-modelos.html") {
     if (!configured) return notConfiguredPage();
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: secureHeaders({ Allow: "GET, HEAD" }) });
     if (await isValidSession(cookieValue(request, COOKIE_NAME), sessionSecret)) return context.next();
-    if (await isValidThorOwnerSession(request)) return context.next(); // jojos ja logado: sem segunda senha
     return new Response(loginPage(), { status: 401, headers: secureHeaders({ "Content-Type": "text/html; charset=utf-8" }) });
   }
   return context.next();
 }
 
-export const config = { path: ["/hbr2-desafio", "/hbr2-desafio/*", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };
+export const config = { path: ["/hbr2-modelos.html", "/_hbr2/auth/login", "/_hbr2/auth/logout"] };

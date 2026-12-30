@@ -4534,3 +4534,38 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
  new MutationObserver(()=>setTimeout(arrumaNeural,50)).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+
+<style id="patch2101css">
+/* patch2101 Modelos: mapa feedback junto (texto->posicoes->mapa->caixa+botao) */
+#mapa-calor{display:flex!important;flex-direction:column!important}
+#mapa-calor .panel-title{order:1}#mapa-calor>p.stat-sub{order:2}
+#mapaTabs{order:3;justify-content:center!important}
+#mapaBox{order:4}#mapaExplica{order:5}#mapaOpcoes{order:6}
+#mapa-calor label{order:7;text-align:left!important}
+#mapaTexto{order:8;min-height:44px!important;height:52px!important;width:100%!important;box-sizing:border-box}
+#mapa-calor .pager{order:9;justify-content:center!important}
+#mapaEnviar{flex:1!important}
+#mapaResp{order:10}
+</style>
+<script>
+// patch2101 Modelos: sem links duplicados pro lab (fica topo + historico)
+(()=>{
+ const vistos=new Set();
+ document.querySelectorAll('a[href*="/hbr2-desafio/"]').forEach(a=>{
+  if(a.id==='labTopo1705')return;
+  if(a.closest('.history-item'))return; // historico de versoes fica
+  const chave=a.getAttribute('href');
+  if(vistos.has(chave)||a.id==='newBetaLink'||a.id==='dailyChallengeLink'){
+   a.remove();return;}
+  vistos.add(chave);});
+ // caixa+botao do mapa sempre juntos, embaixo do campo
+ const sec=document.getElementById('mapa-calor');
+ const texto=document.getElementById('mapaTexto'),enviar=document.getElementById('mapaEnviar');
+ if(sec&&texto&&enviar){
+  const label=sec.querySelector('label');
+  const resp=document.getElementById('mapaResp');
+  if(label)sec.append(label);
+  sec.append(texto,enviar.closest('.pager')||enviar);
+  if(resp)sec.append(resp);}
+})();
+</script>

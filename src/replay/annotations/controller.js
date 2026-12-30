@@ -123,7 +123,10 @@ export class ReplayAnnotationController {
     });
   }
   setTool(mode) {
-    const r=this.r;r.annotationMode=mode||'free';
+    const r=this.r;
+    // patch2101: sem permissao nao ativa ferramenta nenhuma
+    if(r.roomSession&&typeof r.canDrawReplay==='function'&&!r.canDrawReplay())return;
+    r.annotationMode=mode||'free';
     document.querySelectorAll('[data-replay-tool]').forEach(button=>{
       const active=button.dataset.replayTool===r.annotationMode;
       button.classList.toggle('active',active);
@@ -950,11 +953,9 @@ export class ReplayAnnotationController {
     this.draft=null;this.passLaneSnapshot=null;this.selectedId=null;
     r.annotationDrawing=false;r.annotationStart=null;r.annotationLast=null;r.annotationShadowTarget=null;
     r.annotationDraft=null;r.annotationSelectedId=null;
+    // patch2101: Limpar so apaga anotacoes. Nao mexe em camera/follow/
+    // ferramenta/posse: host clicava Limpar e perdia o jogo da tela.
     r.replayPassLines=false;r.replayShotLane=false;
-    r.followTargetId='ball';r.cameraOffsetX=0;r.cameraOffsetY=0;
-    r.populateFollowTargets?.();
-    this.setTool('free');
-    if(!wasEnabled)this.setEnabled(false);
     r.syncReplayAnalysisButtons?.();
     r.applyFrame(r.frameCursor);
     this.render();this.renderList();this.renderTimeline();if(publish)this.publish();

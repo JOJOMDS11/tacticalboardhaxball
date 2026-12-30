@@ -8,8 +8,13 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://haxballboard.netlify.app/:path*",
+      "source": "/",
+      "destination": "https://haxballboard.netlify.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path+",
+      "destination": "https://haxballboard.netlify.app/:path+",
       "permanent": true
     }
   ]
