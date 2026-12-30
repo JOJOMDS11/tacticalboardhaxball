@@ -2,8 +2,9 @@
 (() => {
   const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
   const btn = (text, onclick, cls = '') => { const b = el('button', text, cls); b.type = 'button'; b.onclick = onclick; return b; };
-  document.head.append(el('style', `#comunidade{position:fixed;inset:0;z-index:55;overflow:auto;background:#17151cf7;padding:16px;color:#f4f4f5}
-#comunidade[hidden]{display:none}#comunidade>div{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:10px}
+  document.head.append(el('style', `#comunidade{position:fixed;inset:0;z-index:55;overflow:auto;background:#17151cf7;padding:16px;color:#f4f4f5;box-sizing:border-box}
+#comunidade[hidden]{display:none}#comunidade>div{max-width:760px;margin:0 auto;padding-top:8px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+#comunidade h2{margin:4px 0}
 #comunidade button{padding:10px 14px}#comunidade .item{border:1px solid #403747;border-radius:10px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #comunidade .item b{flex:1;min-width:180px}#comunidade .estrela{padding:6px 8px;color:#ffe14a}#comunidade canvas{width:100%;touch-action:none;border-radius:8px}
 #comunidade input{padding:10px;font-size:16px}#comunidadeBtn.novo::after{content:" ●";color:#ffe14a;animation:pisca 1s infinite}@keyframes pisca{50%{opacity:.2}}`));

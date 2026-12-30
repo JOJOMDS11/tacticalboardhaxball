@@ -1207,7 +1207,7 @@ if(infiniteContinue){setTimeout(()=>{if(n===5&&!DIA&&lives>0){close0();void novo
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{
  if(busy||!lives)return;
- if(!o.k)return say('Escolha PASSE ou CHUTE antes de executar a etapa.');
+ if(!o.k&&!o.c&&!o.mv.some(Boolean))return say('Monta um movimento, passe ou chute primeiro — aí aperta Jogar lance.'); // PATCH-FINAL: so corrida/carregar tambem joga o lance
  $('c').scrollIntoView({block:'nearest'});
  timing(s,o);
  const order=copia(o);
@@ -1246,8 +1246,8 @@ const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).forma
 if(!c)return say('O desafio de hoje ainda não saiu.');
 DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/')+' · pontuação local, fora do ranking oficial')};$('top').append(e)}
 let toque=null;
-$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>535&&Math.abs(p.y)<80&&s.own!=null&&!congelado('primary','secondary')&&!plannedShot(o)&&!o.mv.some(m=>m&&dist(m,p)<45))mode='chute'},true);
-$('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p,toque_modo=toque.mode;toque=null;if(toque_modo!=='passe'||Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
+$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode,passes:plannedPasses(o)};if(!busy&&!mode&&p.x>535&&Math.abs(p.y)<80&&s.own!=null&&!congelado('primary','secondary')&&!plannedShot(o)&&!o.mv.some(m=>m&&dist(m,p)<45))mode='chute'},true);
+$('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p,toque_modo=toque.mode,iniPasses=toque.passes;toque=null;if(toque_modo!=='passe'||Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;if(plannedPasses(o)!==iniPasses)return; // PATCH-FINAL: clique no receptor ja criou o passe no pointerdown; pointerup nao gera o 2oconst j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
@@ -2233,7 +2233,7 @@ draw();
 </script>
 <script>// mega1420 lapis ordem arrastar
 (()=>{const ord=document.getElementById('ord');if(!ord)return;let dragEl=null;
-const numera=()=>[...ord.querySelectorAll('.order-action')].forEach((e,i)=>{e.draggable=true;e.title='Segura e arrasta pra reordenar';const n=e.querySelector('.order-name');if(n)n.textContent=n.textContent.replace(/^\d+º\s*/,'');if(n&&!/passe|chute|corre|domina/.test(n.textContent))n.textContent=(i+1)+'º '+n.textContent});
+const numera=()=>[...ord.querySelectorAll('.order-action')].forEach((e,i)=>{e.draggable=true;e.title='Segura e arrasta pra reordenar';const n=e.querySelector('.order-name');if(n)n.textContent=(i+1)+'º '+n.textContent.replace(/^\d+º\s*/,'')}); // PATCH-FINAL: rotulo sempre renumera na ordem nova
 ord.addEventListener('dragstart',e=>{dragEl=e.target.closest('.order-action')});
 ord.addEventListener('dragover',e=>{e.preventDefault();const t=e.target.closest('.order-action');if(t&&dragEl&&t!==dragEl){const r=t.getBoundingClientRect();ord.insertBefore(dragEl,(e.clientX-r.left)>r.width/2?t.nextSibling:t);numera()}});
 new MutationObserver(numera).observe(ord,{childList:true});numera()})();
@@ -3981,5 +3981,74 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
   if(conta)palco.after(conta);
  };
  arruma();setTimeout(arruma,300);setTimeout(arruma,1000);setTimeout(arruma,2200);
+})();
+</script>
+
+<script>
+// PATCH-FINAL desafio: (1) modal Infinito nao trava a aba — camada
+// antiga registrava capture DEPOIS do onclick, entao o clique rodava
+// o inicio E o modal chamava de novo (duplo). Aqui a antiga fica inerte
+// (flag) e o wrapper certo pergunta 1x, escolhe e chama 1x, destravando.
+// (2) PASSE/CHUTE ativado: segurar e arrastar um boneco vermelho move
+// ele (igual Sala de Replays); clique sem arrastar no companheiro
+// continua sendo passe pra ele.
+(()=>{try{sessionStorage.setItem('infDif1705','final')}catch(_){}
+ const infBtn=[...document.querySelectorAll('button')]
+  .find(b=>/Modo Infinito/.test(b.textContent));
+ if(infBtn&&!infBtn.dataset.finalInf){
+  infBtn.dataset.finalInf='1';
+  const orig=infBtn.onclick;
+  let perguntou=false;
+  infBtn.onclick=e=>{
+   if(perguntou)return orig?.call(infBtn,e); // casa tem busy=1: nao usar busy aqui
+   perguntou=true;
+   const box=document.createElement('div');box.id='infDifBoxFinal';
+   box.style.cssText='position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+   box.innerHTML='<div style="background:#17132a;border:3px solid #ffe14a;border-radius:16px;padding:24px;max-width:520px;width:100%;color:#fff"><h2>Modo Infinito: qual dificuldade?</h2><p><b>Fácil:</b> pode pré-visualizar só teu time, sem azul.<br><b>Difícil:</b> sem pré-visualizar, planeja tudo.</p><div style="display:flex;gap:12px"><button id="infFacilFinal" style="flex:1;font-size:19px;font-weight:900;padding:16px;cursor:pointer">🟢 FÁCIL</button><button id="infDifFinal" style="flex:1;font-size:19px;font-weight:900;padding:16px;cursor:pointer">🔴 DIFÍCIL</button></div></div>';
+   document.body.append(box);
+   const escolhe=h=>{box.remove();
+    try{hard=h?1:0;const md=document.getElementById('md');
+     if(md)md.textContent='Modo: '+(h?'Difícil':'Fácil');}catch(_){}
+    try{orig?.call(infBtn,e)}catch(_){try{busy=0;draw()}catch(__){}}};
+   box.querySelector('#infFacilFinal').onclick=()=>escolhe(false);
+   box.querySelector('#infDifFinal').onclick=()=>escolhe(true);
+   box.addEventListener('click',ev=>{if(ev.target===box)escolhe(false)});
+  };
+ }
+ // mouse arrastar boneco com PASSE/CHUTE ativado
+ const cv=document.getElementById('c');
+ if(cv&&!cv.dataset.finalDrag){
+  cv.dataset.finalDrag='1';
+  cv.addEventListener('pointerdown',e=>{
+   if(e.button>0||typeof busy==='undefined'||busy||!lives)return;
+   if(mode!=='passe'&&mode!=='chute'&&mode!=='passe2')return;
+   const p=pt(e);
+   const i=s.a.findIndex(q=>dist(q,p)<32);
+   if(i<0)return; // campo livre: mira normal do passe/chute
+   e.stopImmediatePropagation();e.preventDefault();
+   const ini=p,modeDown=mode;let arrastou=false; // onpointerup antigo zera mode antes do fim
+   const move=ev=>{const q=pt(ev);
+    if(!arrastou&&Math.hypot(q.x-ini.x,q.y-ini.y)<12)return;
+    if(!arrastou){arrastou=true;save();}
+    o.mv[i]={x:cl(q.x,PLAYER_LIMIT_X),y:cl(q.y,PLAYER_LIMIT_Y)};
+    sel=i;draw();say('Arrastando '+NM[i]+' com o mouse (PASSE continua ativado)…');};
+   const fim=ev=>{removeEventListener('pointermove',move);
+    removeEventListener('pointerup',fim);
+    if(arrastou){draw();say(NM[i]+' corre pra onde tu arrastou. Agora clica no destino do passe/chute ou Jogar lance.');return;}
+    // clique sem arrastar: comportamento de antes
+    if(modeDown==='passe'&&i!==actor()&&(s.own==null||actor()===s.own)){
+     const a=actor();
+     if(plannedPasses(o)>=1){say('Passe já marcado — clica no campo pra trocar o alvo ou arrasta um boneco pra ele correr.');return;}
+     save();const receiver=s.a[i];
+     const travel=cl(dist(s.a[a],receiver)/HAXBALL_KICK_IMPULSE,8,28);
+     o.k={i:a,t:'passe',x:cl(receiver.x+receiver.vx*travel,520),
+          y:cl(receiver.y+receiver.vy*travel,210)};
+     o.to=i;setSeq(o,[]);mode=null;draw();
+     say('Passe direcionado para '+NM[i]+'. Um passe só — Jogar lance quando quiser.');
+    }else{sel=i;draw();say(NM[i]+' selecionado. Arrasta ele pra correr, mesmo com PASSE ativado.');}};
+   addEventListener('pointermove',move);
+   addEventListener('pointerup',fim);
+  },true);
+ }
 })();
 </script>

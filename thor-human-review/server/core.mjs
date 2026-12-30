@@ -751,6 +751,9 @@ export function memoryStore() {
       if (data.has(key)) return false;
       data.set(key, structuredClone(value)); return true;
     },
+    // PATCH-FINAL: core usa store.set (lab/versions/latest); faltava
+    // aqui e no wrapper de blobs — publicar lab quebrava.
+    async set(key, value) { data.set(key, structuredClone(value)); return true; },
     async list(prefix) { return [...data.keys()].filter(k => k.startsWith(prefix)).sort(); },
     async delete(key) { return data.delete(key); },
     _data: data
@@ -4135,6 +4138,9 @@ export function createHandler({ store: storeRaw, env }) {
             const frases = opiniao.split(/(?<=[.!?])\s+/).filter(Boolean);
             return { ...a,
               nome: nomeFixo[id] || nomesAv[id] || a.nome || id || 'avaliador',
+              // PATCH-FINAL: texto inteiro do THOR sobre o avaliador vai
+              // junto (sem corte); tabela mostra resumo + Ver mais.
+              textoInteiro: opiniao || a.fezSentido || '',
               fezSentido: a.fezSentido || frases.slice(0,2).join(' ') || '—',
               pulga: a.pulga || frases.find(x=>/pulga|dúvida|duvida|ficou|conferir|voltar/i.test(x)) ||
                 'Sem pulga registrada neste dia — o que ele escreveu não deixou dúvida aberta pra mim.' };
@@ -4923,6 +4929,20 @@ export function createHandler({ store: storeRaw, env }) {
           for (const k of await store.list(prefixo)) { const v=await store.get(k).catch(()=>null);
             const d=v?.date||v?.data||String(k).match(/\d{4}-\d{2}-\d{2}/)?.[0]; if(d) set.add(d); } return set; };
         const [plays,bifs] = await Promise.all([diasDe('plays/'),diasDe('bifurcations/')]);
+        // PATCH-FINAL: badge conta ITENS pendentes, nao dias (1 dia com
+        // 3 bifurcacoes mostrava "(1)" e parecia 1 item).
+        const itensDe = async (prefixo, campo) => { let total = 0;
+          for (const k of await store.list(prefixo)) {
+            const v = await store.get(k).catch(() => null);
+            const arr = v?.[campo] || v?.items || v?.challenges || [];
+            total += Array.isArray(arr) ? arr.length : 0; } return total; };
+        const feitosDe = async (prefixo) => { let total = 0;
+          for (const k of await store.list(prefixo)) {
+            const v = await store.get(k).catch(() => null);
+            if ((v?.reviewerId || '') === me.reviewerId) total++; } return total; };
+        const [playsItens, bifsItens, revItens, votosItens] = await Promise.all([
+          itensDe('plays/', 'plays'), itensDe('bifurcations/', 'items'),
+          feitosDe('reviews/'), feitosDe('bifurcation-votes/')]);
         const minhas = async (prefixo) => { const set=new Set();
           for (const k of await store.list(prefixo)) { const v=await store.get(k).catch(()=>null);
             if ((v?.reviewerId||'')===me.reviewerId && (v?.date||v?.data)) set.add(v.date||v.data); } return set; };
@@ -4930,7 +4950,9 @@ export function createHandler({ store: storeRaw, env }) {
         let cofreAbertas = 0;
         try { cofreAbertas = (await gerarDuvidasCofre()).duvidas.length; } catch {}
         return json({ ok:true, avaliacaoDias:[...plays].filter(d=>!rev.has(d)).length,
-          bifurcacaoDias:[...bifs].filter(d=>!votos.has(d)).length, cofreAbertas });
+          bifurcacaoDias:[...bifs].filter(d=>!votos.has(d)).length, cofreAbertas,
+          avaliacaoItens: Math.max(0, playsItens - revItens),
+          bifurcacaoItens: Math.max(0, bifsItens - votosItens) });
       }
       if (route === '/cofre/duvidas' && request.method === 'GET') { // todos avaliadores, isolado por pessoa
         return json(await gerarDuvidasCofre());
@@ -5212,9 +5234,29 @@ export function createHandler({ store: storeRaw, env }) {
         for (const d of (diaPostado?.desafios || [])) {
           const aberto = respondidos.has(d.n);
           const prova = aberto ? await provaSeladaDe(date, d.n) : null;
+          // PATCH-FINAL solucao: o que exibe E a prova selada (fonte
+          // unica); lance que perdeu/gol encerra — ordens depois do
+          // desfecho nao continuam; totalLances = ordens reais (nao 3/2).
+          const ordensProva = Array.isArray(prova?.orders) && prova.orders.length
+            ? prova.orders : (d.solucao?.orders || []);
+          const fimIdx = ordensProva.findIndex(o =>
+            o && (o.fim === 'perdeu' || o.fim === 'gol' ||
+                  o.resultado === 'perdeu' || o.resultado === 'gol'));
+          const ordensFinais = fimIdx >= 0
+            ? ordensProva.slice(0, fimIdx + 1) : ordensProva;
+          const solucaoAberta = { ...d.solucao,
+            orders: ordensFinais,
+            ordens: (Array.isArray(prova?.ordens) && prova.ordens.length
+              ? prova.ordens : (d.solucao?.ordens || []))
+              .slice(0, Math.max(ordensFinais.length, 1) * 4),
+            totalLances: ordensFinais.length,
+            encerrada: fimIdx >= 0 || d.solucao?.perdeu === true ||
+              d.solucao?.gol === true,
+            fonteOrdens: prova ? 'prova-selada' : 'solucao-postada' };
           desafiosVisiveis.push({ ...d,
-            solucao: aberto ? d.solucao : { ...d.solucao, gol: null,
-              nota: null, parcial: null, resultadoEscondido: true },
+            solucao: aberto ? solucaoAberta : { ...d.solucao, gol: null,
+              nota: null, parcial: null, resultadoEscondido: true,
+              totalLances: (d.solucao?.orders || []).length },
             provaSelada: { hash: d.provaSelada?.hash || prova?.hash || null,
               selada: !!(d.provaSelada?.hash || prova), aberta: aberto },
             provaAberta: aberto && prova
@@ -5233,6 +5275,9 @@ export function createHandler({ store: storeRaw, env }) {
           note: 'Exame externo: so isto mede evolucao. Desafio proprio ' +
             'treina e expoe erro, nao prova que ele ficou mais esperto.' };
         return json({ ok: true, date, hoje: todaySaoPaulo(),
+          // PATCH-FINAL: dia futuro (preparado pra amanha) vem marcado,
+          // pagina nao apresenta amanha como se fosse hoje.
+          ehFuturo: date > todaySaoPaulo(),
           postado: !!diaPostado, diasPostados, dias, exameExterno,
           desafios: desafiosVisiveis,
           postedAt: diaPostado?.postedAt || null, versao: diaPostado?._versao || null,

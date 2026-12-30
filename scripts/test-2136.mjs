@@ -13,7 +13,7 @@ t('mapa caixa+botao juntos',m.includes('mapaCaixaEnviar2136'));
 t('mapa envia 2 temas',m.includes("opcaoEscolhida:opcaoSel.join(' + ')"));
 const l=r('public/hbr2-desafio/latest.html');
 t('latest versions->html',l.includes('/lab/versions')&&l.includes('/lab/html?date='));
-t('latest blob sem document.write',l.includes('createObjectURL')&&!l.includes('document.write('));
+t('latest mesma origem sem blob',!l.includes('createObjectURL')&&l.includes('document.write(html)')); // PATCH-FINAL: Blob quebrava API/campo
 const c=r('thor-human-review/server/core.mjs');
 t('core latest varre blobs',c.includes("store.list('lab/html/')"));
 console.log('test-2136 OK',n,'asserts');

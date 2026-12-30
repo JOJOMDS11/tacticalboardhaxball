@@ -1636,12 +1636,17 @@ const coleta = coletaData?.fundamentos || null;
           state.jogadoresNotados = diaryPayload?.jogadoresNotados || abs?.jogadoresNotados || [];
           state.jogadoresFonte = diaryPayload?.jogadoresNotadosFonte || abs?.jogadoresNotadosFonte || "";
           renderJogadoresNotados();
-          await loadModel();
+          // PATCH-FINAL: secoes em paralelo — neural lento nao segura
+          // avaliadores/jogadores (timeout nao trava a pagina).
           renderEvaluatorsTable(listRoot, ev);
+          void loadModel();
         } catch {
           const msg = "Entra na avaliação humana como jojos (adm) pra ver modelo, avaliações dos outros e avaliadores.";
           reviewsRoot.replaceChildren(node("div", "empty", msg));
           listRoot.replaceChildren(node("div", "empty", msg));
+          // PATCH-FINAL: neural/jogadores tambem saem do Carregando
+          $("modelBox")?.replaceChildren(node("div", "empty", msg));
+          $("jogadoresNotadosList")?.replaceChildren(node("div", "empty", msg));
         }
       }
       async function renderDiary() {
@@ -1726,7 +1731,35 @@ const coleta = coletaData?.fundamentos || null;
             thead.append(hr);tab.append(thead);const tb=node("tbody");
             avs.forEach(a=>{const tr=node("tr");
               const conc=a.concorda===true?"✅ concordo":a.concorda===false?"❌ discordo":(a.veredito||a.opiniao||"🤔 meio-termo / dúvida");
-              [({"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.nome]||a.nome||{"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.reviewerId]||a.reviewerId||"avaliador"),conc,a.fezSentido||a.feedback||a.pensamento||String(a.opiniao||"").split(/(?<=[.!?])\s+/).slice(0,2).join(" ")||"—",a.pulga||String(a.opiniao||"").split(/(?<=[.!?])\s+/).find(x=>/pulga|dúvida|duvida|ficou|conferir|voltar/i.test(x))||"Sem pulga registrada neste dia — o que ele escreveu não deixou dúvida aberta pra mim."].forEach(t=>tr.append(node("td","",String(t))));
+              const nomeAv=({"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.nome]||a.nome||{"avaliador-1":"jojos","avaliador-2":"kun","avaliador-3":"viooo","avaliador-4":"jpz","avaliador-5":"thigas"}[a.reviewerId]||a.reviewerId||"avaliador");
+              // PATCH-FINAL: THOR escreve quanto quiser sobre o avaliador;
+              // tabela = resumo curto + Ver mais abre popout legivel com
+              // o texto INTEIRO; fechar (botao/Esc/fundo) volta pra tabela.
+              const inteiro=String(a.textoInteiro||a.opiniao||a.feedback||a.pensamento||"");
+              const resumo=String(a.fezSentido||inteiro.split(/(?<=[.!?])\\s+/).slice(0,2).join(" ")||"—");
+              const tdResumo=node("td","",resumo.length>220?resumo.slice(0,220)+"…":resumo);
+              if(inteiro.length>resumo.length||inteiro.length>220){
+                const vm=node("button","","Ver mais");vm.type="button";
+                vm.className="ver-mais-avaliador";
+                vm.addEventListener("click",()=>{
+                  const fundo=node("div","av-popout-fundo");
+                  fundo.style.cssText="position:fixed;inset:0;z-index:99999;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px";
+                  const caixa=node("div","av-popout");
+                  caixa.style.cssText="background:#17132a;border:3px solid #a78bfa;border-radius:16px;padding:22px;max-width:720px;width:100%;max-height:88vh;overflow:auto;color:#fff";
+                  const fechar=node("button","","✕ Fechar");fechar.type="button";
+                  fechar.style.cssText="float:right;padding:10px 16px;font-weight:900;cursor:pointer";
+                  const corpo=node("p","",inteiro);
+                  corpo.style.cssText="white-space:pre-wrap;font-size:17px;line-height:1.65;margin:12px 0 0";
+                  const fecha=()=>{fundo.remove();document.removeEventListener("keydown",esc);vm.focus();};
+                  const esc=e=>{if(e.key==="Escape")fecha();};
+                  fechar.addEventListener("click",fecha);
+                  fundo.addEventListener("click",e=>{if(e.target===fundo)fecha();});
+                  document.addEventListener("keydown",esc);
+                  caixa.append(fechar,node("h3","","🧠 O que eu pensei de "+nomeAv),corpo);
+                  fundo.append(caixa);document.body.append(fundo);fechar.focus();});
+                tdResumo.append(document.createElement("br"),vm);}
+              tr.append(node("td","",nomeAv),node("td","",conc),tdResumo,
+                node("td","",String(a.pulga||inteiro.split(/(?<=[.!?])\\s+/).find(x=>/pulga|dúvida|duvida|ficou|conferir|voltar/i.test(x))||"Sem pulga registrada neste dia — o que ele escreveu não deixou dúvida aberta pra mim.")));
               tb.append(tr)});
             tab.append(tb);wrap.append(tab);avSec.append(wrap)}
           box.append(avSec);
@@ -3373,7 +3406,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
  setTimeout(limpa,800);
  fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
   .then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;
-   [['/hbr2-avaliacao.html',d.avaliacaoDias],['/hbr2-bifurcacao.html',d.bifurcacaoDias],['/hbr2-cofre.html',d.cofreAbertas]]
+   [['/hbr2-avaliacao.html',d.avaliacaoItens??d.avaliacaoDias],['/hbr2-bifurcacao.html',d.bifurcacaoItens??d.bifurcacaoDias],['/hbr2-cofre.html',d.cofreAbertas]]
    .forEach(function(par){var a=document.querySelector('.thor-big-nav a[href="'+par[0]+'"]');
     if(a&&par[1]){a.classList.add('thor-devendo');
      a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+par[1]+')';}});
@@ -4072,6 +4105,14 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  graficos();timelineLegivel();mapaLegivel();
  const vt=$('voltarTopo');if(vt)vt.textContent='⬆ Voltar ao topo';
 })();
+</script>
+<script>
+// PATCH-FINAL watchdog Modelos: secao que nao respondeu em 15s vira
+// aviso honesto, nunca "Carregando..." eterno.
+setTimeout(()=>{document.querySelectorAll('#modelBox,#evaluatorsList,#jogadoresNotadosList,#ctStatus').forEach(el=>{
+ if(el&&/Carregando/.test(el.textContent)){
+  el.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',
+   textContent:'Demorou demais pra responder (timeout). Tenta Atualizar — se persistir, a API/blobs pode estar fora.'}));}});},15000);
 </script>
 </body>
 </html>
