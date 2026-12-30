@@ -1174,11 +1174,22 @@ export function jogadaRealCofre(e) {
     : Array.isArray(c.frames) && c.frames.length ? c.frames
     : Array.isArray(c.A) && c.A.length ? c.A : null;
   if (!frames || frames.length < 2) return null;
-  const t0 = Number(frames[0]?.tick) || 0;
-  const t1 = Number(frames[frames.length-1]?.tick) || 0;
-  const duracaoSeg = Math.round(Math.max(0,(t1-t0)/60)*10)/10;
-  if (!(duracaoSeg > 0) || duracaoSeg > 30.5) return null;
-  return { frames, duracaoSeg, focalId: c.focalId ?? null,
+  // auditoria 30/12: cena real >30s ou sem tick era descartada e o
+  // cofre zerava. Corta nos 30s (frames reais) e normaliza tick
+  // ausente pelo indice, sem inventar cena.
+  let fs = frames;
+  const t0 = Number(fs[0]?.tick) || 0;
+  let t1 = Number(fs[fs.length-1]?.tick) || 0;
+  if (!(t1 > t0)) {
+    fs = fs.map((f,i) => ({ ...f, tick: i*6 }));
+    t1 = fs[fs.length-1].tick;
+  } else if ((t1-t0)/60 > 30) {
+    fs = fs.filter(f => ((Number(f?.tick)||0)-t0)/60 <= 30);
+    if (fs.length < 2) fs = frames.slice(0,2);
+    t1 = Number(fs[fs.length-1]?.tick) || t0;
+  }
+  const duracaoSeg = Math.round(Math.max(0.1,(t1-t0)/60)*10)/10;
+  return { frames: fs, duracaoSeg, focalId: c.focalId ?? null,
     resultado: c.resultado || e?.resultado || null };
 }
 
@@ -2246,10 +2257,8 @@ export function createHandler({ store: storeRaw, env }) {
       // 04:00 igual avaliação humana: reflexão/diário, sem treinar a
       // rede (não tem par A/B). Append-only, última revisão manda.
       const thorDesafioFeedbacks = async () => {
-        const out = [];
-        for (const k of await store.list('thor-desafio-feedback/')) {
-          const r = await store.get(k); if (r) out.push(r);
-        }
+        const out = (await getMany(
+          await store.list('thor-desafio-feedback/'))).filter(Boolean);
         return out.sort((a, b) => String(a.recordedAt)
           .localeCompare(String(b.recordedAt)));
       };
@@ -2260,13 +2269,12 @@ export function createHandler({ store: storeRaw, env }) {
         // absorcao: estrela antiga nao abre resultado novo nem entra
         // no mental. Historico fica no store, memoria nao e tocada.
         const latest = new Map();
-        const apagadoAte = new Map();
-        for (const r of await thorDesafioFeedbacks()) {
-          if (!apagadoAte.has(r.date)) {
-            const dia = await diaDesafiosPostado(r.date);
-            apagadoAte.set(r.date, dia?.feedbackApagadoAteVersao || 0);
-          }
-          if ((r.desafioVersao || 1) <= apagadoAte.get(r.date)) continue;
+        const fbs = await thorDesafioFeedbacks();
+        const datas = [...new Set(fbs.map(r => r.date).filter(Boolean))];
+        const apagadoAte = new Map(await Promise.all(datas.map(async d =>
+          [d, (await diaDesafiosPostado(d))?.feedbackApagadoAteVersao || 0])));
+        for (const r of fbs) {
+          if ((r.desafioVersao || 1) <= (apagadoAte.get(r.date) || 0)) continue;
           latest.set(r.date + '/' + r.desafio, r);
         }
         return [...latest.values()];
@@ -2274,13 +2282,8 @@ export function createHandler({ store: storeRaw, env }) {
       // Cofre: 200 jogadas curtas em números, 1 registro por entrada.
       // É memória de trabalho (não voto): entrada removida na revisão
       // sai do store; o diário da absorção guarda o resumo do porquê.
-      const cofreEntries = async () => {
-        const out = [];
-        for (const k of await store.list('thor-cofre/entries/')) {
-          const e = await store.get(k); if (e) out.push(e);
-        }
-        return out;
-      };
+      const cofreEntries = async () => (await getMany(
+        await store.list('thor-cofre/entries/'))).filter(Boolean);
       // Timeline do cofre (só adm, Modelos; sem inbox): o que ele
       // apagou/salvou, com marca/nota/motivo e contagem de feedback
       // quando existe. Evento leve, sem cena/números; apagar a
@@ -3530,11 +3533,10 @@ export function createHandler({ store: storeRaw, env }) {
       // interpretada. Escopo anti-vazamento: itens que o solicitante já
       // votou (pendentes são só contagens).
       if (route === '/bifurcation/metrics' && request.method === 'GET') {
-        const votes = await bifurcationVotes();
-        const sets = [];
-        for (const k of await store.list('bifurcations/')) {
-          const set = await store.get(k); if (set) sets.push(set);
-        }
+        const [votes, setsBrutos] = await Promise.all([
+          bifurcationVotes(),
+          getMany(await store.list('bifurcations/'))]);
+        const sets = setsBrutos.filter(Boolean);
         sets.sort((a, b) => a.date.localeCompare(b.date));
         const myKeys = new Set(votes.filter(v => v.reviewerId === me.reviewerId)
           .map(v => v.date + '/' + v.itemId));
@@ -4945,9 +4947,8 @@ export function createHandler({ store: storeRaw, env }) {
         if (!entriesProntas && hit && Date.now() - hit.at < 60000) return hit.valor;
         const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
         const entries = decidirCofre(entriesProntas || await cofreEntries());
-        const fbs = [];
-        for (const k of await store.list('thor-cofre-duvida-feedback/')) {
-          const v = await store.get(k); if (v) fbs.push(v); }
+        const fbs = (await getMany(
+          await store.list('thor-cofre-duvida-feedback/'))).filter(Boolean);
         const minhasFbs = fbs.filter(ehMinha); const respondidas = new Set(minhasFbs.map(f => f.entryId));
         // Respondida nao volta (jojos 29/12: enviou e parecia ter que
         // digitar tudo de novo): casa tambem por playId, porque o
@@ -4965,9 +4966,10 @@ export function createHandler({ store: storeRaw, env }) {
             else colheIds(val, prof+1);
           }
         };
-        for (const prefixo of ['bifurcations/','challenges/',
-            'desafios-do-dia/','plays/','reviews/'])
-          for (const k of await store.list(prefixo)) colheIds(await store.get(k));
+        const chavesFora = (await Promise.all(['bifurcations/','challenges/',
+            'desafios-do-dia/','plays/','reviews/']
+          .map(prefixo => store.list(prefixo).catch(() => [])))).flat();
+        for (const v of await getMany(chavesFora)) colheIds(v);
         const opcoesDistintas = ops => {
           const kinds = (ops || []).map(o => Array.isArray(o) ? o[0] : o)
             .filter(Boolean);
@@ -4985,6 +4987,14 @@ export function createHandler({ store: storeRaw, env }) {
         // Obrigatorio 3 reais: se usadosFora (plays/bifurcacoes antigas
         // com mesmo playId) zerou, relaxa so isso; respondida nunca volta.
         if (candidatas.length < 3) candidatas = entries.filter(e => ehEstudo(e) && !respondidas.has(e.entryId) && !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e))
+          .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
+        // auditoria 30/12: timeline salvou mas duvidas=0. Ultimo
+        // relaxo seguro: cena real guardada de qualquer origem que
+        // nao seja outro sistema; respondida nunca volta.
+        if (candidatas.length < 3) candidatas = entries.filter(e =>
+          !['bifurcacao','desafio','avaliacao'].includes(e.origem) &&
+          !respondidas.has(e.entryId) &&
+          !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e))
           .sort((a,b) => Math.abs(a.notaThor-5.5) - Math.abs(b.notaThor-5.5));
         const diagnostico = { versaoCofre: 'jogada-real-v2',
           entradas: entries.length,
@@ -5027,7 +5037,8 @@ export function createHandler({ store: storeRaw, env }) {
           if (!escolhidas.includes(e) && !repetida(e)) pega(e);
         }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
-          playId: e.playId, date: e.date || todaySaoPaulo(),
+          playId: e.playId, date: todaySaoPaulo(),
+          jogadaDate: e.date || null,
           category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
           criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
           quem: quemDuvidaCofre(e),
@@ -5040,7 +5051,29 @@ export function createHandler({ store: storeRaw, env }) {
           duracaoSeg: jogadaRealCofre(e).duracaoSeg,
           resultado: jogadaRealCofre(e).resultado,
           origem: 'cofre-proprio' }));
-        const resultadoCofre = { ok: true, duvidas, totalDuvidas: candidatas.length,
+        const calendarioCofre = (() => {
+          const porDia = new Map();
+          const hoje = todaySaoPaulo();
+          const ontem = new Date(Date.now() - 864e5)
+            .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+          for (const f of minhasFbs) {
+            if (!f.date || !['bom','ruim','duvida'].includes(f.veredito)) continue;
+            const g = porDia.get(f.date) || { date: f.date, feitas: new Set() };
+            g.feitas.add(f.entryId); porDia.set(f.date, g);
+          }
+          for (const d of [ontem, hoje]) if (!porDia.has(d))
+            porDia.set(d, { date: d, feitas: new Set() });
+          return [...porDia.values()].sort((a,b) => a.date.localeCompare(b.date))
+            .map(g => { const abertas = g.date === hoje ? duvidas.length : 0;
+              const respondidos = Math.min(3, g.feitas.size);
+              const total = Math.max(respondidos + abertas,
+                g.date === hoje || respondidos ? 3 : 0);
+              return { date: g.date, respondidos, total,
+                estado: total && respondidos >= total ? 'feito' : 'aberto' }; })
+            .filter(g => g.total > 0);
+        })();
+        const resultadoCofre = { ok: true, duvidas, calendario: calendarioCofre,
+          totalDuvidas: candidatas.length,
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
           jaFeitasHoje: new Set(minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
@@ -5213,7 +5246,7 @@ export function createHandler({ store: storeRaw, env }) {
             temaDuvida: nova.temaDuvida || e.temaDuvida || null,
             temaPensarDia: nova.temaPensarDia || e.temaPensarDia || null,
             resultado: nova.resultado || e.resultado || null,
-            atualizadoEm: todaySaoPaulo() } : e;
+            date: todaySaoPaulo(), atualizadoEm: todaySaoPaulo() } : e;
         });
         // Teto 200 expulsava as jogadas novas COM cena (duvidas=0 com
         // comCenaReal=18): cena real do estudo entra, sai sem cena.
@@ -5354,7 +5387,8 @@ export function createHandler({ store: storeRaw, env }) {
         // Estado de cada dia postado pro calendário colorido:
         // verde = em aberto (falta responder), vermelho = já fiz (5/5).
         const dias = diasPostados.map(d => {
-          const respondidos = latest.filter(r => r.date === d).length;
+          const respondidos = Math.min(5, new Set(latest
+            .filter(r => r.date === d).map(r => r.desafio)).size);
           return { date: d, respondidos, total: 5,
             estado: respondidos >= 5 ? 'feito' : 'aberto' };
         });
@@ -7064,23 +7098,46 @@ export function createHandler({ store: storeRaw, env }) {
         let comPosicao = 0;
         for (const e of entradas) {
           const jog = jogadaRealCofre(e);
-          const frames = jog?.frames || e?.cena?.jogada || e?.cena?.A || [];
-          const f = frames[Math.floor(frames.length / 2)];
-          const bola = Array.isArray(f?.ball) ? f.ball
-            : f?.ball ? [f.ball.x, f.ball.y] : null;
-          if (!bola || !Number.isFinite(bola[0])) continue;
-          comPosicao++;
-          const col = Math.max(0, Math.min(5, Math.floor((bola[0] + 550) / 1100 * 6)));
-          const lin = Math.max(0, Math.min(3, Math.floor((bola[1] + 240) / 480 * 4)));
-          const zona = lin + '-' + col;
+          const frames = jog?.frames || e?.cena?.jogada || e?.cena?.frames ||
+            e?.cena?.A || e?.frames || e?.jogada || [];
           const peso = e.marca === 'duvida' ? 3 : 1;
           const quem = quemDuvidaCofre(e);
           const pos = ['GK', 'VL', 'PV'].includes(quem?.role) ? quem.role : null;
-          mapas.geral[zona] = (mapas.geral[zona] || 0) + peso;
-          if (pos) mapas[pos][zona] = (mapas[pos][zona] || 0) + peso;
+          const pontos = [];
+          const passo = Math.max(1, Math.floor(frames.length / 12));
+          for (let i = 0; i < frames.length; i += passo) {
+            const f = frames[i];
+            let bola = Array.isArray(f?.ball) ? f.ball
+              : f?.ball ? [f.ball.x, f.ball.y] : null;
+            if (!bola && quem?.id != null) {
+              const q = (f?.players || f?.entities || []).find(q =>
+                String(Array.isArray(q) ? q[0] : q?.id) === String(quem.id));
+              if (q) bola = Array.isArray(q) ? [q[3], q[4]] : [q.x, q.y];
+            }
+            if (bola && Number.isFinite(Number(bola[0])) &&
+                Number.isFinite(Number(bola[1]))) pontos.push(bola);
+          }
+          const direta = e?.ball || e?.bola || e?.posicaoBola;
+          if (!pontos.length && direta) pontos.push(
+            Array.isArray(direta) ? direta : [direta.x, direta.y]);
+          if (!pontos.length) continue;
+          comPosicao++;
+          for (const bola of pontos) {
+            const bx = Math.abs(bola[0]) > 700 ? bola[0] - 620 : bola[0];
+            const by = Math.abs(bola[1]) > 400 ? bola[1] - 270 : bola[1];
+            const col = Math.max(0, Math.min(5, Math.floor((bx + 620) / 1240 * 6)));
+            const lin = Math.max(0, Math.min(3, Math.floor((by + 270) / 540 * 4)));
+            const zona = lin + '-' + col;
+            const w = peso / pontos.length;
+            mapas.geral[zona] = (mapas.geral[zona] || 0) + w;
+            if (pos) mapas[pos][zona] = (mapas[pos][zona] || 0) + w;
+          }
           const cat = String(e.category || 'lance').replace(/_/g, ' ');
           cats[cat] = (cats[cat] || 0) + peso;
         }
+        for (const mapa of Object.values(mapas))
+          for (const z of Object.keys(mapa))
+            mapa[z] = Math.round(mapa[z] * 10) / 10;
         const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1])
           .slice(0, 5).map(([c]) => c);
         const opcoes = pos => [

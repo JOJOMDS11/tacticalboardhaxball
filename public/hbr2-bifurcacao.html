@@ -303,10 +303,11 @@ async function api(path,opts={}){
  // jojos 29/12: erro/timeout tenta de novo sozinho 2x antes de
  // mostrar erro (resumo demorou 1h por erro na primeira).
  let ultimoErro=null;
- for(let tentativa=0;tentativa<3;tentativa++){
+ const maxTent=opts.tentativas||3;
+ for(let tentativa=0;tentativa<maxTent;tentativa++){
   if(tentativa)await new Promise(r=>setTimeout(r,tentativa*900));
   let r;
-  try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}
+  try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(opts.timeoutMs||10000),...opts});}
   catch(e){ultimoErro=new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s), tentei 3 vezes. Confere a conexão e recarrega a página.':'Sem conexão com o servidor, tentei 3 vezes. Recarrega a página.');continue;}
   const d=await r.json().catch(()=>({}));
   if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}
@@ -784,7 +785,7 @@ async function loadDate(nextDate){
 }
 async function loadMetrics(){
  try{
-  const m=await api('/bifurcation/metrics');
+  const m=await api('/bifurcation/metrics',{timeoutMs:8000,tentativas:2});
   const pct=v=>v===null||v===undefined?'sem dados':Math.round(v*100)+'%';
   const myPending=m.pending[me.reviewerId]?.pendingCount??0;
   $('metrics').innerHTML=[
@@ -798,7 +799,9 @@ async function loadMetrics(){
     ' · A '+d.choices.A+' × B '+d.choices.B+
     (d.comparisons.length?' · '+d.comparisons.map(c=>c.topic+': '+c.result).join('; '):'')+'</p>').join('')
    :'<p class="muted">Sem divergência interpretada nos itens que já votaste.</p>';
- }catch(err){$('metrics').innerHTML='<div class="empty"></div>';$('metrics').firstChild.textContent=err.message;}
+ }catch(err){$('metrics').innerHTML='<div class="empty">Métricas não carregaram: <span></span> <button type="button" id="metricsRetry">↻ Tentar de novo</button></div>';
+  $('metrics').querySelector('span').textContent=err.message;
+  $('metricsRetry').onclick=()=>{$('metrics').innerHTML='<div class="empty">Carregando métricas…</div>';loadMetrics()};}
 }
 document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
@@ -817,7 +820,7 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
  const data=await api('/bifurcation');sets=data.sets;renderCalendar();
  if(sets.length)await loadDate(sets[0].date);
  else{$('items').innerHTML='<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';}
- await metricas;
+ void metricas; // metricas nao seguram a pagina (auditoria 30/12)
 })().catch(err=>{$('who').textContent=err.message;});
 </script>
 <script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>

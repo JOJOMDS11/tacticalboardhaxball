@@ -663,12 +663,21 @@ const ESCALA_SOLUCAO={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Boa',5:'Muito
 const ratingBucket=v=>v<=2?'ruim':v===3?'mais_ou_menos':'boa';
 
 async function api(path,opts={}){
-  const r=await fetch('/api/thor-review'+path,{credentials:'same-origin',
-    headers:{'Content-Type':'application/json'},...opts});
-  const d=await r.json().catch(()=>({}));
-  if(r.status===401){showLogin();throw new Error('Sessão expirada — entra de novo.')}
-  if(!r.ok)throw new Error(d.error||('Erro '+r.status));
-  return d;
+  let ultimo=null;
+  for(let t=0;t<3;t++){
+    if(t)await new Promise(r=>setTimeout(r,t*800));
+    let r;
+    try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      signal:AbortSignal.timeout(12000),...opts});}
+    catch(e){ultimo=new Error('Demorou demais / sem conexão — tentei 3 vezes.');continue}
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401){showLogin();throw new Error('Sessão expirada — entra de novo.')}
+    if(r.ok)return d;
+    ultimo=new Error(d.error||('Erro '+r.status));
+    if(![502,503,504].includes(r.status))throw ultimo;
+  }
+  throw ultimo;
 }
 function showLogin(){
   if($('loginOverlay'))return;
@@ -1412,8 +1421,11 @@ async function render(){
     $('save').disabled=false;
   };
 }
+let loadSeq=0;
 async function loadPend(){
-  try{const d=await api('/thor-desafios?date='+date);
+  const seq=++loadSeq,reqDate=date;
+  try{const d=await api('/thor-desafios?date='+reqDate);
+    if(seq!==loadSeq||reqDate!==date)return false; // resposta velha nao sobrescreve contador/dia
     feedbacks=Object.fromEntries(d.feedbacks.map(f=>[f.desafio,f]));
     diaPostado=d.postado?{desafios:d.desafios||[],postedAt:d.postedAt}:null;
     diasPostados=d.diasPostados||[];diasInfo=d.dias||[];
@@ -1426,11 +1438,16 @@ async function loadPend(){
       +(d.postado
       ?'✓ postado · solução gerada ao postar · ':'ainda não postado · ')
       +'pendente pra absorção das 04:00: <b>'+d.pendenteAbsorcao+'</b>';
-  }catch(e){$('pendChip').textContent=e.message}
+    return true;
+  }catch(e){if(seq!==loadSeq)return false;$('pendChip').textContent=e.message;throw e}
 }
 async function loadDay(){
   stopAnim();
-  try{await loadPend();render();}
+  try{const ok=await loadPend();if(ok!==false)render();}
+  catch(e){$('panel').innerHTML='<h2 style="margin:4px 0 8px">Solução de '
+    +date.split('-').reverse().join('/')+' não carregou</h2><p class="muted">'
+    +e.message+'</p><button type="button" id="solRetry" class="primary">↻ Tentar de novo</button>';
+   $('solRetry').onclick=()=>loadDay();}
   finally{if(window.thorLoadingFim)thorLoadingFim();}
 }
 /* Calendário próprio: o nativo não aceita cor por dia.
