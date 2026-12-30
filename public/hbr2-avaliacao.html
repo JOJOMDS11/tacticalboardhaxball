@@ -174,12 +174,10 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 .player.time-vermelho .papel{background:#e5484d}
 .player.time-azul .papel{background:#5b7cff}
 .player.papel-gk{box-shadow:inset 0 0 0 1px #ffc95c66}
-@media(min-width:1120px){
- main.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);gap:12px;align-items:start}
- main.wrap>.hero,main.wrap>section.card:first-of-type,main.wrap>section.card.section:last-of-type,main.wrap>details{grid-column:1/-1}
- main.wrap>.layout.section{display:grid;grid-template-columns:1fr;gap:12px;margin-top:0}
- main.wrap>section.card.section{margin-top:0;min-width:0}
-}
+.elenco-head{font-weight:900;font-size:14px;margin:12px 0 8px;padding:7px 10px;border-radius:8px;border:1px solid #2a2650}
+.elenco-head.time-vermelho{background:#e5484d26;color:#ffb3b8}
+.elenco-head.time-azul{background:#5b7cff26;color:#b9c6ff}
+.elenco-head:first-child{margin-top:0}
 @media(max-width:1119px){.layout{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 html,body{overflow-x:hidden}
@@ -688,12 +686,12 @@ async function selectPlay(key){
    :'🤖 Opinião do THOR escondida até confirmares a tua avaliação — sem spoiler.';
  loadReplay(); // um lance por vez: trocar para o anterior e volta ao início
  $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
- for(const p of current.players||[]){
+ let __ultimoTime=null;for(const p of [...(current.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){if(p.team!==__ultimoTime){__ultimoTime=p.team;const h=document.createElement('div');h.className='elenco-head '+(p.team==='blue'?'time-azul':'time-vermelho');h.textContent=p.team==='blue'?'🔵 Elenco azul':'🔴 Elenco vermelho';$('players').append(h);}
   const saved=savedPlayers.get(p.playerKey);
   playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
   const div=document.createElement('div');div.className='player '+(p.team==='blue'?'time-azul':'time-vermelho')+(p.role?' papel-'+String(p.role).toLowerCase():'');
   const head=document.createElement('div');head.className='player-head';
-  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));if(p.role){const selo=document.createElement('span');selo.className='papel';selo.textContent=p.role;head.append(selo);}if(pl.role){const selo=document.createElement('span');selo.className='papel';selo.textContent=pl.role;head.append(selo);}head.append(name);
+  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));if(p.role){const selo=document.createElement('span');selo.className='papel';selo.textContent=p.role;head.append(selo);}head.append(name);
   for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
   const seg=document.createElement('div');seg.className='seg';
   for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
@@ -740,10 +738,10 @@ function buildModalOptions(){
  if(!(current?.players||[]).length){
   box.innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  }
- for(const pl of current?.players||[]){
+ let __ultimoTimeM=null;for(const pl of [...(current?.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){if(pl.team!==__ultimoTimeM){__ultimoTimeM=pl.team;const h=document.createElement('div');h.className='elenco-head '+(pl.team==='blue'?'time-azul':'time-vermelho');h.textContent=pl.team==='blue'?'🔵 Elenco azul':'🔴 Elenco vermelho';box.append(h);}
   if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
   const state=playerState[pl.playerKey];
-  const div=document.createElement('div');div.className='player '+(p.team==='blue'?'time-azul':'time-vermelho')+(p.role?' papel-'+String(p.role).toLowerCase():'');
+  const div=document.createElement('div');div.className='player '+(pl.team==='blue'?'time-azul':'time-vermelho')+(pl.role?' papel-'+String(pl.role).toLowerCase():'');
   const head=document.createElement('div');head.className='player-head';
   const rl=[...currentRoles.values()].find(v=>pl.role&&v.role===pl.role&&(pl.team==='blue')===(v.label.endsWith('azul')));
   const name=document.createElement('strong');

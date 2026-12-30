@@ -3631,13 +3631,20 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  const caixa2=el('div','mr-caixa-etapa2');
  caixa2.style.cssText='background:#17132a;border:3px solid #a78bfa;border-radius:16px;padding:20px;max-width:640px;width:100%;max-height:88vh;overflow:auto;color:#fff';
  caixa2.append(el('h3','','Etapa 2 — depois da crítica dele'));
- const fechar2=el('button','','✕ Fechar');fechar2.onclick=()=>{pop2.hidden=true};
+ const fechar2=el('button','','✕ Fechar');
+ // auditoria 30/12: display:flex inline vencia o hidden e o modal
+ // nao fechava. Fecha de verdade nos 3 jeitos.
+ const fecha2=()=>{pop2.hidden=true;pop2.style.display='none'};
+ fechar2.onclick=fecha2;
  caixa2.append(fechar2);pop2.append(caixa2);
- pop2.onclick=e=>{if(e.target===pop2)pop2.hidden=true};
+ pop2.style.display='none';
+ pop2.onclick=e=>{if(e.target===pop2)fecha2()};
+ pop2.addEventListener('keydown',e=>{if(e.key==='Escape')fecha2()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop2.hidden)fecha2()});
  const abrir2=el('button','mr-abrir-etapa2','🔒 Facilidade / azul / gostou — libera depois que o THOR criticar');
  abrir2.disabled=!window.__thorCriticaFeita&&!(fb.facilidade||fb.gostou);
  if(!abrir2.disabled)abrir2.textContent='✅ Abrir facilidade / azul / gostou';
- abrir2.onclick=()=>{pop2.hidden=false};
+ abrir2.onclick=()=>{pop2.hidden=false;pop2.style.display='flex';fechar2.focus()};
  box.append(abrir2,pop2);
  const geral=el('div','mr-geral');caixa2.append(geral);
  const campo=(rotulo,id,opcoes,valor)=>{const lab=el('label','',rotulo);
@@ -3654,7 +3661,6 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  campo('Escolha em foco','mrEscolha',[['','—'],['passe','Passe'],
   ['chute','Chute'],['movimentacao','Movimentação'],
   ['marcacao-azul','Marcação do azul'],['outra','Outra']],fb.escolha);
- box.append(geral);
  const textoGeral=document.createElement('textarea');
  textoGeral.id='mrTexto';textoGeral.disabled=semServidor;
  textoGeral.rows=3;
@@ -3771,7 +3777,7 @@ if(location.hash==='#meus-replays'){const vs=$('viewSelect');
 (()=>{const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let dados=null,aberto=false,avaliadorSel='todos',temaSel='',dmPagina=0;
 async function carrega(tema=''){const r=await fetch('/api/thor-review/admin/mente-dms'+(tema?'?tema='+encodeURIComponent(tema):''),{credentials:'same-origin',cache:'no-store'});
- if(!r.ok)throw new Error('sem sessão adm');dados=await r.json();temaSel=tema;pinta()}
+ if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===401||r.status===403?'sem sessão adm':(j.error||('HTTP '+r.status)))}dados=await r.json();temaSel=tema;pinta()}
 function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
  box.append(el('p','stat-sub',dados.regra+' Fontes da nuvem: diário '+dados.fontes.diario+' · inbox '+dados.fontes.inbox+' · cofre '+dados.fontes.cofre+' textos.'));
  const nuvem=el('div','');nuvem.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-items:baseline;padding:14px;border:1px solid #4b4269;border-radius:12px;background:#141126';
@@ -3819,7 +3825,7 @@ function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
 $('fofoqueiroBtn').addEventListener('click',async()=>{aberto=!aberto;$('fofoqueiroBox').hidden=!aberto;
  $('fofoqueiroBtn').textContent=aberto?'🙈 Fechar fofoqueiro + nuvem':'📱 Abrir fofoqueiro + nuvem';
  if(!aberto)return;$('fofoqueiroBox').replaceChildren(el('div','empty','Carregando celular do THOR…'));
- try{await carrega()}catch(e){$('fofoqueiroBox').replaceChildren(el('div','empty','Entra como jojos (adm) pra ver.'))}});
+ try{await carrega()}catch(e){$('fofoqueiroBox').replaceChildren(el('div','empty',/sessão adm/.test(e.message)?'Sessão de adm não reconhecida nesta aba — recarrega Modelos logado como jojos.':'Fofoqueiro falhou: '+e.message+' — tenta de novo.'))}});
 })();
 </script>
 <style id="mega1420-css">
@@ -3929,7 +3935,8 @@ function paginaVersoes(){const root=$('history');if(!root)return;
  pager.innerHTML='<button type="button" id="vAnt">‹ Anterior</button><span>Versões página '+(vpag+1)+'/'+paginas+' · 7 por página · '+itens.length+' no total</span><button type="button" id="vProx">Próxima ›</button>';
  $('vAnt').onclick=()=>{vpag=Math.max(0,vpag-1);paginaVersoes()};
  $('vProx').onclick=()=>{vpag=Math.min(paginas-1,vpag+1);paginaVersoes()};}
-const hist=$('history');if(hist)new MutationObserver(()=>paginaVersoes()).observe(hist,{childList:true});
+const hist=$('history');let vTimer=null;
+if(hist)new MutationObserver(()=>{if(vTimer)return;vTimer=setTimeout(()=>{vTimer=null;paginaVersoes()},250)}).observe(hist,{childList:true});
 // foco: pensamento fica so no card do diario (sem repetir)
 // benchmark feedback tempo real
 const bn=$('benchmarkNotice');
@@ -3975,13 +3982,16 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   const zonas=Object.entries(mapa).sort((a,b)=>b[1]-a[1]);
   const quente=zonas[0];
   $('mapaBox').innerHTML=html+'<p class="stat-sub">Campo Bazinga 620×270 · goleiras dos lados · vermelho = teu time (GK/VL/PV), azul = adversário. Mapa '+pos+' · gerado '+new Date(dados.geradoEm).toLocaleString('pt-BR')+' · '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre com posição. '+esc(dados.nota)+'</p>';
-  $('mapaExplica').textContent=quente?('🧠 A dúvida dele no mapa '+pos+': ele mais trava na zona '+quente[0]+' (calor '+quente[1]+'). É ali que as jogadas do cofre onde ele ficou na dúvida mais se repetem — clica na zona quente e ele cola 5 botões com o que pode ser; tu escolhes a mais próxima e/ou digitas teu feedback embaixo.'):('🧠 Sem zona quente no mapa '+pos+' ainda: nenhuma jogada do cofre com posição pra essa posição. Sem inventar.');
+  $('mapaExplica').textContent=(quente&&quente[1]>0)?('🧠 A dúvida dele no mapa '+pos+': ele mais trava na zona '+quente[0]+' (calor '+quente[1]+'). É ali que as jogadas do cofre onde ele ficou na dúvida mais se repetem — clica na zona quente e ele cola 5 botões com o que pode ser; tu escolhes a mais próxima e/ou digitas teu feedback embaixo.'):('🧠 Sem zona quente no mapa '+pos+' ainda: '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre têm posição guardada. Sem posição não invento calor — o próximo estudo de replay guarda a cena.');
   $('mapaBox').querySelectorAll('.zona-calor').forEach(el=>el.onclick=()=>{zonaSel=el.dataset.zona;pinta();gerarDuvida();});
   const top=Object.entries(dados.mapas.geral||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('cincoNovos').innerHTML='1) 🔥 Este mapa de calor da dúvida por posição<br>2) 🐜 Ranking de pulgas (zonas que mais voltam): '+(top.map(([z,v])=>'zona '+z+' ('+v+')').join(' · ')||'sem dados ainda')+'<br>3) 📈 Antes × depois do feedback (na tabela da rede, sorteadas)<br>4) 🎯 Foco secundário com % e pensamento dele (no Diário)<br>5) 🧪 Próxima prova: benchmark com teu feedback em tempo real (acima)';}
- fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
-  .then(r=>r.ok?r.json():Promise.reject()).then(j=>{dados=j;pinta()})
-  .catch(()=>{$('mapaBox').textContent='Entra como adm pra gerar o mapa de hoje.'});
+ const carregaMapa=()=>fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
+  .then(async r=>{if(!r.ok)throw new Error(r.status===401||r.status===403?'sessão de adm não reconhecida nesta aba — recarrega Modelos logado como jojos':'HTTP '+r.status);return r.json()})
+  .then(j=>{dados=j;pinta()})
+  .catch(e=>{$('mapaBox').innerHTML='Mapa não carregou: '+esc(e.message)+' <button type="button" id="mapaRetry">↻ Tentar de novo</button>';
+   const b=$('mapaRetry');if(b)b.onclick=carregaMapa;});
+ carregaMapa();
  let opcaoSel=[]; // patch2136 ate 2 temas
  function gerarDuvida(){if(!dados)return;
   const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);opcaoSel=[];

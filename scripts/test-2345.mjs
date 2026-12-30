@@ -6,7 +6,7 @@ const core = fs.readFileSync('thor-human-review/server/core.mjs', 'utf8');
 let n = 0; const ok = (c, m) => { if (!c) throw new Error(m); n++; };
 ok(bif.includes("papelPorId.set(String(p[0]),['GK','VL','PV'][i])"), 'derivacao papel tela');
 ok(core.includes('papelPorId.get(String(tupla[0]))'), 'papel frames servidor');
-ok(bif.includes('tentativa<3'), 'retry 2x');
+ok(bif.includes('tentativa<maxTent')&&bif.includes('opts.tentativas||3'), 'retry 2x');
 ok(bif.includes("api('/bifurcation/votes'"), 'enviar uma por vez');
 ok(bif.includes('Enviar esta bifurcação'), 'botao enviar esta');
 ok(bif.includes('Na nota deu empate'), 'empate declarado');
