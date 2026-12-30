@@ -6994,6 +6994,17 @@ export function createHandler({ store: storeRaw, env }) {
             if (ult) rec = await store.get('lab/html/' + ult.date + '-v' + Number(ult.version) + '.json').catch(() => null);
           }
         }
+        if ((!rec || !rec.html) && route === '/lab/latest') {
+          // patch2136: latest.json/versions podem faltar HTML (set via
+          // delete+setNew); varre as chaves lab/html e pega a maior V.
+          const chaves = (await store.list('lab/html/').catch(() => []))
+            .map(k => k.match(/(\d{4}-\d{2}-\d{2})-v(\d+)\.json$/))
+            .filter(Boolean).sort((a,b) => Number(b[2]) - Number(a[2]));
+          for (const m of chaves.slice(0, 5)) {
+            rec = await store.get('lab/html/' + m[1] + '-v' + m[2] + '.json').catch(() => null);
+            if (rec && rec.html) break;
+          }
+        }
         if (!rec || !rec.html)
           return json({ error: 'Laboratório ainda não publicado nos blobs. Publica pela VPS e recarrega.' }, 404);
         return json({ ok: true, date: rec.date, version: rec.version, html: rec.html });

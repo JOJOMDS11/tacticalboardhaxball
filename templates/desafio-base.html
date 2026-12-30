@@ -150,7 +150,7 @@ if(!seen)show();
   <div id="challengeRankingStatus">As melhores pontuações de cada jogador aparecem aqui.</div>
 </section>
 <div class="r"><b id="st"></b><button id="go">Jogar lance</button><button id="un">↶ Desfazer (Ctrl+Z)</button><button id="cl">Limpar</button><button id="md">Modo: Fácil</button><button id="vel"></button><button id="dica">💡 Dica</button><button id="rs">Recomeçar</button></div>
-<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="tb" disabled title="Quem recebeu devolve pra quem passou">⇄ TABELA</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="true" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: ligado</button><span id="ord" class="r" style="margin:0"></span></div>
+<div class="r" id="bar"><b id="who"></b><button class="big" id="pa">↗ PASSE</button><button class="big" id="tb" disabled title="Quem recebeu devolve pra quem passou">⇄ TABELA</button><button class="big" id="ch">⚽ CHUTE</button><button type="button" id="lineDragToggle" aria-pressed="false" title="Ativar ou desativar o ajuste das linhas pelo mouse">↗ Mover linhas: desligado</button><span id="ord" class="r" style="margin:0"></span></div>
 <div class="r" id="passWaitRow" style="background:#201b27;border:2px solid #2457e6;border-radius:10px;padding:8px 12px"><label for="passWait" style="font-weight:700">⏱ Esperar movimento</label><input type="range" id="passWait" min="0" max="120" step="6" value="0" style="flex:1;min-width:140px" aria-label="Tempo de espera antes de soltar o passe"><b id="passWaitOut">solta já</b><label for="passForce" style="font-weight:700">💪 Força</label><input type="range" id="passForce" min="55" max="125" step="5" value="100" style="flex:1;min-width:110px" aria-label="Força do passe"><b id="passForceOut">100%</b><small>fantasma = receptor · azul não vê o plano, mas pressiona sem fantasma</small></div>
 <canvas id="c" width="1200" height="540"></canvas><div class="field-zoom-tools" id="fieldZoomTools"><span>Use dois dedos para ampliar e mover o campo.</span><button type="button" id="resetFieldZoom">100%</button></div><p id="msg"></p>
 <div id="lose"><b id="lt"></b><p><button id="see">Ver de novo</button> <button id="repeatSame" hidden>↻ Repetir esta jogada</button> <button id="retry">Tentar de novo</button></p></div>
@@ -487,7 +487,7 @@ function simBase(S0,o,def){
   if(cd)cd--;
   if(s.own!=null){
    if(alvo&&o.c?.via?.length&&s.own===o.c.i&&dist(s.a[s.own],alvo)<=14){o.c.via.shift();const dest=o.c.via[0]||o.c;alvo={x:dest.x,y:dest.y}}
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&chain[kicked]?.t==='passe'&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&(chain[kicked]?.t==='passe'||chain[kicked]?.t==='chute')&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8) // patch2150: corre primeiro, chuta depois no alvo,leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -1114,7 +1114,7 @@ const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!
 const max=()=>stageBudget().movementLimit;
 const passMax=()=>stageBudget().passLimit;
 const say=t=>$('msg').textContent=t;
-let actionEndpointMouseEnabled=true;
+let actionEndpointMouseEnabled=false; // patch2150: vem DESLIGADO, so ativa no botao
 const passWaitInput=$('passWait');if(passWaitInput)passWaitInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.h=Number(passWaitInput.value)||0;draw();say(o.k.h?'Passe segura '+(o.k.h/60).toFixed(1).replace('.',',')+'s esperando o movimento. O azul não vê o plano, mas pressiona durante a espera: esperar é risco.':'Passe solta já, sem esperar o movimento.')});
 const passForceInput=$('passForce');if(passForceInput)passForceInput.addEventListener('input',()=>{if(busy||o.k?.t!=='passe')return;o.k.force=(Number(passForceInput.value)||100)/100;draw();say('Força do passe '+Math.round(o.k.force*100)+'%: '+(o.k.force<.85?'fraca, o azul pode interceptar depois que ela sair.':o.k.force>1.1?'forte, o receptor pode não dominar.':'velocidade normal de domínio.'))});
 const lineDragToggle=$('lineDragToggle');
@@ -1157,9 +1157,14 @@ $('ch').onclick=()=>{if($('ch').disabled)return;mode='chute';draw();say('Chute: 
 function end(r,order){
  const completedPasses=Number(r.ev.pass)||0;
  passes+=completedPasses;doms+=r.ev.dom;movementActions+=(order?.mv||[]).filter(Boolean).length+(order?.c?1:0);s=r.s;
- const shotCount=(r.ev.kicks||[]).filter(k=>k.kind==='chute').length;
+ const shotCount=Math.max((r.ev.kicks||[]).filter(k=>k.kind==='chute').length,plannedShot(order)?1:0); // patch2150: chute planejado conta
+ window.__thorUltimoResultado2150={gol:r.ev.end==='gol',fim:r.ev.end||null,chutes:shotCount,quando:Date.now()};
+ if(window.__thorTestandoSolucao2150){ // testando solucao dele no lab: nunca perde vida
+  if(r.ev.end==='gol'){popup('⚽ GOL da solução do THOR! Foi gol sim — pergunta pra ele no botão THOR, responde aqui embaixo.');return true}
+  if(r.ev.end==='perdeu'){popup('Não foi gol: o azul parou a solução dele. Pergunta pra ele no botão THOR, responde aqui embaixo.');return true}
+  return false;}
  if(r.ev.end==='gol'){
-  if(shotCount!==1){lives=Math.max(0,lives-1);popup('Gol rejeitado: cada desafio precisa terminar com exatamente um chute confirmado. Você perdeu uma vida.');return true}
+  if(shotCount<1){lives=Math.max(0,lives-1);popup('Gol sem chute marcado não valeu. Você perdeu uma vida.');return true} // patch2150
   win();return true;
  }
  if(r.ev.end==='perdeu'){
@@ -1241,13 +1246,13 @@ const data=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).forma
 if(!c)return say('O desafio de hoje ainda não saiu.');
 DIA=true;n=5;lives=3;close0();GEN={name:'Desafio do dia',s:copia(c.s)};GEN.sol=solve(GEN.s);$('challengeRankingBoard').value='challenge-global';void refreshChallengeRanking();load();say('Desafio do dia '+data.split('-').reverse().join('/')+' · pontuação local, fora do ranking oficial')};$('top').append(e)}
 let toque=null;
-$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>500&&Math.abs(p.y)<95&&s.own!=null&&!congelado('primary','secondary')&&(actionEndpointMouseEnabled||!plannedShot(o)))mode='chute'},true);
+$('c').addEventListener('pointerdown',e=>{const p=pt(e);toque={p,mode};if(!busy&&!mode&&p.x>535&&Math.abs(p.y)<80&&s.own!=null&&!congelado('primary','secondary')&&!plannedShot(o)&&!o.mv.some(m=>m&&dist(m,p)<45))mode='chute' // patch2150: clique no destino da corrida nao vira chute},true);
 $('c').addEventListener('pointerup',e=>{if(busy||!toque)return;const p=pt(e),ini=toque.p,toque_modo=toque.mode;toque=null;if(toque_modo!=='passe'||Math.hypot(p.x-ini.x,p.y-ini.y)>8||mode||s.own==null)return;const j=s.a.findIndex(q=>dist(q,p)<30);if(j<0)return;
 const rec=plannedPasses(o)>=1&&plannedPasses(o)<passMax()&&!plannedShot(o)?pv?.s?.own??null:null;
 if(rec!=null&&j!==rec){save();const d=o.mv[j]||s.a[j];appendAction(o,{i:rec,t:'passe',to:j,x:d.x,y:d.y});draw();return say((j===chainOf(o).at(-2)?.i?'Tabela':'Passe '+(plannedPasses(o)))+': '+NM[rec]+' toca para '+NM[j]+'.')}});
 let carga=null;
 const domina=()=>{const passes=chainOf(o).filter(a=>a.t==='passe');const ultimo=passes.at(-1);const pretendido=ultimo?(Number.isInteger(ultimo.to)?ultimo.to:(passes.length===1&&Number.isInteger(o.to)?o.to:null)):null;const i=(sel!=null&&pretendido!=null&&sel===pretendido)?sel:(pretendido!=null?pretendido:(pv&&plannedPasses(o)>=1&&pv.ev.pass>=plannedPasses(o)&&pv.s.own!=null?pv.s.own:s.own));if(i==null)return null;const pos=(o.mv[i])||(pv?.s?.a?.[i])||s.a[i];return{i,x:pos.x,y:pos.y}};
-$('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||(o.c&&!actionEndpointMouseEnabled))return;if(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
+$('c').addEventListener('pointerdown',e=>{if(busy||mode)return;const d=domina();if(!d||dist(pt(e),d)>26||congelado('carry')||!actionEndpointMouseEnabled)return; // patch2150: carregar implicito so com Mover linhas ligado; CARREGAR explicito continuaif(!o.c&&o.mv.filter(Boolean).length>=max())return say('Sem movimento sobrando pra carregar.');e.stopImmediatePropagation();toque=null;save();carga=d.i;$('c').setPointerCapture(e.pointerId)},true);
 $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.c={i:carga,x:p.x,y:p.y};draw()},true);
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Clique num vermelho pra escolher, arraste pra correr. Use PASSE pra passar. Toque no gol pra chutar.';
@@ -3332,8 +3337,9 @@ body.lab2000 #thorLateral2000{max-width:340px}
  if(jsSalvar&&!jsSalvar.dataset.gif2101){jsSalvar.dataset.gif2101='1';
   const antesGif=jsSalvar.onclick;
   jsSalvar.onclick=()=>{
-   if(window.JojoGif&&typeof ultima!=='undefined'&&ultima?.passos?.length){
-    try{const g=window.JojoGif.gerar(ultima.passos,{chainOf});
+   const jogadaGif=window.jojoJogadaSalva?.ultima?.();
+   if(window.JojoGif&&jogadaGif?.passos?.length){
+    try{const g=window.JojoGif.gerar(jogadaGif.passos,{chainOf}); // patch2150: GIF Claude v2 de verdade, sem cair no antigo
      const blob=new Blob([g.bytes],{type:'image/gif'});const a=document.createElement('a');
      a.href=URL.createObjectURL(blob);a.download='jojo-haxball-jogada.gif';a.click();
      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -3722,13 +3728,13 @@ body.lab2000 #thorLateral2000{max-width:340px}
    Math.round(q.y)+')').join(' · '):'sem cena';
   return {temas:p.temas||[],texto:p.texto||'',dono,orc,azul,
    cenaNome:(typeof GEN!=='undefined'&&GEN?.name)||'cena atual',
-   planoTxt:descrevePlano(plano()),
+   planoTxt:descrevePlano(plano()),resultado:window.__thorUltimoResultado2150||null,
    resumo:'🧠 Na mente dele: cena “'+((typeof GEN!=='undefined'&&GEN?.name)||'atual')+
     '” · temas: '+((p.temas||[]).join(' + ')||'nenhum')+
     (p.texto?' · teu texto: “'+p.texto+'”':'')+
     ' · bola com '+(dono!=null?NM2123[dono]:'?')+
     (orc?' · orçamento: '+orc:'')+' · azul: '+azul+
-    ' · plano: '+descrevePlano(plano())};
+    ' · plano: '+descrevePlano(plano())+((window.__thorUltimoResultado2150)?' · último lance: '+(window.__thorUltimoResultado2150.gol?'FOI GOL':'não foi gol ('+(window.__thorUltimoResultado2150.fim||'sem fim')+')'):'')};
  };
  const respondeTexto=(pergunta,mem)=>{
   const q=(pergunta||'').toLowerCase();
@@ -3739,7 +3745,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
    '. Desenhei ele assim pra sair da pressão do azul sem entregar a bola no meio — se o GK azul adiantar, a saída vira o passe longo.';
   else if(/azul|marca/.test(q))foco='O azul marca bem onde tá perto da linha do passe; onde ele demora é na troca depois que a bola sai (atraso de percepção). Meu plano força essa troca: '+mem.planoTxt+'.';
   else if(/passe|passa/.test(q))foco='O passe do plano existe pra tirar a bola de onde o azul tá fechando e botar no companheiro livre: '+mem.planoTxt+'.';
-  else if(/chute|chuta|gol/.test(q))foco='Só chuto no fim do plano, quando quem finaliza fica de frente e o GK azul ainda tá se mexendo: '+mem.planoTxt+'.';
+  else if(/chute|chuta|gol/.test(q))foco=(mem.resultado?(mem.resultado.gol?'Foi gol sim, no último lance — eu sei que entrou. ':'Não foi gol no último lance ('+(mem.resultado.fim||'parou antes')+'), eu sei onde quebrou. '):'')+'Só chuto no fim do plano, quando quem finaliza fica de frente e o GK azul ainda tá se mexendo: '+mem.planoTxt+'.';
   else if(/parede|tabela/.test(q))foco='A parede/tabela aqui é o terceiro homem: bate e sai do outro lado da marcação, sem precisar driblar o azul de frente.';
   else if(/desenh|plano|solu/.test(q))foco='Desenhei esse plano porque ele resolve a cena inteira, não só o lance 1: '+mem.planoTxt+'. Aperta Jogar lance que ele executa tudo pra tu testar contra o azul.';
   else foco='Minha leitura: '+mem.planoTxt+'. Se tu viu outra saída, retruca aí embaixo ou escreve — entra na minha reflexão das 04:00 e volto no inbox.';
@@ -3802,10 +3808,10 @@ body.lab2000 #thorLateral2000{max-width:340px}
   campo.focus();
  };
  // ---- Jogar lance: jogada inteira da solucao dele, nao so o lance 1 ----
- let executando=false;
+ let executando=false;window.__thorTestandoSolucao2150=false;
  const jogaSolucaoInteira=()=>{
   const sol=plano();if(!sol?.length||executando)return false;
-  executando=true;
+  executando=true;window.__thorTestandoSolucao2150=true;
   // volta pra cena inicial pra testar a solucao toda do comeco
   if(typeof GEN!=='undefined'&&GEN?.s)s=copia(GEN.s);
   o=empty();sel=null;hs=[];lance=1;passes=doms=movementActions=0;
@@ -3814,16 +3820,16 @@ body.lab2000 #thorLateral2000{max-width:340px}
    ' lance(s)) contra o azul — não é só o lance 1.');
   let i=0;
   const passo=()=>{
-   if(i>=sol.length){executando=false;
+   if(i>=sol.length){executando=false;window.__thorTestandoSolucao2150=false;
     say('Solução do THOR executada até o fim. Pergunta/retruca no “THOR, responde”.');
     draw();return;}
    const ordem=copia(sol[i]);i++;
    try{timing(s,ordem);}catch(_){}
    let resultado;try{resultado=sim(s,ordem,true);}
-   catch(e){executando=false;say('Solução quebrou no lance '+i+' ('+e.message+').');return;}
+   catch(e){executando=false;window.__thorTestandoSolucao2150=false;say('Solução quebrou no lance '+i+' ('+e.message+').');return;}
    anima(resultado,()=>{
     let fim=false;try{fim=end(resultado,ordem);}catch(_){fim=true;}
-    if(fim){executando=false;draw();return;}
+    if(fim){executando=false;window.__thorTestandoSolucao2150=false;draw();return;}
     lance++;draw();passo(); // emenda o proximo lance da solucao
    });
   };
@@ -3853,5 +3859,83 @@ body.lab2000 #thorLateral2000{max-width:340px}
  const limpa=()=>{$('treinoPergunta1835')?.remove();
   $('treinoFeedback1835')?.remove();$('treinoResposta1835')?.remove();};
  limpa();setTimeout(limpa,600);setTimeout(limpa,2000);
+})();
+</script>
+
+<style id="patch2136css">
+/* patch2136: modal ranking sem estourar; painel THOR esconde tudo */
+.modal{position:fixed!important;inset:0;box-sizing:border-box;overflow:auto}
+.modal .box{box-sizing:border-box;width:min(500px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)}
+.box #challenge-ranking{box-sizing:border-box;max-width:100%;overflow:hidden}
+.box #challengeRankingList li{grid-template-columns:34px minmax(0,1fr) auto!important;box-sizing:border-box;max-width:100%}
+.box #challengeRankingList .rank-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.box #challengeRankingList .rank-score{white-space:nowrap}
+body.painelThorFechado #thorLateral2000,body.painelThorFechado #treinos1835,body.painelThorFechado #fluxoLab1940{display:none!important}
+body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!important}
+#thorAcoes2136{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#thorAcoes2136 button{flex:1 1 140px;padding:11px;border-radius:10px;font-weight:900;cursor:pointer}
+</style>
+<script>
+// patch2136 lab: treinos/fluxo dentro da lateral, setinha esconde
+// painel inteiro (inclusive inferior), botoes de acao junto da caixa.
+(()=>{const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||/[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ if(!ehLab)return;
+ const arruma=()=>{
+  const lado=$('thorLateral2000'),sec=$('treinos1835'),fluxo=$('fluxoLab1940');
+  if(lado&&sec&&sec.parentNode!==lado)lado.append(sec);
+  if(lado&&fluxo&&sec&&fluxo.parentNode!==sec)sec.append(fluxo);
+  if(sec&&!$('thorAcoes2136')){
+   const caixa=sec.querySelector('textarea');
+   const acoes=document.createElement('div');acoes.id='thorAcoes2136';
+   const responde=[...sec.querySelectorAll('button')].find(b=>/THOR, responde/.test(b.textContent));
+   const avalia=$('avaliaToggle2010');
+   if(responde)acoes.append(responde);
+   if(avalia)acoes.append(avalia);
+   if(!acoes.children.length){
+    const b=document.createElement('button');b.type='button';b.textContent='🧠 THOR, responde';
+    b.onclick=()=>{const f=$('fluxoLab1940');if(f){f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'nearest'});}};
+    acoes.append(b);
+   }
+   if(caixa)caixa.after(acoes);else sec.append(acoes);
+  }
+  const tog=$('thorToggle2010');
+  if(tog&&!tog.dataset.p2136){tog.dataset.p2136='1';
+   tog.onclick=()=>{document.body.classList.toggle('painelThorFechado');
+    const f=document.body.classList.contains('painelThorFechado');
+    tog.textContent=f?'🧠 THOR ‹ abrir':'🧠 THOR › fechar';
+    tog.setAttribute('aria-expanded',String(!f));
+    localStorage.setItem('jojoPainelThor2010',f?'fechado':'aberto');};}
+ };
+ arruma();setTimeout(arruma,400);setTimeout(arruma,1200);setTimeout(arruma,2500);
+})();
+</script>
+
+<style id="patch2150css">
+/* patch2150: ranking bonito sem estourar; THOR responde no fim/gol */
+.modal .box{overflow:hidden}
+.modal .box>*{box-sizing:border-box;max-width:100%}
+.modal .box #challenge-ranking{width:100%;margin:0;padding:10px}
+.modal .box #challenge-ranking-controls{display:flex;flex-wrap:wrap;gap:8px}
+.modal .box #challenge-ranking-controls select{flex:1 1 180px;min-width:0}
+.modal .box #challengeRankingList{margin:8px 0;padding:0;list-style:none;display:grid;gap:6px}
+.modal .box #challengeRankingList li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:8px 10px;border:2px solid #7c3aed;border-radius:10px;background:#1d1430}
+.modal .box #challengeRankingList li:first-child{border-color:#ffe14a;background:#3a2a05}
+.thorResponde2150{background:#7c3aed;color:#fff;border:2px solid #ffe14a;border-radius:10px;padding:11px 16px;font-weight:900;cursor:pointer;margin:6px}
+</style>
+<script>
+// patch2150: THOR responde disponivel na tela de fim de jogo/gol/nao gol,
+// sabendo o resultado do ultimo lance (memoria 2123 + __thorUltimoResultado2150).
+(()=>{const $=id=>document.getElementById(id);
+ const ehLab=/hbr2-desafio\//.test(location.pathname)||/[?&]adminTest=1/.test(location.search)||/laborat/i.test(document.title);
+ if(!ehLab)return;
+ const garante=()=>{['lose','win'].forEach(id=>{const box=$(id);if(!box||box.querySelector('.thorResponde2150'))return;
+  const b=document.createElement('button');b.type='button';b.className='thorResponde2150';
+  b.textContent='🧠 THOR, responde';
+  b.onclick=()=>{box.style.display='none';
+   const alvo=[...document.querySelectorAll('button')].find(x=>x!==b&&/THOR, responde/.test(x.textContent));
+   if(alvo)alvo.click();};
+  (box.querySelector('p')||box).append(b);});};
+ garante();setInterval(garante,1500);
 })();
 </script>

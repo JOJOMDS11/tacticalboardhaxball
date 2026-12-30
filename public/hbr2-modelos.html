@@ -3909,8 +3909,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  '<div class="pager"><button type="button" id="mapaGerar">🧠 Gerar dúvida da zona</button></div>'+
  '<div id="mapaOpcoes"></div>'+
  '<label style="display:block;margin-top:10px"><b>✍️ Digita teu feedback pra ele aqui:</b></label>'+
- '<textarea id="mapaTexto" rows="3" style="width:100%" placeholder="Escreve pra ele o que ele devia fazer nessa zona…"></textarea>'+
- '<div class="pager"><button type="button" id="mapaEnviar">Enviar feedback pro THOR</button></div>'+
+ '<div id="mapaCaixaEnviar2136" style="display:flex;flex-direction:column;gap:8px"><textarea id="mapaTexto" rows="3" style="width:100%;box-sizing:border-box" placeholder="Escreve pra ele o que ele devia fazer nessa zona…"></textarea><button type="button" id="mapaEnviar">Enviar feedback pro THOR</button></div>'+
  '<div id="mapaResp" class="stat-sub" role="status"></div>'+
  '<h3>✨ 5 coisas novas no lugar da heurística</h3><div id="cincoNovos" class="stat-sub">Carregando…</div>';
  cofre.after(sec);
@@ -3937,20 +3936,24 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
   .then(r=>r.ok?r.json():Promise.reject()).then(j=>{dados=j;pinta()})
   .catch(()=>{$('mapaBox').textContent='Entra como adm pra gerar o mapa de hoje.'});
- let opcaoSel='';
+ let opcaoSel=[]; // patch2136 ate 2 temas
  function gerarDuvida(){if(!dados)return;
-  const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);opcaoSel='';
+  const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);opcaoSel=[];
   const mapa=dados.mapas[pos]||{};const calor=zonaSel?(mapa[zonaSel]||0):0;
   $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava ali nas jogadas do cofre e não sabe dizer sozinho qual é o problema. Escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua na caixa embaixo. Tua resposta entra na reflexão das 04:00 e ele te responde no inbox.';
   $('mapaOpcoes').innerHTML='<p><b>🧠 Escolhe a dúvida mais próxima (5 botões):</b></p>'+
    ops.map((o,i)=>'<button type="button" class="mapa-op-btn" data-op="'+esc(o)+'">'+(i+1)+'. '+esc(o)+'</button>').join('');
-  $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(b=>b.onclick=()=>{opcaoSel=b.dataset.op;
-   $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(x=>x.classList.toggle('sel',x===b));
-   $('mapaResp').textContent='Escolhido: '+opcaoSel+' — agora aperta Enviar feedback pro THOR (pode digitar junto).';});}
+  $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(b=>b.onclick=()=>{ // patch2136: ate 2 temas, clicar desmarca
+   const op=b.dataset.op;
+   if(opcaoSel.includes(op))opcaoSel=opcaoSel.filter(x=>x!==op);
+   else if(opcaoSel.length>=2){$('mapaResp').textContent='Máximo 2 temas — desmarca um pra trocar.';return}
+   else opcaoSel.push(op);
+   $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(x=>x.classList.toggle('sel',opcaoSel.includes(x.dataset.op)));
+   $('mapaResp').textContent=opcaoSel.length?('Escolhido ('+opcaoSel.length+'/2): '+opcaoSel.join(' + ')+' — agora aperta Enviar feedback pro THOR (pode digitar junto).'):'Nenhum tema escolhido.';});}
  $('mapaGerar').onclick=gerarDuvida;
  $('mapaEnviar').onclick=async()=>{const texto=$('mapaTexto').value.trim();
-  if(!opcaoSel&&!texto){$('mapaResp').textContent='Escolhe um dos 5 botões ou digita teu feedback na caixa.';return}
-  const r=await fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({posicao:pos,zona:zonaSel,opcaoEscolhida:opcaoSel,texto})});
+  if(!opcaoSel.length&&!texto){$('mapaResp').textContent='Escolhe um dos 5 botões ou digita teu feedback na caixa.';return}
+  const r=await fetch('/api/thor-review/admin/mapa-calor/feedback',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({posicao:pos,zona:zonaSel,opcaoEscolhida:opcaoSel.join(' + '),texto})});
   const d=await r.json().catch(()=>({}));
   $('mapaResp').textContent=r.ok?('🧠 '+d.thorResponde):(d.error||'Erro '+r.status);};}
 })();
