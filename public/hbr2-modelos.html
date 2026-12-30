@@ -1606,44 +1606,32 @@ const coleta = coletaData?.fundamentos || null;
         renderJogadoresNotados();
       }));
       async function loadAdmin() {
-        // aud38: secoes DESACOPLADAS — um endpoint falhando nao segura
-        // as outras nem mente "sem sessao adm". Erro real com status.
+        // Diario e UM so (thorDiary, so adm). Aqui ficam jogadores,
+        // modelo e avaliadores; absorcao/diario so alimentam jogadores.
         const reviewsRoot = $("adminReviews"), listRoot = $("evaluatorsList");
-        const erroReal = (nome, r, e) => {
-          const st = r ? ("HTTP " + r.status) : (e?.message || "falha de rede");
-          return nome + " não carregou (" + st + "). Tu segue logado como adm; tenta Atualizar. Se repetir, é o servidor dessa parte.";
-        };
-        const get = async url => {
-          try { const r = await fetch(url + "?v=" + Date.now(),
-              { credentials: "same-origin", cache: "no-store" });
-            return { r, data: r.ok ? await r.json().catch(() => null) : null };
-          } catch (e) { return { r: null, data: null, e }; }
-        };
-        // Modelo carrega sozinho, nao espera avaliadores.
-        void loadModel();
-        const [absP, evP, diaryP] = await Promise.all([
-          get("/api/thor-review/absorption"),
-          get("/api/thor-review/admin/evaluators"),
-          get("/api/thor-review/diary")]);
-        // Jogadores: do diario/absorcao, independente dos avaliadores.
-        if (diaryP.data || absP.data) {
-          state.jogadoresNotados = diaryP.data?.jogadoresNotados || absP.data?.jogadoresNotados || [];
-          state.jogadoresFonte = diaryP.data?.jogadoresNotadosFonte || absP.data?.jogadoresNotadosFonte || "";
+        try {
+          const [absR, evR, diaryR] = await Promise.all([
+            fetch("/api/thor-review/absorption?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
+            fetch("/api/thor-review/admin/evaluators?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" }),
+            fetch("/api/thor-review/diary?v=" + Date.now(), { credentials: "same-origin", cache: "no-store" })]);
+          const diaryPayload = diaryR.ok ? await diaryR.json().catch(() => null) : null;
+          if (!evR.ok) throw new Error("sem sessão adm");
+          const abs = absR.ok ? await absR.json().catch(() => null) : null;
+          const ev = await evR.json();
+          state.jogadoresNotados = diaryPayload?.jogadoresNotados || abs?.jogadoresNotados || [];
+          state.jogadoresFonte = diaryPayload?.jogadoresNotadosFonte || abs?.jogadoresNotadosFonte || "";
           renderJogadoresNotados();
-        } else {
-          $("jogadoresNotadosList")?.replaceChildren(node("div", "empty",
-            erroReal("Jogadores que eu notei", diaryP.r || absP.r, diaryP.e || absP.e)));
-        }
-        // Avaliadores/comentarios: so esta parte depende do endpoint.
-        if (evP.r?.ok && evP.data) {
-          renderEvaluatorsTable(listRoot, evP.data);
-        } else {
-          const msg = (evP.r && (evP.r.status === 401 || evP.r.status === 403))
-            ? "Entra na avaliação humana como jojos (adm) pra ver avaliadores."
-            : erroReal("Avaliadores", evP.r, evP.e);
+          // PATCH-FINAL: secoes em paralelo — neural lento nao segura
+          // avaliadores/jogadores (timeout nao trava a pagina).
+          renderEvaluatorsTable(listRoot, ev);
+          void loadModel();
+        } catch {
+          const msg = "Entra na avaliação humana como jojos (adm) pra ver modelo, avaliações dos outros e avaliadores.";
+          reviewsRoot.replaceChildren(node("div", "empty", msg));
           listRoot.replaceChildren(node("div", "empty", msg));
-          if (reviewsRoot && !reviewsRoot.children.length)
-            reviewsRoot.replaceChildren(node("div", "empty", msg));
+          // PATCH-FINAL: neural/jogadores tambem saem do Carregando
+          $("modelBox")?.replaceChildren(node("div", "empty", msg));
+          $("jogadoresNotadosList")?.replaceChildren(node("div", "empty", msg));
         }
       }
       async function renderDiary() {
@@ -4145,77 +4133,7 @@ setTimeout(()=>{document.querySelectorAll('#modelBox,#evaluatorsList,#jogadoresN
 .mr-compacto .mr-abrir{font-size:15px!important;text-align:left}
 #mapaEnviar{display:block!important;width:100%}
 </style>
-<style id="aud40-mandamentos">
-/* aud40 MANDAMENTOS jojos 30/12: tudo cabe na tela 100%, sem rolagem lateral,
-   sem zoom manual, paginacao curta, monitor dele (viewport estreita c/ lateral) */
-*,*::before,*::after{box-sizing:border-box!important}
-html,body{overflow-x:clip!important;max-width:100vw!important}
-body{font-size:15px!important}
-.wrap,.container,main.wrap{width:min(1240px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;margin-left:auto!important;margin-right:auto!important}
-main{max-width:100vw}
-img,video,svg,iframe{max-width:100%!important;height:auto}
-canvas{max-width:100%!important}
-table{max-width:100%!important}
-.card,section.card{padding:clamp(10px,1.6vw,16px)!important}
-h1{font-size:clamp(22px,3vw,32px)!important;line-height:1.15!important}
-h2{font-size:clamp(17px,2.2vw,21px)!important}
-header{position:static!important}
-.thor-big-nav a.thor-big,.big-nav a{padding:9px 12px!important;font-size:14px!important;min-height:0!important}
-.pager button,.pager a{padding:6px 10px!important;font-size:13px!important}
-#thorInboxBtn{font-size:13px!important;padding:8px 12px!important;right:10px!important;bottom:10px!important}
-button{max-width:100%}
-/* mapa de calor: era campo 1120px + explica 19px = gigante na tela dele */
-#mapa-calor{max-width:880px!important;margin:10px auto!important;padding:14px!important}
-#mapaBox .campo-bazinga,.campo-bazinga{width:min(680px,100%)!important;max-width:680px!important;margin:6px auto!important}
-#mapaBox .zona-calor{font-size:15px!important}
-.campo-bazinga .jogador{width:26px!important;height:26px!important;font-size:9px!important;border-width:2px!important}
-.zona-calor.trava-aqui::after{font-size:10px!important;padding:1px 5px!important}
-#mapaExplica{font-size:14px!important;line-height:1.45!important;padding:10px 12px!important;font-weight:700!important}
-#mapa-calor>p.stat-sub{font-size:13px!important;max-width:760px!important}
-#mapaBox p.stat-sub{font-size:12px!important;text-align:center}
-.mapa-op-btn{padding:8px 10px!important;font-size:14px!important;margin:4px 0!important}
-#mapaTexto{min-height:52px!important;font-size:14px!important}
-#mapaEnviar,#mapaEnviarZona,#mapaGerar{padding:9px 14px!important;font-size:14px!important}
-/* cofre/avaliacao/desafio: grande mas cabendo */
-.cofre-grid,.cofre-wrap{max-width:1240px!important}
-@media(max-width:1100px){
- .wrap,.container{width:calc(100vw - 12px)!important}
- .card,section.card{padding:10px!important}
- #mapaBox .campo-bazinga{width:100%!important}
-}
-</style><!--aud40b-->
-<style>
-#fundamentosLista .understanding-tile{padding:10px!important}
-#fundamentosLista .fund-pct{font-size:26px;font-weight:900;color:#ffe14a;line-height:1.1}
-#fundamentosLista .fund-bar{height:10px;border:2px solid #6650aa;border-radius:99px;overflow:hidden;background:#100e1d;margin:6px 0}
-#fundamentosLista .fund-fill{height:100%;background:linear-gradient(90deg,#7a5afd,#52d6a0)}
-#fundamentosLista .fund-simples{font-size:13px!important;color:#e9e2ff!important;font-weight:700;line-height:1.45}
-#fundResumo{border:3px solid #ffe14a;border-radius:12px;padding:12px 14px;background:#1d1830;font-size:15px;line-height:1.5;margin:10px 0}
-#fundResumo b{color:#ffe9a8;font-size:20px}
-</style>
-<script>
-// aud40b fundamentos % aprendendo, portugues simples (jojos 30/12)
-(()=>{const lista=document.getElementById('fundamentosLista');if(!lista)return;
- const nivel=v=>v>=70?'ele já viu isso muitas vezes, tá bem acostumado':v>=40?'ele já viu bastante, ainda aprendendo':v>=10?'ele viu pouco ainda, aprendendo devagar':'quase não viu ainda, começo do aprendizado';
- const arruma=()=>{const tiles=[...lista.querySelectorAll('.understanding-tile')];if(!tiles.length)return;
-  let soma=0,comPct=0,sem=0;
-  tiles.forEach(t=>{const strong=t.querySelector('strong');if(!strong)return;const ja=!!t.dataset.aud40b;
-   const m=(strong.textContent||'').match(/(\d+(?:[.,]\d+)?)\s*%/);
-   const nome=t.querySelector('small')?.textContent||'fundamento';
-   t.querySelectorAll('p').forEach(p=>{if(/Proxy medido/i.test(p.textContent))p.remove()});
-   const d=document.createElement('div');
-   if(m){const v=Math.min(100,parseFloat(m[1].replace(',','.')));soma+=v;comPct++;
-    d.innerHTML='<div class="fund-pct">'+v.toLocaleString('pt-BR')+'% aprendendo</div><div class="fund-bar"><div class="fund-fill" style="width:'+v+'%"></div></div><p class="fund-simples">Em simples: de cada 100 chances de '+nome+', aconteceu em umas '+Math.round(v)+'. Ou seja, '+nivel(v)+'.</p>';}
-   else{sem++;d.innerHTML='<p class="fund-simples">Em simples: ainda sem % medido de '+nome+' — sem inventar número.</p>';}
-   if(!ja){strong.after(d);t.dataset.aud40b='1';}});
-  let r=document.getElementById('fundResumo');
-  if(!r){r=document.createElement('div');r.id='fundResumo';lista.before(r);}
-  const media=comPct?Math.round(soma/comPct*10)/10:null;
-  r.innerHTML=media!==null?('<b>Aprendendo os fundamentos: '+media.toLocaleString('pt-BR')+'% em média</b><br>Em simples: é a média de quanto cada fundamento já apareceu nos replays pra ele aprender ('+comPct+' com % medido'+(sem?', '+sem+' ainda sem %':'')+'). % alto = ele já viu muito daquilo; não é nota de inteligência.')
-   :'Aprendendo os fundamentos: ainda sem % medido — sem inventar número.';};
- arruma();new MutationObserver(arruma).observe(lista,{childList:true});setInterval(arruma,3000);})();
-</script>
-<!--/aud40b--></body>
+</body>
 </html>
 <style>/*patch1705 modelos*/
 #dmBox1705 .dm-linha,section .dm-linha{border:3px solid #4a4066!important;border-radius:12px;padding:12px;margin:10px 0;background:#17132a}
