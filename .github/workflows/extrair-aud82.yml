@@ -1,0 +1,56 @@
+name: Extrair aud82 temporario
+'on':
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: Modo
+        required: true
+        default: inspecionar
+        type: choice
+        options:
+          - inspecionar
+          - aplicar
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Inspecionar ou aplicar aud82
+        env:
+          MODO: ${{ inputs.modo }}
+        run: |
+          set -euxo pipefail
+          ls -lh thor-PATCH-*.zip
+          unzip -l "thor-PATCH-desafio-aud82-20261230-0910.zip"
+          if [ "$MODO" != "aplicar" ]; then
+            echo "Somente inspecao; nada alterado."
+            exit 0
+          fi
+          rm -rf /tmp/aud82
+          mkdir -p /tmp/aud82
+          unzip -o "thor-PATCH-desafio-aud82-20261230-0910.zip" -d /tmp/aud82
+          find /tmp/aud82 -type f | sort
+          SRC=/tmp/aud82
+          if [ ! -f "$SRC/index.html" ]; then
+            IDX=$(find /tmp/aud82 -name index.html | sort | head -n 1)
+            test -n "$IDX"
+            SRC=$(dirname "$IDX")
+          fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          test -f "$SRC/index.html"
+          cp -a "$SRC"/. .
+          rm -f thor-PATCH-*.zip
+          rm -f .github/workflows/extrair-aud82.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "aud82 completo: Avaliacao Desafio incluindo index; remove zips temporarios"
+          git push origin HEAD:main
