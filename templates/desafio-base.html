@@ -146,7 +146,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
   };
 })();
 </script>
-<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
 
 <div id="jojoLanguageBar" class="jojo-language-bar" role="group" aria-label="Idioma">
   <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2030%2021%27%3E%3Crect%20width%3D%2730%27%20height%3D%2721%27%20fill%3D%27%23009739%27%2F%3E%3Cpath%20d%3D%27M15%202%2028%2010.5%2015%2019%202%2010.5Z%27%20fill%3D%27%23fedD00%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2710.5%27%20r%3D%274%27%20fill%3D%27%23012169%27%2F%3E%3C%2Fsvg%3E" alt="" aria-hidden="true"><span>PT</span></button>
@@ -588,7 +588,17 @@ function simBase(S0,o,def){
    const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+20&&!(cd&&q.i===last));
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
-    if(blueHits.length){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
+    if(blueHits.length){
+     // aud59 defeito jojos: GK em cima do portador encerrava o lance
+     // ANTES do chute sair (preview/replay sem chute). Contato abafa,
+     // nao rouba na hora: com passe/chute planejado o chute SAI;
+     // sem acao, contato sustentado (45 frames) ai sim perde.
+     const acaoPendente=kicked===0?kickOrder:chain[kicked];
+     ev.contatoFrames=(ev.contatoFrames||0)+1;
+     if(!acaoPendente&&ev.contatoFrames>45){
+      ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;
+     }else ev.contatoGk=blueHits.sort((a,b)=>a.d-b.d)[0].i;
+    }else ev.contatoFrames=0;
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
     if(first?.team==='blue'&&Math.hypot(b.vx,b.vy)<=3.5){ev.end='perdeu';ev.who=first.i;}
@@ -1461,7 +1471,7 @@ draw=function(f){drawBarra(f);if(busy||f)return;bMover.classList.toggle('on',mod
  x.font='bold 17px Arial';x.textAlign='center';const w=x.measureText(t).width+18,ty=q.y<-200?q.y+52:q.y-52;x.fillStyle=COR_J[i];x.fillRect(q.x-w/2,ty-14,w,26);x.fillStyle='#062a30';x.fillText(t,q.x,ty+5);x.restore()};
 const limite=()=>o.mv.filter(Boolean).length+(o.c?1:0)>=max();
 bMover.onclick=()=>{if(busy)return;mode='mover';draw();say('Mover '+NM[actor()]+': segure e arraste com o mouse pra onde ele corre. Clicar num jogador troca quem move.')};
-bCarregar.onclick=()=>{if(busy)return;const d=domina();if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.')}sel=d.i;mode='carregar';draw();say(NM[d.i]+' carrega: clique ou arraste pra onde ele vai com a bola — pra dentro, pra parede, onde quiser (conta 1 movimento). Depois passe ou chute.')};
+bCarregar.onclick=()=>{if(busy)return;const d=domina();if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe planejado.')}sel=d.i;mode='carregar';draw();say(NM[d.i]+' carrega: clique ou arraste pra onde ele vai com a bola — pra dentro, pra parede, onde quiser (conta 1 movimento). Depois passe ou chute.')};
 const passeOriginal=$('pa').onclick;
 $('pa').onclick=()=>{if(busy)return;if(plannedPasses(o)>=passMax()){mode=null;draw();return say('Você já planejou os '+passMax()+' passes que o THOR liberou neste lance. Agora CHUTE pra finalizar ou Jogar lance.')}const ja=plannedPasses(o)>0;passeOriginal();if(ja)say(passMax()<2?'Neste lance o THOR liberou só 1 passe: escolher outro destino troca o passe marcado. Jogue o lance para resetar.':'Neste lance o THOR liberou '+passMax()+' passes ('+plannedPasses(o)+' planejado(s)). PASSE de novo = tabela/próximo passe; CHUTE finaliza sem apagar os passes.')};
 $('c').addEventListener('pointerdown',e=>{
@@ -2533,7 +2543,7 @@ body{max-width:880px!important;padding:8px!important}
  const draw1835=draw;
  draw=function(f){draw1835(f);
   // dominar e se move SO: carregar substitui o corre do mesmo jogador
-  try{if(o.c&&o.mv[o.c.i]){o.mv[o.c.i]=null}}catch(_){}
+  try{/* aud50: carregar preserva movimento anterior */}catch(_){}
   // chute so com quem tem/vai receber a bola: apagado pros outros
   try{const i=actor(),d=donoBola(),ch=document.getElementById('ch');
    if(ch){const pode=!busy&&d!=null&&i===d;ch.disabled=!pode;
@@ -4225,7 +4235,7 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
    // depois do passe, quem esta selecionado (GK/VL/PV) carrega/corre;
    // sem passe marcado, carrega quem tem a bola (como antes).
    const i=(passeMarcado()&&typeof sel=='number')?sel:(rec??sel);
-   if(i==null)return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.');
+   if(i==null)return say('Carregar: precisa de alguém com a bola ou recebendo o passe planejado.');
    sel=i;mode='carregar';draw();
    say(i===rec?NM[i]+' carrega: clique ou arraste pra onde ele vai com a bola (conta 1 movimento).'
      :NM[i]+' corre depois do passe: segure e arraste pro ponto futuro dele no mapinha (conta 1 movimento).');};
@@ -4363,7 +4373,7 @@ body.lab2000 #palco2000{min-width:0}
   say('Mover depois do passe: '+NM[sel]+' corre sem bola — segure e arraste ele pro ponto futuro no campo. Troca quem move com 1, 2, 3 ou clicando no jogador. Quem recebe carrega no CARREGAR.');};
  // CARREGAR nao rouba mais o mover de quem esta sem bola
  cg.onclick=()=>{if(busy)return;const d=typeof domina=='function'?domina():null;
-  if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.')}
+  if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe planejado.')}
   sel=d.i;mode='carregar';draw();pinta();
   say(NM[d.i]+' carrega: clique ou arraste pra onde ele vai com a bola (conta 1 movimento). Os outros movem no MOVER depois do passe.');};
  const draw0017=draw;draw=function(f){draw0017(f);if(!f)pinta()};
@@ -5436,7 +5446,7 @@ body:not(.casa) .campo:first-of-type{display:none!important}
 #passWaitRow input[type=range]{height:20px!important}
 #passWaitRow small{flex:1 1 100%;font-size:10px!important;text-align:center;margin-top:-3px}
 @media(min-width:901px){
- #aud31-stage{display:grid!important;grid-template-columns:150px minmax(0,1fr) 220px!important;
+ #aud31-stage{display:grid!important;grid-template-columns:190px minmax(0,1fr) 0px!important;
   grid-template-rows:auto auto auto!important;gap:7px!important;align-items:start!important;
   width:100%!important;margin:4px auto 0!important;position:static!important}
  #aud34-cmds{grid-column:1/-1!important;grid-row:1!important;width:100%!important;
@@ -5529,7 +5539,7 @@ body:not(.casa)>.r{margin:1px 0!important;font-size:16px!important}
  if(!st||!cv||!br)return;
  const lado=innerWidth>900,imp='important';
  st.style.setProperty('display','grid',imp);
- st.style.setProperty('grid-template-columns',lado?'150px minmax(0,1fr) 220px':'1fr',imp);
+ st.style.setProperty('grid-template-columns',lado?'190px minmax(0,1fr) 0px':'1fr',imp);
  st.style.setProperty('gap','7px',imp);
  if(cm){cm.style.setProperty('grid-column',lado?'1 / -1':'1',imp);
   cm.style.setProperty('grid-row','1',imp);cm.style.setProperty('width','100%',imp)}
@@ -5606,7 +5616,7 @@ f();setInterval(f,500);})();
 // aud41g: camada antiga (aud33) reaplica inline em timeouts/observer;
 // reafirma na hora que ela mexer, sem esperar o intervalo.
 (()=>{let ocupado=false;
- const confere=()=>{if(ocupado)return;
+ const confere=()=>{return;if(ocupado)return;
   const cv=document.getElementById('c'),st=document.getElementById('aud31-stage');
   if(!cv||!st||innerWidth<=900)return;
   if(cv.style.width.includes('vh')&&st.style.gridTemplateColumns.includes('150px'))return;
@@ -5615,13 +5625,13 @@ f();setInterval(f,500);})();
    br=document.getElementById('bar'),rail=document.getElementById('aud41-jogadores'),
    msg=document.getElementById('msg');
   st.style.setProperty('display','grid',imp);
-  st.style.setProperty('grid-template-columns','150px minmax(0,1fr) 220px',imp);
+  st.style.setProperty('grid-template-columns','190px minmax(0,1fr) 0px',imp);
   if(cm){cm.style.setProperty('grid-column','1 / -1',imp);cm.style.setProperty('grid-row','1',imp)}
   cv.style.setProperty('grid-column','2',imp);cv.style.setProperty('grid-row','2',imp);
   cv.style.setProperty('width','min(100%,calc((100vh - '+(innerWidth>=1200?399:452)+'px)*2.2222))',imp);
   if(rail){rail.style.setProperty('grid-column','1',imp);rail.style.setProperty('grid-row','2',imp)}
   if(br){br.style.setProperty('grid-column','3',imp);br.style.setProperty('grid-row','2',imp);
-   br.style.setProperty('width','220px',imp);br.style.setProperty('position','static',imp)}
+   br.style.setProperty('width','260px',imp);br.style.setProperty('position','static',imp)}
   if(msg){msg.style.setProperty('grid-column','1 / -1',imp);msg.style.setProperty('grid-row','3',imp)}
   ocupado=false};
  new MutationObserver(()=>setTimeout(confere,0))
@@ -5702,7 +5712,7 @@ setInterval(confere,150);confere();})();
 // shell, a janela do pai menos onde o iframe comeca) e dimensiona o
 // bloco inferior inteiro: campo o maior possivel sem estourar a tela,
 // paineis colados nele e botoes na mesma largura do bloco.
-(()=>{const JOG=150,MOV=220,GAP=8;let ultimo='';
+(()=>{return;const JOG=190,MOV=0,GAP=8;let ultimo='';
  const ajusta=()=>{
   const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
    rail=document.getElementById('aud41-jogadores'),br=document.getElementById('bar'),
@@ -5787,3 +5797,902 @@ setInterval(confere,150);confere();})();
  #aud36-hotkeys{font-size:10px!important;line-height:1.5!important;margin-top:6px!important}
 }
 </style>
+
+<style id="aud43-um-scroll-um-cabecalho">
+/* aud43 (jojos 30/12, tela real): resto aprovado perfeito, tamanho do
+   campo travado. So: zero scroll duplo, faixa Etapa/Vidas grande e
+   visivel. Um cabecalho so e tratado no shell (index.html). */
+@media(min-width:901px){
+ html,body{overflow:hidden!important;height:100%}
+ #hud2255{gap:10px!important;margin:6px auto!important}
+ #hud2255 .chip2255{flex:1 1 0!important;padding:13px 10px!important;
+  font-size:20px!important;font-weight:900!important;color:#fff!important;
+  background:#2a2138!important;border:3px solid #6b4a8f!important;
+  border-radius:12px!important;white-space:nowrap!important;
+  display:flex!important;align-items:center!important;justify-content:center!important}
+ #hud2255 .chip2255:first-child{background:#3d2b5c!important;border-color:#b917ff!important}
+ #hud2255 .vidas2255{background:#3a1224!important;border-color:#ff5a67!important}
+ #hud2255 .vidas2255 b{font-size:30px!important;letter-spacing:6px!important}
+}
+@media(min-width:901px) and (max-height:850px){
+ #hud2255 .chip2255{padding:9px 8px!important;font-size:17px!important}
+ #hud2255 .vidas2255 b{font-size:24px!important}
+}
+</style>
+<script>
+// aud43: trava o campo no tamanho aprovado (altura <=46,5% da tela do
+// pai quando embutido), alinha a faixa Etapa/Vidas na largura exata do
+// bloco jogadores|campo|movimentos e garante zero scroll interno.
+(()=>{const ajusta=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  hud=document.getElementById('hud2255');
+ if(!st||!cv||innerWidth<=900)return;
+ let telaH=innerHeight;
+ try{if(window.parent!==window)telaH=window.parent.innerHeight}catch(_){}
+ const asp=(cv.width||1200)/(cv.height||540);
+ const tetoW=Math.floor(telaH*0.465*asp);
+ const atual=cv.getBoundingClientRect().width;
+ if(atual>tetoW+1){
+  const blocoW=tetoW+190+260+16,imp='important';
+  st.style.setProperty('width',blocoW+'px',imp);
+  st.style.setProperty('grid-template-columns','190px '+tetoW+'px 260px',imp);
+  cv.style.setProperty('width',tetoW+'px',imp);
+ }
+ if(hud){const bw=st.getBoundingClientRect().width;
+  if(bw>0){hud.style.setProperty('width',bw+'px','important');
+   hud.style.setProperty('max-width','100%','important')}}
+ if(scrollY)scrollTo(0,0);
+};
+ajusta();setInterval(ajusta,250);addEventListener('resize',ajusta);})();
+</script>
+
+<style id="aud43b-faixa">
+/* aud43b: faixa sem texto cortado e painel compacto em tela baixa
+   pra msg nao sair da tela no shell 1366 */
+@media(min-width:901px){
+ #hud2255 .chip2255{height:auto!important;min-height:54px!important;
+  overflow:visible!important;font-size:18px!important}
+ #hud2255 .chip2255 small{display:none!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ #hud2255 .chip2255{min-height:44px!important;font-size:16px!important;padding:7px 6px!important}
+ #hud2255 .vidas2255 b{font-size:22px!important}
+ #howToPlayButton{height:40px!important;min-height:40px!important}
+ .aud36-slot{min-height:20px!important;height:20px!important;margin:2px 0!important;font-size:11px!important}
+ #aud36-hotkeys{font-size:9px!important;line-height:1.4!important;margin-top:5px!important}
+ #aud41-jogadores #pick button{min-height:36px!important}
+ #aud41-jogadores #pick .bolaStatus{min-height:26px!important}
+ #aud41-jogadores #jsBarBtn{min-height:34px!important}
+}
+</style>
+
+<style id="aud43c-embed">
+/* aud43c: embutido no shell, a nav Quadro/Replays/Desafio de dentro do
+   iframe duplica a nav do site (segundo cabecalho) — some so no embed.
+   Faixa numa linha so, sem quebrar nem cortar. */
+@media(min-width:901px){
+ #hud2255{flex-wrap:nowrap!important}
+ #hud2255 .chip2255{min-width:0!important}
+}
+</style>
+<script>
+(()=>{if(new URLSearchParams(location.search).has('embed')){
+ const s=document.createElement('style');
+ s.textContent='#navTopo1835{display:none!important}';
+ document.head.append(s);
+ const mata=()=>document.getElementById('navTopo1835')?.remove();
+ mata();setInterval(mata,500);
+}})();
+</script>
+
+<style id="aud44-acoes-hotkeys">
+/* aud44 (jojos 30/12): acoes com lugar proprio visivel — painel
+   Movimentos/Acoes a direita maior e legivel; hotkeys GRANDES embaixo
+   de Jogadores a esquerda, onde tinha espaco vazio. Campo nao muda. */
+@media(min-width:901px){
+ #aud36-acoes h3{font-size:16px!important;margin:0 0 10px!important;color:#ffe09b!important}
+ .aud36-slot{min-height:38px!important;height:38px!important;margin:6px 0!important;
+  padding:4px 10px!important;font-size:15px!important;font-weight:700!important}
+ .aud36-slot b{width:28px!important;height:28px!important;font-size:15px!important}
+ #aud41-jogadores #aud36-hotkeys{order:3!important;margin-top:12px!important;
+  padding:10px 8px!important;border:2px solid #6b4a8f!important;border-radius:10px!important;
+  background:#241b33!important;font-size:13px!important;line-height:2.1!important;color:#e8dced!important}
+ #aud41-jogadores #aud36-hotkeys kbd{font-size:13px!important;font-weight:900!important;
+  padding:3px 7px!important;border-radius:6px!important;background:#3d2b5c!important;
+  border:1px solid #b917ff!important;color:#fff!important}
+ #aud41-jogadores #aud31-dica{order:4!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ .aud36-slot{min-height:30px!important;height:30px!important;margin:4px 0!important;font-size:13px!important}
+ .aud36-slot b{width:24px!important;height:24px!important;font-size:13px!important}
+ #aud36-acoes h3{font-size:14px!important;margin:0 0 6px!important}
+ #aud41-jogadores #aud36-hotkeys{font-size:11px!important;line-height:1.9!important;padding:7px 6px!important;margin-top:8px!important}
+ #aud41-jogadores #aud36-hotkeys kbd{font-size:11px!important;padding:2px 5px!important}
+}
+</style>
+<script>
+// aud44: hotkeys saem do painel de acoes e vao pra baixo de Jogadores
+(()=>{const move=()=>{
+ const hk=document.getElementById('aud36-hotkeys'),
+  rail=document.getElementById('aud41-jogadores'),
+  dica=document.getElementById('aud31-dica');
+ if(hk&&rail&&hk.parentElement!==rail){
+  if(dica&&dica.parentElement===rail)rail.insertBefore(hk,dica);
+  else rail.append(hk);
+ }};
+move();setInterval(move,500);})();
+</script>
+
+<style id="aud44b-trilhos">
+/* aud44b: trilhos mais largos (jogadores 190, acoes 260) sem mudar o
+   campo; dica redundante some no desktop, hotkeys ocupam o espaco */
+@media(min-width:901px){
+ #aud41-jogadores #aud31-dica{display:none!important}
+ #aud41-jogadores #aud36-hotkeys{line-height:1.95!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ #aud41-jogadores h3{margin:0 0 4px!important;font-size:12px!important}
+ #aud41-jogadores #pick{gap:5px!important}
+ #aud41-jogadores #pick button{min-height:32px!important;font-size:15px!important}
+ #aud41-jogadores #pick .bolaStatus{min-height:24px!important;font-size:11px!important}
+ #aud41-jogadores #jsBarBtn{min-height:30px!important;font-size:11px!important;margin-top:5px!important}
+ #aud41-jogadores #aud36-hotkeys{font-size:10.5px!important;line-height:1.75!important}
+}
+</style>
+<script>
+// aud44b: reafirma trilhos 190/260 mantendo largura do campo travada
+(()=>{const f=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  br=document.getElementById('bar');
+ if(!st||!cv||innerWidth<=900)return;
+ const cw=Math.round(cv.getBoundingClientRect().width);if(!cw)return;
+ const imp='important',bloco=cw+190+260+16;
+ if(Math.round(st.getBoundingClientRect().width)!==bloco){
+  st.style.setProperty('width',bloco+'px',imp);
+  st.style.setProperty('grid-template-columns','190px '+cw+'px 260px',imp);
+ }
+ if(br)br.style.setProperty('width','260px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+};
+f();setInterval(f,300);})();
+</script>
+
+<style id="aud44c">
+@media(min-width:901px){
+ #aud41-jogadores #aud36-hotkeys{text-align:left!important}
+ #aud41-jogadores #aud36-hotkeys kbd{display:inline-block!important;margin:2px 1px!important}
+ #msg{text-align:center!important;justify-self:center!important;align-self:center!important}
+}
+</style>
+
+<style id="aud44d-hotkeys-grade">
+@media(min-width:901px){
+ #aud41-jogadores #aud36-hotkeys{display:grid!important;grid-template-columns:1fr 1fr!important;
+  gap:7px 8px!important;line-height:1.3!important;font-size:12.5px!important}
+ #aud41-jogadores #aud36-hotkeys span{display:flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ #aud41-jogadores #aud36-hotkeys{gap:5px 6px!important;font-size:11px!important}
+}
+</style>
+<script>
+// aud44d: hotkeys em grade 2 colunas, grandes e sem estourar o trilho
+(()=>{const f=()=>{const hk=document.getElementById('aud36-hotkeys');
+ if(hk&&!hk.dataset.grade){hk.dataset.grade='1';
+  hk.innerHTML='<span><kbd>M</kbd>mover</span><span><kbd>P</kbd>passe</span>'+
+  '<span><kbd>C</kbd>chute</span><span><kbd>V</kbd>dominar</span>'+
+  '<span><kbd>ESPAÇO</kbd>muda</span><span><kbd>R</kbd>prévia</span>'+
+  '<span><kbd>ENTER</kbd>jogar</span><span><kbd>T</kbd>tabela</span>'+
+  '<span><kbd>+</kbd><kbd>-</kbd>zoom</span>';}};
+f();setInterval(f,500);})();
+</script>
+
+<style id="aud44e-altura">
+@media(min-width:901px){
+ #aud36-acoes{height:auto!important;flex:none!important}
+ #aud41-jogadores,#aud31-stage #bar{overflow:hidden!important}
+}
+</style>
+<script>
+// aud44e: linha do campo travada na altura do campo, painel nao estica
+(()=>{const f=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const ch=Math.round(cv.getBoundingClientRect().height);if(!ch)return;
+ st.style.setProperty('grid-template-rows','auto '+ch+'px auto','important');
+};
+f();setInterval(f,300);})();
+</script>
+
+<style id="aud44f">
+@media(min-width:901px){
+ #aud41-jogadores #aud36-hotkeys{grid-template-columns:1.25fr .75fr!important;font-size:11.5px!important}
+ #aud41-jogadores #aud36-hotkeys span{min-width:0!important;overflow:hidden!important}
+ #aud41-jogadores #aud36-hotkeys kbd{padding:2px 4px!important;font-size:11.5px!important}
+ #aud36-acoes{height:100%!important;display:flex!important;flex-direction:column!important}
+ #aud36-acoes .aud36-slot{flex:1 1 0!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ #hud2255 .chip2255{font-size:13.5px!important}
+ #aud41-jogadores #pick button{min-height:28px!important}
+ #aud41-jogadores #pick .bolaStatus{min-height:22px!important}
+ #aud41-jogadores #jsBarBtn{min-height:26px!important}
+ #aud41-jogadores #aud36-hotkeys{gap:4px 5px!important;padding:6px!important}
+}
+</style>
+<script>
+// aud44f: titulo Desafio do dia centralizado, sem ficar atras dos botoes
+(()=>{const f=()=>{document.querySelectorAll('body>div.r').forEach(e=>{
+ if(/Desafio do dia|Treino \d/.test(e.textContent)){
+  e.style.setProperty('position','static','important');
+  e.style.setProperty('text-align','center','important');
+  e.style.setProperty('margin','2px auto','important');
+  e.style.setProperty('font-size','16px','important');
+ }});};
+f();setInterval(f,500);})();
+</script>
+
+<script>
+// aud45 (jojos teste ao vivo): PV domina claro — passe marcado perto do
+// PV (ou VL/GK) vira passe PRA ELE: receptor definido, selecionado e
+// rotulo claro no painel, sem "passe marcado" confuso.
+(()=>{const f=()=>{try{
+ if(typeof o=='undefined'||!o.k||o.k.t!=='passe')return;
+ if(o.to==null&&typeof s!=='undefined'){
+  let melhor=null,md=1e9;
+  s.a.forEach((p,i)=>{if(i===o.k.i)return;
+   const pos=(o.mv&&o.mv[i])||p;
+   const d=Math.hypot(pos.x-o.k.x,pos.y-o.k.y);
+   if(d<md){md=d;melhor=i}});
+  if(melhor!=null&&md<120){o.to=melhor;
+   if(typeof sel!=='undefined')sel=melhor;
+   if(typeof draw=='function')draw();
+   const msg=document.getElementById('msg');
+   if(msg&&/nenhum companheiro|Passe:/.test(msg.textContent))
+    msg.textContent='Passe pra '+NM[melhor]+': ele domina a bola. Agora move, carrega ou chuta com ele.';
+  }
+ }
+ const slot=document.querySelector('[data-slot="passe"] span');
+ if(slot&&o.to!=null){
+  const txt='PASSE: '+NM[o.k.i]+' → '+NM[o.to]+' domina';
+  if(slot.textContent!==txt)slot.textContent=txt;
+ }
+}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<style id="aud46-consenso">
+/* aud46 consenso jojos: botoes de cima UMA fileira grande e chamativa,
+   Como Jogar maior, mover duplicado de baixo sai, limites bem visiveis */
+@media(min-width:901px){
+ #howToPlayButton{height:56px!important;min-height:56px!important;
+  width:min(780px,100%)!important;font-size:21px!important}
+ #aud34-cmds{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;
+  align-items:stretch!important}
+ #aud34-cmds .jogar{display:contents!important}
+ #aud34-cmds button{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+  font-size:13.5px!important;font-weight:900!important;padding:12px 4px!important;
+  min-height:50px!important}
+ #aud34-cmds #go{flex:1.6 1 0!important;font-size:16px!important}
+ #ord{display:none!important}
+}
+@media(min-width:901px) and (max-height:760px){
+ #howToPlayButton{height:44px!important;min-height:44px!important;font-size:18px!important}
+ #aud34-cmds button{font-size:11.5px!important;padding:8px 2px!important;min-height:40px!important}
+ #aud34-cmds #go{font-size:13px!important}
+}
+</style>
+<script>
+// aud46: limites do THOR em linguagem clara na faixa
+(()=>{const f=()=>{try{
+ const chips=document.querySelectorAll('#hud2255 .chip2255');
+ if(chips.length>=4&&typeof o!=='undefined'){
+  const mv=o.mv.filter(Boolean).length;
+  const t2='Movimentos: '+mv+'/'+max();
+  const t3='Passes: '+plannedPasses(o)+'/'+passMax();
+  if(chips[2].textContent!==t2)chips[2].textContent=t2;
+  if(chips[3].textContent!==t3)chips[3].textContent=t3;
+ }}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<style id="aud46b">
+@media(min-width:901px){
+ #aud34-cmds button{width:auto!important;grid-column:auto!important;grid-row:auto!important}
+ #aud34-cmds #mvPosPasse{display:none!important}
+ #aud41-jogadores #aud36-hotkeys{font-size:10.5px!important;grid-template-columns:1.15fr .85fr!important}
+}
+</style>
+<script>
+// aud46b: Desafio do dia centralizado de verdade
+(()=>{const f=()=>{document.querySelectorAll('div').forEach(e=>{
+ if(e.children.length===0&&/^Desafio do dia \d\/5/.test(e.textContent.trim())){
+  e.style.setProperty('position','static','important');
+  e.style.setProperty('text-align','center','important');
+  e.style.setProperty('margin','2px auto','important');
+  e.style.setProperty('font-size','16px','important');
+  e.style.setProperty('width','100%','important');
+ }});};
+f();setInterval(f,500);})();
+</script>
+
+<style id="aud47-faixa-acoes">
+/* aud47 ideia aprovada: embaixo do campo uma faixa so centralizada com
+   limites grandes e chips das acoes em ordem, sem duplicar a direita */
+@media(min-width:901px){
+ #aud34-cmds .jogar button{flex:1 1 0!important;width:auto!important;min-width:0!important}
+ #aud34-cmds .jogar #go{flex:1.6 1 0!important}
+ #aud31-stage #bar{display:none!important}
+ #aud47-faixa{grid-column:1/-1;display:flex;align-items:center;justify-content:center;
+  gap:8px;flex-wrap:nowrap;padding:8px 10px;border:2px solid #6b4a8f;border-radius:12px;
+  background:#241b33;box-sizing:border-box}
+ #aud47-faixa .lim{font-size:18px;font-weight:900;color:#fff;white-space:nowrap;
+  padding:8px 14px;border-radius:9px;background:#3d2b5c;border:2px solid #b917ff}
+ #aud47-faixa .chip{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-size:14px;font-weight:800;color:#e8dced;
+  padding:9px 6px;border-radius:9px;background:#17121f;border:2px solid #4a3a63}
+ #aud47-faixa .chip.on{border-color:#ffe14a;color:#ffe14a}
+}
+@media(min-width:901px) and (max-height:760px){
+ #aud47-faixa{padding:6px 8px;gap:6px}
+ #aud47-faixa .lim{font-size:14px;padding:6px 10px}
+ #aud47-faixa .chip{font-size:12px;padding:7px 4px}
+}
+</style>
+<script>
+// aud47: faixa limites+acoes embaixo do campo, sincronizada com slots
+(()=>{const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  msg=document.getElementById('msg');
+ if(!st||!cv||innerWidth<=900)return;
+ let fx=document.getElementById('aud47-faixa');
+ if(!fx){fx=document.createElement('div');fx.id='aud47-faixa';st.append(fx)}
+ const cw=Math.round(cv.getBoundingClientRect().width);
+ const bloco=cw+190+8,imp='important';
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+cw+'px',imp);
+ st.style.setProperty('grid-template-rows','auto '+Math.round(cv.getBoundingClientRect().height)+'px auto auto',imp);
+ fx.style.setProperty('grid-row','3',imp);
+ if(msg)msg.style.setProperty('grid-row','4',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+ const slots=[...document.querySelectorAll('.aud36-slot')];
+ const mv=typeof o!=='undefined'?o.mv.filter(Boolean).length:0;
+ const lim1='Movimentos: '+mv+'/'+(typeof max=='function'?max():3);
+ const lim2='Passes: '+(typeof plannedPasses=='function'?plannedPasses(o):0)+'/'+(typeof passMax=='function'?passMax():1);
+ const chips=slots.map((s,i)=>{
+  const t=s.querySelector('span')?.textContent.trim()||'—';
+  const on=t!=='—'&&!/não marcado|livre/.test(t);
+  return '<span class="chip'+(on?' on':'')+'">'+(i<5?(i+1)+' · ':'')+t+'</span>'}).join('');
+ const html='<span class="lim">'+lim1+'</span><span class="lim">'+lim2+'</span>'+chips;
+ if(fx.dataset.html!==html){fx.dataset.html=html;fx.innerHTML=html}
+}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<script>
+// aud47b: trava largura do campo no maior tamanho medido (sem encolher)
+(()=>{let travado=0;const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const cw=Math.round(cv.getBoundingClientRect().width);
+ if(cw>travado)travado=cw;
+ if(!travado)return;
+ const imp='important',bloco=travado+190+8;
+ cv.style.setProperty('width',travado+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+travado+'px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<script>
+// aud47c: trava pela largura inline do aud42, nao pelo rect cortado
+(()=>{let travado=0;const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c');
+ if(!st||!cv||innerWidth<=900)return;
+ const inline=parseInt(cv.style.width)||0;
+ const rect=Math.round(cv.getBoundingClientRect().width);
+ const cw=Math.max(inline,rect);
+ if(cw>travado)travado=cw;
+ if(!travado)return;
+ const imp='important',bloco=travado+190+8;
+ cv.style.setProperty('width',travado+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+travado+'px',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<script>
+// aud47d: dimensionamento final autoritativo, campo travado no tamanho
+// aprovado, bloco = jogadores + campo, faixa embaixo sem duplicar
+(()=>{const f=()=>{try{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  cm=document.getElementById('aud34-cmds'),msg=document.getElementById('msg'),
+  fx=document.getElementById('aud47-faixa');
+ if(!st||!cv||!cm||innerWidth<=900)return;
+ let telaH=innerHeight,frameTopo=0;
+ try{if(window.parent!==window){telaH=window.parent.innerHeight;
+  frameTopo=window.frameElement?window.frameElement.getBoundingClientRect().top:0}}catch(_){}
+ const asp=(cv.width||1200)/(cv.height||540);
+ const teto=Math.floor(telaH*0.465*asp);
+ const cmBottom=cm.getBoundingClientRect().bottom;
+ const sobra=(telaH-frameTopo)-cmBottom-8-(fx?fx.getBoundingClientRect().height:52)-8-(msg?28:0)-8;
+ let cw=Math.min(teto,Math.floor(sobra*asp),document.body.clientWidth-198-4);
+ cw=Math.max(540,cw);
+ const imp='important',bloco=cw+190+8;
+ cv.style.setProperty('width',cw+'px',imp);
+ st.style.setProperty('width',bloco+'px',imp);
+ st.style.setProperty('grid-template-columns','190px '+cw+'px',imp);
+ st.style.setProperty('grid-template-rows','auto '+Math.round(cw/asp)+'px auto auto',imp);
+ const hud=document.getElementById('hud2255');
+ if(hud)hud.style.setProperty('width',bloco+'px',imp);
+}catch(_){}};
+f();setInterval(f,150);})();
+</script>
+
+<style id="aud48">
+@media(min-width:901px){
+ #aud41-jogadores .bolaStatus{text-transform:uppercase!important;font-weight:900!important;
+  letter-spacing:.5px!important;color:#ffe14a!important;border-color:#ffe14a!important}
+ #aud47-faixa .chip{cursor:pointer!important}
+ #aud47-faixa .chip:hover{border-color:#ffe14a!important;color:#ffe14a!important}
+}
+</style>
+<script>
+// aud48: POSSE BOLA LIVRE bonito, sem espaco marcado, titulo HOTKEYS,
+// clicar na acao da faixa edita ela, mover depois do passe liberado
+(()=>{const f=()=>{try{
+ document.querySelectorAll('#pick .bolaStatus').forEach(e=>{
+  if(/bola livre/i.test(e.textContent)&&!/POSSE/.test(e.textContent))
+   e.textContent='⚽ POSSE: BOLA LIVRE';});
+ const hk=document.getElementById('aud36-hotkeys');
+ if(hk&&!hk.dataset.titulo){hk.dataset.titulo='1';
+  const t=document.createElement('div');t.textContent='⌨ HOTKEYS';
+  t.style.cssText='grid-column:1/-1;text-align:center;font-weight:900;font-size:14px;color:#ffe14a;letter-spacing:1px';
+  hk.prepend(t);}
+ const fx=document.getElementById('aud47-faixa');
+ if(fx&&!fx.dataset.edita){fx.dataset.edita='1';
+  fx.addEventListener('click',e=>{
+   const chip=e.target.closest('.chip');if(!chip)return;
+   const chips=[...fx.querySelectorAll('.chip')];const i=chips.indexOf(chip);
+   const slots=[...document.querySelectorAll('.aud36-slot')];
+   const txt=slots[i]?.querySelector('span')?.textContent||'';
+   if(i<5){const nome=NM.find(n=>txt.includes(n));
+     if(nome){sel=NM.indexOf(nome);mode='mover';draw();
+      say('Editando: arrasta o '+nome+' pro lugar novo, sem apagar a jogada.');}}
+   else if(i===5){mode='passe';draw();say('Editando o passe: clica em quem recebe ou no alvo.');}
+   else if(i===6){mode='chute';draw();say('Editando a finalização: clica no alvo do chute.');}
+  });}
+ // mover depois do passe: nunca bloqueado
+ const mv=document.getElementById('mv');
+ if(mv&&typeof o!=='undefined'&&o.k&&o.k.t==='passe'&&mv.disabled)mv.disabled=false;
+}catch(_){}};
+f();setInterval(f,300);})();
+</script>
+
+<style id="aud49-sem-zoom">
+/* aud49: zoom duplicado sai da tela do Desafio (atrapalhava o chute) */
+@media(min-width:901px){
+ .field-zoom-tools,#zoom2000{display:none!important}
+}
+</style>
+
+<script>
+// aud50: C so entra no modo chute, nao traz/muda chute ja marcado nem
+// troca o chutador; carregar preserva acoes anteriores (patch na fonte)
+(()=>{document.addEventListener('keydown',e=>{
+ if((e.key==='c'||e.key==='C')&&typeof o!=='undefined'&&o.k&&o.k.t==='chute'){
+  e.preventDefault();e.stopImmediatePropagation();
+  mode='chute';if(typeof sel!=='undefined')sel=o.k.i;
+  if(typeof draw=='function')draw();
+  say('Editando o chute do '+NM[o.k.i]+': clica no alvo novo. O chute continua dele.');
+ }
+},true);})();
+</script>
+
+<style id="aud51-centro">
+@media(min-width:901px){
+ #aud31-stage{margin-left:auto!important;margin-right:auto!important;
+  left:auto!important;right:auto!important;transform:none!important;position:relative!important}
+}
+</style>
+
+<script>
+// aud52: nunca rola pro lado (clique em botao arrastava a pagina)
+(()=>{const f=()=>{try{if(scrollX||scrollY)scrollTo(0,0);
+ if(document.body.scrollLeft)document.body.scrollLeft=0;
+ if(document.documentElement.scrollLeft)document.documentElement.scrollLeft=0;}catch(_){}};
+f();setInterval(f,120);})();
+</script>
+<style id="aud53-rollback">
+/* aud53 rollback jojos: botoes de cima como estavam (duas fileiras,
+   estavam otimos), Como Jogar ALTO, hotkeys = UM botao pra editar */
+@media(min-width:901px){
+ #howToPlayButton{height:72px!important;min-height:72px!important;width:min(900px,100%)!important;font-size:24px!important}
+ #aud34-cmds{display:block!important}
+ #aud34-cmds .jogar{display:grid!important;grid-template-columns:repeat(7,1fr)!important;gap:7px!important}
+ #aud34-cmds button{flex:none!important;width:100%!important;min-width:0!important;min-height:46px!important;
+  font-size:13px!important;font-weight:900!important;padding:9px 4px!important;white-space:nowrap!important}
+ #aud34-cmds #go{grid-column:span 2!important;font-size:16px!important}
+ #aud34-cmds #lineDragToggle{grid-column:span 2!important}
+ #aud41-jogadores #aud36-hotkeys{display:none!important}
+ #aud53-hotkeys{order:99!important;width:100%;min-height:52px;margin-top:12px;border-radius:11px;cursor:pointer;
+  border:3px solid #ffe14a;background:linear-gradient(180deg,#3a3448,#241f31);color:#fff;
+  font:900 16px system-ui,sans-serif;box-shadow:0 3px 0 #000}
+ #aud53-hotkeys:hover{filter:brightness(1.2)}
+}
+@media(min-width:901px) and (max-height:760px){
+ #howToPlayButton{height:58px!important;min-height:58px!important;font-size:20px!important}
+ #aud34-cmds button{min-height:38px!important;font-size:11.5px!important}
+}
+</style>
+<script>
+// aud53/54: hotkeys um botao editar; limites X/Y usados/total no topo
+(()=>{const f=()=>{try{
+ const jog=document.getElementById('aud41-jogadores');
+ if(jog&&innerWidth>900&&!document.getElementById('aud53-hotkeys')){
+  const b=document.createElement('button');b.id='aud53-hotkeys';b.type='button';
+  b.textContent='⚙ Mudar hotkeys';
+  b.onclick=()=>{const ed=document.getElementById('editorTeclas');
+   const eng=document.querySelector('.engrenagem');
+   if(eng)eng.click();else if(ed)ed.hidden=false;};
+  jog.append(b);}
+ // aud54 jojos: topo com barra quantos usados/total, botoes cima intactos
+ const chips=document.querySelectorAll('#hud2255 .chip2255');
+ if(chips.length>=5&&typeof o!=='undefined'){
+  const mv=o.mv.filter(Boolean).length;
+  const vals=['Movimentos: '+mv+'/'+max(),
+   'Passes: '+plannedPasses(o)+'/'+passMax(),
+   'Finalização: '+(plannedShot(o)?1:0)+'/1'];
+  vals.forEach((t,i)=>{const c=chips[2+i];
+   c.style.removeProperty('display');
+   if(c.textContent!==t)c.textContent=t;});}
+ const lims=document.querySelectorAll('#aud47-faixa .lim');
+ if(lims.length>=2&&typeof o!=='undefined'){
+  const mv=o.mv.filter(Boolean).length;
+  const vals=['Movimentos: '+mv+'/'+max(),'Passes: '+plannedPasses(o)+'/'+passMax()];
+  vals.forEach((t,i)=>{lims[i].style.removeProperty('display');
+   if(lims[i].textContent!==t)lims[i].textContent=t;});}
+}catch(_){}};f();setInterval(f,120);})();
+</script>
+<!-- Inbox do avaliador: botão flutuante chamativo + popout -->
+<style>
+#thorInboxBtn{position:fixed;right:18px;bottom:18px;top:auto;z-index:55;font-size:17px;font-weight:900;padding:14px 20px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;cursor:pointer;box-shadow:0 12px 34px #000a,0 0 24px #ffb02099;display:inline-flex;align-items:center;gap:9px}
+#thorInboxBtn:hover{filter:brightness(1.08)}
+#thorInboxBtn.tem-nova{animation:thorInboxPulse 1.1s ease-in-out infinite}
+@keyframes thorInboxPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+#thorInboxBadge{background:#e11d48;color:#fff;min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border:2px solid #fff}
+.thor-msg-nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.thor-msg-chip{padding:7px 11px;border-radius:999px;border:1px solid #4b4269;background:#241f3d;color:#fff;font-weight:850;cursor:pointer}.thor-msg-chip[aria-current="true"]{background:#7655dd;border-color:#fff}.thor-msg-chip .ok{color:#4ade80}.thor-msg-chip .nova{color:#ffd34d;font-size:11px}
+#thorInboxModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,4,12,.86)}
+#thorInboxModal.aberto{display:flex}
+#thorInboxDialog{width:min(760px,calc(100vw - 16px));box-sizing:border-box;max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:14px;padding:16px 18px;color:#f5f2ff;font-family:system-ui;box-shadow:0 18px 50px #000c}
+#thorInboxDialog h2{margin:0;font-size:20px}
+.thor-inbox-item{border-top:1px solid #332b52;padding:12px 0}
+.thor-inbox-item textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:9px;padding:10px;margin-top:8px;font:inherit}
+#thorInboxConfirmModal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,4,12,.72);backdrop-filter:blur(3px)}
+#thorInboxConfirmModal.aberto{display:flex}
+#thorInboxConfirmDialog{width:min(440px,100%);box-sizing:border-box;background:linear-gradient(160deg,#211b40,#171529);border:2px solid #ffd34d;border-radius:18px;padding:20px;color:#f5f2ff;font-family:system-ui;box-shadow:0 24px 70px #000d}
+#thorInboxConfirmDialog h3{margin:0 0 10px;font-size:22px;line-height:1.2}
+#thorInboxConfirmResumo{background:#0d0c18;border:1px solid #4b4269;border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#thorInboxConfirmDialog .thor-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#thorInboxConfirmDialog button{flex:1 1 150px;min-height:48px;padding:12px 16px;border:0;border-radius:11px;font:inherit;font-weight:900;cursor:pointer}
+#thorInboxConfirmNao{background:#4b4269;color:#fff}
+#thorInboxConfirmSim{background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200}
+#thorInboxConfirmDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:560px){#thorInboxBtn{right:10px;bottom:12px;top:auto;max-width:calc(100vw - 20px);font-size:15px;padding:12px 15px}#thorInboxConfirmDialog{padding:17px}#thorInboxConfirmDialog button{flex-basis:100%}}
+.thor-inbox-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 0 2px;background:#171529;border-top:1px solid #332b52}
+.thor-inbox-actions button{flex:1 1 150px;min-height:48px;padding:11px 14px;border:0;border-radius:10px;font:inherit;font-weight:900;cursor:pointer}
+@media(max-width:560px){.thor-inbox-actions button{flex-basis:100%}}
+</style>
+<button id="thorInboxBtn" type="button">📥 Inbox do THOR <span id="thorInboxBadge" style="display:none">0</span></button>
+<div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
+ <div id="thorInboxDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
+    <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
+    <span class="calwrap"><button id="thorInboxCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Escolher dia do inbox"></button><span id="thorInboxCalPop" class="cal-pop" style="z-index:90" hidden></span></span>
+    <button id="thorInboxNext" type="button" title="Dia seguinte" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">›</button>
+    <span id="thorInboxDayInfo" style="color:#ffd34d;font-size:13px;font-weight:800"></span>
+  </div>
+  <div id="thorInboxTipos" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px"></div>
+  <div id="thorInboxList"></div>
+ </div>
+</div>
+<div id="thorInboxConfirmModal" role="alertdialog" aria-modal="true" aria-labelledby="thorInboxConfirmTitulo" aria-describedby="thorInboxConfirmResumo thorInboxConfirmNota">
+ <div id="thorInboxConfirmDialog">
+  <h3 id="thorInboxConfirmTitulo">Enviar isso para o THOR?</h3>
+  <div id="thorInboxConfirmResumo"></div>
+  <div id="thorInboxConfirmNota" style="color:#aaa4bc;font-size:13px;margin-top:10px">Confere antes de enviar. Se voltares, nada é enviado.</div>
+  <div class="thor-confirm-actions">
+   <button id="thorInboxConfirmNao" type="button">Não, voltar</button>
+   <button id="thorInboxConfirmSim" type="button">Sim, enviar</button>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+  var limpaTags=function(t){return String(t==null?'':t).replace(/\s*\[(duvida sobre|botoes da duvida marcados|respostas as perguntas dele|anexos de trecho marcados|momentos marcados)[^\]]*\]\s*/g,' ').replace(/\s+/g,' ').trim();};var esc=function(t){return limpaTags(t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
+  var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
+  var inboxData=null,inboxDay=null,inboxMsg=0,inboxTipo='todos',confirmPendente=null,confirmFocoAnterior=null,enviandoInbox=false;
+  btn.onclick=function(){modal.classList.add('aberto');load();};
+  var confirmModal=document.getElementById('thorInboxConfirmModal');
+  function fecharConfirmacao(){
+    confirmModal.classList.remove('aberto');confirmPendente=null;
+    if(confirmFocoAnterior&&confirmFocoAnterior.focus)confirmFocoAnterior.focus();
+    confirmFocoAnterior=null;
+  }
+  function abrirConfirmacao(resumo,acao,origem){
+    confirmPendente=acao;confirmFocoAnterior=origem||document.activeElement;
+    document.getElementById('thorInboxConfirmResumo').textContent=resumo;
+    confirmModal.classList.add('aberto');
+    document.getElementById('thorInboxConfirmNao').focus();
+  }
+  document.getElementById('thorInboxConfirmNao').onclick=fecharConfirmacao;
+  document.getElementById('thorInboxConfirmSim').onclick=function(){
+    var acao=confirmPendente;fecharConfirmacao();if(acao)acao();
+  };
+  confirmModal.addEventListener('click',function(e){if(e.target===confirmModal)fecharConfirmacao();});
+  document.getElementById('thorInboxClose').onclick=function(){modal.classList.remove('aberto');};
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('aberto');});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape')return;
+    if(confirmModal.classList.contains('aberto'))fecharConfirmacao();
+    else modal.classList.remove('aberto');
+  });
+  function resumoCurto(texto,limite){
+    var t=String(texto||'').replace(/\s+/g,' ').trim(),max=limite||180;
+    return t.length>max?t.slice(0,max-1).trim()+'…':t;
+  }
+  // Voz do THOR: bloco claro em todo recibo, pra todo avaliador
+  // (kun incluso), so com dados do proprio recibo. Sem parafrase
+  // de modelo de linguagem: comentario inteiro uma vez so.
+  var FECHAMENTOS_CORRECAO=['Se eu entendi errado, corrige aí embaixo.','Se troquei papel, objetivo ou tempo da jogada, me corrige aí.','Se não foi isso que tu quiseste dizer, corrige aí que eu leio na próxima absorção.','Errei a leitura? Corrige aí embaixo.','Se minha leitura ficou torta, corrige aí.','Se eu li o lance pelo lado errado, me corrige aí embaixo.','Não foi bem isso? Corrige aí que eu ajusto a leitura.','Se escapou o ponto principal, corrige aí — quero entender do teu jeito.','Se eu confundi quem fez o quê, corrige aí embaixo.'];
+  function fechamentoCorrecaoThor(r){
+    var lance=(r&&r.lance)||{};
+    var semente=[r&&r.receiptId,r&&r.sourceKey,r&&r.reviewerId,r&&r.name,r&&r.date,r&&r.sourceType,lance.date,lance.label,lance.kind].filter(Boolean).join('|')||String((r&&(r.comentarioOriginal||r.interpretacao))||'');
+    var h=2166136261;
+    for(var i=0;i<semente.length;i++){h^=semente.charCodeAt(i);h=Math.imul(h,16777619);}
+    return FECHAMENTOS_CORRECAO[(h>>>0)%FECHAMENTOS_CORRECAO.length];
+  }
+  function thorRespondeTxt(r){
+    if(r&&typeof r.thorResponde==='string')return r.thorResponde;
+    var nome=r&&r.name&&!/^avaliador-\d+$/.test(r.name)?(r.name+', '):'';
+    var tipo=String((r&&r.sourceType)||'');
+    var escolha=r&&((r.minhaResposta&&r.minhaResposta.choice)||r.choice);
+    var nota=r&&((r.minhaResposta&&r.minhaResposta.stars)||r.stars);
+    var comentario=String((r&&(r.comentarioOriginal||(r.minhaResposta&&r.minhaResposta.comment)))||'').trim();
+    // Sem comentario e sem sinal aplicavel: sem mensagem inventada.
+    if(!comentario&&!escolha&&!nota)return '';
+    var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
+    var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
+    var partes=[nome+abertura+sinal,
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
+    if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
+    else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
+    if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
+    if(String((r&&r.status)||'ainda não testado').toLowerCase().indexOf('ainda não testado')>=0)partes.push('Ainda não testei isso no jogo.');
+    partes.push(fechamentoCorrecaoThor(r));
+    return partes.join(' ');
+  }
+  function thorRespondeHtml(r){
+    var txt=thorRespondeTxt(r);
+    if(!txt)return '';
+    return '<div class="thor-responde" style="margin:8px 0;background:#241b45;border:2px solid #7655dd;border-radius:11px;padding:11px 13px">'
+      +'<div style="font-size:13px;color:#c4b5fd;font-weight:900;margin-bottom:4px">🤖 THOR responde</div>'
+      +'<div style="font-size:18px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(txt)+'</div>'
+      +(r&&r.statsThor?'<div style="margin-top:7px;font-size:13px;color:#a7f3d0;font-weight:800">📊 '+esc(r.statsThor)+'</div>':'')
+      +'</div>';
+  }
+  var RATING_TXT={boa:'🟢 Boa',mais_ou_menos:'🟡 Mais ou menos',ruim:'🔴 Ruim',bom:'🟢 Bom',neutro:'🟡 Neutro',ruim_jogador:'🔴 Ruim'};
+  var ESCALA_TXT={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
+  var OBJETIVO_TXT={cobrir:'cobrir',pressionar:'pressionar','contra-ataque':'contra-ataque','manutencao-posse':'manutenção de posse',outro:'outro'};
+  function escolhaTxt(e){
+    if(!e)return '—';
+    if(e.choice==='nenhuma')return 'Não deu pra escolher'+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.choice)return 'Opção '+e.choice+(e.bothHaveError?' · as duas têm erro':'')+(e.objective?(' · objetivo: '+(OBJETIVO_TXT[e.objective]||e.objective)):'');
+    if(e.naoSeiAvaliar||e.rating==='nao_sei')return 'Não sei avaliar';
+    if(e.scaleVersion==='escala-unificada-v1'&&e.stars)return e.stars+'/5 · '+ESCALA_TXT[e.stars];
+    if(e.rating)return (RATING_TXT[e.rating]||e.rating)+(e.stars?(' · '+'★'.repeat(e.stars)+' '+e.stars+'/5'):'')+' (escala antiga)';
+    if(e.stars)return '★'.repeat(e.stars)+' '+e.stars+'/5';
+    return '—';
+  }
+  function reverHtml(r){
+    var minha=r.minhaResposta,thor=r.thorEscolheu;
+    if(!minha&&!thor)return '';
+    var selo=r.concordaram===true?'<span style="background:#14532d;color:#8fe3b0;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✓ concordaram</span>'
+      :r.concordaram===false?'<span style="background:#5b1a2a;color:#fda4af;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px">✗ divergiram</span>':'';
+    // Bifurcacao pos-voto: TU x THOR A/B faz sentido e fica.
+    // Avaliacao humana sem A/B: sem quadro THOR ESCOLHEU/ainda nao sabe.
+    var ehAB=!!(thor&&thor.choice&&(thor.tipo==='bifurcacao'||r.sourceType==='bifurcacao'||r.sourceType==='retrucada'));
+    var cols=ehAB?('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">'
+      +'<div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div>'
+      +'<div style="background:#1d1836;border:1px solid #7655dd;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#c4b5fd;font-weight:800">🤖 THOR ESCOLHEU</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(thor))+'</div></div></div>'
+      +(selo?'<div style="margin:2px 0 6px">'+selo+'</div>':''))
+      :(minha&&minha.veredito?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TEU VEREDITO</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc({bom:'Bom',ruim:'Ruim',duvida:'Dúvida mesmo',retrucada:'Retrucada',continuacao:'Continuação'}[minha.veredito]||minha.veredito)+'</div></div></div>')
+      :(minha&&escolhaTxt(minha)!=='—'?('<div style="margin:8px 0"><div style="background:#1d1836;border:1px solid #4b4269;border-radius:9px;padding:9px 11px"><div style="font-size:12px;color:#aaa4bc;font-weight:800">🙋 TU ESCOLHESTE</div><div style="font-size:20px;font-weight:900;margin-top:3px;line-height:1.35">'+esc(escolhaTxt(minha))+'</div></div></div>'):''));
+    var detalhes='';
+    var comentarioJaNoRecibo=!(r.interpretacaoConfianca==='alta'&&r.interpretacao)&&!!r.comentarioOriginal;
+    if(minha&&minha.comment&&!comentarioJaNoRecibo)detalhes+='<div style="margin:6px 0"><b>Teu comentário:</b><div style="white-space:pre-wrap;background:#0d0c18;border:1px solid #332b52;border-radius:9px;padding:9px 11px;margin-top:4px">'+esc(minha.comment)+'</div></div>';
+    if(minha&&minha.playerRatings&&minha.playerRatings.length)detalhes+='<div style="margin:6px 0"><b>Jogadores que tu avaliaste:</b>'+minha.playerRatings.map(function(pr){return '<div style="font-size:14px;margin-top:3px">• '+esc(pr.label||pr.playerKey)+': '+esc(escolhaTxt(pr))+(pr.comment?(' — '+esc(pr.comment)):'')+'</div>';}).join('')+'</div>';
+    if(!detalhes)detalhes='<div style="color:#aaa4bc;font-size:13px">Sem comentário escrito nesse lance.</div>';
+    return cols+'<details class="thor-rever-fechado" style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:900;color:#ffd34d">👀 Rever minha resposta <span style="color:#aaa4bc;font-size:12px;font-weight:700">(só leitura — voto travado, não dá pra editar)</span></summary><div style="padding:4px 2px">'+detalhes+'</div></details>';
+  }
+  function inboxDays(){var seen={},days=[];(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(day&&!seen[day]){seen[day]=1;days.push(day);}});return days.sort().reverse();}
+  function fmtDay(day){var p=String(day).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):day;}
+  function renderErro(){
+    var list=document.getElementById('thorInboxList');
+    btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
+    if(inboxData&&inboxData.receipts&&inboxData.receipts.length){drawDay();return;}
+    document.getElementById('thorInboxCount').textContent='· não consegui carregar agora';
+    document.getElementById('thorInboxNav').style.display='none';
+    list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">⚠️ Não consegui carregar o inbox agora — <b>tuas mensagens NÃO foram apagadas</b>, é só a leitura que falhou.<div style="margin-top:10px"><button id="thorInboxRetry" type="button" style="padding:9px 16px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;font-weight:900;cursor:pointer">↻ Tentar de novo</button></div></div>';
+    var rb=document.getElementById('thorInboxRetry');if(rb)rb.onclick=load;
+  }
+  function render(d){
+    var list=document.getElementById('thorInboxList');
+    btn.style.display='inline-flex'; // inbox SEMPRE ativo, mesmo sem mensagem
+    if(!d||!d.receipts){renderErro();return;}
+    if(!d.receipts.length){
+      inboxData={receipts:[],pending:0};
+      btn.classList.remove('tem-nova');
+      document.getElementById('thorInboxBadge').style.display='none';
+      document.getElementById('thorInboxNav').style.display='none';
+      document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      return;
+    }
+    document.getElementById('thorInboxNav').style.display='flex';
+    inboxData=d;
+    var pending=d.pending||0;
+    btn.style.display='inline-flex';
+    btn.classList.toggle('tem-nova',pending>0);
+    document.getElementById('thorInboxBadge').textContent=pending;
+    document.getElementById('thorInboxBadge').style.display=pending>0?'inline-flex':'none';
+    document.getElementById('thorInboxCount').textContent='· '+d.receipts.length+' mensagem(ns)'+(pending?(' · '+pending+' não lida(s)'):' · tudo lido ✓');
+    var days=inboxDays();
+    if(!inboxDay||days.indexOf(inboxDay)<0){
+      inboxDay=days[0];
+      for(var k=0;k<days.length;k++){if(d.receipts.some(function(r){return String(r.date||'').slice(0,10)===days[k]&&!r.confirmed;})){inboxDay=days[k];break;}}
+    }
+    drawDay();
+  }
+  function drawDay(){
+    var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
+    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var contTotal={},contDia={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';contTotal[t]=(contTotal[t]||0)+1;});doDiaTodos.forEach(function(r){var t=r.sourceType||'outro';contDia[t]=(contDia[t]||0)+1;});var rotuloDia=function(n){return n+' nesse dia';};tiposEl.innerHTML=[['todos','Todos ('+rotuloDia(doDiaTodos.length)+' · '+d.receipts.length+' total)']].concat(Object.keys(TIPO_LBL).filter(function(t){return contTotal[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+rotuloDia(contDia[t]||0)+' · '+contTotal[t]+' total)'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" title="Contagem do dia selecionado e total de todos os dias; clicar num tipo sem mensagem nesse dia salta pro dia mais recente com esse tipo" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){var tipo=b.getAttribute('data-inbox-tipo');inboxTipo=tipo;inboxMsg=0;if(tipo!=='todos'&&!doDiaTodos.some(function(r){return r.sourceType===tipo;})){var diasTipo=inboxDays().filter(function(day){return d.receipts.some(function(r){return r.sourceType===tipo&&String(r.date||'').slice(0,10)===day;});});if(diasTipo.length)inboxDay=diasTipo[0];}drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
+    var pendDia=doDiaTodos.filter(function(r){return !r.confirmed;}).length;
+    var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext');
+    prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
+    prev.style.opacity=prev.disabled?'.35':'1';next.style.opacity=next.disabled?'.35':'1';
+    prev.onclick=function(){if(idx<days.length-1){inboxDay=days[idx+1];inboxMsg=0;drawDay();}};
+    next.onclick=function(){if(idx>0){inboxDay=days[idx-1];inboxMsg=0;drawDay();}};
+    // Calendario do inbox = modelo aprovado (popout mes, setinhas,
+    // legenda, Hoje/Fechar): verde nao lida com contagem, vermelho
+    // tudo lido, cinza sem mensagem desabilitado, sem futuro clicavel.
+    if(!window.__thorInboxCalUpd&&typeof thorCalPop==='function'){
+      window.__thorInboxCalUpd=thorCalPop('thorInboxCalBtn','thorInboxCalPop',
+        function(){var por={};(inboxData.receipts||[]).forEach(function(r){var day=String(r.date||'').slice(0,10);if(!day)return;por[day]=por[day]||{date:day,total:0,naoLidas:0};por[day].total++;if(!r.confirmed)por[day].naoLidas++;});
+          return Object.values(por).map(function(d){return{date:d.date,estado:d.naoLidas?'aberto':'feito',respondidos:d.naoLidas,total:d.total};});},
+        function(){return inboxDay;},
+        function(ds){var ds2=inboxDays();if(ds2.indexOf(ds)>=0)inboxDay=ds;else{var antes=ds2.filter(function(d){return d<=ds;});inboxDay=antes.length?antes[0]:ds2[0];}inboxMsg=0;drawDay();},
+        {semDesabilitado:true,legenda:['não lida','tudo lido','sem mensagem'],
+         rotulo:function(est){return est.estado==='feito'?'tudo lido':est.respondidos+' não lida(s) de '+est.total;}});
+    }
+    if(window.__thorInboxCalUpd)window.__thorInboxCalUpd();
+    document.getElementById('thorInboxDayInfo').textContent=fmtDay(inboxDay)+' · dia '+(idx+1)+' de '+days.length+' · '+doDiaTodos.length+' mensagem(ns)'+(pendDia?(' · '+pendDia+' não lida(s)'):' · tudo lido ✓');
+    inboxMsg=Math.min(Math.max(0,inboxMsg||0),Math.max(0,doDia.length-1));
+    var msgNav='<div class="thor-msg-nav" aria-label="Mensagens do dia">'+doDia.map(function(r,i){return '<button type="button" class="thor-msg-chip" data-inbox-msg="'+i+'" aria-current="'+(i===inboxMsg)+'">Mensagem '+(i+1)+(r.confirmed?' <span class="ok">✓ lida</span>':' <span class="nova">• não lida</span>')+'</button>';}).join('')+'<span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="thor-msg-chip" data-inbox-msg-prev '+(inboxMsg<=0?'disabled':'')+'>‹ Anterior</button><button type="button" class="thor-msg-chip" data-inbox-msg-next '+(inboxMsg>=doDia.length-1?'disabled':'')+'>Próxima ›</button></span></div>';
+    list.innerHTML=msgNav+(doDia.length?doDia.slice(inboxMsg,inboxMsg+1).map(function(r){
+      var lance=r.lance&&r.lance.label?'<div style="margin:6px 0;padding:8px 10px;background:#241f3d;border:1px solid #4b4269;border-radius:9px"><b>🎬 '+esc(r.lance.label)+'</b>'+(r.lance.href?' <a href="'+esc(r.lance.href)+'" style="display:inline-block;margin-left:8px;padding:6px 12px;background:#ffd34d;color:#1a1200;border-radius:8px;font-weight:900;text-decoration:none">▶ Ver o lance</a>':'')+'</div>':'';
+      var reciboTxt=(r.interpretacaoConfianca==='alta'&&r.interpretacao)
+        ?'<b>Interpretação:</b> “'+esc(r.interpretacao)+'”'
+        :(r.comentarioOriginal?'<b>Teu comentário inteiro:</b> “'+esc(r.comentarioOriginal)+'”<div style="margin-top:4px">Quer completar algo?</div>':'Quer completar algo?');
+      var head='<div class="thor-inbox-item"><div style="font-size:12px;color:#aaa4bc">'+esc(r.date||'')+' · '+esc(TIPO_LBL[r.sourceType]||r.sourceType||'')+'</div>'+lance+thorRespondeHtml(r)+'<div style="margin:8px 0;white-space:pre-wrap;font-size:17px;line-height:1.65;overflow-wrap:anywhere">'+reciboTxt+'</div>'+reverHtml(r);
+      if(r.confirmed){var cf=r.confirmation||{};var quando=cf.at?(' em '+esc(String(cf.at).slice(0,10))):'';
+        return head+'<div style="font-size:13px;color:#8fe3b0">Anotado. '+(cf.answer==='sim'?('Leitura conferida'+quando+'.'):('Correção registrada'+quando+' — esclarecimento posterior; comentário original e nota preservados.'+(cf.text?' “'+esc(cf.text)+'”':'')))+'</div></div>';}
+      var temParafrase=r.interpretacaoConfianca==='alta'&&r.interpretacao;
+      return head+'<textarea id="inboxTxt-'+esc(r.receiptId)+'" rows="2" placeholder="'+(temParafrase?'Correção da interpretação (obrigatória se corrigires)...':'Complemento (obrigatório se enviares)...')+'"></textarea>'
+        +'<div class="thor-inbox-actions"><button data-inbox-sim="'+esc(r.receiptId)+'" style="background:#2e7d4f;color:#fff">'+(temParafrase?'Entendi corretamente':'Nada a completar')+'</button>'
+        +'<button data-inbox-nao="'+esc(r.receiptId)+'" style="background:#7655dd;color:#fff">'+(temParafrase?'Corrigir minha interpretação':'Enviar complemento')+'</button></div></div>';
+    }).join(''):'<div style="padding:14px 6px;color:#d8d2f5">Nenhuma mensagem desse tipo nesse dia. Troca o filtro ou o dia nas setinhas.</div>');
+    list.querySelectorAll('[data-inbox-msg]').forEach(function(b){b.onclick=function(){inboxMsg=Number(b.getAttribute('data-inbox-msg'));drawDay();};});
+    var mp=list.querySelector('[data-inbox-msg-prev]'),mn=list.querySelector('[data-inbox-msg-next]');
+    if(mp)mp.onclick=function(){inboxMsg=Math.max(0,inboxMsg-1);drawDay();};
+    if(mn)mn.onclick=function(){inboxMsg=Math.min(doDia.length-1,inboxMsg+1);drawDay();};
+    function confirm(id,answer,text){
+      if(enviandoInbox)return;enviandoInbox=true;
+      fetch('/api/thor-review/inbox/confirm',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({receiptId:id,answer:answer,text:text||''})})
+        .then(function(r){if(!r.ok)throw new Error('erro');return load();})
+        .catch(function(){thorAvisoInline('Não consegui confirmar agora. Tenta de novo.');})
+        .then(function(){enviandoInbox=false;});
+    }
+    list.querySelectorAll('a[href*="date="]').forEach(function(a){
+      a.onclick=function(ev){
+        try{
+          var u=new URL(a.getAttribute('href'),location.href);
+          if(u.pathname===location.pathname&&window.__thorGoToLance){
+            ev.preventDefault();
+            modal.classList.remove('aberto');
+            history.replaceState(null,'',u.pathname+u.search);
+            window.__thorGoToLance(u.searchParams);
+          }
+        }catch(e){}
+      };
+    });
+    list.querySelectorAll('[data-inbox-sim]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-sim');
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var base=(r.interpretacaoConfianca==='alta'&&r.interpretacao)?r.interpretacao:(r.comentarioOriginal||r.text||'');
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Confirmar que ele entendeu corretamente: “'+resumoCurto(base)+'”':'Confirmar: nada a completar neste comentário.'),function(){confirm(id,'sim');},b);
+    };});
+    list.querySelectorAll('[data-inbox-nao]').forEach(function(b){b.onclick=function(){
+      var id=b.getAttribute('data-inbox-nao');var t=document.getElementById('inboxTxt-'+id);
+      if(t&&!t.value.trim()){t.focus();t.placeholder='Escreve aqui antes de enviar';return;}
+      var texto=t?t.value:'';
+      var r=doDia.filter(function(x){return x.receiptId===id;})[0]||{};
+      var lance=r.lance&&r.lance.label?('Lance: '+r.lance.label+'\n'):'';
+      abrirConfirmacao(lance+((r.interpretacaoConfianca==='alta'&&r.interpretacao)?'Enviar correção da interpretação: “':'Enviar complemento: “')+resumoCurto(texto)+'”',function(){confirm(id,'nao',texto);},b);
+    };});
+  }
+  var INBOX_CACHE='thorInboxCacheV1';
+  function load(){
+    // Cache do ultimo inbox: reabre instantaneo e atualiza atras.
+    // Cache e so do proprio avaliador (servidor ja filtra); sai no logout.
+    try{var c=JSON.parse(localStorage.getItem(INBOX_CACHE)||'null');
+      if(c&&c.receipts&&!inboxData)render(c);}catch(e){}
+    if(!inboxData){
+      var list=document.getElementById('thorInboxList');
+      if(list)list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">\u26bd carregando inbox\u2026 <span style="color:#aaa4bc;font-size:13px">bola passando GK \u2192 VL \u2192 PV</span></div>';
+    }
+    var ctrl=('AbortController' in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
+    return fetch('/api/thor-review/inbox',{credentials:'same-origin',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if(to)clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(function(d){try{localStorage.setItem(INBOX_CACHE,JSON.stringify(d));}catch(e){}render(d);})
+      .catch(function(){if(to)clearTimeout(to);renderErro();});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+})();
+</script>
+<style id="aud58-inbox-sempre">/* aud58: inbox SEMPRE visivel todas paginas, por cima de popout */
+#thorInboxBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:18px!important;bottom:18px!important;z-index:9999!important;font-size:17px!important;font-weight:900!important;padding:14px 20px!important}
+#thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
+@media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
+</style>
+
+<style id="aud59">.aud59-apagar{margin-top:8px;padding:10px 16px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer;font-size:15px}.aud59-apagar:disabled{opacity:.5}</style>
+<script>
+// aud59: apagar DM NO SERVIDOR (tombstone): so some da tela depois do ok
+// relido; recarregar nao traz de volta. Erro = mensagem fica.
+(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
+ const ta=it.querySelector('textarea[id^="inboxTxt-"]');
+ const sim=it.querySelector('[data-inbox-sim]');
+ const id=ta?ta.id.replace('inboxTxt-',''):(sim?sim.getAttribute('data-inbox-sim'):'');
+ if(!id)return;
+ let b=it.querySelector('.aud59-apagar');
+ if(!b){const velho=it.querySelector('.aud55-apagar');
+  b=document.createElement('button');b.type='button';b.className='aud59-apagar';
+  b.textContent='🗑 Apagar esta mensagem';
+  if(velho)velho.replaceWith(b);else it.append(b);}
+ if(b.dataset.aud59)return;b.dataset.aud59='1';
+ b.onclick=async()=>{if(!confirm('Apagar esta mensagem do inbox?'))return;
+  b.disabled=true;b.textContent='Apagando…';
+  try{const r=await fetch('/api/thor-review/inbox/delete',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({receiptId:id})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.apagada)throw new Error(d.error||('Erro '+r.status));
+   it.remove();
+  }catch(e){b.disabled=false;b.textContent='🗑 Apagar esta mensagem';
+   alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
+});};f();setInterval(f,600);})();
+</script>
