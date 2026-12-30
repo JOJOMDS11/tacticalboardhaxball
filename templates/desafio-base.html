@@ -1752,7 +1752,45 @@ new MutationObserver(injeta).observe(wt,{childList:true});injeta()})();
  window.jojoSetChallengeLanguage=applyLanguage;
 })();
 </script>
-</html>
+<style id="aud40-mandamentos">
+/* aud40 MANDAMENTOS jojos 30/12: tudo cabe na tela 100%, sem rolagem lateral,
+   sem zoom manual, paginacao curta, monitor dele (viewport estreita c/ lateral) */
+*,*::before,*::after{box-sizing:border-box!important}
+html,body{overflow-x:clip!important;max-width:100vw!important}
+body{font-size:15px!important}
+.wrap,.container,main.wrap{width:min(1240px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;margin-left:auto!important;margin-right:auto!important}
+main{max-width:100vw}
+img,video,svg,iframe{max-width:100%!important;height:auto}
+canvas{max-width:100%!important}
+table{max-width:100%!important}
+.card,section.card{padding:clamp(10px,1.6vw,16px)!important}
+h1{font-size:clamp(22px,3vw,32px)!important;line-height:1.15!important}
+h2{font-size:clamp(17px,2.2vw,21px)!important}
+header{position:static!important}
+.thor-big-nav a.thor-big,.big-nav a{padding:9px 12px!important;font-size:14px!important;min-height:0!important}
+.pager button,.pager a{padding:6px 10px!important;font-size:13px!important}
+#thorInboxBtn{font-size:13px!important;padding:8px 12px!important;right:10px!important;bottom:10px!important}
+button{max-width:100%}
+/* mapa de calor: era campo 1120px + explica 19px = gigante na tela dele */
+#mapa-calor{max-width:880px!important;margin:10px auto!important;padding:14px!important}
+#mapaBox .campo-bazinga,.campo-bazinga{width:min(680px,100%)!important;max-width:680px!important;margin:6px auto!important}
+#mapaBox .zona-calor{font-size:15px!important}
+.campo-bazinga .jogador{width:26px!important;height:26px!important;font-size:9px!important;border-width:2px!important}
+.zona-calor.trava-aqui::after{font-size:10px!important;padding:1px 5px!important}
+#mapaExplica{font-size:14px!important;line-height:1.45!important;padding:10px 12px!important;font-weight:700!important}
+#mapa-calor>p.stat-sub{font-size:13px!important;max-width:760px!important}
+#mapaBox p.stat-sub{font-size:12px!important;text-align:center}
+.mapa-op-btn{padding:8px 10px!important;font-size:14px!important;margin:4px 0!important}
+#mapaTexto{min-height:52px!important;font-size:14px!important}
+#mapaEnviar,#mapaEnviarZona,#mapaGerar{padding:9px 14px!important;font-size:14px!important}
+/* cofre/avaliacao/desafio: grande mas cabendo */
+.cofre-grid,.cofre-wrap{max-width:1240px!important}
+@media(max-width:1100px){
+ .wrap,.container{width:calc(100vw - 12px)!important}
+ .card,section.card{padding:10px!important}
+ #mapaBox .campo-bazinga{width:100%!important}
+}
+</style></html>
 <style>
 #st{display:grid;grid-auto-flow:column;gap:6px}.chip,.chip.forte{font-size:18px;text-align:center;padding:10px 6px}.chip.vidas b{font-size:20px}
 #ord{margin:8px 0 0!important;min-height:44px}#ord button{font-size:16px;padding:10px 14px}
@@ -3215,17 +3253,17 @@ body.lab2000 #treinos1835{width:100%!important;margin:0!important}
   const meuPlano=o.k||o.c||o.mv.some(Boolean);
   let frames=[],fim=null;
   try{
-   if(meuPlano){const r=sim(s,copia(o),true);frames=r.F||[];fim=r.ev?.end;}
+   if(meuPlano){const r=sim(s,copia(o),false);frames=r.F||[];fim=r.ev?.end;}
    else if(typeof GEN!=='undefined'&&GEN?.sol?.length){
     let cur=JSON.parse(JSON.stringify(s));
-    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),true);
+    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),false);
      frames.push(...(r.F||[]));cur=r.s;fim=r.ev?.end;if(fim)break;}
    }else return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
   }catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')}
   /* aud35: previa igual jogada real, azul em campo */
   if(!frames.length)return say('Nada pra pré-visualizar ainda.');
   busy=1;mode=null;
-  say('Pré-visualizando igual à jogada real, com o azul, até o fim. Não consome tentativa.');
+  say('Pré-visualizando só teu time e a bola, sem azul e sem colisão invisível, até o fim. Não consome tentativa.');
   let i=0;const passo=Math.max(1,Math.ceil(frames.length/240));
   const timer=setInterval(()=>{draw(frames[Math.min(i,frames.length-1)]);i+=passo;
    if(i>=frames.length){clearInterval(timer);busy=0;draw();
@@ -4697,10 +4735,10 @@ body.lab2000 #palco2000{min-width:0}
   const meu=o.k||o.c||o.mv.some(Boolean);
   let frames=[],fim=null;
   try{
-   if(meu){const r=sim(s,copia(o),true);frames=r.F||[];fim=r.ev?.end}
+   if(meu){const r=sim(s,copia(o),false);frames=r.F||[];fim=r.ev?.end}
    else if(typeof GEN!=='undefined'&&GEN?.sol?.length){
     let cur=JSON.parse(JSON.stringify(s));
-    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),true);
+    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),false);
      frames.push(...(r.F||[]));cur=r.s;fim=r.ev?.end;if(fim)break}
    }else return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza.');
   }catch(err){busy=0;draw();
@@ -4708,7 +4746,7 @@ body.lab2000 #palco2000{min-width:0}
   /* aud35: previa igual jogada real, azul em campo */
   if(!frames.length)return say('Nada pra pré-visualizar ainda.');
   busy=1;mode=null;garantePreview();
-  say('Pré-visualizando igual à jogada real, com o azul, até o fim. Não consome tentativa.');
+  say('Pré-visualizando só teu time e a bola, sem azul e sem colisão invisível, até o fim. Não consome tentativa.');
   let i=0;const passo=Math.max(1,Math.ceil(frames.length/240));
   const timer=setInterval(()=>{draw(frames[Math.min(i,frames.length-1)]);i+=passo;
    if(i>=frames.length){clearInterval(timer);busy=0;draw();
@@ -5183,16 +5221,16 @@ body{max-width:1180px!important}
   const meu=o.k||o.c||o.mv.some(Boolean);
   let frames=[],fim=null;
   try{
-   if(meu){const r=sim(s,copia(o),true);frames=r.F||[];fim=r.ev?.end}
+   if(meu){const r=sim(s,copia(o),false);frames=r.F||[];fim=r.ev?.end}
    else if(typeof GEN!=='undefined'&&GEN?.sol?.length){
     let cur=JSON.parse(JSON.stringify(s));
-    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),true);
+    for(const ordem of GEN.sol){const r=sim(cur,copia(ordem),false);
      frames.push(...(r.F||[]));cur=r.s;fim=r.ev?.end;if(fim)break}
    }else return say('Monta um movimento, passe ou chute primeiro, aí pré-visualiza (R).');
   }catch(e){busy=0;draw();return say('Pré-visualização falhou e destravou. Tenta de novo.')}
   if(!frames.length)return say('Nada pra pré-visualizar ainda.');
   previewRodando=true;busy=1;mode=null;
-  say('Pré-visualizando igual à jogada real, com o azul, até o fim. Não consome tentativa.');
+  say('Pré-visualizando só teu time e a bola, sem azul e sem colisão invisível, até o fim. Não consome tentativa.');
   let i=0;const passo=Math.max(1,Math.ceil(frames.length/240));
   const fimPreview=()=>{clearInterval(timer);previewRodando=false;busy=0;draw();pintaAcoes();
    say(fim==='gol'?'👁 Preview: foi GOL! Voltou pro planejamento, nada consumido.'
@@ -5281,3 +5319,349 @@ body{max-width:1180px!important}
   .observe(document.documentElement,{childList:true,subtree:true});
  roda();setInterval(roda,2000);})();
 </script>
+
+<style>
+/* aud38 (jojos 30/12): campo nao some, comandos LOGO embaixo do campo,
+   trilho compacto do lado, numeracao do outro lado, botoes bonitos,
+   espacamento certo, duplicadas fora (Ranking nos comandos + zoom
+   comandos). Preview sem azul: sim(...,false) tira o azul da fisica. */
+#aud31-stage{align-items:start!important;grid-template-rows:auto auto!important;row-gap:8px!important}
+#aud31-stage #c{grid-column:1!important;grid-row:1!important;align-self:start!important}
+#aud31-stage #bar{grid-column:2!important;grid-row:1/3!important;align-self:start!important;padding:8px!important;gap:6px!important}
+#aud34-cmds{grid-column:1!important;grid-row:2!important;width:100%!important;margin:0!important;padding:10px!important;border-radius:12px}
+#aud36-acoes{padding:7px!important;margin-bottom:6px!important}
+#aud36-acoes h3{font-size:13px!important;margin-bottom:6px!important}
+.aud36-slot{min-height:27px!important;margin:3px 0!important;padding:3px 7px!important;font-size:12px!important;border-radius:7px}
+.aud36-slot span{order:1}.aud36-slot b{order:2;margin-left:auto;width:22px!important;height:22px!important;border-radius:6px}
+#aud36-hotkeys{font-size:10px!important;line-height:1.55!important;margin-top:6px!important}
+#aud31-stage #bar #pick{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+#aud31-stage #bar #pick button{font-size:14px!important;padding:9px 2px!important;min-height:42px!important;border-radius:9px!important}
+#aud31-stage #bar #pick .bolaStatus{grid-column:1/-1;font-size:13px!important;padding:8px 4px!important;border-radius:9px!important}
+#aud31-stage #bar #jsBarBtn{padding:9px 4px!important;font-size:13px!important;border-radius:9px!important}
+#aud31-dica{font-size:10px!important;line-height:1.35!important}
+#aud34-cmds .jogar{display:grid!important;grid-template-columns:repeat(4,1fr);gap:8px!important}
+#aud34-cmds .jogar .big,#aud34-cmds .jogar button{flex:none!important;width:100%!important;min-height:52px!important;
+ border-radius:11px!important;border:2px solid #0b0b10!important;padding:9px 6px!important;
+ font:800 14px system-ui,sans-serif!important;letter-spacing:.02em;color:#fff;
+ box-shadow:0 3px 0 #000,inset 0 1px 0 #fff4;transition:transform .08s,filter .08s}
+#aud34-cmds .jogar button:hover{filter:brightness(1.15);transform:translateY(-1px)}
+#aud34-cmds .jogar button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+#aud34-cmds .jogar button:disabled{opacity:.45;filter:grayscale(.6)}
+#aud34-cmds #mv{background:linear-gradient(180deg,#5b6b82,#3d4a5f)!important}
+#aud34-cmds #pa{background:linear-gradient(180deg,#2f7df6,#1d55c4)!important}
+#aud34-cmds #ch{background:linear-gradient(180deg,#f59e0b,#d97706)!important}
+#aud34-cmds #cg{background:linear-gradient(180deg,#22a06b,#147a4e)!important}
+#aud34-cmds #un,#aud34-cmds #redoBtn2101,#aud34-cmds #cl,#aud34-cmds #vel,#aud34-cmds #tb,#aud34-cmds #lineDragToggle{background:linear-gradient(180deg,#3a3448,#272233)!important}
+#aud34-cmds #previewBtn{background:linear-gradient(180deg,#334155,#1e293b)!important}
+#aud34-cmds #go{grid-column:span 2;background:linear-gradient(180deg,#22c55e,#15803d)!important;font-size:17px!important}
+#aud34-cmds #lineDragToggle{grid-column:span 2}
+#aud34-cmds .jogar .big.on{outline:3px solid #ffe14a!important;outline-offset:1px;filter:brightness(1.2)}
+#aud34-cmds kbd{background:#0b0b10aa!important;color:#ffe14a!important;border-radius:5px!important;padding:1px 6px!important;font:700 11px ui-monospace,monospace}
+#rankBtn{display:none!important}
+#zoom2000 [data-z^="reset"]{display:none!important}
+@media(max-width:900px){#aud31-stage #bar{grid-column:1!important;grid-row:2!important}#aud34-cmds{grid-row:3!important}
+ #aud34-cmds .jogar{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script>
+// aud38: duplicadas fora (zoom comandos = 2o grupo; Ranking ja fica no
+// topo), comandos colados embaixo do campo mesmo se camada recolocar.
+(()=>{const arruma=()=>{
+ const z=document.getElementById('zoom2000');
+ if(z&&z.children.length>1)[...z.children].slice(1).forEach(el=>el.style.display='none');
+ const r=document.getElementById('rankBtn');if(r)r.style.display='none';
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+       br=document.getElementById('bar'),cm=document.getElementById('aud34-cmds');
+ if(st&&cv&&br&&cm){if(cv.parentElement!==st)st.prepend(cv);
+  if(br.parentElement!==st)cv.after(br);if(cm.parentElement!==st)st.append(cm)}};
+ arruma();setInterval(arruma,700);})();
+</script>
+
+<style>
+/* aud38b: trilho absoluto do lado nao empurra comandos; comandos
+   colados logo embaixo do campo, sem buraco preto. */
+@media(min-width:901px){
+ #aud31-stage{display:block!important;position:relative!important}
+ #aud31-stage #c{width:calc(100% - 240px)!important;display:block!important}
+ #aud31-stage #bar{position:absolute!important;top:0;right:0;width:228px!important}
+ #aud34-cmds{width:calc(100% - 240px)!important;margin:8px 0 0!important}
+}
+</style>
+<script>
+// aud38b: zoom comandos (duplicado) fora de verdade
+(()=>{const f=()=>{const o=document.getElementById('zoomCmdOut');
+ if(o){const g=o.closest('.grupo')||o.parentElement;if(g)g.style.display='none'}};
+ f();setInterval(f,700);})();
+</script>
+
+<style>
+/* aud39: botoes de cima CHAMATIVOS (jojos) */
+#navTopo1835 a{font-weight:900!important;font-size:16px!important;padding:11px 8px!important;
+ border:3px solid #0b0b10!important;border-radius:11px!important;color:#fff!important;
+ background:linear-gradient(180deg,#3a3448,#241f31)!important;box-shadow:0 3px 0 #000,inset 0 1px 0 #fff3}
+#navTopo1835 a.ativo{background:linear-gradient(180deg,#b026ff,#7c12c9)!important;
+ outline:3px solid #ffe14a;outline-offset:1px}
+#howToPlayButton{background:linear-gradient(110deg,#ff2ea6,#8d12c9 60%,#5420a8)!important;
+ border:3px solid #ffe14a!important;box-shadow:0 4px 0 #000,0 0 22px #ff2ea666!important;
+ font-size:20px!important;min-height:56px!important;border-radius:13px!important}
+.jojo-language-bar .jojo-language-choice{border:2px solid #554a63!important;border-radius:9px!important;font-weight:800!important}
+</style>
+
+<style id="aud41-desafio-mandamentos">
+/* aud41 (jojos 30/12, refazer): botoes SOBEM pra cima do campo (embaixo
+   era o erro), movimentos/explicacao do lado direito (aprovado),
+   jogadores do OUTRO lado (esquerdo), topo comprimido no jogo e
+   campo dimensionado pela altura: jogo inteiro numa tela 100%,
+   sem rolagem pra jogar, sem zoom manual. */
+body{max-width:min(1600px,calc(100vw - 12px))!important;padding:6px!important}
+#navTopo1835 a{padding:7px 8px!important;font-size:15px!important}
+#howToPlayButton{min-height:40px!important;margin:5px auto!important;padding:7px 16px!important;font-size:18px!important;width:min(520px,100%)!important}
+#howToPlayButton .how-icon{font-size:22px!important}
+#howToPlayButton small{display:inline!important;margin:0 0 0 8px!important;font-size:11px!important}
+.jojo-language-bar{margin:2px auto!important;gap:5px!important}
+.jojo-language-bar .jojo-language-choice{padding:3px 9px!important;font-size:12px!important}
+#cab{margin:2px auto!important;gap:6px!important}
+#cab button{padding:4px 10px!important;font-size:12px!important}
+/* no jogo: conta/historico/ranking sao da tela inicial (Voltar mostra),
+   nao empurram o lance pra baixo da dobra */
+body:not(.casa) #challenge-account,body:not(.casa) #challenge-player-record,
+body:not(.casa) #challenge-ranking{display:none!important}
+body:not(.casa) .campo:first-of-type{display:none!important}
+#hud2255{gap:5px!important;margin:4px 0!important}
+.chip2255{padding:5px 6px!important;font-size:14px!important;min-height:0!important}
+.chip2255 small{display:inline!important;margin-left:6px!important;font-size:10px!important}
+#zoom2000{margin:2px 0!important;min-height:0!important}
+#zoom2000 button{padding:2px 8px!important;font-size:12px!important}
+#passWaitRow{padding:5px 10px!important;margin:3px auto!important;max-width:1040px;gap:8px!important;align-items:center!important}
+#passWaitRow label{font-size:13px!important}
+#passWaitRow input[type=range]{height:20px!important}
+#passWaitRow small{flex:1 1 100%;font-size:10px!important;text-align:center;margin-top:-3px}
+@media(min-width:901px){
+ #aud31-stage{display:grid!important;grid-template-columns:132px minmax(0,1fr) 206px!important;
+  grid-template-rows:auto auto auto!important;gap:7px!important;align-items:start!important;
+  width:100%!important;margin:4px auto 0!important;position:static!important}
+ #aud34-cmds{grid-column:1/-1!important;grid-row:1!important;width:100%!important;
+  margin:0!important;padding:6px!important;position:static!important}
+ #aud34-cmds .jogar{display:grid!important;grid-template-columns:repeat(7,1fr)!important;gap:6px!important}
+ #aud34-cmds .jogar .big,#aud34-cmds .jogar button{min-height:42px!important;
+  padding:6px 4px!important;font-size:13px!important}
+ #aud34-cmds #go{grid-column:span 2!important;font-size:16px!important}
+ #aud34-cmds #lineDragToggle{grid-column:span 2!important}
+ #aud41-jogadores{grid-column:1!important;grid-row:2!important;background:#100e14;
+  border:3px solid #ffe14a;padding:8px 7px;box-sizing:border-box}
+ #aud41-jogadores h3{margin:0 0 7px;color:#ffe14a;font:800 12px ui-monospace,monospace;
+  text-align:center;letter-spacing:.05em}
+ #aud41-jogadores #pick{display:grid!important;grid-template-columns:1fr!important;gap:6px;width:100%}
+ #aud41-jogadores #pick button{width:100%!important;min-height:46px!important;
+  font-size:17px!important;padding:8px 2px!important;border-radius:9px!important}
+ #aud41-jogadores #pick .bolaStatus{font-size:12px!important;min-height:38px!important}
+ #aud41-jogadores #jsBarBtn{width:100%!important;margin-top:7px;padding:9px 4px!important;
+  font-size:12px!important;border-radius:9px!important;white-space:normal}
+ #aud31-stage #c{grid-column:2!important;grid-row:2!important;justify-self:center!important;
+  width:min(100%,calc((100vh - 452px)*2.2222))!important;min-width:540px!important;
+  height:auto!important;margin:0!important;position:static!important}
+ #aud31-stage #bar{grid-column:3!important;grid-row:2!important;width:206px!important;
+  position:static!important;margin:0!important;padding:7px!important;gap:5px!important}
+ #aud36-acoes{padding:6px!important;margin:0!important}
+ .aud36-slot{min-height:24px!important;margin:2px 0!important;padding:2px 6px!important;font-size:11px!important}
+ #aud36-hotkeys{font-size:10px!important;line-height:1.5!important;margin-top:5px!important}
+ #aud31-dica{font-size:10px!important;line-height:1.35!important}
+ #msg{grid-column:1/-1!important;grid-row:3!important;margin:0!important;padding:3px 8px!important;
+  text-align:center;font-size:13px!important;min-height:20px}
+}
+@media(max-width:900px){
+ #aud31-stage{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;width:100%!important}
+ #aud34-cmds{grid-row:1!important;width:100%!important;margin:0!important;padding:6px!important}
+ #aud34-cmds .jogar{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+ #aud34-cmds .jogar .big,#aud34-cmds .jogar button{min-height:44px!important;font-size:12px!important;padding:6px 2px!important}
+ #aud34-cmds #go{grid-column:span 2!important}
+ #aud31-stage #c{grid-row:2!important;width:100%!important;height:auto!important;margin:0!important}
+ #aud41-jogadores{grid-row:3!important;background:#100e14;border:3px solid #ffe14a;padding:7px}
+ #aud41-jogadores h3{margin:0 0 6px;color:#ffe14a;font:800 12px ui-monospace,monospace;text-align:center}
+ #aud41-jogadores #pick{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px}
+ #aud41-jogadores #pick button{min-height:44px!important;font-size:15px!important}
+ #aud41-jogadores #jsBarBtn{width:100%!important;margin-top:6px;padding:8px 4px!important}
+ #aud31-stage #bar{grid-row:4!important;width:100%!important;position:static!important;margin:0!important}
+ #msg{grid-row:5!important;text-align:center;margin:0!important}
+}
+</style>
+<script>
+// aud41: jogadores do outro lado (esquerdo), movimentos ficam na
+// direita, comandos acima do campo (CSS), msg colada embaixo do palco.
+(()=>{const arruma=()=>{
+ const st=document.getElementById('aud31-stage');if(!st)return;
+ let rail=document.getElementById('aud41-jogadores');
+ if(!rail){rail=document.createElement('div');rail.id='aud41-jogadores';
+  rail.innerHTML='<h3>JOGADORES</h3>';st.append(rail)}
+ const pick=document.getElementById('pick');
+ if(pick&&pick.parentElement!==rail)rail.append(pick);
+ const gif=document.getElementById('jsBarBtn');
+ if(gif&&gif.parentElement!==rail)rail.append(gif);
+ const msg=document.getElementById('msg');
+ if(msg&&msg.parentElement!==st)st.append(msg);
+ const cm=document.getElementById('aud34-cmds');
+ if(cm&&cm.parentElement!==st)st.append(cm);
+};
+arruma();setInterval(arruma,500);})();
+</script>
+
+<style>
+/* aud41b: topo de verdade compacto no jogo + legenda duplicada fora */
+#navTopo1835{margin:0 auto!important}
+#navTopo1835 a{padding:5px 8px!important;font-size:14px!important;min-height:0!important}
+#howToPlayButton{height:38px!important;min-height:38px!important;font-size:16px!important;margin:4px auto 2px!important}
+.jojo-language-bar .jojo-language-choice{padding:2px 8px!important}
+#cab{margin:1px auto!important}
+body:not(.casa) .campo:has(>span.p){display:none!important}
+body:not(.casa)>.r{margin:1px 0!important;font-size:16px!important}
+.chip2255{padding:4px 6px!important;font-size:13px!important}
+#zoom2000{font-size:11px!important}
+#passWaitRow{flex-wrap:nowrap!important;padding:4px 10px!important}
+#passWaitRow small{flex:0 1 300px!important;margin:0!important;text-align:left!important}
+@media(max-width:900px){#passWaitRow{flex-wrap:wrap!important}#passWaitRow small{flex:1 1 100%!important;text-align:center!important}}
+</style>
+<script>
+// aud41b: aud33 forcava inline !important (campo col1, trilho 172px);
+// aqui o layout novo afirma inline do mesmo jeito, sempre.
+(()=>{const afirma=()=>{
+ const st=document.getElementById('aud31-stage'),cv=document.getElementById('c'),
+  br=document.getElementById('bar'),cm=document.getElementById('aud34-cmds'),
+  rail=document.getElementById('aud41-jogadores'),msg=document.getElementById('msg');
+ if(!st||!cv||!br)return;
+ const lado=innerWidth>900,imp='important';
+ st.style.setProperty('display','grid',imp);
+ st.style.setProperty('grid-template-columns',lado?'132px minmax(0,1fr) 206px':'1fr',imp);
+ st.style.setProperty('gap','7px',imp);
+ if(cm){cm.style.setProperty('grid-column',lado?'1 / -1':'1',imp);
+  cm.style.setProperty('grid-row','1',imp);cm.style.setProperty('width','100%',imp)}
+ cv.style.setProperty('grid-column',lado?'2':'1',imp);
+ cv.style.setProperty('grid-row','2',imp);
+ cv.style.setProperty('width',lado?'min(100%,calc((100vh - '+(innerWidth>=1200?399:452)+'px)*2.2222))':'100%',imp);
+ cv.style.setProperty('min-width',lado?'540px':'0',imp);
+ cv.style.setProperty('justify-self','center',imp);
+ if(rail){rail.style.setProperty('grid-column','1',imp);
+  rail.style.setProperty('grid-row',lado?'2':'3',imp)}
+ br.style.setProperty('grid-column',lado?'3':'1',imp);
+ br.style.setProperty('grid-row',lado?'2':'4',imp);
+ br.style.setProperty('width',lado?'206px':'100%',imp);
+ br.style.setProperty('position','static',imp);
+ if(msg){msg.style.setProperty('grid-column',lado?'1 / -1':'1',imp);
+  msg.style.setProperty('grid-row',lado?'3':'5',imp)}
+};
+afirma();setInterval(afirma,300);addEventListener('resize',afirma);})();
+</script>
+
+<style>
+/* aud41c: trilho movimentos na altura do campo, chips/zoom curtos */
+#aud36-acoes h3{font-size:11px!important;margin:0 0 5px!important;white-space:nowrap}
+.aud36-slot{min-height:23px!important;height:23px!important;margin:2px 0!important;font-size:11px!important}
+.aud36-slot b{width:19px!important;height:19px!important;font-size:11px!important}
+#aud36-hotkeys{font-size:9.5px!important;line-height:1.5!important;margin-top:4px!important}
+#aud36-hotkeys kbd{padding:0 3px!important;font-size:9px!important}
+#aud31-dica{margin-top:4px!important}
+.chip2255{height:34px!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px}
+#hud2255{margin:2px 0!important}
+#zoom2000{height:22px!important;align-items:center!important}
+#zoom2000 .grupo{font-size:11px!important}
+#zoom2000 button{height:20px!important;padding:0 7px!important}
+#passWaitRow{margin:2px auto!important}
+</style>
+
+<style>
+/* aud41d: fecha a conta da tela (msg dentro, sem sobra embaixo) */
+#aud41-jogadores #pick button{min-height:42px!important;padding:6px 2px!important}
+#aud41-jogadores #pick .bolaStatus{min-height:34px!important}
+#aud41-jogadores #jsBarBtn{min-height:42px!important;padding:7px 4px!important}
+#aud41-jogadores #aud31-dica{display:block;margin-top:6px!important}
+#aud36-hotkeys{font-size:8.5px!important}
+#ord:empty{display:none!important}
+#ord{min-height:0!important;margin:0!important}
+#msg{min-height:18px!important}
+</style>
+<script>
+// aud41d: dica vai pro trilho dos jogadores (bar so movimentos)
+(()=>{const f=()=>{const rail=document.getElementById('aud41-jogadores'),
+ dica=document.getElementById('aud31-dica');
+ if(rail&&dica&&dica.parentElement!==rail)rail.append(dica)};
+f();setInterval(f,500);})();
+</script>
+
+<style>
+/* aud41e: trilho jogadores tambem na altura do campo */
+#aud41-jogadores #pick button{min-height:38px!important;font-size:15px!important}
+#aud41-jogadores #pick .bolaStatus{min-height:32px!important;font-size:11px!important}
+#aud41-jogadores #jsBarBtn{min-height:38px!important;font-size:11px!important;margin-top:6px!important}
+#aud41-jogadores #aud31-dica{font-size:9px!important;line-height:1.3!important}
+</style>
+
+<style>
+/* aud41f: idioma e hotkeys na mesma fileira do Como Jogar (jogo, tela larga) */
+@media(min-width:1200px){
+ body:not(.casa) #jojoLanguageBar{position:absolute!important;top:49px;right:26px;width:auto!important;margin:0!important}
+ body:not(.casa) #cab{position:absolute!important;top:49px;left:26px;margin:0!important}
+ body{padding-bottom:2px!important}
+}
+</style>
+
+<script>
+// aud41g: camada antiga (aud33) reaplica inline em timeouts/observer;
+// reafirma na hora que ela mexer, sem esperar o intervalo.
+(()=>{let ocupado=false;
+ const confere=()=>{if(ocupado)return;
+  const cv=document.getElementById('c'),st=document.getElementById('aud31-stage');
+  if(!cv||!st||innerWidth<=900)return;
+  if(cv.style.width.includes('vh')&&st.style.gridTemplateColumns.includes('132px'))return;
+  ocupado=true;
+  const imp='important',cm=document.getElementById('aud34-cmds'),
+   br=document.getElementById('bar'),rail=document.getElementById('aud41-jogadores'),
+   msg=document.getElementById('msg');
+  st.style.setProperty('display','grid',imp);
+  st.style.setProperty('grid-template-columns','132px minmax(0,1fr) 206px',imp);
+  if(cm){cm.style.setProperty('grid-column','1 / -1',imp);cm.style.setProperty('grid-row','1',imp)}
+  cv.style.setProperty('grid-column','2',imp);cv.style.setProperty('grid-row','2',imp);
+  cv.style.setProperty('width','min(100%,calc((100vh - '+(innerWidth>=1200?399:452)+'px)*2.2222))',imp);
+  if(rail){rail.style.setProperty('grid-column','1',imp);rail.style.setProperty('grid-row','2',imp)}
+  if(br){br.style.setProperty('grid-column','3',imp);br.style.setProperty('grid-row','2',imp);
+   br.style.setProperty('width','206px',imp);br.style.setProperty('position','static',imp)}
+  if(msg){msg.style.setProperty('grid-column','1 / -1',imp);msg.style.setProperty('grid-row','3',imp)}
+  ocupado=false};
+ new MutationObserver(()=>setTimeout(confere,0))
+  .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+ setInterval(confere,150);confere();})();
+</script>
+
+<script>
+// aud41h: celular tambem reafirma (comandos em cima, campo, jogadores, movimentos)
+(()=>{const confere=()=>{if(innerWidth>900)return;
+ const cv=document.getElementById('c'),st=document.getElementById('aud31-stage'),
+  cm=document.getElementById('aud34-cmds'),br=document.getElementById('bar'),
+  rail=document.getElementById('aud41-jogadores'),msg=document.getElementById('msg');
+ if(!cv||!st||!cm)return;
+ if(cm.style.gridRow==='1'&&cv.style.gridRow==='2')return;
+ const imp='important';
+ st.style.setProperty('display','grid',imp);
+ st.style.setProperty('grid-template-columns','1fr',imp);
+ cm.style.setProperty('grid-column','1',imp);cm.style.setProperty('grid-row','1',imp);
+ cm.style.setProperty('width','100%',imp);
+ cv.style.setProperty('grid-column','1',imp);cv.style.setProperty('grid-row','2',imp);
+ cv.style.setProperty('width','100%',imp);cv.style.setProperty('min-width','0',imp);
+ if(rail){rail.style.setProperty('grid-column','1',imp);rail.style.setProperty('grid-row','3',imp)}
+ if(br){br.style.setProperty('grid-column','1',imp);br.style.setProperty('grid-row','4',imp);
+  br.style.setProperty('width','100%',imp);br.style.setProperty('position','static',imp)}
+ if(msg){msg.style.setProperty('grid-column','1',imp);msg.style.setProperty('grid-row','5',imp)}};
+new MutationObserver(()=>setTimeout(confere,0))
+ .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+setInterval(confere,150);confere();})();
+</script>
+
+<style>
+/* aud41i: celular sem texto cortado */
+@media(max-width:600px){
+ #howToPlayButton small{display:none!important}
+ #hud2255{display:flex!important;flex-wrap:wrap!important}
+ .chip2255{flex:1 1 30%!important;height:auto!important;min-height:32px!important;
+  font-size:11px!important;white-space:normal!important;text-align:center}
+ .chip2255 small{display:none!important}
+ #passWaitRow small{font-size:9px!important}
+ .field-zoom-tools{display:none!important}
+}
+</style>

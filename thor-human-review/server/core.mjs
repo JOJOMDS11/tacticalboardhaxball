@@ -1620,8 +1620,8 @@ export function createHandler({ store: storeRaw, env }) {
         source: record?.passwordHash ? 'adm' : 'env',
         active: record ? record.active !== false : true,
         createdAt: record?.createdAt || null, updatedAt: record?.updatedAt || null,
-        lastAccessAt: (await lastActivityOf(id))?.at || null,
-        lastAccessKind: (await lastActivityOf(id))?.kind || null });
+        ...(await (async () => { const la = await lastActivityOf(id);
+          return { lastAccessAt: la?.at || null, lastAccessKind: la?.kind || null }; })()) });
     }
     return out;
   }
