@@ -25,6 +25,13 @@ if(root){
     root.append(frame);
   };
   button?.addEventListener('click',mount);
+  // PATCH1000: rota direta /desafios abre a aba sem clique no botao;
+  // monta o iframe quando a aba fica ativa (senao campo vazio sem acoes).
+  const tentaMontar=()=>{if(isOpen()||/^\/desafios?\/?$/.test(location.pathname))mount()};
+  tentaMontar();
+  const tabEl=root.closest('#challenge-tab');
+  if(tabEl&&'MutationObserver'in window)new MutationObserver(tentaMontar).observe(tabEl,{attributes:true,attributeFilter:['class','hidden']});
+  window.addEventListener('popstate',tentaMontar);
   const leaveWarning='Seu progresso no Desafio será perdido. Deseja sair mesmo assim?';
   window.addEventListener('beforeunload',event=>{if(isOpen()){event.preventDefault();event.returnValue=''}});
   document.addEventListener('click',event=>{

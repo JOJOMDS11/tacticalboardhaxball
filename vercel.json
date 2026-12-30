@@ -8,6 +8,61 @@
   },
   "redirects": [
     {
+      "source": "/replays",
+      "destination": "https://haxballboard.netlify.app/replays",
+      "permanent": false
+    },
+    {
+      "source": "/replay",
+      "destination": "https://haxballboard.netlify.app/replay",
+      "permanent": false
+    },
+    {
+      "source": "/desafios",
+      "destination": "https://haxballboard.netlify.app/desafios",
+      "permanent": false
+    },
+    {
+      "source": "/desafio",
+      "destination": "https://haxballboard.netlify.app/desafio",
+      "permanent": false
+    },
+    {
+      "source": "/tactical-board",
+      "destination": "https://haxballboard.netlify.app/tactical-board",
+      "permanent": false
+    },
+    {
+      "source": "/modelos",
+      "destination": "https://haxballboard.netlify.app/modelos",
+      "permanent": false
+    },
+    {
+      "source": "/avaliacao",
+      "destination": "https://haxballboard.netlify.app/avaliacao",
+      "permanent": false
+    },
+    {
+      "source": "/bifurcacao",
+      "destination": "https://haxballboard.netlify.app/bifurcacao",
+      "permanent": false
+    },
+    {
+      "source": "/cofre",
+      "destination": "https://haxballboard.netlify.app/cofre",
+      "permanent": false
+    },
+    {
+      "source": "/solucao",
+      "destination": "https://haxballboard.netlify.app/solucao",
+      "permanent": false
+    },
+    {
+      "source": "/lab",
+      "destination": "https://haxballboard.netlify.app/lab",
+      "permanent": false
+    },
+    {
       "source": "/",
       "destination": "https://haxballboard.netlify.app/",
       "permanent": false

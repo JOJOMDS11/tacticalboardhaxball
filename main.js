@@ -4968,8 +4968,11 @@ document.getElementById('replayHotkeysResetBtn')?.addEventListener('click',()=>{
     document.getElementById('replayWhatsNewOpenHotkeys')?.addEventListener('click',()=>{news?.close();hotkeys?.showModal();});
     const versionKey='jojo-replay-whats-new-20261224';
     if(news){
-      news.addEventListener('close',()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}});
-      let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read';}catch(_){}
+      const marcaLido=()=>{try{localStorage.setItem(versionKey,'read');}catch(_){}try{sessionStorage.setItem(versionKey,'read');}catch(_){}};
+      news.addEventListener('close',marcaLido);
+      news.querySelector('form[method="dialog"]')?.addEventListener('submit',marcaLido);
+      let alreadyRead=false;try{alreadyRead=localStorage.getItem(versionKey)==='read'||sessionStorage.getItem(versionKey)==='read';}catch(_){}
+      if(/^\/desafios?\/?$/.test(location.pathname))alreadyRead=true; // PATCH1000: novidade nao bloqueia o desafio
       if(!alreadyRead){
         const joinDialog=document.getElementById('roomJoinModal');
         const showNewsAfterJoin=()=>{

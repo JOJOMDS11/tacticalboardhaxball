@@ -234,7 +234,9 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
   window.fetch=function(input,init){
     var url=typeof input==='string'?input:((input&&input.url)||'');
     var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
-    return fetchOrig(input,init).then(function(r){
+    var init2=init||{};
+    if(method==='GET'&&!init2.signal&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)init2={...init2,signal:AbortSignal.timeout(12000)};
+    return fetchOrig(input,init2).then(function(r){
       if(url.indexOf('/api/thor-review')<0)return r;
       if(r.ok){if(window.thorLoadingFim)thorLoadingFim();return r;}
       return lerErro(r).then(function(erro){
@@ -242,7 +244,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         function amigavel(){return new Response(JSON.stringify({error:AMIGAVEL,code:'token_renovando'}),{status:503,headers:{'Content-Type':'application/json'}});}
         if(method!=='GET')return amigavel();
         return new Promise(function(res){setTimeout(res,600);}).then(function(){
-          return fetchOrig(input,init).then(function(r2){
+          return fetchOrig(input,init2).then(function(r2){
             if(r2.ok)return r2;
             return lerErro(r2).then(function(erro2){return RE.test(erro2)?amigavel():r2;});
           });

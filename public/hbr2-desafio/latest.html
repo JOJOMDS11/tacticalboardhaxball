@@ -16,12 +16,20 @@
   let html=null;
   try{const v=await busca('/api/thor-review/lab/versions');
    const items=(v.items||[]).slice().sort((a,b)=>Number(b.version)-Number(a.version));
+   // PATCH1000: versao direta na mesma origem (campo/assets funcionam);
+   // Blob quebrava caminho relativo e o campo vinha preto/vazio.
+   if(items[0]&&items[0].date&&items[0].version){
+    const direta='/hbr2-desafio/'+items[0].date+'-v'+Number(items[0].version)+'.html';
+    try{const r=await fetch(direta,{credentials:'same-origin',cache:'no-store'});
+     if(r.ok){location.replace(direta);return;}}catch(_){}
+   }
    for(const it of items.slice(0,5)){
     try{const h=await busca('/api/thor-review/lab/html?date='+encodeURIComponent(it.date)+'&version='+Number(it.version));
      if(h.html){html=h.html;break;}}catch(e){if(e.auth)throw e;}
    }}catch(e){if(e.auth)throw e;}
   if(!html){const j=await busca('/api/thor-review/lab/latest');html=j.html;}
   if(!html)throw new Error('sem HTML publicado');
+  if(!/<base\s/i.test(html))html=html.replace(/<head([^>]*)>/i,'<head$1><base href="'+location.origin+'/">');
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   location.replace(url);
  }catch(e){

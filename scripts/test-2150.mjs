@@ -4,7 +4,7 @@ for(const f of ['templates/desafio-base.html','public/desafio-v13.html']){
  const ok=(c,m)=>{assert(c,f+' '+m);console.log('OK',f,m)};
  ok(t.includes('let actionEndpointMouseEnabled=false'),'mover linhas desligado padrao');
  ok(t.includes('Mover linhas: desligado'),'botao ativar/desativar presente');
- ok(t.includes("congelado('carry')||!actionEndpointMouseEnabled"),'clicar rota nao vira carregar');
+ ok(t.includes('clicar no campo não move'),'clicar nao move, arrastar move (PATCH1000)');
  ok(t.includes("chain[kicked]?.t==='chute')&&!!o.mv[s.own]"),'chute espera corrida');
  ok(t.includes('window.jojoJogadaSalva?.ultima?.()'),'GIF Claude via accessor');
  ok(t.includes('plannedShot(order)?1:0'),'contagem chute planejado');
