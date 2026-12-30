@@ -977,12 +977,65 @@ export function validatePlay(input) {
       windowMaxSeconds: Number.isFinite(input.origin.windowMaxSeconds) ? input.origin.windowMaxSeconds : null
     } : null };
 }
+// Regra de duração da avaliação (30/12/2026): nos 5 lances do dia,
+// no máximo duas jogadas longas (até 30s), uma de até 20s e as outras
+// duas menores que 20s — sem extrapolar. Leitura em cotas (máximo, não
+// obrigação de encher): tudo curto também passa. Equivale a, ordenando
+// da maior pra menor: 1ª/2ª <= 30s, 3ª <= 20s, 4ª/5ª < 20s.
+export const REGRA_DURACAO_AVALIACAO = { tetoSegundos: 30,
+  maxLongas: 2, longaAcimaDeSegundos: 20, maxAte20OuMais: 3 };
+// Duração conhecida da jogada, em segundos, ou null se nada declara.
+// Vale a MAIOR fonte declarada (janela da origem, frames, amostras):
+// nenhuma fonte pode esconder uma jogada mais longa que o teto.
+// Amostra sem frame/tick segue a mesma conta da tela (tick = i*5, 60fps).
+export function duracaoJogadaSegundos(play) {
+  if (!play || typeof play !== 'object') return null;
+  const fontes = [];
+  const janela = play.origin?.windowSeconds ?? play.provenance?.windowSeconds
+    ?? play.durationSeconds;
+  if (Number.isFinite(janela) && janela > 0) fontes.push(janela);
+  if (Number.isFinite(play.frameStart) && Number.isFinite(play.frameEnd)
+      && play.frameEnd > play.frameStart)
+    fontes.push((play.frameEnd - play.frameStart) / 60);
+  const samples = Array.isArray(play.samples) ? play.samples : [];
+  const ticks = samples.map(sm => Number.isFinite(sm?.frame) ? sm.frame
+    : Number.isFinite(sm?.tick) ? sm.tick : null).filter(v => v !== null);
+  if (ticks.length >= 2 && Math.max(...ticks) > Math.min(...ticks))
+    fontes.push((Math.max(...ticks) - Math.min(...ticks)) / 60);
+  else if (samples.length > 1) fontes.push((samples.length - 1) * 5 / 60);
+  return fontes.length ? Math.max(...fontes) : null;
+}
+// Valida um conjunto (parcial, durante a geração um a um, ou os 5).
+// Duração desconhecida (null) não conta nas cotas, salvo
+// exigirConhecidas — aí conjunto sem duração provada não passa.
+export function validarDuracoesAvaliacao(duracoes, { exigirConhecidas = false } = {}) {
+  const EPS = 0.02; // frame inclusivo/rounding nao estoura a cota
+  const lista = Array.isArray(duracoes) ? duracoes : [];
+  const conhecidas = lista.filter(d => Number.isFinite(d) && d > 0);
+  const longas = conhecidas.filter(d => d > 20 + EPS).length;
+  const ate20OuMais = conhecidas.filter(d => d >= 20 - EPS).length;
+  const erro = conhecidas.some(d => d > 30 + EPS)
+      ? 'Jogada passa do teto de 30s da avaliação.'
+    : longas > REGRA_DURACAO_AVALIACAO.maxLongas
+      ? 'Avaliação: no máximo duas jogadas longas (até 30s); as outras são de até 20s e menores que 20s.'
+    : ate20OuMais > REGRA_DURACAO_AVALIACAO.maxAte20OuMais
+      ? 'Avaliação: só uma jogada de até 20s além das duas longas; as outras duas são menores que 20s.'
+    : exigirConhecidas && conhecidas.length !== lista.length
+      ? 'Avaliação: duração da jogada sem prova (janela/frames/amostras) não entra.'
+    : null;
+  return { ok: !erro, erro, longas, ate20OuMais,
+    curtas: conhecidas.length - ate20OuMais,
+    desconhecidas: lista.length - conhecidas.length };
+}
 export function validateReview(input, play) {
   const playStars = stars(input?.stars);
   if (!playStars) throw new Error(
     'Escala do lance: escolhe 1 Muito ruim, 2 Ruim, 3 Mais ou menos, 4 Bom ou 5 Muito bom.');
   const comment = typeof input.comment === 'string' ? input.comment : '';
   if (comment.length > 8000) throw new Error('Comentário longo demais.');
+  // Aspectos (e qualquer campo extra tipo aquecimento, via references)
+  // são OPCIONAIS: ausente/em branco/inválido simplesmente não entra —
+  // nunca bloqueia o envio e nunca vira zero nem nota inventada.
   const aspects = {};
   for (const a of ASPECTS) if (PLAY_RATINGS.has(input.aspects?.[a])) aspects[a] = input.aspects[a];
   const known = new Set((play.players || []).map(p => p.playerKey));
@@ -1010,6 +1063,15 @@ export function validateReview(input, play) {
         rating: null, stars: null, naoSeiAvaliar: false,
         scaleVersion: ESCALA_UNIFICADA, scaleLabel: null,
         comment: p.comment.slice(0, 2000) });
+      continue;
+    }
+    if (!s && PLAYER_RATINGS.has(p.rating)) {
+      // Só o rótulo (bom/neutro/ruim), sem estrela: opcional não bloqueia.
+      // Guarda o que foi marcado, stars null — branco nunca vira zero.
+      playerRatingsPorJogador.set(p.playerKey, { playerKey: p.playerKey,
+        rating: p.rating, stars: null, naoSeiAvaliar: false,
+        scaleVersion: ESCALA_UNIFICADA, scaleLabel: null,
+        comment: typeof p.comment === 'string' ? p.comment.slice(0, 2000) : '' });
       continue;
     }
     if (!s) throw new Error(
@@ -2180,6 +2242,24 @@ export function createHandler({ store: storeRaw, env }) {
         const playKey = await playKeyOf(play);
         const allChallenges = [];
         for (const k of await store.list('challenges/')) { const c=await store.get(k); if(c) allChallenges.push(c); }
+        // Duração (30/12): oficial entra só dentro da cota do dia —
+        // máx. 2 longas até 30s, 1 de até 20s, 2 menores que 20s.
+        // Slot teste fica fora da cota. Duração antiga desconhecida não
+        // bloqueia retroativo; a nova sempre tem prova (amostras/janela).
+        const duracaoSegundos = duracaoJogadaSegundos(play);
+        if (isOfficialReviewSlot(slot)) {
+          const doDia = [];
+          for (const c of allChallenges.filter(c => c.date === date
+              && isOfficialReviewSlot(c.slot || 'oficial-18h')
+              && c.slot !== slot)) {
+            const d = duracaoJogadaSegundos(c)
+              ?? duracaoJogadaSegundos(await latestPlay(c.playKey));
+            if (d !== null) doDia.push(d);
+          }
+          const regra = validarDuracoesAvaliacao([...doDia, duracaoSegundos],
+            { exigirConhecidas: true });
+          if (!regra.ok) return json({ error: regra.erro }, 400);
+        }
         // Sem repetir lance dentro de 1 ano (avaliação e bifurcação).
         const usedYear = usedWithinYear(allChallenges, date);
         if (usedYear.playIds.has(play.playId)) return json({ error:'Experiência já usada em outro desafio dentro de 1 ano; lance não repete no ano.' },409);
@@ -2195,6 +2275,8 @@ export function createHandler({ store: storeRaw, env }) {
         const itemIndex = reviewItemIndex(slot);
         const challenge = { date, slot, itemIndex, dailyTotal: DAILY_REVIEW_COUNT, scheduledTime: isOfficialReviewSlot(slot)?THOR_SCHEDULE.bifurcacaoAvaliacao:null, preparedTime: null, timezone:'America/Sao_Paulo', label: slot==='teste'?'Desafio de teste #00':'Avaliação humana · lance '+itemIndex+' de '+DAILY_REVIEW_COUNT+' · oficial 18:00 (diário + bifurcação + avaliação)', playKey, playId: play.playId, title: play.title,
           provenance: play.origin, generatedAt: new Date().toISOString(),
+          durationSeconds: duracaoSegundos === null ? null
+            : Math.round(duracaoSegundos * 100) / 100,
           generator: text(body.generator, 80) || 'thor-daily-challenge-v1' };
         const ok = await store.setNew(challengeKey, challenge);
         if (!ok) {
@@ -2960,13 +3042,17 @@ export function createHandler({ store: storeRaw, env }) {
             return json({ error: 'Lance novo exige origem thor_memory rastreável.' }, 400);
           if (!Array.isArray(play.samples) || play.samples.length < 20)
             return json({ error: 'Lance novo exige janela real da memória (mínimo 20 amostras).' }, 400);
-          if (play.frameStart !== null && play.frameEnd !== null &&
-              play.frameEnd - play.frameStart > 1800)
-            return json({ error: 'Janela do lance passa do teto de 30s.' }, 400);
+          // teto/cotas de duração validados no conjunto, logo abaixo
           if (playIds.has(play.playId))
             return json({ error: 'Os 5 lances novos precisam ser distintos.' }, 400);
           playIds.add(play.playId);
         }
+        // Duração (30/12): os 5 juntos — máx. 2 longas até 30s, 1 de
+        // até 20s, 2 menores que 20s, nenhuma acima de 30s.
+        const duracoes = plays.map(duracaoJogadaSegundos);
+        const regraDuracao = validarDuracoesAvaliacao(duracoes,
+          { exigirConhecidas: true });
+        if (!regraDuracao.ok) return json({ error: regraDuracao.erro }, 400);
         const others = [];
         for (const k of await store.list('challenges/')) {
           const c = await store.get(k);
@@ -3008,6 +3094,7 @@ export function createHandler({ store: storeRaw, env }) {
             label: 'Avaliação humana · lance ' + (i + 1) + ' de ' + DAILY_REVIEW_COUNT + ' · oficial 18h',
             playKey, playId: play.playId, title: play.title,
             provenance: play.origin, generatedAt: replacedAt,
+            durationSeconds: Math.round(duracoes[i] * 100) / 100,
             generator: text(items[i].generator, 80) || 'thor-daily-challenge-v1',
             replacedAt, replacesPlayIds: existing.map(c => c.playId) });
         }
@@ -3669,8 +3756,8 @@ export function createHandler({ store: storeRaw, env }) {
           previousVersion: versions.at(-1)?.versionLabel || 'base',
           approvedBy: me.reviewerId, approvedAt: new Date().toISOString(),
           note: 'Versão nova aprovada pelo João: ' +
-            (neural ? 'rede neural treinada no feedback + viés ' : 'viés ') +
-            'influencia a decisão dos próximos conjuntos (teto declarado). Rollback volta sem apagar histórico.' };
+            (neural ? 'modelo treinado no feedback + viés ' : 'viés ') +
+            'entra nos próximos conjuntos. Rollback volta sem apagar histórico.' };
         const approval = { candidateId: candidate.candidateId, approvedBy: me.reviewerId,
           approvedAt: model.approvedAt, appliedToModel: true,
           modelVersion: model.versionLabel,

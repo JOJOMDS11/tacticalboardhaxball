@@ -181,6 +181,37 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 @media(max-width:1119px){.layout{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 html,body{overflow-x:hidden}
+
+/* Elencos lado a lado (30/12): vermelho | azul com divisória no meio,
+   GK/VL/PV grande e bonitinho, na página (largura toda) e no popout.
+   Celular estreito: empilha com divisória horizontal, sem rolagem lateral. */
+.layout{grid-template-columns:minmax(0,1fr)} /* jogadores ganharam seção própria em largura toda */
+.dialog{width:min(1180px,100%)}
+.dialog-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.elencos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.elenco-col{min-width:0;padding-right:16px}
+.elenco-col.time-azul{border-left:3px solid #3a3566;padding-left:16px;padding-right:0}
+.elenco-head{font-size:17px;text-align:center;margin:0 0 12px;padding:11px 10px;border-radius:10px}
+.elenco-head.time-vermelho{border-color:#e5484d88}
+.elenco-head.time-azul{border-color:#5b7cff88}
+.player{padding:14px;margin-bottom:12px;border-radius:12px}
+.player-head strong{font-size:19px}
+.player .papel{min-width:48px;height:33px;font-size:14px}
+.player .seg button{padding:13px 6px;font-size:16px}
+.player .stars button{font-size:40px}
+.dialog .elenco-col{padding-right:10px}
+.dialog .elenco-col.time-azul{padding-left:10px;padding-right:0}
+.dialog .elenco-head{font-size:15px;padding:8px 6px;margin-bottom:8px}
+.dialog .player-head strong{font-size:16px}
+.dialog .player .papel{min-width:42px;height:28px;font-size:12px}
+.dialog .player .seg button{padding:9px 3px;font-size:14px}
+.dialog .player .stars button{font-size:30px}
+@media(max-width:700px){
+ .elencos{grid-template-columns:minmax(0,1fr)}
+ .elenco-col{padding-right:0}
+ .elenco-col.time-azul{border-left:0;border-top:3px solid #3a3566;padding-left:0;padding-top:14px;margin-top:4px}
+ .dialog-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -233,7 +264,7 @@ html,body{overflow-x:hidden}
 
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
-<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill">foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
+<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill" hidden>foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
@@ -267,7 +298,7 @@ html,body{overflow-x:hidden}
 <div class="seg" id="playRating">
 <button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
 <label class="lab">Nota de 1 a 5 — é o número que ensina o THOR</label><div class="stars" id="playStars"></div>
-<label class="lab">Aspectos (opcional, clica pra marcar)</label><div class="aspects" id="aspects"></div>
+<label class="lab">Aspectos (opcional — em branco não bloqueia e não vira zero)</label><div class="aspects" id="aspects"></div>
 <div class="teach">
 <label for="comment">💬 Ensina o THOR — explica livremente</label><p class="muted">Chama o boneco pela função: <strong>GK</strong> goleiro, <strong>VL</strong> volante, <strong>PV</strong> pivô + <strong>vermelho/azul</strong> (ex.: “a movimentação do VL azul tá estranha”). Assim o THOR sabe de quem tu tá falando.</p>
 <p class="muted">O texto original é guardado integralmente. A interpretação automática é só uma leitura por regras, nunca verdade comprovada.</p>
@@ -276,18 +307,14 @@ html,body{overflow-x:hidden}
 <div class="save-row"><button class="primary" id="save">Salvar avaliação</button><span id="saveMsg"></span></div>
 </div>
 
-<div class="card"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
-<p class="muted" style="margin-top:0">Cada jogador envolvido: bom, neutro ou ruim, com nota de 1 a 5.</p>
-<div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></div>
 </section>
 
-<section class="card section">
-<div class="panel-head"><h2 class="panel-title">Histórico, comparação e divergências</h2><button id="reportBtn">Ver relatório de aprendizado</button></div>
-<div id="history"><div class="empty">Sem jogada selecionada.</div></div>
-<pre id="report" style="margin-top:14px"></pre></section>
+<section class="card section"><h2 class="panel-title"><span class="num">3</span>Avaliação dos jogadores</h2>
+<p class="muted" style="margin-top:0">Vermelho de um lado, azul do outro — GK, VL e PV de cada time. Opcional: bom, neutro ou ruim, com nota de 1 a 5; quem ficar em branco não bloqueia o envio e não vira zero.</p>
+<div id="players"><div class="empty">Escolhe uma jogada com jogadores cadastrados.</div></div></section>
 
 <details class="card section" id="ownerBox" hidden>
-<summary>jojos · cadastrar jogada</summary>
+<summary>Adm · cadastrar jogada</summary>
 <div class="details-body">
 <p class="muted">Cola o JSON da jogada (missionId, replayId, matchId, playId, frames, players com playerKey explícito, evidence, thor, samples opcionais). Nada é inventado: jogador sem cadastro não entra.</p>
 <textarea id="playJson" placeholder='{"missionId":"v14","replayId":"...","matchId":"1","playId":"lance-1","frameStart":0,"frameEnd":120,"players":[],"evidence":[],"thor":{"summary":"...","rating":null}}'></textarea>
@@ -310,11 +337,11 @@ html,body{overflow-x:hidden}
 <label class="lab">A jogada foi…</label>
 <div class="seg" id="modalRating"><button class="choice" data-v="boa">🟢 Boa</button><button class="choice" data-v="mais_ou_menos">🟡 Mais ou menos</button><button class="choice" data-v="ruim">🔴 Ruim</button></div>
 <label class="lab">Nota de 1 a 5</label><div class="stars" id="modalStars"></div>
-<label class="lab">Aspectos (opcional)</label><div class="aspects" id="modalAspects"></div>
+<label class="lab">Aspectos (opcional — em branco não bloqueia e não vira zero)</label><div class="aspects" id="modalAspects"></div>
 <label class="lab" for="modalComment">Ensina o THOR (GK/VL/PV + vermelho/azul)</label>
 <textarea id="modalComment" placeholder="Ex.: a movimentação do VL azul tá estranha…"></textarea>
 </div><div>
-<label class="lab">Jogadores — bom, neutro ou ruim, nota 1 a 5</label><div id="modalPlayers"></div>
+<label class="lab">Jogadores (opcional) — bom, neutro ou ruim, nota 1 a 5; em branco não vira zero</label><div id="modalPlayers"></div>
 </div></div>
 <div class="save-row"><button class="primary" id="modalSave">Salvar avaliação</button>
 <button id="modalRewatch">↺ Rever lance</button><button id="modalClose">Fechar (Esc)</button><span id="modalMsg"></span></div>
@@ -503,6 +530,29 @@ function roleLabels(play){
  return out;
 }
 let currentRoles=new Map();
+// Elencos lado a lado: coluna vermelha | divisória | coluna azul.
+// Time desconhecido cai no vermelho (mesma regra de cor de antes).
+function elencoCols(box){
+ box.innerHTML='';
+ const grid=document.createElement('div');grid.className='elencos';
+ const cols={};
+ for(const team of['red','blue']){
+  const col=document.createElement('div');
+  col.className='elenco-col '+(team==='blue'?'time-azul':'time-vermelho');
+  const h=document.createElement('div');
+  h.className='elenco-head '+(team==='blue'?'time-azul':'time-vermelho');
+  h.textContent=team==='blue'?'🔵 Elenco azul':'🔴 Elenco vermelho';
+  col.append(h);grid.append(col);cols[team]=col;
+ }
+ box.append(grid);return cols;
+}
+function elencoColVazia(cols){
+ for(const team of['red','blue'])if(cols[team].children.length===1){
+  const e=document.createElement('div');e.className='empty';
+  e.textContent='Sem jogadores cadastrados neste elenco.';
+  cols[team].append(e);
+ }
+}
 function normalizedFrames(play){
  return (play?.samples||[]).map((sample,i)=>({
   tick:Number.isFinite(sample.frame)?sample.frame:i*5,
@@ -668,7 +718,7 @@ async function loadPlays(){
  [...$('plays').options].forEach((o,i)=>{if(opcoes[i])o.textContent=opcoes[i].label;});
  if(plays.length){const first=day0[0];
   const key=first&&plays.some(p=>p.playKey===first.playKey)?first.playKey:plays[0].playKey;
-  $('plays').value=key;await selectPlay(key);$('plays').value=key;renderDayChallenges();}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do jojos, no fim da página.';}
+  $('plays').value=key;await selectPlay(key);$('plays').value=key;renderDayChallenges();}else{draw(null);$('playMeta').innerHTML='';$('thorBox').textContent='';$('frameInfo').textContent='Cadastra a primeira jogada no bloco do adm, no fim da página.';}
 }
 async function selectPlay(key){
  if($('plays').value!==key&&[...$('plays').options].some(o=>o.value===key))$('plays').value=key;
@@ -685,8 +735,9 @@ async function selectPlay(key){
    ?'🤖 '+(thor.message||'THOR ainda não sabe: não há opinião registrada dele para este lance.')
    :'🤖 Opinião do THOR escondida até confirmares a tua avaliação — sem spoiler.';
  loadReplay(); // um lance por vez: trocar para o anterior e volta ao início
- $('players').innerHTML=(current.players||[]).length?'':'<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
- let __ultimoTime=null;for(const p of [...(current.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){if(p.team!==__ultimoTime){__ultimoTime=p.team;const h=document.createElement('div');h.className='elenco-head '+(p.team==='blue'?'time-azul':'time-vermelho');h.textContent=p.team==='blue'?'🔵 Elenco azul':'🔴 Elenco vermelho';$('players').append(h);}
+ const __cols=(current.players||[]).length?elencoCols($('players')):null;
+ if(!__cols)$('players').innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
+ for(const p of [...(current.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){
   const saved=savedPlayers.get(p.playerKey);
   playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
   const div=document.createElement('div');div.className='player '+(p.team==='blue'?'time-azul':'time-vermelho')+(p.role?' papel-'+String(p.role).toLowerCase():'');
@@ -697,11 +748,13 @@ async function selectPlay(key){
   for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
   const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
   starRow(st,()=>playerState[p.playerKey].stars,v=>playerState[p.playerKey].stars=v);
-  div.append(head,seg,st);$('players').append(div);
+  div.append(head,seg,st);__cols[p.team==='blue'?'blue':'red'].append(div);
  }
+ if(__cols)elencoColVazia(__cols);
  renderHistory();updateNav();
 }
 function renderHistory(){
+ if(!$('history'))return; // bloco de histórico saiu da tela; dado segue no servidor
  if(!reviews.length){$('history').innerHTML='<div class="empty">Ainda sem avaliações neste lance. Seja o primeiro a ensinar o THOR.</div>';return;}
  $('history').innerHTML='<div class="table-wrap"><table><thead><tr><th>Avaliador</th><th>Revisão</th><th>Jogada</th><th>Nota</th><th>Comentário original</th><th>Quando</th></tr></thead><tbody>'+
  reviews.map(r=>'<tr><td>'+reviewerLabel(r.reviewerId)+'</td><td>'+r.revision+'</td><td>'+(RATING_LABEL[r.rating]||r.rating)+'</td><td style="color:var(--yellow);white-space:nowrap">'+'★'.repeat(r.stars)+' <span class="muted">'+r.stars+'/5</span></td><td class="comment"></td><td style="white-space:nowrap">'+new Date(r.recordedAt).toLocaleString('pt-BR')+'</td></tr>').join('')+'</tbody></table></div>';
@@ -735,10 +788,11 @@ function buildModalOptions(){
    .forEach(x=>x.setAttribute('aria-pressed',String(!was&&x.dataset.value===b.dataset.value)));
  });
  const box=$('modalPlayers');box.innerHTML='';
- if(!(current?.players||[]).length){
+ const __colsM=(current?.players||[]).length?elencoCols(box):null;
+ if(!__colsM){
   box.innerHTML='<div class="empty">Jogadores não cadastrados nesta jogada — identidade não é inventada.</div>';
  }
- let __ultimoTimeM=null;for(const pl of [...(current?.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){if(pl.team!==__ultimoTimeM){__ultimoTimeM=pl.team;const h=document.createElement('div');h.className='elenco-head '+(pl.team==='blue'?'time-azul':'time-vermelho');h.textContent=pl.team==='blue'?'🔵 Elenco azul':'🔴 Elenco vermelho';box.append(h);}
+ for(const pl of [...(current?.players||[])].sort((a,b)=>((a.team==='blue')-(b.team==='blue'))||(({GK:0,VL:1,PV:2}[a.role]??3)-({GK:0,VL:1,PV:2}[b.role]??3)))){
   if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
   const state=playerState[pl.playerKey];
   const div=document.createElement('div');div.className='player '+(pl.team==='blue'?'time-azul':'time-vermelho')+(pl.role?' papel-'+String(pl.role).toLowerCase():'');
@@ -746,6 +800,7 @@ function buildModalOptions(){
   const rl=[...currentRoles.values()].find(v=>pl.role&&v.role===pl.role&&(pl.team==='blue')===(v.label.endsWith('azul')));
   const name=document.createElement('strong');
   name.textContent=(pl.label&&!/slot-/.test(pl.label)?pl.label:(rl?rl.label:(pl.role?pl.role+' '+(pl.team==='blue'?'azul':'vermelho'):pl.playerKey)));
+  if(pl.role){const badgeM=document.createElement('span');badgeM.className='papel';badgeM.textContent=pl.role;head.append(badgeM);}
   head.append(name);
   for(const t of [pl.team||'time sem dados',pl.role].filter(Boolean)){
    const sp=document.createElement('span');sp.className='pill';sp.textContent=t;head.append(sp);
@@ -760,8 +815,9 @@ function buildModalOptions(){
   }
   const st=document.createElement('div');st.className='stars';st.style.marginTop='6px';
   starRow(st,()=>state.stars,v=>state.stars=v);
-  div.append(head,seg,st);box.append(div);
+  div.append(head,seg,st);__colsM[pl.team==='blue'?'blue':'red'].append(div);
  }
+ if(__colsM)elencoColVazia(__colsM);
 }
 function openVote(){
  $('modalComment').value=$('comment').value;
@@ -790,7 +846,10 @@ $('save').onclick=async()=>{
  try{
   if(!current)throw new Error('Escolhe uma jogada.');
   if(!rating||!playStars)throw new Error('Marca se foi boa, mais ou menos ou ruim — e dá a nota de 1 a 5.');
-  const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,...v}));
+  // Opcional de verdade: só entra quem foi marcado; em branco fica fora
+  // (nunca vira zero) e nota ausente vai null, não 0. Aspectos idem:
+  // aspectState só tem o que foi clicado.
+  const playerRatings=Object.entries(playerState).filter(([,v])=>v.rating||v.stars).map(([playerKey,v])=>({playerKey,rating:v.rating||null,stars:v.stars||null}));
   const mine=reviews.filter(r=>r.reviewerId===me.reviewerId).length;
   await api('/reviews',{method:'POST',body:JSON.stringify({playKey:current.playKey,rating,stars:playStars,aspects:{...aspectState},playerRatings,comment:$('comment').value,expectedRevision:mine})});
   await selectPlay(current.playKey);await loadChallenges();
@@ -802,7 +861,7 @@ $('save').onclick=async()=>{
   else $('saveMsg').innerHTML='<span class="ok">✓ Salvo como nova revisão. Histórico preservado.</span>';
  }catch(err){$('saveMsg').innerHTML='<span class="error"></span>';$('saveMsg').firstChild.textContent=err.message;}
 };
-$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
+if($('reportBtn'))$('reportBtn').onclick=async()=>{try{$('report').textContent=JSON.stringify(await api('/report'),null,2).replaceAll('avaliador-1','jojos').replaceAll('avaliador-2','kun');}catch(err){$('report').textContent=err.message;}};
 $('register').onclick=async()=>{try{await api('/plays',{method:'POST',body:$('playJson').value});$('regMsg').innerHTML='<span class="ok">✓ Jogada cadastrada.</span>';await loadPlays();}catch(err){$('regMsg').innerHTML='<span class="error"></span>';$('regMsg').firstChild.textContent=err.message;}};
 
 function navList(){
@@ -835,11 +894,38 @@ document.addEventListener('keydown',e=>{
 });
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
 (async()=>{__preChallenges=api('/challenges').catch(()=>({challenges:[],calendar:[]}));__prePlays=api('/plays');__prePlays.catch(()=>{});const focusP=api('/focus').catch(()=>null);me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
- focusP.then(f=>{if(!f)return;try{$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
+ focusP.then(f=>{if(!f||me.role!=='owner')return;try{$('focusPill').hidden=false;$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
    if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
     $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
      $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}});
  await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);}).finally(()=>{if(window.thorLoadingFim)thorLoadingFim();});
 </script>
 <script>(function(){var KEY='thor-avaliacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
+<style>
+/* aud37 skill: foco visivel; loading nao e texto solto */
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.empty{border:3px dashed #4c3a75;padding:26px;text-align:center;font-weight:700}
+</style>
 </body></html>
+
+<script>
+// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
+// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
+(()=>{const limpa=t=>t
+  .replace(/reflexão das 04:00/g,'reflexão dele')
+  .replace(/absorção das 04:00/g,'absorção dele')
+  .replace(/transcendência das 04:00/g,'transcendência dele')
+  .replace(/depois das 04:00/g,'depois da reflexão')
+  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
+  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/04:20/g,'depois da reflexão');
+ const roda=()=>{if(!document.body)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ roda();setInterval(roda,2000);})();
+</script>

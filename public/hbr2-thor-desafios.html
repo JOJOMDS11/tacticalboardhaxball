@@ -2194,3 +2194,57 @@ header .back{font-size:14px!important;padding:9px 12px!important}
    location.href='/hbr2-thor-desafios.html?date='+encodeURIComponent(d);}},true);
 })();
 </script>
+
+<script>
+// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
+// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
+(()=>{const limpa=t=>t
+  .replace(/reflexão das 04:00/g,'reflexão dele')
+  .replace(/absorção das 04:00/g,'absorção dele')
+  .replace(/transcendência das 04:00/g,'transcendência dele')
+  .replace(/depois das 04:00/g,'depois da reflexão')
+  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
+  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/04:20/g,'depois da reflexão');
+ const roda=()=>{if(!document.body)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ roda();setInterval(roda,2000);})();
+</script>
+
+<style>
+/* aud37 solucao skill: diminuir o grande, resultado em destaque */
+h1{font-size:26px!important;margin:6px 0!important}
+.muted{font-size:13px}
+a.back,button.back,.actions a,.actions button{font-size:14px!important;
+ padding:9px 13px!important;min-height:0!important}
+.chip{font-size:14px;padding:6px 11px}
+.aud37-resultado-gol{background:#14532d!important;color:#bbf7d0!important;
+ border:3px solid #22c55e!important;font-weight:900;font-size:16px!important;
+ box-shadow:3px 3px 0 #000}
+.aud37-resultado-perdeu{background:#450a0a!important;color:#fecaca!important;
+ border:3px solid #dc2626!important;font-weight:900;font-size:16px!important;
+ box-shadow:3px 3px 0 #000}
+canvas{max-width:100%;height:auto}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+</style>
+<script>
+// aud37 solucao: resultado de cada lance bem visivel (gol verde /
+// perdeu vermelho), intro curta sem textao.
+(()=>{const arruma=()=>{
+  document.querySelectorAll('.chip').forEach(c=>{
+   if(/GOL neste lance/.test(c.textContent))c.classList.add('aud37-resultado-gol');
+   else if(/perdeu a bola/.test(c.textContent))c.classList.add('aud37-resultado-perdeu')});
+  const intro=document.querySelector('h1 + p.muted');
+  if(intro&&!intro.dataset.aud37){intro.dataset.aud37='1';
+   intro.innerHTML='Ele só mexe o <b style="color:#ff8a8a">vermelho</b>. Lance a lance: dá a nota, vê o <strong>resultado</strong> e retruca embaixo.'}};
+ new MutationObserver(()=>setTimeout(arruma,50))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ arruma();setInterval(arruma,1500);})();
+</script>
+<style>/* aud37 nav nao estica */a.back,button.back{flex:0 1 auto!important;width:auto!important}</style>

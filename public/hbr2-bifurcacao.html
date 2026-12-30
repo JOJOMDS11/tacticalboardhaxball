@@ -33,7 +33,8 @@ tr.current td{background:#1d1838}td.left{text-align:left}
 .branch h3{margin:0 0 8px;font-size:16px}.branch .option-label{color:#d8d0f0;min-height:42px}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1200/540;background:#585858;border:1px solid #3a3a3a}
 .field-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-#avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:17px;padding:15px 24px;box-shadow:0 12px 34px #000a}
+#avaliarBtn{position:fixed;right:18px;bottom:18px;z-index:40;font-size:19px;font-weight:900;padding:17px 28px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;box-shadow:0 12px 34px #000a,0 0 22px #ffb02088}
+#summaryBtn{font-size:17px;font-weight:900;padding:14px 22px;border-radius:999px;border:2px solid #ffe08a;background:linear-gradient(135deg,#ffd34d,#ff9f1a);color:#1a1200;box-shadow:0 8px 24px #ffb02055}#summaryBtn:disabled{opacity:.45;box-shadow:none}
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,4,12,.84)}
 .modal[hidden]{display:none}
 .dialog{width:min(640px,100%);max-height:92vh;overflow:auto;background:#141222;border:2px solid #6650aa;border-radius:6px;padding:20px}
@@ -75,7 +76,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <body>
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Bifurcação A/B do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
-<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
+<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
 <h1 style="font-size:clamp(28px,5vw,44px);background:linear-gradient(90deg,#ffd34d,#ff9f1a,#a884ff);-webkit-background-clip:text;background-clip:text;color:transparent">⚡ Escolha a melhor opção do lance: A ou B?</h1>
@@ -503,8 +504,8 @@ function revealText(item){
  if(!item.myVote)return '';
  const pref=item.thorPreference.preferred;
  const opt=item.options.find(o=>o.id===pref);
- const why=item.thorPreference.explanation?.summary||
-  'Sem medidas do lance guardadas neste conjunto antigo.';
+ const why=String(item.thorPreference.explanation?.summary||'Sem medidas do lance guardadas neste conjunto antigo.')
+  .replace(/[^.]*\b(influência|influencia|teto|rede neural)\b[^.]*\.?/gi,'').replace(/\s{2,}/g,' ').trim()||'Pela leitura do lance e pelas stats core abaixo.';
  // Coerencia (jojos 29/12): nota, desfecho e escolha tem que bater
  // ou declarar o apesar de; empate na nota e empate, nao cravada.
  const na=thorNota(item,'A'),nb=thorNota(item,'B');
@@ -586,39 +587,33 @@ function fmtStat(v,fmt){
  return (Math.round(v*100)/100).toString().replace('.',',')+'×';
 }
 function statsTable(item){
- // Minimizada por padrão: só abre se clicar (details sem 'open').
- const wrap=document.createElement('details');wrap.className='stats-wrap';
- const sum=document.createElement('summary');
- sum.textContent='Estatísticas completas A × B ';
- const hint=document.createElement('span');hint.className='stats-hint';
- hint.textContent='(minimizado — clica pra expandir)';
- sum.append(hint);wrap.append(sum);
+ // jojos 30/12: resumo básico, só top 5 stats core que importam + retrucar depois.
+ const CORE=['Gol do time','Posse mantida até o fim','Espaço de quem recebe / no destino (marcador mais perto)','Quebra de linha — avanço do destino rumo ao ataque','Passe certo do time','Recuperou a posse','Contra-ataque (recuperar e chutar em até 3s)','Posse controlada do adversário'];
+ const all=statsRows(item).filter(r=>!r.group&&r.a!==null&&r.b!==null);
+ let rows=CORE.map(label=>all.find(r=>r.label===label)).filter(Boolean).slice(0,5);
+ if(rows.length<5)for(const r of all){if(rows.length>=5)break;if(!rows.includes(r))rows.push(r);}
+ const wrap=document.createElement('div');wrap.className='stats-wrap';
+ const sum=document.createElement('p');sum.style.cssText='font-weight:900;color:#ffe08a;margin:10px 0 6px';
+ sum.textContent='📊 Top 5 stats que importam — A × B';wrap.append(sum);
+ if(!rows.length){const e=document.createElement('p');e.className='muted';e.textContent='Sem stats medidas neste conjunto antigo.';wrap.append(e);return wrap;}
  const scroll=document.createElement('div');scroll.className='stats-scroll';
  const table=document.createElement('table');table.className='stats-table';
  const head=document.createElement('tr');
- for(const t of ['Estatística','A','B','Diferença A − B']){
-  const th=document.createElement('th');th.textContent=t;head.append(th);}
+ for(const t of ['Stat','A','B','Diferença A − B']){const th=document.createElement('th');th.textContent=t;head.append(th);}
  table.append(head);
- for(const row of statsRows(item)){
+ for(const row of rows){
   const tr=document.createElement('tr');
-  if(row.group){tr.className='group';const td=document.createElement('td');
-   td.colSpan=4;td.textContent=row.group;tr.append(td);table.append(tr);continue;}
   const label=document.createElement('td');label.textContent=row.label;tr.append(label);
-  const aWin=row.a!==null&&row.b!==null&&row.a!==row.b&&
-   (row.better==='high'?row.a>row.b:row.a<row.b);
-  const bWin=row.a!==null&&row.b!==null&&row.a!==row.b&&!aWin;
+  const aWin=row.a!==row.b&&(row.better==='high'?row.a>row.b:row.a<row.b);
+  const bWin=row.a!==row.b&&!aWin;
   for(const [v,win] of [[row.a,aWin],[row.b,bWin]]){
    const td=document.createElement('td');td.textContent=fmtStat(v,row.fmt);
    if(win)td.className='win';tr.append(td);}
   const diff=document.createElement('td');
-  diff.textContent=(row.a===null||row.b===null)?'sem dados'
-   :((row.a-row.b)>0?'+':'')+fmtStat(row.a-row.b,row.fmt);
+  diff.textContent=((row.a-row.b)>0?'+':'')+fmtStat(row.a-row.b,row.fmt);
   tr.append(diff);table.append(tr);
  }
- const note=document.createElement('p');note.className='muted';note.style.margin='6px 0 0';
- note.textContent=(item.simulation.branches.A.eventStats?'':'Conjunto antigo: passe, recuperação e contra-ataque não foram medidos nas repetições guardadas — entram nos próximos. ')
-  +(item.selectionMode==='sorteada'?'Sorteada: só mede evolução, nunca treina.':'Entra no treino de preferência.');
- scroll.append(table);wrap.append(scroll,note);return wrap;
+ scroll.append(table);wrap.append(scroll);return wrap;
 }
 function selectItem(item){
  current=item;
@@ -784,24 +779,31 @@ async function loadDate(nextDate){
  selectItem(keep||items.find(item=>!item.myVote)||items[0]);
 }
 async function loadMetrics(){
+ const box=$('metrics');
  try{
-  const m=await api('/bifurcation/metrics',{timeoutMs:8000,tentativas:2});
-  const pct=v=>v===null||v===undefined?'sem dados':Math.round(v*100)+'%';
-  const myPending=m.pending[me.reviewerId]?.pendingCount??0;
-  $('metrics').innerHTML=[
-   ['Concordância entre avaliadores',pct(m.concordance.agreementRate),m.concordance.pairs+' pares comparados'],
-   ['Acerto do THOR contra votos',pct(m.thorAccuracy.overall.thorAccuracy),m.thorAccuracy.overall.votes+' votos no escopo'],
-   ['Evolução (só sorteada)',m.evolution.length?pct(m.evolution.at(-1).cumulativeAccuracy):'sem dados',m.evolution.reduce((s,e)=>s+e.votes,0)+' votos sorteados'],
-   ['Pendentes pra ti',String(myPending),'votos de treino: '+m.trainingVotes+' · absorção diária às '+(m.nextAbsorption||'04:00 America/Sao_Paulo')]
+  const m=await api('/bifurcation/metrics',{timeoutMs:8000,tentativas:2})||{};
+  const pct=v=>v===null||v===undefined||Number.isNaN(v)?'sem dados':Math.round(v*100)+'%';
+  const myPending=m.pending?.[me?.reviewerId]?.pendingCount??0;
+  const evol=Array.isArray(m.evolution)?m.evolution:[];
+  box.innerHTML=[
+   ['Concordância entre avaliadores',pct(m.concordance?.agreementRate),(m.concordance?.pairs??0)+' pares comparados'],
+   ['Acerto do THOR contra votos',pct(m.thorAccuracy?.overall?.thorAccuracy),(m.thorAccuracy?.overall?.votes??0)+' votos no escopo'],
+   ['Evolução (só sorteada)',evol.length?pct(evol.at(-1)?.cumulativeAccuracy):'sem dados',evol.reduce((sum,e)=>sum+(e.votes||0),0)+' votos sorteados'],
+   ['Pendentes pra ti',String(myPending),'votos de treino: '+(m.trainingVotes??0)+' · absorção diária às '+(m.nextAbsorption||'04:00 America/Sao_Paulo')]
   ].map(([label,value,sub])=>'<div class="metric"><span class="muted">'+label+'</span><strong>'+value+'</strong><span class="muted">'+sub+'</span></div>').join('');
-  $('divergence').innerHTML=m.divergence.length?'<h3>Divergências interpretadas</h3>'+
-   m.divergence.slice(-5).map(d=>'<p class="muted">'+d.date+' · '+CATEGORY_LABEL[d.category]+
-    ' · A '+d.choices.A+' × B '+d.choices.B+
-    (d.comparisons.length?' · '+d.comparisons.map(c=>c.topic+': '+c.result).join('; '):'')+'</p>').join('')
+  const div=Array.isArray(m.divergence)?m.divergence:[];
+  $('divergence').innerHTML=div.length?'<h3>Divergências interpretadas</h3>'+
+   div.slice(-5).map(d=>'<p class="muted">'+d.date+' · '+(CATEGORY_LABEL[d.category]||d.category)+
+    ' · A '+(d.choices?.A??0)+' × B '+(d.choices?.B??0)+
+    (d.comparisons?.length?' · '+d.comparisons.map(c=>c.topic+': '+c.result).join('; '):'')+'</p>').join('')
    :'<p class="muted">Sem divergência interpretada nos itens que já votaste.</p>';
- }catch(err){$('metrics').innerHTML='<div class="empty">Métricas não carregaram: <span></span> <button type="button" id="metricsRetry">↻ Tentar de novo</button></div>';
-  $('metrics').querySelector('span').textContent=err.message;
-  $('metricsRetry').onclick=()=>{$('metrics').innerHTML='<div class="empty">Carregando métricas…</div>';loadMetrics()};}
+ }catch(err){
+  box.innerHTML=['Concordância entre avaliadores','Acerto do THOR contra votos','Evolução (só sorteada)','Pendentes pra ti']
+   .map(label=>'<div class="metric"><span class="muted">'+label+'</span><strong>sem dados</strong><span class="muted">não carregou agora</span></div>').join('')
+   +'<div class="empty" style="grid-column:1/-1">Métricas não carregaram: <span></span> <button type="button" id="metricsRetry">↻ Tentar de novo</button></div>';
+  box.querySelector('.empty span').textContent=err.message;
+  $('metricsRetry').onclick=()=>{box.innerHTML='<div class="empty">Carregando métricas…</div>';loadMetrics();};
+ }
 }
 document.addEventListener('keydown',e=>{
  const tag=(e.target?.tagName||'').toLowerCase();
@@ -820,8 +822,35 @@ $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{})
  const data=await api('/bifurcation');sets=data.sets;renderCalendar();
  if(sets.length)await loadDate(sets[0].date);
  else{$('items').innerHTML='<div class="empty">Nenhuma bifurcação gerada ainda. O gerador roda na VPS sobre a memória do THOR; sem memória, nada é fabricado.</div>';}
- void metricas; // metricas nao seguram a pagina (auditoria 30/12)
+ void metricas; loadMetrics().catch(()=>{}); // metricas aparecendo: 2a tentativa apos o dia carregar
 })().catch(err=>{$('who').textContent=err.message;});
 </script>
 <script>(function(){var KEY='thor-bifurcacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
+<style>
+/* aud37 skill: foco visivel; loading nao e texto solto */
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.empty{border:3px dashed #4c3a75;padding:26px;text-align:center;font-weight:700}
+</style>
 </body></html>
+
+<script>
+// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
+// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
+(()=>{const limpa=t=>t
+  .replace(/reflexão das 04:00/g,'reflexão dele')
+  .replace(/absorção das 04:00/g,'absorção dele')
+  .replace(/transcendência das 04:00/g,'transcendência dele')
+  .replace(/depois das 04:00/g,'depois da reflexão')
+  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
+  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/04:20/g,'depois da reflexão');
+ const roda=()=>{if(!document.body)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ roda();setInterval(roda,2000);})();
+</script>

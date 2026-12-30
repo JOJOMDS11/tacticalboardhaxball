@@ -326,8 +326,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
       <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Absorção das 04:00 e diário das 18:00 escrevem no mesmo diário.</p>
 
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
-      <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
-      <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
+      <h3>Modelo</h3>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
@@ -356,21 +355,19 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         </div>
         <div class="schedule-item">
           <strong>04:00 absorção · 22:30 prepara desafio público · 00:00 posta</strong>
-          <p>Às 04:00 ele absorve o feedback, retruca e revisa o cofre (200 jogadas curtas em números) — a opinião dele entra na rede neural antes de apagar do cofre, certo ou errado. O desafio público do site é preparado às 22:30 e postado à meia-noite. Às 04:00 ele transcende sozinho, sem aprovação.</p>
+          <p>04:00 absorção do feedback + revisão do cofre · 22:30 prepara o desafio público · 00:00 posta.</p>
         </div>
         <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
         <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir última versão privada pra testar ↗</a>
       </article>
       <article class="card">
-        <div class="tech-head"><h2 class="panel-title">Aprendizado técnico de execução · meta 80%</h2><button id="technicalRefreshBtn" type="button">↻ Atualizar dados técnicos</button></div>
+        <div class="tech-head"><h2 class="panel-title">Aprendizado técnico de execução</h2><button id="technicalRefreshBtn" type="button">↻ Atualizar dados técnicos</button></div>
         <p class="stat-sub">Mede a classificação técnica de passes e chutes nos replays, com partidas inteiras separadas entre treino e teste. Esta acurácia não representa o percentual de entendimento tático do THOR.</p>
         <div class="tech-track" id="technicalProgressBar" role="progressbar" aria-label="Menor acurácia técnica de validação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="tech-fill" id="technicalProgressFill"></span>
-          <i class="tech-target" id="technicalTargetMarker" aria-hidden="true"></i>
         </div>
-        <div class="tech-track-legend"><span>0%</span><span>Meta 80%</span><span>100%</span></div>
+        <div class="tech-track-legend"><span>0%</span><span>100%</span></div>
         <div class="tech-main-metric" id="technicalProgressValue">Aguardando dados técnicos</div>
-        <div class="tech-target-progress" id="technicalTargetProgressValue">Percentual da meta alcançado: aguardando dados.</div>
         <div class="tech-metrics">
           <div class="tech-metric"><small>Acurácia</small><strong id="technicalAccuracyValue">—</strong></div>
           <div class="tech-metric"><small>Acurácia balanceada</small><strong id="technicalBalancedValue">—</strong></div>
@@ -381,7 +378,6 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         </div>
         <div class="tech-status warn" id="technicalProgressStatus" aria-live="polite">Aguardando relatório de validação.</div>
         <div class="tech-last-updated" id="technicalLastUpdated">A seção lê os JSONs técnicos publicados.</div>
-        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS. A rede neural só influencia o gerador quando a amostra mínima e os dois indicadores atingem 80%.</p>
       </article>
     </section>
 
@@ -468,13 +464,12 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
     </section>
     <section class="card section" data-view="replays modelo" id="cofre-timeline" aria-label="Timeline do cofre do THOR">
       <h2 class="panel-title">🗄️ Timeline do cofre (só adm, sem inbox)</h2>
-      <p class="stat-sub">O que ele apagou/salvou do cofre, com marca, nota, motivo e contagem de feedback quando existe. Apagar = já incorporou a opinião na neural, não é esquecer.</p>
+      <p class="stat-sub">O que ele apagou/salvou do cofre, com marca, nota, motivo e contagem de feedback quando existe.</p>
       <div id="ctStatus" class="stat-sub" role="status">Carregando timeline…</div>
       <div id="ctContagens"></div>
       <div id="ctTabela"></div>
     </section>
 
-    <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 17:45 coleta nomes HBRA + gera; 18:00 diário nomes atualizados + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
 
   <script>
@@ -911,7 +906,7 @@ const coleta = coletaData?.fundamentos || null;
         const mem = state.memoria; if (!mem || !mem.records) return false;
         setText("matches", fmt(mem.distinctMatches));
         setText("matchesSub", "Memória atual da VPS · " + fmt(mem.records) + " registros · " +
-          new Date(mem.updatedAt).toLocaleString("pt-BR") + " · meta inicial 50 superada");
+          new Date(mem.updatedAt).toLocaleString("pt-BR"));
         setText("replays", fmt(mem.records));
         setText("confidence", mem.distinctMatches >= 200 ? "Média" : mem.distinctMatches >= 50 ? "Média-baixa" : "Baixa");
         setText("confidenceSub", fmt(mem.distinctMatches) + " partidas na memória da VPS; validação humana ainda pendente");
@@ -1127,21 +1122,13 @@ const coleta = coletaData?.fundamentos || null;
           ((report && report.achieved80 === true) || summary.achieved80 === true || training.achieved80 === true);
         const lowerMetric = accuracy === null || balanced === null ? null : Math.min(accuracy, balanced);
         const progress = lowerMetric === null ? 0 : Math.max(0, Math.min(100, lowerMetric * 100));
-        const targetShare = lowerMetric === null ? null : (lowerMetric / target) * 100;
-        const targetGap = lowerMetric === null ? null : Math.max(0, (target - lowerMetric) * 100);
         const progressBar = $("technicalProgressBar");
         $("technicalProgressFill").style.width = progress + "%";
-        $("technicalTargetMarker").style.left = (target * 100) + "%";
         progressBar.setAttribute("aria-valuenow", progress.toFixed(1));
-        progressBar.setAttribute("aria-valuetext", lowerMetric === null ? "Sem validação publicada" : "Menor acurácia " + pct(lowerMetric) + "; meta " + pct(target));
+        progressBar.setAttribute("aria-valuetext", lowerMetric === null ? "Sem validação publicada" : "Menor acurácia " + pct(lowerMetric));
         setText("technicalProgressValue", lowerMetric === null
           ? "Sem métricas de validação publicadas"
-          : "Métrica limitante: " + pct(lowerMetric) + " · meta " + pct(target));
-        setText("technicalTargetProgressValue", targetShare === null
-          ? "Percentual da meta alcançado: aguardando dados."
-          : targetShare >= 100
-            ? "Meta de acurácia alcançada · " + targetShare.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "% do alvo."
-            : targetShare.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "% da meta atingida · faltam " + targetGap.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " pontos percentuais.");
+          : "Métrica limitante: " + pct(lowerMetric));
         setText("technicalAccuracyValue", accuracy === null ? "—" : pct(accuracy));
         setText("technicalBalancedValue", balanced === null ? "—" : pct(balanced));
         setText("technicalMatchesValue", fmt(distinctMatches) + " / " + fmt(minMatches));
@@ -1156,12 +1143,12 @@ const coleta = coletaData?.fundamentos || null;
         const status = $("technicalProgressStatus");
         status.className = "tech-status " + (achieved80 ? "good" : "warn");
         status.textContent = achieved80
-          ? "Meta de 80% comprovada com amostra mínima e validação por partidas inteiras. Orientação técnica liberada conforme a regra do gerador."
+          ? "Amostra mínima atingida, com validação por partidas inteiras."
           : !report && accuracy === null
             ? "Relatório técnico ainda não publicado para esta versão."
             : missing.length
-              ? "Meta ainda não pode ser confirmada: faltam " + missing.join(", ") + ". O modelo técnico continua sem autorização para orientar o gerador."
-              : "A amostra mínima foi atingida, mas os dois indicadores precisam alcançar " + pct(target) + ". O modelo técnico continua sem autorização para orientar o gerador.";
+              ? "Amostra ainda incompleta: faltam " + missing.join(", ") + "."
+              : "Amostra mínima atingida. Acurácia e acurácia balanceada nos cards acima.";
       }
       function renderUnderstandingAudit(report, model = null, technicalReport = null, coletaData = null) {
         const coleta = coletaData?.fundamentos || null;
@@ -1435,28 +1422,27 @@ const coleta = coletaData?.fundamentos || null;
           root.append(node("p", "stat-sub", active
             ? "Versão ativa: " + active.versionLabel + " (candidato " + active.candidateId +
               ", " + (active.votesUsed || 0) + " votos de treino" +
-              (active.neural ? ", rede neural " + active.neural.version +
-                " com teto ±" + active.neural.influenceCap : ", sem rede neural") +
-              "). Influencia a decisão dos próximos conjuntos."
+              (active.neural ? ", versão " + active.neural.version : "") +
+              ")."
             : "Versão ativa: base (ainda não transcendi)."));
           const ba = d.sorteadaBeforeAfter;
           if (ba) root.append(node("p", "stat-sub",
-            "Antes × depois nas sorteadas (só medem, nunca treinaram): antes " +
+            "Antes × depois nas sorteadas: antes " +
             (ba.before.accuracy === null ? "sem dados" : Math.round(ba.before.accuracy * 100) + "% (" + ba.before.thorMatch + "/" + ba.before.votes + ")") +
             " · depois " +
             (ba.after.accuracy === null ? "sem dados" : Math.round(ba.after.accuracy * 100) + "% (" + ba.after.thorMatch + "/" + ba.after.votes + ")") +
-            ". Amostra pequena não prova melhora."));
+            "."));
           const pct = v => v === null || v === undefined ? "sem dados" : Math.round(v * 100) + "%";
           const wrap = node("div", "table-scroll");
           const table = node("table", "sheet");
-          table.innerHTML = "<thead><tr><th>Versão</th><th class=num>Votos treino</th><th class=num>Treino: regra antiga → rede</th><th class=num>Sorteadas base → candidato</th><th>Estado</th><th>Ação</th></tr></thead>";
+          table.innerHTML = "<thead><tr><th>Versão</th><th class=num>Votos treino</th><th class=num>Treino: antes → depois</th><th class=num>Sorteadas base → candidato</th><th>Estado</th><th>Ação</th></tr></thead>";
           const tbody = document.createElement("tbody");
           for (const c of [...(d.candidates || [])].reverse()) {
             const tr = document.createElement("tr");
             const td = (txt, cls) => { const x = node("td", cls || "", txt); tr.append(x); return x; };
             td((c.approval?.modelVersion || "—") + " · " + c.candidateId);
             td(String(c.preferenceWeights?.votesUsed ?? c.trainingVotes ?? 0), "num");
-            td(c.neural?.weights ? pct(c.neural.training.heuristicAccuracy) + " → " + pct(c.neural.training.combinedAccuracyAfter) : (c.neural?.reason || "sem rede"), "num");
+            td(c.neural?.weights ? pct(c.neural.training.heuristicAccuracy) + " → " + pct(c.neural.training.combinedAccuracyAfter) : (((c.neural?.reason || "sem dados").replace(/rede neural|neural/gi, "modelo").replace(/[^.]*\b(influência|influencia|teto)\b[^.]*\.?/gi, "").trim()) || "sem dados"), "num");
             td(c.neural?.weights ? pct(c.neural.sorteada.baseHeuristicAccuracy) + " → " + pct(c.neural.sorteada.candidateCombinedAccuracy) + " (" + c.neural.sorteada.votes + " voto(s))" : "sem dados", "num");
             td(c.approval ? "ativo" : "sem transcendência (0%)");
             const action = td("");
@@ -1474,7 +1460,6 @@ const coleta = coletaData?.fundamentos || null;
             tbody.append(tr);
           }
           table.append(tbody); wrap.append(table); root.append(wrap);
-          root.append(node("p", "stat-sub", "Sorteadas só medem, nunca treinaram. Amostra pequena não prova melhora."));
           if (active) {
             const rb = node("button", "", "Rollback pra versão anterior"); rb.type = "button";
             rb.addEventListener("click", async () => {
@@ -2607,7 +2592,7 @@ textarea::placeholder{color:#8a8a8a!important}
 
 <script>
 (function(){ // Modelos aba normal so adm: sem tela de senha; nao-adm = erro/negado
- function negado(){ document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#090914;color:#f5f2ff;font-family:system-ui;padding:20px"><div style="text-align:center"><h1>Acesso negado</h1><p>Modelos e so do adm.</p><p><a style="color:#ffe14a" href="/avaliacao">Voltar pra Avaliacao</a></p></div></main>'; }
+ function negado(){ document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#090914;color:#f5f2ff;font-family:system-ui;padding:20px"><div style="text-align:center;background:#17151c;border:3px solid #0b0b10;box-shadow:6px 6px 0 #000;padding:34px 40px;max-width:440px"><div style="font-size:44px">🔒</div><h1 style="color:#ffe14a;margin:8px 0">Acesso negado</h1><p>Modelos é só do adm.</p><p style="margin-top:18px"><a style="display:inline-block;background:#7c3aed;color:#fff;font-weight:800;text-decoration:none;border:3px solid #0b0b10;box-shadow:3px 3px 0 #000;padding:12px 20px" href="/avaliacao">⭐ Voltar pra Avaliação</a></p></div></main>'; }
  (async function(){for(var t=0;t<3;t++){try{
    var r=await fetch('/api/thor-review/me',{credentials:'same-origin',cache:'no-store'});
    if(r.ok){var me=await r.json();window.__thorMe=me;
@@ -3728,7 +3713,7 @@ async function carregaTimeline(){try{const d=await api('/cofre');
 function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
  if(!ctEventos.length){box.append(el('div','empty',
   'Nenhum evento de cofre gravado ainda — nasce na próxima revisão/estudo.'));return}
- const porPagina=5,paginas=Math.ceil(ctEventos.length/porPagina);
+ const porPagina=3,paginas=Math.ceil(ctEventos.length/porPagina); // jojos 3/pagina
  ctPagina=Math.min(ctPagina,paginas-1);
  const tabela=el('table','ct-table'),thead=el('thead'),tr=el('tr');
  ['Quando','O que fez','Marca / nota','Motivo','Quem conferiu']
@@ -3749,7 +3734,7 @@ function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
      +(f.retrucadas?', '+f.retrucadas+' retrucada(s)':'')
      +(f.veredito?'. Veredito: '+motivoLegivel(f.veredito):'');
    const motivoTxt=String(e.motivoDetalhe||motivoLegivel(e.motivo)).split('. Motivo detalhado')[0]
-    .replace(/^Apagou do cofre porque já incorporou a opinião na rede \(não é esquecer\)\. /,'Incorporou na rede e apagou do cofre. ')
+    .replace(/^Apagou do cofre porque já incorporou a opinião na rede \(não é esquecer\)\. /,'Apagou do cofre. ')
     .replace(/^Salvou no cofre[^.]*\. /,'Guardou no cofre. ')
     .replace(/nao_confere/g,'não confere').replace(/duvida_resolvida/g,'dúvida resolvida')
     .replace(/reviu_sozinho_mudou_de_ideia/g,'reviu sozinho e mudou de ideia');
@@ -3801,7 +3786,7 @@ function pinta(){const box=$('fofoqueiroBox');box.replaceChildren();
   linha.append(b)});
  box.append(el('h4','','📱 DMs por avaliador — somente leitura'),linha);
  const todas=dados.dms.filter(d=>avaliadorSel==='todos'||d.reviewerId===avaliadorSel);
- const porPagina=5,paginas=Math.max(1,Math.ceil(todas.length/porPagina));dmPagina=Math.min(dmPagina,paginas-1);
+ const porPagina=3,paginas=Math.max(1,Math.ceil(todas.length/porPagina)); // jojos 3/paginadmPagina=Math.min(dmPagina,paginas-1);
  const lista=todas.slice(dmPagina*porPagina,dmPagina*porPagina+porPagina);
  if(!lista.length)box.append(el('p','empty','Nenhuma DM aqui ainda.'));
  lista.forEach(d=>{const card=el('article','dm-card dm-row');
@@ -3985,7 +3970,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
   $('mapaExplica').textContent=(quente&&quente[1]>0)?('🧠 A dúvida dele no mapa '+pos+': ele mais trava na zona '+quente[0]+' (calor '+quente[1]+'). É ali que as jogadas do cofre onde ele ficou na dúvida mais se repetem — clica na zona quente e ele cola 5 botões com o que pode ser; tu escolhes a mais próxima e/ou digitas teu feedback embaixo.'):('🧠 Sem zona quente no mapa '+pos+' ainda: '+dados.comPosicao+'/'+dados.totalCofre+' jogadas do cofre têm posição guardada. Sem posição não invento calor — o próximo estudo de replay guarda a cena.');
   $('mapaBox').querySelectorAll('.zona-calor').forEach(el=>el.onclick=()=>{zonaSel=el.dataset.zona;pinta();gerarDuvida();});
   const top=Object.entries(dados.mapas.geral||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  $('cincoNovos').innerHTML='1) 🔥 Este mapa de calor da dúvida por posição<br>2) 🐜 Ranking de pulgas (zonas que mais voltam): '+(top.map(([z,v])=>'zona '+z+' ('+v+')').join(' · ')||'sem dados ainda')+'<br>3) 📈 Antes × depois do feedback (na tabela da rede, sorteadas)<br>4) 🎯 Foco secundário com % e pensamento dele (no Diário)<br>5) 🧪 Próxima prova: benchmark com teu feedback em tempo real (acima)';}
+  $('cincoNovos').innerHTML='1) 🔥 Este mapa de calor da dúvida por posição<br>2) 🐜 Ranking de pulgas (zonas que mais voltam): '+(top.map(([z,v])=>'zona '+z+' ('+v+')').join(' · ')||'sem dados ainda')+'<br>3) 📈 Antes × depois do feedback (sorteadas)<br>4) 🎯 Foco secundário com % e pensamento dele (no Diário)<br>5) 🧪 Próxima prova: benchmark com teu feedback em tempo real (acima)';}
  const carregaMapa=()=>fetch('/api/thor-review/admin/mapa-calor',{credentials:'same-origin',cache:'no-store'})
   .then(async r=>{if(!r.ok)throw new Error(r.status===401||r.status===403?'sessão de adm não reconhecida nesta aba — recarrega Modelos logado como jojos':'HTTP '+r.status);return r.json()})
   .then(j=>{dados=j;pinta()})
@@ -4106,7 +4091,7 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
    td.dataset.leg1645='1';const t=td.textContent;
    const nota=t.match(/nota dele ([\d.]+)\/10/)?.[1],marca=t.match(/marca dele: (\w+)/)?.[1];
    const crit=t.match(/critério: acho \w+: (.+?) · feedback:/)?.[1]||'';
-   td.textContent='Apagou do cofre porque já incorporou a opinião na rede (não é esquecer). '+
+   td.textContent='Apagou do cofre. '+
     'Ele achou '+(marca||'—')+(nota?' ('+nota+'/10)':'')+(crit?': '+crit+'.':'')+
     ' Motivo detalhado antigo não foi gravado na época — declarado, sem inventar.';
   });}
@@ -4171,8 +4156,8 @@ setTimeout(()=>{document.querySelectorAll('#modelBox,#evaluatorsList,#jogadoresN
   if(!el||$('metricaExplica1705'))return;const d=document.createElement('div');d.id='metricaExplica1705';
   d.innerHTML='<b>📏 O que é essa métrica, em português simples:</b> é a nota mais fraca do teste técnico dele — '+
    'ele classifica passes e chutes em replays que <b>não</b> entraram no treino (partidas separadas, pra não colar). '+
-   '<b>71,4%</b> = de cada 100 lances de teste, ele acerta a classificação de uns 71. A <b>meta é 80%</b>: '+
-   'só quando passar de 80% <b>e</b> tiver partidas suficientes (50 distintas, 10 de validação) a rede pode orientar o gerador. '+
+   '<b>71,4%</b> = de cada 100 lances de teste, ele acerta a classificação de uns 71. '+
+   'Partidas distintas e de validação aparecem nos cards acima. '+
    'Isso mede execução técnica, <b>não</b> é nota de entendimento tático nem de inteligência do THOR.';
   el.after(d);}
  function agregam(){const ch=$('newBetaChanges');if(!ch||$('agregam1705'))return;
@@ -4680,3 +4665,130 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
  }catch(_){}};
  avisa();setInterval(avisa,3000);})();
 </script>
+
+<script>
+// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
+// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
+(()=>{const limpa=t=>t
+  .replace(/reflexão das 04:00/g,'reflexão dele')
+  .replace(/absorção das 04:00/g,'absorção dele')
+  .replace(/transcendência das 04:00/g,'transcendência dele')
+  .replace(/depois das 04:00/g,'depois da reflexão')
+  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
+  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/04:20/g,'depois da reflexão');
+ const roda=()=>{if(!document.body)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ roda();setInterval(roda,2000);})();
+</script>
+<style id="patch-final-modelos-css">
+#mapaExplica{font-size:19px!important;line-height:1.5!important;font-weight:800!important;color:#ffe9a8!important;border:3px solid #ffe14a!important;border-radius:12px;padding:14px!important;background:#241a08!important}
+#benchmark .bench strong{font-size:30px!important}
+#evaluatorsList{font-size:13px}#evaluatorsList>*{padding:6px 8px!important}
+.final-simples{border:3px solid #ffe14a;border-radius:12px;padding:14px;background:#1d1830;font-size:17px;line-height:1.55;margin:12px 0}
+.final-simples b{color:#ffe9a8}
+.understanding-tile p.em-simples{color:#e9e2ff;font-size:13px;font-weight:700}
+#focoPctBar{height:16px;border:2px solid #6650aa;border-radius:99px;overflow:hidden;background:#100e1d;margin:8px 0}
+#focoPctFill{height:100%;width:0;background:linear-gradient(90deg,#7a5afd,#52d6a0)}
+</style>
+<script>
+// patch final modelos (jojos 30/12): tudo anotado na auditoria
+(()=>{
+ const $=id=>document.getElementById(id);
+ // 1) linguagem simples primeiro, numero depois + resuminho
+ const panel=$('understandingPanel');
+ if(panel&&!$('finalSimples')){
+  const d=document.createElement('div');d.id='finalSimples';d.className='final-simples';
+  d.innerHTML='<b>Em simples:</b> os números abaixo dizem quanto ele já viu e quanto já acerta. Porcentagem alta = mais evidência/acerto; não é nota de inteligência. O detalhe de cada número vem logo embaixo dele.';
+  panel.querySelector('.stitch-drop')?.before(d);
+  const simples={observedCoverageValue:'quanto dos fundamentos já apareceu nos replays que ele viu.',
+   verifiedUnderstandingValue:'quanto disso humano já conferiu e validou.',
+   decisionAccuracyValue:'de cada 100 decisões, quantas bateram com o humano.',
+   executionAccuracyValue:'se a jogada escolhida sai bem na prática.',
+   playJudgmentAccuracyValue:'se ele julga jogada boa/ruim igual ao humano.',
+   playerEvaluationAccuracyValue:'se ele avalia jogador igual ao humano.'};
+  Object.entries(simples).forEach(([id,txt])=>{const el=$(id);if(!el)return;
+   const p=document.createElement('p');p.className='em-simples';p.textContent='Em simples: '+txt;
+   el.after(p);});
+ }
+ // 2) foco secundario com % ao lado da metrica (sem inventar: sem dado = declara)
+ const badge=$('focusBadge');
+ if(badge&&!$('focoPct')){
+  const d=document.createElement('div');d.id='focoPct';
+  d.innerHTML='<div class="stat-sub" id="focoPctTxt">Foco secundário: sem % medido ainda — quando houver prova, a barra enche aqui.</div><div id="focoPctBar"><div id="focoPctFill"></div></div>';
+  badge.after(d);
+  const upd=()=>{const t=(badge.textContent||'');const m=t.match(/(\d+(?:[.,]\d+)?)\s*%/);
+   if(m){const v=Math.min(100,parseFloat(m[1].replace(',','.')));
+    $('focoPctFill').style.width=v+'%';
+    $('focoPctTxt').textContent='Foco secundário: '+v+'% medido.';}};
+  upd();setInterval(upd,3000);
+ }
+ // 3) relatorio avaliadores: o que acho + como influencia (conta real da tela)
+ const adminBtn=$('adminCommentsBtn');
+ if(adminBtn&&!$('relatorioAvaliadores')){
+  const d=document.createElement('div');d.id='relatorioAvaliadores';d.className='final-simples';
+  d.innerHTML='<b>O que eu acho das avaliações dos avaliadores</b><div id="relatorioAvaliadoresTxt">Abre os comentários aí embaixo: eu conto quantos vieram e resumo aqui. Avaliação ensina critério/gosto pra ele; não é ordem e não treina direto igual bifurcação.</div>';
+  adminBtn.before(d);
+  const upd=()=>{const box=$('adminReviews');if(!box||box.hidden)return;
+   const linhas=box.querySelectorAll('tbody tr, .dm-card, li').length;
+   const txt=box.textContent||'';
+   const notas=[...txt.matchAll(/nota\s*([1-5])/gi)].map(m=>+m[1]);
+   let extra='';
+   if(notas.length){const media=(notas.reduce((a,b)=>a+b,0)/notas.length).toFixed(1);
+    const boas=Math.round(100*notas.filter(n=>n>=4).length/notas.length);
+    extra=' Nota média '+media+'/5 · '+boas+'% notas boas (4–5).';}
+   $('relatorioAvaliadoresTxt').textContent=(linhas?linhas+' comentário(s) na tela.':'Sem comentário carregado ainda.')+extra+' Isso influencia o critério dele na reflexão; quem manda na decisão continua sendo ele.';};
+  setInterval(upd,3000);
+ }
+ // 4) teste do gerador legivel: explica a %
+ const bench=$('benchmarkStatus');
+ if(bench&&!$('benchSimples')){
+  const p=document.createElement('p');p.id='benchSimples';p.className='stat-sub';
+  p.style.cssText='font-size:15px;color:#e9e2ff;font-weight:700';
+  p.textContent='Em simples: a % é quanto a versão nova acertou no teste comparado à anterior. Maior = melhor no teste; não prova que joga melhor de verdade.';
+  bench.after(p);
+ }
+ // 5) pause de volta (bonito, como antes): pausa videos e animações da pagina
+ const mr=$('meus-replays');
+ if(mr&&!$('pauseFinal')){
+  const b=document.createElement('button');b.id='pauseFinal';b.type='button';
+  b.textContent='⏸ Pausar tudo';b.style.cssText='padding:10px 16px;font-weight:900;border:2px solid #ffe14a;border-radius:10px;background:#241a08;color:#ffe9a8;cursor:pointer;margin:8px 0';
+  let pausado=false;
+  b.onclick=()=>{pausado=!pausado;window.__thorPausado=pausado;
+   document.querySelectorAll('video').forEach(v=>{try{pausado?v.pause():v.play()}catch(_){}});
+   document.body.style.setProperty('--thor-pause',pausado?'paused':'running');
+   document.querySelectorAll('*').forEach(el=>{el.style.animationPlayState=pausado?'paused':''});
+   b.textContent=pausado?'▶ Continuar tudo':'⏸ Pausar tudo';};
+  mr.querySelector('h2')?.after(b);
+ }
+ // 6) mapa: tirar "tua resposta" da tela
+ const limpaResp=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/tua resposta/i.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/tua resposta/gi,'resposta');}
+  document.querySelectorAll('[placeholder]').forEach(el=>{if(/tua resposta/i.test(el.placeholder))el.placeholder=el.placeholder.replace(/tua resposta/gi,'resposta')});};
+ limpaResp();setInterval(limpaResp,2500);
+ // 7) nao atualiza: carimbo visivel + aviso se velho
+ const updEl=$('dashboardLastUpdated');
+ if(updEl&&!$('carimboFinal')){
+  const s=document.createElement('span');s.id='carimboFinal';s.className='dashboard-updated';
+  const marca=()=>{s.textContent=' · conferido às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+  marca();updEl.after(s);
+  $('refreshBtn')?.addEventListener('click',()=>setTimeout(marca,800));
+ }
+ // 8) avaliadores: info que faltava no espaco (contagem)
+ const ev=$('evaluatorsList');
+ if(ev&&!$('avaliadoresInfo')){
+  const p=document.createElement('p');p.id='avaliadoresInfo';p.className='stat-sub';
+  ev.before(p);
+  const upd=()=>{const n=ev.querySelectorAll(':scope>*').length;
+   p.textContent=n&&!/Carregando/.test(ev.textContent)?n+' avaliador(es) cadastrado(s) de 8. Cada um vota separado, sem ver o voto do outro.':'Carregando avaliadores…';};
+  upd();setInterval(upd,3000);
+ }
+})();
+</script>
+

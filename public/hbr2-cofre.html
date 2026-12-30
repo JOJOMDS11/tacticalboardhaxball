@@ -354,7 +354,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         </div>
         <div class="tech-status warn" id="technicalProgressStatus" aria-live="polite">Aguardando relatório de validação.</div>
         <div class="tech-last-updated" id="technicalLastUpdated">A seção lê os JSONs técnicos publicados.</div>
-        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS. A rede neural só influencia o gerador quando a amostra mínima e os dois indicadores atingem 80%.</p>
+        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS.</p>
       </article>
     </section>
 
@@ -1317,9 +1317,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
           root.append(node("p", "stat-sub", active
             ? "Versão ativa: " + active.versionLabel + " (candidato " + active.candidateId +
               ", " + (active.votesUsed || 0) + " votos de treino" +
-              (active.neural ? ", rede neural " + active.neural.version +
-                " com teto ±" + active.neural.influenceCap : ", sem rede neural") +
-              "). Influencia a decisão dos próximos conjuntos."
+              ")."
             : "Versão ativa: base (ainda não transcendi)."));
           const ba = d.sorteadaBeforeAfter;
           if (ba) root.append(node("p", "stat-sub",
@@ -3311,3 +3309,322 @@ header .back{font-size:14px!important;padding:9px 12px!important}
 </script>
 </body>
 </html>
+<style>
+/* aud36 cofre: layout novo com alma — duvida FRISADA no topo, replay
+   grande a esquerda, marcacoes diferentes a direita, botoes maiores. */
+#cofreDuvidasBox{background:#17151c;border:3px solid #0b0b10;box-shadow:6px 6px 0 #000;
+ padding:16px;margin:14px 0}
+#cofreDuvidasBox>h3{color:#ffe14a;font-size:22px;margin:0 0 6px}
+#cofreDuvidasList .card{background:#100e14!important;border:3px solid #0b0b10!important;
+ box-shadow:5px 5px 0 #000;border-radius:0!important;padding:14px!important}
+.aud36-duvida{background:#ffe14a;color:#17151c;border:3px solid #0b0b10;box-shadow:4px 4px 0 #000;
+ padding:12px 14px;font-size:18px;font-weight:800;line-height:1.35;margin:10px 0}
+.aud36-cofre-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);
+ gap:14px;align-items:start}
+.aud36-cofre-grid canvas{border:4px solid #0b0b10!important;border-radius:0!important;
+ box-shadow:5px 5px 0 #000}
+.aud36-cofre-lado{background:#17151c;border:3px solid #0b0b10;padding:12px}
+.aud36-cofre-lado button{min-height:52px;font-size:15px;font-weight:800;border-radius:0!important;
+ border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;padding:11px 14px;cursor:pointer}
+.aud36-cofre-lado textarea{box-sizing:border-box;background:#100e14;color:#eee;
+ border:2px solid #554a63;padding:10px;font-size:15px;margin:10px 0}
+.aud36-marca-0{background:#1d4ed8!important;color:#fff!important}
+.aud36-marca-1{background:#b45309!important;color:#fff!important}
+.aud36-marca-2{background:#047857!important;color:#fff!important}
+.aud36-marca-3{background:#be185d!important;color:#fff!important}
+.aud36-marca-4{background:#6d28d9!important;color:#fff!important}
+.aud36-cofre-lado button[aria-pressed="true"]{outline:3px solid #ffe14a;outline-offset:1px;
+ filter:brightness(1.25)}
+@media(max-width:900px){.aud36-cofre-grid{grid-template-columns:1fr}}
+</style>
+<script>
+// aud36 cofre: reorganiza o card renderizado (sem mexer no fluxo/envio)
+(()=>{const root=document.getElementById('cofreDuvidasList');if(!root)return;
+ const arruma=()=>{
+  root.querySelectorAll(':scope .card').forEach(card=>{
+   if(card.dataset.aud36)return;
+   const replay=card.querySelector('canvas')?.closest('div');
+   if(!replay)return;card.dataset.aud36='1';
+   const duvida=card.querySelector('p');
+   if(duvida){duvida.className='aud36-duvida';
+    duvida.textContent='🤔 A dúvida dele: '+duvida.textContent}
+   const grid=document.createElement('div');grid.className='aud36-cofre-grid';
+   const lado=document.createElement('div');lado.className='aud36-cofre-lado';
+   replay.before(grid);grid.append(replay,lado);
+   [...card.children].forEach(el=>{
+    if(el!==grid&&el.tagName!=='STRONG'&&el!==duvida)lado.append(el)});
+   if(duvida)grid.before(duvida);
+   lado.querySelectorAll('.players-tools button').forEach((b,i)=>{
+    if(!b.dataset.veredito&&b.textContent!=='Marcar todos')
+     b.classList.add('aud36-marca-'+(i%5))});
+  })};
+ new MutationObserver(()=>setTimeout(arruma,30)).observe(root,{childList:true,subtree:true});
+ arruma();
+})();
+</script>
+
+<style>
+.aud36-cofre-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.aud36-cofre-acoes button{min-height:52px;font-size:15px;font-weight:900;border-radius:0;
+ border:3px solid #0b0b10;box-shadow:3px 3px 0 #000;padding:11px 16px;cursor:pointer}
+#aud36-rever{background:#ffe14a;color:#17151c}
+#aud36-popout-btn{background:#7c3aed;color:#fff}
+.aud36-pop-bg{position:fixed;inset:0;background:#000d;z-index:99999;display:flex;
+ align-items:center;justify-content:center;padding:14px}
+.aud36-pop-box{background:#100e14;border:3px solid #ffe14a;box-shadow:6px 6px 0 #000;
+ max-width:1240px;width:100%;max-height:94dvh;overflow:auto;padding:14px}
+.aud36-pop-box .aud36-fechar{background:#dc2626;color:#fff;float:right}
+.aud36-cofre-lado textarea:disabled{opacity:.55;cursor:not-allowed}
+</style>
+<script>
+// aud36 cofre TUDO: sem 04:00 na tela, texto trancado ate marcar,
+// jogada+opcoes em popout, botao rever.
+(()=>{const box=document.getElementById('cofreDuvidasBox');if(!box)return;
+ const limpaHora=()=>{
+  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){
+   if(/04:00|04:20/.test(n.nodeValue))
+    n.nodeValue=n.nodeValue
+     .replace(/reflexão das 04:00/g,'reflexão dele')
+     .replace(/absorção das 04:00/g,'absorção dele')
+     .replace(/depois das 04:00/g,'depois da reflexão')
+     .replace(/às 04:00/g,'na reflexão')
+     .replace(/\(timer 04:20, espera a reflexão acabar\)/g,'(depois da reflexão)')
+     .replace(/04:20/g,'depois da reflexão').replace(/04:00/g,'reflexão');}};
+ const arruma2=()=>{
+  limpaHora();
+  box.querySelectorAll('.card[data-aud36]').forEach(card=>{
+   if(card.dataset.aud36b)return;card.dataset.aud36b='1';
+   const grid=card.querySelector('.aud36-cofre-grid');
+   const lado=card.querySelector('.aud36-cofre-lado');
+   const ta=lado?.querySelector('textarea');
+   // texto trancado: libera ao marcar opcao ou veredito
+   if(ta&&!ta.value){ta.disabled=true;
+    ta.placeholder='🔒 Texto trancado — marca uma opção ou Bom/Ruim/Dúvida pra liberar…';
+    const libera=()=>{if(ta.disabled){ta.disabled=false;
+     ta.placeholder='Explica pra ele o que tu achas dessa jogada… (botões marcados vão junto)'}};
+    lado.querySelectorAll('button').forEach(b=>b.addEventListener('click',libera));}
+   // rever + popout jogada/opcoes
+   const acoes=document.createElement('div');acoes.className='aud36-cofre-acoes';
+   const rever=document.createElement('button');rever.type='button';rever.id='aud36-rever';
+   rever.textContent='↻ Rever jogada';
+   rever.onclick=()=>{const seek=grid.querySelector('input[type=range]');
+    const play=[...grid.querySelectorAll('button')].find(b=>/Assistir|Continuar|Rever/.test(b.textContent));
+    if(seek){seek.value=0;seek.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(play&&/Assistir|Rever|Continuar/.test(play.textContent))play.click();};
+   const pop=document.createElement('button');pop.type='button';pop.id='aud36-popout-btn';
+   pop.textContent='⛶ Jogada + opções (popout)';
+   pop.onclick=()=>{
+    const bg=document.createElement('div');bg.className='aud36-pop-bg';
+    const caixa=document.createElement('div');caixa.className='aud36-pop-box';
+    const fechar=document.createElement('button');fechar.type='button';
+    fechar.className='aud36-fechar';fechar.textContent='Fechar ✕';
+    const duvida=card.querySelector('.aud36-duvida');
+    const marca=document.createComment('aud36-grid');
+    grid.before(marca);caixa.append(fechar);
+    if(duvida)caixa.append(duvida.cloneNode(true));
+    caixa.append(grid);bg.append(caixa);document.body.append(bg);
+    const volta=()=>{marca.after(grid);marca.remove();bg.remove()};
+    fechar.onclick=volta;bg.onclick=e=>{if(e.target===bg)volta()};};
+   acoes.append(rever,pop);grid.before(acoes);
+  })};
+ new MutationObserver(()=>setTimeout(arruma2,40)).observe(box,{childList:true,subtree:true});
+ arruma2();
+})();
+</script>
+
+<style>
+/* aud37 skill cofre: nav so o atual aceso, botoes no tamanho, foco visivel */
+.actions a.back,.actions button.back{font-size:14px!important;padding:9px 13px!important;
+ min-height:0!important}
+.actions a.back[aria-current="page"]{background:#7c3aed!important;color:#fff!important;
+ border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;font-weight:900}
+:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.aud37-opcional-btn{background:#ffe14a!important;color:#17151c!important;font-weight:900;
+ border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;min-height:52px;
+ font-size:15px;padding:11px 16px;cursor:pointer;margin:8px 0}
+#cofreCalBtn{min-height:40px;font-weight:800}
+</style>
+<script>
+// aud37 cofre RESPONDER OPCIONAL reabrivel (jojos 30/12): deixar pra
+// depois NAO perde nem envia; botao fica no card e reabre o popout com
+// tudo marcado. Guardado no navegador: F5/reabrir a pagina tambem volta
+// (botao nas feitas). Antes de enviar: deixar pra depois = nao envia
+// agora, rascunho salvo, reabre aqui.
+(()=>{
+ const KEY='thor-cofre-opcional-v1:';
+ const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const guarda=(id,d)=>{try{localStorage.setItem(KEY+id,JSON.stringify(d))}catch(_){}};
+ const pendentes=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);if(k&&k.startsWith(KEY)){
+    const d=JSON.parse(localStorage.getItem(k)||'null');
+    if(d&&!d.respondido&&(d.perguntas?.length||d.opiniao))out.push(d);}}}catch(_){}
+  return out.sort((a,b)=>(b.quando||0)-(a.quando||0))};
+ // guarda opiniao+perguntas da resposta do envio (pra reabrir depois/F5)
+ const fetch0=window.fetch;
+ window.fetch=async(...a)=>{const r=await fetch0(...a);
+  try{const url=String(a[0]?.url||a[0]||'');
+   if(url.includes('/cofre/duvidas/feedback')&&a[1]?.body){
+    const corpo=JSON.parse(a[1].body);
+    if(['bom','ruim','duvida'].includes(corpo.veredito)){
+     const dd=await r.clone().json().catch(()=>null);
+     if(dd?.receipt?.confirmed)guarda(corpo.entryId||corpo.playId,{
+      entryId:corpo.entryId,playId:corpo.playId,
+      opiniao:dd.opiniaoThor?.texto||'',perguntas:dd.novasPerguntas||[],
+      quando:Date.now(),respondido:false});}
+    if(['continuacao','retrucada'].includes(corpo.veredito)&&r.ok){
+     const id=corpo.entryId||corpo.playId;
+     try{const d=JSON.parse(localStorage.getItem(KEY+id)||'null');
+      if(d){d.respondido=true;guarda(id,d)}}catch(_){}}}}catch(_){}
+  return r};
+ // popout reconstruido (F5 / feitas): mesmas perguntas, envio opcional
+ function abreOpcional(d){
+  const bg=document.createElement('div');bg.className='aud36-pop-bg';
+  const caixa=document.createElement('div');caixa.className='aud36-pop-box';
+  const fechar=document.createElement('button');fechar.type='button';
+  fechar.className='aud36-fechar';fechar.textContent='Deixar pra depois ✕';
+  const op=document.createElement('div');op.className='card';op.style.margin='10px 0';
+  op.innerHTML="<p class='stat-sub'><strong>É opcional:</strong> responder não é obrigatório e deixar pra depois não perde nada — o botão <strong>Responder (opcional)</strong> fica aqui pra reabrir quando quiser.</p>"+
+   '<strong>Opinião do THOR:</strong> '+esc(d.opiniao||'Ele lê na reflexão e te manda mensagem no inbox.');
+  const pergKey='thor-cofre-perguntas-rascunho-v1:'+(d.entryId||d.playId||'');
+  let pergDraft={};try{pergDraft=JSON.parse(localStorage.getItem(pergKey)||'{}')||{}}catch(_){}
+  const itens=[];
+  (d.perguntas||[]).forEach((pg,idx)=>{
+   const pq=document.createElement('div');pq.style.margin='10px 0';
+   pq.innerHTML='<strong>Ele quer saber mais:</strong> '+esc(pg.pergunta);
+   const pm=new Set();const prow=document.createElement('div');prow.className='players-tools';
+   prow.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';
+   (pg.botoes||[]).forEach(o=>{const bb=document.createElement('button');bb.type='button';
+    bb.textContent=o;bb.setAttribute('aria-pressed','false');
+    bb.onclick=()=>{if(pm.has(o)){pm.delete(o);bb.setAttribute('aria-pressed','false');bb.style.cssText=''}
+     else{pm.add(o);bb.setAttribute('aria-pressed','true');
+      bb.style.cssText='background:#7c3aed;color:#fff;font-weight:700'}salva()};
+    prow.append(bb)});
+   const pta=document.createElement('textarea');pta.rows=2;pta.style.width='100%';
+   pta.placeholder='Responde pra ele aqui… botão + texto vão juntos.';
+   const s=(pergDraft.respostas||[])[idx];
+   if(s){pta.value=s.texto||'';(s.marcados||[]).forEach(o=>{
+     prow.querySelectorAll('button').forEach(b=>{if(b.textContent===o)b.click()})})}
+   pta.addEventListener('input',()=>salva());
+   pq.append(prow,pta);op.append(pq);itens.push({pg,pm,pta,prow})});
+  const rta=document.createElement('textarea');rta.rows=2;rta.style.width='100%';
+  rta.placeholder='Retrucar ele aqui… (opcional)';
+  if(pergDraft.retrucada)rta.value=pergDraft.retrucada;
+  function salva(){try{localStorage.setItem(pergKey,JSON.stringify({
+   retrucada:rta.value,respostas:itens.map(x=>({texto:x.pta.value,marcados:[...x.pm]}))}))}catch(_){}}
+  rta.addEventListener('input',salva);
+  const rb=document.createElement('button');rb.type='button';
+  rb.textContent='Enviar resposta (opcional — perguntas + retrucada juntas)';
+  const rmsg=document.createElement('span');rmsg.className='stat-sub';
+  rb.onclick=async()=>{
+   const sel=itens.filter(x=>x.pm.size||x.pta.value.trim());
+   if(!sel.length&&!rta.value.trim()){
+    rmsg.textContent='Nada marcado/escrito — é opcional, pode deixar pra depois e reabrir.';return}
+   rb.disabled=true;rmsg.textContent='Enviando…';
+   try{
+    for(const x of sel){
+     const r=await fetch0('/api/thor-review/cofre/duvidas/feedback',{method:'POST',
+      credentials:'same-origin',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entryId:d.entryId,playId:d.playId,veredito:'continuacao',
+       texto:x.pta.value,botoesMarcados:[...x.pm],
+       perguntasRespostas:[{pergunta:x.pg.pergunta,marcados:[...x.pm]}]})});
+     const dd=await r.json().catch(()=>({}));
+     if(!r.ok||!dd.receipt?.confirmed)throw new Error(dd.error||'sem recibo do servidor');
+     x.pta.disabled=true;x.prow.querySelectorAll('button').forEach(b=>b.disabled=true)}
+    if(rta.value.trim()){
+     const r=await fetch0('/api/thor-review/cofre/duvidas/feedback',{method:'POST',
+      credentials:'same-origin',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entryId:d.entryId,playId:d.playId,veredito:'retrucada',texto:rta.value})});
+     const dd=await r.json().catch(()=>({}));
+     if(!r.ok||!dd.receipt?.confirmed)throw new Error(dd.error||'sem recibo do servidor');
+     rta.disabled=true}
+    d.respondido=true;guarda(d.entryId||d.playId,d);
+    try{localStorage.removeItem(pergKey)}catch(_){}
+    rmsg.textContent='✓ Gravado e relido — ele responde no inbox depois da reflexão.';
+    document.querySelectorAll('.aud37-opcional-btn').forEach(b=>b.remove());
+   }catch(err){rmsg.textContent='⚠ '+err.message;rb.disabled=false}};
+  op.append(rta,rb,rmsg);caixa.append(fechar,op);bg.append(caixa);
+  document.body.append(bg);
+  const fecha=()=>bg.remove();fechar.onclick=fecha;
+  bg.onclick=e=>{if(e.target===bg)fecha()};}
+ // sessao atual: popout pos-envio nao some — esconde e deixa botao no card
+ new MutationObserver(muts=>{muts.forEach(m=>m.addedNodes.forEach(n=>{
+  if(n.nodeType!==1||!n.classList?.contains('thor-pop-bg'))return;
+  const popBg=n;
+  const card=document.querySelector('#cofreDuvidasList .card[data-aud36]');
+  const lado=card?.querySelector('.aud36-cofre-lado');
+  let btn=null;
+  if(lado&&!lado.querySelector('.aud37-opcional-btn')){
+   btn=document.createElement('button');btn.type='button';
+   btn.className='aud37-opcional-btn';
+   btn.textContent='💬 Responder (opcional) — perguntas dele';
+   btn.onclick=()=>{popBg.style.display='flex'};
+   lado.append(btn);}
+  const nota=document.createElement('p');nota.className='stat-sub';
+  nota.innerHTML='<strong>Deixar pra depois não perde:</strong> fecha aqui e reabre no botão amarelo <strong>Responder (opcional)</strong> no card — fica tudo marcado do jeito que tu deixou.';
+  popBg.querySelector('.card')?.prepend(nota);
+  popBg.remove=()=>{popBg.style.display='none';
+   if(btn)btn.scrollIntoView({behavior:'smooth',block:'center'})};
+ }))}).observe(document.body,{childList:true});
+ // intro curta + calendario com rotulo + aviso deixar-pra-depois + feitas
+ const box=document.getElementById('cofreDuvidasBox');
+ const arruma=()=>{
+  if(!box)return;
+  const ps=box.querySelectorAll(':scope > p.stat-sub');
+  if(ps[0]&&!ps[0].dataset.aud37){ps[0].dataset.aud37='1';
+   ps[0].innerHTML='3 dúvidas reais por dia, uma jogada cada, sem A/B. Marca <strong>Bom, Ruim ou Dúvida</strong> e envia — as perguntas dele depois são <strong>opcionais</strong> e dá pra deixar pra depois e reabrir.'}
+  if(ps[1])ps[1].remove();
+  const cal=document.getElementById('cofreCalBtn');
+  if(cal&&!cal.textContent.trim())cal.textContent='📅 Hoje';
+  box.querySelectorAll('.card[data-aud36] .aud36-cofre-lado').forEach(lado=>{
+   if(lado.dataset.aud37)return;lado.dataset.aud37='1';
+   const aviso=document.createElement('p');aviso.className='stat-sub';
+   aviso.innerHTML='<strong>Deixar pra depois = não envia agora.</strong> O rascunho fica salvo neste navegador e tu reabre aqui mesmo, do jeito que deixou.';
+   lado.append(aviso);});
+  // pendentes de outra sessao/F5: botao reabre
+  const lista=document.getElementById('cofreDuvidasList');
+  const pend=pendentes();
+  if(lista&&pend.length&&!lista.querySelector('.aud37-opcional-btn')){
+   const b=document.createElement('button');b.type='button';
+   b.className='aud37-opcional-btn';
+   b.textContent='💬 Responder (opcional) — perguntas dele pendentes ('+pend.length+')';
+   b.onclick=()=>abreOpcional(pend[0]);
+   lista.prepend(b);}};
+ if(box){new MutationObserver(()=>setTimeout(arruma,40))
+  .observe(box,{childList:true,subtree:true});arruma();
+  setInterval(arruma,1500);}
+})();
+</script>
+
+<script>
+// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
+// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
+(()=>{const limpa=t=>t
+  .replace(/reflexão das 04:00/g,'reflexão dele')
+  .replace(/absorção das 04:00/g,'absorção dele')
+  .replace(/transcendência das 04:00/g,'transcendência dele')
+  .replace(/depois das 04:00/g,'depois da reflexão')
+  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
+  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
+  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
+  .replace(/04:20/g,'depois da reflexão');
+ const roda=()=>{if(!document.body)return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
+  document.querySelectorAll('[placeholder]').forEach(el=>{
+   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
+ new MutationObserver(()=>setTimeout(roda,60))
+  .observe(document.documentElement,{childList:true,subtree:true});
+ roda();setInterval(roda,2000);})();
+</script>
+<style>/* aud37 nav nao estica */.actions a.back,.actions button.back{flex:0 1 auto!important;width:auto!important}</style>
+<script>
+// final cofre: duvidas sao pra TODOS os avaliadores, nao so DM/adm
+(()=>{if(document.getElementById('cofreTodos'))return;
+ const h=document.querySelector('h1,h2');if(!h)return;
+ const d=document.createElement('div');d.id='cofreTodos';
+ d.style.cssText='border:3px solid #ffe14a;border-radius:12px;padding:12px 14px;background:#241a08;color:#ffe9a8;font-weight:800;margin:12px 0';
+ d.textContent='🤔 Dúvidas do cofre são pra todos os avaliadores — cada um responde separado, sem ver a resposta do outro.';
+ h.after(d);})();
+</script>
+
