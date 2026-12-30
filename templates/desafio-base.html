@@ -3939,3 +3939,42 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
  garante();setInterval(garante,1500);
 })();
 </script>
+
+<style id="patch2200css">
+/* patch2200: inicial compacta, campo visivel, comandos junto do campo */
+#howToPlayButton{min-height:48px!important;padding:8px 14px!important;margin:6px auto!important;font-size:17px!important;border-radius:10px!important}
+#howToPlayButton .how-icon{font-size:20px!important}
+#howToPlayButton small{display:inline!important;margin-left:8px;font-size:11px!important}
+#challenge-account,#challenge-player-record,#challenge-ranking{max-width:min(var(--campo2000,1040px),97vw);margin:8px auto!important;padding:7px 10px!important;box-sizing:border-box}
+#challengeStatsGrid .stat{padding:4px 8px!important}
+#challengeStatsGrid .stat b{font-size:14px!important}
+#challengeHistoryList{margin-top:5px!important}
+#palco2000{margin:0 auto!important}
+#palco2000 .r{justify-content:center}
+#goRow2200,#passWaitRow{width:min(var(--campo2000,1040px),97vw)!important;margin:6px auto!important;box-sizing:border-box}
+#c{width:min(var(--campo2000,1040px),97vw,calc((100dvh - 290px)*2.2222))!important;min-width:0!important}
+@media(max-width:700px){#c{width:97vw!important}#howToPlayButton small{display:none!important}}
+</style>
+<script>
+// patch2200: campo+comandos primeiro; conta/historico/ranking abaixo, compactos
+(()=>{const $=id=>document.getElementById(id);
+ const arruma=()=>{
+  const palco=$('palco2000'),canvas=$('c');if(!palco||!canvas)return;
+  const go=$('go'),goRow=go?go.closest('.r'):null;
+  if(goRow){goRow.id='goRow2200';if(goRow.parentElement!==palco)palco.append(goRow);}
+  const sliders=$('passWaitRow');
+  if(sliders&&sliders.parentElement!==palco)palco.append(sliders);
+  const ord=$('ord'),msg=$('msg');
+  if(ord&&ord.parentElement===palco)palco.append(ord);
+  if(msg&&msg.parentElement===palco)palco.append(msg);
+  ['challenge-account','challenge-player-record','challenge-ranking'].forEach(id=>{
+   const el=$(id);if(el&&!el.closest('.modal'))palco.after(el);});
+  // ordem abaixo do palco: conta, historico, ranking
+  const rank=$('challenge-ranking'),hist=$('challenge-player-record'),conta=$('challenge-account');
+  if(rank&&!rank.closest('.modal'))palco.after(rank);
+  if(hist)palco.after(hist);
+  if(conta)palco.after(conta);
+ };
+ arruma();setTimeout(arruma,300);setTimeout(arruma,1000);setTimeout(arruma,2200);
+})();
+</script>
