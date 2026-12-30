@@ -107,7 +107,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
    com tentar de novo; reduced-motion = bola parada pulsando suave. */
 (function(){
   var css=document.createElement('style');
-  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.45)/* aud86: area escura nao cobre a tela */;display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
    +'#thorLoading .cx{text-align:center;max-width:92vw}'
    +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
    +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
@@ -146,7 +146,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
   };
 })();
 </script>
-<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
+<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},2500)/* aud86: loading some rapido, nunca preso escuro */;</script>
 
 <div id="jojoLanguageBar" class="jojo-language-bar" role="group" aria-label="Idioma">
   <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2030%2021%27%3E%3Crect%20width%3D%2730%27%20height%3D%2721%27%20fill%3D%27%23009739%27%2F%3E%3Cpath%20d%3D%27M15%202%2028%2010.5%2015%2019%202%2010.5Z%27%20fill%3D%27%23fedD00%27%2F%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%2710.5%27%20r%3D%274%27%20fill%3D%27%23012169%27%2F%3E%3C%2Fsvg%3E" alt="" aria-hidden="true"><span>PT</span></button>
@@ -5953,7 +5953,7 @@ move();setInterval(move,500);})();
  const hud=document.getElementById('hud2255');
  if(hud)hud.style.setProperty('width',bloco+'px',imp);
 };
-f();setInterval(f,300);})();
+f();/* aud86: sem loop 300ms brigando pelo palco (piscava/zoom) */})();
 </script>
 
 <style id="aud44c">
@@ -6000,7 +6000,7 @@ f();setInterval(f,500);})();
  const ch=Math.round(cv.getBoundingClientRect().height);if(!ch)return;
  st.style.setProperty('grid-template-rows','auto '+ch+'px auto','important');
 };
-f();setInterval(f,300);})();
+f();/* aud86: sem loop grid-rows */})();
 </script>
 
 <style id="aud44f">
@@ -6147,15 +6147,9 @@ f();setInterval(f,500);})();
  if(!st||!cv||innerWidth<=900)return;
  let fx=document.getElementById('aud47-faixa');
  if(!fx){fx=document.createElement('div');fx.id='aud47-faixa';st.append(fx)}
- const cw=Math.round(cv.getBoundingClientRect().width);
- const bloco=cw+190+8,imp='important';
- st.style.setProperty('width',bloco+'px',imp);
- st.style.setProperty('grid-template-columns','190px '+cw+'px',imp);
- st.style.setProperty('grid-template-rows','auto '+Math.round(cv.getBoundingClientRect().height)+'px auto auto',imp);
- fx.style.setProperty('grid-row','3',imp);
- if(msg)msg.style.setProperty('grid-row','4',imp);
- const hud=document.getElementById('hud2255');
- if(hud)hud.style.setProperty('width',bloco+'px',imp);
+ /* aud86: aud47 so sincroniza chips; tamanho e so do aud47d (briga de loops piscava) */
+ fx.style.setProperty('grid-row','3','important');
+ if(msg)msg.style.setProperty('grid-row','4','important');
  const slots=[...document.querySelectorAll('.aud36-slot')];
  const mv=typeof o!=='undefined'?o.mv.filter(Boolean).length:0;
  const lim1='Movimentos: '+mv+'/'+(typeof max=='function'?max():3);
@@ -6185,7 +6179,7 @@ f();setInterval(f,300);})();
  const hud=document.getElementById('hud2255');
  if(hud)hud.style.setProperty('width',bloco+'px',imp);
 }catch(_){}};
-f();setInterval(f,300);})();
+f();/* aud86: sem loop trava largura */})();
 </script>
 
 <script>
@@ -6205,7 +6199,7 @@ f();setInterval(f,300);})();
  const hud=document.getElementById('hud2255');
  if(hud)hud.style.setProperty('width',bloco+'px',imp);
 }catch(_){}};
-f();setInterval(f,300);})();
+f();/* aud86: sem loop trava largura */})();
 </script>
 
 <script>
@@ -6220,10 +6214,8 @@ f();setInterval(f,300);})();
  try{if(window.parent!==window){telaH=window.parent.innerHeight;
   frameTopo=window.frameElement?window.frameElement.getBoundingClientRect().top:0}}catch(_){}
  const asp=(cv.width||1200)/(cv.height||540);
- const teto=Math.floor(telaH*0.62*asp); /* aud82 campo maior */
- const cmBottom=cm.getBoundingClientRect().bottom;
- const sobra=(telaH-frameTopo)-cmBottom-8-(fx?fx.getBoundingClientRect().height:52)-8-(msg?28:0)-8;
- let cw=Math.min(teto,Math.floor(sobra*asp),document.body.clientWidth-198-4);
+ /* aud86: tamanho so da tela (reserva fixa 404 = topo+comandos+faixa+msg, conta do aud82); antes media cmBottom, que desce quando o campo cresce -> campo encolhia pra 540 e voltava: zoom piscando */
+ let cw=Math.min(Math.floor((telaH-frameTopo-404)*asp),document.body.clientWidth-198-4);
  cw=Math.max(540,cw);
  const imp='important',bloco=cw+190+8;
  cv.style.setProperty('width',cw+'px',imp);
@@ -6233,7 +6225,7 @@ f();setInterval(f,300);})();
  const hud=document.getElementById('hud2255');
  if(hud)hud.style.setProperty('width',bloco+'px',imp);
 }catch(_){}};
-f();[300,800,1600,3000].forEach(ms=>setTimeout(f,ms));setInterval(f,500); /* aud82 recalcula em jogo */addEventListener('resize',f);try{window.parent&&window.parent!==window&&window.parent.addEventListener('resize',f)}catch(_){}/* aud81: tamanho final 1 fonte so, sem loop 150ms */})();
+f();[300,800,1600,3000].forEach(ms=>setTimeout(f,ms));/* aud86: sem intervalo 500ms; tamanho deterministico, so carga+resize */addEventListener('resize',f);try{window.parent&&window.parent!==window&&window.parent.addEventListener('resize',f)}catch(_){}/* aud81: tamanho final 1 fonte so, sem loop 150ms */})();
 </script>
 
 <style id="aud48">
@@ -6779,5 +6771,5 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#zo
  document.querySelectorAll('.challenge-support-card').forEach(e=>e.remove());
  if(innerWidth>900){const cv=document.getElementById('c');
   const st=document.getElementById('aud31-stage'),pw=document.getElementById('passWaitRow');if(st&&pw&&innerWidth>900){pw.style.setProperty('width',st.getBoundingClientRect().width+'px','important');pw.style.setProperty('margin-left','auto','important');pw.style.setProperty('margin-right','auto','important')}}
-};fixa();setInterval(fixa,400);addEventListener('resize',fixa);})();
+};fixa();[300,1000,2500].forEach(ms=>setTimeout(fixa,ms));addEventListener('resize',fixa);/* aud86: sem loop 400ms */})();
 </script>

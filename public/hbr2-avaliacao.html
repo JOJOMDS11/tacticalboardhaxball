@@ -1643,3 +1643,102 @@ html,body{overflow-x:clip!important;max-width:100vw!important}
    d.classList.toggle('aud71-liberado',!!(r&&r.contains(d)));});};
  roda();setInterval(roda,500);})();
 </script>
+
+<style id="aud84-avaliacao-replay-zoom">
+/* aud84 jojos 30/12: faltou so um zoom no replay. Campo efetivo estava
+   30dvh (aud69 sobrescrevia os 40dvh do aud78); sobe um pouquinho pra
+   38dvh, centrado, largura travada em 100% do card = sem rolagem
+   lateral em 100%. Tela estreita mantem 100% como ja era. */
+.field-wrap{width:min(100%,calc(38dvh*2.2222))!important;margin-inline:auto!important}
+.field-wrap canvas{width:100%!important;height:auto!important;display:block!important}
+@media(max-width:1100px){.field-wrap{width:100%!important}}
+</style>
+
+<style id="aud85-avaliacao-campo-lupinha-rente">
+/* aud85 jojos 30/12: campo um pouquinho maior (38->41dvh) + lupinha
+   de zoom SO no campo; elencos um pouquinho maiores e rente (sem
+   buraco nas bordas do card, junto da avaliacao da jogada); aspectos
+   (passe, finalizacao e os outros) um pouquinho maiores e rente,
+   largura toda do bloco. Tudo cabendo em 100%, sem rolagem lateral. */
+.field-wrap{width:min(100%,calc(41dvh*2.2222))!important;margin-inline:auto!important}
+.field-wrap canvas{width:100%!important;height:auto!important;display:block!important;transform-origin:center center}
+@media(max-width:1100px){.field-wrap{width:100%!important}}
+/* lupinha: canto do campo, so ela mexe no zoom do campo */
+.aud85-lupa{position:absolute;top:8px;right:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;
+ background:rgba(9,9,20,.82)!important;border:2px solid #ffd34d!important;color:#ffe9b0!important;
+ border-radius:999px!important;padding:6px 12px!important;font-size:15px!important;font-weight:900!important;
+ line-height:1!important;cursor:pointer;box-shadow:0 4px 14px #000a}
+.aud85-lupa:hover{filter:brightness(1.2)}
+.aud85-lupa .pct{font-size:12px;min-width:38px;text-align:center}
+.field-wrap.aud85-zoom canvas{cursor:grab}
+.field-wrap.aud85-zoom canvas:active{cursor:grabbing}
+/* elencos: coluna um pouquinho mais larga, cards maiores e rente */
+section.layout{grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr)!important}
+.aud69-jogadores .elencos{gap:0!important}
+.aud69-jogadores .elenco-col{padding-right:7px!important}
+.aud69-jogadores .elenco-col.time-azul{padding-left:7px!important;padding-right:0!important}
+.aud69-jogadores .elenco-head{font-size:13.5px!important;padding:6px 8px!important;margin-bottom:7px!important}
+.aud69-jogadores .player{padding:7px 9px!important;margin-bottom:7px!important}
+.aud69-jogadores .player-head{margin-bottom:5px!important}
+.aud69-jogadores .player-head strong{font-size:14.5px!important}
+.aud69-jogadores .player .papel{min-width:38px!important;height:25px!important;font-size:12px!important}
+.aud69-jogadores .player .seg{gap:4px!important;max-width:none!important}
+.aud69-jogadores .player .seg button{font-size:12.5px!important;padding:6px 2px!important}
+.aud69-jogadores .player .stars button{font-size:21px!important;padding:0 2px!important}
+@media(max-width:1100px){section.layout{grid-template-columns:minmax(0,1fr)!important}}
+/* aspectos passe/finalizacao/...: maiores um pouquinho e rente,
+   largura toda do bloco (sem teto de 600px deixando buraco) */
+.aspects{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:none!important;width:100%!important;gap:6px!important}
+.aspect{padding:7px 8px!important}
+.aspect span{font-size:12.5px!important;margin-bottom:5px!important}
+.aspect .mini{gap:4px!important}
+.aspect .mini button{padding:5px 2px!important;font-size:11.5px!important}
+.dialog .aspects{max-width:none!important}
+/* bloco da jogada rente: boa/medio/ruim e ensina na mesma largura */
+section.layout .seg{max-width:none!important}
+.teach{max-width:none!important}
+html,body{overflow-x:clip!important;max-width:100vw!important}
+</style>
+<script>
+/* aud85 lupinha: zoom SO no campo do replay (canvas), nunca na pagina.
+   Clique cicla 100% -> 150% -> 200% -> 100%. Com zoom, arrastar move
+   (pan) dentro do campo; duplo clique volta pra 100%. Controles do
+   replay (play/velocidade/seek) ficam fora e nao mudam de tamanho. */
+(()=>{const monta=()=>{
+  const wrap=document.querySelector('.field-wrap');
+  const canvas=document.getElementById('field');
+  if(!wrap||!canvas||wrap.querySelector('.aud85-lupa'))return;
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='aud85-lupa';
+  btn.setAttribute('aria-label','Zoom só no campo do replay');
+  btn.title='Zoom só no campo — clique pra aumentar, arrasta pra mover, duplo clique volta';
+  btn.innerHTML='🔍<span class="pct">100%</span>';
+  wrap.appendChild(btn);
+  let zoom=1,panX=0,panY=0;
+  const aplica=()=>{
+    const maxX=wrap.clientWidth*(zoom-1)/2,maxY=wrap.clientHeight*(zoom-1)/2;
+    panX=Math.max(-maxX,Math.min(maxX,panX));
+    panY=Math.max(-maxY,Math.min(maxY,panY));
+    canvas.style.transform=zoom===1?'':'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+    wrap.classList.toggle('aud85-zoom',zoom>1);
+    btn.querySelector('.pct').textContent=Math.round(zoom*100)+'%';
+  };
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();
+    zoom=zoom===1?1.5:zoom===1.5?2:1;
+    if(zoom===1){panX=0;panY=0;}
+    aplica();};
+  canvas.addEventListener('dblclick',e=>{e.preventDefault();zoom=1;panX=0;panY=0;aplica();});
+  let drag=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(zoom===1)return;
+    drag={x:e.clientX,y:e.clientY,panX,panY};
+    canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    panX=drag.panX+(e.clientX-drag.x);panY=drag.panY+(e.clientY-drag.y);aplica();});
+  const solta=()=>{drag=null;};
+  canvas.addEventListener('pointerup',solta);
+  canvas.addEventListener('pointercancel',solta);
+  window.addEventListener('resize',aplica);
+ };monta();document.addEventListener('DOMContentLoaded',monta);})();
+</script>
