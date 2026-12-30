@@ -323,6 +323,102 @@ export function fechamentoCorrecaoThor(recibo = {}) {
   }
   return FECHAMENTOS_CORRECAO[(h >>> 0) % FECHAMENTOS_CORRECAO.length];
 }
+
+// Fala humana do THOR (jojos 30/12/2026): proibido despejar
+// "#1 Lance 1 · PV corre -> VL -> PV · espera 0s · forca 100%" na
+// fala. Rotulo tecnico pode ficar pequeno fora da fala (lista de
+// acoes na tela); na boca dele vira "tentei passar pro PV porque...".
+// Motivo simples derivado da acao, sem inventar o que a cena nao prova.
+export function citarTrechoThor(texto, max = 320) {
+  const t = limparTagsInternas(texto || '').trim();
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max);
+  const fim = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf(' '));
+  return (fim > max * 0.5 ? corte.slice(0, fim) : corte).trim() + '…';
+}
+export function falaHumanaOrdem(ordem) {
+  const o = String(ordem || '')
+    .replace(/^#\d+\s*Lance\s*\d+\s*·\s*/i, '')
+    .replace(/^#\d+\s*/, '')
+    .replace(/\s*·\s*espera\s*[\d.,]+\s*s/gi, '')
+    .replace(/\s*·\s*for[çc]a\s*\d+\s*%/gi, '')
+    .trim();
+  let m;
+  if ((m = o.match(/^(GK|VL|PV)\s+corre$/i)))
+    return 'fiz o ' + m[1].toUpperCase() +
+      ' correr pra puxar o marcador e abrir caminho';
+  if ((m = o.match(/^tabela\s+(GK|VL|PV)\s*(?:→|->)\s*(GK|VL|PV)/i)))
+    return 'usei a tabela pra bola voltar pro ' + m[2].toUpperCase() +
+      ' e sair da marcação sem forçar pelo meio';
+  if (/tabela|parede/i.test(o))
+    return 'usei a parede pra sair da marcação sem forçar pelo meio';
+  if ((m = o.match(/^(GK|VL|PV)\s*(?:→|->)\s*(GK|VL|PV)/i))) {
+    const dest = m[2].toUpperCase();
+    if (dest === 'GK')
+      return 'voltei a bola pro GK pra recomeçar sem forçar o lance';
+    if (dest === 'PV')
+      return 'tentei passar pro PV porque ele era a opção na frente';
+    return 'passei pro VL pra sair da pressão e manter a bola viva';
+  }
+  if ((m = o.match(/^chute\s+(GK|VL|PV)/i)))
+    return 'chutei com o ' + m[1].toUpperCase() +
+      ' porque achei que a janela tinha aberto';
+  if (/chute/i.test(o)) return 'chutei porque achei que a janela tinha aberto';
+  if ((m = o.match(/^(GK|VL|PV)\s+(carrega|conduz|leva)/i)))
+    return 'fiz o ' + m[1].toUpperCase() +
+      ' carregar a bola pra arrastar o marcador';
+  if ((m = o.match(/^(GK|VL|PV)\s+espera$/i)))
+    return 'segurei o ' + m[1].toUpperCase() + ' no lugar pra não fechar a linha';
+  return o ? 'tentei ' + o.charAt(0).toLowerCase() + o.slice(1) : '';
+}
+export function falaHumanaOrdens(ordens) {
+  const frases = [...new Set((ordens || []).map(falaHumanaOrdem).filter(Boolean))];
+  if (!frases.length) return '';
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  return frases.slice(0, 4).map((f, i) =>
+    (i === 0 ? cap(f) : i === frases.length - 1 && frases.length > 1
+      ? 'e no fim ' + f : 'depois ' + f)).join(', ') + '.';
+}
+// Inbox desafio: UMA mensagem por dia (jojos 30/12). Recibo antigo
+// duplicado (sourceKey mudava a cada desafio respondido) agrupa na
+// exibicao sem apagar historico: fica o mais completo/recente, com
+// desafios e comentarios unidos sem repetir texto.
+export function agruparRecibosDesafio(receipts) {
+  const grupos = new Map(); const outros = [];
+  for (const r of receipts || []) {
+    if (r?.sourceType !== 'thor-desafios') { outros.push(r); continue; }
+    const dia = r.lance?.date || r.date || '';
+    const chave = (r.reviewerId || '') + '|' + dia;
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(r);
+  }
+  const agrupados = [];
+  for (const lista of grupos.values()) {
+    if (lista.length === 1) { agrupados.push(lista[0]); continue; }
+    const ordenada = [...lista].sort((a, b) =>
+      String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    const base = [...lista].sort((a, b) =>
+      ((b.minha?.desafios?.length || 0) - (a.minha?.desafios?.length || 0)) ||
+      String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+    const desafios = new Map();
+    for (const r of ordenada)
+      for (const d of (r.minha?.desafios || []))
+        if (d && d.desafio != null) desafios.set(d.desafio, d);
+    const textos = [...new Set(ordenada
+      .map(r => limparTagsInternas(r.comentarioOriginal || '')).filter(Boolean))];
+    const comentarios = [...new Set(ordenada
+      .map(r => limparTagsInternas(r.minha?.comment || '')).filter(Boolean))];
+    agrupados.push({ ...base,
+      agrupadas: lista.length,
+      groupedReceiptIds: lista.map(r => r.receiptId).filter(Boolean),
+      comentarioOriginal: textos.join(' '),
+      minha: { ...(base.minha || {}),
+        comment: comentarios.join(' '),
+        desafios: [...desafios.values()].sort((a, b) => a.desafio - b.desafio) } });
+  }
+  return [...outros, ...agrupados];
+}
+
 export function respostaThorInbox(recibo = {}) {
   const nome = String(recibo.name || '').trim();
   const quem = nome && !/^avaliador-\d+$/.test(nome) ? nome + ', ' : '';
@@ -545,7 +641,6 @@ export function respostaThorInbox(recibo = {}) {
     const ds = minha.desafios;
     const acoes = ds.flatMap(d => (d.acoes || []).map(a =>
       ({ ...a, desafio: d.desafio })));
-    const ordens = ds.flatMap(d => d.solucao?.ordens || []);
     const gols = ds.filter(d => d.solucao?.gol).length;
     const media = stars || Math.round(ds.reduce((t, d) =>
       t + (Number(d.stars) || 0), 0) / ds.length);
@@ -554,7 +649,7 @@ export function respostaThorInbox(recibo = {}) {
       (Number.isFinite(a.stars) && a.stars <= 2));
     const melhor = acoes.filter(a => Number(a.stars) >= 4)
       .sort((a, b) => b.stars - a.stars)[0];
-    const azulTxt = ds.map(d => {
+    const azulTxt = [...new Set(ds.map(d => {
       const b = d.blueRealism, bt = d.blueTotal;
       const rot = v => v === 'realista' ? 'realista'
         : v === 'nao_faria_assim' ? 'não faria assim'
@@ -564,49 +659,51 @@ export function respostaThorInbox(recibo = {}) {
         .map(([k, v]) => k + ' ' + v).join(', ') : '';
       return [partesAzul, bt?.stars ? 'azul no total ' + bt.stars + '/5' : '',
         bt?.naoSei ? 'azul no total: não sei' : ''].filter(Boolean).join('; ');
-    }).filter(Boolean).join(' · ');
+    }).filter(Boolean))].join(' · ');
     const defesa = [];
-    defesa.push(quem + 'defendendo minha jogada inteira: eu tentei ' +
-      (ordens.length ? 'a sequência ' + ordens.slice(0, 6).join(' → ')
-        : acoes.length ? 'resolver em ' + acoes.length + ' ação(ões) numerada(s)'
-        : 'resolver o desafio do meu jeito') +
-      (ds.some(d => d.solucao) ? ', e o desfecho foi ' +
-        (gols ? gols + ' gol(s) em ' + ds.length + ' desafio(s)'
-          : 'sem gol em ' + ds.length + ' desafio(s)') : '') +
-      '. Tu deste ' + media + '/5' +
+    const falas = ds.map(d => falaHumanaOrdens(d.solucao?.ordens || []))
+      .filter(Boolean);
+    defesa.push(quem + 'defendendo minha jogada inteira: ' +
+      (falas.length ? falas.join(' ')
+        : acoes.length ? 'tentei resolver do meu jeito, ação por ação.'
+        : 'tentei resolver o desafio do meu jeito.') +
+      (ds.some(d => d.solucao) ? ' No fim, ' +
+        (gols ? (gols === ds.length ? 'achei o gol' :
+            'achei gol em ' + gols + ' de ' + ds.length + ' desafios')
+          : 'não achei o gol') + '.' : '') +
+      ' Tu deste ' + media + '/5' +
       (escalaLabel(media) ? ' (' + escalaLabel(media) + ')' : '') + '.');
-    if (melhor) defesa.push('O pedaço que eu sustento é a ação #' +
-      melhor.acao + ' (' + melhor.stars + '/5): ali a ideia tinha ' +
-      'sentido e eu faria de novo.');
+    const nomeAcao = a => a?.ordem ? falaHumanaOrdem(a.ordem) : null;
+    if (melhor) defesa.push('O pedaço que eu sustento é ' +
+      (nomeAcao(melhor) ? 'quando ' + nomeAcao(melhor) : 'o que tu marcaste bem') +
+      ' (' + melhor.stars + '/5): ali a ideia tinha sentido e eu faria de novo.');
     if (piores.length) defesa.push('Onde quebrou pra mim foi ' +
-      piores.slice(0, 3).map(a => 'na ação #' + a.acao +
+      piores.slice(0, 3).map(a =>
+        (nomeAcao(a) ? 'quando ' + nomeAcao(a) : 'num pedaço que tu marcaste') +
         (a.semNota ? ' (tu marcaste não entendi/sem nota)'
           : ' (' + a.stars + '/5)') +
-        (a.comment ? ' — “' + limparTagsInternas(a.comment).slice(0, 160) + '”' : '')
-      ).join('; ') + '. É aí que minha leitura do azul/timing falhou, ' +
+        (a.comment ? ' — “' + citarTrechoThor(a.comment, 220) + '”' : '')
+      ).join('; ') + '. É aí que minha leitura do azul e do tempo falhou, ' +
       'não na jogada inteira.');
     else if (!gols && ds.some(d => d.solucao))
-      defesa.push('Onde quebrou: a sequência não virou gol, então ' +
-        'alguma ação demorou ou o azul fechou antes do chute.');
+      defesa.push('Onde quebrou: a jogada não virou gol, então alguma ' +
+        'decisão demorou ou o azul fechou antes do chute.');
     if (azulTxt) defesa.push('Do azul, teu julgamento foi: ' + azulTxt +
       '. Isso entra como caso de teste da minha leitura de defesa, ' +
       'sem mudar o azul sozinho.');
     if (comentarioReal) defesa.push('Teu comentário que ficou na minha ' +
-      'cabeça: “' + comentarioReal.slice(0, 220) + '”.');
+      'cabeça: “' + citarTrechoThor(comentarioReal, 360) + '”.');
     defesa.push('Hoje eu concordo ' + concordoPct + '% com tua ' +
       'avaliação — concordância minha, não probabilidade de verdade. ' +
       (concordoPct >= 55
-        ? 'O resto eu defendo porque a ideia da sequência não era absurda; a execução é que custou.'
-        : 'Defendo mais a jogada porque o desfecho/ações boas sustentam a ideia.'));
+        ? 'O resto eu defendo porque a ideia não era absurda; a execução é que custou.'
+        : 'Defendo mais a jogada porque o desfecho e os pedaços bons sustentam a ideia.'));
     if (provaAnexo) defesa.push(provaAnexo);
-    // Desafio nao tem dois ramos clonaveis guardados: KO na promessa
-    // de testar, fica releitura na reflexao (o que a absorcao faz).
     defesa.push('O que aprendi: separar ideia boa de execução que ' +
-      'quebra numa ação só. Na reflexão das 04:00 vou reler essa ' +
-      'sequência olhando pra ' + (piores[0] ? 'a ação #' + piores[0].acao
-        : 'o tempo do último passe/chute') +
-      ', sem prometer teste de física que eu não tenho como rodar ' +
-      'dessa cena, e te conto no inbox se minha leitura mudar.');
+      'quebra num pedaço só. Na reflexão das 04:00 vou reler essa ' +
+      'jogada olhando pro pedaço que quebrou, sem prometer teste de ' +
+      'física que eu não tenho como rodar dessa cena, e te conto no ' +
+      'inbox se minha leitura mudar.');
     defesa.push(fechamentoCorrecaoThor(recibo));
     return defesa.join(' ');
   }
@@ -810,7 +907,8 @@ export async function readSession(token, secret) {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     const now = Math.floor(Date.now() / 1000);
     if (!REVIEWER_IDS.includes(data.reviewerId)) return null;
-    if (data.expiresAt <= now || data.expiresAt - data.issuedAt !== TTL) return null;
+    if (data.expiresAt <= now || !(data.expiresAt > data.issuedAt)) return null; // sessao antiga (TTL anterior) continua valida ate expirar
+    data.role = data.reviewerId === 'avaliador-1' ? 'owner' : 'guest'; // adm deriva do id, nao do token velho
     return data;
   } catch { return null; }
 }
@@ -1621,7 +1719,7 @@ export function createHandler({ store: storeRaw, env }) {
         const role = reviewerId === 'avaliador-1' ? 'owner' : 'guest';
         const token = await createSession(secret, reviewerId, role);
         return json({ ok: true, reviewerId, role, name: (await reviewerNames())[reviewerId] || reviewerId }, 200, {
-          'Set-Cookie': COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + TTL });
+          'Set-Cookie': COOKIE + '=' + token + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + TTL });
       }
       if (route === '/logout' && request.method === 'POST')
         return json({ ok: true }, 200, { 'Set-Cookie': COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
@@ -2381,6 +2479,9 @@ export function createHandler({ store: storeRaw, env }) {
           'recibo-' + (await sha(src.sourceKey)).slice(0, 16);
         const key = 'inbox/' + receiptId + '.json';
         const existente = src.existingReceipt || await store.get(key);
+        // Desafio do dia: mensagem unica que se atualiza quando ele
+        // responde mais um, nunca uma nova por desafio (30/12).
+        if (existente && src.sourceType === 'thor-desafios') src.regenerar = true;
         if (existente && !src.regenerar) {
           existingKeys?.add(src.sourceKey);
           return { created: false, duplicada: true, receiptId,
@@ -2740,7 +2841,7 @@ export function createHandler({ store: storeRaw, env }) {
             r.blueTotal?.comment || '', r.blueRealism?.comment || ''])
             .map(t => limparTagsInternas(t)).filter(Boolean);
           await registra({ sourceType: 'thor-desafios',
-            sourceKey: 'thor-desafios:' + desafios.map(thorDesafioKey).sort().join(','),
+            sourceKey: 'thor-desafios:' + date, // uma msg por dia, atualiza a mesma
             reviewerId: OWNER_REVIEWER_ID, date, stars: Math.round(media),
             minha: { comment: comentarios.join(' '), stars: Math.round(media),
               desafios: desafios.map(r => ({ desafio: r.desafio,
@@ -3033,6 +3134,21 @@ export function createHandler({ store: storeRaw, env }) {
           if (players.length === 6) {
             for (const p of players) p.id = String(p.id);
             normalizeBifurcationRoles(players);
+            // Bifurcacao 3 defensiva 29/12: frames vinham todos "PV"
+            // (normalizacao so pegava initialState). Papel do frame
+            // sai do initialState normalizado, por id.
+            const papelPorId = new Map(players.map(p => [String(p.id), p.role]));
+            for (const ramo of Object.values(item.simulation?.branches || {})) {
+              for (const frame of ramo?.representative?.frames || []) {
+                for (const tupla of frame.players || []) {
+                  if (Array.isArray(tupla) && papelPorId.has(String(tupla[0])))
+                    tupla[2] = papelPorId.get(String(tupla[0]));
+                }
+                for (const e of frame.entities || []) {
+                  if (papelPorId.has(String(e.id))) e.role = papelPorId.get(String(e.id));
+                }
+              }
+            }
             if (!players.some(p => p.id === String(item.focalPlayerId ?? ''))) {
               const carrier = players.find(p => p.id === String(item.initialState?.carrierId ?? ''));
               const focal = carrier || players.find(p => p.team === 'red') || players[0];
@@ -4821,7 +4937,13 @@ export function createHandler({ store: storeRaw, env }) {
       // ate o desfecho, teto 30s, velocidade normal, campo maior.
       // 3 todo dia: GET ja forca, renova 04:00, respondida sai e
       // entra a proxima. POST /cofre/duvidas/forcar = comando VPS.
-      const gerarDuvidasCofre = async (entriesProntas = null) => { const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
+      const gerarDuvidasCofre = async (entriesProntas = null) => {
+        // cache 60s por avaliador: sem isso cada clique no dia varre
+        // todos os blobs (plays/bifurcacoes/reviews) e fica carregando
+        const cacheKey = me.reviewerId + ':' + todaySaoPaulo();
+        const hit = globalThis.__thorCofreCache?.get(cacheKey);
+        if (!entriesProntas && hit && Date.now() - hit.at < 60000) return hit.valor;
+        const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
         const entries = decidirCofre(entriesProntas || await cofreEntries());
         const fbs = [];
         for (const k of await store.list('thor-cofre-duvida-feedback/')) {
@@ -4918,7 +5040,7 @@ export function createHandler({ store: storeRaw, env }) {
           duracaoSeg: jogadaRealCofre(e).duracaoSeg,
           resultado: jogadaRealCofre(e).resultado,
           origem: 'cofre-proprio' }));
-        return { ok: true, duvidas, totalDuvidas: candidatas.length,
+        const resultadoCofre = { ok: true, duvidas, totalDuvidas: candidatas.length,
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
           jaFeitasHoje: new Set(minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
@@ -4933,6 +5055,8 @@ export function createHandler({ store: storeRaw, env }) {
           note: duvidas.length >= 3
             ? '3 duvidas proprias do cofre, uma jogada real cada (um replay so, sem ramo A/B, ate 30s em velocidade normal; nunca bifurcacao/desafio/avaliacao). Renova todo dia no ciclo das 04:00; respondida sai e entra a proxima. Teu veredito vira reflexao das 04:00, nao ordem.'
             : 'So ' + duvidas.length + ' jogada(s) real(is) do cofre com replay guardado agora; nao invento cena nem completo com bifurcacao/desafio/avaliacao. Forca o estudo de replay na VPS pra ele guardar jogada real (ate 30s) e completa as 3.' };
+        (globalThis.__thorCofreCache ??= new Map()).set(cacheKey, { at: Date.now(), valor: resultadoCofre });
+        return resultadoCofre;
       };
       if (route === '/pendencias' && request.method === 'GET') {
         const diasDe = async (prefixo) => { const set=new Set();
@@ -6015,7 +6139,7 @@ export function createHandler({ store: storeRaw, env }) {
             .slice(0, 3))
             lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
               ' (' + r.stars + '/5' + (r.scaleLabel ? ' · ' + r.scaleLabel : '') + '): o jojos retrucou — “' +
-              r.retrucada.trim().slice(0, 280) + '”. Guardo pra ' +
+              citarTrechoThor(r.retrucada, 320) + '”. Guardo pra ' +
               'refletir, não vira verdade sozinho.');
           // Ação a ação (#1, #2...): estrela e comentário do jojos em
           // cada ordem da minha solução — falo no nome dele.
@@ -6026,19 +6150,18 @@ export function createHandler({ store: storeRaw, env }) {
               const semNota = a.semNota === true || a.naoEntendi === true;
               if (!a.stars && !a.comment && !semNota) continue;
               lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
-                ', ação #' + a.acao +
-                (a.ordem ? ' (' + a.ordem.replace(/^#\d+\s*/, '') + ')' : '') +
+                (a.ordem ? ', quando ' + falaHumanaOrdem(a.ordem) : '') +
                 (semNota
                   ? ': o jojos marcou não entendi / sem nota nesta ação' +
                     (a.comment ? ' e perguntou/escreveu — “' +
-                      a.comment.trim().slice(0, 280) + '”' : '') +
+                      citarTrechoThor(a.comment, 320) + '”' : '') +
                     '. Trato como dúvida/pergunta pra reflexão e pra ' +
                     'explicar melhor minha ideia; sem nota inventada e ' +
                     'sem treinar a rede direto.'
                   : ': o jojos me deu ' +
                     (a.stars ? a.stars + '/5 · ' + (a.scaleLabel || escalaLabel(a.stars)) : 'sem estrela') +
                     (a.comment ? ' e escreveu — “' +
-                      a.comment.trim().slice(0, 280) + '”' : '') +
+                      citarTrechoThor(a.comment, 320) + '”' : '') +
                     '. Reflito sobre essa ação, não vira verdade sozinho.'));
             }
           }
@@ -6047,7 +6170,7 @@ export function createHandler({ store: storeRaw, env }) {
             lessons.push('Desafio ' + r.desafio + ' de ' + r.date +
               ', time azul no total: ' +
               (b.naoSei ? 'o jojos marcou não sei' : b.stars ? 'o jojos deu ' + b.stars + '/5 · ' + (b.scaleLabel || escalaLabel(b.stars)) : 'sem nota total') +
-              (b.comment ? '. Sobre GK/VL/PV azul ele escreveu — “' + b.comment.trim().slice(0, 500) + '”' : '') +
+              (b.comment ? '. Sobre GK/VL/PV azul ele escreveu — “' + citarTrechoThor(b.comment, 500) + '”' : '') +
               '. Reflito sobre como ler o azul como time, sem nota inventada e sem treinar a rede direto.');
           }
           for (const r of newThorDesafios.filter(x => !x.blueTotal && (x.playerRatings || []).length)) {
@@ -6711,13 +6834,18 @@ export function createHandler({ store: storeRaw, env }) {
             t + (r.stars || 0), 0) / newThorDesafios.length;
           if (comTexto.length || mediaDes <= 3) {
             const sourceKey = 'thor-desafios:' +
-              newThorDesafios.map(thorDesafioKey).sort().join(',');
+              newThorDesafios.at(-1).date; // uma msg por dia
             receiptSources.push({ sourceType: 'thor-desafios', sourceKey,
               reviewerId: OWNER_REVIEWER_ID,
               date: newThorDesafios.at(-1).date,
               stars: Math.round(mediaDes),
               minha: { comment: comTexto.map(r => r.retrucada || '')
-                .filter(Boolean).join(' ') },
+                  .filter(Boolean).join(' '),
+                desafios: newThorDesafios.map(r => ({ desafio: r.desafio,
+                  stars: r.stars, retrucada: r.retrucada || '',
+                  acoes: r.acoes || [], solucao: r.solucao || null,
+                  blueRealism: r.blueRealism || null,
+                  blueTotal: r.blueTotal || null })) },
               lance: { kind: 'thor-desafios',
                 date: newThorDesafios.at(-1).date,
                 label: '🧠 Solução do THOR · desafios de ' +
@@ -7291,22 +7419,30 @@ export function createHandler({ store: storeRaw, env }) {
           r.thorResponde = r.sourceType === 'teste04' && r.teste04ResultadoTexto
             ? r.teste04ResultadoTexto : respostaThorInbox(r);
         }
+        // Desafio duplicado antigo vira UMA na exibicao (historico no
+        // store intacto); badge/porTipo contam o agrupado.
+        const receiptsAgrupados = agruparRecibosDesafio(receipts);
+        receipts.length = 0; receipts.push(...receiptsAgrupados);
+        for (const r of receipts) if (r.agrupadas > 1)
+          r.thorResponde = respostaThorInbox(r);
         receipts.sort((a, b) => String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
         const confirmedIds = new Set(confirmations.map(c => c.receiptId));
+        const foiConfirmado = r => confirmedIds.has(r.receiptId) ||
+          (r.groupedReceiptIds || []).some(id => confirmedIds.has(id));
         return json({ ok: true, schedule: '04:00 America/Sao_Paulo',
           note: 'Esta confirmação serve apenas para verificar se ' +
             'entendi teu comentário. Ela não altera tua nota nem ' +
             'determina se a decisão foi correta.',
           receipts: receipts.map(r => ({ ...r,
-            confirmed: confirmedIds.has(r.receiptId),
+            confirmed: foiConfirmado(r),
             confirmation: confirmations.filter(c => c.receiptId === r.receiptId)
               .sort((a, b) => String(a.at).localeCompare(String(b.at))).at(-1) || null })),
-          pending: receipts.filter(r => !confirmedIds.has(r.receiptId)).length,
+          pending: receipts.filter(r => !foiConfirmado(r)).length,
           total: receipts.length, backfillCriadas,
           porTipo: receipts.reduce((acc, r) => {
             const t = r.sourceType || 'outro';
             acc[t] = acc[t] || { total: 0, naoLidas: 0 };
-            acc[t].total++; if (!confirmedIds.has(r.receiptId)) acc[t].naoLidas++;
+            acc[t].total++; if (!foiConfirmado(r)) acc[t].naoLidas++;
             return acc; }, {}),
           // Compat: campos antigos zerados — não existe mais mensagem
           // guardada/trancada; toda mensagem do avaliador é legível.

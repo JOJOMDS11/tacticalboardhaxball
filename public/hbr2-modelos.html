@@ -638,7 +638,7 @@ button,select,input,textarea{max-width:100%}button{white-space:normal}.mr-item{d
         const files = await listModelFiles(date);
         if (files && !files.has("modelo.json"))
           throw new Error("Modelo de " + dateFmt(date) + " ainda não publicado (pasta sem modelo.json).");
-        const opt = (name, file) => (!files || files.has(name))
+        const opt = (name, file) => (files && files.has(name)) // sem lista provada nao busca: nada de 404 reflexao.json no console
           ? getJsonOptional(rawUrl(date, file)) : Promise.resolve(null);
         const [model, evaluation, reflexao, technicalReport, technicalSummary, understandingSummary] = await Promise.all([
           getJson(rawUrl(date, "modelo.json")),
@@ -1664,8 +1664,8 @@ const coleta = coletaData?.fundamentos || null;
         for (const date of dates) {
           if (have.has(date)) continue;
           const known = state.fileLists.get(date);
-          const reflexao = (known && !known.has("reflexao.json")) ? null
-            : await getJsonOptional(rawUrl(date, "reflexao.json"));
+          const reflexao = (known && known.has("reflexao.json"))
+            ? await getJsonOptional(rawUrl(date, "reflexao.json")) : null;
           if (!reflexao) continue;
           const learned = [...(reflexao.newDiscoveries || []).map(d =>
               String(d.feature || "").replace(/^[^.]+\./, "") + ": " +
@@ -2606,25 +2606,15 @@ textarea::placeholder{color:#8a8a8a!important}
 </script>
 
 <script>
-(function(){ // login unificado avaliador (nome+senha) + esconde secoes adm de quem nao e adm
- function overlay(){ if(document.getElementById('loginOverlay'))return;
-  var o=document.createElement('div');o.id='loginOverlay';
-  o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:16px';
-  o.innerHTML='<form id="loginForm" style="width:min(400px,100%);box-sizing:border-box;background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Entrar no THOR</h2><p style="color:#aaa4bc;font-size:13px">Escolhe teu nome de avaliador e digita tua senha.</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';
-  document.body.appendChild(o);
-  fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(d){var sel=document.getElementById('loginSlot');if(sel&&d.evaluators&&d.evaluators.length)sel.innerHTML=d.evaluators.map(function(e){return '<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>';}).join('');}).catch(function(){});
-  document.getElementById('loginForm').onsubmit=function(e){e.preventDefault();
-   fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})})
-   .then(function(r){if(!r.ok)throw new Error('Nome ou senha incorretos.');location.reload();})
-   .catch(function(err){document.getElementById('loginErr').textContent=err.message;});};
- }
- fetch('/api/thor-review/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){
-   if(r.status===401){overlay();return null;} return r.json();
- }).then(function(me){ if(!me)return; window.__thorMe=me;
-   if(me.role!=='owner'){ document.querySelectorAll('#jogadoresNotadosBox,#modelBox').forEach(function(el){el.style.display='none';});
-     document.querySelectorAll('h2,h3').forEach(function(h){ if(/só adm|só jojos/.test(h.textContent)&&!/cofre/i.test(h.textContent)){var sec=h.closest('section')||h.parentElement; if(sec)sec.style.display='none';} });
-   }
- }).catch(function(){});
+(function(){ // Modelos aba normal so adm: sem tela de senha; nao-adm = erro/negado
+ function negado(){ document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#090914;color:#f5f2ff;font-family:system-ui;padding:20px"><div style="text-align:center"><h1>Acesso negado</h1><p>Modelos e so do adm.</p><p><a style="color:#ffe14a" href="/avaliacao">Voltar pra Avaliacao</a></p></div></main>'; }
+ (async function(){for(var t=0;t<3;t++){try{
+   var r=await fetch('/api/thor-review/me',{credentials:'same-origin',cache:'no-store'});
+   if(r.ok){var me=await r.json();window.__thorMe=me;
+     if(me.role==='owner'||me.reviewerId==='avaliador-1')return;break;}
+   if(r.status===401||r.status===403)break;
+  }catch(e){} await new Promise(function(x){setTimeout(x,500*(t+1))});}
+  negado();})();
 })();
 </script>
 <!-- Inbox do avaliador: botão flutuante chamativo + popout -->
@@ -3379,7 +3369,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
 </style>
 <script>
 (function(){
- var ITENS=[['/hbr2-avaliacao.html','⭐ Avaliação Humana'],['/hbr2-bifurcacao.html','⑂ Bifurcação A/B'],['/hbr2-cofre.html','🤔 Dúvidas do cofre']];
+ var ITENS=[['/avaliacao','⭐ Avaliação Humana'],['/bifurcacao','⑂ Bifurcação A/B'],['/cofre','🤔 Dúvidas do cofre']];
  function limpa(){
   var header=document.querySelector('header')||document.body;
   var boxes=[].slice.call(document.querySelectorAll('.thor-big-nav'));
@@ -3406,7 +3396,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
  setTimeout(limpa,800);
  fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
   .then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;
-   [['/hbr2-avaliacao.html',d.avaliacaoItens??d.avaliacaoDias],['/hbr2-bifurcacao.html',d.bifurcacaoItens??d.bifurcacaoDias],['/hbr2-cofre.html',d.cofreAbertas]]
+   [['/avaliacao',d.avaliacaoItens??d.avaliacaoDias],['/bifurcacao',d.bifurcacaoItens??d.bifurcacaoDias],['/cofre',d.cofreAbertas]]
    .forEach(function(par){var a=document.querySelector('.thor-big-nav a[href="'+par[0]+'"]');
     if(a&&par[1]){a.classList.add('thor-devendo');
      a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+par[1]+')';}});
@@ -3464,16 +3454,17 @@ function pintaLista(){const box=$('mrLista');box.replaceChildren();
   ...locais.map(j=>({j,local:true}))];
  if(!todos.length){box.append(el('div','empty',
   'Nenhuma jogada salva ainda. Termina um infinito/desafio e aperta “Salvar jogada”.'));return}
- const porPagina=5,paginas=Math.max(1,Math.ceil(todos.length/porPagina));
+ const porPagina=3,paginas=Math.max(1,Math.ceil(todos.length/porPagina)); // jojos: paginacao de 3
  pagina=Math.min(pagina,paginas-1);
  todos.slice(pagina*porPagina,pagina*porPagina+porPagina)
-  .forEach(({j,local})=>{const item=el('div','mr-item'+
+  .forEach(({j,local},idxPagina)=>{const numero=pagina*porPagina+idxPagina+1;
+   const item=el('div','mr-item mr-compacto'+
    (sel?.id===j.id||sel?.clientId===j.clientId?' sel':''));
    const rotStatus=local?' · só neste aparelho':
     j.status==='refletida-04'?' · ✅ refletida às 04:00':
     (j.status==='pendente-04'||j.status==='enviada-thor')
      ?' · ⏳ pendente da reflexão das 04:00':' · salva (não mandada)';
-   const info=el('button','mr-abrir',j.titulo+' · '+j.passos.length+' lance(s) · '+
+   const info=el('button','mr-abrir',numero+'. '+j.titulo+' · '+j.passos.length+' lance(s) · '+
     j.modo+' · THOR '+(j.versaoThor||'sem versão')+
     ' · azul '+(j.dificuldadeAzul||'normal')+rotStatus);
    info.type='button';info.title='Abrir esta jogada';info.onclick=()=>{sel=j;pintaLista();pintaDetalhe();$('mrDetalhe').scrollIntoView({behavior:'smooth'})};const botoes=el('span','mr-row');
@@ -3622,6 +3613,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
    try{const d=await api('/jogadas-salvas/lance',{id:j.id,
      lance:{passo:p.passo,explicacao:ta.value.trim(),quadradinhos:[]}});
     sel=d.jogada;
+    window.__thorCriticaFeita=true;document.querySelectorAll('.mr-abrir-etapa2').forEach(b=>{b.disabled=false;b.textContent='✅ THOR criticou — abrir facilidade / azul / gostou'});
     resp.textContent='🧠 THOR: '+(d.respostaThor||'leu o lance.')
      +'\n✅ '+(d.receipt?.note||'Gravado e relido.');
     const cxs=d.caixinhasThor||[];
@@ -3634,7 +3626,20 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
    responder.disabled=false};
   card.append(quad,ta,el('div','mr-row'),resp);
   card.querySelector('.mr-row').append(responder);box.append(card)});
- const geral=el('div','mr-geral');
+ const pop2=el('div','mr-popout-etapa2');pop2.hidden=true;
+ pop2.style.cssText='position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px';
+ const caixa2=el('div','mr-caixa-etapa2');
+ caixa2.style.cssText='background:#17132a;border:3px solid #a78bfa;border-radius:16px;padding:20px;max-width:640px;width:100%;max-height:88vh;overflow:auto;color:#fff';
+ caixa2.append(el('h3','','Etapa 2 — depois da crítica dele'));
+ const fechar2=el('button','','✕ Fechar');fechar2.onclick=()=>{pop2.hidden=true};
+ caixa2.append(fechar2);pop2.append(caixa2);
+ pop2.onclick=e=>{if(e.target===pop2)pop2.hidden=true};
+ const abrir2=el('button','mr-abrir-etapa2','🔒 Facilidade / azul / gostou — libera depois que o THOR criticar');
+ abrir2.disabled=!window.__thorCriticaFeita&&!(fb.facilidade||fb.gostou);
+ if(!abrir2.disabled)abrir2.textContent='✅ Abrir facilidade / azul / gostou';
+ abrir2.onclick=()=>{pop2.hidden=false};
+ box.append(abrir2,pop2);
+ const geral=el('div','mr-geral');caixa2.append(geral);
  const campo=(rotulo,id,opcoes,valor)=>{const lab=el('label','',rotulo);
   const s=document.createElement('select');s.id=id;s.disabled=semServidor;
   opcoes.forEach(([v,t])=>{const o=el('option','',t);o.value=v;
@@ -3656,7 +3661,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
  textoGeral.placeholder='✍️ Escreve aqui pra ele e aperta “Mandar essa jogada pro THOR” embaixo. Ex.: por que tu não passaria pro VL aqui? O azul marcou bem?';
  textoGeral.value=fb.texto||'';
  const wrapTexto=el('div','mr-lance');wrapTexto.append(textoGeral);
- box.append(wrapTexto);
+ caixa2.append(wrapTexto); // pergunte sobre essa jogada: so na etapa 2
  const enviar=el('button','mr-enviar',
   j.enviadaEm?'🧠 Mandar pro THOR de novo (nova leitura)'
    :'🧠 Mandar essa jogada pro THOR');
@@ -3683,7 +3688,7 @@ function pintaDetalhe(){const box=$('mrDetalhe');box.replaceChildren();
    respFinal.hidden=false}
   enviar.disabled=false};
  const linhaEnviar=el('div','mr-row');linhaEnviar.append(enviar);
- box.append(linhaEnviar,respFinal)}
+ caixa2.append(linhaEnviar,respFinal)}
 // Timeline do cofre
 let ctEventos=[],ctPagina=0;
 const MOTIVO_CT={'excluiu_sozinho_estudando':'excluiu sozinho estudando',
@@ -3981,9 +3986,15 @@ if(cofre){const sec=document.createElement('section');sec.className='card sectio
  function gerarDuvida(){if(!dados)return;
   const ops=(dados.opcoesPorPosicao[pos]||[]).slice(0,5);opcaoSel=[];
   const mapa=dados.mapas[pos]||{};const calor=zonaSel?(mapa[zonaSel]||0):0;
-  $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava ali nas jogadas do cofre e não sabe dizer sozinho qual é o problema. Escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua na caixa embaixo. Tua resposta entra na reflexão das 04:00 e ele te responde no inbox.';
+  const _l=zonaSel?Number(zonaSel.split('-')[0]):null,_c=zonaSel?Number(zonaSel.split('-')[1]):null;
+  const onde=_l===null?'nessa zona':((_c<=1?'perto do gol vermelho':_c>=4?'perto do gol azul':'no meio do campo')+', '+(_l===0?'parte de cima':_l===3?'parte de baixo':'miolo'));
+  const olhar=pos==='GK'?'olha a saída do GK e o ângulo que ele fecha':pos==='VL'?'olha se o VL dá opção de passe ou fica escondido atrás da marcação':pos==='PV'?'olha se o PV gira pra frente ou devolve sem olhar':'olha quem tá com a bola nessa zona e quem sobra livre do outro lado';
+  $('mapaExplica').textContent='🧠 Dúvida dele no mapa '+pos+(zonaSel?', zona '+zonaSel+' (calor '+calor+')':'')+': ele trava '+onde+' nas jogadas do cofre. Direcionamento pra ti, sem entregar a resposta: '+olhar+'. Aí escolhe nos 5 botões a explicação mais próxima da verdade — ou digita a tua. Só depois que tu responder ele reage em tempo real; entra na reflexão das 04:00 e ele te responde no inbox.';
+  $('mapaResp').textContent=''; // feedback dele so depois da tua resposta
   $('mapaOpcoes').innerHTML='<p><b>🧠 Escolhe a dúvida mais próxima (5 botões):</b></p>'+
-   ops.map((o,i)=>'<button type="button" class="mapa-op-btn" data-op="'+esc(o)+'">'+(i+1)+'. '+esc(o)+'</button>').join('');
+   ops.map((o,i)=>'<button type="button" class="mapa-op-btn" data-op="'+esc(o)+'">'+(i+1)+'. '+esc(o)+'</button>').join('')+
+   '<button type="button" id="mapaEnviarZona" style="display:block;width:100%;margin-top:10px;padding:13px;font-weight:900">📩 Enviar dúvida da zona pro THOR</button>';
+  document.getElementById('mapaEnviarZona').onclick=()=>$('mapaEnviar').click();
   $('mapaOpcoes').querySelectorAll('.mapa-op-btn').forEach(b=>b.onclick=()=>{ // patch2136: ate 2 temas, clicar desmarca
    const op=b.dataset.op;
    if(opcaoSel.includes(op))opcaoSel=opcaoSel.filter(x=>x!==op);
@@ -4120,6 +4131,13 @@ setTimeout(()=>{document.querySelectorAll('#modelBox,#evaluatorsList,#jogadoresN
   el.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',
    textContent:'Demorou demais pra responder (timeout). Tenta Atualizar — se persistir, a API/blobs pode estar fora.'}));}});},15000);
 </script>
+<style>/* ligacao 30/12 */
+#evaluatorsList .sheet{font-size:16px!important;line-height:1.45}
+#evaluatorsList .sheet th,#evaluatorsList .sheet td{padding:10px 12px;white-space:normal;overflow-wrap:anywhere}
+.mr-compacto{padding:8px 10px!important;margin:6px 0!important}
+.mr-compacto .mr-abrir{font-size:15px!important;text-align:left}
+#mapaEnviar{display:block!important;width:100%}
+</style>
 </body>
 </html>
 <style>/*patch1705 modelos*/

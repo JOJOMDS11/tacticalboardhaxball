@@ -145,7 +145,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
    com tentar de novo; reduced-motion = bola parada pulsando suave. */
 (function(){
   var css=document.createElement('style');
-  css.textContent='#thorLoading{position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
    +'#thorLoading .cx{text-align:center;max-width:92vw}'
    +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
    +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
@@ -155,7 +155,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
    +'@keyframes thorBola{0%,100%{left:12%;top:50%}33%{left:44%;top:30%}66%{left:76%;top:62%}}'
    +'#thorLoading .txt{margin-top:14px;font:800 16px system-ui;color:#f5f2ff}'
    +'#thorLoading .logo{font:900 13px system-ui;color:#c4b5fd;letter-spacing:.2em;margin-bottom:10px}'
-   +'#thorLoading button{margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
+   +'#thorLoading button{pointer-events:auto;margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
    +'@media (prefers-reduced-motion: reduce){#thorLoading .bola{animation:thorPulso 1.6s ease-in-out infinite;left:44%;top:50%}@keyframes thorPulso{0%,100%{opacity:.45}50%{opacity:1}}}';
   document.head.appendChild(css);
   var el=null,timer=null;
@@ -233,7 +233,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
   <header>
     <div class="wrap top">
       <div class="brand"><div class="mark">H2</div><div><strong>🤔 Dúvidas do cofre</strong><small>JOJO Haxball · THOR pergunta, tu respondes</small></div></div>
-      <div class="actions"><a class="back" href="/hbr2-modelos.html">📊 Modelos</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
+      <div class="actions"><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre" aria-current="page">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">📊 Modelos</a><button class="back" id="logoutBtn" type="button">Sair</button><a class="back" href="/">← Voltar ao Haxball Board</a></div>
     </div>
   </header>
   <main class="wrap">
@@ -243,7 +243,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         <h1>O que a HBR2 está aprendendo</h1>
         <p class="intro">Acompanhe as evidências extraídas dos replays, compare cada versão com o modelo ativo e confira se o gerador realmente melhorou. A página atualiza os dados publicados no repositório.</p>
       </div>
-      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/hbr2-thor-desafios.html" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Atualização só manual, sem F5 automático</small></div>
+      <div class="actions"><span id="loadStatus" class="status"><span class="dot"></span>Conectando</span><a href="/solucao" style="display:inline-block;padding:8px 14px;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">🧠 Solução do THOR</a><button id="refreshBtn" type="button">↻ Atualizar</button><small id="dashboardLastUpdated" class="dashboard-updated">Atualização só manual, sem F5 automático</small></div>
     </div>
 
     <section class="card section" aria-label="Escolher o que ver" style="padding:12px 16px">
@@ -1771,7 +1771,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
       $("logoutBtn").addEventListener("click", async () => {
         $("logoutBtn").disabled = true;
         try { await fetch("/_hbr2/auth/logout", { method: "POST", credentials: "same-origin" }); }
-        finally { window.location.replace("/hbr2-modelos.html"); }
+        finally { window.location.replace("/modelos"); }
       });
       const rollbackFrame = $("rollbackPreviewFrame");
       const rollbackStatus = $("rollbackStatus");
@@ -2040,8 +2040,11 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
       let cofreDuvidasAll=[],cofreCalSel=null,cofreCalUpd=null,cofreDuvidaPage=0;
       async function loadCofreDuvidas(){
         const root=$("cofreDuvidasList"); if(!root)return;
+        root.innerHTML='<div class="empty">⚽ carregando dúvidas do cofre… bola passando GK → VL → PV</div>';
         try{
-          const r=await fetch("/api/thor-review/cofre/duvidas?v="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+          const ctrl=("AbortController" in window)?new AbortController():null;
+          const to=ctrl?setTimeout(()=>ctrl.abort(),15000):null;
+          let r;try{r=await fetch("/api/thor-review/cofre/duvidas?v="+Date.now(),{credentials:"same-origin",cache:"no-store",signal:ctrl?ctrl.signal:undefined});}finally{if(to)clearTimeout(to);}
           const d=await r.json().catch(()=>({}));
           if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
           cofreDuvidasAll=d.duvidas||[];window.__cofreFeitasHoje=d.feitasHoje||[];{const f=document.getElementById("cofreFeitas");if(f)f.innerHTML=(d.feitasHoje||[]).length?("✓ <strong>Já enviadas hoje: "+d.feitasHoje.length+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>. As abertas abaixo são as próximas."):"Nenhuma dúvida enviada hoje ainda.";}
@@ -2055,7 +2058,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             const hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
             if(pg&&pg.date===hoje&&Number.isInteger(pg.page))cofreDuvidaPage=pg.page;}catch(_){}
           renderCofreDuvidas(d);
-        }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
+        }catch(err){const msg=(err&&err.name==="AbortError")?"Demorou demais pra responder (15s) — nada foi perdido.":("Dúvidas do cofre: "+((window.thorErroAmigavel?thorErroAmigavel(err.message):err.message)||err));
+          root.innerHTML='<div class="empty">'+msg+'<br><button type="button" id="cofreRetryBtn" style="margin-top:12px">↻ Tentar de novo</button></div>';
+          const rb=document.getElementById("cofreRetryBtn");if(rb)rb.onclick=()=>loadCofreDuvidas();}
+        finally{if(window.thorLoadingFim)thorLoadingFim();}
       }
       let cofreDuvidasMeta={};
       function renderCofreDuvidas(d){
@@ -2065,7 +2071,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           const duvidasFiltradas=cofreCalSel?cofreDuvidasAll.filter(e=>e.date===cofreCalSel):cofreDuvidasAll;
           root.replaceChildren();
           if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
-          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'</div>';return;}
+          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'<br><span class="stat-sub">Jogada real só nasce do estudo de replay (04:20, depois da reflexão das 04:00) — sem cena inventada.</span><br><button type="button" id="cofreRetryBtn2" style="margin-top:12px">↻ Tentar de novo</button></div>';const rb2=document.getElementById("cofreRetryBtn2");if(rb2)rb2.onclick=()=>loadCofreDuvidas();return;}
           if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
           if(!cofreCalSel&&(d.feitasHoje||[]).length){const esc0=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
             const feitasRow=document.createElement("div");feitasRow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center";
@@ -2227,8 +2233,8 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                   const fim=document.createElement("div");fim.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
                   fim.innerHTML="<strong style='width:100%'>Terminou essa dúvida. Quer fazer outro agora?</strong>";
                   [["Próxima dúvida do cofre",()=>{popBg.remove();loadCofreDuvidas();}],
-                   ["⭐ Ir pra avaliação humana",()=>{location.href="/hbr2-avaliacao.html";}],
-                   ["⑂ Ir pra bifurcação A/B",()=>{location.href="/hbr2-bifurcacao.html";}],
+                   ["⭐ Ir pra avaliação humana",()=>{location.href="/avaliacao";}],
+                   ["⑂ Ir pra bifurcação A/B",()=>{location.href="/bifurcacao";}],
                    ["Deixar pra depois",()=>popBg.remove()]].forEach(([label,fn])=>{
                     const fb=document.createElement("button");fb.type="button";fb.textContent=label;fb.onclick=fn;fim.append(fb);});
                   op.append(fim);
@@ -3268,7 +3274,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
 </style>
 <script>
 (function(){
- var ITENS=[['/hbr2-avaliacao.html','⭐ Avaliação Humana'],['/hbr2-bifurcacao.html','⑂ Bifurcação A/B'],['/hbr2-cofre.html','🤔 Dúvidas do cofre']];
+ var ITENS=[['/avaliacao','⭐ Avaliação Humana'],['/bifurcacao','⑂ Bifurcação A/B'],['/cofre','🤔 Dúvidas do cofre']];
  function limpa(){
   var header=document.querySelector('header')||document.body;
   var boxes=[].slice.call(document.querySelectorAll('.thor-big-nav'));
@@ -3295,7 +3301,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
  setTimeout(limpa,800);
  fetch('/api/thor-review/pendencias',{credentials:'same-origin',cache:'no-store'})
   .then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;
-   [['/hbr2-avaliacao.html',d.avaliacaoDias],['/hbr2-bifurcacao.html',d.bifurcacaoDias],['/hbr2-cofre.html',d.cofreAbertas]]
+   [['/avaliacao',d.avaliacaoDias],['/bifurcacao',d.bifurcacaoDias],['/cofre',d.cofreAbertas]]
    .forEach(function(par){var a=document.querySelector('.thor-big-nav a[href="'+par[0]+'"]');
     if(a&&par[1]){a.classList.add('thor-devendo');
      a.textContent=a.textContent.replace(/\s*\(\d+\)\s*$/,'')+' ('+par[1]+')';}});

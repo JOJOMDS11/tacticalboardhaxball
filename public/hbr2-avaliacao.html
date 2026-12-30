@@ -162,12 +162,80 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
+
+/* Lado a lado com corzinhas (jojos 30/12, restaura visual bonito):
+   campo/lance a esquerda, perguntas a direita quando cabe; jogadores
+   com cor do time (vermelho/azul) e papel GK/VL/PV. Sem rolagem
+   lateral, zoom 100%, um lance por vez mantido. */
+.player{border-left:6px solid #4a4276}
+.player.time-vermelho{border-left-color:#e5484d;background:linear-gradient(90deg,#e5484d22,#121024 55%)}
+.player.time-azul{border-left-color:#5b7cff;background:linear-gradient(90deg,#5b7cff22,#121024 55%)}
+.player .papel{display:inline-grid;place-items:center;min-width:38px;height:26px;padding:0 8px;border-radius:999px;font-weight:900;font-size:12px;color:#fff;border:2px solid #0008}
+.player.time-vermelho .papel{background:#e5484d}
+.player.time-azul .papel{background:#5b7cff}
+.player.papel-gk{box-shadow:inset 0 0 0 1px #ffc95c66}
+@media(min-width:1120px){
+ main.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);gap:12px;align-items:start}
+ main.wrap>.hero,main.wrap>section.card:first-of-type,main.wrap>section.card.section:last-of-type,main.wrap>details{grid-column:1/-1}
+ main.wrap>.layout.section{display:grid;grid-template-columns:1fr;gap:12px;margin-top:0}
+ main.wrap>section.card.section{margin-top:0;min-width:0}
+}
+@media(max-width:1119px){.layout{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+html,body{overflow-x:hidden}
 </style>
 </head>
 <body>
+<script>
+/* Loading bola piscando GK->VL->PV (jojos 29/12): sem spinner generico.
+   Aparece so enquanto busca de verdade; some rapido; >10s aviso inline
+   com tentar de novo; reduced-motion = bola parada pulsando suave. */
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+   +'#thorLoading .cx{text-align:center;max-width:92vw}'
+   +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
+   +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
+   +'#thorLoading .campo:after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;border:2px solid #ffffff55;border-radius:50%;transform:translate(-50%,-50%)}'
+   +'#thorLoading .p{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 8px system-ui;color:#fff;border:2px solid #0008;transform:translate(-50%,-50%)}'
+   +'#thorLoading .bola{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);animation:thorBola 1.6s ease-in-out infinite}'
+   +'@keyframes thorBola{0%,100%{left:12%;top:50%}33%{left:44%;top:30%}66%{left:76%;top:62%}}'
+   +'#thorLoading .txt{margin-top:14px;font:800 16px system-ui;color:#f5f2ff}'
+   +'#thorLoading .logo{font:900 13px system-ui;color:#c4b5fd;letter-spacing:.2em;margin-bottom:10px}'
+   +'#thorLoading button{pointer-events:auto;margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
+   +'@media (prefers-reduced-motion: reduce){#thorLoading .bola{animation:thorPulso 1.6s ease-in-out infinite;left:44%;top:50%}@keyframes thorPulso{0%,100%{opacity:.45}50%{opacity:1}}}';
+  document.head.appendChild(css);
+  var el=null,timer=null;
+  window.thorLoading=function(texto){
+    if(el){el.querySelector('.txt').textContent=texto;return;}
+    el=document.createElement('div');el.id='thorLoading';el.setAttribute('role','status');
+    el.innerHTML='<div class="cx"><div class="logo">TH · THOR</div><div class="campo">'
+      +'<span class="p" style="left:12%;top:50%;background:#e5484d">GK</span>'
+      +'<span class="p" style="left:44%;top:30%;background:#e5484d">VL</span>'
+      +'<span class="p" style="left:76%;top:62%;background:#5b7cff">PV</span>'
+      +'<span class="bola"></span></div><div class="txt"></div><div class="demora"></div></div>';
+    el.querySelector('.txt').textContent=texto||'carregando\u2026';
+    (document.body||document.documentElement).appendChild(el);
+    timer=setTimeout(function(){
+      if(!el)return;
+      var d=el.querySelector('.demora');
+      d.innerHTML='<div style="color:#ffd34d;font:700 14px system-ui;margin-top:10px">\u23f3 Demorando mais que o normal \u2014 pode ser o servidor renovando o acesso. Nada foi perdido.</div>';
+      var b=document.createElement('button');b.type='button';b.textContent='\u21bb Tentar de novo';
+      b.onclick=function(){location.reload();};d.appendChild(b);
+    },10000);
+  };
+  window.thorLoadingFim=function(){
+    if(timer)clearTimeout(timer);timer=null;
+    if(!el)return;var e=el;el=null;e.style.opacity='0';
+    setTimeout(function(){e.remove();},260);
+  };
+})();
+</script>
+<script>thorLoading('carregando avaliação humana…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Avaliação humana do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
-<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill">foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/hbr2-bifurcacao.html">⑂ Bifurcação A/B</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+<div class="row"><span id="who" class="pill">carregando…</span><span class="pill" id="focusPill">foco: chute/passe/física + defesa GK</span><select id="focusSelect" hidden aria-label="Foco secundário"><option value="defesa-posicionamento-gk">Defesa e posicionamento do GK</option><option value="cobertura-vl">Cobertura e apoio do VL</option><option value="movimentacao-sem-bola">Movimentação sem bola</option><option value="finalizacao-pv">Finalização do PV</option><option value="nenhum">Sem foco secundário</option></select><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
@@ -184,7 +252,7 @@ kbd{border:1px solid #554a7a;border-bottom-width:2px;border-radius:3px;padding:0
 <section class="card section">
 <div class="panel-head"><h2 class="panel-title"><span class="num">1</span>Escolhe a jogada</h2><button id="reload">↻ Atualizar lista</button></div>
 <div class="play-picker"><select id="plays" aria-label="Jogada"></select></div>
-<div id="navBar"><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
+<div id="navBar"><span id="lanceChips" aria-label="Lances do dia, um por um"></span><button id="prevBtn" type="button">← Anterior</button><span class="pos" id="navPos"></span><button id="nextBtn" type="button">Próximo →</button><span class="muted">sem avaliar: <kbd>Setas</kbd> troca de lance · <kbd>Espaço</kbd> play/pause · <kbd>Esc</kbd> fecha o popout</span></div>
 <div class="meta" id="playMeta"></div>
 <div class="field-wrap"><canvas id="field" width="1200" height="540" aria-label="Replay da jogada"></canvas></div>
 <div class="field-bar"><button id="playBtn">▶ Reproduzir lance</button><button id="howBtn" class="how-btn" type="button">❓ Como funciona</button><button id="rewatchBtn">↺ Rever lance</button>
@@ -579,8 +647,9 @@ async function openDay(date){
  if(first){$('plays').value=first.playKey;await selectPlay(first.playKey);renderDayChallenges();
   window.scrollTo({top:$('plays').getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'});}
 }
+let __preChallenges=null,__prePlays=null;
 async function loadChallenges(){
- try{const d=await api('/challenges');challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];calendar=[];}
+ try{const d=await (__preChallenges||api('/challenges'));__preChallenges=null;challenges=d.challenges||[];calendar=d.calendar||[];}catch(e){challenges=[];calendar=[];}
  if(!selectedDate||!calendar.some(d=>d.date===selectedDate)){
   const withPlays=[...calendar].reverse().find(d=>d.total>0);
   selectedDate=withPlays?.date||calendar.at(-1)?.date||null;
@@ -590,7 +659,7 @@ async function loadChallenges(){
  renderCalendar();renderDayChallenges();
 }
 async function loadPlays(){
- const d=await api('/plays');plays=d.plays;
+ const d=await (__prePlays||api('/plays'));__prePlays=null;plays=d.plays;
  // PATCH-FINAL: seletor mostra os lances do dia (Lance 1..5) e a
  // selecao e SEMPRE o lance exibido (comeca no Lance 1 do dia).
  const day0=selectedDate?dayChallenges(selectedDate):[];
@@ -622,9 +691,9 @@ async function selectPlay(key){
  for(const p of current.players||[]){
   const saved=savedPlayers.get(p.playerKey);
   playerState[p.playerKey]={rating:saved?.rating||null,stars:saved?.stars||0};
-  const div=document.createElement('div');div.className='player';
+  const div=document.createElement('div');div.className='player '+(p.team==='blue'?'time-azul':'time-vermelho')+(p.role?' papel-'+String(p.role).toLowerCase():'');
   const head=document.createElement('div');head.className='player-head';
-  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));head.append(name);
+  const rl=[...currentRoles.values()].find(v=>p.role&&v.role===p.role&&(p.team==='blue')===(v.label.endsWith('azul')));const name=document.createElement('strong');name.textContent=(p.label&&!/slot-/.test(p.label)?p.label:(rl?rl.label:(p.role?p.role+' '+(p.team==='blue'?'azul':'vermelho'):p.playerKey)));if(p.role){const selo=document.createElement('span');selo.className='papel';selo.textContent=p.role;head.append(selo);}if(pl.role){const selo=document.createElement('span');selo.className='papel';selo.textContent=pl.role;head.append(selo);}head.append(name);
   for(const t of [p.team||'time sem dados',p.role,p.jersey!=null?'camisa '+p.jersey:null].filter(Boolean)){const s=document.createElement('span');s.className='pill';s.textContent=t;head.append(s);}
   const seg=document.createElement('div');seg.className='seg';
   for(const [v,label] of [['bom','🟢 Bom'],['neutro','🟡 Neutro'],['ruim','🔴 Ruim']]){const b=document.createElement('button');b.className='choice';b.dataset.v=v;b.textContent=label;b.setAttribute('aria-pressed',String(playerState[p.playerKey].rating===v));b.onclick=()=>{playerState[p.playerKey].rating=v;seg.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));};seg.append(b);}
@@ -674,7 +743,7 @@ function buildModalOptions(){
  for(const pl of current?.players||[]){
   if(!playerState[pl.playerKey])playerState[pl.playerKey]={rating:null,stars:0};
   const state=playerState[pl.playerKey];
-  const div=document.createElement('div');div.className='player';
+  const div=document.createElement('div');div.className='player '+(p.team==='blue'?'time-azul':'time-vermelho')+(p.role?' papel-'+String(p.role).toLowerCase():'');
   const head=document.createElement('div');head.className='player-head';
   const rl=[...currentRoles.values()].find(v=>pl.role&&v.role===pl.role&&(pl.team==='blue')===(v.label.endsWith('azul')));
   const name=document.createElement('strong');
@@ -749,6 +818,7 @@ function updateNav(){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
  $('navPos').textContent=i>=0?((selectedDate?fmtDate(selectedDate)+' · ':'')+'Lance '+(i+1)+' de '+list.length+(list[i]?.evaluatedByMe?' ✓ avaliado':'')):'';
  $('prevBtn').disabled=i<=0;$('nextBtn').disabled=i<0||i>=list.length-1;
+ const chips=$('lanceChips');if(chips){chips.innerHTML='';list.forEach((c,j)=>{const b=document.createElement('button');b.type='button';b.textContent=(j+1)+(c.evaluatedByMe?' ✓':'');b.title='Lance '+(j+1)+' de '+list.length;b.setAttribute('aria-pressed',String(j===i));b.style.cssText='min-width:42px;padding:8px 10px;font-weight:900'+(j===i?';background:#5b21b6;border-color:#e2b6ff':'');b.onclick=()=>{if(j!==i){$('plays').value=c.playKey;selectPlay(c.playKey).then(renderDayChallenges).catch(e=>alert(e.message));}};chips.append(b);});}
 }
 async function goNav(delta){
  const list=navList(),i=list.findIndex(c=>c.playKey===current?.playKey);
@@ -766,12 +836,12 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowLeft'){e.preventDefault();goNav(-1).catch(()=>{});}
 });
 $('logout').onclick=async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.reload();};
-(async()=>{me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
- try{const f=await api('/focus');$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
-  if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
-   $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
-    $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}
- await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);});
+(async()=>{__preChallenges=api('/challenges').catch(()=>({challenges:[],calendar:[]}));__prePlays=api('/plays');__prePlays.catch(()=>{});const focusP=api('/focus').catch(()=>null);me=await api('/me');for(const e of me.evaluators||[])REVIEWER_LABEL[e.reviewerId]=e.name;$('who').textContent=me.name||reviewerLabel(me.reviewerId);$('ownerBox').hidden=me.role!=='owner';
+ focusP.then(f=>{if(!f)return;try{$('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+f.secondaryFocusLabel;
+   if(me.role==='owner'){$('focusSelect').hidden=false;$('focusSelect').value=f.secondaryFocus;
+    $('focusSelect').onchange=async()=>{const r=await api('/focus',{method:'PUT',body:JSON.stringify({secondaryFocus:$('focusSelect').value})});
+     $('focusPill').textContent='foco principal: chute/passe/física da bola · secundário: '+r.secondaryFocusLabel+' ✓ salvo';};}}catch(e){}});
+ await loadChallenges();await loadPlays();})().catch(err=>{$('who').textContent=err.message;draw(null);}).finally(()=>{if(window.thorLoadingFim)thorLoadingFim();});
 </script>
 <script>(function(){var KEY='thor-avaliacao-dias-minimizado';var btn=document.getElementById('calendarToggle'),body=document.getElementById('dayBlockBody');if(!btn||!body)return;function apply(c){body.hidden=c;btn.textContent=c?'▸ Expandir dias':'▾ Minimizar dias';btn.setAttribute('aria-expanded',String(!c));btn.title=c?'Mostrar calendário e lista do dia':'Esconder calendário e lista do dia';}var saved=false;try{saved=localStorage.getItem(KEY)==='1';}catch(e){}apply(saved);btn.onclick=function(){var c=!body.hidden;apply(c);try{localStorage.setItem(KEY,c?'1':'0');}catch(e){}};})();</script>
 </body></html>

@@ -75,7 +75,7 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <body>
 <header><div class="wrap top">
 <div class="brand"><div class="mark">TH</div><div><strong>HBR2 · Bifurcação A/B do THOR</strong><small>JOJO Haxball · Central HBR2</small></div></div>
-<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/hbr2-avaliacao.html">Avaliação humana</a><a class="back" href="/hbr2-modelos.html">Modelos</a><button class="back" id="logout">Sair</button></div>
+<div class="row"><span id="who" class="pill">carregando…</span><a class="back" href="/avaliacao">⭐ Avaliação Humana</a><a class="back" href="/bifurcacao">⑂ Bifurcação A/B</a><a class="back" href="/cofre">🤔 Dúvidas do cofre</a><a class="back" href="/modelos">Modelos</a><button class="back" id="logout">Sair</button></div>
 </div></header>
 <main class="wrap">
 <h1 style="font-size:clamp(28px,5vw,44px);background:linear-gradient(90deg,#ffd34d,#ff9f1a,#a884ff);-webkit-background-clip:text;background-clip:text;color:transparent">⚡ Escolha a melhor opção do lance: A ou B?</h1>
@@ -140,8 +140,12 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <label class="muted" for="voteComment">Por quê? Chama o boneco pela função: GK goleiro, VL volante, PV pivô + vermelho/azul.</label>
 <textarea id="voteComment" placeholder="Ex.: o VL azul tinha que abrir antes; a cobertura do GK vermelho tava estranha…"></textarea>
 <div class="reveal" id="voteReveal" hidden></div>
+ <div id="voteReplyBox" hidden>
+  <textarea id="voteReply" rows="2" placeholder="Retrucar o THOR nesta bifurcação…"></textarea>
+  <div class="actions"><button id="voteReplySend" type="button">Enviar retrucada</button><span id="voteReplyMsg"></span></div>
+ </div>
 <div class="actions">
-<button id="saveDraft" class="primary">Guardar escolha</button>
+<button id="saveDraft" class="primary">Enviar esta bifurcação</button>
 <button id="modalSummary">Ver resumo das 3</button>
 <button id="modalRewatch">↺ Rever lance</button>
 <button id="modalClose">Fechar</button>
@@ -295,12 +299,43 @@ let me=null,sets=[],date=null,items=[],current=null,drafts={};
 const DAYS_PER_PAGE=5;let calendarPage=0;
 const autoOpened=new Set(); // popout automático só na 1ª vez que o replay acaba
 function showLogin(msg){if(document.getElementById('loginOverlay'))return;const o=document.createElement('div');o.id='loginOverlay';o.style.cssText='position:fixed;inset:0;z-index:999;background:#090914ee;display:grid;place-items:center;padding:20px';o.innerHTML='<form id="loginForm" style="width:min(400px,100%);background:#171529;border:1px solid #4b4269;border-radius:16px;padding:24px;color:#f5f2ff;font-family:system-ui"><h2 style="margin:0 0 8px">Sessão expirada</h2><p style="color:#aaa4bc;font-size:13px">'+(msg||'Entra de novo pra continuar.')+'</p><label style="font-size:12px">Avaliador</label><select id="loginSlot" style="width:100%;padding:11px;margin:6px 0 12px;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px"><option value="1">jojos</option><option value="2">kun</option><option value="3">avaliador 3</option><option value="4">avaliador 4</option><option value="5">avaliador 5</option></select><label style="font-size:12px">Senha</label><input id="loginPw" type="password" autocomplete="current-password" required style="width:100%;padding:11px;margin:6px 0;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;box-sizing:border-box"><p id="loginErr" style="color:#ff9aa2;font-size:12px;min-height:16px"></p><button style="width:100%;padding:12px;background:#7655dd;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Entrar</button></form>';document.body.appendChild(o);fetch('/api/thor-review/evaluators',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{const sel=document.getElementById('loginSlot');if(sel&&d.evaluators?.length)sel.innerHTML=d.evaluators.map(e=>'<option value="'+e.slot+'">'+String(e.name).replace(/[<>&"]/g,'')+'</option>').join('');}).catch(()=>{});document.getElementById('loginPw').focus();document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/thor-review/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:document.getElementById('loginSlot').value,password:document.getElementById('loginPw').value})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'Senha incorreta.');location.reload();}catch(err){document.getElementById('loginErr').textContent=err.message;}};}
-async function api(path,opts={}){let r;try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}catch(e){throw new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s). Confere a conexão e recarrega a página.':'Sem conexão com o servidor. Recarrega a página.');}const d=await r.json().catch(()=>({}));if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}if(!r.ok)throw new Error(d.error||('Erro '+r.status));return d;}
+async function api(path,opts={}){
+ // jojos 29/12: erro/timeout tenta de novo sozinho 2x antes de
+ // mostrar erro (resumo demorou 1h por erro na primeira).
+ let ultimoErro=null;
+ for(let tentativa=0;tentativa<3;tentativa++){
+  if(tentativa)await new Promise(r=>setTimeout(r,tentativa*900));
+  let r;
+  try{r=await fetch('/api/thor-review'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),...opts});}
+  catch(e){ultimoErro=new Error(e.name==='TimeoutError'||e.name==='AbortError'?'Demorou demais (10s), tentei 3 vezes. Confere a conexão e recarrega a página.':'Sem conexão com o servidor, tentei 3 vezes. Recarrega a página.');continue;}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=='/login'){showLogin('Tua sessão expirou ou tu ainda não entrou.');throw new Error('Sessão expirada — entra de novo.');}
+  if(r.ok)return d;
+  ultimoErro=new Error(d.error||('Erro '+r.status));
+  if(![502,503,504].includes(r.status))throw ultimoErro;
+ }
+ throw ultimoErro;
+}
 function normalizedBranchFrames(branch){
- return framesOf(branch).map((frame,i)=>({
+ const frames=framesOf(branch);
+ // Bifurcacao 3 defensiva 29/12: item ja publicado veio com todos
+ // "PV" nos frames. Se papel repetir/faltar num time, deriva da
+ // posicao no 1o frame: GK colado no proprio gol, depois VL, PV.
+ const papelPorId=new Map();
+ const primeiro=frames[0]?.players||[];
+ for(const time of ['red','blue']){
+  const doTime=primeiro.filter(p=>p[1]===time);
+  const papeis=doTime.map(p=>String(p[2]||'').toUpperCase()).sort().join(',');
+  if(doTime.length===3&&papeis!=='GK,PV,VL'){
+   const golX=time==='blue'?550:-550;
+   [...doTime].sort((a,b)=>Math.abs(a[3]-golX)-Math.abs(b[3]-golX))
+    .forEach((p,i)=>papelPorId.set(String(p[0]),['GK','VL','PV'][i]));
+  }
+ }
+ return frames.map((frame,i)=>({
   tick:Number.isFinite(frame.tick)?frame.tick:i*6,
   ball:frame.ball?{x:frame.ball[0],y:frame.ball[1]}:null,
-  entities:(frame.players||[]).map(([id,team,role,x,y])=>({id,team,role,x,y}))
+  entities:(frame.players||[]).map(([id,team,role,x,y])=>({id,team,role:papelPorId.get(String(id))||role,x,y}))
  }));
 }
 let branchEnded={A:false,B:false};
@@ -401,7 +436,17 @@ function openThorSummary(){
    :'🙋 Tu: '+mine.choice+' — '+item.options.find(o=>o.id===mine.choice).label+
     (mine.comment?' “'+mine.comment+'”':'')+'\n'+revealText(item);
   card.append(h,lines);
-  if(mine)card.append(statsTable(item));
+  if(mine){
+   card.append(statsTable(item));
+   const box=document.createElement('div');
+   const ta=document.createElement('textarea');ta.rows=2;
+   ta.placeholder='Retrucar o THOR nesta bifurcação…';
+   const btn=document.createElement('button');btn.type='button';
+   btn.textContent='Enviar retrucada';
+   const msg=document.createElement('span');
+   btn.onclick=async()=>{if(await enviarRetrucada(item,ta.value,msg,btn))ta.value='';};
+   box.append(ta,btn,msg);card.append(box);
+  }
   body.append(card);
  });
  $('thorSummaryModal').hidden=false;
@@ -459,8 +504,19 @@ function revealText(item){
  const opt=item.options.find(o=>o.id===pref);
  const why=item.thorPreference.explanation?.summary||
   'Sem medidas do lance guardadas neste conjunto antigo.';
- return '🤖 THOR: '+pref+' — '+opt.label+'\n'+notaText(item)+
-  '\nPor quê: '+why+'\n'+outcomesText(item);
+ // Coerencia (jojos 29/12): nota, desfecho e escolha tem que bater
+ // ou declarar o apesar de; empate na nota e empate, nao cravada.
+ const na=thorNota(item,'A'),nb=thorNota(item,'B');
+ let coerencia='';
+ if(na!==null&&nb!==null){
+  if(na===nb)coerencia='\nNa nota deu empate ('+na+'×'+nb+'); escolhi '+pref+' no desempate pela leitura do lance, não é cravada.';
+  else if((na>nb?'A':'B')!==pref)coerencia='\nApesar da nota favorecer '+(na>nb?'A':'B')+' ('+na+'×'+nb+'), escolhi '+pref+' pela leitura do lance — a nota sozinha não decide.';
+ }
+ const comentario=String(item.myVote.comment||'');
+ const fake=/fake|finta|amea[çc]a de chute/i.test(comentario)
+  ?'\nSobre o teu comentário do fake shot: li sim — ameaça de chute pra tirar o marcador do lugar entra na minha reflexão das 04:00, não vou fingir que não vi.':'';
+ return '🤖 THOR: '+pref+' — '+opt.label+' (jogador da decisão: '+item.focalLabel+')\n'+notaText(item)+coerencia+
+  '\nPor quê: '+why+'\n'+outcomesText(item)+fake;
 }
 function statsRows(item){
  const reps=item.simulation.repetitions||100;
@@ -603,7 +659,7 @@ function openVote(preselected){
   syncPickButtons();renderItems();}
  $('voteTitle').textContent='Bifurcação '+current.slot+' · qual decisão era melhor?';
  $('voteMeta').textContent=CATEGORY_LABEL[current.category]+' · '+current.focalLabel+
-  (current.myVote?' · voto já confirmado e travado':' · podes mudar até confirmar o resumo das '+items.length)+(current.testOnly?' · conjunto de teste, fora do treino':'');
+  (current.myVote?' · voto já confirmado e travado':' · envia esta e já vês a resposta')+(current.testOnly?' · conjunto de teste, fora do treino':'');
  $('choiceA').textContent='A — '+current.options[0].label;
  $('choiceB').textContent='B — '+current.options[1].label;
  const draft=drafts[current.itemId];
@@ -615,22 +671,58 @@ function openVote(preselected){
  $('choiceA').disabled=$('choiceB').disabled=!!current.myVote;
  $('saveDraft').disabled=!!current.myVote;
  const reveal=$('voteReveal');reveal.hidden=!current.myVote;reveal.textContent=revealText(current);
+ $('voteReplyBox').hidden=!current.myVote;$('voteReplyMsg').textContent='';
  $('voteMsg').textContent='';
  $('voteModal').hidden=false;
 }
 function closeVote(){$('voteModal').hidden=true;}
+async function enviarRetrucada(item,texto,msgEl,btnEl){
+ const text=String(texto||'').trim();
+ if(!text){msgEl.textContent='Escreve a retrucada primeiro.';return false;}
+ btnEl.disabled=true;msgEl.textContent='Enviando retrucada…';
+ try{
+  await api('/bifurcation/reply',{method:'POST',
+   body:JSON.stringify({date,itemId:item.itemId,text})});
+  msgEl.textContent='✓ Retrucada guardada — entra na reflexão das 04:00.';
+  return true;
+ }catch(err){msgEl.textContent=err.message;return false;}
+ finally{btnEl.disabled=false;}
+}
+$('voteReplySend').onclick=async()=>{
+ if(await enviarRetrucada(current,$('voteReply').value,$('voteReplyMsg'),$('voteReplySend')))
+  $('voteReply').value='';
+};
 for(const [id,choice] of [['choiceA','A'],['choiceB','B']])
  $(id).onclick=()=>{drafts[current.itemId]={choice,comment:$('voteComment').value};
   $('choiceA').setAttribute('aria-pressed',String(choice==='A'));
   $('choiceB').setAttribute('aria-pressed',String(choice==='B'));syncPickButtons();renderItems();};
 $('voteComment').oninput=()=>{if(drafts[current.itemId])drafts[current.itemId].comment=$('voteComment').value;};
-$('saveDraft').onclick=()=>{
+// jojos 29/12: enviar UMA por vez e ver resumo/resposta ja, igual
+// avaliacao. Servidor ja tinha /bifurcation/votes com recibo+DM.
+$('saveDraft').onclick=async()=>{
+ if(current.myVote){closeVote();return;}
  if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A ou B primeiro.';return;}
  drafts[current.itemId].comment=$('voteComment').value;
- closeVote();renderItems();
- const next=items.find(item=>!item.myVote&&!drafts[item.itemId]);
- if(next)selectItem(next);
- else openSummary();
+ const item=current;
+ $('saveDraft').disabled=true;$('voteMsg').textContent='Enviando esta bifurcação…';
+ try{
+  const result=await api('/bifurcation/votes',{method:'POST',
+   body:JSON.stringify({date,itemId:item.itemId,
+    choice:drafts[item.itemId].choice,
+    comment:drafts[item.itemId].comment||''})});
+  if(result.reveal)Object.assign(item,result.reveal);
+  else item.myVote=result.vote;
+  delete drafts[item.itemId];
+  openVote();renderItems();loadMetrics().catch(()=>{});
+  $('voteMsg').textContent='✓ Enviada e travada. Resposta do THOR abaixo — retruca se discordar.';
+ }catch(err){
+  if(/já confirmado|já travado/i.test(err.message)){
+   await loadDate(date).catch(()=>{});
+   const atualizado=items.find(i=>i.itemId===item.itemId);
+   if(atualizado?.myVote){selectItem(atualizado);openVote();renderItems();return;}
+  }
+  $('voteMsg').textContent=err.message+' Rascunho mantido.';
+ }finally{$('saveDraft').disabled=!!current.myVote;}
 };
 function openSummary(){
  $('summaryTitle').textContent='Resumo das '+items.length+' — confere antes de confirmar';

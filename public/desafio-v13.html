@@ -91,6 +91,53 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
 .wg{font-size:24px;font-weight:800}.wp{font-size:52px;font-weight:900;color:#4ade80;line-height:1.1}.ws{color:#a99bb5}
 .wl{margin:14px 0;border-top:1px solid #3d2b4c;border-bottom:1px solid #3d2b4c;padding:8px 0}.wl div{display:flex;justify-content:space-between;padding:3px 0}.wr{color:#e9b3ff}
 </style>
+<script>
+/* Loading bola piscando GK->VL->PV (jojos 29/12): sem spinner generico.
+   Aparece so enquanto busca de verdade; some rapido; >10s aviso inline
+   com tentar de novo; reduced-motion = bola parada pulsando suave. */
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+   +'#thorLoading .cx{text-align:center;max-width:92vw}'
+   +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
+   +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
+   +'#thorLoading .campo:after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;border:2px solid #ffffff55;border-radius:50%;transform:translate(-50%,-50%)}'
+   +'#thorLoading .p{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 8px system-ui;color:#fff;border:2px solid #0008;transform:translate(-50%,-50%)}'
+   +'#thorLoading .bola{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);animation:thorBola 1.6s ease-in-out infinite}'
+   +'@keyframes thorBola{0%,100%{left:12%;top:50%}33%{left:44%;top:30%}66%{left:76%;top:62%}}'
+   +'#thorLoading .txt{margin-top:14px;font:800 16px system-ui;color:#f5f2ff}'
+   +'#thorLoading .logo{font:900 13px system-ui;color:#c4b5fd;letter-spacing:.2em;margin-bottom:10px}'
+   +'#thorLoading button{pointer-events:auto;margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
+   +'@media (prefers-reduced-motion: reduce){#thorLoading .bola{animation:thorPulso 1.6s ease-in-out infinite;left:44%;top:50%}@keyframes thorPulso{0%,100%{opacity:.45}50%{opacity:1}}}';
+  document.head.appendChild(css);
+  var el=null,timer=null;
+  window.thorLoading=function(texto){
+    if(el){el.querySelector('.txt').textContent=texto;return;}
+    el=document.createElement('div');el.id='thorLoading';el.setAttribute('role','status');
+    el.innerHTML='<div class="cx"><div class="logo">TH · THOR</div><div class="campo">'
+      +'<span class="p" style="left:12%;top:50%;background:#e5484d">GK</span>'
+      +'<span class="p" style="left:44%;top:30%;background:#e5484d">VL</span>'
+      +'<span class="p" style="left:76%;top:62%;background:#5b7cff">PV</span>'
+      +'<span class="bola"></span></div><div class="txt"></div><div class="demora"></div></div>';
+    el.querySelector('.txt').textContent=texto||'carregando\u2026';
+    (document.body||document.documentElement).appendChild(el);
+    timer=setTimeout(function(){
+      if(!el)return;
+      var d=el.querySelector('.demora');
+      d.innerHTML='<div style="color:#ffd34d;font:700 14px system-ui;margin-top:10px">\u23f3 Demorando mais que o normal \u2014 pode ser o servidor renovando o acesso. Nada foi perdido.</div>';
+      var b=document.createElement('button');b.type='button';b.textContent='\u21bb Tentar de novo';
+      b.onclick=function(){location.reload();};d.appendChild(b);
+    },10000);
+  };
+  window.thorLoadingFim=function(){
+    if(timer)clearTimeout(timer);timer=null;
+    if(!el)return;var e=el;el=null;e.style.opacity='0';
+    setTimeout(function(){e.remove();},260);
+  };
+})();
+</script>
+<script>thorLoading('carregando desafio…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+
 <div id="jojoLanguageBar" class="jojo-language-bar" role="group" aria-label="Idioma">
   <button type="button" class="jojo-language-choice" data-jojo-lang="pt" aria-pressed="true" title="Português"><img src="/assets/flags/br.svg" alt="" aria-hidden="true"><span>PT</span></button>
   <button type="button" class="jojo-language-choice" data-jojo-lang="en" aria-pressed="false" title="English"><img src="/assets/flags/us.svg" alt="" aria-hidden="true"><span>EN</span></button>
@@ -566,7 +613,7 @@ function semSaida(S0){
  for(let i=0;i<3;i++)for(const y of ys)if(gol({...base(),k:{i,t:'chute',x:550,y}}))return false;
  for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j)for(const y of[-60,-30,0,30,60])if(gol({...base(),k:{i,t:'passe',x:S0.a[j].x,y:S0.a[j].y},to:j,f:{i:j,x:550,y}}))return false;
  const t0=Date.now();
- while(Date.now()-t0<600){
+ while(Date.now()-t0<60){ // patch0017 semSaida capado
   const i=S0.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o=base(),p={x:cl(S0.a[j].x+rnd(-120,260),530),y:cl(S0.a[j].y+rnd(-170,170),220)},y=rnd(-70,70);
   o.mv[j]=p;o.k={i,t:'chute',x:550,y};
   if(Math.random()<.6){o.k={i,t:'passe',x:p.x,y:p.y};o.f={i:j,x:550,y}}
@@ -587,7 +634,7 @@ function scene(){if(REAIS&&REAIS.lista&&REAIS.lista.length)return{name:'Lance re
 return{name:T[0],s:{a,d:[{x:505,y:0,vx:0,vy:0},P[3],P[4]],b:{x:a[0].x+21,y:a[0].y,vx:0,vy:0},own:0,ang:0}}}
 function solve(s0){const t0=Date.now(),goal=()=>({x:550,y:rnd(-70,70)}),spot=p=>({x:cl(p.x+rnd(-80,260),530),y:cl(p.y+rnd(-170,170),220)});
 if([-65,-35,0,35,65].some(y=>sim(s0,{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
-while(Date.now()-t0<350){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={junto:l===0,mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
+while(Date.now()-t0<45){let s=s0;const path=[];for(let l=0;l<3;l++){const i=s.own??(Math.random()*3|0),j=(i+1+(Math.random()*2|0))%3,o={junto:l===0,mv:[null,null,null],k:{i,t:'chute',...goal()}};o.mv[j]=spot(s.a[j]);
 if(l<2&&Math.random()<.65){o.k={i,t:'passe',x:o.mv[j].x,y:o.mv[j].y};timing(s,o);if(Math.random()<.5)o.f={i:j,...goal()}}else if(Math.random()<.5)o.mv[i]=spot(s.a[i]);
 path.push(o);const r=sim(s,o,true);if(r.ev.end=='gol')return path;if(r.ev.end||r.s.own==null)break;s=r.s}}return null}
 //UI
@@ -606,9 +653,9 @@ async function challengeApi(path,options={}){
   const headers={'Accept':'application/json'};
   if(options.body!==undefined)headers['Content-Type']='application/json';
   if(challengeIdentity?.token)headers.Authorization='Bearer '+challengeIdentity.token;
-  const response=await fetch(challengeApiBase+path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'omit',cache:'no-store'});
+  const response=await fetch(challengeApiBase+path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||('Falha HTTP '+response.status));
+  if(!response.ok){const e0017=new Error(data.error||('Falha HTTP '+response.status));e0017.status=response.status;throw e0017}
   return data;
 }
 function showChallengeIdentity(){
@@ -850,8 +897,7 @@ function loadGoogleChallengeButton(){
 async function initChallengeRanking(){
   if(!challengeApiBase){$('challengeAccountStatus').textContent='Ranking será ativado quando a conexão com o VPS estiver configurada.';showChallengeIdentity();return}
   try{
-    challengeConfig=await challengeApi('/api/challenge/config');
-    await ensureChallengeIdentity();
+    const configP=challengeApi('/api/challenge/config');await ensureChallengeIdentity();challengeConfig=await configP;
     if(challengeConfig.googleEnabled)loadGoogleChallengeButton();
     else $('challengeAccountStatus').textContent='Modo visitante disponível. O login Google será ativado depois da configuração OAuth.';
     await Promise.all([refreshChallengeRanking(),refreshChallengeHistory()]);
@@ -951,7 +997,7 @@ if(window.HBR2_DAILY_CANDIDATE&&new URLSearchParams(location.search).has('adminT
 let filaProximoDesafio=[],buscandoProximoDesafio=null;
 function cenarioDaMemoria(){
  let g=null,sol=null;
- for(let i=0;i<15&&!sol;i++){g=scene();sol=solve(g.s)}
+ const t0017=Date.now();for(let i=0;i<8&&!sol&&Date.now()-t0017<90;i++){g=scene();sol=solve(g.s)} // patch0017 teto total no clique
  return{name:g.name+' · memória do THOR',s:copia(g.s),sol:copia(sol||[]),
   passCount:(sol||[]).reduce((a,o)=>a+chainOf(o).filter(x=>x.t==='passe').length,0),
   movementCount:(sol||[]).reduce((a,o)=>a+(o.mv||[]).filter(Boolean).length+(o.c?1:0),0),
@@ -959,15 +1005,24 @@ function cenarioDaMemoria(){
 }
 function engatilhaProximoDesafio(){
  if(filaProximoDesafio.length||buscandoProximoDesafio)return;
- if(!challengeApiBase){filaProximoDesafio.push(cenarioDaMemoria());return}
+ // patch0017: API do cenario caiu (503/timeout) -> backoff 2min jogando
+ // cenario local da memoria, sem martelar servidor morto a cada lance.
+ if(!challengeApiBase||Date.now()<(window.__thorInfApiFalhouAte||0)){
+  const local=cenarioDaMemoria();local.apiFalhou=!!challengeApiBase;
+  filaProximoDesafio.push(local);return}
  buscandoProximoDesafio=(async()=>{
-  try{
+  const buscaCenario=async()=>{
    await Promise.race([ensureChallengeIdentity(),
-    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),2500))]);
    if(!challengeIdentity?.token)throw new Error('sem identidade');
-   const response=await Promise.race([
+   return Promise.race([
     challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}}),
-    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]);
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))]);};
+  try{
+   let response;
+   try{response=await buscaCenario()}
+   catch(e){if(e?.status===503)throw e; // 503: nao insiste, cai pro local
+    await new Promise(r=>setTimeout(r,600));response=await buscaCenario()} // 1 retry so rede/timeout
    const scenario=response?.scenario;
    if(response?.source!=='HBR2'||!scenario?.id||!scenario.s||
       !Array.isArray(scenario.solution?.orders)||
@@ -980,7 +1035,8 @@ function engatilhaProximoDesafio(){
     hbr2:true,won:false,
     passCount:Number(scenario.solution.passCount)||0,
     movementCount:Number(scenario.solution.movementCount)||0});
-  }catch(_){filaProximoDesafio.push(cenarioDaMemoria())}
+  }catch(_){window.__thorInfApiFalhouAte=Date.now()+120000;
+   const local=cenarioDaMemoria();local.apiFalhou=true;filaProximoDesafio.push(local)}
   buscandoProximoDesafio=null;
  })();
 }
@@ -994,7 +1050,7 @@ async function novo(){
  GEN=filaProximoDesafio.shift()||cenarioDaMemoria();
  hbr2ResetCheckpoints();load();
  say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+
-  GEN.movementCount+' movimento(s) · próximo já engatilhado.');
+  GEN.movementCount+' movimento(s)'+(GEN.apiFalhou?' · servidor do cenário fora do ar — cenário local da memória, joga normal sem travar.':' · próximo já engatilhado.'));
  engatilhaProximoDesafio();
 }
 
@@ -1230,7 +1286,7 @@ $('c').addEventListener('pointermove',e=>{if(carga==null)return;const p=pt(e);o.
 $('c').addEventListener('pointerup',()=>{if(carga!=null){carga=null;say('Carregada marcada. Agora toque no gol pra chutar.')}},true);
 $('msg').textContent='Clique num vermelho pra escolher, arraste pra correr. Use PASSE pra passar. Toque no gol pra chutar.';
 $('resetFieldZoom').onclick=()=>{fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null;$('resetFieldZoom').textContent='100%';draw()};$('un').onclick=undo;onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}};$('md').onclick=()=>{if(busy)return;hard^=1;$('md').textContent='Modo: '+(hard?'Difícil':'Fácil');lives=3;load();if(DIA){load()}else if(n==5){streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global')}else void startChallengeRankedRun('fixed-'+(n+1))};$('see').onclick=()=>{const t=$('lt').textContent;$('lose').style.display='none';anima(last,()=>popup(t))};$('repeatSame').onclick=()=>{if(!window.HBR2_DAILY_CANDIDATE||n!==5||DIA||!GEN?.hbr2)return;const scenarioName=GEN.name||'jogada HBR2';hbr2ResetCheckpoints();close();lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise.resolve(null);challengeRunFinished=true;load();say('Repetindo a mesma jogada HBR2: '+scenarioName+'. Modo de teste, sem pontuação no ranking.')};$('retry').onclick=()=>{close();if(DIA){if(!lives)lives=3;return load()}if(n==5&&!lives){lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(!lives){lives=3;load();if(n!=5)void startChallengeRankedRun('fixed-'+(n+1));return}load()};const vl=()=>$('vel').textContent='Velocidade: '+(spd==.5?'Lenta':spd==1?'Normal':'2x');vl();$('vel').onclick=()=>{spd=spd==1?2:spd==2?.5:1;try{localStorage.setItem('vel',spd)}catch(e){}vl()};
-$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(DIA){lives=3;load();return}if(n!=5){n=0;lives=3;void startChallengeSeriesRun();load();return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();if(n===0)void startChallengeSeriesRun()};lives=3;load();void initChallengeRanking();
+$('dica').onclick=()=>{if(n!=5||!GEN.sol)return say('A dica vale no modo infinito.');const k=GEN.sol[0].k;say('Dica: no 1º lance, o '+NM[k.i]+' dá um '+k.t+'.')};$('cl').onclick=()=>{if(!busy){save();o=empty();mode=null;draw()}};$('rs').onclick=()=>{if(lives&&!busy)load()};$('again').onclick=()=>{if(DIA){lives=3;load();return}if(n!=5){n=0;lives=3;void startChallengeSeriesRun();load();return}void novo()};$('nx').onclick=()=>{if(DIA){DIA=false;lives=3;streak=0;infiniteScore=0;infiniteWins=0;void startChallengeRankedRun('infinite-global');return novo()}if(n==5)return novo();n=(n+1)%S.length;lives=3;load();if(n===0)void startChallengeSeriesRun()};lives=3;load();if(window.thorLoadingFim)thorLoadingFim();void initChallengeRanking();
 if(new URLSearchParams(location.search).has('challengeE2E')){
   window.__challengeE2E={
     snapshot:()=>({scenario:n,infinite:n===5,possessor:s.own,red:s.a.map(p=>({x:p.x,y:p.y})),blue:s.d.map(p=>({x:p.x,y:p.y})),ball:{x:s.b.x,y:s.b.y},lives,lance,mode,viewZoom:fieldZoom}),
@@ -2327,7 +2383,9 @@ atualiza();draw()})();
    box.querySelector('#infFacil1705').onclick=()=>escolhe(false);
    box.querySelector('#infDif1705').onclick=()=>escolhe(true);},true);}
  // modal salvar sempre na frente do modal de erro
- new MutationObserver(()=>{document.querySelectorAll('#salvarJogadaBox,.jogada-terminou').forEach(el=>{el.style.zIndex='99999';el.style.position='relative';el.scrollIntoView({block:'nearest'})})})
+ let salvarTimer0017=null; // patch0017 debounce: nao varre DOM a cada mutacao
+ new MutationObserver(()=>{if(salvarTimer0017)return;salvarTimer0017=setTimeout(()=>{salvarTimer0017=null;
+   document.querySelectorAll('#salvarJogadaBox,.jogada-terminou').forEach(el=>{if(el.dataset.z0017)return;el.dataset.z0017='1';el.style.zIndex='99999';el.style.position='relative';el.scrollIntoView({block:'nearest'})})},400)})
   .observe(document.body,{childList:true,subtree:true});
 })();
 </script>
@@ -2705,9 +2763,9 @@ body{max-width:min(1500px,99vw)!important;padding:6px 10px!important}
  let planoThor=null;
  const explica=sol=>{
   const partes=sol.map((o,li)=>{
-   const corre=(o.mv||[]).map((m,i)=>m?NM[i]+' corre sem bola':null).filter(Boolean);
-   const acao=o.k?(NM[o.k.i]+(o.k.t==='chute'?' chuta':' passa')):null;
-   return 'Lance '+(li+1)+': '+[...corre,acao].filter(Boolean).join(', ')+'.';});
+   const corre=(o.mv||[]).map((m,i)=>m?'fiz o '+NM[i]+' correr sem bola pra puxar o marcador':null).filter(Boolean);
+   const acao=o.k?(o.k.t==='chute'?'chutei com o '+NM[o.k.i]+' porque a janela abriu':'passei com o '+NM[o.k.i]+' pra sair da pressão'):null;
+   return [...corre,acao].filter(Boolean).join(', ')+'.';});
   const ultimo=sol.at(-1);
   const porque=ultimo?.k?.t==='chute'
    ?'Ele abre a linha com a corrida sem bola e só chuta quando o '+NM[ultimo.k.i]+' fica de frente pro gol, sem o azul no caminho.'
@@ -2861,18 +2919,17 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
   if(azulPerto&&azulPerto.d<220)out.push('O '+NM[azulPerto.i]+
    ' azul tá perto do '+NM[dono]+' — se eu demoro pra soltar, ele fecha a linha e eu perco a bola.');
   sol.forEach((o,li)=>{
-   (o.mv||[]).forEach((m,i)=>{if(m)out.push('Lance '+(li+1)+': o '+NM[i]+
+   (o.mv||[]).forEach((m,i)=>{if(m)out.push('O '+NM[i]+
     ' correndo sem bola abre a linha pra quem tá com ela — sem essa corrida o passe não existe.')});
    if(o.k&&o.k.t==='passe'){
     const alvo={x:o.k.x,y:o.k.y};
     const corta=[0,1,2].some(i=>dist(alvo,s.d[i])<130);
-    out.push('Lance '+(li+1)+': esse passe do '+NM[o.k.i]+
+    out.push('Esse passe do '+NM[o.k.i]+
      (corta?' passa perto do azul — o tempo de soltar decide se corta ou não.':
       ' vai pra zona livre, o azul não chega a tempo de cortar.'));
-    if(Math.abs(o.k.y)>175)out.push('Lance '+(li+1)+
-     ': usar a parede aqui devolve a bola num lugar onde o azul não alcança.');
+    if(Math.abs(o.k.y)>175)out.push('Usar a parede aqui devolve a bola num lugar onde o azul não alcança.');
    }
-   if(o.k&&o.k.t==='chute')out.push('Lance '+(li+1)+': chutar agora pega o GK azul '+
+   if(o.k&&o.k.t==='chute')out.push('Chutar agora pega o GK azul '+
     (Math.abs(s.d[0].y)>60?'fora do centro do gol.':'ainda se mexendo pra fechar o canto.'));
   });
   out.push('Se eu espero mais um tempo, a defesa azul se reorganiza e a jogada morre.');
@@ -2881,9 +2938,9 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
  };
  const explicaLeve=sol=>{
   const partes=sol.map((o,li)=>{
-   const corre=(o.mv||[]).map((m,i)=>m?NM[i]+' corre sem bola':null).filter(Boolean);
-   const acao=o.k?(NM[o.k.i]+(o.k.t==='chute'?' chuta':' passa')):null;
-   return 'Lance '+(li+1)+': '+[...corre,acao].filter(Boolean).join(', ')+'.';});
+   const corre=(o.mv||[]).map((m,i)=>m?'fiz o '+NM[i]+' correr sem bola pra puxar o marcador':null).filter(Boolean);
+   const acao=o.k?(o.k.t==='chute'?'chutei com o '+NM[o.k.i]+' porque a janela abriu':'passei com o '+NM[o.k.i]+' pra sair da pressão'):null;
+   return [...corre,acao].filter(Boolean).join(', ')+'.';});
   const ultimo=sol.at(-1);
   return partes.join(' ')+' '+(ultimo?.k?.t==='chute'
    ?'Ele só chuta quando fica de frente pro gol, sem o azul no caminho.'
@@ -3116,7 +3173,10 @@ body.lab2000 #treinos1835{width:100%!important;margin:0!important}
    if(el.children.length||/SCRIPT|STYLE/.test(el.tagName))return;
    if(/THOR\s*·|próximo já engatilhado|saída sob pressão.*passe\(s\)/i.test(el.textContent))
     el.textContent=el.textContent.replace(/THOR\s*·[^·]*·[^·]*·[^·]*·\s*próximo já engatilhado\.?/i,'').trim();});};
-  new MutationObserver(limpaInterno).observe(document.body,{childList:true,subtree:true,characterData:true});
+  let limpaTimer=null;
+  new MutationObserver(()=>{if(limpaTimer)return;
+   limpaTimer=setTimeout(()=>{limpaTimer=null;limpaInterno();},400);})
+   .observe(document.body,{childList:true,subtree:true});
   limpaInterno();
  }
  // traducao limpa: corrige mistura de substring (EN/TR/ES)
@@ -3136,7 +3196,10 @@ body.lab2000 #treinos1835{width:100%!important;margin:0!important}
    let v=n.nodeValue;for(const [de,para] of lista)v=v.replace(de,para);
    if(v!==n.nodeValue)n.nodeValue=v;}
   corrigindo=false;};
- new MutationObserver(()=>setTimeout(corrige,30)).observe(document.body,{childList:true,subtree:true,characterData:true});
+ let corrigeTimer=null;
+ new MutationObserver(()=>{if(!correcoes[lang()]||corrigeTimer)return;
+  corrigeTimer=setTimeout(()=>{corrigeTimer=null;corrige();},400);})
+  .observe(document.body,{childList:true,subtree:true});
  setInterval(corrige,1500);corrige();
  // preview SEM azuis na tela: simula so time do jogador + bola, ate o fim,
  // mesmo perdendo a posse no primeiro lance; nao consome tentativa.
@@ -3727,10 +3790,10 @@ body.lab2000 #thorLateral2000{max-width:340px}
  const plano=()=>window.__thorPlano2123||
   ((typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:null);
  const descrevePlano=sol=>!sol?.length?'nenhum plano desenhado ainda':
-  sol.map((o,li)=>'Lance '+(li+1)+': '+[
-   ...(o.mv||[]).map((m,i)=>m?NM2123[i]+' corre sem bola':null),
-   o.k?NM2123[o.k.i]+(o.k.t==='chute'?' chuta':' passa'):null,
-   o.c?NM2123[o.c.i]+' carrega':null].filter(Boolean).join(', ')).join(' · ');
+  sol.map(o=>[
+   ...(o.mv||[]).map((m,i)=>m?'fiz o '+NM2123[i]+' correr sem bola pra puxar o marcador':null),
+   o.k?(o.k.t==='chute'?'chutei com o '+NM2123[o.k.i]+' porque a janela abriu':'passei com o '+NM2123[o.k.i]+' pra sair da pressão'):null,
+   o.c?'fiz o '+NM2123[o.c.i]+' carregar a bola pra arrastar o marcador':null].filter(Boolean).join(', ')).join('. ')+'.';
  // memoria do popout: cena atual, temas, plano, orcamento, azul
  const memoria=()=>{
   const p=pedido(),cena=(typeof GEN!=='undefined'&&GEN?.s)?GEN.s:
@@ -3978,8 +4041,9 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
   if(renomeado&&!$('bar')&&renomeado.querySelector('#pa,#ch'))renomeado.id='bar';
   const go=$('go'),goRow=go?go.closest('.r'):null;
   if(goRow&&goRow.id!=='bar'&&!goRow.querySelector('#pa,#ch')){goRow.id='goRow2200';if(goRow.parentElement!==palco)palco.append(goRow);}
-  const sliders=$('passWaitRow');
-  if(sliders&&sliders.parentElement!==palco)palco.append(sliders);
+  const sliders=$('passWaitRow'),zoomEl=$('zoom2000');
+  if(sliders&&zoomEl&&sliders.previousElementSibling!==zoomEl)zoomEl.after(sliders);
+  else if(sliders&&!zoomEl&&sliders.parentElement!==palco)palco.prepend(sliders);
   const ord=$('ord'),msg=$('msg');
   if(ord&&ord.parentElement===palco)palco.append(ord);
   if(msg&&msg.parentElement===palco)palco.append(msg);
@@ -4093,11 +4157,12 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
  const pintaHud=()=>{if(!hud)return;try{
    const mv=o.mv.filter(Boolean).length;
    const coracoes='♥'.repeat(Math.max(0,lives))+'<span class="perdida">'+'♥'.repeat(Math.max(0,3-lives))+'</span>';
-   hud.innerHTML='<span class="chip2255">Etapa '+lance+'/3</span>'+
+   const hudHtml='<span class="chip2255">Etapa '+lance+'/3</span>'+
     '<span class="chip2255 vidas2255">Vidas <b>'+coracoes+'</b></span>'+
     '<span class="chip2255">Movimentos '+mv+'/'+max()+' neste lance</span>'+
     '<span class="chip2255">Passes '+plannedPasses(o)+'/'+passMax()+' neste lance</span>'+
     '<span class="chip2255">'+(plannedShot(o)?'Finalização planejada':'Finalização livre')+'</span>';
+   if(hud.dataset.html!==hudHtml){hud.dataset.html=hudHtml;hud.innerHTML=hudHtml;}
  }catch(_){}};
  // --- Esperar/Forca embaixo das lupas (zoom2000), antes do campo ---
  const arrumaSliders=()=>{const zoom=$('zoom2000'),sl=$('passWaitRow');
@@ -4169,5 +4234,93 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
   const cg=$('cg');if(cg&&passeMarcado()&&typeof sel=='number'&&sel!==receptorAtual())
    cg.innerHTML='➜ CARREGAR '+NM[sel]+' <kbd>V</kbd>';};
  pintaHud();
+})();
+</script>
+
+<style id="patch0014labcss">
+/* patch0014 lab (jojos 30/12): campo aparece cabendo na tela 100%,
+   painel THOR compacto/gaveta (nao gigante empurrando campo),
+   Esperar/Forca embaixo das lupas, Como Jogar compacto no lab. */
+body.lab2000 #howToPlayButton{min-height:48px!important;padding:8px 14px!important;font-size:18px!important;margin:4px auto!important}
+body.lab2000 #howToPlayButton .how-icon{font-size:20px!important}
+body.lab2000 #howToPlayButton small{display:inline!important;font-size:11px!important;margin-left:8px}
+body.lab2000 #layoutLab2000{display:grid!important;grid-template-columns:minmax(0,1fr) 300px!important;gap:10px;align-items:start;width:100%}
+body.lab2000 #layoutLab2000.painel-fechado{grid-template-columns:minmax(0,1fr) 44px!important}
+body.lab2000 #thorLateral2000{position:sticky;top:6px;max-height:calc(100dvh - 12px);overflow:auto;padding:8px;font-size:13px}
+body.lab2000 #thorLateral2000 h2{font-size:16px;display:flex;justify-content:space-between;align-items:center}
+body.lab2000 .painel-fechado #thorLateral2000>*:not(h2){display:none!important}
+body.lab2000 #c{width:min(100%,calc((100dvh - 340px)*2.2222))!important;min-width:0!important;height:auto!important}
+body.lab2000 #palco2000{min-width:0}
+#passWaitRow{width:min(var(--campo2000,1040px),100%)!important;margin:4px auto!important;box-sizing:border-box}
+@media(max-width:900px){body.lab2000 #layoutLab2000{grid-template-columns:1fr!important}
+ body.lab2000 #thorLateral2000{position:static;max-height:46dvh}
+ body.lab2000 #c{width:100%!important}}
+</style>
+<script>
+// patch0014: ordem palco = lupas -> Esperar/Forca -> campo -> comandos;
+// setinha esconde/mostra painel THOR (gaveta), campo volta a caber.
+(()=>{const $=id=>document.getElementById(id);
+ const arruma=()=>{
+  const zoom=$('zoom2000'),sl=$('passWaitRow'),cv=$('c'),palco=$('palco2000');
+  if(palco&&zoom&&zoom.parentElement!==palco)palco.prepend(zoom);
+  if(zoom&&sl&&sl.previousElementSibling!==zoom)zoom.after(sl);
+  if(palco&&cv&&sl&&cv.previousElementSibling!==sl)sl.after(cv);
+  const lado=$('thorLateral2000'),layout=$('layoutLab2000');
+  if(lado&&layout&&!$('thorPainelToggle')){
+   const h=lado.querySelector('h2')||lado;
+   const b=document.createElement('button');b.type='button';b.id='thorPainelToggle';
+   b.textContent='›';b.title='Esconder/mostrar painel do THOR';
+   b.style.cssText='padding:4px 10px;font-weight:900;cursor:pointer';
+   b.onclick=()=>{const fechado=layout.classList.toggle('painel-fechado');
+    b.textContent=fechado?'‹':'›';if(typeof draw==='function')draw();};
+   h.append(b);
+  }
+ };
+ arruma();setTimeout(arruma,600);setTimeout(arruma,1800);setTimeout(arruma,3200);
+})();
+</script>
+
+<style id="patch0017css">
+/* patch0017 (jojos 30/12 00:17): MOVER depois do passe acende pos-passe */
+#mvPosPasse{display:none;background:#0e7490;color:#fff;border:3px solid #67e8f9}
+#mvPosPasse.aparece{display:block;animation:mvPosPulsa 1s ease-in-out 3}
+#mvPosPasse.on{background:#22d3ee;color:#062a30;box-shadow:0 0 0 3px #fff inset}
+@keyframes mvPosPulsa{50%{filter:brightness(1.55)}}
+@media(prefers-reduced-motion:reduce){#mvPosPasse.aparece{animation:none}}
+</style>
+<script>
+// patch0017: (1) botao claro MOVER depois do passe (quem passou e os
+// outros correm sem bola pro ponto futuro; CARREGAR fica so de quem
+// recebe/domina). (2) Infinito 503: cenario local ja jogavel, sem travar.
+(()=>{
+ const $=id=>document.getElementById(id);
+ const mv=$('mv'),cg=$('cg');if(!mv||!cg||$('mvPosPasse'))return;
+ const b=document.createElement('button');b.type='button';b.id='mvPosPasse';b.className='big';
+ b.title='Depois do passe: quem passou (e os outros sem bola) corre pro ponto futuro. Seleciona GK/VL/PV (1, 2, 3) e arrasta no campo.';
+ mv.after(b);
+ const ultimoPasse=()=>{try{return chainOf(o).filter(a=>a.t==='passe').at(-1)||null}catch(_){return null}};
+ const receptor=()=>{try{return typeof domina=='function'?domina()?.i??null:null}catch(_){return null}};
+ const pinta=()=>{
+  const up=ultimoPasse(),tem=!!up&&!busy;
+  b.classList.toggle('aparece',tem);
+  b.classList.toggle('on',tem&&mode==='mover');
+  if(tem){const quem=(typeof sel=='number'&&sel!==receptor())?sel:up.i;
+   b.innerHTML='✥ MOVER depois do passe · '+NM[quem]+' <kbd>M</kbd>';}
+  // CARREGAR volta a ser so de quem recebe/domina (nao esconde o mover)
+  const rec=receptor();
+  if(rec!=null)cg.innerHTML='➜ CARREGAR '+NM[rec]+' <kbd>V</kbd>';
+ };
+ b.onclick=()=>{if(busy)return;const up=ultimoPasse();
+  if(!up)return say('MOVER depois do passe: marca um passe primeiro, aí o botão acende.');
+  if(typeof sel!=='number'||sel===receptor())sel=up.i; // padrao: quem passou
+  mode='mover';draw();pinta();
+  say('Mover depois do passe: '+NM[sel]+' corre sem bola — segure e arraste ele pro ponto futuro no campo. Troca quem move com 1, 2, 3 ou clicando no jogador. Quem recebe carrega no CARREGAR.');};
+ // CARREGAR nao rouba mais o mover de quem esta sem bola
+ cg.onclick=()=>{if(busy)return;const d=typeof domina=='function'?domina():null;
+  if(!d){mode=null;draw();return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.')}
+  sel=d.i;mode='carregar';draw();pinta();
+  say(NM[d.i]+' carrega: clique ou arraste pra onde ele vai com a bola (conta 1 movimento). Os outros movem no MOVER depois do passe.');};
+ const draw0017=draw;draw=function(f){draw0017(f);if(!f)pinta()};
+ pinta();
 })();
 </script>

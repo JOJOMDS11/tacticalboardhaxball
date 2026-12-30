@@ -97,7 +97,54 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 @media(max-width:640px){.opt-chip{padding:8px 12px}}
 </style>
 </head>
-<body><div class="wrap"><main>
+<body>
+<script>
+/* Loading bola piscando GK->VL->PV (jojos 29/12): sem spinner generico.
+   Aparece so enquanto busca de verdade; some rapido; >10s aviso inline
+   com tentar de novo; reduced-motion = bola parada pulsando suave. */
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#thorLoading{pointer-events:none;position:fixed;inset:0;z-index:9998;background:rgba(9,9,20,.92);display:flex;align-items:center;justify-content:center;transition:opacity .25s}'
+   +'#thorLoading .cx{text-align:center;max-width:92vw}'
+   +'#thorLoading .campo{position:relative;width:min(420px,88vw);height:150px;margin:0 auto;border:2px solid #4b4269;border-radius:12px;background:repeating-linear-gradient(90deg,#1d3a2a 0 42px,#22402f 42px 84px);overflow:hidden}'
+   +'#thorLoading .campo:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffff55}'
+   +'#thorLoading .campo:after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;border:2px solid #ffffff55;border-radius:50%;transform:translate(-50%,-50%)}'
+   +'#thorLoading .p{position:absolute;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 8px system-ui;color:#fff;border:2px solid #0008;transform:translate(-50%,-50%)}'
+   +'#thorLoading .bola{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);animation:thorBola 1.6s ease-in-out infinite}'
+   +'@keyframes thorBola{0%,100%{left:12%;top:50%}33%{left:44%;top:30%}66%{left:76%;top:62%}}'
+   +'#thorLoading .txt{margin-top:14px;font:800 16px system-ui;color:#f5f2ff}'
+   +'#thorLoading .logo{font:900 13px system-ui;color:#c4b5fd;letter-spacing:.2em;margin-bottom:10px}'
+   +'#thorLoading button{pointer-events:auto;margin-top:12px;background:#ffd34d;color:#1a1200;border:0;border-radius:9px;padding:10px 18px;font-weight:900;cursor:pointer}'
+   +'@media (prefers-reduced-motion: reduce){#thorLoading .bola{animation:thorPulso 1.6s ease-in-out infinite;left:44%;top:50%}@keyframes thorPulso{0%,100%{opacity:.45}50%{opacity:1}}}';
+  document.head.appendChild(css);
+  var el=null,timer=null;
+  window.thorLoading=function(texto){
+    if(el){el.querySelector('.txt').textContent=texto;return;}
+    el=document.createElement('div');el.id='thorLoading';el.setAttribute('role','status');
+    el.innerHTML='<div class="cx"><div class="logo">TH · THOR</div><div class="campo">'
+      +'<span class="p" style="left:12%;top:50%;background:#e5484d">GK</span>'
+      +'<span class="p" style="left:44%;top:30%;background:#e5484d">VL</span>'
+      +'<span class="p" style="left:76%;top:62%;background:#5b7cff">PV</span>'
+      +'<span class="bola"></span></div><div class="txt"></div><div class="demora"></div></div>';
+    el.querySelector('.txt').textContent=texto||'carregando\u2026';
+    (document.body||document.documentElement).appendChild(el);
+    timer=setTimeout(function(){
+      if(!el)return;
+      var d=el.querySelector('.demora');
+      d.innerHTML='<div style="color:#ffd34d;font:700 14px system-ui;margin-top:10px">\u23f3 Demorando mais que o normal \u2014 pode ser o servidor renovando o acesso. Nada foi perdido.</div>';
+      var b=document.createElement('button');b.type='button';b.textContent='\u21bb Tentar de novo';
+      b.onclick=function(){location.reload();};d.appendChild(b);
+    },10000);
+  };
+  window.thorLoadingFim=function(){
+    if(timer)clearTimeout(timer);timer=null;
+    if(!el)return;var e=el;el=null;e.style.opacity='0';
+    setTimeout(function(){e.remove();},260);
+  };
+})();
+</script>
+<script>thorLoading('carregando a solução do THOR…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
+<div class="wrap"><main>
 <div class="muted">SÓ ADM · não aparece no desafio público</div>
 <h1>🧠 Solução do THOR — desafios de hoje</h1>
 <p class="muted">Ele só mexe o <b style="color:#ff8a8a">vermelho</b>. Só os desafios reais postados do dia, com a solução dele gerada ao postar. Vê lance a lance, dá a nota e retruca ele: entra no mental dele na absorção das 04:00, igual avaliação humana. Enviar um por um: opinião dele abre, retruca embaixo e o recibo cai no inbox depois da absorção das 04:00.</p>
@@ -115,7 +162,7 @@ label.lab{display:block;font-size:12px;font-weight:750;letter-spacing:.06em;text
 </div>
 <div class="row" id="abertoChips"></div>
 <div class="tabs" id="tabs"></div>
-<section class="card" id="panel"><p class="muted" id="status">Carregando…</p></section>
+<section class="card" id="panel"><p class="muted" id="status">Carregando a solução do THOR…</p></section>
 <div id="thorOpiniaoModal" role="dialog" aria-modal="true" aria-label="Opinião do THOR" style="position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(5,4,12,.86)">
  <div style="width:min(640px,100%);max-height:92vh;overflow:auto;background:#171529;border:2px solid #7655dd;border-radius:16px;padding:18px;color:#f5f2ff;box-shadow:0 18px 50px #000c">
   <h2 style="margin:0 0 8px">🧠 Opinião do THOR</h2>
@@ -609,6 +656,7 @@ const params=new URLSearchParams(location.search);
 let date=/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')||'')?params.get('date'):hojeBR();
 let desafio=Math.min(5,Math.max(1,Number(params.get('desafio'))||1));
 let feedbacks={},solucoes={},anim=null,me=null,animPausado=false,animToggle=null;
+const solMaximizado=new Set(); // respondido abre minimizado/trancado (30/12)
 let rating=null,ratingValue=null,starsSel=0;
 const ESCALA_ACAO={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Bom',5:'Muito bom'};
 const ESCALA_SOLUCAO={1:'Muito ruim',2:'Ruim',3:'Mais ou menos',4:'Boa',5:'Muito boa'};
@@ -829,6 +877,19 @@ async function render(){
   }
   renderTabs();
   const fb=feedbacks[desafio];
+  if(fb&&!solMaximizado.has(desafio)){
+    const prox=[1,2,3,4,5].find(n=>!feedbacks[n]);
+    panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center">'
+      +'<div><b style="font-size:18px">Desafio '+desafio+' · ✓ respondido '+(fb.stars||'?')+'/5</b>'
+      +'<div class="muted">🔒 Minimizado e trancado — voto travado, não dá pra editar. Maximiza só pra rever.</div></div>'
+      +'<div class="row"><button type="button" id="solMaximizar" style="font-weight:900;padding:12px 18px">⤢ Maximizar pra rever</button>'
+      +(prox?'<button type="button" id="solProximoAberto" class="primary">Próximo não feito: Desafio '+prox+' ›</button>':'')
+      +'</div></div>';
+    $('solMaximizar').onclick=()=>{solMaximizado.add(desafio);render();};
+    const pb=$('solProximoAberto');
+    if(pb)pb.onclick=()=>{desafio=prox;stopAnim();render();window.scrollTo({top:0,behavior:'smooth'});};
+    return;
+  }
   /* Rascunho completo da solucao no localStorage, separado por
      adm + dia + desafio. Etapa 1 = estrelas/comentarios por acao,
      nota da solucao e "o que tu farias". Etapa 2 = retrucada e
@@ -1250,7 +1311,36 @@ async function render(){
     $('field').scrollIntoView({behavior:'smooth',block:'center'});
     selectSingle(Number(b.dataset.lance??b.dataset.verLance));
   });
+  if(fb){
+    // Maximizado respondido = só leitura: tudo trancado menos rever
+    // o lance (play/lances/ordem) e minimizar. Voto não edita.
+    const bar=document.createElement('div');
+    bar.className='row';bar.style.cssText='justify-content:space-between;margin-bottom:12px';
+    bar.innerHTML='<b>🔒 Desafio '+desafio+' respondido '+(fb.stars||'?')+'/5 — só leitura, voto travado</b>'
+      +'<button type="button" id="solMinimizar" style="font-weight:900">⤡ Minimizar</button>';
+    panel.prepend(bar);
+    $('solMinimizar').onclick=()=>{solMaximizado.delete(desafio);stopAnim();render();};
+    panel.querySelectorAll('textarea,input,select').forEach(el=>{
+      if(el.id==='plBar')return; el.disabled=true; el.readOnly=true;});
+    // Voto (estrela/acoes/nota/comentarios) trancado. Retrucada e
+    // azul sao etapa 2, nao voto: so eles abrem, e so se ainda nao
+    // foram enviados — funcao existente nao some.
+    const etapa2Aberta=!String(fb.retrucada||'').trim();
+    panel.querySelectorAll('button').forEach(b=>{
+      if(['plPlay','plAll','plOrdem','solMinimizar'].includes(b.id)||
+         b.hasAttribute('data-lance')||b.hasAttribute('data-ver-lance'))return;
+      if(etapa2Aberta&&(b.id==='save'||b.hasAttribute('data-blue-pos')||
+         b.hasAttribute('data-blue-total-nota')||
+         b.hasAttribute('data-blue-total-naosei')))return;
+      b.disabled=true;});
+    if(etapa2Aberta){
+      for(const id of ['retrucada','blueTotalComment']){
+        const el=$(id); if(el){el.disabled=false;el.readOnly=false;}}
+    }
+    const sv=$('save'); if(sv&&!etapa2Aberta)sv.style.display='none';
+  }
   $('save').onclick=async()=>{
+    if(feedbacks[desafio]&&String(feedbacks[desafio].retrucada||'').trim())return; // voto travado nao edita
     const st=$('saveStatus');
     const faltam=sol.ordens.map(o=>Number((o.match(/^#(\d+)/)||[])[1])||0)
       .filter(num=>num&&!acaoStars[num]&&!acaoSemNota[num]);
@@ -1272,7 +1362,7 @@ async function render(){
         solucao:{gol:sol.gol,lances:sol.path.length,passes:sol.passes,
           movimentos:sol.movimentos,thorNota:sol.nota,ordens:sol.ordens}};
       const d=await api('/thor-desafios/feedback',{method:'POST',body:JSON.stringify(payloadBase)});
-      feedbacks[desafio]=d.feedback;
+      feedbacks[desafio]=d.feedback;solMaximizado.delete(desafio);
       /* So limpa depois do servidor confirmar. Primeiro envio limpa
          a etapa 1 e preserva a etapa 2; segundo envio tambem leva
          a etapa 1 revisada no mesmo payload, entao limpa as duas. */
@@ -1308,13 +1398,15 @@ async function render(){
         }catch(e){opiniaoStatus.textContent=e.message;
           om.querySelectorAll('[data-opiniao-veredito]').forEach(x=>x.disabled=false);}
       });
-      document.getElementById('thorOpiniaoFechar').onclick=()=>{om.style.display='none';};
+      document.getElementById('thorOpiniaoFechar').onclick=()=>{om.style.display='none';
+        const prox=[1,2,3,4,5].find(n=>!feedbacks[n]);
+        if(prox){desafio=prox;render();window.scrollTo({top:0,behavior:'smooth'});}else render();};
       document.getElementById('thorOpiniaoRever').onclick=()=>{om.style.display='none';
         const cv=document.getElementById('field');
         if(cv){cv.scrollIntoView({behavior:'smooth',block:'center'});cv.click();}
         const st2=document.getElementById('status');
         if(st2)st2.innerHTML='<span class="ok">▶ Revendo o lance. Fechar o popout não perde nada: tua estrela/feedback já tão gravados e relidos; manda pra ele quando quiseres nos botões embaixo.</span>';};
-      document.getElementById('thorOpiniaoRetrucar').onclick=()=>{om.style.display='none';const t=document.getElementById('retrucada');if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();}};
+      document.getElementById('thorOpiniaoRetrucar').onclick=()=>{om.style.display='none';solMaximizado.add(desafio);render();const t=document.getElementById('retrucada');if(t&&!t.disabled){t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();}};
       document.getElementById('thorOpiniaoProximo').onclick=()=>{om.style.display='none';const prox=[1,2,3,4,5].find(n=>!feedbacks[n]);if(prox){desafio=prox;render();window.scrollTo({top:0,behavior:'smooth'});}};
     }catch(e){st.innerHTML='<span class="error">'+e.message+'</span>'}
     $('save').disabled=false;
@@ -1338,7 +1430,8 @@ async function loadPend(){
 }
 async function loadDay(){
   stopAnim();
-  await loadPend();render();
+  try{await loadPend();render();}
+  finally{if(window.thorLoadingFim)thorLoadingFim();}
 }
 /* Calendário próprio: o nativo não aceita cor por dia.
    🟢 círculo verde = dia postado em aberto (falta responder)
@@ -1407,9 +1500,9 @@ $('nextDay').onclick=()=>shiftDay(1);
 (async()=>{
   try{
     me=await api('/me');
-    if(me.role!=='owner'){$('panel').innerHTML='<p class="error">Só o adm (jojos) vê a solução do THOR. Tu estás logado como '+(me.name||me.reviewerId)+'.</p>';return}
+    if(me.role!=='owner'){if(window.thorLoadingFim)thorLoadingFim();$('panel').innerHTML='<p class="error">Só o adm (jojos) vê a solução do THOR. Tu estás logado como '+(me.name||me.reviewerId)+'.</p>';return}
     loadDay();
-  }catch(e){$('panel').innerHTML='<p class="muted">'+e.message+'</p>'}
+  }catch(e){if(window.thorLoadingFim)thorLoadingFim();$('panel').innerHTML='<p class="muted">'+e.message+'</p>'}
 })();
 </script>
 <!-- Inbox do avaliador: botão flutuante chamativo + popout -->
