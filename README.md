@@ -1,6 +1,6 @@
 # JOJO Haxball — Tactical Board & Replay Studio
 
-**Live: [tacticalboardhaxball.netlify.app](https://tacticalboardhaxball.netlify.app/)** — free, runs in the browser, nothing to install.
+**Live: [haxballboard.netlify.app](https://haxballboard.netlify.app/)** — free, runs in the browser, nothing to install.
 
 Draw the play before the match, then open the replay after it and see what actually happened. That's the whole idea.
 
