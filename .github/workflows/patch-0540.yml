@@ -1,0 +1,31 @@
+name: patch-0540
+on:
+  push:
+    branches: [patch-0540-upload]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extrair zip na raiz e commitar na main
+        run: |
+          set -e
+          git fetch origin patch-0540-upload
+          if ! git cat-file -e origin/patch-0540-upload:thor-PATCH-auditoria-principais-20261230-0540.zip 2>/dev/null; then echo "zip ainda nao enviado"; exit 0; fi
+          git show origin/patch-0540-upload:thor-PATCH-auditoria-principais-20261230-0540.zip > /tmp/patch.zip
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          unzip -o /tmp/patch.zip -d /tmp/extract
+          find /tmp/extract -maxdepth 2 | head -100
+          cp -a /tmp/extract/. .
+          git config user.name "JOJOMDS11"
+          git config user.email "JOJOMDS11@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "sem mudancas"; exit 0; fi
+          git commit -m "auditoria principais"
+          git push origin main
