@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": true
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "tacticalboardhaxball.vercel.app"
+        }
+      ],
+      "destination": "https://haxballboard.netlify.app/:path*",
+      "permanent": true
+    }
+  ]
+}
