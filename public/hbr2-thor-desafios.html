@@ -1007,7 +1007,7 @@ async function render(){
       :'<div><div class="muted">🧠 NOTA DO THOR (só adm)</div><div class="nota">'+(sol.nota!=null?sol.nota:'sem nota')+'</div></div>'
        +'<span class="chip">'+(sol.gol?'⚽ <b>achou gol</b>':'❌ <b>não achou gol</b>')+'</span>')
     +(sol.provaSelada?.selada?'<span class="chip">🔐 prova selada <b>'+String(sol.provaSelada.hash||'').slice(0,8)+'</b>'+(sol.provaSelada.aberta?' · aberta':'')+'</span>':'<span class="chip">sem prova selada (dia antigo)</span>')
-    +'<span class="chip">lances <b>'+sol.path.length+'/'+sol.path.length+'</b></span>'
+    +'<span class="chip">lances <b>'+sol.path.length+'/2</b></span>'
     +'<span class="chip">passes <b>'+sol.passes+'</b></span>'
     +'<span class="chip">movimentos <b>'+sol.movimentos+'</b></span>'
     +(sol.name?'<span class="chip">'+String(sol.name).replace(/[<>&]/g,'')+'</span>':'')
@@ -1434,7 +1434,7 @@ async function loadPend(){
     for(const n of [1,2,3,4,5]){const s=solucaoDoDia(n);if(s)solucoes[n]=s}
     if(d.exameExterno)$('pendChip').title=d.exameExterno.note;
     window._exame=d.exameExterno||null;
-    $('pendChip').innerHTML=(d.exameExterno?('🎓 exame externo (sorteada replay real): <b>'+(d.exameExterno.concordancia===null?'sem dados':Math.round(d.exameExterno.concordancia*100)+'%')+'</b> em '+d.exameExterno.votos+' voto(s)'+(d.exameExterno.votos<10?' (amostra pequena, não é nota)':'')+' · '):'')
+    $('pendChip').innerHTML=(d.exameExterno?('🎓 exame externo (sorteada replay real): <b>'+(d.exameExterno.concordancia===null?'sem dados':Math.round(d.exameExterno.concordancia*100)+'%')+'</b> em '+d.exameExterno.votos+' voto(s) · '):'')
       +(d.postado
       ?'✓ postado · solução gerada ao postar · ':'ainda não postado · ')
       +'pendente pra absorção das 04:00: <b>'+d.pendenteAbsorcao+'</b>';
@@ -2181,45 +2181,7 @@ header .back{font-size:14px!important;padding:9px 12px!important}
   }).catch(function(){});
 })();
 </script>
-<style id="aud40-mandamentos">
-/* aud40 MANDAMENTOS jojos 30/12: tudo cabe na tela 100%, sem rolagem lateral,
-   sem zoom manual, paginacao curta, monitor dele (viewport estreita c/ lateral) */
-*,*::before,*::after{box-sizing:border-box!important}
-html,body{overflow-x:clip!important;max-width:100vw!important}
-body{font-size:15px!important}
-.wrap,.container,main.wrap{width:min(1240px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;margin-left:auto!important;margin-right:auto!important}
-main{max-width:100vw}
-img,video,svg,iframe{max-width:100%!important;height:auto}
-canvas{max-width:100%!important}
-table{max-width:100%!important}
-.card,section.card{padding:clamp(10px,1.6vw,16px)!important}
-h1{font-size:clamp(22px,3vw,32px)!important;line-height:1.15!important}
-h2{font-size:clamp(17px,2.2vw,21px)!important}
-header{position:static!important}
-.thor-big-nav a.thor-big,.big-nav a{padding:9px 12px!important;font-size:14px!important;min-height:0!important}
-.pager button,.pager a{padding:6px 10px!important;font-size:13px!important}
-#thorInboxBtn{font-size:13px!important;padding:8px 12px!important;right:10px!important;bottom:10px!important}
-button{max-width:100%}
-/* mapa de calor: era campo 1120px + explica 19px = gigante na tela dele */
-#mapa-calor{max-width:880px!important;margin:10px auto!important;padding:14px!important}
-#mapaBox .campo-bazinga,.campo-bazinga{width:min(680px,100%)!important;max-width:680px!important;margin:6px auto!important}
-#mapaBox .zona-calor{font-size:15px!important}
-.campo-bazinga .jogador{width:26px!important;height:26px!important;font-size:9px!important;border-width:2px!important}
-.zona-calor.trava-aqui::after{font-size:10px!important;padding:1px 5px!important}
-#mapaExplica{font-size:14px!important;line-height:1.45!important;padding:10px 12px!important;font-weight:700!important}
-#mapa-calor>p.stat-sub{font-size:13px!important;max-width:760px!important}
-#mapaBox p.stat-sub{font-size:12px!important;text-align:center}
-.mapa-op-btn{padding:8px 10px!important;font-size:14px!important;margin:4px 0!important}
-#mapaTexto{min-height:52px!important;font-size:14px!important}
-#mapaEnviar,#mapaEnviarZona,#mapaGerar{padding:9px 14px!important;font-size:14px!important}
-/* cofre/avaliacao/desafio: grande mas cabendo */
-.cofre-grid,.cofre-wrap{max-width:1240px!important}
-@media(max-width:1100px){
- .wrap,.container{width:calc(100vw - 12px)!important}
- .card,section.card{padding:10px!important}
- #mapaBox .campo-bazinga{width:100%!important}
-}
-</style></body>
+</body>
 </html>
 <script>
 // patch1705 solucao: trocar data recarrega com ?date= e titulo acompanha
