@@ -106,7 +106,7 @@ kbd{display:inline-block;min-width:14px;margin-left:6px;padding:1px 6px;border:1
     <ol>
       <li><b>Escolha quem.</b> Clique num vermelho ou use <b><span data-tecla="j1"></span> <span data-tecla="j2"></span> <span data-tecla="j3"></span></b>. O contorno dele fica na cor da ação escolhida.</li>
       <li><b>✥ Mover (<span data-tecla="mover"></span>).</b> Arraste o jogador, ou aperte a tecla e clique no lugar. O <b>THOR decide o limite de cada lance</b>: de <b>3 a 5 movimentos</b>.</li>
-      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro ou num ponto do campo. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>. Depois de marcar o passe, use <b>⏱ Esperar movimento</b> pra segurar a bola até o companheiro chegar no ponto futuro — o fantasma mostra só o receptor e a trajetória da bola. <b>Força do passe</b> ajusta a velocidade: fraca o azul intercepta, forte o receptor pode não dominar. O azul <b>não vê o passe planejado</b> e sem fantasma, mas <b>pressiona e cobre o lance inteiro</b>: só a interceptação atrasa depois que a bola sai — esperar é risco.</li>
+      <li><b>↗ PASSE (<span data-tecla="passe"></span>), contorno azul.</b> Clique num companheiro pra passar pra ele, ou num ponto do campo. <b>Segurar e arrastar um boneco vermelho faz ele correr</b> pra onde tu arrastar — mesmo com PASSE ativado, igual na Sala de Replays. Depois do passe marcado, <b>CARREGAR libera pra todos</b>: seleciona quem tu quer (1, 2, 3), aperta CARREGAR e arrasta pro ponto futuro dele no mapinha. O <b>THOR decide de 1 a 4 passes</b> por lance. Os contadores de movimentos, passes e chute <b>resetam a cada lance</b>. Depois de marcar o passe, use <b>⏱ Esperar movimento</b> pra segurar a bola até o companheiro chegar no ponto futuro — o fantasma mostra só o receptor e a trajetória da bola. <b>Força do passe</b> ajusta a velocidade: fraca o azul intercepta, forte o receptor pode não dominar. O azul <b>não vê o passe planejado</b> e sem fantasma, mas <b>pressiona e cobre o lance inteiro</b>: só a interceptação atrasa depois que a bola sai — esperar é risco.</li>
       <li><b>➜ Dominar e se mover (<span data-tecla="carregar"></span>), contorno verde.</b> Quem está com a bola, ou quem vai receber o passe, domina e se move arrastando pelo caminho do mouse, curvando com vários pontos (conta 1 movimento). No <b>Fácil</b> dá pra <b>pré-visualizar</b> só teu time, sem o azul; no Difícil não.</li>
       <li><b>⚽ CHUTE (<span data-tecla="chute"></span>), contorno laranja.</b> Clique ou arraste na direção do gol.</li>
       <li><b>Jogar lance (<span data-tecla="jogar"></span>).</b> No Lance 1, corridas e passe saem juntos. Se a bola continuar com você, planeje o próximo passe.</li>
@@ -648,8 +648,12 @@ async function ensureChallengeIdentity(){
         return challengeIdentity;
       }catch(_){challengeIdentity=null}
     }
-    const suffix=Math.random().toString(36).slice(2,6).toUpperCase();
-    const nickname=('Jogador-'+suffix).slice(0,20);
+    // patch2255 identidade estavel: apelido/seed guardados uma vez;
+    // falha transitoria no /me nao cria visitante novo com outro nome.
+    let seed=null;try{seed=localStorage.getItem('jojo.challenge.guestSeed.v1')}catch(_){}
+    if(!seed){seed=Math.random().toString(36).slice(2,6).toUpperCase();
+      try{localStorage.setItem('jojo.challenge.guestSeed.v1',seed)}catch(_){}}
+    const nickname=(cached?.nickname||('Jogador-'+seed)).slice(0,20);
     const created=await challengeApi('/api/challenge/guest',{method:'POST',body:{nickname,nicknameSet:false}});
     challengeIdentity={...created.profile,token:created.token};
     saveChallengeIdentity();showChallengeIdentity();
@@ -4050,5 +4054,113 @@ body.painelThorFechado #layoutLab2000{grid-template-columns:minmax(0,1fr)!import
    addEventListener('pointerup',fim);
   },true);
  }
+})();
+</script>
+<style id="patch2255css">
+/* patch2255: vidas bonitas em chips, Esperar/Forca embaixo das lupas,
+   modais sem topo cortado (iframe alto) e Proximo no lugar certo */
+#hud2255{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(var(--campo2000,1040px),97vw);margin:8px auto;box-sizing:border-box}
+#hud2255 .chip2255{flex:1 1 150px;text-align:center;background:#221d29;border:2px solid #3d2b4c;border-radius:10px;padding:8px 10px;color:#e8dced;font-weight:700;font-size:15px}
+#hud2255 .vidas2255{border-color:#ff5a67;background:#2b1220}
+#hud2255 .vidas2255 b{color:#ff5a67;font-size:22px;letter-spacing:4px;text-shadow:0 0 8px #ff5a6766}
+#hud2255 .vidas2255 .perdida{color:#5a4350;text-shadow:none}
+#st{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+#passWaitRow{width:min(var(--campo2000,1040px),97vw)!important;margin:6px auto!important;box-sizing:border-box}
+#howToPlayDialog{align-items:flex-start!important}
+#howToPlayCard{margin:auto}
+#win{align-content:start!important;justify-items:center;padding-top:24px!important;overflow:auto}
+#win>*{max-width:min(560px,94vw)}
+#comunidade{scroll-padding-top:8px}
+</style>
+<script>
+// patch2255 (jojos 22:55 + auditoria): vidas antigas bonitas em chips;
+// Esperar/Forca em cima embaixo das lupas; CARREGAR libera depois do
+// passe pra TODOS (quem passou corre pro ponto futuro no mapinha);
+// timer nao corre no menu/modal e prazo vencido salvo nao estoura ao
+// abrir; modais sem topo cortado + Esc; Proximo no lugar certo.
+(()=>{const $=id=>document.getElementById(id);
+ // --- HUD vidas/etapa/movimentos/passes ---
+ const palco=$('palco2000'),canvas=$('c');
+ let hud=$('hud2255');
+ if(!hud&&palco){hud=document.createElement('div');hud.id='hud2255';hud.setAttribute('aria-live','polite');palco.before(hud);}
+ const pintaHud=()=>{if(!hud)return;try{
+   const mv=o.mv.filter(Boolean).length;
+   const coracoes='♥'.repeat(Math.max(0,lives))+'<span class="perdida">'+'♥'.repeat(Math.max(0,3-lives))+'</span>';
+   hud.innerHTML='<span class="chip2255">Etapa '+lance+'/3</span>'+
+    '<span class="chip2255 vidas2255">Vidas <b>'+coracoes+'</b></span>'+
+    '<span class="chip2255">Movimentos '+mv+'/'+max()+' neste lance</span>'+
+    '<span class="chip2255">Passes '+plannedPasses(o)+'/'+passMax()+' neste lance</span>'+
+    '<span class="chip2255">'+(plannedShot(o)?'Finalização planejada':'Finalização livre')+'</span>';
+ }catch(_){}};
+ // --- Esperar/Forca embaixo das lupas (zoom2000), antes do campo ---
+ const arrumaSliders=()=>{const zoom=$('zoom2000'),sl=$('passWaitRow');
+   if(zoom&&sl&&sl.previousElementSibling!==zoom)zoom.after(sl);};
+ arrumaSliders();setTimeout(arrumaSliders,400);setTimeout(arrumaSliders,1500);
+ // --- CARREGAR depois do passe: todos podem correr pro ponto futuro ---
+ const receptorAtual=()=>{try{return typeof domina=='function'?domina()?.i??null:null}catch(_){return null}};
+ const passeMarcado=()=>{try{return plannedPasses(o)>0||!!o.k}catch(_){return false}};
+ const cgVelho=$('cg');
+ if(cgVelho&&!cgVelho.dataset.p2255){
+  const cg=cgVelho.cloneNode(true);cg.dataset.p2255='1';cgVelho.replaceWith(cg);
+  cg.onclick=()=>{if(busy)return;
+   const rec=receptorAtual();
+   // depois do passe, quem esta selecionado (GK/VL/PV) carrega/corre;
+   // sem passe marcado, carrega quem tem a bola (como antes).
+   const i=(passeMarcado()&&typeof sel=='number')?sel:(rec??sel);
+   if(i==null)return say('Carregar: precisa de alguém com a bola ou recebendo o passe marcado.');
+   sel=i;mode='carregar';draw();
+   say(i===rec?NM[i]+' carrega: clique ou arraste pra onde ele vai com a bola (conta 1 movimento).'
+     :NM[i]+' corre depois do passe: segure e arraste pro ponto futuro dele no mapinha (conta 1 movimento).');};
+ }
+ // arrastar no campo com CARREGAR e selecionado sem bola = corre pro
+ // ponto futuro (fantasma), sem virar carregar do receptor.
+ document.addEventListener('pointerdown',e=>{
+  if(busy||mode!=='carregar'||!passeMarcado()||typeof sel!=='number')return;
+  if(!canvas||e.target!==canvas)return;
+  const rec=receptorAtual();if(sel===rec)return;
+  const i=sel;e.preventDefault();e.stopPropagation();
+  if(!o.mv[i]&&o.mv.filter(Boolean).length>=max())
+   return say('Sem movimento sobrando pra '+NM[i]+' correr depois do passe.');
+  save();let arrastou=false;
+  const move=ev=>{const q=pt(ev);arrastou=true;
+   o.mv[i]={x:cl(q.x,PLAYER_LIMIT_X),y:cl(q.y,PLAYER_LIMIT_Y)};draw();
+   say(NM[i]+' corre pro ponto futuro: solta onde ele vai depois do passe.');};
+  const fim=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',fim);
+   if(!arrastou){const q=pt(ev);o.mv[i]={x:cl(q.x,PLAYER_LIMIT_X),y:cl(q.y,PLAYER_LIMIT_Y)};}
+   draw();say(NM[i]+' vai correr pra esse ponto depois do passe. Jogar lance quando quiser.');};
+  addEventListener('pointermove',move);addEventListener('pointerup',fim);
+ },true);
+ // --- timer: nao corre no menu/modal; prazo vencido nao estoura ---
+ try{
+  const mostraAntes=mostraItem;
+  mostraItem=function(){try{if(SEQ?.hard&&SEQ.prazo&&SEQ.prazo<Date.now()&&SEQ.res.length<=SEQ.i){SEQ.prazo=null;SEQ.resta=null;}}catch(_){}
+   return mostraAntes.apply(this,arguments);};
+ }catch(_){}
+ setInterval(()=>{try{
+   if(!SEQ?.prazo)return;
+   const modalAberto=document.body.classList.contains('casa')||
+     !$('howToPlayDialog')?.hidden||!!document.getElementById('infDifBoxFinal')||
+     ($('win')&&$('win').style.display==='grid');
+   if(modalAberto)SEQ.prazo+=250; // congela o relogio no menu/modal
+ }catch(_){}},250);
+ // --- modais: topo visivel mesmo com pagina rolada + Esc + Proximo ---
+ const win=$('win');
+ if(win&&!win.dataset.p2255){win.dataset.p2255='1';
+  new MutationObserver(()=>{if(win.style.display==='grid'){
+    win.scrollTop=0;win.scrollIntoView({block:'start'});
+    setTimeout(()=>$('nx')?.focus({preventScroll:true}),60);}})
+   .observe(win,{attributes:true,attributeFilter:['style']});}
+ const dlg=$('howToPlayDialog');
+ if(dlg&&!dlg.dataset.p2255){dlg.dataset.p2255='1';
+  new MutationObserver(()=>{if(!dlg.hidden){dlg.scrollTop=0;
+    $('howToPlayCard')?.scrollTo?.(0,0);}})
+   .observe(dlg,{attributes:true,attributeFilter:['hidden']});}
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  const com=document.getElementById('comunidade');
+  if(com&&!com.hidden){com.hidden=true;e.preventDefault();}});
+ const draw2255=draw;draw=function(f){draw2255(f);pintaHud();
+  const cg=$('cg');if(cg&&passeMarcado()&&typeof sel=='number'&&sel!==receptorAtual())
+   cg.innerHTML='➜ CARREGAR '+NM[sel]+' <kbd>V</kbd>';};
+ pintaHud();
 })();
 </script>

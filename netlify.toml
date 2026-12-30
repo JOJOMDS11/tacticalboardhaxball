@@ -148,6 +148,18 @@
 
 # Desconhecida (inclui /* literal vindo de redirect velho): 404 de verdade, sem cair no desafio.
 [[redirects]]
+  from = "/twitch"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/youtube"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/404.html"
   status = 404

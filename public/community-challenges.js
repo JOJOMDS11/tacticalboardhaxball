@@ -17,6 +17,8 @@
 
   const isGoogle = () => challengeIdentity?.provider === 'google';
   const seen = () => { try { return Number(localStorage.getItem('jojoComunidadeVisto')) || 0; } catch (_) { return 0; } };
+  // patch2255: Esc fecha a comunidade; topo sempre visivel
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !screen.hidden) close(); });
   const close = () => { screen.hidden = true; screen.classList.remove('editando'); document.body.style.minHeight = ''; };
   const askLogin = () => { close(); $('contaBtn')?.click(); };
 
@@ -25,7 +27,7 @@
     const status = el('small', note || 'Carregando...');
     box.replaceChildren(btn('✕ Fechar', close), el('h2', '🌍 Desafios da comunidade'),
       isGoogle() ? btn('＋ Criar meu desafio', editor) : btn('Entre com o Google para criar e dar nota', askLogin), status);
-    screen.hidden = false;
+    screen.hidden = false; screen.scrollTop = 0;
     try {
       await ensureChallengeIdentity();
       const data = await challengeApi('/api/challenge/community');

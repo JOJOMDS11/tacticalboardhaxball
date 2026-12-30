@@ -1369,6 +1369,7 @@ export function resumoDecisaoCofre(entries) {
       'dúvida só com motivo escrito; sem forçar 50%' };
 }
 
+let timelineCache2255 = null; // patch2255 cache timeline cofre (processo)
 export function createHandler({ store: storeRaw, env }) {
   const store = wrapStoreRetry(storeRaw);
   // Até 5 avaliadores independentes: 1 (jojos, owner) e 2 (kun) obrigatórios;
@@ -2216,7 +2217,16 @@ export function createHandler({ store: storeRaw, env }) {
             { id, ...registro }).catch(() => false);
         }
       };
+      // patch2255: timeline com cache de 60s no processo — /cofre
+      // nao recalcula absorcoes antigas a cada abertura (timeout).
       const timelineCofre = async () => {
+        if (timelineCache2255 && Date.now() - timelineCache2255.at < 60000)
+          return timelineCache2255.valor;
+        const valor = await timelineCofreSemCache();
+        timelineCache2255 = { at: Date.now(), valor };
+        return valor;
+      };
+      const timelineCofreSemCache = async () => {
         const eventos = (await getMany(
           await store.list('thor-cofre/timeline/')))
           .filter(e => e && typeof e === 'object' && e.tipo);
@@ -2275,7 +2285,7 @@ export function createHandler({ store: storeRaw, env }) {
             (contagens.porMarca[e.marca] || 0) + 1;
         }
         const atualCofre = (await cofreEntries().catch(()=>[])).length;
-        return { contagens: { ...contagens, atual: atualCofre, cap: COFRE_CAP, atualTexto: atualCofre + '/' + COFRE_CAP }, eventos: eventos.slice(0, 200),
+        return { contagens: { ...contagens, atual: atualCofre, cap: COFRE_CAP, atualTexto: atualCofre + '/' + COFRE_CAP }, eventos: eventos.slice(0, 80),
           note: 'Só adm, sem inbox. Apagou = saiu do cofre (opinião ' +
             'dele já capturada pra neural antes do delete); salvou = ' +
             'marcou/manteve; salvou-apos-feedback = revisou com ' +

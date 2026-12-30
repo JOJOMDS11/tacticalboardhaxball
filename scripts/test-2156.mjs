@@ -3,7 +3,7 @@ const toml=fs.readFileSync('netlify.toml','utf8'),red=fs.readFileSync('public/_r
 for(const r of ['/replays','/replay','/desafios','/tactical-board'])ok(toml.includes('from = "'+r+'"')&&red.includes(r+' /index.html 200!'),'rota '+r);
 ok(toml.includes('to = "/404.html"')&&toml.includes('status = 404'),'desconhecida 404 netlify');
 ok(!toml.includes('to = "/index.html"\n  status = 200\n\n# Headers'),'sem fallback SPA /* pro index');
-ok(main.includes("patch2156")&&main.includes("'/replays':'replays'")&&main.includes("'/desafios':'challenge'")&&main.includes("'/tactical-board':'tactical'"),'main.js aba pelo pathname');
+ok(main.includes("patch2255")&&main.includes("'/replays':'replays'")&&main.includes("'/desafios':'challenge'")&&main.includes("'/tactical-board':'tactical'"),'main.js aba pelo pathname');
 ok(main.includes("rota==='/*'"),'/* literal volta home');
 ok(ver.redirects.every(r=>!r.destination.endsWith('/*')),'vercel sem asterisco vazando');
 ok(ver.redirects.some(r=>r.destination.includes(':path+')),'vercel preserva caminho');

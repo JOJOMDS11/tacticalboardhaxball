@@ -1929,19 +1929,28 @@ document.getElementById('blueFormationSelect').addEventListener('change', () => 
 
 // Sistema de Abas
 class TabSystem {
-  constructor(){this.currentTab='tactical';this.initTabs();/*patch2156 rota limpa manda na aba; /* literal volta home*/const rota=location.pathname.replace(/\/+$/,'')||'/';const mapa={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical'};if(rota==='/*'||rota==='/%2A'||rota==='/%2a'){try{window.history.replaceState({},'', '/'+location.search+location.hash);}catch(_){}}else if(mapa[rota])this.switchTab(mapa[rota]);}
+  constructor(){this.currentTab='tactical';this.initTabs();
+    // patch2255: clicar aba TROCA a URL (pushState) e voltar/avancar
+    // do navegador troca a aba (popstate). Rota limpa manda na aba.
+    this.rotas={'/replays':'replays','/replay':'replays','/desafios':'challenge','/desafio':'challenge','/tactical-board':'tactical','/quadro-tatico':'tactical','/twitch':'stream','/youtube':'videos'};
+    this.urlDaAba={replays:'/replays',challenge:'/desafios',tactical:'/tactical-board',stream:'/twitch',videos:'/youtube'};
+    const rota=location.pathname.replace(/\/+$/,'')||'/';
+    if(rota==='/*'||rota==='/%2A'||rota==='/%2a'){try{window.history.replaceState({},'', '/tactical-board'+location.search+location.hash);}catch(_){}}
+    else if(this.rotas[rota])this.switchTab(this.rotas[rota],{semPush:true});
+    window.addEventListener('popstate',()=>{const r=location.pathname.replace(/\/+$/,'')||'/';const aba=this.rotas[r]||'tactical';if(aba!==this.currentTab)this.switchTab(aba,{semPush:true});});}
   initTabs(){
     document.querySelectorAll('.tab').forEach(button=>{
       button.addEventListener('click',()=>{const tabName=button.dataset.tab;if(tabName)this.switchTab(tabName);});
     });
   }
-  switchTab(tabName){
+  switchTab(tabName,opts={}){
     const activeButton=document.querySelector('[data-tab="' + tabName + '"]');
     const activeContent=document.getElementById(tabName + '-tab');
     if(!activeButton||!activeContent)return;
     document.querySelectorAll('.tab').forEach(tab=>tab.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content=>content.classList.remove('active'));
     activeButton.classList.add('active');activeContent.classList.add('active');this.currentTab=tabName;
+    if(!opts.semPush&&this.urlDaAba?.[tabName]){const alvo=this.urlDaAba[tabName]+(tabName==='replays'?location.search:'');if(location.pathname+location.search!==alvo){try{window.history.pushState({tab:tabName},'',alvo);}catch(_){}}}
     if(tabName==='replays')requestAnimationFrame(()=>{window.hbr2BoardReplay?.resizeHandler?.();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
     if(tabName==='tactical')requestAnimationFrame(()=>{resizeCanvas();placePlayers();if(roomSession)renderRoomDrawings(latestRoomDrawings,roomSession);});
   }

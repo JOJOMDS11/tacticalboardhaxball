@@ -1738,7 +1738,7 @@ const coleta = coletaData?.fundamentos || null;
               const inteiro=String(a.textoInteiro||a.opiniao||a.feedback||a.pensamento||"");
               const resumo=String(a.fezSentido||inteiro.split(/(?<=[.!?])\\s+/).slice(0,2).join(" ")||"—");
               const tdResumo=node("td","",resumo.length>220?resumo.slice(0,220)+"…":resumo);
-              if(inteiro.length>resumo.length||inteiro.length>220){
+              if(inteiro.length>0){ // patch2255: Ver mais SEMPRE (consistente entre cargas)
                 const vm=node("button","","Ver mais");vm.type="button";
                 vm.className="ver-mais-avaliador";
                 vm.addEventListener("click",()=>{
@@ -3706,8 +3706,14 @@ async function carregaTimeline(){try{const d=await api('/cofre');
    ...Object.entries(c.porMotivo||{}).map(([m,n])=>
     el('span','ct-chip',motivoLegivel(m)+': '+n)));
   pintaTimeline();
- }catch(e){$('ctStatus').textContent=
-  'Timeline indisponível agora: '+e.message}}
+ }catch(e){ // patch2255: timeline com retry 1x + botao, sem travar a pagina
+   if(!carregaTimeline._retry){carregaTimeline._retry=true;
+     $('ctStatus').textContent='Timeline demorou — tentando de novo…';
+     setTimeout(()=>{carregaTimeline._retry=false;carregaTimeline();},1500);return;}
+   $('ctStatus').textContent='Timeline indisponível agora: '+e.message+' ';
+   const bt=document.createElement('button');bt.type='button';bt.textContent='Tentar de novo';
+   bt.onclick=()=>{carregaTimeline._retry=false;carregaTimeline();};
+   $('ctStatus').append(bt);}}
 function pintaTimeline(){const box=$('ctTabela');box.replaceChildren();
  if(!ctEventos.length){box.append(el('div','empty',
   'Nenhum evento de cofre gravado ainda — nasce na próxima revisão/estudo.'));return}
@@ -4624,4 +4630,25 @@ button{min-height:36px}.ct-table td{vertical-align:middle}
   sec.append(texto,enviar.closest('.pager')||enviar);
   if(resp)sec.append(resp);}
 })();
+</script>
+<script>
+// patch2255 dados defasados declarados: fundamentos medidos numa
+// coleta anterior nao se misturam com a memoria atual sem aviso.
+(()=>{const avisa=()=>{try{
+  const panel=document.getElementById('understandingPanel');if(!panel)return;
+  const txt=panel.textContent||'';
+  const mFund=txt.match(/Medido na memória atual:\s*([\d.]+)\s*registros/);
+  const sub=document.getElementById('matchesSub')?.textContent||'';
+  const mMem=sub.match(/([\d.]+)\s*registros/);
+  if(!mFund||!mMem)return;
+  const fund=Number(mFund[1].replace(/\./g,'')),mem=Number(mMem[1].replace(/\./g,''));
+  let banner=document.getElementById('dadosDefasados2255');
+  if(fund&&mem&&fund<mem){
+   if(!banner){banner=document.createElement('p');banner.id='dadosDefasados2255';
+    banner.style.cssText='border:2px solid #ffe14a;border-radius:10px;padding:10px;background:#241a08;color:#ffe9a8;font-weight:700';
+    panel.prepend(banner);}
+   banner.textContent='⚠️ Fundamentos medidos numa coleta anterior ('+fund+' registros) e a memória atual já tem '+mem+' — regenera na próxima coleta/absorção das 04:00. Não mistura os dois números.';
+  }else banner?.remove();
+ }catch(_){}};
+ avisa();setInterval(avisa,3000);})();
 </script>
