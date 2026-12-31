@@ -986,61 +986,65 @@ section.layout{grid-template-columns:minmax(0,1.35fr) minmax(340px,.65fr)!import
 .aud69-jogadores .player-head{display:flex!important;justify-content:space-between!important;align-items:center!important}
 @media(max-width:1100px){section.layout{grid-template-columns:minmax(0,1fr)!important}.field-wrap{width:100%!important}}
 </style>
-<script id="jojos1914-avaliacao">
-(()=>{ // jojos1914-avaliacao: so hoje, contador dias nao fez, gravar replay
+
+
+<style id="jojos1925-campo">.field-wrap{width:min(100%,calc(47dvh*2.2222))!important;margin-inline:auto!important}</style>
+<script id="jojos1925-avaliacao">
+(()=>{ // jojos1925: so hoje, expandir 5/pagina, outros dias abrem, contador,
+       // gravar replay com anexo visivel antes de baixar/enviar
  const hoje=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
  let expandido=false;
  const aplica=()=>{
   const cal=document.getElementById('calendar');if(!cal)return;
   const rows=[...cal.querySelectorAll('tr.day-row')];
   if(!rows.length)return;
-  // contador: dias com lance e nao avaliados por ti por completo
   let naoFez=0;
   rows.forEach(r=>{const t=r.children[1]?.textContent||'',a=r.children[2]?.textContent||'';
    const total=Number(t.split('/')[0])||0,feitos=Number(a.split('/')[0])||0;
    if(total>0&&feitos<Math.min(total,5))naoFez++;});
-  let bar=document.getElementById('jojos1914Bar');
-  if(!bar){bar=document.createElement('div');bar.id='jojos1914Bar';
+  let bar=document.getElementById('jojos1925Bar');
+  if(!bar){bar=document.createElement('div');bar.id='jojos1925Bar';
    bar.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-weight:900';
    cal.before(bar);}
   bar.innerHTML='<span style="border:2px solid #ffe14a;border-radius:8px;padding:4px 10px">📅 Dias que tu não fez: '+naoFez+'</span>'+
-   '<button type="button" id="jojos1914Expandir">'+(expandido?'▾ Mostrar só hoje':'▸ Expandir dias (5 por página)')+'</button>'+
-   '<button type="button" id="jojos1914Gravar">⏺ Gravar/salvar replay</button><span id="jojos1914Msg"></span>';
-  bar.querySelector('#jojos1914Expandir').onclick=()=>{expandido=!expandido;aplica();};
-  bar.querySelector('#jojos1914Gravar').onclick=gravar;
+   '<button type="button" id="j25Expandir">'+(expandido?'▾ Mostrar só hoje':'▸ Expandir dias (5 por página)')+'</button>'+
+   '<button type="button" id="j25Gravar">⏺ Gravar/salvar replay</button>'+
+   '<span id="j25Anexo" style="display:none;border:2px solid #22c55e;border-radius:8px;padding:4px 10px"></span><span id="j25Msg"></span>';
+  bar.querySelector('#j25Expandir').onclick=()=>{expandido=!expandido;aplica();};
+  bar.querySelector('#j25Gravar').onclick=gravar;
   const pager=cal.querySelector('.pager');
   if(pager)pager.style.display=expandido?'':'none';
-  rows.forEach(r=>{r.style.display=(expandido||r.dataset.day===hoje())?'':'none';});
+  rows.forEach(r=>{
+   r.style.display=(expandido||r.dataset.day===hoje())?'':'none';
+   // outros dias ABREM: clique na linha abre as mesmas jogadas guardadas
+   if(!r.dataset.j25){r.dataset.j25='1';r.style.cursor='pointer';
+    r.addEventListener('click',ev=>{
+     if(ev.target.closest('button'))return;
+     const b=r.querySelector('[data-open-day]');if(b)b.click();});}
+  });
  };
  async function gravar(){
-  const msg=document.getElementById('jojos1914Msg');
+  const msg=document.getElementById('j25Msg'),anexo=document.getElementById('j25Anexo');
   const cv=document.getElementById('field');
   const nome='replay-avaliacao-'+hoje();
   try{
    if(!cv||!cv.captureStream||typeof MediaRecorder==='undefined')throw new Error('sem MediaRecorder');
-   const stream=cv.captureStream(30);
-   const rec=new MediaRecorder(stream,{mimeType:'video/webm'});
+   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
    const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
    const fim=new Promise(r=>rec.onstop=r);
-   rec.start();msg.textContent='⏺ Gravando o replay... aperta Reproduzir lance.';
+   rec.start();msg.textContent='⏺ Gravando... aperta Reproduzir lance.';
    const play=document.getElementById('playBtn');if(play)play.click();
    setTimeout(()=>{try{rec.stop()}catch(_){}},35000);
    await fim;
-   const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
-   a.download=nome+'.webm';a.click();
-   msg.textContent='✓ Replay salvo ('+nome+'.webm).';
-  }catch(e){
-   // fallback honesto: salva os dados do lance em JSON
-   try{const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({data:hoje(),salvoEm:new Date().toISOString()},null,2)],{type:'application/json'}));
-    a.download=nome+'.json';a.click();
-    msg.textContent='Gravador de vídeo indisponível aqui; salvei o registro do lance em JSON.';
-   }catch(_){msg.textContent='Não consegui gravar/salvar o replay neste navegador.';}
-  }
+   const blob=new Blob(chunks,{type:'video/webm'});
+   anexo.style.display='';anexo.textContent='📎 Anexo: '+nome+'.webm ('+Math.round(blob.size/1024)+' KB) — confere e baixa';
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download=nome+'.webm';a.textContent='⬇ Baixar anexo';anexo.append(' ',a);
+   msg.textContent='✓ Replay gravado, anexo visível aí do lado.';
+  }catch(e){msg.textContent='Não consegui gravar neste navegador.';}
  }
- const obs=new MutationObserver(()=>{clearTimeout(window.__j1914t);
-  window.__j1914t=setTimeout(aplica,250);});
+ const obs=new MutationObserver(()=>{clearTimeout(window.__j25t);
+  window.__j25t=setTimeout(aplica,250);});
  const cal=document.getElementById('calendar');
  if(cal)obs.observe(cal,{childList:true});
  setTimeout(aplica,800);setTimeout(aplica,2500);

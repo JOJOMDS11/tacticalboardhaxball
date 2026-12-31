@@ -1488,20 +1488,29 @@ export function motivoDuvidaCofre(e) {
 // quantas quiser (todas) + texto. Ajuda ele a pensar: resposta vira
 // reflexao estruturada, nao ordem. Ele faz mais perguntas depois.
 export function botoesDuvidaCofre(e) {
-  const cat = String(e?.category||'lance').replace(/_/g,' ');
+  // jojos1925-botoes-reais: botao e a duvida dele nesta jogada, nao tabela.
+  // Sai da nota, da conviccao, do tema que ele fica pensando, de quem e
+  // o jogador do anel e do criterio mais fraco/forte DESTA entrada.
+  const cat = String(e?.category || 'lance').replace(/_/g, ' ');
   const quem = quemDuvidaCofre(e);
-  const role = quem?.role || null;
-  const por = {
-    'GK|defensiva': ['Sair pra abafar era o certo','Ficar na linha era o certo','Saiu e abriu o gol','Ficou e deixou o chute livre','Tempo de sair foi errado'],
-    'GK|com bola': ['Saiu jogando certo','Demorou pra soltar a bola','Devia ter passado pro VL','Devia ter chutado pra frente','Posição anterior já tava errada'],
-    'GK|sem bola': ['Fechou bem o ângulo','Adiantou certo pra cortar','Ficou preso na linha','Saiu sem precisar','Posição anterior já tava errada'],
-    'VL|defensiva': ['VL pressionar era o certo','VL cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'],
-    'PV|defensiva': ['PV pressionar era o certo','PV cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'],
-    'com bola': ['Decidiu certo na hora','Demorou pra decidir','Devia ter passado antes','Devia ter chutado antes','Posição anterior já tava errada'],
-    'sem bola': ['Fechou bem a linha do passe','Chegou atrasado','Deu apoio certo pra quem tinha a bola','Correu atrás da jogada','Posição anterior já tava errada'],
-    'defensiva': ['Pressionar era o certo','Cobrir a linha era o certo','Pressionou e abriu o gol','Cobriu e deixou o chute livre','Tempo de sair foi errado'] };
-  return (por[role+'|'+cat] || por[cat] ||
-    ['Leitura dele tá certa','Leitura dele tá errada','Foi escolha errada','Foi tempo errado','Foi posição anterior errada']).slice(0,5);
+  const Q = quem ? 'o ' + quem.label : 'o jogador do anel amarelo';
+  const nota = Number.isFinite(Number(e?.notaThor)) ? Number(e.notaThor) : null;
+  const pref = e?.opiniao?.preferred === 'B' ? 'B' : 'A';
+  const pA = Number.isFinite(e?.opiniao?.probabilityA) ? e.opiniao.probabilityA : 0.5;
+  const conv = Math.round((pref === 'A' ? pA : 1 - pA) * 100);
+  const tema = String(e?.temaDuvida || '').trim();
+  const crits = Object.entries(e?.criterios || {})
+    .map(([c, v]) => [c, Number(v?.nota ?? v)]).filter(([, v]) => Number.isFinite(v))
+    .sort((a, b) => a[1] - b[1]);
+  const rotulo = { passe: 'o passe', decisao: 'a decisao', gk: 'fechar o gol', posicao: 'a posicao' };
+  const botoes = [];
+  if (tema) botoes.push('E isso mesmo que eu fico pensando: ' + tema);
+  if (nota !== null) botoes.push('Minha nota ' + nota + '/10 pra ' + Q + ' ta certa');
+  botoes.push('Com so ' + conv + '% de conviccao eu li certo, nao travei');
+  botoes.push('Travei no tempo da decisao d' + Q + ' (' + cat + ')');
+  if (crits.length) botoes.push('O ponto fraco foi ' + (rotulo[crits[0][0]] || crits[0][0]) + ' (' + crits[0][1] + '/10)');
+  botoes.push('A posicao anterior d' + Q + ' ja tava errada');
+  return [...new Set(botoes)].slice(0, 6);
 }
 export function perguntasDuvidaCofre(e, marcados=[]) {
   const cat = String(e?.category||'lance').replace(/_/g,' ');

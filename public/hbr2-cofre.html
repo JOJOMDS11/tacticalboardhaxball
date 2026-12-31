@@ -3352,34 +3352,38 @@ button{max-width:100%}
 </style>
 
 
-<script id="jojos1914-cofre">
-(()=>{ // jojos1914-cofre: forcar geracao das 3 duvidas + diagnostico se vazio
- const monta=()=>{
-  if(document.getElementById('jojos1914Forcar'))return;
-  const alvo=document.getElementById('cofreFeitas')||document.querySelector('h1,h2');
-  if(!alvo)return;
-  const bar=document.createElement('div');
-  bar.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;font-weight:900';
-  bar.innerHTML='<button type="button" id="jojos1914Forcar" style="border:3px solid #ffe14a;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer">🔥 FORÇAR 3 DÚVIDAS DO COFRE AGORA</button><span id="jojos1914CofreMsg"></span>';
-  alvo.after(bar);
-  bar.querySelector('#jojos1914Forcar').onclick=async()=>{
-   const msg=document.getElementById('jojos1914CofreMsg');
-   msg.textContent='Forçando o THOR a gerar as 3 dúvidas...';
-   try{
-    const r=await fetch('/api/thor-review/cofre/duvidas/forcar?v='+Date.now(),
-     {method:'POST',credentials:'same-origin',cache:'no-store',
-      headers:{'Content-Type':'application/json'},body:'{}'});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(d.error||('Erro '+r.status));
-    const n=(d.duvidas||[]).length;
-    msg.textContent=n>=3?'✓ 3 dúvidas geradas. Recarregando...':
-     'Gerou '+n+'/3 abertas. Diagnóstico: '+JSON.stringify(d.diagnostico||{})+
-     ' — se faltou jogada real, o estudo de replay precisa guardar mais (comando da VPS força isso).';
-    setTimeout(()=>location.reload(),900);
-   }catch(e){msg.textContent='Não forçou: '+e.message+' (só o adm força; entra como adm e tenta de novo).';}
-  };
+
+
+<script id="jojos1925-cofre">
+(()=>{ // jojos1925: SEM botao forcar; botoes mesma cor grade 3+3 marcador
+       // visivel; anexo de trecho visivel e vai junto no envio
+ const arruma=()=>{
+  document.querySelectorAll('#jojos1914Forcar').forEach(b=>b.remove());
+  document.querySelectorAll('button').forEach(b=>{
+   if(/FORÇAR 3 DÚVIDAS/i.test(b.textContent))b.closest('div')?.remove();});
+  document.querySelectorAll('button').forEach(todos=>{
+   if(todos.textContent.trim()!=='Marcar todos')return;
+   const row=todos.parentElement;if(!row||row.dataset.j25)return;row.dataset.j25='1';
+   row.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;align-items:stretch';
+   [...row.querySelectorAll('button')].forEach(b=>{
+    const pinta=()=>{const on=b.getAttribute('aria-pressed')==='true';
+     b.style.cssText='background:#7c3aed;color:#fff;font-weight:700;border:3px solid '+
+      (on?'#ffe14a':'transparent')+';border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center'+
+      (/posição anterior/i.test(b.textContent)?';font-size:.82em':'');
+     b.textContent=b.textContent.replace(/^☑ |^☐ /,'');
+     b.textContent=(on?'☑ ':'☐ ')+b.textContent;};
+    pinta();b.addEventListener('click',()=>setTimeout(pinta,0));});
+  });
+  const tray=document.getElementById('thorMomentosTray');
+  if(tray){tray.style.cssText+=';display:block;border:2px solid #22c55e;border-radius:10px;padding:8px;margin:8px 0;font-weight:900';
+   const n=(window.__thorMomentos||[]).length;
+   let lab=document.getElementById('j25AnexoLab');
+   if(!lab){lab=document.createElement('div');lab.id='j25AnexoLab';tray.prepend(lab);}
+   lab.textContent=n?'📎 Anexo(s) de trecho: '+n+' — vai junto quando tu enviar':'📎 Nenhum anexo de trecho ainda — grava um trecho pra anexar';}
  };
- setTimeout(monta,800);setTimeout(monta,2500);
+ new MutationObserver(()=>{clearTimeout(window.__j25ct);
+  window.__j25ct=setTimeout(arruma,200);}).observe(document.body,{childList:true,subtree:true});
+ setTimeout(arruma,600);setTimeout(arruma,2000);
 })();
 </script>
 </body>
