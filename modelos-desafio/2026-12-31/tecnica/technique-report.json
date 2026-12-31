@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "version": "hbr2-technique-mlp-v1",
+  "status": "trained",
+  "source": "HBR2 replay trajectories; labels from independent rule-based execution judge; ambiguous events excluded",
+  "eventCount": 93479,
+  "unknownOrRejected": {
+    "invalidMatch": 0,
+    "missingPlayerOrBall": 489,
+    "ambiguousContact": 56123,
+    "notKickLike": 829226
+  },
+  "curated": {
+    "events": 80629,
+    "matches": 301,
+    "trainingWeight": 2,
+    "priority": "curated-ingest-first"
+  },
+  "distinctMatches": 350,
+  "trainingMatches": 275,
+  "validationMatches": 75,
+  "classCounts": {
+    "poor": 36124,
+    "neutral": 30306,
+    "good": 27049
+  },
+  "validation": {
+    "examples": 21367,
+    "accuracy": 0.6668226704731596,
+    "balancedAccuracy": 0.6461434641463022,
+    "confusion": [
+      [
+        6751,
+        615,
+        1003
+      ],
+      [
+        924,
+        5505,
+        359
+      ],
+      [
+        3551,
+        667,
+        1992
+      ]
+    ]
+  },
+  "classification": {
+    "status": "provisional_rule_proxy",
+    "source": "whole-match holdout; rule-derived replay labels; no human ground truth",
+    "playJudgment": {
+      "accuracy": 0.6668,
+      "balancedAccuracy": 0.6461,
+      "examples": 21367,
+      "matches": 75,
+      "confusion": {
+        "poor": {
+          "poor": 6751,
+          "neutral": 615,
+          "good": 1003
+        },
+        "neutral": {
+          "poor": 924,
+          "neutral": 5505,
+          "good": 359
+        },
+        "good": {
+          "poor": 3551,
+          "neutral": 667,
+          "good": 1992
+        }
+      }
+    },
+    "playerPerformance": {
+      "status": "provisional_rule_proxy",
+      "accuracy": 0.4658,
+      "balancedAccuracy": 0.4484,
+      "players": 453,
+      "matches": 75,
+      "minimumActionsPerPlayer": 3,
+      "confusion": {
+        "poor": {
+          "poor": 61,
+          "neutral": 10,
+          "good": 0
+        },
+        "neutral": {
+          "poor": 221,
+          "neutral": 149,
+          "good": 0
+        },
+        "good": {
+          "poor": 7,
+          "neutral": 4,
+          "good": 1
+        }
+      },
+      "interpretation": "Desempenho observado do atleta nesta partida, agregado de pelo menos 3 ações; não representa habilidade permanente."
+    }
+  },
+  "targetAccuracy": 0.8,
+  "targetBalancedAccuracy": 0.8,
+  "evidenceRequirements": {
+    "minimumDistinctMatches": 50,
+    "minimumValidationMatches": 10,
+    "minimumLabeledEvents": 1000,
+    "minimumValidationEvents": 100
+  },
+  "enoughEvidence": true,
+  "achieved80": false,
+  "readiness": "in_progress",
+  "firstTouch": {
+    "attempts": 15430,
+    "good": 4869,
+    "neutral": 4052,
+    "poor": 6509,
+    "meanOutgoingSpeed": 33.355
+  },
+  "afterControl": {
+    "attempts": 23468,
+    "good": 7356,
+    "neutral": 6601,
+    "poor": 9511,
+    "meanOutgoingSpeed": 34.4
+  },
+  "firstTouchControlComparison": [
+    {
+      "incomingSpeedBand": "slow",
+      "firstTouchAttempts": 1894,
+      "afterControlAttempts": 3295,
+      "firstTouchMeanOutgoingSpeed": 21.362,
+      "afterControlMeanOutgoingSpeed": 27.815,
+      "difference": -6.453
+    },
+    {
+      "incomingSpeedBand": "medium",
+      "firstTouchAttempts": 2412,
+      "afterControlAttempts": 3996,
+      "firstTouchMeanOutgoingSpeed": 20.11,
+      "afterControlMeanOutgoingSpeed": 21.572,
+      "difference": -1.462
+    },
+    {
+      "incomingSpeedBand": "fast",
+      "firstTouchAttempts": 2736,
+      "afterControlAttempts": 4761,
+      "firstTouchMeanOutgoingSpeed": 26.306,
+      "afterControlMeanOutgoingSpeed": 28.61,
+      "difference": -2.304
+    },
+    {
+      "incomingSpeedBand": "very_fast",
+      "firstTouchAttempts": 8388,
+      "afterControlAttempts": 11416,
+      "firstTouchMeanOutgoingSpeed": 42.171,
+      "afterControlMeanOutgoingSpeed": 43.207,
+      "difference": -1.036
+    }
+  ],
+  "bodyAngleObservedEvents": 0,
+  "bodyAngleEstimatedEvents": 93479,
+  "note": "80% is measured on whole matches excluded from training. Rule labels are proxies, not human ground truth; insufficient or ambiguous evidence never counts as a success.",
+  "date": "2026-12-31",
+  "sourceRecords": 350,
+  "curatedRecords": 301
+}
