@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-31",
+  "status": "trained",
+  "eventCount": 93479,
+  "distinctMatches": 350,
+  "validationMatches": 75,
+  "validationAccuracy": 0.6668226704731596,
+  "validationBalancedAccuracy": 0.6461434641463022,
+  "enoughEvidence": true,
+  "achieved80": false,
+  "targetAccuracy": 0.8,
+  "targetBalancedAccuracy": 0.8,
+  "sourceRecords": 350,
+  "curatedRecords": 301,
+  "rawReplayDataPublished": false
+}
