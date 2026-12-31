@@ -823,6 +823,24 @@ function replaceHtmlOneOf(source, options, label) {
   }
   throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado 0.');
 }
+// Template atual da VPS ja pode vir sem o gate de login no playtest
+// (0 ocorrencias): aceita ausencia so com engatilha limpo; se o gate
+// existir em formato conhecido/flexivel, remove exatamente 1.
+function removePlaytestLogin(html) {
+  const gate = /[ \t]*await\s+(?:Promise\.race\(\[\s*ensureChallengeIdentity\(\),\s*new Promise\(\(_,rej\)=>setTimeout\(\(\)=>rej\(new Error\('timeout'\)\),\d+\)\)\]\)|ensureChallengeIdentity\(\));\s*if\(!challengeIdentity\?\.\s*token\)throw new Error\('[^']*'\);\n?/g;
+  const matches = [...html.matchAll(gate)];
+  if (matches.length === 1) return html.replace(gate, '');
+  if (matches.length > 1) {
+    throw new Error('HTML candidato (remover login do playtest): esperado 1 ocorrência, encontrado ' + matches.length + '.');
+  }
+  const start = html.indexOf('function engatilhaProximoDesafio(){');
+  const end = start >= 0 ? html.indexOf('async function novo(){', start) : -1;
+  const segment = start >= 0 && end > start ? html.slice(start, end) : '';
+  if (segment.includes('/api/challenge/infinite/scenario') &&
+      !segment.includes('ensureChallengeIdentity') &&
+      !segment.includes('challengeIdentity?.token')) return html;
+  throw new Error('HTML candidato (remover login do playtest): esperado 1 ocorrência, encontrado 0.');
+}
 function enforceFutureShotOrigin(html) {
   const fixed = 'const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
   const outdated = /const esperando=(?:!o\.junto&&)?!!kickOrder&&kicked===0&&t<220&&!!o\.mv\[kickOrder\.i\]&&dist\(s\.a\[kickOrder\.i\],o\.mv\[kickOrder\.i\]\)>8;/g;
@@ -1078,10 +1096,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   if (!apiLine || !apiLine.includes("get('api')||")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
   html = replaceHtmlExactlyOnce(html, apiLine,
     apiLine.replace(/get\('api'\)\|\|(''|\'https:[^']*\')/, "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
-  html = replaceHtmlOneOf(html, [
-    ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
-    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
-  ], 'remover login do playtest');
+  html = removePlaytestLogin(html);
   html = replaceHtmlOneOf(html, [
     ["const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
      "const response=await challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}});"],

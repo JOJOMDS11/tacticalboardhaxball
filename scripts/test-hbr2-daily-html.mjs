@@ -60,6 +60,15 @@ assert.notEqual(posTemplate, template, 'pos regression fixture must differ from 
 const posHtml = buildDailyCandidateHtml(posTemplate, candidate, 31, 'https://18.116.232.141.sslip.io', summary);
 assert.equal(posHtml.split(currentPosWait).length - 1, 1, 'current VPS template wait must be preserved exactly once');
 assert.match(posHtml, /CRIAR JOGADOR/);
+// Regressao 31/12: template atual da VPS ja vem sem o gate de login do
+// playtest (0 ocorrencias); gerador nao pode exigir o trecho velho.
+const loginGate = "   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n";
+assert.equal(template.split(loginGate).length - 1, 1, 'login gate fixture must exist in base template');
+const noLoginTemplate = template.replace(loginGate, '');
+const noLoginHtml = buildDailyCandidateHtml(noLoginTemplate, candidate, 32, 'https://18.116.232.141.sslip.io', summary);
+assert.equal(noLoginHtml.includes("throw new Error('sem identidade')"), false);
+assert.match(noLoginHtml, /api\/challenge\/hbr2-playtest\/scenario/);
+assert.match(noLoginHtml, /CRIAR JOGADOR/);
 
 assert.ok(html.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'generated THOR challenges must make the goalkeeper rush from its line when the carrier advances');
 assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p)'), 'the live carrier and current goalkeeper position must drive goalkeeper movement');
