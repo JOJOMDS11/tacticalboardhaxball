@@ -1,0 +1,398 @@
+{
+  "date": "2026-12-31",
+  "comparedTo": "baseline-2026-12-26",
+  "comparison": {
+    "hasNewEvidence": true,
+    "changes": [
+      {
+        "feature": "finishing.finalização após domínio",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização colocada",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização cruzada",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização de primeira",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "finishing.finalização forte",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.antecipação",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.defesa / bloqueio",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.deslocamento lateral",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.posicionamento",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "goalkeeper.saída do gol",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "movement.apoio",
+        "previous": 2292,
+        "current": 14943,
+        "delta": 12651
+      },
+      {
+        "feature": "movement.atração de pressão",
+        "previous": 62,
+        "current": 621,
+        "delta": 559
+      },
+      {
+        "feature": "movement.cobertura",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "movement.corrida sem bola",
+        "previous": 58,
+        "current": 397,
+        "delta": 339
+      },
+      {
+        "feature": "passes.passe em profundidade",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "feature": "passes.passe sob pressão",
+        "previous": 2,
+        "current": 10,
+        "delta": 8
+      },
+      {
+        "feature": "passes.tabelinha / devolução",
+        "previous": 4,
+        "current": 25,
+        "delta": 21
+      },
+      {
+        "feature": "passes.terceiro homem",
+        "previous": 0,
+        "current": 4,
+        "delta": 4
+      },
+      {
+        "feature": "passes.virada de jogo",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      }
+    ],
+    "newEvidence": [
+      {
+        "feature": "passes.terceiro homem",
+        "previous": 0,
+        "current": 4,
+        "delta": 4
+      }
+    ],
+    "increased": [
+      {
+        "feature": "movement.apoio",
+        "previous": 2292,
+        "current": 14943,
+        "delta": 12651
+      },
+      {
+        "feature": "movement.atração de pressão",
+        "previous": 62,
+        "current": 621,
+        "delta": 559
+      },
+      {
+        "feature": "movement.corrida sem bola",
+        "previous": 58,
+        "current": 397,
+        "delta": 339
+      },
+      {
+        "feature": "passes.passe sob pressão",
+        "previous": 2,
+        "current": 10,
+        "delta": 8
+      },
+      {
+        "feature": "passes.tabelinha / devolução",
+        "previous": 4,
+        "current": 25,
+        "delta": 21
+      }
+    ],
+    "decreased": [],
+    "unchanged": 13,
+    "motifDeltas": [
+      {
+        "motif": "local_overload",
+        "previous": 2292,
+        "current": 14943,
+        "delta": 12651
+      },
+      {
+        "motif": "off_ball_run",
+        "previous": 58,
+        "current": 397,
+        "delta": 339
+      },
+      {
+        "motif": "press_escape",
+        "previous": 2,
+        "current": 10,
+        "delta": 8
+      },
+      {
+        "motif": "pressure_attraction",
+        "previous": 62,
+        "current": 621,
+        "delta": 559
+      },
+      {
+        "motif": "switch_of_play",
+        "previous": 0,
+        "current": 0,
+        "delta": 0
+      },
+      {
+        "motif": "third_player_combination",
+        "previous": 0,
+        "current": 4,
+        "delta": 4
+      },
+      {
+        "motif": "wall_pass",
+        "previous": 4,
+        "current": 25,
+        "delta": 21
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "sem_melhora_comprovada",
+    "approvalEligible": false,
+    "baseline": {
+      "label": "modelo_ativo",
+      "attempts": 6,
+      "generated": 6,
+      "successRate": 1,
+      "averagePasses": 1,
+      "multiPassShare": 0,
+      "averageMovements": 2.167,
+      "threePlayerShare": 0.6666666666666666,
+      "categoryDiversity": 3,
+      "uniqueFingerprintShare": 1,
+      "uniqueFingerprints": 6,
+      "exactlyOneShotShare": 1,
+      "technicalGuidanceShare": 0,
+      "samples": [
+        {
+          "index": 0,
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 1,
+          "movementCount": 1,
+          "playerParticipation": 2,
+          "fingerprint": "f6048aa78a842bcc965bf1d700b14d60e86a7379fce8167b02281f8dd7ce87df",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 1,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "0190ebdc88a7f7bf636a4d69eaf9d052627e68e90ff212fff6a8788977ba9b0d",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "category": "defensive_wall",
+          "passCount": 1,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "5daad8b02dce781603850bafab2fe24d609d2f7ee4aa6fbb85a20097a8156aca",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 1,
+          "playerParticipation": 2,
+          "fingerprint": "e837eba9829ec0dd18ce8855e6235516010806785f03d6bbc451950341530e16",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 2,
+          "playerParticipation": 3,
+          "fingerprint": "3ab6515aa4954948b8bd1b3390659fb8d5b9c663de9b8205775d4f81f5fa695f",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 5,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "ec288a3f871b36ccd7b377aee689905e39885d9aa5192e3a2b28b2142618601e",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        }
+      ]
+    },
+    "proposed": {
+      "label": "novo_modelo",
+      "attempts": 6,
+      "generated": 6,
+      "successRate": 1,
+      "averagePasses": 1,
+      "multiPassShare": 0,
+      "averageMovements": 2,
+      "threePlayerShare": 0.6666666666666666,
+      "categoryDiversity": 3,
+      "uniqueFingerprintShare": 1,
+      "uniqueFingerprints": 6,
+      "exactlyOneShotShare": 1,
+      "technicalGuidanceShare": 0,
+      "samples": [
+        {
+          "index": 0,
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 1,
+          "movementCount": 1,
+          "playerParticipation": 2,
+          "fingerprint": "f6048aa78a842bcc965bf1d700b14d60e86a7379fce8167b02281f8dd7ce87df",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 1,
+          "valid": true,
+          "category": "two_v_one",
+          "passCount": 1,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "0190ebdc88a7f7bf636a4d69eaf9d052627e68e90ff212fff6a8788977ba9b0d",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 2,
+          "valid": true,
+          "category": "counterattack",
+          "passCount": 1,
+          "movementCount": 2,
+          "playerParticipation": 3,
+          "fingerprint": "7487ddf70015cea48ce1fdb6b6b1283b69844acf8b4e799a9cb7a9fd9cf7a68d",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 3,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 1,
+          "playerParticipation": 2,
+          "fingerprint": "e837eba9829ec0dd18ce8855e6235516010806785f03d6bbc451950341530e16",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 4,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 2,
+          "playerParticipation": 3,
+          "fingerprint": "3ab6515aa4954948b8bd1b3390659fb8d5b9c663de9b8205775d4f81f5fa695f",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        },
+        {
+          "index": 5,
+          "valid": true,
+          "category": "box_combination",
+          "passCount": 1,
+          "movementCount": 3,
+          "playerParticipation": 3,
+          "fingerprint": "ec288a3f871b36ccd7b377aee689905e39885d9aa5192e3a2b28b2142618601e",
+          "shotCount": 1,
+          "technicalModelUsed": false,
+          "technicalDecisionSummary": null
+        }
+      ]
+    },
+    "qualityScore": {
+      "baseline": 0.6333,
+      "proposed": 0.6333
+    },
+    "noRegression": true,
+    "improved": false,
+    "reason": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
+  }
+}
