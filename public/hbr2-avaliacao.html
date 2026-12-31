@@ -1166,7 +1166,92 @@ canvas{width:100%!important;height:auto!important}
   window.__j31t=setTimeout(aplica,300);}).observe(document.body,{childList:true,subtree:true});
  setTimeout(aplica,700);setTimeout(aplica,2200);
 })();
-</script></body></html>
+</script><script id="jojos1953">
+(function(){try{
+var css=document.createElement('style');css.textContent=
+'html,body{overflow-x:hidden;max-width:100%}'+
+'[class*=inbox],[id*=inbox]{max-width:min(560px,96vw)!important;box-sizing:border-box}'+
+'#jojos1953-bar{position:sticky;top:0;z-index:50;display:flex;justify-content:flex-end;gap:8px;padding:6px 10px}'+
+'#jojos1953-bug{cursor:pointer;font-weight:700}'+
+'#jojos1953-panel{display:none;max-width:min(560px,96vw);margin:6px 10px 6px auto;box-sizing:border-box}'+
+'#jojos1953-panel textarea{width:100%;box-sizing:border-box}';
+document.head.appendChild(css);
+var bar=document.createElement('div');bar.id='jojos1953-bar';
+bar.innerHTML='<button id="jojos1953-bug" type="button">🐛 Reportar bug pro jojos</button>';
+document.body.insertBefore(bar,document.body.firstChild);
+var p=document.createElement('div');p.id='jojos1953-panel';
+p.innerHTML='<textarea id="jojos1953-txt" rows="3" placeholder="Qual bug? (página vai automática)"></textarea>'+
+'<div><button id="jojos1953-send" type="button">Enviar pro jojos</button> <span id="jojos1953-msg"></span></div>';
+bar.after(p);
+document.getElementById('jojos1953-bug').onclick=function(){p.style.display=p.style.display==='block'?'none':'block';};
+document.getElementById('jojos1953-send').onclick=async function(){
+ var t=document.getElementById('jojos1953-txt').value.trim(),m=document.getElementById('jojos1953-msg');
+ if(!t){m.textContent='Escreve o bug.';return;}
+ try{var r=await fetch('/api/thor-review/reportar-bug',{method:'POST',credentials:'same-origin',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({texto:t,pagina:location.pathname+location.search})});
+  var d=await r.json().catch(function(){return{}});
+  m.textContent=r.ok&&d.receipt&&d.receipt.confirmed?'✅ Gravado e relido. Valeu!':(d.error||'Erro '+r.status);
+  if(r.ok)document.getElementById('jojos1953-txt').value='';
+ }catch(e){m.textContent='Sem conexão, tenta de novo.';}};
+
+}catch(e){}})();
+</script>
+<script id="jojos2002">
+(function(){try{
+var css=document.createElement('style');css.textContent=
+'html,body{overflow-x:hidden;max-width:100%}'+
+'.thor-inbox-item{background:#17142b;border:1px solid #4b4269;border-radius:16px;padding:14px;margin:10px 0;box-sizing:border-box;max-width:100%}'+
+'.jojos2002-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}'+
+'.jojos2002-bar button{flex:1 1 70px;min-height:44px;border-radius:999px;border:1px solid #6b5ca5;background:#241f3d;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:9px 10px}'+
+'.jojos2002-bar button[aria-pressed="true"]{background:#a78bfa;color:#17142b;border-color:#a78bfa}'+
+'.jojos2002-retrucar{flex:1 1 100%;display:none}'+
+'.jojos2002-retrucar textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;padding:10px;font:inherit}'+
+'.jojos2002-enviar{width:100%;min-height:48px;border:0;border-radius:12px;background:#a78bfa;color:#17142b;font:inherit;font-weight:900;cursor:pointer;margin-top:8px}'+
+'.jojos2002-msg{font-size:13px;color:#c9c2e8}';
+document.head.appendChild(css);
+function manda(veredito,texto,ref,msgEl){
+ return fetch('/api/thor-review/mensagem-feedback',{method:'POST',credentials:'same-origin',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({veredito:veredito,texto:texto||'',ref:ref||'',pagina:location.pathname+location.search})})
+  .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
+   msgEl.textContent=(r.ok&&d.receipt&&d.receipt.confirmed)?'✅ Guardado e relido — reflexão das 04:00.':(d.error||'Erro '+r.status);
+   return r.ok;});})
+  .catch(function(){msgEl.textContent='Sem conexão, tenta de novo.';return false;});
+}
+function barra(alvo){
+ if(!alvo||alvo.dataset.jojos2002)return; alvo.dataset.jojos2002='1';
+ var ref=(alvo.id||'')+' '+(alvo.textContent||'').trim().slice(0,160);
+ var bar=document.createElement('div');bar.className='jojos2002-bar';
+ bar.innerHTML='<button type="button" data-v="concordo">👍 Concordo</button>'+
+  '<button type="button" data-v="discordo">👎 Discordo</button>'+
+  '<button type="button" data-v="quase">🤏 Quase</button>'+
+  '<button type="button" data-v="retrucar">↩ Retrucar</button>'+
+  '<span class="jojos2002-msg" role="status"></span>'+
+  '<div class="jojos2002-retrucar"><textarea rows="3" placeholder="Sua resposta direta..."></textarea>'+
+  '<button type="button" class="jojos2002-enviar">Enviar resposta</button></div>';
+ alvo.appendChild(bar);
+ var msg=bar.querySelector('.jojos2002-msg'),box=bar.querySelector('.jojos2002-retrucar');
+ bar.querySelectorAll('button[data-v]').forEach(function(b){b.onclick=function(){
+  bar.querySelectorAll('button[data-v]').forEach(function(x){x.setAttribute('aria-pressed','false');});
+  b.setAttribute('aria-pressed','true');
+  if(b.dataset.v==='retrucar'){box.style.display='block';box.querySelector('textarea').focus();}
+  else{box.style.display='none';manda(b.dataset.v,'',ref,msg);}
+ };});
+ bar.querySelector('.jojos2002-enviar').onclick=function(){
+  var t=box.querySelector('textarea').value.trim();
+  if(!t){msg.textContent='Escreve a retrucada.';return;}
+  manda('retrucar',t,ref,msg).then(function(ok){if(ok)box.querySelector('textarea').value='';});
+ };
+}
+function varre(){
+ document.querySelectorAll('.thor-inbox-item,#menteThor,[class*="thor-responde"],[class*="opiniao-thor"],[id*="opiniaoThor"]').forEach(barra);
+}
+varre();
+new MutationObserver(varre).observe(document.body,{childList:true,subtree:true});
+}catch(e){}})();
+</script>
+</body></html>
 
 <script>
 // aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto

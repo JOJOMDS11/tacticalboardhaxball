@@ -5511,6 +5511,66 @@ export function createHandler({ store: storeRaw, env }) {
       // no cofre por critério dele e exclui sozinho o que já resolveu,
       // mesmo sem feedback de ninguém. Tudo vira reflexão: entrada sem
       // numbers curtos ou sem playId é rejeitada, teto de 200 continua.
+      // jojos1953: reportar bug pro jojos — só páginas de avaliador,
+      // canal separado do inbox/DM do THOR, recibo relido.
+      if (route === '/reportar-bug' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const texto = typeof body.texto === 'string' ? body.texto.trim().slice(0, 4000) : '';
+        if (!texto) return json({ error: 'Escreve o bug antes de enviar.' }, 400);
+        const rec = { id: await sha(JSON.stringify([me.reviewerId, texto, Date.now()])),
+          reviewerId: me.reviewerId, pagina: String(body.pagina || '').slice(0, 200),
+          texto, anexo: body.anexo ? String(body.anexo).slice(0, 200) : null,
+          recordedAt: new Date().toISOString(), date: todaySaoPaulo() };
+        const key = 'reportes-bug-jojos/' + rec.id + '.json';
+        await store.setNew(key, rec);
+        const relido = await store.get(key);
+        if (!relido || relido.id !== rec.id)
+          return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
+        return json({ ok: true, receipt: { confirmed: true, id: rec.id,
+          note: 'Bug reportado pro jojos, gravado e relido.' } });
+      }
+      if (route === '/reportar-bug' && request.method === 'GET') {
+        if (me.role !== 'owner') return json({ error: 'Só o jojos vê os reportes.' }, 403);
+        const lista = [];
+        for (const k of await store.list('reportes-bug-jojos/'))
+          lista.push(await store.get(k).catch(() => null));
+        return json({ ok: true, reportes: lista.filter(Boolean)
+          .sort((a,b) => String(b.recordedAt).localeCompare(String(a.recordedAt))) });
+      }
+      // jojos1953: botões tempo real da Solução — nascem da análise dele
+      // (nota, retrucada, ações) e do desfecho (gol/sem gol), não genéricos.
+      if (route === '/thor-desafios/botoes-tempo-real' && request.method === 'POST') {
+        if (me.role !== 'owner') return json({ error: 'Só o adm.' }, 403);
+        const b = await request.json().catch(() => ({}));
+        const nota = Number(b.nota) || null, gol = b.gol === true;
+        const botoes = [];
+        if (gol && nota && nota <= 2) botoes.push('Deu gol mas tua nota foi baixa: o desfecho salvou uma ideia fraca?');
+        if (!gol && nota && nota >= 4) botoes.push('Não deu gol mas tua nota foi alta: a ideia era certa e quebrou na execução?');
+        if (b.joinha === true) botoes.push('Tu deu joinha na minha mente: sustento essa leitura na reflexão das 04:00?');
+        if (b.joinha === false) botoes.push('Tu não deu joinha: onde minha mente leu errado a cena?');
+        botoes.push(gol ? 'O gol veio do plano ou do erro do azul?' : 'Onde quebrou: decisão, tempo ou posição anterior?');
+        botoes.push('A ação mais fraca que tu marcou é a que eu devo estudar primeiro?');
+        return json({ ok: true, botoes });
+      }
+      // jojos2002: concordo/discordo/quase/retrucar em toda mensagem do THOR.
+      if (route === '/mensagem-feedback' && request.method === 'POST') {
+        const b = await request.json().catch(() => ({}));
+        const veredito = ['concordo','discordo','quase','retrucar'].includes(b.veredito) ? b.veredito : null;
+        const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 4000) : '';
+        if (!veredito) return json({ error: 'Escolhe concordo, discordo, quase ou retrucar.' }, 400);
+        if (veredito === 'retrucar' && !texto) return json({ error: 'Escreve a retrucada.' }, 400);
+        const rec = { id: await sha(JSON.stringify([me.reviewerId, veredito, texto, b.ref || '', Date.now()])),
+          reviewerId: me.reviewerId, veredito, texto,
+          pagina: String(b.pagina || '').slice(0, 200), ref: String(b.ref || '').slice(0, 300),
+          recordedAt: new Date().toISOString(), date: todaySaoPaulo() };
+        const key = 'thor-mensagem-feedback/' + rec.id + '.json';
+        await store.setNew(key, rec);
+        const relido = await store.get(key);
+        if (!relido || relido.id !== rec.id)
+          return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);
+        return json({ ok: true, receipt: { confirmed: true, id: rec.id,
+          note: 'Guardado e relido; entra na reflexão das 04:00.' } });
+      }
       if (route === '/cofre/estudo' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (estudo do THOR) marca no cofre.' }, 403);
         const body = await request.json().catch(() => ({}));
