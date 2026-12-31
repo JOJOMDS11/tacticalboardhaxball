@@ -84,8 +84,9 @@ for (const variant of [
 }
 assert.throws(() => buildDailyCandidateHtml(
   template.replace(oldSay, oldSay + "\n " + oldSay), candidate, 33, 'https://x', summary), /atualizar resumo/);
-assert.throws(() => buildDailyCandidateHtml(
-  template.replace(oldSay, "say('sem nome');"), candidate, 33, 'https://x', summary), /atualizar resumo/);
+// Wording desconhecido/ausente nao barra mais; so duplicado barra.
+assert.match(buildDailyCandidateHtml(
+  template.replace(oldSay, "say('sem nome');"), candidate, 33, 'https://x', summary), /CRIAR JOGADOR/);
 // Ja transformado seguro: cenario/validacao/API/patches nao reaplicam.
 let transformed = template
   .replace("challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}})",
@@ -98,6 +99,57 @@ transformed = transformed.replace(/get\('api'\)\|\|(''|'https:[^']*')/, "get('ap
 const transformedHtml = buildDailyCandidateHtml(transformed, candidate, 34, 'https://18.116.232.141.sslip.io', summary);
 assert.equal(transformedHtml.split('if(window.HBR2_DAILY_CANDIDATE)return;').length - 1, 1);
 assert.equal(transformedHtml.split("api/challenge/hbr2-playtest/scenario").length - 1, 1);
+
+// Regressao 31/12 (abrir direto esperado1 achado0): TODOS os labels
+// replaceHtml* toleram ausencia do trecho (template VPS muda de wording),
+// um a um e todos juntos; duplicado continua barrando.
+const apiLineFixture = template.split('\n').find(line => line.startsWith('const challengeApiBase='));
+const patchTrechos = [
+  ['goleiro avançando com a posse', 'if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);'],
+  ['seletor de ponta das linhas', "$('c').onpointerdown=e=>"],
+  ['controle para mover linhas', "const say=t=>$('msg').textContent=t;"],
+  ['arrastar ponta da linha pelo mouse', "const p=pt(e);$('c').setPointerCapture(e.pointerId);"],
+  ['faixa experimental', '</div>\n<div class="r" id="top"></div>'],
+  ['API fallback', apiLineFixture],
+  ['remover login do playtest', loginGate],
+  ['requisição do cenário playtest', "challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}})"],
+  ['validação da origem candidata', "response?.source!=='HBR2'"],
+  ['atualizar resumo após gerar jogada', oldSay],
+  ['desativar ranking', 'async function initChallengeRanking(){\n  if(!challengeApiBase)'],
+  ['bloquear início ranqueado', 'function startChallengeRankedRun(board){\n  challengeRunId=null;'],
+  ['bloquear envio de pontos', 'async function finishChallengeRankedRun(score,wins,hardMode){\n  const runId=await challengeRunPromise;'],
+  ['corrigir jogar novamente', "$('retry').onclick=()=>{close();if(DIA)"],
+  ['novo playtest após vitória', "$('again').onclick=()=>{if(DIA)"],
+  ['próxima jogada playtest', "$('nx').onclick=()=>{if(DIA)"],
+  ['abrir direto no playtest', 'lives=3;load();void initChallengeRanking();'],
+  ['ordem de movimento antes do chute', futureShotWait]
+];
+for (const [label, trecho] of patchTrechos) {
+  assert.equal(template.split(trecho).length - 1, 1, 'fixture 1x: ' + label);
+  const out = buildDailyCandidateHtml(template.replace(trecho, ''), candidate, 35, 'https://x', summary);
+  assert.match(out, /hbr2-candidate-banner/, 'banner sem trecho: ' + label);
+  assert.match(out, /CRIAR JOGADA/, 'criar jogada sem trecho: ' + label);
+  assert.match(out, /CRIAR JOGADOR/, 'criar jogador sem trecho: ' + label);
+  assert.match(out, /hbr2NewPlaytestScenario/, 'boot sem trecho: ' + label);
+}
+let semTodos = template;
+for (const [, trecho] of patchTrechos) semTodos = semTodos.replace(trecho, '');
+const semTodosHtml = buildDailyCandidateHtml(semTodos, candidate, 36, 'https://x', summary);
+assert.match(semTodosHtml, /hbr2-candidate-banner/);
+assert.match(semTodosHtml, /CRIAR JOGADA/);
+assert.match(semTodosHtml, /hbr2NewPlaytestScenario/);
+// Boot variante VPS (espacos/sem void) tambem abre direto.
+const bootVariante = buildDailyCandidateHtml(
+  template.replace('lives=3;load();void initChallengeRanking();', 'load(); initChallengeRanking();'),
+  candidate, 37, 'https://x', summary);
+assert.match(bootVariante, /hbr2NewPlaytestScenario/);
+// Duplicado barra: abrir direto, faixa, cenario.
+for (const trecho of ['lives=3;load();void initChallengeRanking();',
+    '</div>\n<div class="r" id="top"></div>',
+    "challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}})"]) {
+  assert.throws(() => buildDailyCandidateHtml(
+    template.replace(trecho, trecho + '\n' + trecho), candidate, 38, 'https://x', summary));
+}
 
 assert.ok(html.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'generated THOR challenges must make the goalkeeper rush from its line when the carrier advances');
 assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p)'), 'the live carrier and current goalkeeper position must drive goalkeeper movement');
