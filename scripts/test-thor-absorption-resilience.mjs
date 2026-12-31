@@ -11,7 +11,7 @@ let plan = [200]; let runCalls = 0;
 const server = http.createServer((req, res) => {
   let raw = ""; req.on("data", (c) => { raw += c; }); req.on("end", () => {
     res.setHeader("content-type", "application/json");
-    if (req.url === "/api/auth/login") { res.setHeader("set-cookie", "session=mock; Path=/"); res.end(JSON.stringify({ ok: true })); return; }
+    if (req.url === "/api/thor-review/login") { res.setHeader("set-cookie", "session=mock; Path=/"); res.end(JSON.stringify({ ok: true })); return; }
     if (req.url === "/api/thor-review/absorption/run") {
       runCalls += 1;
       const status = plan.length > 1 ? plan.shift() : plan[0];

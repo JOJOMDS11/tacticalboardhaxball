@@ -12,7 +12,7 @@ import path from "node:path";
 
 const env = process.env;
 const num = (name, def) => { const v = Number(env[name]); return Number.isFinite(v) && v > 0 ? v : def; };
-const API_BASE = (env.THOR_ABSORPTION_API_BASE || env.HBR2_API_URL || "").replace(/\/$/, "");
+const API_BASE = (env.THOR_ABSORPTION_API_BASE || env.HBR2_API_URL || env.THOR_REVIEW_API_URL || "").replace(/\/$/, "");
 const STATE_DIR = env.THOR_ABSORPTION_STATE_DIR || "/tmp";
 const LOCK = env.THOR_ABSORPTION_LOCK || path.join(STATE_DIR, "thor-absorcao.lock");
 const DEADLINE_MS = num("THOR_ABSORPTION_DEADLINE_MS", 4 * 60 * 60 * 1000);
@@ -88,9 +88,9 @@ function releaseLock() {
 async function attemptOnce() {
   let cookie = "";
   if (env.THOR_ABSORPTION_SKIP_LOGIN !== "1") {
-    const user = env.HBR2_ADMIN_USER; const pass = env.HBR2_ADMIN_PASS;
-    if (!API_BASE || !user || !pass) { const e = new Error("config ausente: HBR2_API_URL/HBR2_ADMIN_USER/HBR2_ADMIN_PASS"); e.fatal = true; throw e; }
-    const login = await fetch(API_BASE + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: user, password: pass }), signal: AbortSignal.timeout(LOGIN_TIMEOUT_MS) });
+    const user = env.HBR2_ADMIN_USER; const pass = env.HBR2_ADMIN_PASS || env.THOR_REVIEW_PASSWORD_1;
+    if (!API_BASE || !pass) { const e = new Error("config ausente: HBR2_API_URL/HBR2_ADMIN_USER/HBR2_ADMIN_PASS"); e.fatal = true; throw e; }
+    const login = await fetch(API_BASE + "/api/thor-review/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slot: 1, password: pass }), signal: AbortSignal.timeout(LOGIN_TIMEOUT_MS) });
     const loginBody = await login.json().catch(() => ({}));
     if (!login.ok || loginBody.ok === false) { const e = new Error("login HTTP " + login.status); e.status = login.status; e.fatal = [400, 401, 403, 404].includes(login.status); throw e; }
     const setCookie = typeof login.headers.getSetCookie === "function" ? login.headers.getSetCookie() : [login.headers.get("set-cookie")].filter(Boolean);
