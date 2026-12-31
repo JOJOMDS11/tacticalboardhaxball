@@ -6571,3 +6571,37 @@ html body #hud2255{margin-top:6px!important}
 <style id="aud95">
 @media(min-width:901px){html body #howToPlayButton#howToPlayButton{height:32px!important;width:280px!important;white-space:nowrap!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;font-size:15px!important;line-height:1!important}html body #howToPlayButton small{display:none!important}}
 </style>
+
+<style id="aud96">
+#jjf,#jjz{display:none}
+@media(min-width:901px){
+html body #aud31-stage #aud47-faixa{display:none!important}
+html body #aud31-stage #jjf{grid-area:3/1/4/3;display:flex;gap:6px;justify-content:center;align-items:center;min-height:44px;padding:5px 8px;border:2px solid #6b4a8f;border-radius:12px;background:#241b33;box-sizing:border-box;min-width:0}
+#jjf .i{display:flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto;padding:3px 6px;border-radius:9px;border:2px solid #ffe14a;color:#ffe14a;font:800 12px sans-serif;background:#17121f}
+#jjf .i.frio{border-color:#4da3ff;color:#9fd0ff}
+#jjf .i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#jjf button{flex:none;border:1px solid #6b4a8f;border-radius:6px;background:#2b2438;color:#fff;cursor:pointer;padding:3px 5px;font-size:13px}
+#jjf button.sel{background:#b917ff}
+#jjf .v{color:#a99bb8;font:700 13px sans-serif}
+#jjz{display:flex;gap:4px;margin-top:6px;justify-content:center}
+#jjz button{font:800 12px sans-serif;padding:5px 6px;border-radius:7px;border:1px solid #ffe14d;background:#241f2b;color:#fff;cursor:pointer}
+html body.jj-zoom,html.jj-zoom{overflow:auto!important;height:auto!important}
+html body #howToPlayButton#howToPlayButton{position:absolute!important;left:28px!important;top:6px!important;margin:0!important}
+html body #cab#cab{left:28px!important}
+}
+</style>
+<script id="aud96-js">
+(()=>{const st=document.getElementById('aud31-stage'),ord=document.getElementById('ord');if(!st||!ord)return;
+const f=document.createElement('div');f.id='jjf';st.appendChild(f);
+const render=()=>{f.textContent='';const items=[...ord.querySelectorAll('.order-action')];
+if(!items.length){const v=document.createElement('span');v.className='v';v.textContent='Marque um lance no campo para editar, trancar ou apagar aqui';f.appendChild(v);return}
+items.forEach((it,n)=>{const d=document.createElement('div');const frio=it.classList.contains('frio');d.className='i'+(frio?' frio':'');
+const t=document.createElement('span');t.textContent=(n+1)+' · '+it.querySelector('.order-name').textContent;t.title=t.textContent;d.appendChild(t);
+for(const [cls,ico,dica] of [['order-select','✏️','Editar'],['order-freeze',frio?'🔒':'🔓',frio?'Destrancar':'Trancar'],['order-delete','🗑️','Apagar']]){const o=it.querySelector('.'+cls);if(!o)continue;const b=document.createElement('button');b.type='button';b.textContent=ico;b.title=dica;if(o.classList.contains('selected'))b.className='sel';b.onclick=()=>o.click();d.appendChild(b)}
+f.appendChild(d)})};
+new MutationObserver(render).observe(ord,{childList:true});render();
+let z=1;const zb=document.createElement('div');zb.id='jjz';zb.innerHTML='<button type="button" data-d="-0.15">− Zoom</button><button type="button" data-d="0.15">+ Zoom</button>';
+zb.onclick=e=>{const d=Number(e.target.dataset.d);if(!d)return;z=Math.min(1.6,Math.max(1,Math.round((z+d)*100)/100));st.style.zoom=z;document.body.classList.toggle('jj-zoom',z>1);document.documentElement.classList.toggle('jj-zoom',z>1)};
+const mount=()=>{const r=document.getElementById('aud41-jogadores');if(r&&zb.parentElement!==r)r.appendChild(zb)};
+document.addEventListener('click',()=>setTimeout(mount,80));setTimeout(mount,1500);})();
+</script>
