@@ -5571,6 +5571,7 @@ export function createHandler({ store: storeRaw, env }) {
         return json({ ok: true, receipt: { confirmed: true, id: rec.id,
           note: 'Guardado e relido; entra na reflexão das 04:00.' } });
       }
+      // jojos2008 endpoints ja presentes
       if (route === '/cofre/estudo' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm (estudo do THOR) marca no cofre.' }, 403);
         const body = await request.json().catch(() => ({}));
