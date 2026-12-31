@@ -4789,3 +4789,36 @@ body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 168px!important}
  if(lat){lat.hidden=false;lat.style.display='block';}};
  limpa();let n=0;const iv=setInterval(()=>{limpa();if(++n>30)clearInterval(iv)},400);})();
 </script>
+
+<style id="jojos1931-desafio-css">.j31d{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px auto;font-weight:900}
+.j31d button{background:#6d28d9;color:#fff;border:2px solid #ffe14a;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer}
+#j31dAnexo{border:2px solid #22c55e;border-radius:10px;padding:6px 12px;display:none}</style>
+<script id="jojos1931-desafio">
+(()=>{let zoom=100,anexos=0;
+ const bar=document.createElement('div');bar.className='j31d';bar.id='j31dBar';
+ bar.innerHTML='<button type="button" id="j31dMenos">− Mapa</button><span id="j31dZoom">Mapa 100%</span>'+
+  '<button type="button" id="j31dMais">+ Mapa</button>'+
+  '<button type="button" id="j31dGravar">⏺ Gravar jogada</button>'+
+  '<span id="j31dAnexo"></span><span id="j31dMsg"></span>';
+ const cv=document.getElementById('c')||document.querySelector('canvas');
+ if(cv&&cv.parentElement)cv.parentElement.after(bar);else document.body.prepend(bar);
+ const aplica=()=>{document.getElementById('j31dZoom').textContent='Mapa '+zoom+'%';
+  if(cv&&cv.parentElement){cv.parentElement.style.maxWidth='min(100%,calc('+(zoom*0.72)+'dvh*2.2222))';
+   cv.parentElement.style.marginInline='auto';cv.parentElement.style.overflow='hidden';}};
+ bar.querySelector('#j31dMais').onclick=()=>{zoom=Math.min(130,zoom+10);aplica();};
+ bar.querySelector('#j31dMenos').onclick=()=>{zoom=Math.max(80,zoom-10);aplica();};
+ bar.querySelector('#j31dGravar').onclick=async()=>{
+  const msg=document.getElementById('j31dMsg'),an=document.getElementById('j31dAnexo');
+  try{const rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+   const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+   const fim=new Promise(r=>rec.onstop=r);rec.start();msg.textContent='⏺ Gravando...';
+   setTimeout(()=>{try{rec.stop()}catch(_){}},35000);await fim;
+   const blob=new Blob(ch,{type:'video/webm'});anexos=Math.min(2,anexos+1);
+   an.style.display='inline-block';
+   an.textContent='📎 Anexo '+anexos+'/2: jogada-desafio.webm ('+Math.round(blob.size/1024)+' KB) ';
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download='jogada-desafio.webm';a.textContent='⬇ baixar';an.append(a);
+   msg.textContent='✓ Anexo visível embaixo.';
+  }catch(e){msg.textContent='Não consegui gravar neste navegador.';}};
+ aplica();})();
+</script>

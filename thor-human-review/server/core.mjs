@@ -5165,9 +5165,11 @@ export function createHandler({ store: storeRaw, env }) {
       const gerarDuvidasCofre = async (entriesProntas = null, opts = {}) => {
         // cache 60s por avaliador: sem isso cada clique no dia varre
         // todos os blobs (plays/bifurcacoes/reviews) e fica carregando
-        const cacheKey = me.reviewerId + ':' + todaySaoPaulo();
+        const dataAlvoCofre = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.data || '')) &&
+          String(opts.data) <= todaySaoPaulo() ? String(opts.data) : todaySaoPaulo(); // jojos1936-cofre-dias
+        const cacheKey = me.reviewerId + ':' + dataAlvoCofre;
         const hit = globalThis.__thorCofreCache?.get(cacheKey);
-        if (!entriesProntas && !opts.forcar && hit && Date.now() - hit.at < 60000) return hit.valor;
+        if (!entriesProntas && !opts.forcar && !opts.refazer && hit && Date.now() - hit.at < 60000) return hit.valor;
         const meuId = me.reviewerId; const ehMinha = f => (f.reviewerId || 'avaliador-1') === meuId;
         const entries = decidirCofre(entriesProntas || await cofreEntries());
         const fbs = (await getMany(
@@ -5178,7 +5180,7 @@ export function createHandler({ store: storeRaw, env }) {
         // HOJE bloqueia; a de outro dia volta como candidata de refazer,
         // atras de quem nunca foi respondida (ultima resposta mais
         // antiga primeiro). Isolamento por avaliador continua.
-        const hojeCofre = todaySaoPaulo();
+        const hojeCofre = dataAlvoCofre;
         const fbsHoje = minhasFbs.filter(f => f.date === hojeCofre &&
           ['bom','ruim','duvida'].includes(f.veredito));
         const respondidas = new Set(fbsHoje.map(f => f.entryId));
@@ -5247,6 +5249,18 @@ export function createHandler({ store: storeRaw, env }) {
         if (candidatas.length < 3) candidatas = ordenaRefazer(entries.filter(e => // relaxoFinal1914
           !respondidas.has(e.entryId) &&
           !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e)));
+        const chaveAbertas1936 = 'thor-cofre-duvidas-abertas/' + meuId + '/' + dataAlvoCofre + '.json';
+        const snap1936 = await store.get(chaveAbertas1936).catch(() => null);
+        if (Array.isArray(opts.excluirEntryIds) && opts.excluirEntryIds.length) {
+          const ex1936 = new Set(opts.excluirEntryIds.map(String));
+          candidatas = candidatas.filter(e => !ex1936.has(String(e.entryId)) && !ex1936.has(String(e.playId))); }
+        if (!opts.refazer && Array.isArray(snap1936?.duvidas) && snap1936.duvidas.length) {
+          // aberta persistida nao troca sozinha; respondida na data sai,
+          // e se todas foram respondidas NAO nasce outra no lugar.
+          candidatas = snap1936.duvidas.map(d => entries.find(e =>
+            String(e.entryId) === String(d.entryId))).filter(e => e &&
+            jogadaRealCofre(e) && !respondidas.has(e.entryId) &&
+            !respondidasPlay.has(String(e.playId))); }
         const diagnostico = { versaoCofre: 'jogada-real-v2',
           entradas: entries.length,
           comCenaJogada: entries.filter(e => e.cena?.jogada?.length >= 2).length,
@@ -5258,10 +5272,10 @@ export function createHandler({ store: storeRaw, env }) {
         // (jojos 29/12: duvida 2 e 3 eram a mesma). Repetida fica fora
         // mesmo se faltar candidata: melhor 2 distintas que 3 com clone.
         const jaFeitasHojeCofre = new Set(minhasFbs
-          .filter(f => f.date === todaySaoPaulo() &&
+          .filter(f => f.date === dataAlvoCofre &&
             ['bom','ruim','duvida'].includes(f.veredito))
           .map(f => f.entryId)).size;
-        const limiteCofre = opts.forcar ? 3 : Math.max(0, 3 - jaFeitasHojeCofre); // jojos1914 forcar=3 abertas
+        const limiteCofre = Math.max(0, 3 - jaFeitasHojeCofre); // jojos1936 meta da data // jojos1936 meta da data forcar=3 abertas
         const escolhidas = [], cats = new Set(), replaysUsados = new Set();
         const repetida = e => escolhidas.some(x =>
           x.playId === e.playId || mesmaJogadaCofre(x, e));
@@ -5288,7 +5302,7 @@ export function createHandler({ store: storeRaw, env }) {
           if (!escolhidas.includes(e) && !repetida(e)) pega(e);
         }
         const duvidas = escolhidas.map(e => ({ entryId: e.entryId,
-          playId: e.playId, date: todaySaoPaulo(),
+          playId: e.playId, date: dataAlvoCofre,
           jogadaDate: e.date || null,
           category: e.category || null, marca: 'duvida', notaThor: e.notaThor,
           criterio: motivoDuvidaCofre(e), duvidaMotivo: motivoDuvidaCofre(e),
@@ -5302,34 +5316,40 @@ export function createHandler({ store: storeRaw, env }) {
           duracaoSeg: jogadaRealCofre(e).duracaoSeg,
           resultado: jogadaRealCofre(e).resultado,
           origem: 'cofre-proprio' }));
-        const calendarioCofre = (() => {
-          const porDia = new Map();
-          const hoje = todaySaoPaulo();
-          const ontem = new Date(Date.now() - 864e5)
-            .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-          for (const f of minhasFbs) {
-            if (!f.date || !['bom','ruim','duvida'].includes(f.veredito)) continue;
-            const g = porDia.get(f.date) || { date: f.date, feitas: new Set() };
-            g.feitas.add(f.entryId); porDia.set(f.date, g);
-          }
-          for (const d of [ontem, hoje]) if (!porDia.has(d))
-            porDia.set(d, { date: d, feitas: new Set() });
+        // persiste abertas da data (com cena): dia perdido nao some mais
+        await store.set(chaveAbertas1936, { date: dataAlvoCofre,
+          reviewerId: meuId, duvidas, geradoEm: new Date().toISOString() })
+          .catch(() => {});
+        const snaps1936 = (await getMany(await store.list(
+          'thor-cofre-duvidas-abertas/' + meuId + '/').catch(() => [])))
+          .filter(x => x && x.date);
+        const calendarioCofre = (() => { // jojos1936 dia devendo
+          const porDia = new Map(); const hoje = todaySaoPaulo();
+          const garante = d => { if (!porDia.has(d)) porDia.set(d,
+            { date: d, feitas: new Set(), abertasSnap: 0 }); return porDia.get(d); };
+          for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5)
+            .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); garante(d); }
+          for (const f of minhasFbs) { if (!f.date ||
+            !['bom','ruim','duvida'].includes(f.veredito)) continue;
+            garante(f.date).feitas.add(f.entryId); }
+          for (const sn of snaps1936) garante(sn.date).abertasSnap =
+            Array.isArray(sn.duvidas) ? sn.duvidas.length : 0;
           return [...porDia.values()].sort((a,b) => a.date.localeCompare(b.date))
-            .map(g => { const abertas = g.date === hoje ? duvidas.length : 0;
-              const respondidos = Math.min(3, g.feitas.size);
-              const total = respondidos + abertas;
-              return { date: g.date, respondidos, total, meta: 3, abertas,
-                estado: total && respondidos >= total ? 'feito' : 'aberto' }; })
-            .filter(g => g.total > 0);
+            .map(g => { const respondidos = Math.min(3, g.feitas.size);
+              const abertas = g.date === dataAlvoCofre ? duvidas.length
+                : Math.max(0, Math.min(g.abertasSnap, 3 - respondidos));
+              return { date: g.date, respondidos, total: 3, meta: 3, abertas,
+                devendo: respondidos < 3,
+                estado: respondidos >= 3 ? 'feito' : 'aberto' }; });
         })();
-        const resultadoCofre = { ok: true, duvidas, calendario: calendarioCofre,
+        const resultadoCofre = { ok: true, date: dataAlvoCofre, duvidas, calendario: calendarioCofre,
           totalDuvidas: candidatas.length,
           diagnostico, versaoCofre: 'jogada-real-v2',
           respondidas: respondidas.size, forcado: true,
-          jaFeitasHoje: new Set(minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
+          jaFeitasHoje: new Set(minhasFbs.filter(f=>f.date===dataAlvoCofre&&['bom','ruim','duvida'].includes(f.veredito)).map(f=>f.entryId)).size,
           // Feitas hoje com o texto dele (so leitura na pagina): ele ve
           // que ja enviou e nao precisa responder a mesma de novo.
-          feitasHoje: minhasFbs.filter(f=>f.date===todaySaoPaulo()&&['bom','ruim','duvida'].includes(f.veredito))
+          feitasHoje: minhasFbs.filter(f=>f.date===dataAlvoCofre&&['bom','ruim','duvida'].includes(f.veredito))
             .sort((a,b)=>String(a.recordedAt||'').localeCompare(String(b.recordedAt||'')))
             .map(f=>({entryId:f.entryId,playId:f.playId||null,veredito:f.veredito,
               categoria:f.categoria||null,recordedAt:f.recordedAt||null,
@@ -5346,6 +5366,18 @@ export function createHandler({ store: storeRaw, env }) {
         else globalThis.__thorCofreCache?.delete(cacheKey);
         return resultadoCofre;
       };
+      const gerarCofreComDiasAnteriores1936 = async (optsWrap = {}) => { // jojos1936
+        const dias = []; for (let i = 6; i >= 0; i--) dias.push(
+          new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA',
+            { timeZone: 'America/Sao_Paulo' }));
+        const usados = []; let ultimo = null; const todas = [];
+        for (const d of dias) { const r = await gerarDuvidasCofre(null,
+            { data: d, excluirEntryIds: usados,
+              refazer: !!optsWrap.refazer && d === optsWrap.data });
+          for (const dv of r.duvidas || []) { usados.push(dv.entryId, dv.playId); todas.push(dv); }
+          ultimo = r; }
+        return { ...ultimo, duvidas: todas,
+          diasDevendo: (ultimo?.calendario || []).filter(g => g.devendo).length }; };
       if (route === '/pendencias' && request.method === 'GET') {
         const diasDe = async (prefixo) => { const set=new Set();
           for (const k of await store.list(prefixo)) { const v=await store.get(k).catch(()=>null);
@@ -5377,7 +5409,19 @@ export function createHandler({ store: storeRaw, env }) {
           bifurcacaoItens: Math.max(0, bifsItens - votosItens) });
       }
       if (route === '/cofre/duvidas' && request.method === 'GET') { // todos avaliadores, isolado por pessoa
-        return json(await gerarDuvidasCofre());
+        const qd = url.searchParams.get('date');
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(qd || '')))
+          return json(await gerarDuvidasCofre(null, { data: qd }));
+        return json(await gerarCofreComDiasAnteriores1936());
+      }
+      if (route === '/cofre/duvidas/refazer' && request.method === 'POST') { // jojos1936 refazer real
+        const b = await request.json().catch(() => ({}));
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) &&
+          String(b.date) <= todaySaoPaulo() ? String(b.date) : todaySaoPaulo();
+        for (let i = 0; i < 7; i++) globalThis.__thorCofreCache?.delete(me.reviewerId + ':' + new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
+        const r = await gerarCofreComDiasAnteriores1936({ refazer: true, data: d });
+        return json({ ...r, refeito: d,
+          duvidasDoDia: (r.duvidas || []).filter(x => x.date === d) });
       }
       if (route === '/cofre/duvidas/forcar' && request.method === 'POST') {
         if (me.role !== 'owner') return json({ error: 'Só o adm força dúvida do cofre.' }, 403);
@@ -5450,10 +5494,12 @@ export function createHandler({ store: storeRaw, env }) {
           momentos: cleanMomentos(b.momentos),
           opiniaoThor, categoria: entrada?.category || null,
           reviewerId: me.reviewerId, recordedAt: new Date().toISOString(),
-          date: todaySaoPaulo(), destino: 'reflexao-04h+inbox' };
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) &&
+            String(b.date) <= todaySaoPaulo() ? String(b.date) : todaySaoPaulo(),
+          destino: 'reflexao-04h+inbox' }; // jojos1936
         const key = 'thor-cofre-duvida-feedback/' + rec.feedbackId + '.json';
         await store.setNew(key, rec);
-        globalThis.__thorCofreCache?.delete(me.reviewerId + ':' + todaySaoPaulo());
+        globalThis.__thorCofreCache?.delete(me.reviewerId + ':' + rec.date);
         const relido = await store.get(key);
         if (!relido || relido.feedbackId !== rec.feedbackId)
           return json({ error: 'Não confirmei a gravação relendo; tenta de novo.' }, 502);

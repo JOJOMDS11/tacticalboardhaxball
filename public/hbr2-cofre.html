@@ -2067,7 +2067,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         const root=$("cofreDuvidasList"); if(!root)return;
         if(d)cofreDuvidasMeta=d; d=cofreDuvidasMeta;
         try{
-          const duvidasFiltradas=cofreCalSel?cofreDuvidasAll.filter(e=>e.date===cofreCalSel):cofreDuvidasAll;
+          const duvidasFiltradas=cofreDuvidasAll.filter(e=>e.date===(cofreCalSel||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}))); // jojos1936 so hoje
           root.replaceChildren();
           if(cofreCalSel&&!duvidasFiltradas.length){const est=(window.__cofreCalendario||[]).find(x=>x.date===cofreCalSel);root.innerHTML='<div class="empty">Nenhuma dúvida aberta do cofre em '+cofreCalSel.split("-").reverse().join("/")+(est?' ('+est.respondidos+'/'+est.total+' respondidas nesse dia)':'')+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
           if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Hoje não tenho dúvida real guardada pra te mostrar.')+'<br><button type="button" id="cofreRetryBtn2" style="margin-top:12px">↻ Tentar de novo</button></div>';const rb2=document.getElementById("cofreRetryBtn2");if(rb2)rb2.onclick=()=>loadCofreDuvidas();return;}
@@ -3384,6 +3384,150 @@ button{max-width:100%}
  new MutationObserver(()=>{clearTimeout(window.__j25ct);
   window.__j25ct=setTimeout(arruma,200);}).observe(document.body,{childList:true,subtree:true});
  setTimeout(arruma,600);setTimeout(arruma,2000);
+})();
+</script>
+
+<style id="jojos1931-css">
+header nav a,header nav button,.top-nav a,.top-nav button,nav.top a{
+ background:linear-gradient(180deg,#8b5cf6,#6d28d9)!important;color:#fff!important;
+ font-weight:900!important;border:2px solid #ffe14a!important;border-radius:12px!important;
+ padding:10px 16px!important;font-size:16px!important;text-decoration:none!important}
+canvas{width:100%!important;height:auto!important}
+[class*=star],[class*=estrela],[class*=rating]{text-align:center!important;justify-content:center!important;margin-inline:auto!important}
+.j31bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:8px auto;font-weight:900}
+.j31bar button{background:#6d28d9;color:#fff;border:2px solid #ffe14a;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer}
+.j31badge{border:3px solid #ffe14a;background:#3b0764;color:#fff;border-radius:10px;padding:6px 12px}
+.j31anexo{border:2px solid #22c55e;border-radius:10px;padding:6px 12px;display:none}
+.j31centro{text-align:center!important;justify-content:center!important;margin-inline:auto!important}
+</style>
+<script id="jojos1931-cofre">
+(()=>{const PAG='cofre';
+ const hoje=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+ let zoom=100,anexos=0,expandido=false;
+ const diasDevendo=()=>{let n=0;document.querySelectorAll('tr.day-row,[data-day]').forEach(r=>{
+   const t=r.textContent||'';const m=t.match(/(\d+)\s*\/\s*(\d+)/g);
+   if(r.dataset&&r.dataset.day&&r.dataset.day<hoje()&&m&&m.length>=2){
+     const tot=+m[0].split('/')[0],fez=+m[1].split('/')[0];
+     if(tot>0&&fez<Math.min(tot,5))n++;}});return n;};
+ const aplica=()=>{
+  document.querySelectorAll('button').forEach(b=>{
+   if(/FORÇAR 3 DÚVIDAS|FORCAR 3 DUVIDAS/i.test(b.textContent))b.remove();});
+  // centralizar estrelas/excepcional/GK
+  document.querySelectorAll('*').forEach(el=>{
+   if(el.children.length===0&&/^(GK|excepcional|★+)$/i.test((el.textContent||'').trim()))
+     el.classList.add('j31centro');});
+  let bar=document.getElementById('j31bar');
+  if(!bar){bar=document.createElement('div');bar.id='j31bar';bar.className='j31bar';
+   const alvo=document.querySelector('header')||document.body.firstChild;
+   if(alvo&&alvo.after)alvo.after(bar);else document.body.prepend(bar);}
+  const dev=diasDevendo();
+  bar.innerHTML='<span class="j31badge">📅 Hoje: '+hoje()+' · Dias devendo: '+dev+'</span>'+
+   '<button type="button" id="j31Expandir">'+(expandido?'▾ Só hoje':'▸ Calendário / outros dias')+'</button>'+
+   '<button type="button" id="j31ZoomMenos">− Mapa</button><span>Mapa '+zoom+'%</span>'+
+   '<button type="button" id="j31ZoomMais">+ Mapa</button>'+
+   '<button type="button" id="j31Gravar">⏺ Gravar jogada</button>'+
+   '<button type="button" id="j31Rever">↻ Rever replay</button>'+
+   (PAG==='bifurcacao'?'<button type="button" id="j31Popup">🎬 Avaliar com vídeo</button>':'')+
+   '<span class="j31anexo" id="j31Anexo"></span><span id="j31Msg"></span>';
+  bar.querySelector('#j31Expandir').onclick=()=>{expandido=!expandido;aplica();};
+  bar.querySelector('#j31ZoomMais').onclick=()=>{zoom=Math.min(130,zoom+10);aplica();};
+  bar.querySelector('#j31ZoomMenos').onclick=()=>{zoom=Math.max(80,zoom-10);aplica();};
+  bar.querySelector('#j31Gravar').onclick=gravar;
+  bar.querySelector('#j31Rever').onclick=rever;
+  const pop=bar.querySelector('#j31Popup');if(pop)pop.onclick=popupVideo;
+  // zoomzinho: aumenta o MAPA fisico na tela, sem zoom dentro, sem rolagem lateral
+  document.querySelectorAll('canvas').forEach(cv=>{
+   const w=cv.parentElement;if(!w)return;
+   w.style.maxWidth='min(100%,calc('+(zoom*0.62)+'dvh*2.2222))';
+   w.style.marginInline='auto';w.style.overflow='hidden';});
+  // so hoje; outros dias no calendario/expandir, com Refazer
+  document.querySelectorAll('tr.day-row,[data-day]').forEach(r=>{
+   const dia=r.dataset&&r.dataset.day;if(!dia)return;
+   r.style.display=(expandido||dia===hoje())?'':'none';
+   if(dia!==hoje()&&expandido&&!r.querySelector('.j31refazer')){
+    const b=document.createElement('button');b.type='button';b.className='j31refazer';
+    b.textContent='↻ Refazer este dia';
+    b.onclick=ev=>{ev.stopPropagation();
+     const abrir=r.querySelector('[data-open-day],button');if(abrir)abrir.click();};
+    (r.querySelector('td:last-child')||r).append(' ',b);}});
+ };
+ function rever(){const p=document.querySelector('#playBtn,[id*=play i],button');
+  document.querySelectorAll('button').forEach(b=>{
+   if(/reproduzir|replay|assistir/i.test(b.textContent))b.click();});
+  const cv=document.querySelector('canvas');
+  if(cv)cv.scrollIntoView({block:'center'});}
+ async function gravar(){
+  const msg=document.getElementById('j31Msg'),an=document.getElementById('j31Anexo');
+  const cv=document.querySelector('canvas');const nome='jogada-'+PAG+'-'+hoje();
+  try{if(!cv||!cv.captureStream||typeof MediaRecorder==='undefined')throw 0;
+   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+   const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+   const fim=new Promise(r=>rec.onstop=r);rec.start();rever();
+   msg.textContent='⏺ Gravando jogada...';
+   setTimeout(()=>{try{rec.stop()}catch(_){}},35000);await fim;
+   const blob=new Blob(ch,{type:'video/webm'});anexos=Math.min(2,anexos+1);
+   an.style.display='inline-block';
+   an.textContent='📎 Anexo '+anexos+'/2: '+nome+'.webm ('+Math.round(blob.size/1024)+' KB) ';
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+   a.download=nome+'.webm';a.textContent='⬇ baixar';an.append(a);
+   msg.textContent='✓ Anexo visível embaixo, vai junto.';
+  }catch(e){msg.textContent='Não consegui gravar neste navegador.';}}
+ function popupVideo(){ // bifurcacao: video em cima, digita embaixo revendo
+  let d=document.getElementById('j31Dialog');
+  if(!d){d=document.createElement('dialog');d.id='j31Dialog';
+   d.style.cssText='width:min(96vw,1100px);border:3px solid #ffe14a;border-radius:14px;background:#17111f;color:#fff;padding:12px';
+   d.innerHTML='<video id="j31Video" autoplay muted playsinline style="width:100%;border-radius:10px;background:#000"></video>'+
+    '<div style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">'+
+    '<button type="button" data-j31ab="A">Escolher A</button>'+
+    '<button type="button" data-j31ab="B">Escolher B</button>'+
+    '<button type="button" id="j31Rever2">↻ Rever replay</button>'+
+    '<button type="button" id="j31Fechar">Fechar</button></div>'+
+    '<textarea id="j31Texto" rows="4" style="width:100%;box-sizing:border-box" placeholder="Digita revendo o vídeo aí em cima..."></textarea>';
+   document.body.append(d);
+   d.querySelector('#j31Fechar').onclick=()=>d.close();
+   d.querySelector('#j31Rever2').onclick=rever;
+   d.querySelectorAll('[data-j31ab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('button').forEach(x=>{
+     if(new RegExp('^\\s*(opção\\s*)?'+b.dataset.j31ab+'\\b','i').test(x.textContent))x.click();});
+    d.close();});}
+  const cv=document.querySelector('canvas');
+  try{if(cv&&cv.captureStream)d.querySelector('#j31Video').srcObject=cv.captureStream(30);}catch(_){}
+  rever();if(!d.open)d.showModal();}
+ // replay visivel enquanto digita: campo cola no topo ao focar texto
+ document.addEventListener('focusin',e=>{
+  if(/TEXTAREA|INPUT/.test(e.target.tagName)){
+   const cv=document.querySelector('canvas');
+   if(cv){cv.style.position='sticky';cv.style.top='8px';cv.style.zIndex='5';}}});
+ new MutationObserver(()=>{clearTimeout(window.__j31t);
+  window.__j31t=setTimeout(aplica,300);}).observe(document.body,{childList:true,subtree:true});
+ setTimeout(aplica,700);setTimeout(aplica,2200);
+})();
+</script>
+<script id="jojos1936-cofre-dias">
+(()=>{ // jojos1936: refazer dia anterior = POST real; feedback com a data
+ const fetch0=window.fetch.bind(window);
+ window.fetch=(u,o={})=>{ const url=String(u);
+  if(url.includes('/cofre/duvidas/feedback')&&o.body){ try{
+    const b=JSON.parse(o.body);
+    const card=document.querySelector('#cofreDuvidasList article');
+    const m=(card?.textContent||'').match(/(\d{4}-\d{2}-\d{2})/);
+    if(!b.date&&m)b.date=m[1];
+    o={...o,body:JSON.stringify(b)}; }catch(_){} }
+  return fetch0(u,o); };
+ document.addEventListener('click',async ev=>{
+  const b=ev.target.closest&&ev.target.closest('.j31refazer');
+  if(!b)return; ev.preventDefault(); ev.stopPropagation();
+  const row=b.closest('[data-day],tr'); const dia=row?.dataset?.day;
+  if(!dia)return; b.disabled=true; b.textContent='↻ Refazendo '+dia+'...';
+  try{ const r=await fetch0('/api/thor-review/cofre/duvidas/refazer',
+    {method:'POST',credentials:'same-origin',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({date:dia})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+   b.textContent='✓ '+(d.duvidasDoDia||[]).length+' dúvida(s) de '+dia+' — abre no calendário';
+   setTimeout(()=>location.reload(),900);
+  }catch(e){ b.disabled=false; b.textContent='↻ Refazer este dia (falhou, tenta de novo)'; }
+ },true);
 })();
 </script>
 </body>
