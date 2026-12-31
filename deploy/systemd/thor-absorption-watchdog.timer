@@ -1,0 +1,15 @@
+[Unit]
+Description=Watchdog absorcao THOR pos-04:00 (reroda idempotente se nao concluiu)
+After=network-online.target
+
+[Timer]
+OnCalendar=*-*-* 04:05:00 America/Sao_Paulo
+OnCalendar=*-*-* 05:05:00 America/Sao_Paulo
+OnCalendar=*-*-* 06:05:00 America/Sao_Paulo
+OnCalendar=*-*-* 07:05:00 America/Sao_Paulo
+OnCalendar=*-*-* 08:05:00 America/Sao_Paulo
+Persistent=true
+Unit=thor-absorption-watchdog.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Alerta de falha/repeticao da absorcao THOR
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/jojo-hbr2-agent
+Environment=THOR_ABSORPTION_STATE_DIR=/var/lib/jojo-hbr2-agent/thor-absorption
+ExecStart=/usr/bin/node scripts/thor-absorption-alert.mjs absorcao-thor
+TimeoutStartSec=30s

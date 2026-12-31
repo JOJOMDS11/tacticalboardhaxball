@@ -1,8 +1,10 @@
 [Unit]
-Description=THOR absorcao unica todo dia 04:00 America/Sao_Paulo
+Description=THOR absorcao diaria 03:20 America/Sao_Paulo (pronta 04:00)
+After=network-online.target
+Wants=network-online.target
 
 [Timer]
-OnCalendar=*-*-* 04:00:00 America/Sao_Paulo
+OnCalendar=*-*-* 03:20:00 America/Sao_Paulo
 Persistent=true
 RandomizedDelaySec=20s
 Unit=jojo-thor-absorption.service
