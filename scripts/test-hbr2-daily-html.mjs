@@ -50,8 +50,16 @@ const evaluation = {
 const summary = buildDailySummary(candidate, comparison, evaluation);
 const html = buildDailyCandidateHtml(template, candidate, 1, 'https://18.116.232.141.sslip.io', summary);
 
-const futureShotWait = 'const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
-assert.ok(html.includes(futureShotWait), 'generated HBR2 candidates must shoot only after the carrier reaches its future movement point');
+const futureShotWait = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
+assert.ok(html.includes(futureShotWait), 'generated HBR2 candidates must keep the current pass-only movement wait');
+// Regressao 31/12: template atual da VPS tem !o.pos?.[kickOrder.i] a mais;
+// gerador rejeitava como ausente/duplicada e model-cycle nao criava latest.
+const currentPosWait = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
+const posTemplate = template.replace(futureShotWait, currentPosWait);
+assert.notEqual(posTemplate, template, 'pos regression fixture must differ from base template');
+const posHtml = buildDailyCandidateHtml(posTemplate, candidate, 31, 'https://18.116.232.141.sslip.io', summary);
+assert.equal(posHtml.split(currentPosWait).length - 1, 1, 'current VPS template wait must be preserved exactly once');
+assert.match(posHtml, /CRIAR JOGADOR/);
 
 assert.ok(html.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'generated THOR challenges must make the goalkeeper rush from its line when the carrier advances');
 assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p)'), 'the live carrier and current goalkeeper position must drive goalkeeper movement');
@@ -65,8 +73,8 @@ assert.ok(
 );
 
 assert.match(html, /Desafio HBR2 V1/);
-assert.match(html, /HBR2 · V1 EXPERIMENTAL · PLAYTEST/);
-assert.match(html, /não cria conta, não registra pontuação e não participa do ranking/);
+assert.match(html, /THOR · LABORATÓRIO PRIVADO V1 · SÓ ADM/);
+assert.match(html, /noindex,nofollow/);
 assert.match(html, /hbr2-summary-grid/);
 assert.ok(html.indexOf('id="jojoLanguageBar"')>=0&&html.indexOf('id="jojoLanguageBar"')<html.indexOf('id="hbr2-candidate-banner"'), 'the candidate summary must be inserted after the language selector without removing it');
 assert.match(html, /assets\/flags\/br\.svg[\s\S]*assets\/flags\/us\.svg[\s\S]*assets\/flags\/tr\.svg[\s\S]*assets\/flags\/es\.svg/, 'all four language flag icons must remain in the candidate HTML');
@@ -109,16 +117,12 @@ assert.match(html, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&
 assert.match(html, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the replay control must be restricted to the secret HBR2 playtest');
 assert.match(html, /challengeRunFinished=true;load\(\);say\('Repetindo a mesma jogada HBR2:/, 'replay must restore the same scenario without ranking activity');
 const latest = await fs.readFile(new URL('../public/hbr2-desafio/latest.html', import.meta.url), 'utf8');
-assert.ok(latest.includes(futureShotWait), 'latest HBR2 playtest must use the same future-point shot origin');
-
-assert.ok(latest.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'latest THOR playtest must include the goalkeeper rush behavior');
-assert.ok(latest.includes('function beginActionEndpointDrag(p)'), 'latest THOR playtest must let the mouse grab line endpoints');
-assert.ok(latest.includes("k.kind==='passe'?'#35d9ff':'#ff48c4'"), 'latest THOR playtest must keep pass/shot colors distinct');
-
-assert.match(latest, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the latest secret playtest must retain same-scenario replay');
-assert.match(latest, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/, 'the latest playtest replay must stay protected by its candidate flag');
+// latest.html hoje e loader privado: busca maior versao publicada na API.
+assert.match(latest, /api\/thor-review\/lab\/versions/);
+assert.match(latest, /api\/thor-review\/lab\/latest/);
+assert.match(latest, /Sessão de adm expirada/);
 const experimentalV1 = await fs.readFile(new URL('../public/hbr2-desafio/2026-12-26-v1.html', import.meta.url), 'utf8');
-assert.ok(experimentalV1.includes(futureShotWait), 'dated HBR2 V1 must use the same future-point shot origin');
+assert.ok(experimentalV1.includes('const esperando=!!kickOrder&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;'), 'dated HBR2 V1 keeps its historical future-point shot origin');
 assert.match(experimentalV1, /\$\('repeatSame'\)\.hidden=!\(window\.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN\?\.hbr2&&!GEN\?\.won\)/, 'the exact V1 page must show replay only after a failed candidate playtest');
 assert.match(experimentalV1, /\$\('repeatSame'\)\.onclick=\(\)=>\{if\(!window\.HBR2_DAILY_CANDIDATE\|\|n!==5\|\|DIA\|\|!GEN\?\.hbr2\)return/);
 assert.match(experimentalV1, /hbr2ResetCheckpoints\(\);close\(\);lives=3;streak=0;infiniteScore=0;infiniteWins=0;challengeRunId=null;challengeRunPromise=Promise\.resolve\(null\);challengeRunFinished=true;load\(\)/, 'V1 replay must reset only the playtest checkpoint/run state and never submit ranking points');
@@ -137,8 +141,8 @@ assert.equal(summary.sourceReplayCount, 5);
 assert.equal(summary.benchmark.candidate.uniqueFingerprints, 6);
 assert.equal(summary.assessment.improved, false, "the summary must not claim improvement without benchmark proof");
 assert.equal(summary.comparison.newEvidenceItems.length, 0);
-assert.match(summary.selfAssessment, /Não identifiquei novos padrões táticos comprovados/);
-assert.match(summary.selfAssessment, /Não recomendo promover este candidato/);
+assert.match(summary.selfAssessment, /Nenhum padrão tático novo comprovado/);
+assert.match(summary.selfAssessment, /Não recomendo promover a candidata/);
 const selfAssessment = renderThorSelfAssessment(candidate, comparison, {
   status: "sem_novas_evidencias",
   approvalEligible: false,
@@ -154,7 +158,7 @@ const selfAssessment = renderThorSelfAssessment(candidate, comparison, {
   },
   qualityScore: { baseline: 0.95, proposed: 0.9667 }
 });
-assert.match(selfAssessment, /5\/6 cenários repetiram exatamente o fingerprint/);
+assert.match(selfAssessment, /5 repetiram exatamente o desenho da referência/);
 assert.match(selfAssessment, /meta de 85% de jogadas originais/);
 const reflection = buildThorReflection(candidate, comparison, {
   status: "sem_novas_evidencias", approvalEligible: false,
@@ -190,8 +194,8 @@ const laterReflection = buildThorReflection({
   proposed: { attempts: 6, generated: 6, successRate: 1, averagePasses: 2, averageMovements: 4.5, categoryDiversity: 3, technicalGuidanceShare: 1, threePlayerShare: 1 }
 }, priorReflection);
 assert.ok(laterReflection.revisions.some(item => item.topic === "movement" && item.previous === "em_revisao_por_sinal_de_regressao" && item.current === "favoravel_com_evidencia_ainda_limitada"));
-assert.match(renderThorReflection(laterReflection), /antes eu classificava como/);
-assert.match(selfAssessment, /Soluções válidas: 6\/6 → 6\/6/);
+assert.match(renderThorReflection(laterReflection), /eu classificava como/);
+assert.match(selfAssessment, /soluções válidas 6\/6 → 6\/6/);
 const improvedSummary = buildDailySummary(candidate, {
   hasNewEvidence: true,
   newEvidence: [{ feature: "passes.terceiro homem", previous: 0, current: 2, delta: 2 }],

@@ -831,7 +831,11 @@ function enforceFutureShotOrigin(html) {
   const currentTabela = 'const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
   // Atual (1645): só o passe espera o movimento; o chute final executa direto.
   const currentPasse = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
-  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1)) return html;
+  // Atual na VPS: passe tambem nao espera quem ja tem posicao de recepcao.
+  const currentPassePos = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
+  const recognized = [fixed, currentTabela, currentPasse, currentPassePos]
+    .reduce((total, variant) => total + (html.split(variant).length - 1), 0);
+  if (matches.length === 0 && recognized === 1) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
 
