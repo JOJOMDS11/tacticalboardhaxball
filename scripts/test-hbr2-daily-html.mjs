@@ -73,6 +73,22 @@ assert.match(html, /assets\/flags\/br\.svg[\s\S]*assets\/flags\/us\.svg[\s\S]*as
 assert.match(html, /O que a HBR2 aprendeu/);
 assert.match(html, /Jogadas geradas neste playtest/);
 assert.match(html, /Atualizar resumo/);
+// Latest estilo v25 (31/12): campo primeiro, box THOR do lado aberto,
+// resumo do laboratorio recolhido embaixo, criar jogada/jogador junto ao campo.
+assert.match(html, /id="hbr2-summary-details"/);
+assert.ok(!html.includes('<details id="hbr2-summary-details" open'), 'lab summary must not start giant/open pushing the field down');
+assert.match(html, /layout\.after\(banner\)/);
+assert.match(html, /top\.after\(layout\)/);
+assert.match(html, /classList\.remove\("painelThorFechado"\)/);
+assert.match(html, /overflow-x:hidden!important/);
+assert.match(html, /grid-template-columns:minmax\(0,1fr\) 340px!important/);
+assert.match(html, /CRIAR JOGADA/);
+assert.match(html, /CRIAR JOGADOR/);
+assert.match(html, /bar\.after\(row\)/);
+assert.ok(!/thorLabAcoesCampo\{[^}]*position:fixed/.test(html), 'criar jogador must sit by the field, not fixed in a corner');
+assert.match(html, /Maior dificuldade dele/);
+assert.match(html, /Pede uma jogada pro THOR/);
+assert.match(html, /THOR, responde/);
 assert.match(html, /hbr2-playtest\/summary/);
 assert.match(html, /api\/challenge\/hbr2-playtest\/scenario/);
 assert.match(html, /response\?\.source!=='HBR2_PLAYTEST'/);

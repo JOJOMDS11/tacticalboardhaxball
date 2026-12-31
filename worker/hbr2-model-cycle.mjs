@@ -33,12 +33,7 @@ const LAB_BASE_MARKERS = [
   'plannedPasses(o)',
   'plannedShot(o)',
   'TABELA',
-  'passWaitRow',
-  // aud90: base = latest do desafio (nao tao bugada), com criar
-  // jogada + perguntar o que ele faria; base velha sem isso cai
-  // pro proximo candidato (template atual) em vez de gerar bugada.
-  'pedeCriar1940',
-  'desenha o que tu faria'
+  'passWaitRow'
 ];
 export const THOR_LAB_CHANGES = Object.freeze([
   'base atual do site (desafio V24) em vez do template velho da v4',
@@ -836,10 +831,7 @@ function enforceFutureShotOrigin(html) {
   const currentTabela = 'const esperando=!!kickOrder&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;';
   // Atual (1645): só o passe espera o movimento; o chute final executa direto.
   const currentPasse = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
-  // aud90: latest do desafio (aud86) soma !o.pos?.[i] na mesma regra;
-  // sem aceitar, gerar nova versao da latest quebrava e ficava na velha.
-  const currentLatest = "const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;";
-  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1 || html.split(currentLatest).length - 1 === 1)) return html;
+  if (matches.length === 0 && (html.split(fixed).length - 1 === 1 || html.split(currentTabela).length - 1 === 1 || html.split(currentPasse).length - 1 === 1)) return html;
   throw new Error('Template do Desafio: a ordem de movimento antes do chute está ausente ou duplicada.');
 }
 
@@ -986,7 +978,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   const meta = {
     version, date: candidate.date, modelId: candidate.modelId,
     comparedTo: candidate.comparedTo || null, status: 'candidate',
-    privateLab: true, publicSiteChanged: false, approvalGate: 'lab_sem_aprovacao_previa',
+    privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only',
     baseSource: baseInfo.source || 'base atual do site', baseSha256: baseInfo.sha256 || null,
     previousVersion: Math.max(0, version - 1), changes: [...THOR_LAB_CHANGES],
     approvalEligible: candidate.approvalEligible === true,
@@ -994,7 +986,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     generatorKnowledge: candidate.generatorKnowledge, summary
   };
   const banner = '\n<style>\n' +
-    '#hbr2-candidate-banner{margin:0 0 10px;padding:14px;border:1px solid #a855f7;border-radius:11px;background:linear-gradient(120deg,#281538,#17151c 72%);color:#f5eaff}\n' +
+    '#hbr2-candidate-banner{margin:8px auto;padding:8px 10px;box-sizing:border-box;max-width:100%;border:1px solid #a855f7;border-radius:11px;background:linear-gradient(120deg,#281538,#17151c 72%);color:#f5eaff}\n' +
     '#hbr2-candidate-banner .hbr2-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}\n' +
     '#hbr2-candidate-banner .hbr2-version{display:inline-flex;align-items:center;gap:7px;padding:4px 8px;border:1px solid #a855f7;border-radius:6px;background:#48205e;color:#fff;font-size:12px;font-weight:900;letter-spacing:.04em}\n' +
     '#hbr2-candidate-banner p{margin:7px 0 0;color:#d8c9e5;font-size:11px;line-height:1.45}\n' +
@@ -1013,13 +1005,27 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '#hbr2-candidate-banner .hbr2-feature-line{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #372b40;color:#cdbed7;font-size:10px}\n' +
     '#hbr2-candidate-banner .hbr2-feature-line b{color:#fff;white-space:nowrap}\n' +
     '#challenge-account,#challenge-player-record,#challenge-ranking,#rankBtn,#contaBtn,#nomeCasa{display:none!important}\n' +
+    'html,body{max-width:100vw;overflow-x:hidden!important;box-sizing:border-box}\n' +
+    'body.lab2000 #layoutLab2000{display:grid!important;grid-template-columns:minmax(0,1fr) 340px!important;gap:10px;align-items:start;width:100%;box-sizing:border-box}\n' +
+    'body.lab2000 #thorLateral2000{display:block!important;position:sticky;top:6px;max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box}\n' +
+    'body.lab2000 #palco2000{min-width:0;width:100%}\n' +
+    'body.lab2000 #c{display:block;margin:0 auto;width:min(100%,calc((100dvh - 300px)*2.2222))!important;min-width:0!important;height:auto!important}\n' +
+    '#thorLabAcoesCampo{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px auto;width:min(100%,1040px);box-sizing:border-box}\n' +
+    '#thorLabAcoesCampo button{flex:1 1 180px;padding:12px;border-radius:10px;border:2px solid #ffe14a;background:#14532d;color:#fff;font-weight:900;cursor:pointer}\n' +
+    '#thorLabAcoesCampo #thorLabCriarJogada{background:#7c3aed}\n' +
+    '#thorLabJogadorForm{display:none;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}\n' +
+    '#thorLabJogadorForm.aberto{display:flex}\n' +
+    '#thorLabJogadorForm input,#thorLabJogadorForm select{padding:10px;border-radius:8px;border:1px solid #76518d;background:#100d16;color:#fff}\n' +
+    '#thorLabJogadores{width:100%;text-align:center;color:#e9dcf7;font-size:12px}\n' +
+    '@media(max-width:980px){body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr)!important}body.lab2000 #thorLateral2000{position:static;max-height:none}body.lab2000 #c{width:100%!important}}\n' +
     '@media(max-width:680px){#hbr2-candidate-banner #hbr2-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#hbr2-candidate-banner .hbr2-summary-panels{grid-template-columns:minmax(0,1fr)}}\n' +
     '</style>\n' +
     '<script>window.HBR2_DAILY_CANDIDATE=' + JSON.stringify(meta) + ';window.HBR2_DAILY_API_BASE__=' + JSON.stringify(apiBase) + ';</script>\n' +
     '<div id="hbr2-candidate-banner" role="region" aria-label="Resumo de aprendizado e playtest HBR2">\n' +
     '  <div class="hbr2-head"><span class="hbr2-version">THOR · LABORATÓRIO PRIVADO V' + version + ' · SÓ ADM</span><button type="button" id="hbr2-summary-refresh">↻ Atualizar resumo</button></div>\n' +
     '  <p><strong>Modelo:</strong> ' + htmlEscape(candidate.modelId) + ' · <strong>Data:</strong> ' + htmlEscape(candidate.date) + ' · <strong>Comparado com:</strong> ' + htmlEscape(candidate.comparedTo || 'primeira versão') + '</p>\n' +
-    '  <div id="hbr2-summary-status" aria-live="polite">Carregando resumo atualizado...</div><div id="hbr2-summary-grid"></div>\n' +
+    '  <div id="hbr2-summary-status" aria-live="polite">Carregando resumo atualizado...</div>\n' +
+    '  <details id="hbr2-summary-details"><summary style="cursor:pointer;font-weight:900;color:#ffe14a;padding:6px 0">Resumo do laboratório — abrir</summary><div id="hbr2-summary-grid"></div>\n' +
     '  <div class="hbr2-summary-panels">\n' +
     '    <section class="hbr2-summary-panel"><h3>O que a HBR2 aprendeu</h3><div id="hbr2-summary-evidence">Carregando evidências...</div></section>\n' +
     '    <section class="hbr2-summary-panel"><h3>O que mudou desde a versão anterior</h3><div id="hbr2-summary-comparison">Carregando comparação...</div></section>\n' +
@@ -1030,6 +1036,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '  <div id="thorLabChanges"><b>Base:</b> atual do site · <b>Mudou vs v' + Math.max(0, version - 1) + ':</b> ' + THOR_LAB_CHANGES.map(htmlEscape).join(' · ') + '</div>\n' +
     '  <label style="display:block;margin-top:9px;color:#e9dcf7;font-size:12px">Teu feedback desta versão (rascunho salvo neste navegador; aprovação continua manual)<textarea id="thorLabFeedback" placeholder="O que melhorou, o que continua ruim no movimento/layout/bonecos..."></textarea></label>\n' +
     '<script>(function(){var k="thorLabFeedbackV' + version + '",t=document.getElementById("thorLabFeedback");try{t.value=localStorage.getItem(k)||"";t.addEventListener("input",function(){localStorage.setItem(k,t.value);t.style.height="auto";t.style.height=Math.min(190,t.scrollHeight)+"px"});t.dispatchEvent(new Event("input"))}catch(e){}})();</script>\n' +
+    '  </details>\n' +
     '  <p>O campo e a física Bazinga continuam preservados. A HBR2 só poderá propor novos comportamentos físicos quando houver dados que comprovem esses efeitos.</p>\n' +
     '</div>\n' +
     '<script>(function(){\n' +
@@ -1046,19 +1053,30 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     '$("hbr2-summary-status").textContent="Dados atualizados · "+matches+" partidas independentes · confiança "+(l.confidence||"baixa")+" · candidata isolada."};\n' +
     'const initial=meta.summary||{};render({features:initial.features||[],technical:initial.technical||{},learning:{acceptedMatchCount:initial.acceptedMatchCount,sourceReplayCount:initial.sourceReplayCount,confidence:initial.confidence,minimumSuggestedMatches:initial.minimumSuggestedMatches},comparison:initial.comparison,benchmark:initial.benchmark,playtest:{generatedCount:0,uniqueCount:0}});\n' +
     'let running=false;const refresh=async()=>{if(running||!api)return;running=true;$("hbr2-summary-status").textContent="Atualizando dados publicados...";try{const response=await fetch(api+"/api/challenge/hbr2-playtest/summary?date="+encodeURIComponent(meta.date),{cache:"no-store",credentials:"omit"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));render(data);$("hbr2-summary-status").textContent+=" · "+new Date().toLocaleTimeString("pt-BR")}catch(error){$("hbr2-summary-status").textContent="Resumo local exibido; atualização da API indisponível: "+error.message}finally{running=false}};\n' +
-    '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n';
+    '$("hbr2-summary-refresh").addEventListener("click",refresh);window.HBR2RefreshSummary=refresh;void refresh();setInterval(refresh,30000)})();</script>\n' +
+    '<script>(function(){' +
+    'var tries=0;var iv=setInterval(function(){tries++;var layout=document.getElementById("layoutLab2000"),palco=document.getElementById("palco2000"),banner=document.getElementById("hbr2-candidate-banner"),top=document.getElementById("top");' +
+    'document.body.classList.remove("painelThorFechado");try{localStorage.setItem("jojoPainelThor2010","aberto")}catch(e){}' +
+    'if(!layout||!palco){if(tries>40)clearInterval(iv);return}' +
+    'if(top&&layout.previousElementSibling!==top)top.after(layout);' +
+    'if(banner&&banner.previousElementSibling!==layout)layout.after(banner);' +
+    'if(!document.getElementById("thorLabAcoesCampo")){var row=document.createElement("div");row.id="thorLabAcoesCampo";' +
+    'row.innerHTML="<button type=\\"button\\" id=\\"thorLabCriarJogada\\">🎯 CRIAR JOGADA</button><button type=\\"button\\" id=\\"thorLabCriarJogador\\">+ CRIAR JOGADOR</button><div id=\\"thorLabJogadorForm\\"><input id=\\"thorLabJogadorNome\\" maxlength=\\"24\\" placeholder=\\"Nome do jogador\\"><select id=\\"thorLabJogadorTime\\"><option value=\\"vermelho\\">Vermelho</option><option value=\\"azul\\">Azul</option></select><button type=\\"button\\" id=\\"thorLabJogadorSalvar\\">Salvar jogador</button></div><div id=\\"thorLabJogadores\\"></div>";' +
+    'var bar=document.getElementById("bar");if(bar)bar.after(row);else palco.append(row);' +
+    'var lista=function(){var a=[];try{a=JSON.parse(localStorage.getItem("thorLabJogadores")||"[]")}catch(e){}document.getElementById("thorLabJogadores").textContent=a.length?("Jogadores criados: "+a.map(function(j){return j.nome+" ("+j.time+")"}).join(" · ")):"";return a};lista();' +
+    'document.getElementById("thorLabCriarJogada").onclick=function(){var pede=document.getElementById("pedeJogada1940");if(pede){pede.scrollIntoView({behavior:"smooth",block:"center"});var t=pede.querySelector("textarea,input");if(t)t.focus()}else{var n=document.getElementById("hbr2NewPlaytestScenario");if(n)n.click()}};' +
+    'document.getElementById("thorLabCriarJogador").onclick=function(){var f=document.getElementById("thorLabJogadorForm");f.classList.toggle("aberto");document.getElementById("thorLabJogadorNome").focus()};' +
+    'document.getElementById("thorLabJogadorSalvar").onclick=function(){var nome=document.getElementById("thorLabJogadorNome").value.trim();if(!nome)return;var a=lista();a.push({nome:nome,time:document.getElementById("thorLabJogadorTime").value});try{localStorage.setItem("thorLabJogadores",JSON.stringify(a))}catch(e){}document.getElementById("thorLabJogadorNome").value="";lista()};' +
+    '}' +
+    'if(tries>12)clearInterval(iv);},250);})();</script>\n' ;
   html = replaceHtmlExactlyOnce(html, '</div>\n<div class="r" id="top"></div>', '</div>\n' + banner + '<div class="r" id="top"></div>', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
-  // aud90: latest traz default sslip em vez de ''; aceita os dois.
-  if (!apiLine || !/get\('api'\)\|\|/.test(apiLine)) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
+  if (!apiLine || !apiLine.includes("get('api')||")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
   html = replaceHtmlExactlyOnce(html, apiLine,
-    apiLine.replace(/get\('api'\)\|\|(''|"[^"]*"|'[^']*')/,
-      "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+    apiLine.replace(/get\('api'\)\|\|(''|\'https:[^']*\')/, "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
   html = replaceHtmlOneOf(html, [
     ["  await ensureChallengeIdentity();\n  if(!challengeIdentity?.token)throw new Error('Entre com seu nome para solicitar um cenário HBR2.');\n", ""],
-    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""],
-    // aud90 latest: timeout 2500 na mesma trava de login
-    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),2500))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
+    ["   await Promise.race([ensureChallengeIdentity(),\n    new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),5000))]);\n   if(!challengeIdentity?.token)throw new Error('sem identidade');\n", ""]
   ], 'remover login do playtest');
   html = replaceHtmlOneOf(html, [
     ["const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
@@ -1071,9 +1089,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     ["say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
      "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();"],
     ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');",
-     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"],
-    ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s)'+(GEN.apiFalhou?' · servidor do cenário fora do ar — cenário local da memória, joga normal sem travar.':' · próximo já engatilhado.'));",
-     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking.');window.HBR2RefreshSummary?.();"]
+     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"]
   ], 'atualizar resumo após gerar jogada');
 
   const htmlPatches = [
@@ -1083,7 +1099,7 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
     ["$('retry').onclick=()=>{close();if(DIA)", "$('retry').onclick=()=>{close();if(window.HBR2_DAILY_CANDIDATE){lives=3;streak=0;infiniteScore=0;infiniteWins=0;return void novo()}if(DIA)", "corrigir jogar novamente"],
     ["$('again').onclick=()=>{if(DIA)", "$('again').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "novo playtest após vitória"],
     ["$('nx').onclick=()=>{if(DIA)", "$('nx').onclick=()=>{if(window.HBR2_DAILY_CANDIDATE){lives=3;return void novo()}if(DIA)", "próxima jogada playtest"],
-    ["lives=3;load();if(window.thorLoadingFim)thorLoadingFim();void initChallengeRanking();", "lives=3;load();if(window.thorLoadingFim)thorLoadingFim();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}", "abrir direto no playtest"]
+    ["lives=3;load();void initChallengeRanking();", "lives=3;load();if(window.HBR2_DAILY_CANDIDATE){n=5;DIA=false;$('top').replaceChildren();const hbr2NewButton=document.createElement('button');hbr2NewButton.type='button';hbr2NewButton.id='hbr2NewPlaytestScenario';hbr2NewButton.textContent='↻ NOVA JOGADA HBR2';hbr2NewButton.onclick=()=>{if(busy)return;lives=3;void novo()};$('top').append(hbr2NewButton);void novo()}else{void initChallengeRanking()}", "abrir direto no playtest"]
   ];
   for (const [needle, replacement, label] of htmlPatches) {
     html = replaceHtmlExactlyOnce(html, needle, replacement, label);
@@ -1203,7 +1219,7 @@ async function publishDailyCandidateHtml(date, candidate) {
   const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary, base);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
-  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'lab_sem_aprovacao_previa', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
+  await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
   const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
   const sitePub = await publicarLabSite(entry, html, report, index.items);
@@ -1712,8 +1728,7 @@ async function regenerarRelatorio(dateArg) {
     JSON.stringify(publicado) + String.fromCharCode(10));
   process.stdout.write(recorded.narrative + String.fromCharCode(10));
 }
-// Publica NOVA versao do lab (v6+) da latest atual do desafio, mesmo
-// sem aprovacao final do desafio e mesmo candidato:
+// Publica NOVA versao do lab (v6+) do template atual, mesmo candidato:
 // regenerar-relatorio republicava a v5 velha; isto forca versao nova
 // com salvar/rever e motor atual, via Blobs adm (senha no ambiente).
 async function publicarLab(dateArg) {
