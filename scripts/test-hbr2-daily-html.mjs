@@ -70,6 +70,35 @@ assert.equal(noLoginHtml.includes("throw new Error('sem identidade')"), false);
 assert.match(noLoginHtml, /api\/challenge\/hbr2-playtest\/scenario/);
 assert.match(noLoginHtml, /CRIAR JOGADOR/);
 
+// Regressao 31/12: wording novo do say() na VPS (resumo esperado1 achado0),
+// ja-transformado e duplicado/desconhecido barrando.
+const oldSay = "say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');";
+assert.equal(template.split(oldSay).length - 1, 1);
+for (const variant of [
+  "say('THOR gerou '+GEN.name+' com '+GEN.sol.length+' etapas.');",
+  "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · playtest.');window.HBR2RefreshSummary?.();"
+]) {
+  const out = buildDailyCandidateHtml(template.replace(oldSay, variant), candidate, 33, 'https://18.116.232.141.sslip.io', summary);
+  assert.equal(out.split('window.HBR2RefreshSummary?.();').length - 1, 1);
+  assert.match(out, /CRIAR JOGADOR/);
+}
+assert.throws(() => buildDailyCandidateHtml(
+  template.replace(oldSay, oldSay + "\n " + oldSay), candidate, 33, 'https://x', summary), /atualizar resumo/);
+assert.throws(() => buildDailyCandidateHtml(
+  template.replace(oldSay, "say('sem nome');"), candidate, 33, 'https://x', summary), /atualizar resumo/);
+// Ja transformado seguro: cenario/validacao/API/patches nao reaplicam.
+let transformed = template
+  .replace("challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}})",
+    "challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}})")
+  .replace("response?.source!=='HBR2'",
+    "response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'")
+  .replace("async function initChallengeRanking(){\n  if(!challengeApiBase)",
+    "async function initChallengeRanking(){\n  if(window.HBR2_DAILY_CANDIDATE)return;\n  if(!challengeApiBase)");
+transformed = transformed.replace(/get\('api'\)\|\|(''|'https:[^']*')/, "get('api')||window.HBR2_DAILY_API_BASE__||''");
+const transformedHtml = buildDailyCandidateHtml(transformed, candidate, 34, 'https://18.116.232.141.sslip.io', summary);
+assert.equal(transformedHtml.split('if(window.HBR2_DAILY_CANDIDATE)return;').length - 1, 1);
+assert.equal(transformedHtml.split("api/challenge/hbr2-playtest/scenario").length - 1, 1);
+
 assert.ok(html.includes('function goalkeeperTarget(b,path,carrier=null,keeper=null)'), 'generated THOR challenges must make the goalkeeper rush from its line when the carrier advances');
 assert.ok(html.includes('goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p)'), 'the live carrier and current goalkeeper position must drive goalkeeper movement');
 assert.ok(html.includes('function beginActionEndpointDrag(p)'), 'generated challenges must allow grabbing the endpoint of an action line directly');

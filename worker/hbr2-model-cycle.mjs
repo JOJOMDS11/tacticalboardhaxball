@@ -810,18 +810,42 @@ function htmlEscape(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
 }
+const countOccurrences = (source, needle) => source.split(needle).length - 1;
+// Template da VPS pode ja vir transformado: aceita replacement exatamente
+// 1x (sem reaplicar); duplicado/misturado/desconhecido continua barrando.
 function replaceHtmlExactlyOnce(source, needle, replacement, label) {
-  const count = source.split(needle).length - 1;
-  if (count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + count + '.');
+  const done = countOccurrences(source, replacement);
+  if (done === 1 && replacement !== needle) return source;
+  const count = countOccurrences(source, needle);
+  if (done > 1 || count !== 1) throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + Math.max(count, done) + '.');
   return source.replace(needle, replacement);
 }
-// Base do desafio muda (memoria/engatilhado 1318): aceita o texto novo
-// ou o velho, mas exige exatamente 1 ocorrencia de um deles.
 function replaceHtmlOneOf(source, options, label) {
-  for (const [needle, replacement] of options) {
-    if (source.split(needle).length - 1 === 1) return source.replace(needle, replacement);
+  const done = options.map(([, replacement]) => countOccurrences(source, replacement));
+  const counts = options.map(([needle]) => countOccurrences(source, needle));
+  if (done.reduce((a, b) => a + b, 0) === 1 && counts.every((count, i) => count === 0 || options[i][1].includes(options[i][0]))) return source;
+  const hits = counts.map((count, i) => [count, i]).filter(([count]) => count > 0);
+  if (hits.length === 1 && hits[0][0] === 1 && done.every(count => count === 0)) {
+    const [needle, replacement] = options[hits[0][1]];
+    return source.replace(needle, replacement);
   }
-  throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado 0.');
+  throw new Error('HTML candidato (' + label + '): esperado 1 ocorrência, encontrado ' + Math.max(0, ...counts, ...done) + '.');
+}
+// Resumo apos gerar: wording do say() muda na VPS. Aceita ja com refresh
+// 1x em novo(); senao troca o unico say(GEN.name...) conhecido de novo().
+function refreshSummaryAfterPlay(html) {
+  const start = html.indexOf('async function novo(){');
+  const end = start >= 0 ? html.indexOf('const close0=', start) : -1;
+  if (start < 0 || end <= start) throw new Error('HTML candidato (atualizar resumo após gerar jogada): esperado 1 ocorrência, encontrado 0.');
+  const segment = html.slice(start, end);
+  const refreshes = countOccurrences(segment, 'window.HBR2RefreshSummary?.();');
+  if (refreshes === 1) return html;
+  if (refreshes > 1) throw new Error('HTML candidato (atualizar resumo após gerar jogada): esperado 1 ocorrência, encontrado ' + refreshes + '.');
+  const says = [...segment.matchAll(/say\((?:(?!;\n)[\s\S])*?GEN\.name(?:(?!;\n)[\s\S])*?\);/g)]
+    .filter(match => !match[0].includes('challengeE2E') && !match[0].includes('solução'));
+  if (says.length !== 1) throw new Error('HTML candidato (atualizar resumo após gerar jogada): esperado 1 ocorrência, encontrado ' + says.length + '.');
+  const replacement = "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking.');window.HBR2RefreshSummary?.();";
+  return html.slice(0, start) + segment.replace(says[0][0], replacement) + html.slice(end);
 }
 // Template atual da VPS ja pode vir sem o gate de login no playtest
 // (0 ocorrencias): aceita ausencia so com engatilha limpo; se o gate
@@ -859,6 +883,7 @@ function enforceFutureShotOrigin(html) {
 
 function enforceGoalkeeperRush(html) {
   const signature = 'function goalkeeperTarget(b,path,carrier=null,keeper=null)';
+  if (countOccurrences(html, signature) > 1) throw new Error('Template HBR2: função atual do goleiro duplicada.');
   if (!html.includes(signature)) {
     const pattern = /function goalkeeperTarget\(b,path\)\{[\s\S]*?\n\}/;
     const matches = [...html.matchAll(pattern)];
@@ -885,7 +910,7 @@ function enforceGoalkeeperRush(html) {
   const oldCall = 'if(i===0)target=goalkeeperTarget(b,ballPath);';
   const newCall = 'if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);';
   if (html.includes(oldCall)) html = replaceHtmlExactlyOnce(html, oldCall, newCall, 'goleiro avançando com a posse');
-  else if (!html.includes(newCall)) throw new Error('Template HBR2: chamada atual do goleiro não reconhecida.');
+  else if (countOccurrences(html, newCall) !== 1) throw new Error('Template HBR2: chamada atual do goleiro não reconhecida.');
   return html;
 }
 function enforceActionEndpointEditing(html) {
@@ -910,6 +935,7 @@ function enforceActionEndpointEditing(html) {
  return true;
 }
 `;
+  if (countOccurrences(html, 'function beginActionEndpointDrag(p){') > 1) throw new Error('Template HBR2: seletor de ponta duplicado.');
   if (!html.includes('function beginActionEndpointDrag(p){')) {
     html = replaceHtmlExactlyOnce(html, "$('c').onpointerdown=e=>", helper + "$('c').onpointerdown=e=>", 'seletor de ponta das linhas');
   }
@@ -920,6 +946,7 @@ function enforceActionEndpointEditing(html) {
   if (!seenEndpointDecl) html = replaceHtmlExactlyOnce(html, "const say=t=>$('msg').textContent=t;", "const say=t=>$('msg').textContent=t;\n" + toggleInit, 'controle para mover linhas');
   const hook = "const p=pt(e);$('c').setPointerCapture(e.pointerId);";
   const activeHook = hook + "if(!mode&&beginActionEndpointDrag(p))return;";
+  if (countOccurrences(html, activeHook) > 1) throw new Error('Template HBR2: arrastar ponta duplicado.');
   if (!html.includes(activeHook)) {
     html = replaceHtmlExactlyOnce(html, hook, activeHook, 'arrastar ponta da linha pelo mouse');
   }
@@ -946,7 +973,7 @@ function enforceActionColors(html) {
     "if(!busy&&o.f&&o.k)point(o.f,o.f.t==='passe'?'#35d9ff':'#ff48c4')");
   const hasMovementLine = html.includes("line(de,[m.x,m.y],'#ffe14a',1)") ||
     html.includes("line([s.a[i].x,s.a[i].y],[m.x,m.y],'#ffe14a',1)");
-  if (!html.includes(coloredTrajectory) ||
+  if (countOccurrences(html, coloredTrajectory) !== 1 ||
       !hasMovementLine ||
       !html.includes("o.k.t==='passe'?'#35d9ff':'#ff48c4'")) {
     throw new Error('Template HBR2: validação das cores por tipo de ação falhou.');
@@ -1094,8 +1121,10 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
   html = replaceHtmlExactlyOnce(html, '</div>\n<div class="r" id="top"></div>', '</div>\n' + banner + '<div class="r" id="top"></div>', 'faixa experimental');
   const apiLine = html.split('\n').find(line => line.startsWith('const challengeApiBase='));
   if (!apiLine || !apiLine.includes("get('api')||")) throw new Error('Configuração da API do Desafio não encontrada no HTML-base.');
-  html = replaceHtmlExactlyOnce(html, apiLine,
-    apiLine.replace(/get\('api'\)\|\|(''|\'https:[^']*\')/, "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  if (!apiLine.includes('window.HBR2_DAILY_API_BASE__')) {
+    html = replaceHtmlExactlyOnce(html, apiLine,
+      apiLine.replace(/get\('api'\)\|\|(''|\'https:[^']*\')/, "get('api')||window.HBR2_DAILY_API_BASE__||''"), 'API fallback');
+  }
   html = removePlaytestLogin(html);
   html = replaceHtmlOneOf(html, [
     ["const response=await challengeApi('/api/challenge/infinite/scenario',{method:'POST',body:{}});",
@@ -1104,12 +1133,14 @@ export function buildDailyCandidateHtml(template, candidate, version, apiBase = 
      "challengeApi('/api/challenge/hbr2-playtest/scenario',{method:'POST',body:{candidateModelDate:window.HBR2_DAILY_CANDIDATE.date}})"]
   ], 'requisição do cenário playtest');
   html = replaceHtmlExactlyOnce(html, "response?.source!=='HBR2'", "response?.source!=='HBR2_PLAYTEST'||response?.learning?.modelDate!==window.HBR2_DAILY_CANDIDATE.date||response?.learning?.modelId!==window.HBR2_DAILY_CANDIDATE.modelId||response?.learning?.modelStatus!=='candidate'", 'validação da origem candidata');
-  html = replaceHtmlOneOf(html, [
-    ["say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
-     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();"],
-    ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');",
-     "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"]
-  ], 'atualizar resumo após gerar jogada');
+  try {
+    html = replaceHtmlOneOf(html, [
+      ["say('HBR2 · '+GEN.name+' · '+GEN.passCount+' passe(s) · '+GEN.movementCount+' movimento(s) · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+'.');",
+       "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas'+(response.learning?.lowConfidence?' · base em maturação':' · base tática ativa')+' · playtest sem ranking.');window.HBR2RefreshSummary?.();"],
+      ["say((GEN.hbr2?'THOR · ':'')+GEN.name+' · '+GEN.passCount+' passe(s) · '+\n  GEN.movementCount+' movimento(s) · próximo já engatilhado.');",
+       "say('HBR2 V'+window.HBR2_DAILY_CANDIDATE.version+' · '+GEN.name+' · '+GEN.sol.length+' etapas · playtest sem ranking · próximo já engatilhado.');window.HBR2RefreshSummary?.();"]
+    ], 'atualizar resumo após gerar jogada');
+  } catch { html = refreshSummaryAfterPlay(html); }
 
   const htmlPatches = [
     ["async function initChallengeRanking(){\n  if(!challengeApiBase)", "async function initChallengeRanking(){\n  if(window.HBR2_DAILY_CANDIDATE)return;\n  if(!challengeApiBase)", "desativar ranking"],
