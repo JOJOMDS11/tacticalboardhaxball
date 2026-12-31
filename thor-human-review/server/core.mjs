@@ -1034,16 +1034,39 @@ export function validarDuracoesAvaliacao(duracoes, { exigirConhecidas = false } 
 // aud71 (2/5): gerador tenta proximo candidato ate fechar 5 dentro
 // da cota, sem afrouxar regra. Candidato fora da cota e pulado.
 export function selecionarCandidatosAvaliacao(candidatos, jaEscolhidas=[]) {
-  const escolhidos=[...jaEscolhidas], pulados=[];
-  for (const c of candidatos||[]) {
-    if (escolhidos.length>=5) break;
-    const d=duracaoJogadaSegundos(c);
-    const regra=validarDuracoesAvaliacao(
-      [...escolhidos.map(duracaoJogadaSegundos),d],{exigirConhecidas:true});
-    if (regra.ok) escolhidos.push(c); else pulados.push({candidato:c,erro:regra.erro});
-  }
-  return {escolhidos,pulados,completo:escolhidos.length===5,
-    faltam:Math.max(0,5-escolhidos.length)};
+  // jojos1914: backtracking — recusa de cota/repetido tenta substituto
+  // e desfaz escolha anterior se ela travou o fechamento dos 5.
+  // Cota validada desde o slot 1 (parcial tambem), dedupe por playId.
+  const base = [...jaEscolhidas];
+  const idsBase = new Set(base.map(c => String(c?.playId ?? '')));
+  const pool = (candidatos || []).filter(c =>
+    c && !idsBase.has(String(c.playId ?? '')));
+  const pulados = [];
+  const okParcial = lista => validarDuracoesAvaliacao(
+    lista.map(duracaoJogadaSegundos), { exigirConhecidas: true }).ok;
+  const busca = (escolhidos, i) => {
+    if (escolhidos.length >= 5)
+      return validarDuracoesAvaliacao(escolhidos.map(duracaoJogadaSegundos),
+        { exigirConhecidas: true }).ok ? escolhidos : null;
+    if (i >= pool.length) return null;
+    if (escolhidos.length + (pool.length - i) < 5) return null;
+    const c = pool[i];
+    const repetido = escolhidos.some(x =>
+      String(x.playId ?? '') === String(c.playId ?? ''));
+    if (!repetido && okParcial([...escolhidos, c])) {
+      const r = busca([...escolhidos, c], i + 1);
+      if (r) return r;
+    } else if (!repetido) {
+      pulados.push({ candidato: c, erro: 'cota desde o slot 1: fora da cota, substituto tentado' });
+    } else {
+      pulados.push({ candidato: c, erro: 'playId repetido, substituto tentado' });
+    }
+    return busca(escolhidos, i + 1);
+  };
+  const achou = busca(base, 0);
+  const escolhidos = achou || base;
+  return { escolhidos, pulados, completo: escolhidos.length === 5,
+    faltam: Math.max(0, 5 - escolhidos.length) };
 }
 // aud77 (bifurcação 29/12 HTTP400 GK/VL/PV): candidato sem GK,VL,PV
 // por time é pulado e o gerador tenta substituto da MESMA categoria
@@ -5212,6 +5235,9 @@ export function createHandler({ store: storeRaw, env }) {
           !['bifurcacao','desafio','avaliacao'].includes(e.origem) &&
           !respondidas.has(e.entryId) &&
           !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e)));
+        if (candidatas.length < 3) candidatas = ordenaRefazer(entries.filter(e => // relaxoFinal1914
+          !respondidas.has(e.entryId) &&
+          !respondidasPlay.has(String(e.playId)) && jogadaRealCofre(e)));
         const diagnostico = { versaoCofre: 'jogada-real-v2',
           entradas: entries.length,
           comCenaJogada: entries.filter(e => e.cena?.jogada?.length >= 2).length,
@@ -5226,7 +5252,7 @@ export function createHandler({ store: storeRaw, env }) {
           .filter(f => f.date === todaySaoPaulo() &&
             ['bom','ruim','duvida'].includes(f.veredito))
           .map(f => f.entryId)).size;
-        const limiteCofre = Math.max(0, 3 - jaFeitasHojeCofre);
+        const limiteCofre = opts.forcar ? 3 : Math.max(0, 3 - jaFeitasHojeCofre); // jojos1914 forcar=3 abertas
         const escolhidas = [], cats = new Set(), replaysUsados = new Set();
         const repetida = e => escolhidas.some(x =>
           x.playId === e.playId || mesmaJogadaCofre(x, e));
