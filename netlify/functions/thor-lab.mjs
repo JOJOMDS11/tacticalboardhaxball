@@ -57,8 +57,8 @@ const jsonVersions = (idx, fonte) => Response.json(
 export function createLabHandler({ getStoreImpl, admImpl } = {}) {
   return async function handler(request) {
     const url = new URL(request.url);
-    const file = url.pathname.replace(/^\/hbr2-desafio\//, '');
-    const dated = file.match(/^(\d{4}-\d{2}-\d{2})-v(\d+)\.html$/);
+    let file = url.pathname.replace(/^\/hbr2-desafio\//, '');
+    if(file==='latest'||file==='')file='latest.html';else if(/^[0-9-]+-v[0-9]+$/.test(file))file+='.html';const dated = file.match(/^(\d{4}-\d{2}-\d{2})-v(\d+)\.html$/);
     if (!dated && file !== 'latest.html' && file !== 'versions.json')
       return naoAchado(file);
     // versions.json NUNCA 502: indice e so metadado; blob vazio/erro
