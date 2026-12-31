@@ -43,7 +43,7 @@
     }
   ],
   "improvements": [
-    "Não apareceu melhora nos indicadores comparados nesta rodada."
+    "O uso de orientação técnica subiu de 0.0% para 100.0%."
   ],
   "problems": [
     "A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
@@ -56,7 +56,7 @@
     "averagePasses": 0,
     "averageMovements": -0.16699999999999982,
     "categoryDiversity": 0,
-    "technicalGuidanceShare": 0,
+    "technicalGuidanceShare": 1,
     "threePlayerShare": 0
   },
   "movementSnapshot": {
@@ -83,7 +83,7 @@
     },
     "technicalModel": {
       "verdict": "abaixo_da_meta_tecnica",
-      "reason": "Acurácia indisponível, balanceada indisponível, em 0 partidas de validação."
+      "reason": "Acurácia 66.7%, balanceada 64.6%, em 75 partidas de validação."
     },
     "tacticalEvidence": {
       "verdict": "novas_evidencias_encontradas",
