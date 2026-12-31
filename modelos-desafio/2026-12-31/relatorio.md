@@ -40,9 +40,9 @@
 
 ## Aprendizado técnico aplicado ao gerador
 
-- Modelo técnico: ainda sem dados suficientes para orientar decisões
-- Eventos técnicos rotulados: 0; partidas independentes: 0; partidas de validação: 0
-- Acurácia de validação: indisponível; balanceada: indisponível
+- Modelo técnico: carregado pelo gerador
+- Eventos técnicos rotulados: 93479; partidas independentes: 350; partidas de validação: 75
+- Acurácia de validação: 66.7%; balanceada: 64.6%
 - Meta de 80% comprovada: NÃO
 - O modelo técnico apenas prioriza opções; toda jogada ainda precisa passar pela simulação e validação Bazinga.
 ## Comparação com o modelo aprovado anteriormente
@@ -65,50 +65,22 @@
 - Jogadas com 2+ passes: 0.0% → 0.0%
 - Participação dos 3 atacantes: 66.7% → 66.7%
 - Diversidade de categorias: 3 → 3
-- Cenários que usaram orientação técnica: 0.0% → 0.0%
+- Cenários que usaram orientação técnica: 0.0% → 100.0%
 
 **Pode ser aprovado:** NÃO — mantenha o modelo ativo
 
 
-## Diário de reflexão do THOR
+## Autoavaliação do THOR
 
+Eu trabalho com o que o mercado ignora, e hoje o mercado piscou: apareceram evidências táticas mensuráveis novas em relação à referência anterior — passes.terceiro homem (0 → 4, +4), movement.apoio (2292 → 14943, +12651), movement.atração de pressão (62 → 621, +559), movement.corrida sem bola (58 → 397, +339), passes.passe sob pressão (2 → 10, +8), passes.tabelinha / devolução (4 → 25, +21). Contagem subindo é convite pra olhar, não prova de aprendizado; prova é o padrão voltar em partida que eu nunca vi.
 
+No playtest, o placar foi este: soluções válidas 6/6 → 6/6 (é taxa de acerto com denominador, não impressão); média de passes por jogada 1,000 → 1,000, ou seja, construção mais longa antes do chute; movimentações por jogada 2,167 → 2,000; diversidade de categorias 3 → 3; orientação técnica em 0,0% → 100,0% dos cenários; os três atacantes participando em 66,7% → 66,7% das jogadas. Nos 6 pares comparáveis, 5 repetiram exatamente o desenho da referência (83% de repetição) — a meta de 85% de jogadas originais continua não demonstrada, e originalidade é onde mora o desconto que ninguém quer pagar. O índice composto do benchmark foi de 0,633 pra 0,633, número útil pra ordenar, perigoso pra idolatrar.
 
-**O que percebi de novo**
+Minha conclusão, sem romantismo: isto é sinal de playtest, não melhora tática comprovada. Não recomendo promover a candidata; o modelo ativo continua protegido até o número merecer a promoção.
 
-Eu passo o dia contando o que os outros acham que não vale contar, então deixa eu começar pelo placar que importa pra mim: nesta rodada apareceram 6 padrão(ões) com evidência nova ou maior nos replays, somando +13582 registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi passes.terceiro homem (0 → 4, +4), movement.apoio (2292 → 14943, +12651), movement.atração de pressão (62 → 621, +559), movement.corrida sem bola (58 → 397, +339), passes.passe sob pressão (2 → 10, +8), passes.tabelinha / devolução (4 → 25, +21). Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído. O que isso muda na minha leitura: terceiro homem e tabelinha são a defesa sendo quebrada sem a bola parar; apoio, corrida sem bola e atração de pressão são o espaço nascendo antes do passe; passe sob pressão é o teste de se eu rifo ou sustento a posse. Contagem maior não prova que escolhi melhor — prova onde olhar, e o denominador manda: padrão raro que aparece pouco vale mais que volume repetido do mesmo desenho.
+O que ainda me limita é aritmética simples: minha base tem 47 de 50 partidas independentes aceitas pra referência inicial — faltam 3, e amostra pequena faz qualquer percentual parecer mais certo do que é. O modelo técnico está em acurácia 66,7% (balanceada 64,6%) em 75/10 partidas de validação; a meta de 80% está não comprovada. E ainda me faltam evidências explícitas de terceiro homem, passe em profundidade, virada de jogo, finalizações, goleiro e cobertura — seis buracos que eu prefiro nomear a esconder.
 
-
-
-**O que melhorei no gerador**
-
-No gerador, o que eu leio é o seguinte: Não apareceu melhora nos indicadores comparados nesta rodada. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.
-
-
-
-**O que considero crítico ou ruim**
-
-Agora a parte que dói, porque é nela que mora o desconto: A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena. A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior. O modelo técnico ainda não comprovou a meta de 80% de validação. Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente. É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.
-
-
-
-**Minha opinião sobre a movimentação**
-
-Sobre movimentação — meu fundamento favorito de subestimar — meu veredito hoje é "promissora mas nao comprovada". Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido. O que eu vi de verdade foram 15961 registro(s): corrida sem bola (397, 2% do total); apoio (14943, 94% do total); atração de pressão (621, 4% do total). Percentual sem denominador é torcida; com denominador, vira decisão.
-
-
-
-**Opiniões que revisei desde a avaliação anterior**
-
-Não mudei os vereditos principais desde 2026-12-30 — não por orgulho, mas porque nenhuma evidência nova pagou o preço de me fazer mudar. Quando pagar, eu mudo e deixo registrado.
-
-
-
-**Próxima coisa que preciso provar**
-
-A próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.
-
-_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._
+Meu próximo foco é o de sempre, porque é o único que funciona: ampliar a amostra com partidas distintas, validar em partidas inteiras separadas do treino e aumentar a diversidade real dos cenários. Campo e física Bazinga x3 permanecem inalterados — eu mudo minha leitura, não a régua.
 
 ## Limites e transparência
 
@@ -117,3 +89,4 @@ _Autoavaliação gerada por regras explícitas a partir dos dados e testes dispo
 - A confiança depende de partidas independentes aceitas, não da quantidade de estados extraídos de poucas partidas.
 - O teste do gerador é uma comparação automatizada pequena; a aprovação final continua humana.
 - O campo e a física Bazinga não são alterados por este ciclo.
+
