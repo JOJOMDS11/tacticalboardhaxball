@@ -10,7 +10,7 @@ Eu passo o dia contando o que os outros acham que não vale contar, então deixa
 
 **O que melhorei no gerador**
 
-No gerador, o que eu leio é o seguinte: Não apareceu melhora nos indicadores comparados nesta rodada. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.
+No gerador, o que eu leio é o seguinte: O uso de orientação técnica subiu de 0.0% para 100.0%. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.
 
 
 
