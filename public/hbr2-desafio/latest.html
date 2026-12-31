@@ -1648,7 +1648,7 @@ new MutationObserver(injeta).observe(wt,{childList:true});injeta()})();
   if(current==="pt")return value;
   let result=value;
   for(const row of byLength){
-   if(row[0]&&result.includes(row[0]))result=result.split(row[0]).join(row[languages.indexOf(current)]);
+   if(row[0]&&row[0].length>2&&result.includes(row[0]))result=result.split(row[0]).join(row[languages.indexOf(current)]);
   }
   return result;
  }
@@ -4821,4 +4821,16 @@ body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 168px!important}
    msg.textContent='✓ Anexo visível embaixo.';
   }catch(e){msg.textContent='Não consegui gravar neste navegador.';}};
  aplica();})();
+</script>
+
+<style id="aud94">
+html body #printField#printField{width:100%!important;max-width:none!important}
+#thorToggle2010{display:none!important}
+#thorLateral2000{display:block!important}
+.jj-sem-lapis{display:none!important}
+@media(min-width:901px){body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 176px!important}
+html body #printField canvas#c#c#c{width:min(100%,calc((100dvh - 240px)*2.22))!important;height:auto!important;max-height:none!important;max-width:none!important;margin:0 auto!important}}
+</style>
+<script id="aud94-js">
+(()=>{const f=()=>{document.getElementById('thorToggle2010')?.remove();document.body.classList.remove('painelThorFechado');for(const b of document.querySelectorAll('button'))if(/L[ÁA]PIS|APAGA(R|DOR)/i.test(b.textContent)&&b.textContent.length<30)b.classList.add('jj-sem-lapis')};for(const e of document.querySelectorAll('span,div,b'))if(!e.querySelector('div,button')&&/^\s*(D\s*Lápis|E\s*Apagador)\s*$/i.test(e.textContent))e.classList.add('jj-sem-lapis');f();let n=0;const i=setInterval(()=>{f();if(++n>20)clearInterval(i)},500)})();
 </script>
