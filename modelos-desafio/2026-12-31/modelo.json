@@ -215,20 +215,1216 @@
   },
   "knowledgeHash": "8e7d451816f09223279c1e4147fca478677b6955424e32f05bb5534a80e715a0",
   "technicalReportSummary": {
-    "status": "not_available",
-    "eventCount": 0,
-    "distinctMatches": 0,
-    "validationMatches": 0,
-    "validationAccuracy": null,
-    "validationBalancedAccuracy": null,
+    "status": "trained",
+    "eventCount": 93479,
+    "distinctMatches": 350,
+    "validationMatches": 75,
+    "validationAccuracy": 0.6668226704731596,
+    "validationBalancedAccuracy": 0.6461434641463022,
     "achieved80": false,
-    "enoughEvidence": false
+    "enoughEvidence": true
   },
-  "technicalModel": null,
-  "techniqueLibrary": null,
+  "technicalModel": {
+    "version": "hbr2-technique-mlp-v1",
+    "inputSize": 16,
+    "hiddenSize": 16,
+    "classes": [
+      "poor",
+      "neutral",
+      "good"
+    ],
+    "featureNames": [
+      "incomingSpeed",
+      "incomingAngleSin",
+      "incomingAngleCos",
+      "playerSpeed",
+      "bodyAngleSin",
+      "bodyAngleCos",
+      "contactAhead",
+      "contactSide",
+      "outgoingSpeed",
+      "outgoingAngleSin",
+      "outgoingAngleCos",
+      "defenderPressure",
+      "keeperGap",
+      "firstTime",
+      "aimError",
+      "keeperLateralSpeed"
+    ],
+    "w": [
+      [
+        [
+          -12.530526203888488,
+          -0.5645244707084979,
+          -0.1013325511779647,
+          0.35635039799357904,
+          -0.9610337968005612,
+          -0.39616873834582644,
+          1.707406057291107,
+          0.7158517471979415,
+          0.14300400704587582,
+          -0.05947437687278947,
+          0.2009218692522118,
+          0.15841075434737856,
+          0.17703883760778172,
+          -2.269991637346272,
+          0.4325894947138711,
+          0.1707945355065709
+        ],
+        [
+          -0.39208886206638893,
+          -0.29937989540075455,
+          -0.12780663228795866,
+          0.15829841348150733,
+          0.030712279530159058,
+          0.14904898800030209,
+          -2.3856158171428676,
+          0.2794280191958027,
+          -0.451566464773691,
+          -0.30676980924364017,
+          0.0916534295617877,
+          0.10546773790418477,
+          -0.32448201502400587,
+          0.0773885814876003,
+          -0.7074060567886572,
+          -0.0907208590529006
+        ],
+        [
+          0.5909412405084481,
+          -0.20971350210173942,
+          0.29590891203852404,
+          -0.1079551772733712,
+          0.27825560448570563,
+          0.9116434206053161,
+          0.44440254642669685,
+          0.027115256057190028,
+          1.8053135499088822,
+          -0.07948534053252833,
+          -0.49220536661215253,
+          -0.3878347158015197,
+          -0.3171165089878269,
+          -0.08365285619703457,
+          -0.2960125089597206,
+          0.022625752519076097
+        ],
+        [
+          1.147434743866315,
+          1.156402396627997,
+          0.6960661739734235,
+          1.2219288372211476,
+          -4.141196392438938,
+          0.5134612678297614,
+          -0.9916343821886258,
+          1.119863319904428,
+          -2.2212300167608,
+          -0.1929895329623314,
+          -0.2056628281315236,
+          -0.2544078495433961,
+          0.9431298143678719,
+          0.6463688520727651,
+          2.062518609336776,
+          -0.4260574949027296
+        ],
+        [
+          0.12531370910348794,
+          2.653115923803561,
+          2.664192440016402,
+          -0.25817621619805176,
+          -0.132961142543682,
+          0.20518826467015597,
+          1.0118380533832245,
+          -0.2718082987978381,
+          -0.12813670226768772,
+          0.114330486808678,
+          -3.204184843826742,
+          0.13550037015255947,
+          -2.255096090778006,
+          0.2983281536514609,
+          2.50383369622681,
+          0.06741987564078113
+        ],
+        [
+          0.21998224008771514,
+          -2.003243799649151,
+          1.010321531964605,
+          0.37995600756527165,
+          -0.5519252693635585,
+          1.7692280764967294,
+          -0.055232982432851054,
+          -0.1607637255212959,
+          3.5002069515875416,
+          0.01823926827847582,
+          1.6455974224683088,
+          0.11612422921014787,
+          -1.573914302639652,
+          -0.563562474391953,
+          -0.44718373449602883,
+          -0.10957485853278057
+        ],
+        [
+          -0.3424128510846247,
+          -0.10871744992711929,
+          -0.06140377756357222,
+          2.7762922586827146,
+          -4.888082207054594,
+          -1.7949411843077752,
+          0.9506955409951833,
+          0.15146493860271418,
+          1.2252728352471292,
+          -0.020554816876825657,
+          -0.11047307464393893,
+          0.10068546470052928,
+          -0.7253277155958953,
+          0.19235860746015582,
+          -0.45686612550014327,
+          0.11286404836763264
+        ],
+        [
+          -0.13742346179423942,
+          -1.2553652686393233,
+          -1.4587668964229832,
+          0.19225047321324734,
+          -0.03153128111217302,
+          -0.026704462386432766,
+          0.11677472790364611,
+          0.05540726228792477,
+          -0.2922979398062299,
+          -0.035376448292924335,
+          2.487715536913211,
+          0.13835145383153413,
+          -1.5028245102584168,
+          0.05004260650478407,
+          0.9849854762250824,
+          0.11977084782631794
+        ],
+        [
+          0.45123509678486406,
+          -2.0548475406169855,
+          4.20159121726771,
+          -3.5320786218172584,
+          8.611841890945666,
+          -25.93478454929974,
+          -7.70121315822493,
+          1.3961005927482264,
+          8.867292217741248,
+          0.08569413817789776,
+          0.3138126438177418,
+          -0.31391784699206415,
+          -0.32073529791994926,
+          -2.495256826249091,
+          2.259944000489227,
+          -0.11157149452339114
+        ],
+        [
+          0.1699967799337691,
+          -1.782937365007292,
+          8.066994593251088,
+          0.16173154162864262,
+          0.23540659312024212,
+          -0.26025173046381755,
+          1.9176104498093087,
+          -0.10704211073605094,
+          1.3594044853604639,
+          -25.593566705144088,
+          0.19487425450849052,
+          0.04201790462891981,
+          -5.194108354671948,
+          -0.3105698071286472,
+          2.4562872425161415,
+          28.64703939679185
+        ],
+        [
+          -0.1572389924525428,
+          4.284962730727275,
+          -2.8336273814881037,
+          -0.20767282711105545,
+          0.20925189133690417,
+          -2.618193097283153,
+          -0.730845738684179,
+          0.11685254135303345,
+          -4.36008840100009,
+          -0.002076617119910139,
+          -3.2164603107040874,
+          0.11799117920316629,
+          0.7154712728639249,
+          0.4296883055322038,
+          2.3317358547506104,
+          0.1358945798800569
+        ],
+        [
+          -1.9467896525283197,
+          0.006984350294516897,
+          -0.14543990557754694,
+          -0.7531304208866166,
+          0.5100572147069469,
+          -0.12300787637575884,
+          0.18758266126075512,
+          -0.9006804639094226,
+          -0.35795264781908953,
+          0.17615018425762402,
+          -0.1965242806998497,
+          0.20315189823157925,
+          0.05375505711030754,
+          -10.64473739170786,
+          -0.07773483730366972,
+          -0.026603245060388036
+        ],
+        [
+          0.3066698664496936,
+          -0.49090807962155714,
+          -0.6425605399729644,
+          -0.21022102922480243,
+          -0.38767055788449206,
+          -0.6831624010383979,
+          0.053015565633492016,
+          0.8118178476899978,
+          0.2774604183481754,
+          -0.08485258957440953,
+          0.1476994432244572,
+          0.26543381605002725,
+          0.557955996361153,
+          0.21927388639917142,
+          0.6749597386447821,
+          -0.011582956219532094
+        ],
+        [
+          -0.10737700120726959,
+          0.4621597030265206,
+          0.44292340917116124,
+          0.23425268499742477,
+          -0.17264790958202145,
+          0.006979348890491406,
+          0.23509650660872927,
+          0.05167034319942604,
+          -0.2218440717597545,
+          -0.14988053296032702,
+          0.47315345618492644,
+          -0.4987932715575051,
+          0.29972923648332017,
+          0.1074518215952279,
+          -0.4470647291688658,
+          0.40291968047790067
+        ],
+        [
+          1.8943056523903543,
+          1.57025360215065,
+          7.585603521936786,
+          -2.6641313480058733,
+          0.5482072252561027,
+          0.6337676091917911,
+          -0.9763190769133043,
+          -8.908379546023315,
+          -0.31172026243946055,
+          17.404154957212512,
+          0.9401300946432571,
+          0.24027688432266517,
+          5.383289061530543,
+          1.2221722804222241,
+          2.0527240643561138,
+          18.72080852807016
+        ],
+        [
+          -1.1870051905224799,
+          0.16329584273746792,
+          -0.006215574712058787,
+          -0.7369950239761437,
+          -0.09717133695977931,
+          -0.11313061259251034,
+          -0.15222318599317955,
+          0.6296410799113972,
+          -0.014567620845019646,
+          -0.1570120518128923,
+          -0.23056134973070863,
+          -0.5144564078222411,
+          0.6758486650530613,
+          -0.21836142044607668,
+          -0.10043276875243755,
+          0.06255074542776157
+        ]
+      ],
+      [
+        [
+          -0.5455340668878096,
+          -0.4889015999568349,
+          0.7729472101356608
+        ],
+        [
+          0.3907574876051967,
+          -0.4027402225369032,
+          0.5267319575518199
+        ],
+        [
+          0.401148836012184,
+          -0.4713295367728943,
+          0.20420631900042446
+        ],
+        [
+          0.14315878167263474,
+          -0.12185032790336582,
+          -0.22771665629748875
+        ],
+        [
+          0.2594836177313428,
+          -0.5679669026726548,
+          0.3117682617793107
+        ],
+        [
+          -0.4142042978848974,
+          1.0837257224916705,
+          -0.4770601659564466
+        ],
+        [
+          -0.22430478070467447,
+          0.2352164944706073,
+          -0.26147521539208257
+        ],
+        [
+          -0.11794732156300831,
+          -0.14828467283420405,
+          0.6087124947598691
+        ],
+        [
+          0.18152605706449804,
+          -0.922870269731653,
+          0.48712603726774795
+        ],
+        [
+          1.2684249215390029,
+          -1.157544585187031,
+          0.10018262181480457
+        ],
+        [
+          0.3174504860957766,
+          -0.6213465331678053,
+          0.142238483642749
+        ],
+        [
+          -0.13146519478437077,
+          0.06009665917271276,
+          -0.000783114621915378
+        ],
+        [
+          0.4870182718268314,
+          -0.3238171426850964,
+          0.31251202562706143
+        ],
+        [
+          -0.0409386158358359,
+          0.46187979986970107,
+          0.22433569927931746
+        ],
+        [
+          0.4903694229021151,
+          -0.6358891447782731,
+          -0.10398668449590445
+        ],
+        [
+          1.6023495784553812,
+          -1.1240626000114315,
+          0.029994608087717645
+        ]
+      ]
+    ],
+    "b": [
+      [
+        -4.284677890437211,
+        -3.1429138014910185,
+        -4.030269646176577,
+        3.2645542948385264,
+        2.6987253601273746,
+        26.50521915214239,
+        5.1046015993941225,
+        5.41870494803769,
+        -8.179702446221118,
+        -0.22761287869192678,
+        -0.4581896289222542,
+        0.5321188412127041,
+        -3.5825029788467044,
+        -7.593546596474331,
+        -3.2513321090240446,
+        0.3815339988684917
+      ],
+      [
+        -0.5401925963908558,
+        -0.08350954293082216,
+        0.6237021393215967
+      ]
+    ],
+    "training": {
+      "validationAccuracy": 0.6668226704731596,
+      "validationBalancedAccuracy": 0.6461434641463022,
+      "validationMatches": 75,
+      "distinctMatches": 350,
+      "examples": 93479,
+      "targetAccuracy": 0.8,
+      "targetBalancedAccuracy": 0.8,
+      "enoughEvidence": true,
+      "achieved80": false
+    },
+    "status": "trained"
+  },
+  "techniqueLibrary": {
+    "pass:unknown_touch:left:upper": {
+      "attempts": 8517,
+      "good": 3100,
+      "neutral": 3683,
+      "poor": 1734,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.364,
+      "wilson95": {
+        "lower": 0.3538,
+        "upper": 0.3743
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:right:upper": {
+      "attempts": 8467,
+      "good": 3002,
+      "neutral": 3682,
+      "poor": 1783,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3546,
+      "wilson95": {
+        "lower": 0.3444,
+        "upper": 0.3648
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:left:lower": {
+      "attempts": 7892,
+      "good": 2714,
+      "neutral": 3492,
+      "poor": 1686,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3439,
+      "wilson95": {
+        "lower": 0.3335,
+        "upper": 0.3544
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:right:lower": {
+      "attempts": 7860,
+      "good": 2640,
+      "neutral": 3601,
+      "poor": 1619,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3359,
+      "wilson95": {
+        "lower": 0.3255,
+        "upper": 0.3464
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:upper": {
+      "attempts": 4540,
+      "good": 1280,
+      "neutral": 2287,
+      "poor": 973,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2819,
+      "wilson95": {
+        "lower": 0.269,
+        "upper": 0.2952
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:lower": {
+      "attempts": 4215,
+      "good": 1160,
+      "neutral": 2141,
+      "poor": 914,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2752,
+      "wilson95": {
+        "lower": 0.2619,
+        "upper": 0.2889
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:upper": {
+      "attempts": 3681,
+      "good": 1576,
+      "neutral": 1220,
+      "poor": 885,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4281,
+      "wilson95": {
+        "lower": 0.4122,
+        "upper": 0.4442
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:upper": {
+      "attempts": 3623,
+      "good": 1474,
+      "neutral": 1249,
+      "poor": 900,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4068,
+      "wilson95": {
+        "lower": 0.391,
+        "upper": 0.4229
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:lower": {
+      "attempts": 3598,
+      "good": 1417,
+      "neutral": 1292,
+      "poor": 889,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3938,
+      "wilson95": {
+        "lower": 0.378,
+        "upper": 0.4099
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:lower": {
+      "attempts": 3479,
+      "good": 1425,
+      "neutral": 1205,
+      "poor": 849,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4096,
+      "wilson95": {
+        "lower": 0.3934,
+        "upper": 0.426
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:upper": {
+      "attempts": 2465,
+      "good": 988,
+      "neutral": 855,
+      "poor": 622,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4008,
+      "wilson95": {
+        "lower": 0.3816,
+        "upper": 0.4203
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:upper": {
+      "attempts": 2414,
+      "good": 1003,
+      "neutral": 774,
+      "poor": 637,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4155,
+      "wilson95": {
+        "lower": 0.396,
+        "upper": 0.4353
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:upper": {
+      "attempts": 2360,
+      "good": 171,
+      "neutral": 51,
+      "poor": 2138,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0725,
+      "wilson95": {
+        "lower": 0.0627,
+        "upper": 0.0836
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:lower": {
+      "attempts": 2347,
+      "good": 942,
+      "neutral": 799,
+      "poor": 606,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.4014,
+      "wilson95": {
+        "lower": 0.3817,
+        "upper": 0.4213
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:lower": {
+      "attempts": 2330,
+      "good": 946,
+      "neutral": 759,
+      "poor": 625,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.406,
+      "wilson95": {
+        "lower": 0.3862,
+        "upper": 0.4261
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:upper": {
+      "attempts": 2301,
+      "good": 145,
+      "neutral": 32,
+      "poor": 2124,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.063,
+      "wilson95": {
+        "lower": 0.0538,
+        "upper": 0.0737
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:lower": {
+      "attempts": 2254,
+      "good": 165,
+      "neutral": 48,
+      "poor": 2041,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0732,
+      "wilson95": {
+        "lower": 0.0632,
+        "upper": 0.0847
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:lower": {
+      "attempts": 2211,
+      "good": 151,
+      "neutral": 37,
+      "poor": 2023,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0683,
+      "wilson95": {
+        "lower": 0.0585,
+        "upper": 0.0796
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:center:upper": {
+      "attempts": 1642,
+      "good": 102,
+      "neutral": 25,
+      "poor": 1515,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0621,
+      "wilson95": {
+        "lower": 0.0514,
+        "upper": 0.0748
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:center:lower": {
+      "attempts": 1504,
+      "good": 91,
+      "neutral": 17,
+      "poor": 1396,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0605,
+      "wilson95": {
+        "lower": 0.0495,
+        "upper": 0.0737
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:upper": {
+      "attempts": 1400,
+      "good": 506,
+      "neutral": 469,
+      "poor": 425,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3614,
+      "wilson95": {
+        "lower": 0.3367,
+        "upper": 0.3869
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:lower": {
+      "attempts": 1398,
+      "good": 493,
+      "neutral": 482,
+      "poor": 423,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3526,
+      "wilson95": {
+        "lower": 0.328,
+        "upper": 0.3781
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:right:upper": {
+      "attempts": 1171,
+      "good": 79,
+      "neutral": 22,
+      "poor": 1070,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0675,
+      "wilson95": {
+        "lower": 0.0545,
+        "upper": 0.0833
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:right:lower": {
+      "attempts": 1138,
+      "good": 71,
+      "neutral": 21,
+      "poor": 1046,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0624,
+      "wilson95": {
+        "lower": 0.0498,
+        "upper": 0.078
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:left:lower": {
+      "attempts": 1085,
+      "good": 88,
+      "neutral": 31,
+      "poor": 966,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0811,
+      "wilson95": {
+        "lower": 0.0663,
+        "upper": 0.0989
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:left:upper": {
+      "attempts": 1080,
+      "good": 86,
+      "neutral": 23,
+      "poor": 971,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0796,
+      "wilson95": {
+        "lower": 0.0649,
+        "upper": 0.0973
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:upper": {
+      "attempts": 967,
+      "good": 376,
+      "neutral": 281,
+      "poor": 310,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3888,
+      "wilson95": {
+        "lower": 0.3586,
+        "upper": 0.4199
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:lower": {
+      "attempts": 882,
+      "good": 338,
+      "neutral": 255,
+      "poor": 289,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.3832,
+      "wilson95": {
+        "lower": 0.3517,
+        "upper": 0.4157
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:lower": {
+      "attempts": 776,
+      "good": 40,
+      "neutral": 11,
+      "poor": 725,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0515,
+      "wilson95": {
+        "lower": 0.0381,
+        "upper": 0.0694
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:lower": {
+      "attempts": 749,
+      "good": 51,
+      "neutral": 20,
+      "poor": 678,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0681,
+      "wilson95": {
+        "lower": 0.0522,
+        "upper": 0.0884
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:upper": {
+      "attempts": 726,
+      "good": 58,
+      "neutral": 20,
+      "poor": 648,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0799,
+      "wilson95": {
+        "lower": 0.0623,
+        "upper": 0.1019
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:upper": {
+      "attempts": 705,
+      "good": 34,
+      "neutral": 22,
+      "poor": 649,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0482,
+      "wilson95": {
+        "lower": 0.0347,
+        "upper": 0.0666
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:lower": {
+      "attempts": 539,
+      "good": 35,
+      "neutral": 11,
+      "poor": 493,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0649,
+      "wilson95": {
+        "lower": 0.0471,
+        "upper": 0.089
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:upper": {
+      "attempts": 529,
+      "good": 37,
+      "neutral": 8,
+      "poor": 484,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0699,
+      "wilson95": {
+        "lower": 0.0512,
+        "upper": 0.0949
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:center:upper": {
+      "attempts": 384,
+      "good": 30,
+      "neutral": 5,
+      "poor": 349,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0781,
+      "wilson95": {
+        "lower": 0.0553,
+        "upper": 0.1093
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:center:lower": {
+      "attempts": 320,
+      "good": 27,
+      "neutral": 6,
+      "poor": 287,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0844,
+      "wilson95": {
+        "lower": 0.0586,
+        "upper": 0.12
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:left:center": {
+      "attempts": 225,
+      "good": 14,
+      "neutral": 188,
+      "poor": 23,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0622,
+      "wilson95": {
+        "lower": 0.0374,
+        "upper": 0.1017
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:right:center": {
+      "attempts": 217,
+      "good": 16,
+      "neutral": 179,
+      "poor": 22,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0737,
+      "wilson95": {
+        "lower": 0.0459,
+        "upper": 0.1164
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:right:center": {
+      "attempts": 158,
+      "good": 17,
+      "neutral": 124,
+      "poor": 17,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1076,
+      "wilson95": {
+        "lower": 0.0683,
+        "upper": 0.1656
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:left:center": {
+      "attempts": 156,
+      "good": 10,
+      "neutral": 125,
+      "poor": 21,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0641,
+      "wilson95": {
+        "lower": 0.0352,
+        "upper": 0.114
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:right:center": {
+      "attempts": 151,
+      "good": 31,
+      "neutral": 70,
+      "poor": 50,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.2053,
+      "wilson95": {
+        "lower": 0.1486,
+        "upper": 0.2767
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:left:center": {
+      "attempts": 149,
+      "good": 26,
+      "neutral": 83,
+      "poor": 40,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1745,
+      "wilson95": {
+        "lower": 0.122,
+        "upper": 0.2434
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:unknown_touch:center:center": {
+      "attempts": 128,
+      "good": 6,
+      "neutral": 110,
+      "poor": 12,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0469,
+      "wilson95": {
+        "lower": 0.0217,
+        "upper": 0.0985
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:controlled:center:center": {
+      "attempts": 116,
+      "good": 21,
+      "neutral": 75,
+      "poor": 20,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.181,
+      "wilson95": {
+        "lower": 0.1216,
+        "upper": 0.261
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:left:center": {
+      "attempts": 101,
+      "good": 8,
+      "neutral": 77,
+      "poor": 16,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0792,
+      "wilson95": {
+        "lower": 0.0407,
+        "upper": 0.1486
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:right:center": {
+      "attempts": 93,
+      "good": 9,
+      "neutral": 66,
+      "poor": 18,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0968,
+      "wilson95": {
+        "lower": 0.0518,
+        "upper": 0.1738
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:right:center": {
+      "attempts": 86,
+      "good": 9,
+      "neutral": 62,
+      "poor": 15,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1047,
+      "wilson95": {
+        "lower": 0.056,
+        "upper": 0.1871
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:unknown_touch:center:center": {
+      "attempts": 76,
+      "good": 13,
+      "neutral": 45,
+      "poor": 18,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1711,
+      "wilson95": {
+        "lower": 0.1028,
+        "upper": 0.271
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:left:center": {
+      "attempts": 74,
+      "good": 4,
+      "neutral": 47,
+      "poor": 23,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0541,
+      "wilson95": {
+        "lower": 0.0212,
+        "upper": 0.1309
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:left:center": {
+      "attempts": 63,
+      "good": 6,
+      "neutral": 36,
+      "poor": 21,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0952,
+      "wilson95": {
+        "lower": 0.0444,
+        "upper": 0.1926
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:right:center": {
+      "attempts": 45,
+      "good": 8,
+      "neutral": 25,
+      "poor": 12,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1778,
+      "wilson95": {
+        "lower": 0.0929,
+        "upper": 0.3133
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "pass:first_touch:center:center": {
+      "attempts": 38,
+      "good": 3,
+      "neutral": 23,
+      "poor": 12,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.0789,
+      "wilson95": {
+        "lower": 0.0272,
+        "upper": 0.208
+      },
+      "confidence": "usable_for_comparison",
+      "minimumForComparison": 30
+    },
+    "shot:controlled:center:center": {
+      "attempts": 29,
+      "good": 5,
+      "neutral": 17,
+      "poor": 7,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.1724,
+      "wilson95": {
+        "lower": 0.076,
+        "upper": 0.3455
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    },
+    "shot:first_touch:center:center": {
+      "attempts": 25,
+      "good": 2,
+      "neutral": 18,
+      "poor": 5,
+      "bodyAngleObserved": 0,
+      "goodRate": 0.08,
+      "wilson95": {
+        "lower": 0.0222,
+        "upper": 0.2497
+      },
+      "confidence": "low_sample",
+      "minimumForComparison": 30
+    }
+  },
   "technicalGuidance": {
-    "status": "waiting_for_evidence",
-    "reason": "O modelo técnico ainda não tem dados suficientes para orientar o gerador."
+    "status": "ready",
+    "version": "hbr2-technique-mlp-v1",
+    "libraryFamilies": 54
   },
   "comparedTo": "baseline-2026-12-26",
   "evaluationStatus": "sem_melhora_comprovada",
