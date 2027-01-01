@@ -492,7 +492,7 @@ function simBase(S0,o,def){
  }
  const s=JSON.parse(JSON.stringify(S0)),b=s.b,F=[];
  const ev={dom:0,pass:0,end:null,kick:null,kicks:[],got:[],aim:null,rec:[],dep:o.dep||[]};
- let cd=0,kicked=0,last=null,turn=0,hold=0,lastKickFrame=-9999;
+ let cd=0,kicked=0,last=null,turn=0,hold=0,lastKickFrame=-9999,graceUntil=-1;
  const blueHome=s.d.map(p=>({x:p.x,y:p.y}));
  ev.bluePerceptionDelay=BLUE_PERCEPTION_DELAY_FRAMES;
  const passReceiver=o.k&&o.k.t==='passe'?(Number.isInteger(o.to)?o.to:-1):-1;
@@ -508,7 +508,10 @@ function simBase(S0,o,def){
  if(!def)s.d=[];
  o={...o,c:o.c?{...o.c,via:o.c.via?.slice()}:null};
  let alvo=null,levou=0;
- if(o.c&&s.own===o.c.i){const q=s.a[s.own],dest=o.c.via?.length?o.c.via[0]:o.c,dx=dest.x-q.x,dy=dest.y-q.y,k=1;alvo={x:q.x+dx*k,y:q.y+dy*k}}
+ const alvoCarregar=i=>{const q=s.a[i],dx=o.c.x-q.x,dy=o.c.y-q.y;
+  if(o.c.via?.length)o.c.via=o.c.via.filter(pt=>Math.hypot(pt.x-q.x,pt.y-q.y)>34&&((pt.x-q.x)*dx+(pt.y-q.y)*dy)>0);
+  const dest=o.c.via?.length?o.c.via[0]:o.c;return{x:dest.x,y:dest.y}};
+ if(o.c&&s.own===o.c.i)alvo=alvoCarregar(s.own);
  for(let t=0;t<900&&!ev.end;t++){
   const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
@@ -605,10 +608,10 @@ function simBase(S0,o,def){
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
   }
   if(!ev.end){
-   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+20&&!(cd&&q.i===last));
+   const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+8&&!(cd&&q.i===last));
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
-    if(blueHits.length){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
+    if(blueHits.length&&t>graceUntil){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
     if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;ev.defesaAzul=first.i;}
@@ -619,9 +622,9 @@ function simBase(S0,o,def){
     else if(first?.team==='red'){
      if(kicked>=1&&chain[kicked-1]?.t==='passe'&&(kicked>1||passReceiver<0||first.i===passReceiver))ev.pass++;
      if(!kicked)ev.dom=1;
-     s.own=first.i;ev.got[first.i]=1;
+     s.own=first.i;ev.got[first.i]=1;if(kicked)graceUntil=t+24; // aud99: dominou, fica com a bola (azul nao rouba no frame da recepcao)
      if(kicked)ev.rec[first.i]=1;
-     if(o.c&&!alvo&&kicked>=1&&o.c.i===first.i){const q=s.a[first.i],dest=o.c.via?.length?o.c.via[0]:o.c,dx=dest.x-q.x,dy=dest.y-q.y,k=1;alvo={x:q.x+dx*k,y:q.y+dy*k}}
+     if(o.c&&!alvo&&kicked>=1&&o.c.i===first.i)alvo=alvoCarregar(first.i);
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
      hold=0;
     }
@@ -1115,7 +1118,7 @@ const point=(target,color,rotulo='alvo')=>{circ(target.x,target.y,10,'rgba(255,1
 if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
  if(!(hard&&o.k.t==='chute')){if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
- point(target,color,o.k.t==='passe'?'1':'⚽');}
+ }
  if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
   const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
   const ghost=release.redAtRelease[receiver];
@@ -1124,7 +1127,7 @@ if(!busy&&o.k){
  }
  if(o.to>=0&&Number.isInteger(o.to))circ(s.a[o.to].x,s.a[o.to].y,19,0,'#42d9ff');
 }
-if(!busy&&o.k)chainOf(o).slice(1).forEach((a,idx)=>{if(hard&&a.t==='chute')return;point(a,a.t==='passe'?'#35d9ff':'#ff48c4',String(idx+2))})
+/* aud99: sem segundo rotulo numerado no canvas */
 a.forEach((p,i)=>{circ(...p,HAXBALL_PHYSICS.player.radius,'#e53935');if(!busy&&actor()==i)circ(...p,28,0,COR_J[i]);x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText(NM[i],600+p[0],275+p[1])});
 d.forEach((p,i)=>{circ(p[0],p[1],HAXBALL_PHYSICS.player.radius,'#1e88e5');x.fillStyle='#fff';x.font='bold 10px Arial';x.textAlign='center';x.fillText(['GK','VL','PV'][i],600+p[0],270+p[1]+29);});circ(...b,HAXBALL_PHYSICS.ball.radius,'#9b10e0','#fff');x.restore();ui()}
 function ui(){const i=actor();if(!busy){const donoBola=s.own!=null?s.own:[0,1,2].sort((a,b)=>dist(s.a[a],s.b)-dist(s.a[b],s.b))[0];const tem=donoBola===i;$('who').textContent=NM[i]+(tem?' com a bola:':o.k&&o.k.t=='passe'&&pv&&pv.ev.got[i]?' vai receber:':' sem a bola:')}
@@ -1147,10 +1150,10 @@ $('ord').textContent='';const tag=(t,key,details,del)=>{
  const remove=botao('order-delete','×','Apagar',()=>{if(busy)return;save();del();if(o.z){delete o.z[key];if(key==='primary'){delete o.z.secondary;delete o.z.carry}}if(selectedOrder?.key===key)selectedOrder=null;draw()});
  wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
-let c=0;o.mv.forEach((m,i)=>m&&tag(NM[i]+' corre','move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
-let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=a.t==='passe'?((idx+1)+'º passe '+(idx>0&&a.to===chainOf(o)[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):(idx+1)+'º chute '+NM[a.i];
+let c=0;o.mv.forEach((m,i)=>m&&tag((++c)+' · '+NM[i]+' corre','move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
+let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=a.t==='passe'?((c+idx+1)+'º passe '+(idx>0&&a.to===chainOf(o)[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):(c+idx+1)+'º chute '+NM[a.i];
 tag(rotulo,idx===0?'primary':'secondary'+idx,{type:a.t==='passe'?'pass':'shot',slot:idx,player:a.i},()=>{if(idx===0){o.k=o.c=null;o.to=null;setSeq(o,[])}else setSeq(o,(o.seq||[]).slice(0,idx-1))})});
-if(o.c)tag(NM[o.c.i]+' domina e se move','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
+if(o.c)tag((c+chainOf(o).length+1)+' · '+NM[o.c.i]+' domina e se move','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
 const deriveStageBudgets=orders=>(Array.isArray(orders)&&orders.length?orders:[{}]).map((order,index)=>{const actualMoves=(order.mv||[]).filter(Boolean).length+(order.c?1:0),actualPasses=chainOf(order).filter(a=>a.t==='passe').length;return{stage:index+1,movementLimit:Math.min(6,Math.max(3,actualMoves+1)),passLimit:Math.min(4,Math.max(1,actualPasses)),decidedBy:'THOR',motivo:actualPasses+' passe(s) da cena, mover pos-dominio conta 1 movimento'}});
 const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!Array.isArray(GEN.stageBudgets)||!GEN.stageBudgets.length)GEN.stageBudgets=deriveStageBudgets(GEN.sol);return GEN.stageBudgets[Math.min(Math.max(0,(lance||1)-1),GEN.stageBudgets.length-1)]};
 const max=()=>stageBudget().movementLimit;
@@ -5039,7 +5042,7 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
  if(typeof draw==='function'){
   const drawAud97=draw;
   draw=function(f){limpaCaminho();drawAud97(f);
-   if(f){if(typeof busy!=='undefined'&&busy)marcaPreview(f)}
+   if(f){/* aud99: preview limpo, sem circulos */}
    else{ghostMover();lapisCarregar()}
    arrumaDom()};
  }
@@ -5291,5 +5294,161 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
    c.style.setProperty('font-size','11.5px','important');
    c.style.setProperty('overflow','hidden','important')})};
  roda();setInterval(roda,180);
+})();
+</script>
+<style id="aud99">
+/* aud99 jojos 21:56-22:02: um negocinho so do lado (ord no trilho),
+   faixa duplicada fora, posse no lugar das bandeiras em cima,
+   bandeiras do ladinho, Como jogar embaixo de Mudar hotkeys grande,
+   perfil/Pix/PayPal menores alinhados, campo todo grande sem comer
+   goleira/tela, GIF cantinho menor, preview sem circulos/iluminacao. */
+#aud47-faixa{display:none!important}
+#aud97-preview{display:none!important}
+body.aud97-preview-on #c{outline:none!important}
+html body #jogadaSalvaBox{width:min(300px,82vw)!important;max-height:46dvh!important;
+ font-size:12px!important;right:8px!important;bottom:8px!important}
+@media(min-width:901px){
+ /* topo: perfil+Pix+PayPal menores, alinhados na mesma linha */
+ .aud62-doar{top:6px!important;right:10px!important;gap:5px!important;align-items:center!important}
+ .aud62-doar #contaBtn,.aud62-doar button,.aud62-doar a{min-height:32px!important;height:32px!important;
+  font:900 12px system-ui!important;padding:5px 10px!important;box-sizing:border-box!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important}
+ /* posse no lugar das bandeiras em cima (largura PT+US), chamativa */
+ html body #aud99-posse{position:fixed!important;top:44px!important;right:10px!important;
+  width:168px!important;min-height:36px!important;height:36px!important;z-index:45!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  background:#ffe14d!important;color:#17111f!important;border:3px solid #fff!important;
+  border-radius:10px!important;font-size:12.5px!important;font-weight:900!important;
+  text-transform:uppercase!important;box-shadow:0 0 0 2px #17111f,0 4px 14px rgba(255,225,77,.45)!important;
+  margin:0!important;padding:4px 6px!important;box-sizing:border-box!important;white-space:normal!important;text-align:center!important;line-height:1.1!important}
+ body.casa #aud99-posse{display:none!important}
+ html body .bolaStatus{display:none!important}
+ /* palco: trilho esquerdo + campo todo, comandos em cima colados */
+ html body #aud31-stage{--w:min(calc(100vw - 196px),calc((100dvh - 267px)*2.22))!important;display:grid!important;grid-template-columns:178px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;gap:7px!important;align-items:start!important;
+  width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;
+  margin:2px auto 0!important;position:static!important}
+ html body #aud34-cmds{grid-column:1/-1!important;grid-row:1!important;width:100%!important;
+  margin:0!important;padding:4px 6px!important}
+ html body #aud34-cmds .jogar button{min-height:36px!important;padding:5px 4px!important;font-size:13px!important}
+ html body #aud34-cmds #go{min-height:42px!important;font-size:18px!important}
+ html body #aud41-jogadores{grid-column:1!important;grid-row:2!important;width:178px!important;
+  max-height:calc(100dvh - 238px)!important;overflow:auto!important;padding:7px!important;
+  box-sizing:border-box!important}
+ html body #palco2000 #aud31-stage>canvas#c{grid-column:2!important;grid-row:2!important;
+  justify-self:center!important;align-self:start!important;
+  width:min(100%,calc((100dvh - 267px)*2.2222))!important;height:auto!important;
+  min-width:0!important;margin:0!important}
+ html body #hud2255{width:min(940px,calc(100vw - 560px))!important;margin:2px auto!important;height:46px!important;align-items:stretch!important}
+ html body #hud2255>*{min-height:42px!important;height:42px!important;overflow:hidden!important;font-size:13px!important;padding:3px 6px!important}
+ html body #navTopo1835{margin:0 auto!important;padding:2px!important}
+ html body #navTopo1835 a{padding:5px 8px!important;font-size:14px!important}
+ html body #aud41-jogadores>*{order:0!important}
+ html body #aud41-jogadores>#pick,html body #aud41-jogadores>#jsBarBtn,html body #aud41-jogadores>#aud53-hotkeys,html body #aud41-jogadores>#howToPlayButton,html body #aud41-jogadores>#jojoLanguageBar,html body #aud41-jogadores>#ord{order:0!important}
+ html body #bar{display:none!important}
+ html body #passWaitRow{height:28px!important;max-height:28px!important;padding:2px 10px!important;margin:3px auto!important}
+ body:not(.casa) #howToPlayButton{position:static!important;width:100%!important;max-width:170px!important}
+ /* Como jogar embaixo de Mudar hotkeys, grande no trilho */
+ html body #aud41-jogadores #howToPlayButton{position:static!important;width:100%!important;
+  max-width:100%!important;height:74px!important;min-height:74px!important;margin:8px 0 0!important;
+  padding:6px 8px!important;font-size:19px!important;line-height:1.05!important;white-space:normal!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+ html body #aud41-jogadores #howToPlayButton small{display:block!important;font-size:10px!important;line-height:1.1!important}
+ html body #aud41-jogadores #howToPlayButton .how-icon{font-size:20px!important}
+ /* bandeiras do ladinho no trilho, 2x2 compactas */
+ html body #aud41-jogadores #jojoLanguageBar{position:static!important;transform:none!important;
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important;
+  width:100%!important;margin:8px 0 2px!important}
+ html body #aud41-jogadores #jojoLanguageBar .jojo-language-choice{width:100%!important;min-width:0!important;
+  padding:5px 2px!important;font-size:12px!important}
+ body.casa #jojoLanguageBar{position:fixed!important;top:44px!important;right:10px!important;left:auto!important;
+  transform:none!important;z-index:44!important;width:auto!important;display:flex!important}
+ /* negocinho unico das acoes no trilho: clicar edita, travar, excluir */
+ html body #ord{position:static!important;transform:none!important;
+  display:flex!important;flex-direction:column!important;gap:5px!important;width:100%!important;
+  max-width:100%!important;margin:8px 0 0!important;padding:6px!important;box-sizing:border-box!important;
+  background:rgba(10,10,16,.92)!important;border:2px solid #ffe14a!important;border-radius:12px!important}
+ html body #ord:empty{display:none!important}
+ html body #ord .order-action{display:flex!important;align-items:center!important;
+  gap:4px!important;width:100%!important;box-sizing:border-box!important;flex-wrap:wrap!important}
+ html body #ord .order-name{flex:1 1 100%!important;min-width:0!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;cursor:pointer!important;
+  font-size:12.5px!important;line-height:1.15!important}
+ html body #ord button{flex:0 0 auto!important;min-width:30px!important;min-height:30px!important}
+}
+@media(min-width:901px) and (max-width:1500px){
+ html body #hud2255{width:min(560px,calc(100vw - 700px))!important}
+ html body #navTopo1835{width:min(760px,calc(100vw - 560px))!important;margin:0 0 0 8px!important}
+ html body #aud41-jogadores #pick button{min-height:38px!important;padding:6px!important}
+ html body #aud41-jogadores #jsBarBtn{min-height:44px!important;padding:6px!important}
+ html body #hud2255>*{font-size:11.5px!important;padding:2px 4px!important;overflow:hidden!important;white-space:normal!important;text-align:center!important;line-height:1.1!important}
+ html body #palco2000 #aud31-stage>canvas#c{width:min(100%,calc((100dvh - 267px)*2.2222))!important}
+ html body #aud41-jogadores{max-height:calc(100dvh - 224px)!important}
+}
+@media(max-width:900px){
+ html body #howToPlayButton{height:56px!important;min-height:56px!important;font-size:18px!important}
+ #aud47-faixa{display:none!important}
+}
+</style>
+<script id="aud99-js">
+(()=>{const $=id=>document.getElementById(id);
+ /* dono/receptor de verdade: ultimo passe manda; sem passe, quem tem */
+ const dono99=()=>{try{
+  const ps=chainOf(o).filter(a=>a.t==='passe'),ult=ps.at(-1);
+  if(ult){if(Number.isInteger(ult.to))return ult.to;
+   if(ps.length===1&&Number.isInteger(o.to))return o.to}
+  const d=typeof domina=='function'?domina():null;
+  if(d&&Number.isInteger(d.i))return d.i;
+  if(s.own!=null)return s.own;
+ }catch(_){}return null};
+ /* C/chute vai pro receptor (2), nao fica no 1 que moveu/passou.
+    Captura por ultimo: corrige sel antes do onclick/tecla antiga. */
+ const armaChute=()=>{try{if(busy)return;const d=dono99();
+  if(d!=null)sel=d;}catch(_){}};
+ document.addEventListener('click',e=>{
+  if(e.target.closest?.('#ch'))armaChute();
+  /* clicar no nome da acao edita igual lapis (um negocio so) */
+  const nome=e.target.closest?.('#ord .order-name');
+  if(nome){const b=nome.parentElement?.querySelector('.order-select');
+   if(b){e.preventDefault();e.stopPropagation();b.click()}}
+ },true);
+ document.addEventListener('keydown',e=>{
+  if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   const t=e.target;
+   if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+   armaChute()}},true);
+ const arruma=()=>{try{
+  const casa=document.body.classList.contains('casa');
+  const rail=$('aud41-jogadores')||$('pick')?.parentElement,how=$('howToPlayButton'),lang=$('jojoLanguageBar'),
+        ord=$('ord'),hot=$('aud53-hotkeys');
+  let posse=$('aud99-posse');
+  if(!posse){posse=document.createElement('div');posse.id='aud99-posse';document.body.append(posse)}
+  const orig=document.querySelector('#pick .bolaStatus');
+  if(orig&&posse.textContent!==orig.textContent)posse.textContent=orig.textContent;
+  if(rail&&!casa){
+   if(how&&how.parentElement!==rail){
+    if(hot&&hot.parentElement===rail)hot.after(how);else rail.append(how)}
+   if(lang&&lang.parentElement!==rail)rail.append(lang);
+   if(ord&&ord.parentElement!==rail)rail.append(ord);
+   /* ordem no trilho: jogadores, GIF, hotkeys, mudar, como jogar,
+      bandeiras, negocinho das acoes por ultimo */
+   if(rail.id==='aud41-jogadores'){const seq=[rail.querySelector('h3'),$('pick'),$('jsBarBtn'),
+     $('aud36-hotkeys'),$('aud31-dica'),hot,how,lang,ord].filter(Boolean);
+    seq.forEach(el=>rail.append(el))}
+   else{if(how)rail.append(how);if(lang)rail.append(lang);if(ord)rail.append(ord)}
+  }else if(casa){
+   if(how&&how.parentElement===rail)document.body.append(how);
+   if(lang&&lang.parentElement===rail)document.body.append(lang);
+  }
+  const stage=$('aud31-stage'),cv=$('c'),cmds=$('aud34-cmds');
+  if(stage&&cv&&!casa){if(cv.parentElement!==stage)stage.prepend(cv);
+   if(cmds&&cmds.parentElement!==stage)stage.append(cmds);
+   if(rail&&rail.parentElement!==stage)stage.append(rail)}
+  const faixa=$('aud47-faixa');if(faixa)faixa.style.display='none';
+  const prev=$('aud97-preview');if(prev)prev.style.display='none';
+  document.body.classList.remove('aud97-preview-on');
+ }catch(_){}};
+ if(typeof draw==='function'){const d99=draw;draw=function(f){d99(f);arruma()}}
+ arruma();setInterval(arruma,250);
 })();
 </script>
