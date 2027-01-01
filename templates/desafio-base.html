@@ -6568,40 +6568,214 @@ html body #hud2255{margin-top:6px!important}
 #jjbar,#jjink{display:none!important}
 @media(min-width:901px) and (min-height:621px){html body{--t:322px!important}}
 </style>
-<style id="aud95">
-@media(min-width:901px){html body #howToPlayButton#howToPlayButton{height:32px!important;width:280px!important;white-space:nowrap!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;font-size:15px!important;line-height:1!important}html body #howToPlayButton small{display:none!important}}
-</style>
 
-<style id="aud96">
-#jjf,#jjz{display:none}
+<!-- aud97 auditoria final jojos 31/12/2026: camada minima sobre o layout
+     aprovado do Claude (aud94), sem reescrever motor/layout.
+     Restart/Home fora; How to Play inteiro no canto; perfil junto do
+     Pix/PayPal; zoom fisico do campo (laterais menores, sem zoom dentro
+     do canvas); ghost da bola no MOVER com a bola; lapisinho no
+     dominar/carregar; C remexe chute ja marcado; dominar nao volta pra
+     tras pelo primeiro ponto do caminho; preview visivel sem azul e sem
+     colisao invisivel; GIF num canto sem empurrar a tela; Discord
+     embaixo dos nomes quando existir na pagina. -->
+<style id="aud97">
+#voltar,#rs{display:none!important}
 @media(min-width:901px){
-html body #aud31-stage #aud47-faixa{display:none!important}
-html body #aud31-stage #jjf{grid-area:3/1/4/3;display:flex;gap:6px;justify-content:center;align-items:center;min-height:44px;padding:5px 8px;border:2px solid #6b4a8f;border-radius:12px;background:#241b33;box-sizing:border-box;min-width:0}
-#jjf .i{display:flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto;padding:3px 6px;border-radius:9px;border:2px solid #ffe14a;color:#ffe14a;font:800 12px sans-serif;background:#17121f}
-#jjf .i.frio{border-color:#4da3ff;color:#9fd0ff}
-#jjf .i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#jjf button{flex:none;border:1px solid #6b4a8f;border-radius:6px;background:#2b2438;color:#fff;cursor:pointer;padding:3px 5px;font-size:13px}
-#jjf button.sel{background:#b917ff}
-#jjf .v{color:#a99bb8;font:700 13px sans-serif}
-#jjz{display:flex;gap:4px;margin-top:6px;justify-content:center}
-#jjz button{font:800 12px sans-serif;padding:5px 6px;border-radius:7px;border:1px solid #ffe14d;background:#241f2b;color:#fff;cursor:pointer}
-html body.jj-zoom,html.jj-zoom{overflow:auto!important;height:auto!important}
-html body #howToPlayButton#howToPlayButton{position:absolute!important;left:28px!important;top:6px!important;margin:0!important}
-html body #cab#cab{left:28px!important}
+ html body #howToPlayButton{position:absolute!important;top:4px!important;left:12px!important;
+  width:330px!important;max-width:330px!important;height:36px!important;min-height:36px!important;
+  margin:0!important;padding:4px 12px!important;font-size:16px!important;line-height:1!important;
+  white-space:nowrap!important;overflow:hidden!important;z-index:40!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important}
+ html body #howToPlayButton small{display:none!important}
+ html body #howToPlayButton .how-icon{font-size:18px!important}
+ html body #aud31-stage{margin-left:auto!important;margin-right:auto!important;justify-content:center!important}
 }
+@media(max-width:900px){
+ html body #howToPlayButton{width:min(520px,96vw)!important;height:44px!important;min-height:44px!important;
+  font-size:17px!important;white-space:nowrap!important;overflow:hidden!important;margin:6px auto!important}
+ html body #howToPlayButton small{display:none!important}
+}
+.aud62-doar #contaBtn{font:900 13px system-ui!important;padding:8px 13px!important;min-height:34px!important;
+ border-radius:999px!important;border:2px solid #ffd23f!important;background:#fff!important;color:#1f1f1f!important;
+ cursor:pointer!important;box-shadow:0 3px 10px rgba(0,0,0,.35)!important;white-space:nowrap!important}
+.aud62-doar #contaBtn.logado{background:#8d12c9!important;color:#fff!important}
+#aud97-zoom{width:100%!important;min-height:40px!important;margin-top:8px!important;border-radius:10px!important;
+ border:3px solid #ffe14a!important;background:linear-gradient(180deg,#3a3448,#241f31)!important;color:#fff!important;
+ font:900 14px system-ui,sans-serif!important;cursor:pointer!important;box-shadow:0 3px 0 #000!important}
+#aud97-zoom.on{background:linear-gradient(180deg,#b917ff,#7c3aed)!important}
+@media(min-width:901px){
+ body.aud97-zoom{--t:248px!important}
+ body.aud97-zoom #aud31-stage{--w:min(calc(100vw - 168px),calc((100dvh - var(--t,248px))*2.22))!important;
+  width:max(calc(var(--w) + 158px),min(1180px,calc(100vw - 16px)))!important;
+  grid-template-columns:150px var(--w)!important}
+ body.aud97-zoom #aud41-jogadores{width:150px!important;padding:6px!important}
+ body.aud97-zoom #aud41-jogadores #pick button{min-height:30px!important;font-size:14px!important}
+ body.aud97-zoom #hud2255>*{min-height:26px!important;height:26px!important}
+ body.aud97-zoom #passWaitRow{height:32px!important;max-height:32px!important}
+ body.aud97-zoom #howToPlayButton{height:30px!important;min-height:30px!important;font-size:14px!important}
+ body.aud97-zoom.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 122px!important}
+ body.aud97-zoom #printField canvas#c{width:min(100%,calc((100dvh - 168px)*2.22))!important}
+}
+html body #jogadaSalvaBox{position:fixed!important;right:12px!important;bottom:12px!important;left:auto!important;top:auto!important;
+ width:min(430px,92vw)!important;max-height:72dvh!important;overflow:auto!important;z-index:9999!important;
+ margin:0!important;box-shadow:0 14px 44px #000c!important}
+#aud97-preview{position:fixed;left:50%;top:118px;transform:translateX(-50%);z-index:9997;display:none;
+ max-width:min(920px,94vw);padding:9px 16px;border:3px solid #ffe14a;border-radius:999px;
+ background:#17151cf2;color:#fff;font:900 15px system-ui,sans-serif;text-align:center;
+ box-shadow:0 10px 34px #000a;pointer-events:none;white-space:normal}
+#aud97-preview.on{display:block}
+body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px!important}
+
+@media(min-width:901px) and (max-width:1500px){
+ html body #howToPlayButton{width:270px!important;max-width:270px!important;font-size:14px!important}
+ html body #hud2255{width:min(760px,calc(100vw - 640px))!important}
+ html body #hud2255>*{font-size:12px!important;padding-left:4px!important;padding-right:4px!important}
+ .aud62-doar{gap:4px!important}
+ .aud62-doar #contaBtn,.aud62-doar button,.aud62-doar a{font-size:12px!important;padding:7px 9px!important}
+}
+#aud97-preview{top:auto!important;bottom:56px!important}
+#aud41-jogadores .discord-link,#aud41-jogadores .discord-tournament,
+#thorLateral2000 .discord-link,#thorLateral2000 .discord-tournament{display:block!important;width:100%!important;
+ margin-top:8px!important;box-sizing:border-box!important;text-align:center!important}
 </style>
-<script id="aud96-js">
-(()=>{const st=document.getElementById('aud31-stage'),ord=document.getElementById('ord');if(!st||!ord)return;
-const f=document.createElement('div');f.id='jjf';st.appendChild(f);
-const render=()=>{f.textContent='';const items=[...ord.querySelectorAll('.order-action')];
-if(!items.length){const v=document.createElement('span');v.className='v';v.textContent='Marque um lance no campo para editar, trancar ou apagar aqui';f.appendChild(v);return}
-items.forEach((it,n)=>{const d=document.createElement('div');const frio=it.classList.contains('frio');d.className='i'+(frio?' frio':'');
-const t=document.createElement('span');t.textContent=(n+1)+' · '+it.querySelector('.order-name').textContent;t.title=t.textContent;d.appendChild(t);
-for(const [cls,ico,dica] of [['order-select','✏️','Editar'],['order-freeze',frio?'🔒':'🔓',frio?'Destrancar':'Trancar'],['order-delete','🗑️','Apagar']]){const o=it.querySelector('.'+cls);if(!o)continue;const b=document.createElement('button');b.type='button';b.textContent=ico;b.title=dica;if(o.classList.contains('selected'))b.className='sel';b.onclick=()=>o.click();d.appendChild(b)}
-f.appendChild(d)})};
-new MutationObserver(render).observe(ord,{childList:true});render();
-let z=1;const zb=document.createElement('div');zb.id='jjz';zb.innerHTML='<button type="button" data-d="-0.15">− Zoom</button><button type="button" data-d="0.15">+ Zoom</button>';
-zb.onclick=e=>{const d=Number(e.target.dataset.d);if(!d)return;z=Math.min(1.6,Math.max(1,Math.round((z+d)*100)/100));st.style.zoom=z;document.body.classList.toggle('jj-zoom',z>1);document.documentElement.classList.toggle('jj-zoom',z>1)};
-const mount=()=>{const r=document.getElementById('aud41-jogadores');if(r&&zb.parentElement!==r)r.appendChild(zb)};
-document.addEventListener('click',()=>setTimeout(mount,80));setTimeout(mount,1500);})();
+<script id="aud97-js">
+(()=>{const $=id=>document.getElementById(id);
+ const banner=document.createElement('div');banner.id='aud97-preview';
+ banner.textContent='👁 PRÉ-VISUALIZAR — só teu time e a bola, sem azul, sem colisão invisível · não consome tentativa';
+ document.body.append(banner);
+ let editShot=false;
+ const shotObjs=()=>{const out=[];try{
+   if(o.k&&o.k.t==='chute')out.push(o.k);
+   if(o.f&&o.f.t==='chute')out.push(o.f);
+   (o.seq||[]).forEach(a=>{if(a&&a.t==='chute')out.push(a)});
+  }catch(_){}return out};
+ const receptor=()=>{try{const ps=chainOf(o).filter(a=>a.t==='passe'),u=ps.at(-1);
+   if(u&&Number.isInteger(u.to))return u.to;
+   if(ps.length===1&&Number.isInteger(o.to))return o.to}catch(_){}return null};
+ const dono=()=>{const r=receptor();if(r!=null)return r;
+   try{if(s.own!=null)return s.own}catch(_){}return null};
+ // dominar nao volta pra tras: o caminho do mouse comeca onde o jogador
+ // esta (atras do ponto de dominio); esse primeiro ponto fazia ele voltar.
+ const limpaCaminho=()=>{try{if(!o.c||!o.c.via?.length)return;
+   const ini=s.a[o.c.i],dx=o.c.x-ini.x,dy=o.c.y-ini.y;
+   o.c.via=o.c.via.filter(p=>Math.hypot(p.x-ini.x,p.y-ini.y)>34
+     &&((p.x-ini.x)*dx+(p.y-ini.y)*dy)>0);
+   if(!o.c.via.length)delete o.c.via}catch(_){}};
+ const lapisCarregar=()=>{try{
+   document.querySelectorAll('#ord .order-action').forEach(el=>{
+    if(!/domina e se move|carrega/i.test(el.textContent))return;
+    if(el.querySelector('.order-select')||!o.c)return;
+    const b=document.createElement('button');b.type='button';
+    b.className='order-select aud97-lapis';b.textContent='✏️';b.title='Editar dominar/carregar';
+    b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(busy)return;
+     sel=o.c.i;mode='carregar';
+     try{selectedOrder={key:'carry',type:'carry',player:o.c.i}}catch(_){}
+     draw();say('Editando o dominar/carregar do '+NM[o.c.i]+': clique ou arraste no campo pro ponto novo, pra frente.')};
+    const del=el.querySelector('.order-delete');
+    if(del)del.before(b);else el.append(b)});
+   document.querySelectorAll('#aud47-faixa .chip.on').forEach(ch=>{
+    if(!ch.textContent.includes('✏️'))ch.textContent='✏️ '+ch.textContent.trim()});
+  }catch(_){}};
+ const arrumaDom=()=>{try{
+   ['voltar','rs'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
+   const doar=document.querySelector('.aud62-doar'),conta=$('contaBtn');
+   if(doar&&conta&&conta.parentElement!==doar)doar.prepend(conta);
+   const rail=$('aud41-jogadores')||$('thorLateral2000')||$('bar');
+   document.querySelectorAll('.discord-link,.discord-tournament,a[href*="discord.gg"],a[href*="discord.com/invite"]')
+    .forEach(e=>{if(rail&&!rail.contains(e))rail.append(e)});
+   if(rail&&!$('aud97-zoom')){
+    const b=document.createElement('button');b.type='button';b.id='aud97-zoom';
+    b.textContent='🔍 ZOOM CAMPO';b.title='Aumenta o campo na tela diminuindo as laterais (sem zoom dentro do campo)';
+    b.onclick=()=>{const on=document.body.classList.toggle('aud97-zoom');
+     b.classList.toggle('on',on);b.textContent=on?'🔍 ZOOM CAMPO: LIGADO':'🔍 ZOOM CAMPO';
+     try{draw()}catch(_){}
+     try{say(on?'Zoom ligado: campo maior na tela, laterais menores, sem rolagem lateral.'
+               :'Zoom desligado: campo no tamanho aprovado.')}catch(_){}};
+    rail.append(b)}
+   const box=$('jogadaSalvaBox');
+   if(box&&!$('aud97-gif-fechar')){
+    const b=document.createElement('button');b.type='button';b.id='aud97-gif-fechar';
+    b.textContent='✕ Fechar GIF';b.style.cssText='float:right;font-weight:900;cursor:pointer';
+    b.onclick=()=>{box.hidden=true};box.prepend(b)}
+   const pvBtn=$('previewBtn');
+   if(pvBtn&&pvBtn.textContent!=='👁 PRÉ-VISUALIZAR (R)')pvBtn.textContent='👁 PRÉ-VISUALIZAR (R)';
+   const msg=($('msg')?.textContent||'');
+   const rodando=/Pré-visualizando|Preview:/.test(msg)&&!!(typeof busy!=='undefined'&&busy);
+   banner.classList.toggle('on',rodando);
+   document.body.classList.toggle('aud97-preview-on',rodando);
+  }catch(_){}};
+ // faixa de acoes: clicar no chip do carregar edita o carregar (lapisinho)
+ document.addEventListener('click',e=>{
+  const chip=e.target.closest?.('#aud47-faixa .chip');if(!chip)return;
+  if(!/carregar|dominar/i.test(chip.textContent))return;
+  try{if(!o.c||busy)return;e.preventDefault();e.stopPropagation();
+   sel=o.c.i;mode='carregar';
+   try{selectedOrder={key:'carry',type:'carry',player:o.c.i}}catch(_){}
+   draw();say('Editando o dominar/carregar do '+NM[o.c.i]+': clique ou arraste no campo pro ponto novo, pra frente.');
+  }catch(_){}},true);
+ // C / botao CHUTE com chute ja marcado: remexe o alvo do mesmo chutador
+ const armaRemexer=()=>{const shots=shotObjs();if(!shots.length)return false;
+   const i=shots[0].i;
+   setTimeout(()=>{try{sel=i;mode='chute';editShot=true;draw();
+    say('Remexendo o chute do '+NM[i]+': clica no alvo novo. O chute continua dele.')}catch(_){}},0);
+   return true};
+ document.addEventListener('keydown',e=>{
+   if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)armaRemexer()},true);
+ document.addEventListener('click',e=>{
+   if(e.target.closest?.('#ch'))armaRemexer()},true);
+ document.addEventListener('pointerdown',e=>{
+   const cv=$('c');if(!editShot||!cv||e.target!==cv||e.button>0)return;
+   let p;try{p=pt(e)}catch(_){return}
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   const shots=shotObjs();if(!shots.length){editShot=false;return}
+   try{save()}catch(_){}
+   shots.forEach(a=>{a.x=Math.max(-520,Math.min(520,p.x));
+                     a.y=Math.max(-225,Math.min(225,p.y))});
+   editShot=false;mode=null;try{selectedOrder=null}catch(_){}
+   draw();say('Alvo do chute do '+NM[shots[0].i]+' mudou. Jogada mantida, nada apagado.');
+  },true);
+ // ghost da bola no MOVER de quem esta com a bola / vai receber
+ const ghostMover=()=>{try{if(busy)return;const i=dono();if(i==null)return;
+   const m=o.mv&&o.mv[i];if(!m)return;
+   if(o.c&&o.c.i===i)return; // carregar ja tem ghost proprio
+   const de=m.via?.length?m.via.at(-1):s.a[i];
+   let dx=m.x-de.x,dy=m.y-de.y;const l=Math.hypot(dx,dy);
+   if(l<1){dx=1;dy=0}else{dx/=l;dy/=l}
+   const bx=m.x+dx*PLAYER_BALL_CONTACT_DISTANCE,by=m.y+dy*PLAYER_BALL_CONTACT_DISTANCE;
+   x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);
+   x.textAlign='center';
+   x.beginPath();x.arc(bx,by,HAXBALL_PHYSICS.ball.radius+8,0,7);
+   x.setLineDash([5,4]);x.lineWidth=3;x.strokeStyle='#ffe14a';x.stroke();x.setLineDash([]);
+   x.beginPath();x.arc(bx,by,HAXBALL_PHYSICS.ball.radius+3,0,7);
+   x.fillStyle='#9b10e0';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+   x.fillStyle='#fff';x.font='bold 10px Arial';x.fillText('⚽',bx,by+3.5);
+   x.font='bold 11px Arial';const t='BOLA VAI JUNTO';
+   const w=x.measureText(t).width+12,ly=Math.max(-222,Math.min(222,by+34));
+   x.fillStyle='#ffe14a';x.fillRect(bx-w/2,ly-10,w,18);
+   x.fillStyle='#17151c';x.fillText(t,bx,ly+3);x.restore()}catch(_){}};
+ // preview: jogadores e bola bem visiveis em cada frame (sem azul)
+ const marcaPreview=f=>{try{
+   x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);
+   x.textAlign='center';
+   (f.a||[]).forEach((p,i)=>{x.beginPath();x.arc(p[0],p[1],24,0,7);
+    x.lineWidth=3;x.strokeStyle='#ffe14a';x.stroke();
+    x.font='bold 11px Arial';const t=NM[i]||'';
+    const w=x.measureText(t).width+10,ly=Math.max(-228,Math.min(228,p[1]-32));
+    x.fillStyle='#17151c';x.fillRect(p[0]-w/2,ly-10,w,18);
+    x.fillStyle='#ffe14a';x.fillText(t,p[0],ly+3)});
+   if(f.b){x.beginPath();x.arc(f.b[0],f.b[1],16,0,7);
+    x.lineWidth=3;x.strokeStyle='#fff';x.stroke();
+    x.beginPath();x.arc(f.b[0],f.b[1],21,0,7);
+    x.setLineDash([5,4]);x.strokeStyle='#ffe14a';x.stroke();x.setLineDash([])}
+   x.restore()}catch(_){}};
+ if(typeof draw==='function'){
+  const drawAud97=draw;
+  draw=function(f){limpaCaminho();drawAud97(f);
+   if(f){if(typeof busy!=='undefined'&&busy)marcaPreview(f)}
+   else{ghostMover();lapisCarregar()}
+   arrumaDom()};
+ }
+ arrumaDom();lapisCarregar();
+ setInterval(()=>{arrumaDom();lapisCarregar()},300);
+})();
 </script>
