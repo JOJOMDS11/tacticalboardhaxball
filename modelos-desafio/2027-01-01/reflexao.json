@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "date": "2027-01-01",
+  "modelId": "hbr2-2027-01-01-8e7d451816",
+  "comparedTo": "baseline-2026-12-26",
+  "previousReflectionDate": "2026-12-31",
+  "newDiscoveries": [
+    {
+      "feature": "passes.terceiro homem",
+      "previous": 0,
+      "current": 4,
+      "delta": 4
+    },
+    {
+      "feature": "movement.apoio",
+      "previous": 2292,
+      "current": 14943,
+      "delta": 12651
+    },
+    {
+      "feature": "movement.atração de pressão",
+      "previous": 62,
+      "current": 621,
+      "delta": 559
+    },
+    {
+      "feature": "movement.corrida sem bola",
+      "previous": 58,
+      "current": 397,
+      "delta": 339
+    },
+    {
+      "feature": "passes.passe sob pressão",
+      "previous": 2,
+      "current": 10,
+      "delta": 8
+    },
+    {
+      "feature": "passes.tabelinha / devolução",
+      "previous": 4,
+      "current": 25,
+      "delta": 21
+    }
+  ],
+  "improvements": [
+    "Não apareceu melhora nos indicadores comparados nesta rodada."
+  ],
+  "problems": [
+    "A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
+    "A repetição de jogadas é crítica neste teste: 3/5 cenários comparáveis repetiram o fingerprint anterior.",
+    "O modelo técnico ainda não comprovou a meta de 80% de validação.",
+    "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
+  ],
+  "deltas": {
+    "validSolutions": 0,
+    "averagePasses": 0,
+    "averageMovements": 0,
+    "categoryDiversity": 0,
+    "technicalGuidanceShare": 0,
+    "threePlayerShare": -0.20000000000000007
+  },
+  "movementSnapshot": {
+    "counts": {
+      "corrida sem bola": 397,
+      "apoio": 14943,
+      "atração de pressão": 621,
+      "cobertura": 0
+    },
+    "verdict": "em_revisao_por_sinal_de_regressao",
+    "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
+  },
+  "opinions": {
+    "movement": {
+      "verdict": "em_revisao_por_sinal_de_regressao",
+      "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.",
+      "evidenceCount": 3,
+      "acceptedMatches": 47
+    },
+    "originality": {
+      "verdict": "repeticao_acima_do_aceitavel",
+      "reason": "3/5 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+      "repeatedShare": 0.6
+    },
+    "technicalModel": {
+      "verdict": "abaixo_da_meta_tecnica",
+      "reason": "Acurácia indisponível, balanceada indisponível, em 0 partidas de validação."
+    },
+    "tacticalEvidence": {
+      "verdict": "novas_evidencias_encontradas",
+      "reason": "A comparação registrou evidências táticas novas ou aumentadas."
+    },
+    "finishingAndGoalkeeper": {
+      "verdict": "nao_avaliavel_com_os_dados_atuais",
+      "reason": "Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."
+    }
+  },
+  "revisions": [
+    {
+      "topic": "movement",
+      "previous": "promissora_mas_nao_comprovada",
+      "current": "em_revisao_por_sinal_de_regressao",
+      "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
+    }
+  ],
+  "confidence": "baixa",
+  "note": "Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."
+}
