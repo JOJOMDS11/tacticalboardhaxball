@@ -33,8 +33,7 @@ var css=document.createElement('style');css.textContent=[
 '#j44VoltarLista{flex:0 0 auto;background:none;border:0;color:#b79cff;font-weight:900;font-size:16px;cursor:pointer;padding:8px 2px;visibility:hidden}',
 '#j44FecharFone{flex:0 0 auto;background:#241f3d;border:1px solid #4b4269;color:#fff;border-radius:50%;width:34px;height:34px;font-weight:900;cursor:pointer}',
 '#thorInboxDialog .j44corpo{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 12px 16px;box-sizing:border-box;scrollbar-width:thin}',
-'#thorInboxDialog h2,#thorInboxClose{display:none!important}',
-'#thorInboxList .thor-inbox-item button{border-radius:999px!important;padding:10px 18px!important;font-weight:900!important;cursor:pointer!important;margin:4px 4px 4px 0!important}',
+'#thorInboxDialog h2{display:none!important}',
 '#thorInboxNav,#thorInboxTipos{margin:2px 0 10px!important}',
 '#j44Conversas{display:flex;flex-direction:column}',
 '.j44conversa{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262144;padding:12px 6px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}',
@@ -68,6 +67,9 @@ var css=document.createElement('style');css.textContent=[
 '.j44opcao{background:#241f3d!important;color:#f6f3ff!important;border:2px solid #6d5bb5!important;border-radius:999px!important;padding:11px 18px!important;font-weight:800!important;cursor:pointer!important;margin:4px!important;font-size:15px!important}',
 '.j44opcao[aria-pressed="true"],.j44opcao.sel,.j44opcao.selecionada{border-color:#ffd60a!important;background:#4c1d95!important;box-shadow:0 0 0 2px #ffd60a66!important}',
 '.j44opcao[aria-pressed="true"]::before,.j44opcao.sel::before{content:"✓ "}',
+'#cofreCalBtn{min-height:44px!important;padding:10px 18px!important;font-weight:900!important;font-size:15px!important;color:#f6f3ff!important;background:#241f3d!important;border:2px solid #9b7cff!important;border-radius:999px!important;cursor:pointer!important}',
+'#cofreCalBtn:empty::after{content:"📅 Calendário"}',
+'@media(max-width:560px){#j18InboxBtn{padding:10px 14px!important;font-size:13px!important;right:8px!important;bottom:8px!important}}',
 '#j44Faltam{display:inline-flex;gap:7px;align-items:center;background:#2b0d12;border:2px solid #ff3b30;border-radius:999px;padding:8px 16px;font-weight:900;color:#fff;margin:6px 8px;vertical-align:middle;font-size:15px}',
 '#j44Faltam b{color:#ff3b30;font-size:1.5em;line-height:1}',
 '.j44calLado{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;vertical-align:middle}'
@@ -133,7 +135,7 @@ function inboxCelular(){
      var row=document.createElement('button');row.type='button';row.className='j44conversa';
      row.innerHTML='<span class="j44ava2">T</span><span class="j44meio"><b></b><span class="j44prev"></span></span>'+(nova?'<span class="j44ponto" title="nova"></span>':ok?'<span class="j44ok">✓</span>':'')+'<span class="j44seta">›</span>';
      row.querySelector('b').textContent=tituloMsg(m,i);
-     var prev=t;var tit=tituloMsg(m,i);if(prev.indexOf(tit)===0)prev=prev.slice(tit.length).trim();row.querySelector('.j44prev').textContent=prev.slice(0,110);
+     row.querySelector('.j44prev').textContent=t.slice(0,110);
      row.onclick=function(){abertaId=idMsg(m,i);inboxCelular();
        var corpo=dialog.querySelector('.j44corpo');if(corpo)corpo.scrollTop=0;};
      conv.appendChild(row);
@@ -170,11 +172,12 @@ function calendarioLado(){
  if(PAG!=='cofre')return;
  var dev=null;
  document.querySelectorAll('.j31badge,.j25bar,.j31bar,[class*=dias-devendo]').forEach(function(el){
-   var m=txt(el).match(/devendo:?\\s*(\\d+)/i); if(m)dev=+m[1];
+   var m=txt(el).match(/devendo:?\\s*(\\d+)|(\\d+)\\s*dias?\\s*(de lições\\s*)?devendo/i); if(m)dev=+(m[1]||m[2]);
    var bar=el.closest('div'); if(bar&&/hoje|devendo/i.test(txt(bar))&&!bar.querySelector('#cofreCalBtn'))bar.style.display='none'; else el.style.display='none';
  });
  if(dev===null){var m=document.body.innerText.match(/faltam\\s*(\\d+)|((\\d+)\\s*dias?\\s*(de lições\\s*)?devendo)/i);if(m)dev=+(m[1]||m[3]);}
  var cal=document.getElementById('cofreCalBtn');
+ if(cal&&!txt(cal))cal.textContent='📅 Calendário';
  var chip=document.getElementById('j44Faltam');
  if(dev!==null&&cal){
    if(!chip){chip=document.createElement('span');chip.id='j44Faltam';}

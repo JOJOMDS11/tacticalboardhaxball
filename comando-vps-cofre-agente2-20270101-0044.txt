@@ -1,0 +1,1 @@
+cd ~/thor-repo-1905 && unzip -o thor-cofre-agente2-20270101-0044.zip && node scripts/patch-jojos-2318.mjs && node scripts/patch-jojos-0044.mjs && chmod -R a+rX public scripts && echo RESUMO-PY-OK
