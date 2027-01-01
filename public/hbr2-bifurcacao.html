@@ -1468,7 +1468,410 @@ function roda(){try{bug();replayCima();inboxIMessage();}catch(e){}}
 roda();setInterval(roda,1200);
 new MutationObserver(function(){roda();}).observe(document.body,{childList:true,subtree:true});
 }catch(e){}})();
-<\/script>
+</script>
+<script id="jojos0044">
+(function(){try{
+var PAG=/cofre/.test(location.pathname)?'cofre':/bifurc/.test(location.pathname)?'bifurcacao':'avaliacao';
+var css=document.createElement('style');css.textContent=[
+'html,body{overflow-x:hidden!important;max-width:100%}',
+/* ===== INBOX CELULARZINHO ===== */
+'#thorInboxModal{position:fixed!important;inset:auto!important;right:14px!important;bottom:14px!important;z-index:10001!important;background:transparent!important;padding:0!important;pointer-events:none!important}',
+'#thorInboxModal.aberto{display:block!important}',
+'#thorInboxDialog{pointer-events:auto!important;width:min(398px,calc(100vw - 20px))!important;height:min(748px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;box-sizing:border-box!important;background:#0f0e1d!important;border:3px solid #3a3560!important;border-radius:38px!important;padding:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;color:#f6f3ff!important;box-shadow:0 18px 60px rgba(0,0,0,.7)!important;font-family:system-ui,sans-serif!important}',
+'#j44Notch{flex:0 0 auto;display:flex;justify-content:center;padding:8px 0 2px;background:#17142e}',
+'#j44Notch i{display:block;width:110px;height:20px;background:#000;border-radius:999px}',
+'#j44Top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px 10px;background:#17142e;border-bottom:1px solid #332b52}',
+'#j44Top .j44ava{flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7c12c9,#9b7cff);display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;border:2px solid #e9b7ff}',
+'#j44Top .j44tit{flex:1 1 auto;min-width:0;text-align:center}',
+'#j44Top .j44tit b{display:block;font-size:17px;line-height:1.15}',
+'#j44Top .j44tit span{display:block;font-size:12px;opacity:.72}',
+'#j44VoltarLista{flex:0 0 auto;background:none;border:0;color:#b79cff;font-weight:900;font-size:16px;cursor:pointer;padding:8px 2px;visibility:hidden}',
+'#j44FecharFone{flex:0 0 auto;background:#241f3d;border:1px solid #4b4269;color:#fff;border-radius:50%;width:34px;height:34px;font-weight:900;cursor:pointer}',
+'#thorInboxDialog .j44corpo{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 12px 16px;box-sizing:border-box;scrollbar-width:thin}',
+'#thorInboxDialog h2,#thorInboxClose{display:none!important}',
+'#thorInboxList .thor-inbox-item button{border-radius:999px!important;padding:10px 18px!important;font-weight:900!important;cursor:pointer!important;margin:4px 4px 4px 0!important}',
+'#thorInboxNav,#thorInboxTipos{margin:2px 0 10px!important}',
+'#j44Conversas{display:flex;flex-direction:column}',
+'.j44conversa{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262144;padding:12px 6px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}',
+'.j44conversa:hover,.j44conversa:focus-visible{background:#1a1733;border-radius:14px;outline:2px solid #9b7cff}',
+'.j44conversa .j44ava2{flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#4c1d95,#7c12c9);display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff}',
+'.j44conversa .j44meio{flex:1 1 auto;min-width:0}',
+'.j44conversa b{display:flex;gap:7px;align-items:center;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'.j44conversa .j44prev{display:block;font-size:14px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}',
+'.j44conversa .j44ponto{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:#ffd60a}',
+'.j44conversa .j44ok{flex:0 0 auto;color:#4ade80;font-weight:900}',
+'.j44conversa .j44seta{flex:0 0 auto;opacity:.45;font-size:20px;font-weight:900}',
+'#thorInboxList .thor-inbox-item{display:none!important;border:0!important;padding:4px 2px 14px!important}',
+'#thorInboxList .thor-inbox-item.j44aberta{display:block!important}',
+'#thorInboxList .thor-inbox-item textarea{width:100%!important;box-sizing:border-box!important;border-radius:18px!important;padding:12px 14px!important;font-size:15px!important}',
+'.j44rapidas{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 2px}',
+'.j44rapidas button{background:#241f3d;color:#f6f3ff;border:1px solid #9b7cff;border-radius:999px;padding:9px 14px;font-weight:900;cursor:pointer;font-size:14px}',
+'.j44vazia{padding:26px 10px;text-align:center;opacity:.8;font-size:15px;line-height:1.5}',
+'@media(max-width:560px){#thorInboxModal{right:8px!important;bottom:8px!important}#thorInboxDialog{width:calc(100vw - 16px)!important;height:min(760px,calc(100dvh - 16px))!important;border-radius:30px!important}}',
+/* ===== COFRE ===== */
+'#cofreFeitas{display:block!important;background:#0d2b18!important;border:2px solid #22c55e!important;border-radius:14px!important;padding:12px 16px!important;margin:12px 0!important;font-size:16px!important;color:#dcfce7!important}',
+'#cofreDuvidasList{display:flex;flex-direction:column;gap:16px}',
+'.j44card{display:flex!important;flex-direction:column!important;background:#141126;border:2px solid #4b4269;border-radius:18px;padding:16px!important;box-sizing:border-box;max-width:100%}',
+'.j44card.j44feita{border-color:#22c55e!important;opacity:.92}',
+'.j44card .j44duvida{order:1;font-size:19px!important;line-height:1.5!important;background:#1d1838;border:1px solid #9b7cff;border-radius:14px;padding:14px 16px!important;margin:0 0 12px!important}',
+'.j44card .j44amostra{order:2;margin:0 0 12px!important;max-width:100%}',
+'.j44card .j44amostra canvas,.j44card .j44amostra video,.j44card .j44amostra img{max-width:100%!important;height:auto!important;border-radius:12px}',
+'.j44card .j44resposta{order:3}',
+'.j44card textarea{width:100%!important;box-sizing:border-box!important;min-height:96px;border-radius:14px!important;padding:12px 14px!important;font-size:16px!important}',
+'.j44enviar{background:#9b7cff!important;color:#090914!important;font-weight:900!important;border:0!important;border-radius:999px!important;padding:14px 30px!important;font-size:17px!important;cursor:pointer!important;margin-top:12px!important;align-self:flex-end}',
+'.j44gravar{outline:3px solid #ffd60a!important;background:#3a2f00!important;color:#ffe97a!important;font-weight:900!important;font-size:16px!important;border-radius:999px!important;padding:12px 22px!important;cursor:pointer!important}',
+'.j44opcao{background:#241f3d!important;color:#f6f3ff!important;border:2px solid #6d5bb5!important;border-radius:999px!important;padding:11px 18px!important;font-weight:800!important;cursor:pointer!important;margin:4px!important;font-size:15px!important}',
+'.j44opcao[aria-pressed="true"],.j44opcao.sel,.j44opcao.selecionada{border-color:#ffd60a!important;background:#4c1d95!important;box-shadow:0 0 0 2px #ffd60a66!important}',
+'.j44opcao[aria-pressed="true"]::before,.j44opcao.sel::before{content:"✓ "}',
+'#j44Faltam{display:inline-flex;gap:7px;align-items:center;background:#2b0d12;border:2px solid #ff3b30;border-radius:999px;padding:8px 16px;font-weight:900;color:#fff;margin:6px 8px;vertical-align:middle;font-size:15px}',
+'#j44Faltam b{color:#ff3b30;font-size:1.5em;line-height:1}',
+'.j44calLado{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;vertical-align:middle}'
+].join('\n');document.head.appendChild(css);
+function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
+function botoes(raiz){return [...(raiz||document).querySelectorAll('button,a,[role=button]')];}
+function visivel(el){return !!el&&el.offsetParent!==null&&getComputedStyle(el).display!=='none';}
+
+/* ---------- INBOX CELULARZINHO ---------- */
+var abertaId=null;
+function idMsg(m,i){return m.dataset.receiptId||m.id||('msg-'+i+'-'+txt(m).slice(0,40));}
+function tituloMsg(m,i){
+ var h=m.querySelector('h3,h4,strong,b');
+ var t=h?txt(h):'';
+ if(t.length>3&&t.length<70)return t;
+ var tipo=(txt(m).match(/(avaliação|bifurcação|cofre|desafio|diário|reflexão|solução)/i)||[])[1];
+ return tipo?('THOR · '+tipo):('Mensagem '+(i+1)+' do THOR');
+}
+function inboxCelular(){
+ /* desfaz telefoninho antigo (j18Fone) e lista do aud104: celular novo manda */
+ var fone=document.getElementById('j18Fone');
+ var modal=document.getElementById('thorInboxModal');
+ var dialog=document.getElementById('thorInboxDialog');
+ if(fone&&modal&&fone.contains(modal)){document.body.appendChild(modal);}
+ if(dialog&&modal&&dialog.parentElement!==modal){modal.appendChild(dialog);}
+ if(fone){fone.hidden=true;fone.style.display='none';}
+ var btnAntigo=document.getElementById('j18InboxBtn'); if(btnAntigo)btnAntigo.style.display='none';
+ var btnInbox=document.getElementById('thorInboxBtn');
+ if(btnInbox&&fone&&fone.contains(btnInbox)){document.body.appendChild(btnInbox);btnInbox.style.display='';}
+ ['j44Lista','j44Voltar'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
+ if(!modal||!dialog)return;
+ if(!dialog.querySelector('#j44Top')){
+   var notch=document.createElement('div');notch.id='j44Notch';notch.innerHTML='<i></i>';
+   var top=document.createElement('div');top.id='j44Top';
+   top.innerHTML='<button type="button" id="j44VoltarLista" aria-label="Voltar pras mensagens">‹ Mensagens</button><div class="j44tit"><b>THOR</b><span id="j44Sub">mensagens</span></div><div class="j44ava">T</div><button type="button" id="j44FecharFone" aria-label="Fechar inbox">✕</button>';
+   var corpo=document.createElement('div');corpo.className='j44corpo';
+   [...dialog.childNodes].forEach(function(n){corpo.appendChild(n);});
+   dialog.appendChild(notch);dialog.appendChild(top);dialog.appendChild(corpo);
+   top.querySelector('#j44FecharFone').onclick=function(){
+     var fechar=document.getElementById('thorInboxClose');
+     if(fechar)fechar.click(); else modal.classList.remove('aberto');
+   };
+   top.querySelector('#j44VoltarLista').onclick=function(){abertaId=null;inboxCelular();};
+ }
+ var lista=document.getElementById('thorInboxList'); if(!lista)return;
+ var msgs=[...lista.querySelectorAll(':scope > .thor-inbox-item')];
+ if(!msgs.length)msgs=[...lista.children].filter(function(el){return txt(el).length>25&&el.querySelector('button,textarea');});
+ msgs.forEach(function(m){m.classList.add('thor-inbox-item');});
+ var conv=document.getElementById('j44Conversas');
+ if(!conv){conv=document.createElement('div');conv.id='j44Conversas';lista.parentElement.insertBefore(conv,lista);}
+ var nav=document.getElementById('thorInboxNav'),tipos=document.getElementById('thorInboxTipos');
+ var voltar=document.getElementById('j44VoltarLista'),sub=document.getElementById('j44Sub');
+ var aberta=null;
+ msgs.forEach(function(m,i){if(idMsg(m,i)===abertaId)aberta=m;});
+ if(abertaId&&!aberta)abertaId=null;
+ /* reconstrói a lista fechada só quando muda o conjunto */
+ var assinatura=msgs.map(function(m,i){return idMsg(m,i);}).join('|')+'#'+(abertaId||'');
+ if(conv.dataset.assinatura!==assinatura){
+   conv.dataset.assinatura=assinatura;conv.innerHTML='';
+   if(!msgs.length){conv.innerHTML='<div class="j44vazia">Nenhuma mensagem do THOR ainda.<br>Quando ele responder, aparece aqui no celularzinho.</div>';}
+   msgs.forEach(function(m,i){
+     var t=txt(m),nova=/não lida|nao lida|\bnova\b/i.test(t),ok=/respondid|✓|enviado/i.test(t)&&!nova;
+     var row=document.createElement('button');row.type='button';row.className='j44conversa';
+     row.innerHTML='<span class="j44ava2">T</span><span class="j44meio"><b></b><span class="j44prev"></span></span>'+(nova?'<span class="j44ponto" title="nova"></span>':ok?'<span class="j44ok">✓</span>':'')+'<span class="j44seta">›</span>';
+     row.querySelector('b').textContent=tituloMsg(m,i);
+     var prev=t;var tit=tituloMsg(m,i);if(prev.indexOf(tit)===0)prev=prev.slice(tit.length).trim();row.querySelector('.j44prev').textContent=prev.slice(0,110);
+     row.onclick=function(){abertaId=idMsg(m,i);inboxCelular();
+       var corpo=dialog.querySelector('.j44corpo');if(corpo)corpo.scrollTop=0;};
+     conv.appendChild(row);
+   });
+ }
+ conv.style.display=aberta?'none':'flex';
+ lista.style.display=aberta?'block':'none';
+ if(nav)nav.style.display=aberta?'none':'';
+ if(tipos)tipos.style.display=aberta?'none':'';
+ if(voltar)voltar.style.visibility=aberta?'visible':'hidden';
+ if(sub)sub.textContent=aberta?'conversa aberta':(msgs.length?msgs.length+' mensagem(ns) · clica pra abrir':'mensagens');
+ msgs.forEach(function(m){m.classList.toggle('j44aberta',m===aberta);if(m===aberta)m.style.display='';});
+ if(aberta)rapidas(aberta);
+}
+function rapidas(m){
+ if(m.querySelector('.j44rapidas'))return;
+ var ta=m.querySelector('textarea'); if(!ta)return;
+ if(botoes(m).some(function(b){return /^(concordo|discordo|quase|retrucar)/i.test(txt(b));}))return;
+ var row=document.createElement('div');row.className='j44rapidas';
+ [['👍 Concordo','Concordo. '],['👎 Discordo','Discordo. '],['🤏 Quase','Quase — '],['↩ Retrucar','']].forEach(function(par){
+   var b=document.createElement('button');b.type='button';b.textContent=par[0];
+   b.onclick=function(){
+     if(par[1]&&ta.value.indexOf(par[1].trim())!==0)ta.value=par[1]+ta.value;
+     ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}));
+   };
+   row.appendChild(b);
+ });
+ ta.parentElement.insertBefore(row,ta);
+}
+
+/* ---------- COFRE ---------- */
+function calendarioLado(){
+ var chipVelho=document.getElementById('j18Dias'); if(chipVelho)chipVelho.style.display='none';
+ if(PAG!=='cofre')return;
+ var dev=null;
+ document.querySelectorAll('.j31badge,.j25bar,.j31bar,[class*=dias-devendo]').forEach(function(el){
+   var m=txt(el).match(/devendo:?\s*(\d+)/i); if(m)dev=+m[1];
+   var bar=el.closest('div'); if(bar&&/hoje|devendo/i.test(txt(bar))&&!bar.querySelector('#cofreCalBtn'))bar.style.display='none'; else el.style.display='none';
+ });
+ if(dev===null){var m=document.body.innerText.match(/faltam\s*(\d+)|((\d+)\s*dias?\s*(de lições\s*)?devendo)/i);if(m)dev=+(m[1]||m[3]);}
+ var cal=document.getElementById('cofreCalBtn');
+ var chip=document.getElementById('j44Faltam');
+ if(dev!==null&&cal){
+   if(!chip){chip=document.createElement('span');chip.id='j44Faltam';}
+   var chipHtml='faltam <b>'+dev+'</b> dia(s)'; if(chip.innerHTML!==chipHtml)chip.innerHTML=chipHtml;
+   var wrap=cal.closest('.calwrap')||cal;
+   if(chip.parentElement!==wrap.parentElement||chip.previousElementSibling!==wrap)wrap.after(chip);
+ }
+}
+function cofre(){
+ if(PAG!=='cofre')return;
+ calendarioLado();
+ var feitas=document.getElementById('cofreFeitas');
+ if(feitas){feitas.style.display='block';if(!txt(feitas))feitas.textContent='Nenhuma dúvida enviada hoje ainda.';}
+ var lista=document.getElementById('cofreDuvidasList'); if(!lista)return;
+ var cards=[...lista.children].filter(function(el){return txt(el).length>15;});
+ cards.forEach(function(card){
+   card.classList.add('j44card');
+   var t=txt(card),feita=/respondida|já enviada|✓ feita|feita ✓/i.test(t);
+   card.classList.toggle('j44feita',feita);
+   if(feita&&card.style.display==='none')card.style.display=''; /* feita fica */
+   /* dúvida em cima, amostra embaixo igual resposta, resposta por último */
+   [...card.children].forEach(function(el){
+     var et=txt(el);
+     if(el.querySelector('canvas,video,img')&&!el.querySelector('textarea'))el.classList.add('j44amostra');
+     else if(el.querySelector('textarea'))el.classList.add('j44resposta');
+     else if(et.length>25&&!el.querySelector('button'))el.classList.add('j44duvida');
+   });
+   /* gravar trecho único em destaque; gravar frame some */
+   var gravadores=botoes(card).filter(function(b){return /gravar/i.test(txt(b));});
+   var trecho=null;
+   gravadores.forEach(function(b){
+     if(/gravar frame/i.test(txt(b))){b.style.display='none';return;}
+     if(!trecho){trecho=b;b.classList.add('j44gravar');if(!/gravar trecho/i.test(txt(b)))b.textContent='⏺ Gravar trecho';}
+     else b.style.display='none';
+   });
+   /* opções mesma cor, marcador visível */
+   botoes(card).forEach(function(b){
+     var bt=txt(b);
+     if(/enviar|responder|gravar|ver lance|replay|calend/i.test(bt))return;
+     if(bt.length>0&&bt.length<42&&!b.classList.contains('j44enviar')){
+       b.classList.add('j44opcao');
+       if(!b.dataset.j44op){b.dataset.j44op='1';b.addEventListener('click',function(){
+         botoes(card).forEach(function(x){if(x.classList.contains('j44opcao'))x.setAttribute('aria-pressed','false');});
+         b.setAttribute('aria-pressed','true');
+       });}
+     }
+   });
+   /* pendente com Enviar grande; feita sem enviar de novo */
+   var enviar=botoes(card).find(function(b){return /^(enviar|responder|salvar resposta)/i.test(txt(b));});
+   if(enviar){enviar.classList.add('j44enviar');if(feita)enviar.style.display='none';}
+   else if(!feita&&card.querySelector('textarea')&&!card.querySelector('.j44enviar')){
+     var form=card.querySelector('form');
+     if(form){var b=document.createElement('button');b.type='submit';b.className='j44enviar';b.textContent='Enviar';form.appendChild(b);}
+   }
+ });
+}
+/* texto limpa SÓ após confirmação; rascunho dos outros cards não some */
+var rascunhos=new Map();
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button'); if(!b)return;
+ if(!/^(enviar|responder|salvar)/i.test(txt(b)))return;
+ document.querySelectorAll('#cofreDuvidasList textarea').forEach(function(ta){rascunhos.set(ta,ta.value);});
+ var card=b.closest('#cofreDuvidasList > *');
+ setTimeout(function(){
+   rascunhos.forEach(function(v,ta){
+     var dono=ta.closest('#cofreDuvidasList > *');
+     if(dono!==card&&!ta.value&&v)ta.value=v; /* devolve rascunho alheio */
+   });
+ },1300);
+ if(card){
+   var ta=card.querySelector('textarea'); var tentativas=0;
+   var timer=setInterval(function(){
+     tentativas++;
+     if(/respondida|enviado|salvo no servidor|✓/i.test(txt(card))){if(ta)ta.value='';clearInterval(timer);}
+     else if(tentativas>50)clearInterval(timer); /* sem confirmação, não limpa */
+   },300);
+ }
+},true);
+var rodando=false,agendado=null;
+function roda(){if(rodando)return;rodando=true;try{inboxCelular();cofre();}catch(e){}rodando=false;}
+function agenda(){if(agendado)return;agendado=setTimeout(function(){agendado=null;roda();},250);}
+roda();setInterval(roda,1400);
+new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
+}catch(e){}})();
+</script>
+<script id="jojosInboxCelular">
+(function(){try{
+if(window.__jCelInit)return;window.__jCelInit=true;
+var css=document.createElement('style');css.textContent=[
+/* mata as camadas velhas que brigavam (j18 telefoninho / j44 lista) */
+'#j18InboxBtn,#j44Lista,#j44Voltar{display:none!important}',
+'#j18Fone{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;pointer-events:none!important}',
+/* j18 sequestra ate o botao amarelo pra dentro do fone escondido: casca
+   sempre presente, invisivel e sem bloquear clique; botao/modal clicaveis */
+'#j18Fone[hidden]{display:block!important}',
+'#j18Fone .j18top{display:none!important}',
+'#j18Fone #thorInboxModal,#thorInboxBtn{pointer-events:auto!important}',
+/* o telefone */
+'#thorInboxModal{padding:10px!important}',
+'#thorInboxDialog{width:min(412px,96vw)!important;height:min(844px,96dvh)!important;max-height:96dvh!important;border-radius:40px!important;border:3px solid #9b7cff!important;padding:14px 16px 18px!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;scrollbar-width:thin}',
+'#jCelStatus{position:sticky;top:-14px;z-index:5;display:flex;justify-content:space-between;align-items:center;margin:-14px -16px 10px;padding:12px 22px 8px;background:#171529;font-size:13px;font-weight:900;color:#f6f3ff}',
+'#jCelStatus .jCelNotch{width:110px;height:22px;background:#000;border-radius:999px}',
+'#thorInboxDialog h2{font-size:21px!important}',
+'#thorInboxCount{display:block;font-size:12px!important;margin-top:2px}',
+'#thorInboxClose{border-radius:999px!important;padding:9px 16px!important}',
+'#jCelVoltar{display:none;background:#241f3d;color:#fff;border:1px solid #9b7cff;border-radius:999px;padding:9px 16px;font-weight:900;font-size:15px;cursor:pointer;flex:none}',
+'#thorInboxDialog.jcel-aberta #jCelVoltar{display:inline-block}',
+'#thorInboxDialog.jcel-aberta #jCelStatus .jCelNotch{display:none}',
+'#jCelStatus{gap:10px}',
+/* some a navegacao velha: dia/tipo/chips sao substituidos pela lista */
+'#thorInboxNav,#thorInboxTipos,.thor-msg-nav{display:none!important}',
+/* lista iMessage */
+'#jCelLista{display:none;flex-direction:column}',
+'#thorInboxDialog.jcel-lista #jCelLista{display:flex}',
+'#thorInboxDialog.jcel-lista #thorInboxList{display:none!important}',
+'#thorInboxDialog.jcel-aberta #thorInboxList{display:block!important}',
+'.jCelDia{position:sticky;top:34px;z-index:4;background:#171529;color:#ffd34d;font-weight:900;font-size:13px;padding:10px 4px 6px}',
+'.jCelItem{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #332b52;padding:13px 4px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}',
+'.jCelItem:active{background:#241f3d}',
+'.jCelAvatar{flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#7655dd,#9b7cff);display:flex;align-items:center;justify-content:center;font-size:24px}',
+'.jCelMeio{flex:1;min-width:0}',
+'.jCelTopo{display:flex;justify-content:space-between;gap:8px;align-items:baseline}',
+'.jCelTipo{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'.jCelData{flex:none;font-size:12px;color:#aaa4bc;font-weight:700}',
+'.jCelTrecho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:#c9c2e8;line-height:1.4;margin-top:2px}',
+'.jCelDot{flex:none;width:11px;height:11px;border-radius:50%;background:#0a84ff}',
+'.jCelLida{flex:none;color:#8fe3b0;font-size:13px;font-weight:900}',
+'.jCelSeta{flex:none;color:#6f6795;font-size:20px;font-weight:900}',
+'#jCelVazio{padding:22px 6px;color:#d8d2f5;font-size:15px;line-height:1.55}',
+/* mensagem aberta preenchendo o telefone */
+'#thorInboxDialog .thor-inbox-item{border-top:0!important;padding:6px 0!important;display:block!important}',
+'#thorInboxDialog .thor-inbox-item textarea{border-radius:16px!important;padding:12px!important;font-size:16px!important}',
+'#thorInboxDialog .thor-inbox-actions button{border-radius:999px!important;min-height:52px!important;font-size:15px!important}',
+'#thorInboxConfirmDialog{width:min(380px,94vw)!important;border-radius:28px!important}'
+].join('\n');document.head.appendChild(css);
+var TIPO={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};
+var receipts=null,carregando=false;
+function esc(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
+function limpa(t){return String(t==null?'':t).replace(/\s*\[[^\]]*\]\s*/g,' ').replace(/\s+/g,' ').trim();}
+function diaDe(r){return String(r.date||'').slice(0,10);}
+function fmtDia(d){var p=d.split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):d;}
+function trecho(r){return limpa(r.thorResponde||r.interpretacao||r.comentarioOriginal||(r.lance&&r.lance.label)||'Mensagem do THOR');}
+function dialog(){return document.getElementById('thorInboxDialog');}
+function vista(nome){var d=dialog();if(!d)return;d.classList.remove('jcel-lista','jcel-aberta');d.classList.add(nome);d.scrollTop=0;}
+function montaEstrutura(){
+ var d=dialog();if(!d||document.getElementById('jCelLista'))return !!d;
+ var status=document.createElement('div');status.id='jCelStatus';
+ var agora=new Date();var hh=String(agora.getHours()).padStart(2,'0'),mm=String(agora.getMinutes()).padStart(2,'0');
+ status.innerHTML='<span>'+hh+':'+mm+'</span><span class="jCelNotch"></span><span>🤖 THOR</span>';
+ d.prepend(status);
+ var cab=d.querySelector('div'); /* linha titulo + fechar */
+ var voltar=document.createElement('button');voltar.id='jCelVoltar';voltar.type='button';voltar.textContent='‹ Mensagens';
+ voltar.onclick=function(){vista('jcel-lista');buscaLista();};
+ if(cab)cab.prepend(voltar);
+ /* esconde o textao explicativo dentro do telefone */
+ d.querySelectorAll(':scope > div').forEach(function(el){
+   if(/Mensagem do THOR: bifurca/.test(el.textContent||''))el.style.display='none';
+ });
+ var lista=document.createElement('div');lista.id='jCelLista';
+ var alvo=document.getElementById('thorInboxList');
+ if(alvo&&alvo.parentElement===d)d.insertBefore(lista,alvo);else d.appendChild(lista);
+ if(!d.classList.contains('jcel-aberta'))vista('jcel-lista');
+ return true;
+}
+function abreMensagem(r){
+ /* dirige o motor existente: filtro Todos -> dia -> chip da mensagem */
+ var todos=document.querySelector('[data-inbox-tipo="todos"]');if(todos)todos.click();
+ var input=document.getElementById('thorInboxDate');
+ if(input&&input.value!==diaDe(r)){input.value=diaDe(r);input.dispatchEvent(new Event('change',{bubbles:true}));}
+ var doDia=(receipts||[]).filter(function(x){return diaDe(x)===diaDe(r);});
+ var idx=doDia.indexOf(r);
+ var chips=[...document.querySelectorAll('[data-inbox-msg]')];
+ function confere(){return !!document.querySelector('[data-inbox-sim="'+CSS.escape(String(r.receiptId))+'"],#inboxTxt-'+CSS.escape(String(r.receiptId)));}
+ if(chips[idx])chips[idx].click();
+ if(!r.confirmed&&!confere()){
+   for(var i=0;i<chips.length;i++){chips[i].click();if(confere())break;}
+ }
+ vista('jcel-aberta');
+}
+function desenhaLista(){
+ var lista=document.getElementById('jCelLista');if(!lista)return;
+ if(!receipts||!receipts.length){
+   lista.innerHTML='<div id="jCelVazio">📭 Nenhuma mensagem do THOR ainda.<br><span style="color:#aaa4bc;font-size:13px">Bifurcação votada gera mensagem na hora; o resto cai na reflexão dele e a resposta volta aqui.</span></div>';
+   vista('jcel-lista');return;
+ }
+ var html='',diaAtual='';
+ receipts.forEach(function(r,i){
+   var dia=diaDe(r);
+   if(dia!==diaAtual){diaAtual=dia;html+='<div class="jCelDia">'+esc(fmtDia(dia))+'</div>';}
+   html+='<button type="button" class="jCelItem" data-jcel="'+i+'">'
+     +'<span class="jCelAvatar">🤖</span>'
+     +'<span class="jCelMeio"><span class="jCelTopo"><span class="jCelTipo">'+esc(TIPO[r.sourceType]||r.sourceType||'THOR')+'</span>'
+     +'<span class="jCelData">'+esc(fmtDia(dia).slice(0,5))+'</span></span>'
+     +'<span class="jCelTrecho">'+esc(trecho(r))+'</span></span>'
+     +(r.confirmed?'<span class="jCelLida">✓</span>':'<span class="jCelDot" title="não lida"></span>')
+     +'<span class="jCelSeta">›</span></button>';
+ });
+ lista.innerHTML=html;
+ lista.querySelectorAll('[data-jcel]').forEach(function(b){
+   b.onclick=function(){abreMensagem(receipts[Number(b.getAttribute('data-jcel'))]);};
+ });
+}
+function buscaLista(){
+ if(carregando)return;carregando=true;
+ fetch('/api/thor-review/inbox',{credentials:'same-origin'})
+  .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+  .then(function(d){receipts=(d&&d.receipts)||[];desenhaLista();})
+  .catch(function(){
+    var lista=document.getElementById('jCelLista');
+    if(lista)lista.innerHTML='<div id="jCelVazio">⚠️ Não consegui carregar o inbox agora — <b>tuas mensagens NÃO foram apagadas</b>, é só a leitura que falhou.</div>';
+  })
+  .then(function(){carregando=false;});
+}
+function fone(){return document.getElementById('j18Fone');}
+function liga(){
+ var btn=document.getElementById('thorInboxBtn');
+ if(btn&&!btn.dataset.jCel){
+   btn.dataset.jCel='1';
+   btn.addEventListener('click',function(){
+     var f=fone();if(f)f.hidden=false; /* conserta abertura invisivel */
+     montaEstrutura();vista('jcel-lista');buscaLista();
+   },true);
+ }
+ var fechar=document.getElementById('thorInboxClose');
+ if(fechar&&!fechar.dataset.jCel){fechar.dataset.jCel='1';
+   fechar.addEventListener('click',function(){var f=fone();if(f)f.hidden=true;});}
+ var sim=document.getElementById('thorInboxConfirmSim');
+ if(sim&&!sim.dataset.jCel){sim.dataset.jCel='1';
+   sim.addEventListener('click',function(){
+     setTimeout(function(){vista('jcel-lista');buscaLista();},1600);
+   });}
+}
+function dedupeApagar(){
+ var d=dialog();if(!d)return;var vistos=0;
+ d.querySelectorAll('button').forEach(function(b){
+   if(/apagar esta mensagem/i.test(b.textContent||'')){vistos++;if(vistos>1)b.style.display='none';}
+ });
+}
+montaEstrutura();liga();
+setInterval(function(){montaEstrutura();liga();dedupeApagar();},1200);
+}catch(e){}})();
+</script>
 </body></html>
 
 <script>
