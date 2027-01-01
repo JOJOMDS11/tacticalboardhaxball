@@ -494,16 +494,18 @@ function simBase(S0,o,def){
  if(!def)s.d=[];
  o={...o,c:o.c?{...o.c,via:o.c.via?.slice()}:null,mv:o.mv.map(m=>m?{...m,via:m.via?.slice()}:m)};
  let alvo=null,levou=0;
+ const chegou=[];
+ const mvPendente=(p,i)=>!!o.mv[i]&&!chegou[i]&&dist(p,o.mv[i])>8;
  const alvoCarregar=i=>{const q=s.a[i],dx=o.c.x-q.x,dy=o.c.y-q.y;
   if(o.c.via?.length)o.c.via=o.c.via.filter(pt=>Math.hypot(pt.x-q.x,pt.y-q.y)>34&&((pt.x-q.x)*dx+(pt.y-q.y)*dy)>0);
   const dest=o.c.via?.length?o.c.via[0]:o.c;return{x:dest.x,y:dest.y}};
  if(o.c&&s.own===o.c.i)alvo=alvoCarregar(s.own); /* aud101 */
  for(let t=0;t<900&&!ev.end;t++){
-  const esperando=!!kickOrder&&!isTabela(o) /* aud100: mover com bola antes do chute/passe */&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
+  const esperando=!!kickOrder&&!isTabela(o) /* aud100: mover com bola antes do chute/passe */&&kicked===0&&!o.pos?.[kickOrder.i]&&mvPendente(s.a[kickOrder.i],kickOrder.i);
   s.a.forEach((p,i)=>{
    const mv=(o.dep?.[i]&&!ev.rec[i])||(o.pos?.[i]&&kicked===0)?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
-   if(mv?.via?.length&&dist(p,mv.via[0])<=14)mv.via.shift();let target=(mv&&dist(p,mv)>8)?(mv.via?.[0]||mv):alvo&&o.c?.i===i?alvo:(mv?.via?.[0]||mv||p.go||null); /* aud101: mover antes do alvo do carregar */
+   if(mv?.via?.length&&dist(p,mv.via[0])<=14)mv.via.shift();if(mv&&alvo&&o.c?.i===i&&dist(p,mv)<=8)chegou[i]=1;let target=(mv&&!chegou[i]&&dist(p,mv)>8)?(mv.via?.[0]||mv):alvo&&o.c?.i===i?alvo:(mv?.via?.[0]||mv||p.go||null); /* aud101: mover antes do alvo do carregar */
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
@@ -551,7 +553,11 @@ function simBase(S0,o,def){
   if(cd)cd--;
   if(s.own!=null){
    if(alvo&&o.c?.via?.length&&s.own===o.c.i&&dist(s.a[s.own],alvo)<=14){o.c.via.shift();const dest=o.c.via[0]||o.c;alvo={x:dest.x,y:dest.y}}
-   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&(chain[kicked]?.t==='passe'||chain[kicked]?.t==='chute')&&!!o.mv[s.own]&&dist(p,o.mv[s.own])>8),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
+   const p=s.a[s.own],movement=o.mv[s.own],waitingForMove=esperando||(kicked>=1&&esperaTabela(s,o,chain[kicked]))||(kicked>=1&&(chain[kicked]?.t==='passe'||chain[kicked]?.t==='chute')&&mvPendente(p,s.own)),leva=!!alvo&&!levou&&s.own===o.c?.i&&(dist(p,alvo)>8||!(levou=1)),action=waitingForMove||leva?null:kicked===0?kickOrder:(chain[kicked]?{...chain[kicked],i:s.own}:null);
+   if(levou===1&&kicked===0&&passReceiver>=0&&o.c.i===kickOrder.i&&s.own===kickOrder.i&&!o.k.manualTarget){
+    const futuro=passFutureTarget({...s,a:s.a.map(q=>({...q}))},o,passReceiver);
+    kickOrder.x=futuro.x;kickOrder.y=futuro.y;ev.aim={x:futuro.x,y:futuro.y,receiver:passReceiver,frames:futuro.frames,manual:false};levou=2;
+   }
    if(action&&action.i===s.own){
     const wanted=Math.atan2(action.y-b.y,action.x-b.x);
     const difference=Math.atan2(Math.sin(wanted-s.ang),Math.cos(wanted-s.ang));
@@ -572,7 +578,7 @@ function simBase(S0,o,def){
      }else turn=1;
     }else{hold=0;turn=1;}
    }else{
-    const movement=leva?alvo:o.mv[s.own],desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
+    const movement=leva?alvo:chegou[s.own]?null:o.mv[s.own],desired=movement&&dist(p,movement)>8?Math.atan2(movement.y-p.y,movement.x-p.x):Math.hypot(p.vx,p.vy)>.18?Math.atan2(p.vy,p.vx):s.ang;
     const difference=Math.atan2(Math.sin(desired-s.ang),Math.cos(desired-s.ang)),angleStep=cl(difference,0.4);
     s.ang+=angleStep;
     b.x=cl(p.x+Math.cos(s.ang)*PLAYER_BALL_CONTACT_DISTANCE,PLAYER_LIMIT_X);
@@ -629,7 +635,7 @@ function simBase(S0,o,def){
      if(!kicked)ev.dom=1;
      s.own=first.i;ev.got[first.i]=1;if(kicked)graceUntil=t+24; // aud99: dominou, fica com a bola (azul nao rouba no frame da recepcao)
      if(kicked)ev.rec[first.i]=1;
-     if(o.c&&!alvo&&kicked>=1&&o.c.i===first.i)alvo=alvoCarregar(first.i);
+     if(o.c&&!alvo&&o.c.i===first.i)alvo=alvoCarregar(first.i);
      s.ang=Math.atan2(b.y-s.a[first.i].y,b.x-s.a[first.i].x);
      hold=0;
     }
