@@ -424,15 +424,15 @@ function goalkeeperTarget(b,path,carrier=null,keeper=null){
  let x;
  if(carrier){ // com bola: avanca conforme o perigo, abafa de perto
   const perigo=Math.max(0,Math.min(1,(carrier.x+120)/430));
-  x=505-165*perigo; y=carrier.y*(0.35+0.5*perigo);
-  if(carrier.x>300)x=Math.min(x,carrier.x+55); // abafa na cara
+  x=505-190*perigo; y=carrier.y*(0.45+0.55*perigo); /* aud101: abafa seguindo o portador, nao sai reto */
+  if(carrier.x>250){x=Math.min(x,carrier.x+48);y=carrier.y} // abafa na cara
  }else if(b.vx>1){ // bola solta pro gol: sai ao encontro dela
   const intercept=blueInterceptTarget(keeper||{x:505,y:0},path,0);
   x=Math.max(360,Math.min(505,intercept.x-10)); y=intercept.y;
  }else{ // bola longe/parada: adiantado na bissetriz, nunca plantado
   x=505-Math.max(25,Math.min(120,(620-distBola)*0.22));
  }
- return{x:Math.max(330,Math.min(512,x)),y:cl(y,82)};
+ return{x:Math.max(300,Math.min(512,x)),y:cl(y,carrier?150:82)}; /* aud101 */
 }
 // primeiro azul que a bola encosta no trajeto deste frame
 function blueContact(px,py,b,blues){
@@ -497,13 +497,13 @@ function simBase(S0,o,def){
  const alvoCarregar=i=>{const q=s.a[i],dx=o.c.x-q.x,dy=o.c.y-q.y;
   if(o.c.via?.length)o.c.via=o.c.via.filter(pt=>Math.hypot(pt.x-q.x,pt.y-q.y)>34&&((pt.x-q.x)*dx+(pt.y-q.y)*dy)>0);
   const dest=o.c.via?.length?o.c.via[0]:o.c;return{x:dest.x,y:dest.y}};
- if(o.c&&s.own===o.c.i)alvo=alvoCarregar(s.own);
+ if(o.c&&s.own===o.c.i)alvo=alvoCarregar(s.own); /* aud101 */
  for(let t=0;t<900&&!ev.end;t++){
   const esperando=!!kickOrder&&!isTabela(o) /* aud100: mover com bola antes do chute/passe */&&kicked===0&&!o.pos?.[kickOrder.i]&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
    const mv=(o.dep?.[i]&&!ev.rec[i])||(o.pos?.[i]&&kicked===0)?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
-   if(mv?.via?.length&&dist(p,mv.via[0])<=14)mv.via.shift();let target=alvo&&o.c?.i===i?alvo:(mv?.via?.[0]||mv||p.go||null);
+   if(mv?.via?.length&&dist(p,mv.via[0])<=14)mv.via.shift();let target=(mv&&dist(p,mv)>8)?(mv.via?.[0]||mv):alvo&&o.c?.i===i?alvo:(mv?.via?.[0]||mv||p.go||null); /* aud101: mover antes do alvo do carregar */
    const isKicker=!!kickOrder&&kickOrder.i===i&&kicked===0;
    const acc=isKicker&&s.own===i?HAXBALL_PHYSICS.player.kickingAcceleration:HAXBALL_PHYSICS.player.acceleration;
    if(isKicker&&s.own!==i&&(!target||dist(p,target)<12))target=b;
@@ -1094,7 +1094,7 @@ let sel=null,moved=0;const bluePositions={};let fieldZoom=1,fieldPanX=0,fieldPan
 function actor(){if(sel!=null)return sel;if(pv?.s?.own!=null&&plannedPasses(o)>0&&pv.ev.pass>=plannedPasses(o)&&!plannedShot(o))return pv.s.own;if(o.k&&o.k.t=='passe'&&pv){const j=Number.isInteger(o.to)&&pv.ev.got[o.to]?o.to:[0,1,2].find(i=>pv.ev.got[i]&&i!=o.k.i);if(j!=null&&(mode=='chute'||o.f))return j}return o.k?o.k.i:pv?carrier():s.own??0}
 const NM=['GK','VL','PV'];
 const COR_J=['#ffb020','#22d3ee','#ff48c4'];
-const congelado=(...k)=>k.some(n=>o.z&&o.z[n]);
+const congelado=(...k)=>k.some(n=>o.z&&(o.z[n]||Object.keys(o.z).some(z=>z.startsWith(n)))); /* aud101: secondary1 tambem trava */
 function trava(...k){if(!congelado(...k))return false;mode=null;drag=null;draw();say('Essa ação está congelada. Clique no ❄ para liberar.');return true}
 const empty=()=>({c:null,mv:[null,null,null],k:null,f:null,seq:[],to:null});
 function load(){$('lose').style.display='none';cancelAnimationFrame(raf);s=make(n);if(n!=5){GEN={name:'Desafio',s:copia(s)};GEN.sol=solve(s)}if(bluePositions[n])s.d=s.d.map((p,i)=>({...p,...bluePositions[n][i]}));o=empty();sel=null;selectedOrder=null;hs=[];plans=[];real=s;lance=1;passes=doms=movementActions=0;busy=0;mode=null;$('win').style.display='none';draw()}
@@ -1117,7 +1117,7 @@ let etiquetas=[];
 function vaga(cx,cy,w,h){const bate=y=>etiquetas.some(r=>Math.abs(r[0]-cx)<(r[2]+w)/2&&Math.abs(r[1]-y)<(r[3]+h)/2+1);let y=cy;for(let k=1;k<12&&bate(y);k++)y=cy+(k%2?1:-1)*Math.ceil(k/2)*(h+2);etiquetas.push([cx,y,w,h]);return y}
 function draw(f){x.fillStyle='#585858';x.fillRect(0,0,1200,540);x.save();x.translate(600+fieldPanX,270+fieldPanY);x.scale(fieldZoom,fieldZoom);x.translate(-600,-270);for(let i=0;i<10;i++){x.fillStyle=i%2?'#6e6e6e':'#666666';x.fillRect(50+i*110,30,110,480)}x.strokeStyle='#fff';x.lineWidth=5;x.strokeRect(14,190,36,160);x.strokeRect(1150,190,36,160);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14,190,36,160);x.fillRect(1150,190,36,160);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(50,30,1100,480);line([0,-240],[0,240],'#fff');circ(0,0,80,0,'#fff');
 for(const g of[-1,1]){x.strokeStyle='#fff';x.strokeRect(600+g*550-(g<0?35:0),190,35,160);for(const y of[-80,80])circ(g*550,y,8,g<0?'#e55':'#66f')}
-pv=busy?null:sim(s,(o.junto=lance===1,o),false);
+pv=busy?null:sim(s,(o.junto=lance===1,o),true); /* aud101: previa com azul de verdade */
 if(pv){
  // mira reta: só a direção escolhida, sem rebote nem defesa
  pv.ev.kicks.forEach(k=>{if(hard&&k.kind==='chute')return;drawBallTrajectory(k,k.kind==='passe'?'#35d9ff':'#ff48c4')}); // Difícil: chute sem prévia de onde bate; passe mantém a prévia
@@ -1136,7 +1136,7 @@ const a=f?f.a:s.a.map(p=>[p.x,p.y]),d=f?f.d:s.d.map(p=>[p.x,p.y]),b=f?f.b:[s.b.x
 const point=(target,color,rotulo='alvo')=>{circ(target.x,target.y,10,'rgba(255,184,103,.16)',color);x.font='bold 10px Arial';x.textAlign='center';const label=rotulo,width=x.measureText(label).width+14,tx=Math.max(50+width/2,Math.min(1150-width/2,600+target.x)),ty=vaga(tx,Math.max(48,Math.min(490,270+target.y-25)),width,18);x.fillStyle='#17151c';x.fillRect(tx-width/2,ty-10,width,18);x.fillStyle=color;x.fillText(label,tx,ty+3)};
 if(!busy&&o.k){
  const target=pv?.ev?.aim||o.k,color=o.k.t==='passe'?'#35d9ff':'#ff48c4';
- if(!(hard&&o.k.t==='chute')){if(!pv?.ev?.kicks?.length)line([b[0],b[1]],[target.x,target.y],color,1);
+ if(!(hard&&o.k.t==='chute')){if(!pv?.ev?.kicks?.length){const ini101=o.c&&o.c.i===o.k.i?[o.c.x,o.c.y]:o.mv?.[o.k.i]?[o.mv[o.k.i].x,o.mv[o.k.i].y]:[b[0],b[1]];line(ini101,[target.x,target.y],color,1)} /* aud101: linha sai do fim do carregar/mover */
  }
  if(o.k.t==='passe'&&pv?.ev?.kicks?.[0]?.redAtRelease){
   const release=pv.ev.kicks[0],receiver=Number.isInteger(o.to)?o.to:[0,1,2].filter(i=>i!==o.k.i).sort((a,b)=>dist(o.mv[a]||s.a[a],target)-dist(o.mv[b]||s.a[b],target))[0];
@@ -7032,8 +7032,7 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
    const cor=a.t==='passe'?'#35d9ff':'#ff48c4';
    const alvo=(a.t==='passe'&&pv?.ev?.aim&&a===acoes[0])?pv.ev.aim:a;
    const ini=de||s.a[a.i];
-   x.beginPath();x.moveTo(ini.x,ini.y);x.lineTo(alvo.x,alvo.y);
-   x.setLineDash([8,6]);x.lineWidth=3;x.strokeStyle=cor;x.stroke();x.setLineDash([]);
+   /* aud101: sem segunda linha reta - so a trajetoria real do chute/passe */
    fantasma(alvo.x,alvo.y,cor,(a.t==='passe'?'PASSE ':'CHUTE ')+NM[a.i]);
    de=alvo;
   });
@@ -7335,5 +7334,55 @@ html body #perfilPop #challengeStatsGrid{display:grid!important;
  }catch(_){}};
  if(typeof draw==='function'){const d100=draw;draw=function(f){d100(f);arruma100()}}
  arruma100();setInterval(arruma100,150);
+})();
+</script>
+
+<style id="aud101">
+/* aud101 jojos 22:42-22:45: bandeiras mais pro lado/Etapa centralizada,
+   Pix/PayPal maior chamando, Meu perfil embaixo, popup perfil melhor,
+   Como jogar mais baixo, campo um pouco maior, travar visivel. */
+@media(min-width:901px){
+ html body #aud100-etapaRow{justify-content:center!important;width:min(1420px,99vw)!important}
+ html body #aud100-etapaRow #jojoLanguageBar{margin-right:auto!important}
+ html body #aud100-etapaRow #hud2255{margin-left:auto!important;margin-right:auto!important}
+ .aud62-doar{flex-wrap:wrap!important;justify-content:flex-end!important;max-width:360px!important}
+ .aud62-doar button,.aud62-doar a{min-height:40px!important;height:40px!important;font-size:14px!important;padding:8px 16px!important}
+ .aud62-doar #contaBtn{order:3!important;flex:0 1 190px!important;margin-left:auto!important;min-height:34px!important;height:34px!important}
+ html body #palco2000 #aud31-stage>canvas#c{width:min(100%,calc((100dvh - 238px)*2.2222))!important}
+ html body #aud41-jogadores #howToPlayButton{margin-top:16px!important}
+ html body #ord .order-freeze{min-width:64px!important;font-size:12px!important;font-weight:900!important}
+}
+html body #perfilPop .box{border:3px solid #ffe14d!important;border-radius:18px!important;padding:18px!important;background:#17111f!important;color:#fff!important}
+html body #perfilPop #challengeStatsGrid>*{background:#241a33!important;border:1px solid #4b3566!important;border-radius:12px!important;padding:10px!important}
+</style>
+<script id="aud101-js">
+(()=>{const $=id=>document.getElementById(id);
+ /* travar visivel com nome (antes so ❄️ pequeno, ele nao achava) */
+ const rotulaTrava=()=>{document.querySelectorAll('#ord .order-freeze').forEach(b=>{
+  const t=b.getAttribute('aria-pressed')==='true'?'🔒 Travado':'🔓 Travar';
+  if(b.textContent!==t)b.textContent=t})};
+ /* preview aud101: jogada REAL ate o fim, com azul de verdade e
+    carregando a bola antes do chute (patch2000 simulava sem azul:
+    preview ignorava o blue e parecia chutar direto). */
+ const ligaPreview=()=>{const btn=$('previewBtn');if(!btn||btn.dataset.aud101)return;
+  btn.dataset.aud101='1';btn.hidden=false;btn.disabled=false;
+  btn.textContent='👁 PRÉ-VISUALIZAR';
+  btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(busy)return;
+   let r;try{timing(s,o);r=sim(s,copia(o),true)}catch(e){say('Pré-visualização falhou. Tenta de novo.');return}
+   const plano=copia(o);
+   r.F=r.F.map((f,idx)=>({...f,d:f.d.map((q,j)=>idx===r.F.length-1&&r.ev.end==='perdeu'&&j===r.ev.who?q:[-9999,-9999])}));
+   anima(r,()=>{o=plano;draw();
+    say(r.ev.end==='gol'?'⚽ Preview: foi GOL, com o azul tentando parar. Voltou pro planejamento, nada consumido.'
+      :r.ev.end==='perdeu'?'🧤 Preview: o azul/GK parou a jogada. Voltou pro planejamento, nada consumido.'
+      :'Preview acabou sem gol. Voltou pro planejamento, nada consumido.')})},true)};
+ if(typeof draw==='function'){const d101=draw;draw=function(f){d101(f);rotulaTrava();ligaPreview()}}
+ const religa=()=>{rotulaTrava();ligaPreview();const b=$('previewBtn');if(b&&b.dataset.aud101)b.textContent='👁 PRÉ-VISUALIZAR'};religa();setInterval(religa,60);
+ /* hook de teste (so com ?challengeE2E) */
+ if(new URLSearchParams(location.search).has('challengeE2E')){
+  window.__aud101={sim:(S0,ord,def)=>sim(copia(S0),copia(ord),def),
+   estado:()=>({s:copia(s),o:copia(o),busy}),
+   monta:(ord)=>{o={...empty(),...copia(ord)};draw();return copia(o)},
+   preview:()=>$('previewBtn')?.click()};
+ }
 })();
 </script>
