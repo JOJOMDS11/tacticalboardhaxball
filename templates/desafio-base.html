@@ -7379,3 +7379,18 @@ html body #perfilPop #challengeStatsGrid>*{background:#241a33!important;border:1
  }
 })();
 </script>
+<script id="jojos2323">
+/* aud103: calendario de cima fora, Desafio clica e abre, feedback/comentarios latest mantidos */
+(function(){try{
+function fix(){
+ document.querySelectorAll('.j31bar,.j25bar,[class*=calendario-topo],[id*=calendarioTopo]').forEach(function(e){e.style.display='none'});
+ document.querySelectorAll('button,a,[role=button]').forEach(function(b){
+  var t=(b.textContent||'').replace(/\s+/g,' ').trim();
+  if(/^(calendário \/ outros dias|expandir dias|só hoje)$/i.test(t))b.style.display='none';
+  if(/desafio/i.test(t)){b.style.pointerEvents='auto';b.removeAttribute('disabled');}
+ });
+ var fr=document.querySelector('iframe[src*=desafio]'); if(fr){fr.style.pointerEvents='auto';fr.removeAttribute('hidden');}
+}
+fix(); setInterval(fix,1500);
+}catch(e){}})();
+</script>
