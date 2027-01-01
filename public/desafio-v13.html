@@ -7368,13 +7368,10 @@ html body #perfilPop #challengeStatsGrid>*{background:#241a33!important;border:1
   btn.dataset.aud101='1';btn.hidden=false;btn.disabled=false;
   btn.textContent='👁 PRÉ-VISUALIZAR';
   btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(busy)return;
-   let r;try{timing(s,o);r=sim(s,copia(o),true)}catch(e){say('Pré-visualização falhou. Tenta de novo.');return}
+   let r;try{timing(s,o);r=sim(s,copia(o),false)}catch(e){say('Pré-visualização falhou. Tenta de novo.');return}
    const plano=copia(o);
-   r.F=r.F.map((f,idx)=>({...f,d:f.d.map((q,j)=>idx===r.F.length-1&&r.ev.end==='perdeu'&&j===r.ev.who?q:[-9999,-9999])}));
-   anima(r,()=>{o=plano;draw();
-    say(r.ev.end==='gol'?'⚽ Preview: foi GOL, com o azul tentando parar. Voltou pro planejamento, nada consumido.'
-      :r.ev.end==='perdeu'?'🧤 Preview: o azul/GK parou a jogada. Voltou pro planejamento, nada consumido.'
-      :'Preview acabou sem gol. Voltou pro planejamento, nada consumido.')})},true)};
+   r.F=r.F.map(f=>({...f,d:[[-9999,-9999],[-9999,-9999],[-9999,-9999]]}));
+   anima(r,()=>{o=plano;draw();say('Preview só do teu time. Voltou pro planejamento, nada consumido.')})},true)};
  if(typeof draw==='function'){const d101=draw;draw=function(f){d101(f);rotulaTrava();ligaPreview()}}
  const religa=()=>{rotulaTrava();ligaPreview();const b=$('previewBtn');if(b&&b.dataset.aud101)b.textContent='👁 PRÉ-VISUALIZAR'};religa();setInterval(religa,60);
  /* hook de teste (so com ?challengeE2E) */
@@ -7648,3 +7645,22 @@ html body #aud41-jogadores#aud41-jogadores button{min-height:30px!important;heig
 html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton{margin:auto 0 0!important}
 }
 </style>
+<script id="aud108-js">
+(()=>{const bt=document.getElementById('previewBtn');if(!bt)return;
+const norm=v=>String(v).replace(/(PR[ÉE]-VISUALIZAR)(\s*\(R\))?/i,'$1 (R)');
+for(const [proto,prop] of [[Node.prototype,'textContent'],[HTMLElement.prototype,'innerText'],[Element.prototype,'innerHTML']]){
+ const d=Object.getOwnPropertyDescriptor(proto,prop);
+ Object.defineProperty(bt,prop,{configurable:true,get(){return d.get.call(bt)},set(v){const n=norm(v);if(d.get.call(bt)!==n)d.set.call(bt,n)}})}
+const td=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'title'),T='Vê o movimento só do teu time, sem o azul e sem consumir tentativa';
+Object.defineProperty(bt,'title',{configurable:true,get(){return td.get.call(bt)},set(){if(td.get.call(bt)!==T)td.set.call(bt,T)}});bt.title=T;
+bt.textContent=bt.textContent;})();
+</script>
+<script id="aud109-js">
+(()=>{const roda=()=>{const b=document.getElementById('previewBtn');if(busy)return;
+ const plano=copia(o);let r;
+ try{if(!o.k&&!o.c&&!o.mv.some(Boolean))return say('Monta um movimento, passe ou chute primeiro.');timing(s,o);r=sim(s,copia(o),false)}catch(e){o=plano;draw();return say('Pré-visualização falhou. Tenta de novo.')}
+ r.F=r.F.map(f=>({...f,d:[[-9999,-9999],[-9999,-9999],[-9999,-9999]]}));
+ anima(r,()=>{busy=0;o=plano;draw();say('👁 Preview só do teu time, sem o azul. Voltou pro planejamento, nada consumido.')})};
+window.addEventListener('click',e=>{if(!e.target.closest?.('#previewBtn'))return;e.preventDefault();e.stopImmediatePropagation();roda()},true);
+window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable||document.querySelector('dialog[open]'))return;e.preventDefault();e.stopImmediatePropagation();roda()},true);})();
+</script>
