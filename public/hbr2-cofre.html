@@ -184,7 +184,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
   };
 })();
 </script>
-<script>thorLoading('carregando dúvidas do cofre…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},5000);</script>
+<script>thorLoading('carregando dúvidas do cofre…');setTimeout(function(){if(window.thorLoadingFim)thorLoadingFim();},12000);</script>
 
 <script>
 /* Token do Netlify Blobs expirado nunca vira alerta nativo (jojos
@@ -296,15 +296,15 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
 
     <section class="card section" data-view="diario modelo" aria-label="Adm do THOR">
       <h2 class="panel-title">🔐 Adm (só jojos)</h2>
-      <p class="stat-sub">Reflexão dele: lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às reflexão ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
-      <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Reflexão dele e diário das 18:00 escrevem no mesmo diário.</p>
-      <section id="cofreDuvidasBox"><h3>🤔 Dúvidas do cofre — todos os avaliadores</h3><p class="stat-sub">3 dúvidas reais por dia, uma jogada cada, sem A/B. Perguntas dele depois do envio são <strong>tempo real</strong> e têm muito valor, mas responder é <strong>opcional</strong> — pode só marcar as caixinhas, escrever, os dois, ou deixar em branco.</p><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão dele, não ordem. As 3 novas só são criadas/selecionadas <strong>depois da reflexão dele</strong> (depois da reflexão) — assim ele usa o que aprendeu contigo antes de escolher. Pode vir <strong>dúvida besta</strong> também: aquecimento, jogador parado, lance que nem valia. Isso é normal no começo; marca <strong>Ruim</strong> e explica, que ele aprende a não guardar esse tipo.</p><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div class="cofre-top">
+      <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
+      <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Absorção das 04:00 e diário das 18:00 escrevem no mesmo diário.</p>
+      <section id="cofreDuvidasBox"><h3>🤔 Dúvidas do cofre — todos os avaliadores</h3><p class="stat-sub">3 dúvidas reais por dia, uma jogada cada, sem A/B. Perguntas dele depois do envio são <strong>tempo real</strong> e têm muito valor, mas responder é <strong>opcional</strong> — pode só marcar as caixinhas, escrever, os dois, ou deixar em branco.</p><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. As 3 novas só são criadas/selecionadas <strong>depois da reflexão das 04:00</strong> (timer 04:20, espera a reflexão acabar) — assim ele usa o que aprendeu contigo antes de escolher. Pode vir <strong>dúvida besta</strong> também: aquecimento, jogador parado, lance que nem valia. Isso é normal no começo; marca <strong>Ruim</strong> e explica, que ele aprende a não guardar esse tipo.</p><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div class="cofre-top">
 <button type="button" id="cofreComoBtn">❓ Como funciona</button>
 <button type="button" id="cofreTrechoBtn">🎬 Aprenda sobre o gravar trecho</button>
 </div><div id="cofreFeitas" class="stat-sub"></div><div id="cofreDuvidasList"><div class="empty">Carregando dúvidas do cofre…</div></div></section>
       <section id="jogadoresNotadosBox"><h3>👥 Jogadores que eu notei (só adm)</h3><p class="stat-sub">Um lugar só. Nome só de quem jogou (HBRA), stats fato; rating externo descartado e nota 1–10 é opinião do THOR. Padrão só quem tem ≥10 partidas (toggle pra todos). Por que bom/ruim é critério e fato em linguagem de jogo, nunca só a nota. Chat do replay não vira jogador.</p><div class="players-tools" id="playersFilter"><button type="button" data-player-filter="todos" aria-pressed="true">Todos</button><button type="button" data-player-filter="bom" aria-pressed="false">Bom</button><button type="button" data-player-filter="duvida" aria-pressed="false">Dúvida</button><button type="button" data-player-filter="ruim" aria-pressed="false">Ruim</button></div><div id="jogadoresNotadosList"><div class="empty">Carregando jogadores…</div></div></section>
-      <h3>THOR neural (rede treinada no teu feedback; transcende sozinho na reflexão, sem aprovação)</h3>
-      <p class="stat-sub"><b>Ele vira versão nova sozinho na reflexão, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
+      <h3>THOR neural (rede treinada no teu feedback; transcende sozinho às 04:00, sem aprovação)</h3>
+      <p class="stat-sub"><b>Ele vira versão nova sozinho às 04:00, sem tu clicares em nada.</b> O botão de rollback é só manual: clica e volta pra versão anterior na hora, se ele fizer bosta. Aprovar não é o que faz ele transcender.</p>
       <div id="modelBox"><div class="empty">Carregando modelo…</div></div>
       <h3>Comentários dos avaliadores (só adm)</h3>
       <p class="stat-sub">Botão só teu: mostra a opinião dos outros avaliadores. A opinião do THOR não entra aqui — sem spoiler dele. Kun e cia não veem esta página nem os teus comentários.</p>
@@ -328,8 +328,8 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
           <p>Às 17:45 ele coleta nomes HBRA com limite/cache e gera; às 18:00 escreve o diário com nomes atualizados e manda bifurcação (3) e avaliação humana (5) pros professores (America/Sao_Paulo). Lance não repete dentro de 1 ano.</p>
         </div>
         <div class="schedule-item">
-          <strong>absorção · 22:30 prepara desafio público · 00:00 posta</strong>
-          <p>Às reflexão ele absorve o feedback, retruca e revisa o cofre (200 jogadas curtas em números) — a opinião dele entra na rede neural antes de apagar do cofre, certo ou errado. O desafio público do site é preparado às 22:30 e postado à meia-noite. Às reflexão ele transcende sozinho, sem aprovação.</p>
+          <strong>04:00 absorção · 22:30 prepara desafio público · 00:00 posta</strong>
+          <p>Às 04:00 ele absorve o feedback, retruca e revisa o cofre (200 jogadas curtas em números) — a opinião dele entra na rede neural antes de apagar do cofre, certo ou errado. O desafio público do site é preparado às 22:30 e postado à meia-noite. Às 04:00 ele transcende sozinho, sem aprovação.</p>
         </div>
         <div class="daily-player-meta" id="dailyChallengeMeta">Localizando o último desafio publicado…</div>
         <a class="daily-player-link" id="dailyChallengeLink" href="/hbr2-desafio/latest.html" target="_blank" rel="noopener">▶ Abrir o último desafio jogável atualizado ↗</a>
@@ -354,7 +354,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         </div>
         <div class="tech-status warn" id="technicalProgressStatus" aria-live="polite">Aguardando relatório de validação.</div>
         <div class="tech-last-updated" id="technicalLastUpdated">A seção lê os JSONs técnicos publicados.</div>
-        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS.</p>
+        <p class="footer-note">A barra apenas lê JSONs já publicados. Atualizar não inicia treino, benchmark ou processamento de replay na VPS. A rede neural só influencia o gerador quando a amostra mínima e os dois indicadores atingem 80%.</p>
       </article>
     </section>
 
@@ -388,7 +388,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         <h2 class="panel-title">Modelo atualmente ativo</h2>
         <div class="row"><span class="status"><span class="dot"></span><span id="activeStatus">Carregando</span></span><span class="stat-sub" id="activeDate">—</span></div>
         <p class="model-id" id="activeId">—</p>
-        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Às reflexão a transcendência substitui esta versão sozinha; rollback manual volta.</p>
+        <p class="stat-sub">Este é o modelo que permanece em uso pelo gerador. Às 04:00 a transcendência substitui esta versão sozinha; rollback manual volta.</p>
         <div class="links"><a id="activeJson" href="#" target="_blank" rel="noopener">Abrir JSON ativo ↗</a></div>
       </article>
       <article class="card">
@@ -396,7 +396,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         <div class="row"><strong id="decisionTitle">Carregando</strong><span id="decisionPill" class="pill">—</span></div>
         <p id="decisionText" class="stat-sub">—</p>
         <div id="decisionNotice" class="notice neutral">Os dados serão carregados automaticamente.</div>
-        <p class="footer-note">A página é de consulta. Transcendência reflexão é automática; rollback continua protegido no VPS.</p>
+        <p class="footer-note">A página é de consulta. Transcendência 04:00 é automática; rollback continua protegido no VPS.</p>
       </article>
     </section>
 
@@ -453,7 +453,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
       </article>
     </section>
 
-    <p class="footer-note">Rotinas: absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 17:45 coleta nomes HBRA + gera; 18:00 diário nomes atualizados + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho na reflexão, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
+    <p class="footer-note">Rotinas: 04:00 absorção do feedback + revisão do cofre (opinião dele na neural antes de apagar); 17:45 coleta nomes HBRA + gera; 18:00 diário nomes atualizados + bifurcação + avaliação humana; 22:30 prepara o desafio público; 00:00 desafio público no ar (America/Sao_Paulo). O modelo ativo transcende sozinho às 04:00, mesmo sem feedback (pode ser 0%). Campo e física Bazinga x3 permanecem fora deste processo.</p>
   </main>
 
   <script>
@@ -863,7 +863,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
         const hojeSP = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
         setText("candidateState", statusText(model.evaluationStatus || model.status) +
           (model.date && model.date < hojeSP
-            ? " · versão de hoje (" + dateFmt(hojeSP) + ") ainda não nasceu: diário de hoje existe, modelo/versão só na transcendência dele"
+            ? " · versão de hoje (" + dateFmt(hojeSP) + ") ainda não nasceu: diário de hoje existe, modelo/versão só na transcendência das 04:00"
             : ""));
       }
       function renderActive(active) {
@@ -1317,7 +1317,9 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
           root.append(node("p", "stat-sub", active
             ? "Versão ativa: " + active.versionLabel + " (candidato " + active.candidateId +
               ", " + (active.votesUsed || 0) + " votos de treino" +
-              ")."
+              (active.neural ? ", rede neural " + active.neural.version +
+                " com teto ±" + active.neural.influenceCap : ", sem rede neural") +
+              "). Influencia a decisão dos próximos conjuntos."
             : "Versão ativa: base (ainda não transcendi)."));
           const ba = d.sorteadaBeforeAfter;
           if (ba) root.append(node("p", "stat-sub",
@@ -1627,13 +1629,13 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
           const iso=base+"-"+String(d).padStart(2,"0");
           const selo=(hasDiary.has(iso)?" D":"")+(has.has(iso)?" V":""); const b=node("button","history-day"+(hasAny.has(iso)?" has":"")+(iso===state.selected?" active":""),d+selo); b.style.cssText="min-width:0;padding:6px 2px;font-size:12px;white-space:nowrap";
           b.type="button";b.disabled=!hasAny.has(iso);
-          b.title=hasAny.has(iso)?(dateFmt(iso)+(hasDiary.has(iso)?" · diário":"")+(has.has(iso)?" · versão lab":"")):(iso===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})?"Hoje: diário pode existir; versão só na transcendência dele":"Sem versão neste dia");
+          b.title=hasAny.has(iso)?(dateFmt(iso)+(hasDiary.has(iso)?" · diário":"")+(has.has(iso)?" · versão lab":"")):(iso===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})?"Hoje: diário pode existir; versão só na transcendência das 04:00":"Sem versão neste dia");
           if(hasAny.has(iso))b.addEventListener("click",()=>{if(hasDiary.has(iso)&&window.__thorDiaryGo)window.__thorDiaryGo(iso); if(has.has(iso))selectDate(iso).then(renderHistory).catch(showError);});
           grid.append(b);
         }
         const hojeIso=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
         const avisoHoje=has.has(hojeIso)?"Hoje já tem versão publicada.":
-          "Diário de hoje pode existir, mas versão/modelo de hoje só nasce na transcendência dele (America/Sao_Paulo). Por isso hoje fica vazio no calendário de versões até lá — não é diário sumido.";
+          "Diário de hoje pode existir, mas versão/modelo de hoje só nasce na transcendência das 04:00 (America/Sao_Paulo). Por isso hoje fica vazio no calendário de versões até lá — não é diário sumido.";
         cal.append(head,grid,node("p","stat-sub","Calendário D/V: D=diário, V=versão laboratório; verde tem conteúdo e clica (28/12 com diário clica mesmo sem versão), cinza nada postado. "+avisoHoje));
         calRoot.append(cal);
         for (const date of dates) {
@@ -1714,7 +1716,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
           await memoriaPromise;
           if (state.memoria?.records && state.latestChallenge) renderNewBeta({ latest: state.latestChallenge, items: [state.latestChallenge] });
           (function(){var el=document.getElementById("newBetaMeta");if(el&&betaDate){var hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});el.textContent+=" · labStatusHonesto: candidata de "+dateFmt(betaDate)+(betaDate<hoje?" (antiga, ainda não atualizou; próxima versão aguardando ciclo normal, não publica sozinha)":" (de hoje)")+" · base lida: atual do site";}})();
-        setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência dele; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
+        setText("dashboardLastUpdated", "Consultado em " + new Date().toLocaleString("pt-BR") + " · modelo mais novo publicado: " + dateFmt(state.modelDates[0]) + " · última Beta/desafio 18h: " + dateFmt(betaDate) + (betaDate && betaDate > state.modelDates[0] ? " · modelo de " + dateFmt(betaDate) + " ainda não publicado, mostrando o anterior" : "") + (state.modelDates[0] && state.modelDates[0] < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " · versão de hoje ainda não nasceu: diário de hoje é uma coisa, modelo/versão só na transcendência das 04:00; mostrando último publicado sem voltar número velho" : "") + " · auditoria: " + dateFmt(state.latestUnderstanding?.date || state.latestUnderstanding?.publicationDate));
         } catch (error) { showError(error); }
         finally { refreshInProgress = false; $("refreshBtn").disabled = false; $("refreshBtn").textContent = "↻ Atualizar"; }
       }
@@ -2045,13 +2047,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           let r;try{r=await fetch("/api/thor-review/cofre/duvidas?v="+Date.now(),{credentials:"same-origin",cache:"no-store",signal:ctrl?ctrl.signal:undefined});}finally{if(to)clearTimeout(to);}
           const d=await r.json().catch(()=>({}));
           if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
-          cofreDuvidasAll=d.duvidas||[];window.__cofreFeitasHoje=d.feitasHoje||[];window.__cofreCalendario=d.calendario||[];window.__cofreDiag=d.diagnostico||null;{const f=document.getElementById("cofreFeitas");if(f)f.innerHTML=(d.feitasHoje||[]).length?("✓ <strong>Já enviadas hoje: "+d.feitasHoje.length+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>. As abertas abaixo são as próximas."):"Nenhuma dúvida enviada hoje ainda.";}
+          cofreDuvidasAll=d.duvidas||[];window.__cofreFeitasHoje=d.feitasHoje||[];{const f=document.getElementById("cofreFeitas");if(f)f.innerHTML=(d.feitasHoje||[]).length?("✓ <strong>Já enviadas hoje: "+d.feitasHoje.length+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>. As abertas abaixo são as próximas."):"Nenhuma dúvida enviada hoje ainda.";}
           if(!cofreCalUpd){cofreCalUpd=thorCalPop("cofreCalBtn","cofreCalPop",
-            ()=>{if((window.__cofreCalendario||[]).length)return window.__cofreCalendario;
-             const porDia={};cofreDuvidasAll.forEach(e=>{if(e.date)porDia[e.date]=(porDia[e.date]||0)+1;});
+            ()=>{const porDia={};cofreDuvidasAll.forEach(e=>{if(e.date)porDia[e.date]=(porDia[e.date]||0)+1;});
              const hojeC=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});const feitas=(window.__cofreFeitasHoje||[]).length;return Object.entries(porDia).map(([date,n])=>date===hojeC?{date,estado:feitas>=feitas+n?"feito":"aberto",respondidos:feitas,total:feitas+n}:{date,estado:"aberto",respondidos:0,total:n});},
             ()=>cofreCalSel||new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),
-            ds=>{cofreCalSel=(ds===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}))?null:ds;cofreDuvidaPage=0;renderCofreDuvidas();if(cofreCalUpd)cofreCalUpd();});}
+            ds=>{cofreCalSel=(ds===new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}))?null:ds;cofreDuvidaPage=0;renderCofreDuvidas();});}
           cofreCalUpd();
           try{const pg=JSON.parse(localStorage.getItem("thor-cofre-duvida-pagina-v1")||"null");
             const hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
@@ -2067,10 +2068,10 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         const root=$("cofreDuvidasList"); if(!root)return;
         if(d)cofreDuvidasMeta=d; d=cofreDuvidasMeta;
         try{
-          const duvidasFiltradas=cofreDuvidasAll.filter(e=>e.date===(cofreCalSel||new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}))); // jojos1936 so hoje
+          const duvidasFiltradas=cofreCalSel?cofreDuvidasAll.filter(e=>e.date===cofreCalSel):cofreDuvidasAll;
           root.replaceChildren();
-          if(cofreCalSel&&!duvidasFiltradas.length){const est=(window.__cofreCalendario||[]).find(x=>x.date===cofreCalSel);root.innerHTML='<div class="empty">Nenhuma dúvida aberta do cofre em '+cofreCalSel.split("-").reverse().join("/")+(est?' ('+est.respondidos+'/'+est.total+' respondidas nesse dia)':'')+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
-          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Hoje não tenho dúvida real guardada pra te mostrar.')+'<br><button type="button" id="cofreRetryBtn2" style="margin-top:12px">↻ Tentar de novo</button></div>';const rb2=document.getElementById("cofreRetryBtn2");if(rb2)rb2.onclick=()=>loadCofreDuvidas();return;}
+          if(cofreCalSel&&!duvidasFiltradas.length){root.innerHTML='<div class="empty">Nenhuma dúvida do cofre em '+cofreCalSel.split("-").reverse().join("/")+'. Clica Hoje no calendário pra voltar pras 3 de agora.</div>';return;}
+          if(!(d.duvidas||[]).length){root.innerHTML='<div class="empty">'+(d.note||'Sem dúvida própria do cofre com replay agora.')+'<br><span class="stat-sub">Jogada real só nasce do estudo de replay (04:20, depois da reflexão das 04:00) — sem cena inventada.</span><br><button type="button" id="cofreRetryBtn2" style="margin-top:12px">↻ Tentar de novo</button></div>';const rb2=document.getElementById("cofreRetryBtn2");if(rb2)rb2.onclick=()=>loadCofreDuvidas();return;}
           if(cofreDuvidaPage>=duvidasFiltradas.length)cofreDuvidaPage=0;
           if(!cofreCalSel&&(d.feitasHoje||[]).length){const esc0=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
             const feitasRow=document.createElement("div");feitasRow.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center";
@@ -2084,7 +2085,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
               chip.onclick=()=>{
                 if(detalhe.dataset.aberta===String(i)){detalhe.innerHTML="";detalhe.dataset.aberta="";return;}
                 detalhe.dataset.aberta=String(i);
-                detalhe.innerHTML="<article class=\"card\" style=\"margin:8px 0;border-left:4px solid #22c55e\"><strong>☑ ✓ Dúvida feita "+(i+1)+"</strong> · "+esc0(f.categoria||"lance")+" · veredito: <strong>"+esc0(f.veredito)+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>; entra na reflexão dele."+((f.botoesMarcados||[]).length?"<p>Botões marcados: "+esc0(f.botoesMarcados.join("; "))+"</p>":"")+(f.texto?"<p style=\"white-space:pre-wrap\">"+esc0(f.texto)+"</p>":"")+"</article>";
+                detalhe.innerHTML="<article class=\"card\" style=\"margin:8px 0;border-left:4px solid #22c55e\"><strong>☑ ✓ Dúvida feita "+(i+1)+"</strong> · "+esc0(f.categoria||"lance")+" · veredito: <strong>"+esc0(f.veredito)+"</strong> — salvo no servidor, <strong>não precisa responder de novo</strong>; entra na reflexão das 04:00."+((f.botoesMarcados||[]).length?"<p>Botões marcados: "+esc0(f.botoesMarcados.join("; "))+"</p>":"")+(f.texto?"<p style=\"white-space:pre-wrap\">"+esc0(f.texto)+"</p>":"")+"</article>";
               };
               feitasRow.append(chip);});
             root.append(feitasRow,detalhe);}
@@ -2166,12 +2167,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                   const dd=await rr.json().catch(()=>({}));
                   if(!rr.ok||!dd.receipt?.confirmed)throw new Error(dd.error||"sem recibo do servidor");
                   try{localStorage.removeItem(draftKey);}catch(_){}
-                  msg.textContent="✓ Gravado e relido — reflexão dele e mensagem no teu inbox depois da absorção.";
+                  msg.textContent="✓ Gravado e relido — reflexão das 04:00 e mensagem no teu inbox depois da absorção.";
                   const op=document.createElement("div");op.className="card";op.style.margin="10px 0";
-                  op.innerHTML="<strong>Opinião do THOR:</strong> "+esc(dd.opiniaoThor?.texto||"Ele lê na absorção das reflexão e te manda mensagem no inbox.");
+                  op.innerHTML="<strong>Opinião do THOR:</strong> "+esc(dd.opiniaoThor?.texto||"Ele lê na absorção das 04:00 e te manda mensagem no inbox.");
                   const respostasPerguntas=[];
                   const rta=document.createElement("textarea");rta.rows=2;rta.style.width="100%";
-                  rta.placeholder="Retrucar ele aqui… (opcional) entra na reflexão dele.";
+                  rta.placeholder="Retrucar ele aqui… (opcional) entra na reflexão das 04:00.";
                   const pergKey="thor-cofre-perguntas-rascunho-v1:"+(e.entryId||e.playId||"");
                   let pergDraft={};try{pergDraft=JSON.parse(localStorage.getItem(pergKey)||"{}")||{};}catch(_){}
                   if(pergDraft.retrucada)rta.value=pergDraft.retrucada;
@@ -2184,7 +2185,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                     try{const r2=await fetch("/api/thor-review/cofre/duvidas/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({entryId:e.entryId,playId:e.playId,veredito:"retrucada",texto:rta.value})});
                       const d2=await r2.json().catch(()=>({}));
                       if(!r2.ok||!d2.receipt?.confirmed)throw new Error(d2.error||"sem recibo do servidor");
-                      rmsg.textContent="✓ Retrucada gravada e relida — ele responde no inbox depois da reflexão.";rta.disabled=true;
+                      rmsg.textContent="✓ Retrucada gravada e relida — ele responde no inbox depois das 04:00.";rta.disabled=true;
                     }catch(err){rmsg.textContent="⚠ "+err.message;rb.disabled=false;}};
                   // Ele faz mais perguntas (jojos 29/12): responde botao+texto e continua.
                   (dd.novasPerguntas||[]).forEach(pg=>{
@@ -2226,7 +2227,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
                         if(!r2.ok||!d2.receipt?.confirmed)throw new Error(d2.error||"sem recibo do servidor");
                         rta.disabled=true;}
                       try{localStorage.removeItem(pergKey);}catch(_){}
-                      rmsg.textContent="✓ Gravado e relido — reflexão dele, ele responde no inbox.";
+                      rmsg.textContent="✓ Gravado e relido — reflexão das 04:00, ele responde no inbox.";
                     }catch(err){rmsg.textContent="⚠ "+err.message;rb.disabled=false;}};
                   op.append(rta,rb,rmsg);
                   const fim=document.createElement("div");fim.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
@@ -2261,7 +2262,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
 <script>
 /* Marcar momento (jojos 29/12): pausa, marca ate 2 anexos de trecho com
    print do frame + segundo + posicoes bola/jogadores; vai junto do
-   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao reflexão.
+   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao 04:00.
    Ele recebe tempo+posicao daquele frame, nao so o texto solto. */
 (function(){
  if(window.__thorMomentosInit)return;window.__thorMomentosInit=true;
@@ -2473,15 +2474,15 @@ textarea::placeholder{color:#8a8a8a!important}
 document.addEventListener("click",function(e){
  if(e.target.id==="cofreComoBtn"&&window.__thorPop)window.__thorPop("❓ Como funciona o cofre",
   "<p>Todo dia ele guarda <strong>3 dúvidas reais</strong> do estudo de replay — uma jogada cada, sem ramo A/B, até 30s, velocidade normal, Espaço pausa/inicia e a barrinha volta/avança.</p>"+
-  "<p><strong>Quando gera:</strong> as 3 novas só são criadas/selecionadas <strong>depois da reflexão dele</strong> (timer depois da reflexão, e ele espera a reflexão terminar). Faz sentido assim: primeiro ele digere o que tu respondeste ontem, depois escolhe as dúvidas de hoje já com isso na cabeça.</p>"+
+  "<p><strong>Quando gera:</strong> as 3 novas só são criadas/selecionadas <strong>depois da reflexão das 04:00</strong> (timer 04:20, e ele espera a reflexão terminar). Faz sentido assim: primeiro ele digere o que tu respondeste ontem, depois escolhe as dúvidas de hoje já com isso na cabeça.</p>"+
   "<p><strong>Pode ter dúvida besta, sim.</strong> Tipo aquecimento antes do gamestart, VL parado sem se mexer, lance que nem tava valendo. Ele ainda não lê o chat do jogo, então no começo ele guarda besteira achando que é jogada. Não é bug teu: marca <strong>Ruim</strong> no questionamento, não marca botão nenhum se nenhum fizer sentido, e escreve o porquê (ex.: <em>era aquecimento</em>). Na reflexão ele aprende que esse tipo não vale guardar.</p>"+
   "<p>Marca os <strong>botões que fazem sentido</strong> (pode todos ou nenhum, tipo aquecimento), escreve se quiser, e avalia o questionamento dele: <strong>Bom</strong> = dúvida boa, <strong>Ruim</strong> = dúvida fraca/errada, <strong>Dúvida mesmo</strong> = tu também fica na dúvida. Esse é obrigatório; o resto é opcional.</p>"+
-  "<p>Depois de enviar, a <strong>opinião dele abre em popout na hora</strong>, com perguntas em tempo real (opcionais, um botão envia tudo). Às reflexão ele reflete e manda mensagem no inbox. Não é ordem, é reflexão.</p>"+
+  "<p>Depois de enviar, a <strong>opinião dele abre em popout na hora</strong>, com perguntas em tempo real (opcionais, um botão envia tudo). Às 04:00 ele reflete e manda mensagem no inbox. Não é ordem, é reflexão.</p>"+
   "<p>Rascunho salvo no navegador: F5 não apaga texto, botões, veredito nem anexo.</p>");
  if(e.target.id==="cofreTrechoBtn"&&window.__thorPop)window.__thorPop("🎬 Aprenda sobre o gravar trecho",
   "<p>No campinho, aperta <strong>🎬 Gravar trecho</strong> no segundo que importa (ex.: 0,8s), deixa rodar e aperta <strong>⏹ Parar trecho</strong> (ex.: 1,2s). Vira <strong>anexo 1</strong> — até 2 por dúvida.</p>"+
   "<p>Ele não lê gif: lê <strong>frames, posições da bola e dos jogadores e o tempo</strong> do trecho. No texto escreve tipo: <em>no anexo 1 o VL vermelho tava aquecendo, nem se mexeu</em>.</p>"+
-  "<p>Na bandeja embaixo, <strong>▶ Ver</strong> assiste o que tu gravaste e ✕ tira. O anexo só some depois do servidor confirmar o envio; depois da reflexão dele ele apaga o pesado (print/frames) e guarda só o resumo.</p>");
+  "<p>Na bandeja embaixo, <strong>▶ Ver</strong> assiste o que tu gravaste e ✕ tira. O anexo só some depois do servidor confirmar o envio; depois da reflexão das 04:00 ele apaga o pesado (print/frames) e guarda só o resumo.</p>");
 });
 </script>
 <!-- Botoes grandes Avaliacao/Bifurcacao/Cofre lado a lado + header congelado + badge devendo (jojos 29/12) -->
@@ -2554,7 +2555,7 @@ header .back{padding:7px 10px!important;font-size:12px!important}
 <div id="thorInboxModal" role="dialog" aria-modal="true" aria-label="Inbox do THOR">
  <div id="thorInboxDialog">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>📥 Inbox do THOR <span id="thorInboxCount" style="color:#ffd34d;font-size:14px"></span></h2><button id="thorInboxClose" type="button" style="padding:8px 14px;background:#4b4269;color:#fff;border:0;border-radius:9px;font-weight:800;cursor:pointer">Fechar ✕</button></div>
-  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das reflexão. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
+  <div style="color:#aaa4bc;font-size:12px;margin:4px 0 6px">Mensagem do THOR: bifurcação responde na hora do voto; o resto cai na absorção das 04:00. Esta confirmação serve apenas para verificar se entendi teu comentário. Ela não altera tua nota nem determina se a decisão foi correta.</div>
   <div id="thorInboxNav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#241f3d;border:1px solid #4b4269;border-radius:10px">
     <button id="thorInboxPrev" type="button" title="Dia anterior" style="padding:8px 14px;background:#7655dd;color:#fff;border:0;border-radius:9px;font-weight:900;font-size:18px;cursor:pointer">‹</button>
     <span class="calwrap"><button id="thorInboxCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Escolher dia do inbox"></button><span id="thorInboxCalPop" class="cal-pop" style="z-index:90" hidden></span></span>
@@ -2633,7 +2634,7 @@ header .back{padding:7px 10px!important;font-size:12px!important}
     var sinal=(escolha==='A'||escolha==='B')?('tu foste de '+escolha+'.'):escolha==='nenhuma'?'tu marcaste que não dava pra escolher.':nota?('tu deste '+nota+'/5.'):'teu comentário ficou inteiro aí embaixo.';
     var abertura=tipo==='thor-desafios'&&!comentario?'li tua avaliação da minha solução: ':!comentario?'sem comentário escrito nesse lance, o sinal que tu me deste foi: ':'li teu comentário e o sinal que tu me deste: ';
     var partes=[nome+abertura+sinal,
-      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das reflexão vou reler esse lance com esse sinal do lado.'];
+      'Minha dúvida honesta é o que pesou mais pra ti nesse lance: a posição, o tempo da decisão ou a execução. Na absorção das 04:00 vou reler esse lance com esse sinal do lado.'];
     if(r&&r.interpretacaoConfianca==='alta'&&r.interpretacao)partes.push('Entendi do jeito que tá aí embaixo — confere se é isso mesmo.');
     else if(r&&r.comentarioOriginal)partes.push('Não resumi pra não distorcer: teu comentário inteiro tá aí embaixo pra conferires minha leitura.');
     if(tipo==='bifurcacao'&&(r.thorChoice==='A'||r.thorChoice==='B'))partes.push('Minha escolha tá aí embaixo pra tu comparares com a tua.');
@@ -2705,7 +2706,7 @@ header .back{padding:7px 10px!important;font-size:12px!important}
       document.getElementById('thorInboxBadge').style.display='none';
       document.getElementById('thorInboxNav').style.display='none';
       document.getElementById('thorInboxCount').textContent='· nenhuma mensagem ainda';
-      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das reflexão. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
+      list.innerHTML='<div style="padding:18px 6px;color:#d8d2f5;font-size:15px">📭 Nenhuma mensagem do THOR ainda.<div style="color:#aaa4bc;font-size:13px;margin-top:6px">Bifurcação votada gera mensagem na hora; avaliação, cofre e desafio caem na absorção das 04:00. Tudo cai aqui e dá pra ler na hora. O inbox fica sempre aqui no topo, mesmo vazio, e mensagem antiga nunca se apaga.</div></div>';
       return;
     }
     document.getElementById('thorInboxNav').style.display='flex';
@@ -2725,7 +2726,7 @@ header .back{padding:7px 10px!important;font-size:12px!important}
   }
   function drawDay(){
     var list=document.getElementById('thorInboxList'),d=inboxData,days=inboxDays(),idx=days.indexOf(inboxDay);
-    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var contTotal={},contDia={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';contTotal[t]=(contTotal[t]||0)+1;});doDiaTodos.forEach(function(r){var t=r.sourceType||'outro';contDia[t]=(contDia[t]||0)+1;});var rotuloDia=function(n){return n+' nesse dia';};tiposEl.innerHTML=[['todos','Todos ('+rotuloDia(doDiaTodos.length)+' · '+d.receipts.length+' total)']].concat(Object.keys(TIPO_LBL).filter(function(t){return contTotal[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+rotuloDia(contDia[t]||0)+' · '+contTotal[t]+' total)'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" title="Contagem do dia selecionado e total de todos os dias; clicar num tipo sem mensagem nesse dia salta pro dia mais recente com esse tipo" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){var tipo=b.getAttribute('data-inbox-tipo');inboxTipo=tipo;inboxMsg=0;if(tipo!=='todos'&&!doDiaTodos.some(function(r){return r.sourceType===tipo;})){var diasTipo=inboxDays().filter(function(day){return d.receipts.some(function(r){return r.sourceType===tipo&&String(r.date||'').slice(0,10)===day;});});if(diasTipo.length)inboxDay=diasTipo[0];}drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});doDia=doDia.filter(window.__thorFiltroLida||Boolean);window.__thorRedraw=function(){inboxMsg=0;drawDay();};window.__thorSetDay=function(x){if(days.indexOf(x)>=0){inboxDay=x;inboxMsg=0;drawDay();}};
+    var TIPO_LBL={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};var doDiaTodos=d.receipts.filter(function(r){return String(r.date||'').slice(0,10)===inboxDay;});var tiposEl=document.getElementById('thorInboxTipos');if(tiposEl){var contTotal={},contDia={};d.receipts.forEach(function(r){var t=r.sourceType||'outro';contTotal[t]=(contTotal[t]||0)+1;});doDiaTodos.forEach(function(r){var t=r.sourceType||'outro';contDia[t]=(contDia[t]||0)+1;});var rotuloDia=function(n){return n+' nesse dia';};tiposEl.innerHTML=[['todos','Todos ('+rotuloDia(doDiaTodos.length)+' · '+d.receipts.length+' total)']].concat(Object.keys(TIPO_LBL).filter(function(t){return contTotal[t];}).map(function(t){return[t,TIPO_LBL[t]+' ('+rotuloDia(contDia[t]||0)+' · '+contTotal[t]+' total)'];})).map(function(par){return '<button type="button" data-inbox-tipo="'+par[0]+'" title="Contagem do dia selecionado e total de todos os dias; clicar num tipo sem mensagem nesse dia salta pro dia mais recente com esse tipo" style="padding:7px 12px;border-radius:999px;border:1px solid #4b4269;cursor:pointer;font-weight:800;background:'+(inboxTipo===par[0]?'#7655dd':'#241f3d')+';color:#fff">'+par[1]+'</button>';}).join('');tiposEl.querySelectorAll('[data-inbox-tipo]').forEach(function(b){b.onclick=function(){var tipo=b.getAttribute('data-inbox-tipo');inboxTipo=tipo;inboxMsg=0;if(tipo!=='todos'&&!doDiaTodos.some(function(r){return r.sourceType===tipo;})){var diasTipo=inboxDays().filter(function(day){return d.receipts.some(function(r){return r.sourceType===tipo&&String(r.date||'').slice(0,10)===day;});});if(diasTipo.length)inboxDay=diasTipo[0];}drawDay();};});}var doDia=inboxTipo==='todos'?doDiaTodos:doDiaTodos.filter(function(r){return r.sourceType===inboxTipo;});
     var pendDia=doDiaTodos.filter(function(r){return !r.confirmed;}).length;
     var prev=document.getElementById('thorInboxPrev'),next=document.getElementById('thorInboxNext');
     prev.disabled=idx>=days.length-1;next.disabled=idx<=0;
@@ -2886,7 +2887,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick,opts){opts=opts||{};
 <script>
 /* Marcar momento (jojos 29/12): pausa, marca ate 2 anexos de trecho com
    print do frame + segundo + posicoes bola/jogadores; vai junto do
-   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao reflexão.
+   feedback (cofre/avaliacao/bifurcacao/desafio) pra reflexao 04:00.
    Ele recebe tempo+posicao daquele frame, nao so o texto solto. */
 (function(){
  if(window.__thorMomentosInit)return;window.__thorMomentosInit=true;
@@ -3307,464 +3308,6 @@ header .back{font-size:14px!important;padding:9px 12px!important}
   }).catch(function(){});
 })();
 </script>
-<style id="aud40-mandamentos">
-/* aud40 MANDAMENTOS jojos 30/12: tudo cabe na tela 100%, sem rolagem lateral,
-   sem zoom manual, paginacao curta, monitor dele (viewport estreita c/ lateral) */
-*,*::before,*::after{box-sizing:border-box!important}
-html,body{overflow-x:clip!important;max-width:100vw!important}
-body{font-size:15px!important}
-.wrap,.container,main.wrap{width:min(1240px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;margin-left:auto!important;margin-right:auto!important}
-main{max-width:100vw}
-img,video,svg,iframe{max-width:100%!important;height:auto}
-canvas{max-width:100%!important}
-table{max-width:100%!important}
-.card,section.card{padding:clamp(10px,1.6vw,16px)!important}
-h1{font-size:clamp(22px,3vw,32px)!important;line-height:1.15!important}
-h2{font-size:clamp(17px,2.2vw,21px)!important}
-header{position:static!important}
-.thor-big-nav a.thor-big,.big-nav a{padding:9px 12px!important;font-size:14px!important;min-height:0!important}
-.pager button,.pager a{padding:6px 10px!important;font-size:13px!important}
-#thorInboxBtn{font-size:13px!important;padding:8px 12px!important;right:10px!important;bottom:10px!important}
-button{max-width:100%}
-/* mapa de calor: era campo 1120px + explica 19px = gigante na tela dele */
-#mapa-calor{max-width:880px!important;margin:10px auto!important;padding:14px!important}
-#mapaBox .campo-bazinga,.campo-bazinga{width:min(680px,100%)!important;max-width:680px!important;margin:6px auto!important}
-#mapaBox .zona-calor{font-size:15px!important}
-.campo-bazinga .jogador{width:26px!important;height:26px!important;font-size:9px!important;border-width:2px!important}
-.zona-calor.trava-aqui::after{font-size:10px!important;padding:1px 5px!important}
-#mapaExplica{font-size:14px!important;line-height:1.45!important;padding:10px 12px!important;font-weight:700!important}
-#mapa-calor>p.stat-sub{font-size:13px!important;max-width:760px!important}
-#mapaBox p.stat-sub{font-size:12px!important;text-align:center}
-.mapa-op-btn{padding:8px 10px!important;font-size:14px!important;margin:4px 0!important}
-#mapaTexto{min-height:52px!important;font-size:14px!important}
-#mapaEnviar,#mapaEnviarZona,#mapaGerar{padding:9px 14px!important;font-size:14px!important}
-/* cofre/avaliacao/desafio: grande mas cabendo */
-.cofre-grid,.cofre-wrap{max-width:1240px!important}
-@media(max-width:1100px){
- .wrap,.container{width:calc(100vw - 12px)!important}
- .card,section.card{padding:10px!important}
- #mapaBox .campo-bazinga{width:100%!important}
-}
-</style><style id="aud58-inbox-sempre">/* aud58: inbox SEMPRE visivel todas paginas, por cima de popout */
-#thorInboxBtn{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:18px!important;bottom:18px!important;z-index:9999!important;font-size:17px!important;font-weight:900!important;padding:14px 20px!important}
-#thorInboxModal{z-index:10000!important}#thorInboxConfirmModal{z-index:10001!important}
-@media(max-width:560px){#thorInboxBtn{right:10px!important;bottom:12px!important;font-size:15px!important;padding:12px 15px!important;max-width:calc(100vw - 20px)}}
-</style>
-
-
-
-
-<script id="jojos1925-cofre">
-(()=>{ // jojos1925: SEM botao forcar; botoes mesma cor grade 3+3 marcador
-       // visivel; anexo de trecho visivel e vai junto no envio
- const arruma=()=>{
-  document.querySelectorAll('#jojos1914Forcar').forEach(b=>b.remove());
-  document.querySelectorAll('button').forEach(b=>{
-   if(/FORÇAR 3 DÚVIDAS/i.test(b.textContent))b.closest('div')?.remove();});
-  document.querySelectorAll('button').forEach(todos=>{
-   if(todos.textContent.trim()!=='Marcar todos')return;
-   const row=todos.parentElement;if(!row||row.dataset.j25)return;row.dataset.j25='1';
-   row.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;align-items:stretch';
-   [...row.querySelectorAll('button')].forEach(b=>{
-    const pinta=()=>{const on=b.getAttribute('aria-pressed')==='true';
-     b.style.cssText='background:#7c3aed;color:#fff;font-weight:700;border:3px solid '+
-      (on?'#ffe14a':'transparent')+';border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center'+
-      (/posição anterior/i.test(b.textContent)?';font-size:.82em':'');
-     b.textContent=b.textContent.replace(/^☑ |^☐ /,'');
-     b.textContent=(on?'☑ ':'☐ ')+b.textContent;};
-    pinta();b.addEventListener('click',()=>setTimeout(pinta,0));});
-  });
-  const tray=document.getElementById('thorMomentosTray');
-  if(tray){tray.style.cssText+=';display:block;border:2px solid #22c55e;border-radius:10px;padding:8px;margin:8px 0;font-weight:900';
-   const n=(window.__thorMomentos||[]).length;
-   let lab=document.getElementById('j25AnexoLab');
-   if(!lab){lab=document.createElement('div');lab.id='j25AnexoLab';tray.prepend(lab);}
-   lab.textContent=n?'📎 Anexo(s) de trecho: '+n+' — vai junto quando tu enviar':'📎 Nenhum anexo de trecho ainda — grava um trecho pra anexar';}
- };
- new MutationObserver(()=>{clearTimeout(window.__j25ct);
-  window.__j25ct=setTimeout(arruma,200);}).observe(document.body,{childList:true,subtree:true});
- setTimeout(arruma,600);setTimeout(arruma,2000);
-})();
-</script>
-
-<style id="jojos1931-css">
-header nav a,header nav button,.top-nav a,.top-nav button,nav.top a{
- background:linear-gradient(180deg,#8b5cf6,#6d28d9)!important;color:#fff!important;
- font-weight:900!important;border:2px solid #ffe14a!important;border-radius:12px!important;
- padding:10px 16px!important;font-size:16px!important;text-decoration:none!important}
-canvas{width:100%!important;height:auto!important}
-[class*=star],[class*=estrela],[class*=rating]{text-align:center!important;justify-content:center!important;margin-inline:auto!important}
-.j31bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin:8px auto;font-weight:900}
-.j31bar button{background:#6d28d9;color:#fff;border:2px solid #ffe14a;border-radius:10px;padding:8px 14px;font-weight:900;cursor:pointer}
-.j31badge{border:3px solid #ffe14a;background:#3b0764;color:#fff;border-radius:10px;padding:6px 12px}
-.j31anexo{border:2px solid #22c55e;border-radius:10px;padding:6px 12px;display:none}
-.j31centro{text-align:center!important;justify-content:center!important;margin-inline:auto!important}
-</style>
-<script id="jojos1931-cofre">
-(()=>{const PAG='cofre';
- const hoje=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
- let zoom=100,anexos=0,expandido=false;
- const diasDevendo=()=>{let n=0;document.querySelectorAll('tr.day-row,[data-day]').forEach(r=>{
-   const t=r.textContent||'';const m=t.match(/(\d+)\s*\/\s*(\d+)/g);
-   if(r.dataset&&r.dataset.day&&r.dataset.day<hoje()&&m&&m.length>=2){
-     const tot=+m[0].split('/')[0],fez=+m[1].split('/')[0];
-     if(tot>0&&fez<Math.min(tot,5))n++;}});return n;};
- const aplica=()=>{
-  document.querySelectorAll('button').forEach(b=>{
-   if(/FORÇAR 3 DÚVIDAS|FORCAR 3 DUVIDAS/i.test(b.textContent))b.remove();});
-  // centralizar estrelas/excepcional/GK
-  document.querySelectorAll('*').forEach(el=>{
-   if(el.children.length===0&&/^(GK|excepcional|★+)$/i.test((el.textContent||'').trim()))
-     el.classList.add('j31centro');});
-  let bar=document.getElementById('j31bar');
-  if(!bar){bar=document.createElement('div');bar.id='j31bar';bar.className='j31bar';
-   const alvo=document.querySelector('header')||document.body.firstChild;
-   if(alvo&&alvo.after)alvo.after(bar);else document.body.prepend(bar);}
-  const dev=diasDevendo();
-  bar.innerHTML='<span class="j31badge">📅 Hoje: '+hoje()+' · Dias devendo: '+dev+'</span>'+
-   '<button type="button" id="j31Expandir">'+(expandido?'▾ Só hoje':'▸ Calendário / outros dias')+'</button>'+
-   '<button type="button" id="j31ZoomMenos">− Mapa</button><span>Mapa '+zoom+'%</span>'+
-   '<button type="button" id="j31ZoomMais">+ Mapa</button>'+
-   '<button type="button" id="j31Gravar">⏺ Gravar jogada</button>'+
-   '<button type="button" id="j31Rever">↻ Rever replay</button>'+
-   (PAG==='bifurcacao'?'<button type="button" id="j31Popup">🎬 Avaliar com vídeo</button>':'')+
-   '<span class="j31anexo" id="j31Anexo"></span><span id="j31Msg"></span>';
-  bar.querySelector('#j31Expandir').onclick=()=>{expandido=!expandido;aplica();};
-  bar.querySelector('#j31ZoomMais').onclick=()=>{zoom=Math.min(130,zoom+10);aplica();};
-  bar.querySelector('#j31ZoomMenos').onclick=()=>{zoom=Math.max(80,zoom-10);aplica();};
-  bar.querySelector('#j31Gravar').onclick=gravar;
-  bar.querySelector('#j31Rever').onclick=rever;
-  const pop=bar.querySelector('#j31Popup');if(pop)pop.onclick=popupVideo;
-  // zoomzinho: aumenta o MAPA fisico na tela, sem zoom dentro, sem rolagem lateral
-  document.querySelectorAll('canvas').forEach(cv=>{
-   const w=cv.parentElement;if(!w)return;
-   w.style.maxWidth='min(100%,calc('+(zoom*0.62)+'dvh*2.2222))';
-   w.style.marginInline='auto';w.style.overflow='hidden';});
-  // so hoje; outros dias no calendario/expandir, com Refazer
-  document.querySelectorAll('tr.day-row,[data-day]').forEach(r=>{
-   const dia=r.dataset&&r.dataset.day;if(!dia)return;
-   r.style.display=(expandido||dia===hoje())?'':'none';
-   if(dia!==hoje()&&expandido&&!r.querySelector('.j31refazer')){
-    const b=document.createElement('button');b.type='button';b.className='j31refazer';
-    b.textContent='↻ Refazer este dia';
-    b.onclick=ev=>{ev.stopPropagation();
-     const abrir=r.querySelector('[data-open-day],button');if(abrir)abrir.click();};
-    (r.querySelector('td:last-child')||r).append(' ',b);}});
- };
- function rever(){const p=document.querySelector('#playBtn,[id*=play i],button');
-  document.querySelectorAll('button').forEach(b=>{
-   if(/reproduzir|replay|assistir/i.test(b.textContent))b.click();});
-  const cv=document.querySelector('canvas');
-  if(cv)cv.scrollIntoView({block:'center'});}
- async function gravar(){
-  const msg=document.getElementById('j31Msg'),an=document.getElementById('j31Anexo');
-  const cv=document.querySelector('canvas');const nome='jogada-'+PAG+'-'+hoje();
-  try{if(!cv||!cv.captureStream||typeof MediaRecorder==='undefined')throw 0;
-   const rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
-   const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
-   const fim=new Promise(r=>rec.onstop=r);rec.start();rever();
-   msg.textContent='⏺ Gravando jogada...';
-   setTimeout(()=>{try{rec.stop()}catch(_){}},35000);await fim;
-   const blob=new Blob(ch,{type:'video/webm'});anexos=Math.min(2,anexos+1);
-   an.style.display='inline-block';
-   an.textContent='📎 Anexo '+anexos+'/2: '+nome+'.webm ('+Math.round(blob.size/1024)+' KB) ';
-   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-   a.download=nome+'.webm';a.textContent='⬇ baixar';an.append(a);
-   msg.textContent='✓ Anexo visível embaixo, vai junto.';
-  }catch(e){msg.textContent='Não consegui gravar neste navegador.';}}
- function popupVideo(){ // bifurcacao: video em cima, digita embaixo revendo
-  let d=document.getElementById('j31Dialog');
-  if(!d){d=document.createElement('dialog');d.id='j31Dialog';
-   d.style.cssText='width:min(96vw,1100px);border:3px solid #ffe14a;border-radius:14px;background:#17111f;color:#fff;padding:12px';
-   d.innerHTML='<video id="j31Video" autoplay muted playsinline style="width:100%;border-radius:10px;background:#000"></video>'+
-    '<div style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">'+
-    '<button type="button" data-j31ab="A">Escolher A</button>'+
-    '<button type="button" data-j31ab="B">Escolher B</button>'+
-    '<button type="button" id="j31Rever2">↻ Rever replay</button>'+
-    '<button type="button" id="j31Fechar">Fechar</button></div>'+
-    '<textarea id="j31Texto" rows="4" style="width:100%;box-sizing:border-box" placeholder="Digita revendo o vídeo aí em cima..."></textarea>';
-   document.body.append(d);
-   d.querySelector('#j31Fechar').onclick=()=>d.close();
-   d.querySelector('#j31Rever2').onclick=rever;
-   d.querySelectorAll('[data-j31ab]').forEach(b=>b.onclick=()=>{
-    document.querySelectorAll('button').forEach(x=>{
-     if(new RegExp('^\\s*(opção\\s*)?'+b.dataset.j31ab+'\\b','i').test(x.textContent))x.click();});
-    d.close();});}
-  const cv=document.querySelector('canvas');
-  try{if(cv&&cv.captureStream)d.querySelector('#j31Video').srcObject=cv.captureStream(30);}catch(_){}
-  rever();if(!d.open)d.showModal();}
- // replay visivel enquanto digita: campo cola no topo ao focar texto
- document.addEventListener('focusin',e=>{
-  if(/TEXTAREA|INPUT/.test(e.target.tagName)){
-   const cv=document.querySelector('canvas');
-   if(cv){cv.style.position='sticky';cv.style.top='8px';cv.style.zIndex='5';}}});
- new MutationObserver(()=>{clearTimeout(window.__j31t);
-  window.__j31t=setTimeout(aplica,300);}).observe(document.body,{childList:true,subtree:true});
- setTimeout(aplica,700);setTimeout(aplica,2200);
-})();
-</script>
-<script id="jojos1936-cofre-dias">
-(()=>{ // jojos1936: refazer dia anterior = POST real; feedback com a data
- const fetch0=window.fetch.bind(window);
- window.fetch=(u,o={})=>{ const url=String(u);
-  if(url.includes('/cofre/duvidas/feedback')&&o.body){ try{
-    const b=JSON.parse(o.body);
-    const card=document.querySelector('#cofreDuvidasList article');
-    const m=(card?.textContent||'').match(/(\d{4}-\d{2}-\d{2})/);
-    if(!b.date&&m)b.date=m[1];
-    o={...o,body:JSON.stringify(b)}; }catch(_){} }
-  return fetch0(u,o); };
- document.addEventListener('click',async ev=>{
-  const b=ev.target.closest&&ev.target.closest('.j31refazer');
-  if(!b)return; ev.preventDefault(); ev.stopPropagation();
-  const row=b.closest('[data-day],tr'); const dia=row?.dataset?.day;
-  if(!dia)return; b.disabled=true; b.textContent='↻ Refazendo '+dia+'...';
-  try{ const r=await fetch0('/api/thor-review/cofre/duvidas/refazer',
-    {method:'POST',credentials:'same-origin',
-     headers:{'Content-Type':'application/json'},body:JSON.stringify({date:dia})});
-   const d=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
-   b.textContent='✓ '+(d.duvidasDoDia||[]).length+' dúvida(s) de '+dia+' — abre no calendário';
-   setTimeout(()=>location.reload(),900);
-  }catch(e){ b.disabled=false; b.textContent='↻ Refazer este dia (falhou, tenta de novo)'; }
- },true);
-})();
-</script>
-<script id="jojos1953">
-(function(){try{
-var css=document.createElement('style');css.textContent=
-'html,body{overflow-x:hidden;max-width:100%}'+
-'[class*=inbox],[id*=inbox]{max-width:min(560px,96vw)!important;box-sizing:border-box}'+
-'#jojos1953-bar{position:sticky;top:0;z-index:50;display:flex;justify-content:flex-end;gap:8px;padding:6px 10px}'+
-'#jojos1953-bug{cursor:pointer;font-weight:700}'+
-'#jojos1953-panel{display:none;max-width:min(560px,96vw);margin:6px 10px 6px auto;box-sizing:border-box}'+
-'#jojos1953-panel textarea{width:100%;box-sizing:border-box}';
-document.head.appendChild(css);
-var bar=document.createElement('div');bar.id='jojos1953-bar';
-bar.innerHTML='<button id="jojos1953-bug" type="button">🐛 Reportar bug pro jojos</button>';
-document.body.insertBefore(bar,document.body.firstChild);
-var p=document.createElement('div');p.id='jojos1953-panel';
-p.innerHTML='<textarea id="jojos1953-txt" rows="3" placeholder="Qual bug? (página vai automática)"></textarea>'+
-'<div><button id="jojos1953-send" type="button">Enviar pro jojos</button> <span id="jojos1953-msg"></span></div>';
-bar.after(p);
-document.getElementById('jojos1953-bug').onclick=function(){p.style.display=p.style.display==='block'?'none':'block';};
-document.getElementById('jojos1953-send').onclick=async function(){
- var t=document.getElementById('jojos1953-txt').value.trim(),m=document.getElementById('jojos1953-msg');
- if(!t){m.textContent='Escreve o bug.';return;}
- try{var r=await fetch('/api/thor-review/reportar-bug',{method:'POST',credentials:'same-origin',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({texto:t,pagina:location.pathname+location.search})});
-  var d=await r.json().catch(function(){return{}});
-  m.textContent=r.ok&&d.receipt&&d.receipt.confirmed?'✅ Gravado e relido. Valeu!':(d.error||'Erro '+r.status);
-  if(r.ok)document.getElementById('jojos1953-txt').value='';
- }catch(e){m.textContent='Sem conexão, tenta de novo.';}};
-
-}catch(e){}})();
-</script>
-<script id="jojos2002">
-(function(){try{
-var css=document.createElement('style');css.textContent=
-'html,body{overflow-x:hidden;max-width:100%}'+
-'.thor-inbox-item{background:#17142b;border:1px solid #4b4269;border-radius:16px;padding:14px;margin:10px 0;box-sizing:border-box;max-width:100%}'+
-'.jojos2002-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}'+
-'.jojos2002-bar button{flex:1 1 70px;min-height:44px;border-radius:999px;border:1px solid #6b5ca5;background:#241f3d;color:#fff;font:inherit;font-weight:800;cursor:pointer;padding:9px 10px}'+
-'.jojos2002-bar button[aria-pressed="true"]{background:#a78bfa;color:#17142b;border-color:#a78bfa}'+
-'.jojos2002-retrucar{flex:1 1 100%;display:none}'+
-'.jojos2002-retrucar textarea{width:100%;box-sizing:border-box;background:#0d0c18;color:#fff;border:1px solid #4b4269;border-radius:10px;padding:10px;font:inherit}'+
-'.jojos2002-enviar{width:100%;min-height:48px;border:0;border-radius:12px;background:#a78bfa;color:#17142b;font:inherit;font-weight:900;cursor:pointer;margin-top:8px}'+
-'.jojos2002-msg{font-size:13px;color:#c9c2e8}';
-document.head.appendChild(css);
-function manda(veredito,texto,ref,msgEl){
- return fetch('/api/thor-review/mensagem-feedback',{method:'POST',credentials:'same-origin',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({veredito:veredito,texto:texto||'',ref:ref||'',pagina:location.pathname+location.search})})
-  .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
-   msgEl.textContent=(r.ok&&d.receipt&&d.receipt.confirmed)?'✅ Guardado e relido — reflexão das 04:00.':(d.error||'Erro '+r.status);
-   return r.ok;});})
-  .catch(function(){msgEl.textContent='Sem conexão, tenta de novo.';return false;});
-}
-function barra(alvo){
- if(!alvo||alvo.dataset.jojos2002)return; alvo.dataset.jojos2002='1';
- var ref=(alvo.id||'')+' '+(alvo.textContent||'').trim().slice(0,160);
- var bar=document.createElement('div');bar.className='jojos2002-bar';
- bar.innerHTML='<button type="button" data-v="concordo">👍 Concordo</button>'+
-  '<button type="button" data-v="discordo">👎 Discordo</button>'+
-  '<button type="button" data-v="quase">🤏 Quase</button>'+
-  '<button type="button" data-v="retrucar">↩ Retrucar</button>'+
-  '<span class="jojos2002-msg" role="status"></span>'+
-  '<div class="jojos2002-retrucar"><textarea rows="3" placeholder="Sua resposta direta..."></textarea>'+
-  '<button type="button" class="jojos2002-enviar">Enviar resposta</button></div>';
- alvo.appendChild(bar);
- var msg=bar.querySelector('.jojos2002-msg'),box=bar.querySelector('.jojos2002-retrucar');
- bar.querySelectorAll('button[data-v]').forEach(function(b){b.onclick=function(){
-  bar.querySelectorAll('button[data-v]').forEach(function(x){x.setAttribute('aria-pressed','false');});
-  b.setAttribute('aria-pressed','true');
-  if(b.dataset.v==='retrucar'){box.style.display='block';box.querySelector('textarea').focus();}
-  else{box.style.display='none';manda(b.dataset.v,'',ref,msg);}
- };});
- bar.querySelector('.jojos2002-enviar').onclick=function(){
-  var t=box.querySelector('textarea').value.trim();
-  if(!t){msg.textContent='Escreve a retrucada.';return;}
-  manda('retrucar',t,ref,msg).then(function(ok){if(ok)box.querySelector('textarea').value='';});
- };
-}
-function varre(){
- document.querySelectorAll('.thor-inbox-item,#menteThor,[class*="thor-responde"],[class*="opiniao-thor"],[id*="opiniaoThor"]').forEach(barra);
-}
-varre();
-new MutationObserver(varre).observe(document.body,{childList:true,subtree:true});
-}catch(e){}})();
-</script>
-<script id="jojos2008">
-(function(){try{
-var css=document.createElement('style');css.textContent=[
-'html,body{overflow-x:hidden!important;max-width:100%}',
-/* campo pouquinho maior (fisico, sem zoom dentro) */
-'.field-wrap{width:min(100%,calc(47dvh*2.2222))!important;margin-inline:auto!important}',
-/* inbox igual Stitch: card roxo, rente, sem flutuar por cima do enviar */
-'#thorInboxBtn{position:static!important;font-size:15px!important;font-weight:900!important;padding:11px 16px!important;border-radius:999px!important;background:#9b7cff!important;color:#090914!important;border:0!important;cursor:pointer}',
-'#thorInboxModal{background:rgba(9,9,20,.82)!important}',
-'#thorInboxDialog{background:#121121!important;border:1px solid #443b74!important;border-radius:16px!important;color:#f6f3ff!important;max-width:min(760px,calc(100vw - 20px))!important;max-height:92dvh!important;overflow:auto!important;padding:16px!important;margin:auto!important}',
-'.thor-inbox-item{background:#17142e!important;border:1px solid #9b7cff!important;border-radius:12px!important;padding:14px!important;margin:10px 0!important;color:#f6f3ff!important}',
-'#thorInboxTipos button,#thorInboxNav button{border-radius:999px!important;padding:8px 14px!important;font-weight:800!important}',
-'#thorInboxBadge{background:#ffc95c!important;color:#1a1200!important;border-radius:999px!important;padding:2px 8px!important}',
-'.j08-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #2d2950}',
-'.j08-bar button{flex:1 1 120px;min-height:44px;border-radius:999px;border:1px solid #443b74;background:#211d3d;color:#f6f3ff;font:inherit;font-weight:800;cursor:pointer;padding:9px 12px}',
-'.j08-bar button.on{background:#9b7cff;color:#090914;border-color:#9b7cff}',
-'.j08-retrucar{flex:1 1 100%;display:flex;flex-direction:column;gap:8px}',
-'.j08-retrucar textarea{width:100%;border-radius:10px;background:#0c0b1a;border:1px solid #443b74;color:#f6f3ff;padding:10px;font:inherit}',
-'.j08-enviar{background:#9b7cff!important;color:#090914!important;border:0!important;border-radius:10px!important;min-height:46px!important;font-weight:900!important;cursor:pointer}',
-'.j08-bug{background:#4a1020!important;color:#ffc2cc!important;border:1px solid #ff7d8a!important;border-radius:10px!important;padding:10px 14px!important;font-weight:900!important;cursor:pointer;min-height:42px}',
-'.j08-chip{display:inline-flex;align-items:center;gap:6px;background:#0d3527;color:#8ff0c6;border:1px solid #35d99a;border-radius:999px;padding:5px 11px;font-weight:800;font-size:13px}',
-'.j08-gravar{background:#211d3d!important;color:#f6f3ff!important;border:1px solid #9b7cff!important;border-radius:10px!important;padding:10px 14px!important;font-weight:900!important;cursor:pointer;min-height:44px}',
-'.j08-gravar.rec{background:#4a1020!important;border-color:#ff7d8a!important;color:#ffc2cc!important}',
-'[data-day],[data-open-day]{cursor:pointer}',
-'#calendarToggle,#thorInboxCalBtn{font-weight:900!important}',
-'.j08-pop-canvas{width:100%;height:auto;display:block;border-radius:10px;background:#14532d}',
-'.j08-framebar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}',
-'.j08-framebar button{flex:1;min-height:42px;border-radius:10px;border:1px solid #443b74;background:#211d3d;color:#fff;font:inherit;font-weight:900;cursor:pointer}'
-].join('');document.head.appendChild(css);
-function post(path,body){return fetch('/api/thor-review'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('Erro '+r.status));return d;});});}
-function pagina(){return document.title+' · '+location.pathname;}
-/* ---- reportar bug visivel no topo ---- */
-function bugBtn(){
- if(document.querySelector('.j08-bug'))return;
- var b=document.createElement('button');b.type='button';b.className='j08-bug';b.textContent='🐛 Reportar bug pro jojos';
- b.onclick=function(){
-  var t=prompt('Descreve o bug pro jojos (página vai automática):');if(!t)return;
-  b.disabled=true;b.textContent='Enviando…';
-  post('/reportar-bug',{texto:t,pagina:pagina(),anexo:window.__j08Anexo||null})
-   .then(function(){b.textContent='✓ Bug reportado pro jojos';})
-   .catch(function(e){alert(e.message);b.textContent='🐛 Reportar bug pro jojos';})
-   .finally(function(){b.disabled=false;});
- };
- var alvo=document.querySelector('header')||document.body;alvo.appendChild(b);
- var inbox=document.getElementById('thorInboxBtn');
- if(inbox&&inbox.parentNode!==alvo)alvo.appendChild(inbox); /* rente no topo, nao flutua */
-}
-/* ---- concordo/discordo/quase/retrucar em TODA mensagem ---- */
-function barra(el){
- if(!el||el.querySelector(':scope > .j08-bar'))return;
- var bar=document.createElement('div');bar.className='j08-bar';
- [['concordo','👍 Concordo'],['discordo','👎 Discordo'],['quase','🤏 Quase'],['retrucar','↩ Retrucar']].forEach(function(par){
-  var b=document.createElement('button');b.type='button';b.textContent=par[1];
-  b.onclick=function(){
-   if(par[0]==='retrucar'){
-    if(bar.querySelector('.j08-retrucar'))return;
-    var box=document.createElement('div');box.className='j08-retrucar';
-    box.innerHTML='<textarea rows="2" placeholder="Sua resposta direta..."></textarea>';
-    var env=document.createElement('button');env.type='button';env.className='j08-enviar';env.textContent='Enviar resposta';
-    env.onclick=function(){var tx=box.querySelector('textarea').value.trim();if(!tx){alert('Escreve a retrucada.');return;}
-     env.disabled=true;post('/mensagem-feedback',{veredito:'retrucar',texto:tx,pagina:pagina(),ref:(el.textContent||'').slice(0,200)})
-      .then(function(){box.innerHTML='<span class="j08-chip">✓ Retrucada guardada e relida</span>';})
-      .catch(function(e){alert(e.message);env.disabled=false;});};
-    box.appendChild(env);bar.appendChild(box);box.querySelector('textarea').focus();return;
-   }
-   bar.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
-   post('/mensagem-feedback',{veredito:par[0],texto:'',pagina:pagina(),ref:(el.textContent||'').slice(0,200)})
-    .catch(function(e){alert(e.message);b.classList.remove('on');});
-  };bar.appendChild(b);
- });
- el.appendChild(bar);
-}
-function varre(){
- document.querySelectorAll('.thor-inbox-item,#thorBox,.mente-thor,[data-thor-msg]').forEach(function(el){
-  if((el.textContent||'').trim().length>3)barra(el);});
- bugBtn();gravar();popout();calendario();mais();
-}
-/* ---- gravar replay/frame com anexo visivel ---- */
-var anexos=0;
-function chipAnexo(nome,url){
- anexos++;window.__j08Anexo=nome;
- var bar=document.querySelector('.field-bar')||document.body;
- var c=document.createElement('a');c.className='j08-chip';c.textContent='📎 Anexo '+anexos+'/2 ✓ '+nome;
- if(url){c.href=url;c.download=nome;}bar.appendChild(c);
- var ta=document.getElementById('comment')||document.getElementById('modalComment');
- if(ta&&ta.value.indexOf(nome)<0)ta.value=(ta.value?ta.value+' ':'')+'[anexo: '+nome+']';
-}
-function gravar(){
- var bar=document.querySelector('.field-bar');var cv=document.getElementById('field');
- if(!bar||!cv||bar.querySelector('.j08-gravar'))return;
- var b=document.createElement('button');b.type='button';b.className='j08-gravar';b.textContent='⏺ Gravar trecho';
- var f=document.createElement('button');f.type='button';f.className='j08-gravar';f.textContent='📸 Gravar frame';
- f.onclick=function(){try{chipAnexo('frame-'+Date.now()+'.png',cv.toDataURL('image/png'));}catch(e){alert('Não consegui gravar o frame.');}};
- var rec=null,chunks=[];
- b.onclick=function(){
-  if(rec&&rec.state==='recording'){rec.stop();return;}
-  try{
-   rec=new MediaRecorder(cv.captureStream(30));chunks=[];
-   rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};
-   rec.onstop=function(){b.classList.remove('rec');b.textContent='⏺ Gravar trecho';
-    chipAnexo('trecho-'+Date.now()+'.webm',URL.createObjectURL(new Blob(chunks,{type:'video/webm'})));};
-   rec.start();b.classList.add('rec');b.textContent='⏹ Parar e anexar trecho';
-   var play=document.getElementById('playBtn');if(play&&/Reproduzir|Rever/.test(play.textContent))play.click();
-  }catch(e){alert('Gravar trecho não suportado aqui; usa Gravar frame.');}
- };
- bar.appendChild(b);bar.appendChild(f);
-}
-/* ---- popout: digitar vendo frame a frame ---- */
-function popout(){
- var modal=document.getElementById('voteModal');var cv=document.getElementById('field');
- if(!modal||!cv||modal.querySelector('.j08-pop-canvas'))return;
- var wrap=document.createElement('div');
- wrap.innerHTML='<canvas class="j08-pop-canvas" width="1200" height="540" aria-label="Lance no popout"></canvas>'+
-  '<div class="j08-framebar"><button type="button" data-j08="-1">◀ Frame</button>'+
-  '<button type="button" data-j08="play">▶/⏸ Lance</button>'+
-  '<button type="button" data-j08="1">Frame ▶</button></div>';
- var dialog=modal.querySelector('.dialog')||modal;dialog.insertBefore(wrap,dialog.children[1]||null);
- var pc=wrap.querySelector('canvas'),ctx=pc.getContext('2d');
- (function loop(){if(!modal.hidden){try{ctx.drawImage(cv,0,0,pc.width,pc.height);}catch(e){}}requestAnimationFrame(loop);})();
- wrap.querySelectorAll('[data-j08]').forEach(function(b){b.onclick=function(){
-  var seek=document.getElementById('seekRange');
-  if(b.dataset.j08==='play'){var p=document.getElementById('playBtn');if(p)p.click();return;}
-  if(seek){seek.value=String(Math.max(0,Math.min(1000,Number(seek.value)+Number(b.dataset.j08)*8)));
-   seek.dispatchEvent(new Event('input',{bubbles:true}));seek.dispatchEvent(new Event('change',{bubbles:true}));}
- };});
-}
-/* ---- calendario abre dias + botao + certo ---- */
-function calendario(){
- var body=document.getElementById('dayBlockBody');
- if(body&&body.hidden){body.hidden=false;}
- document.querySelectorAll('[data-day],[data-open-day]').forEach(function(el){
-  if(el.__j08)return;el.__j08=true;
-  el.addEventListener('click',function(){
-   var d=el.dataset.openDay||el.dataset.day;
-   if(d&&typeof window.openDay==='function')window.openDay(d).catch(function(e){alert(e.message);});
-  });
- });
-}
-function mais(){
- document.querySelectorAll('button').forEach(function(b){
-  var t=(b.textContent||'').trim();
-  if(t==='+')b.textContent='+ Mapa';
-  if(t==='−'||t==='-')b.textContent='− Mapa';
-  if(/^\+\s*gravar/i.test(t))b.textContent='⏺ Gravar jogada';
- });
-}
-varre();
-new MutationObserver(function(){varre();}).observe(document.body,{childList:true,subtree:true});
-}catch(e){console.error('jojos2008',e);}})();
-</script>
 <script id="jojos2318">
 (function(){try{
 var PAG=/cofre/.test(location.pathname)?'cofre':/bifurc/.test(location.pathname)?'bifurcacao':'avaliacao';
@@ -3907,99 +3450,6 @@ roda(); setInterval(roda,1500);
 new MutationObserver(function(){roda();}).observe(document.body,{childList:true,subtree:true});
 }catch(e){}})();
 </script>
-<script id="jojos2344">
-(function(){try{
-var PAG=/cofre/.test(location.pathname)?'cofre':/bifurc/.test(location.pathname)?'bifurcacao':'avaliacao';
-var css=document.createElement('style');css.textContent=[
-'html,body{overflow-x:hidden!important;max-width:100%}',
-/* header novo: faixa roxa chamativa, titulo grande, botoes pill */
-'header,#cab,.cabecalho,[class*=header i]{background:linear-gradient(110deg,#2a1450,#4c1d95 55%,#7c12c9)!important;border:2px solid #e9b7ff!important;border-radius:16px!important;padding:12px 16px!important;margin:8px auto!important;max-width:min(1400px,calc(100vw - 16px))!important;box-sizing:border-box!important;color:#fff!important}',
-'header h1,header h2,#cab h1{font-size:clamp(22px,3vw,34px)!important;font-weight:900!important;color:#fff!important;margin:0!important;text-align:center!important}',
-'header button,header a,#cab button{border-radius:999px!important;font-weight:900!important;min-height:40px!important;padding:8px 16px!important}',
-/* reportar bug em outro lugar: canto inferior esquerdo, longe do inbox */
-'.j44bug{position:fixed!important;left:14px!important;bottom:14px!important;z-index:9997!important;background:#ffd60a!important;color:#1a1200!important;border:2px solid #000!important;border-radius:999px!important;padding:12px 18px!important;font-weight:900!important;font-size:15px!important;cursor:pointer!important;box-shadow:0 6px 24px rgba(0,0,0,.45)!important}',
-/* replay em cima do campo */
-'#j44ReplayBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px auto;max-width:min(1200px,calc(100vw - 16px))}',
-'#j44ReplayBar button{background:#7c12c9;color:#fff;border:2px solid #e9b7ff;border-radius:999px;padding:11px 20px;font-weight:900;font-size:15px;cursor:pointer}',
-/* inbox iMessage: lista fechada -> abre preenchendo -> voltar */
-'#j44Lista{display:flex;flex-direction:column;gap:8px}',
-'.j44item{display:block;width:100%;text-align:left;background:#1d1a33;border:1px solid #4b4269;border-radius:14px;padding:12px 14px;color:#f6f3ff;cursor:pointer;box-sizing:border-box}',
-'.j44item b{display:block;font-size:15px;margin-bottom:2px}',
-'.j44item span{display:block;font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-'.j44item .j44nova{color:#ffd60a;font-weight:900}',
-'#j44Voltar{background:#241f3d;color:#fff;border:1px solid #9b7cff;border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer;margin-bottom:10px}',
-'.j44aberta{display:block!important}'
-].join('\n');document.head.appendChild(css);
-function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
-function botoes(){return [...document.querySelectorAll('button,a,[role=button]')];}
-/* reportar bug: um so, canto esquerdo */
-function bug(){
- var v=botoes().filter(function(b){return /reportar bug/i.test(txt(b));});
- v.slice(1).forEach(function(b){b.style.display='none';});
- if(v[0]&&!v[0].classList.contains('j44bug')){v[0].classList.add('j44bug');document.body.appendChild(v[0]);}
-}
-/* replay em cima do campo (Avaliacao): barra colada acima do canvas */
-function replayCima(){
- if(PAG!=='avaliacao')return;
- var cv=document.querySelector('canvas'); if(!cv||document.getElementById('j44ReplayBar'))return;
- var bar=document.createElement('div');bar.id='j44ReplayBar';
- var btn=document.getElementById('j18ReplayBtn');
- if(btn){bar.appendChild(btn);btn.textContent='▶ Replay + digitar';}
- else{
-  var b=document.createElement('button');b.type='button';b.textContent='▶ Replay + digitar (popup)';
-  b.onclick=function(){var alvo=document.getElementById('j18ReplayBtn');if(alvo)alvo.click();};
-  bar.appendChild(b);
- }
- cv.parentElement.insertBefore(bar,cv);
-}
-/* inbox iMessage dentro do telefoninho j18Fone */
-function mensagens(box){
- var lista=box.querySelector('#thorInboxList');
- var filhos=lista?[...lista.children]:[...box.children];
- return filhos.filter(function(el){
-   return el.id!=='j44Lista'&&el.id!=='j44Voltar'&&txt(el).length>25&&
-     el.querySelector('button,a,textarea');
- });
-}
-function inboxIMessage(){
- var fone=document.getElementById('j18Fone'); if(!fone||fone.hidden)return;
- var corpo=fone.querySelector('#j18FoneCorpo')||fone;
- var box=corpo.querySelector('#thorInboxDialog,#thorInboxModal,.thor-inbox,[id*=inbox i],[class*=inbox i]')||corpo;
- var msgs=mensagens(box);
- if(msgs.length<2)return;
- var lista=document.getElementById('j44Lista');
- if(!lista){
-   lista=document.createElement('div');lista.id='j44Lista';
-   var voltar=document.createElement('button');voltar.id='j44Voltar';voltar.type='button';
-   voltar.textContent='‹ Mensagens';voltar.style.display='none';
-   voltar.onclick=function(){
-     msgs.forEach(function(m){m.style.display='none';m.classList.remove('j44aberta');});
-     lista.style.display='flex';voltar.style.display='none';
-   };
-   box.prepend(voltar);box.prepend(lista);
-   msgs.forEach(function(m,i){
-     var t=txt(m);
-     var item=document.createElement('button');item.type='button';item.className='j44item';
-     var nova=/não lida|nao lida|nova/i.test(t);
-     item.innerHTML='<b>'+(nova?'<span class="j44nova">● </span>':'')+'Mensagem '+(i+1)+' do THOR</b><span></span>';
-     item.querySelector('span:last-child').textContent=t.slice(0,90);
-     item.onclick=function(){
-       lista.style.display='none';
-       msgs.forEach(function(x){x.style.display='none';x.classList.remove('j44aberta');});
-       m.style.display='block';m.classList.add('j44aberta');
-       voltar.style.display='inline-block';
-       fone.scrollTop=0;
-     };
-     lista.appendChild(item);
-     m.style.display='none';
-   });
- }
-}
-function roda(){try{bug();replayCima();inboxIMessage();}catch(e){}}
-roda();setInterval(roda,1200);
-new MutationObserver(function(){roda();}).observe(document.body,{childList:true,subtree:true});
-}catch(e){}})();
-</script>
 <script id="jojos0044">
 (function(){try{
 var PAG=/cofre/.test(location.pathname)?'cofre':/bifurc/.test(location.pathname)?'bifurcacao':'avaliacao';
@@ -4019,8 +3469,7 @@ var css=document.createElement('style');css.textContent=[
 '#j44VoltarLista{flex:0 0 auto;background:none;border:0;color:#b79cff;font-weight:900;font-size:16px;cursor:pointer;padding:8px 2px;visibility:hidden}',
 '#j44FecharFone{flex:0 0 auto;background:#241f3d;border:1px solid #4b4269;color:#fff;border-radius:50%;width:34px;height:34px;font-weight:900;cursor:pointer}',
 '#thorInboxDialog .j44corpo{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:10px 12px 16px;box-sizing:border-box;scrollbar-width:thin}',
-'#thorInboxDialog h2,#thorInboxClose{display:none!important}',
-'#thorInboxList .thor-inbox-item button{border-radius:999px!important;padding:10px 18px!important;font-weight:900!important;cursor:pointer!important;margin:4px 4px 4px 0!important}',
+'#thorInboxDialog h2{display:none!important}',
 '#thorInboxNav,#thorInboxTipos{margin:2px 0 10px!important}',
 '#j44Conversas{display:flex;flex-direction:column}',
 '.j44conversa{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262144;padding:12px 6px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}',
@@ -4054,6 +3503,9 @@ var css=document.createElement('style');css.textContent=[
 '.j44opcao{background:#241f3d!important;color:#f6f3ff!important;border:2px solid #6d5bb5!important;border-radius:999px!important;padding:11px 18px!important;font-weight:800!important;cursor:pointer!important;margin:4px!important;font-size:15px!important}',
 '.j44opcao[aria-pressed="true"],.j44opcao.sel,.j44opcao.selecionada{border-color:#ffd60a!important;background:#4c1d95!important;box-shadow:0 0 0 2px #ffd60a66!important}',
 '.j44opcao[aria-pressed="true"]::before,.j44opcao.sel::before{content:"✓ "}',
+'#cofreCalBtn{min-height:44px!important;padding:10px 18px!important;font-weight:900!important;font-size:15px!important;color:#f6f3ff!important;background:#241f3d!important;border:2px solid #9b7cff!important;border-radius:999px!important;cursor:pointer!important}',
+'#cofreCalBtn:empty::after{content:"📅 Calendário"}',
+'@media(max-width:560px){#j18InboxBtn{padding:10px 14px!important;font-size:13px!important;right:8px!important;bottom:8px!important}}',
 '#j44Faltam{display:inline-flex;gap:7px;align-items:center;background:#2b0d12;border:2px solid #ff3b30;border-radius:999px;padding:8px 16px;font-weight:900;color:#fff;margin:6px 8px;vertical-align:middle;font-size:15px}',
 '#j44Faltam b{color:#ff3b30;font-size:1.5em;line-height:1}',
 '.j44calLado{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;vertical-align:middle}'
@@ -4119,7 +3571,7 @@ function inboxCelular(){
      var row=document.createElement('button');row.type='button';row.className='j44conversa';
      row.innerHTML='<span class="j44ava2">T</span><span class="j44meio"><b></b><span class="j44prev"></span></span>'+(nova?'<span class="j44ponto" title="nova"></span>':ok?'<span class="j44ok">✓</span>':'')+'<span class="j44seta">›</span>';
      row.querySelector('b').textContent=tituloMsg(m,i);
-     var prev=t;var tit=tituloMsg(m,i);if(prev.indexOf(tit)===0)prev=prev.slice(tit.length).trim();row.querySelector('.j44prev').textContent=prev.slice(0,110);
+     row.querySelector('.j44prev').textContent=t.slice(0,110);
      row.onclick=function(){abertaId=idMsg(m,i);inboxCelular();
        var corpo=dialog.querySelector('.j44corpo');if(corpo)corpo.scrollTop=0;};
      conv.appendChild(row);
@@ -4156,11 +3608,12 @@ function calendarioLado(){
  if(PAG!=='cofre')return;
  var dev=null;
  document.querySelectorAll('.j31badge,.j25bar,.j31bar,[class*=dias-devendo]').forEach(function(el){
-   var m=txt(el).match(/devendo:?\s*(\d+)/i); if(m)dev=+m[1];
+   var m=txt(el).match(/devendo:?\s*(\d+)|(\d+)\s*dias?\s*(de lições\s*)?devendo/i); if(m)dev=+(m[1]||m[2]);
    var bar=el.closest('div'); if(bar&&/hoje|devendo/i.test(txt(bar))&&!bar.querySelector('#cofreCalBtn'))bar.style.display='none'; else el.style.display='none';
  });
  if(dev===null){var m=document.body.innerText.match(/faltam\s*(\d+)|((\d+)\s*dias?\s*(de lições\s*)?devendo)/i);if(m)dev=+(m[1]||m[3]);}
  var cal=document.getElementById('cofreCalBtn');
+ if(cal&&!txt(cal))cal.textContent='📅 Calendário';
  var chip=document.getElementById('j44Faltam');
  if(dev!==null&&cal){
    if(!chip){chip=document.createElement('span');chip.id='j44Faltam';}
@@ -4246,647 +3699,73 @@ roda();setInterval(roda,1400);
 new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
 }catch(e){}})();
 </script>
-<script id="jojosInboxCelular">
+<script id="jojosInboxClique">
+/* jojos-inbox-clique: insertBefore nunca quebra (thor-inbox.js:84) */
+(function(){try{if(window.__jCliqueGuarda)return;window.__jCliqueGuarda=true;
+var orig=Node.prototype.insertBefore;
+Node.prototype.insertBefore=function(novo,ref){
+  if(ref&&ref.parentNode!==this){
+    if(novo.parentNode===this)return novo; /* ja ta aqui: nao move, senao observer loopa */
+    return this.appendChild(novo);
+  }
+  return orig.call(this,novo,ref);
+};}catch(e){}})();
 (function(){try{
-if(window.__jCelInit)return;window.__jCelInit=true;
+if(window.__jCliqueInit)return;window.__jCliqueInit=true;
 var css=document.createElement('style');css.textContent=[
-/* mata as camadas velhas que brigavam (j18 telefoninho / j44 lista) */
-'#j18InboxBtn,#j44Lista,#j44Voltar{display:none!important}',
-'#j18Fone{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;pointer-events:none!important}',
-/* j18 sequestra ate o botao amarelo pra dentro do fone escondido: casca
-   sempre presente, invisivel e sem bloquear clique; botao/modal clicaveis */
-'#j18Fone[hidden]{display:block!important}',
-'#j18Fone .j18top{display:none!important}',
-'#j18Fone #thorInboxModal,#thorInboxBtn{pointer-events:auto!important}',
-/* o telefone */
-'#thorInboxModal{padding:10px!important}',
-'#thorInboxDialog{width:min(412px,96vw)!important;height:min(844px,96dvh)!important;max-height:96dvh!important;border-radius:40px!important;border:3px solid #9b7cff!important;padding:14px 16px 18px!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;scrollbar-width:thin}',
-'#jCelStatus{position:sticky;top:-14px;z-index:5;display:flex;justify-content:space-between;align-items:center;margin:-14px -16px 10px;padding:12px 22px 8px;background:#171529;font-size:13px;font-weight:900;color:#f6f3ff}',
-'#jCelStatus .jCelNotch{width:110px;height:22px;background:#000;border-radius:999px}',
-'#thorInboxDialog h2{font-size:21px!important}',
-'#thorInboxCount{display:block;font-size:12px!important;margin-top:2px}',
-'#thorInboxClose{border-radius:999px!important;padding:9px 16px!important}',
-'#jCelVoltar{display:none;background:#241f3d;color:#fff;border:1px solid #9b7cff;border-radius:999px;padding:9px 16px;font-weight:900;font-size:15px;cursor:pointer;flex:none}',
-'#thorInboxDialog.jcel-aberta #jCelVoltar{display:inline-block}',
-'#thorInboxDialog.jcel-aberta #jCelStatus .jCelNotch{display:none}',
-'#jCelStatus{gap:10px}',
-/* some a navegacao velha: dia/tipo/chips sao substituidos pela lista */
-'#thorInboxNav,#thorInboxTipos,.thor-msg-nav{display:none!important}',
-/* lista iMessage */
-'#jCelLista{display:none;flex-direction:column}',
-'#thorInboxDialog.jcel-lista #jCelLista{display:flex}',
-'#thorInboxDialog.jcel-lista #thorInboxList{display:none!important}',
+/* celular jCel manda no inbox: j44 nao esconde mais a mensagem */
+'#j44Conversas,#j44Top,#j44Notch{display:none!important}',
+'#thorInboxDialog .j44corpo{display:block!important;overflow:visible!important;padding:0!important}',
 '#thorInboxDialog.jcel-aberta #thorInboxList{display:block!important}',
-'.jCelDia{position:sticky;top:34px;z-index:4;background:#171529;color:#ffd34d;font-weight:900;font-size:13px;padding:10px 4px 6px}',
-'.jCelItem{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #332b52;padding:13px 4px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}',
-'.jCelItem:active{background:#241f3d}',
-'.jCelAvatar{flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#7655dd,#9b7cff);display:flex;align-items:center;justify-content:center;font-size:24px}',
-'.jCelMeio{flex:1;min-width:0}',
-'.jCelTopo{display:flex;justify-content:space-between;gap:8px;align-items:baseline}',
-'.jCelTipo{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-'.jCelData{flex:none;font-size:12px;color:#aaa4bc;font-weight:700}',
-'.jCelTrecho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:#c9c2e8;line-height:1.4;margin-top:2px}',
-'.jCelDot{flex:none;width:11px;height:11px;border-radius:50%;background:#0a84ff}',
-'.jCelLida{flex:none;color:#8fe3b0;font-size:13px;font-weight:900}',
-'.jCelSeta{flex:none;color:#6f6795;font-size:20px;font-weight:900}',
-'#jCelVazio{padding:22px 6px;color:#d8d2f5;font-size:15px;line-height:1.55}',
-/* mensagem aberta preenchendo o telefone */
-'#thorInboxDialog .thor-inbox-item{border-top:0!important;padding:6px 0!important;display:block!important}',
-'#thorInboxDialog .thor-inbox-item textarea{border-radius:16px!important;padding:12px!important;font-size:16px!important}',
-'#thorInboxDialog .thor-inbox-actions button{border-radius:999px!important;min-height:52px!important;font-size:15px!important}',
-'#thorInboxConfirmDialog{width:min(380px,94vw)!important;border-radius:28px!important}'
+'#thorInboxDialog.jcel-aberta #thorInboxList .thor-inbox-item{display:block!important;visibility:visible!important;opacity:1!important}',
+'#thorInboxDialog.jcel-lista #thorInboxList{display:none!important}',
+'.jCliqueCard{background:#1d1838;border:1px solid #9b7cff;border-radius:18px;padding:16px;margin:8px 0;color:#f6f3ff;line-height:1.55;font-size:16px}',
+'.jCliqueCard b{color:#ffd34d}.jCliqueCard .jCliqueOrig{opacity:.75;font-size:14px;margin-top:10px}'
 ].join('\n');document.head.appendChild(css);
-var TIPO={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};
-var receipts=null,carregando=false;
 function esc(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
-function limpa(t){return String(t==null?'':t).replace(/\s*\[[^\]]*\]\s*/g,' ').replace(/\s+/g,' ').trim();}
-function diaDe(r){return String(r.date||'').slice(0,10);}
-function fmtDia(d){var p=d.split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):d;}
-function trecho(r){return limpa(r.thorResponde||r.interpretacao||r.comentarioOriginal||(r.lance&&r.lance.label)||'Mensagem do THOR');}
 function dialog(){return document.getElementById('thorInboxDialog');}
-function vista(nome){var d=dialog();if(!d)return;d.classList.remove('jcel-lista','jcel-aberta');d.classList.add(nome);d.scrollTop=0;}
-function montaEstrutura(){
- var d=dialog();if(!d||document.getElementById('jCelLista'))return !!d;
- var status=document.createElement('div');status.id='jCelStatus';
- var agora=new Date();var hh=String(agora.getHours()).padStart(2,'0'),mm=String(agora.getMinutes()).padStart(2,'0');
- status.innerHTML='<span>'+hh+':'+mm+'</span><span class="jCelNotch"></span><span>🤖 THOR</span>';
- d.prepend(status);
- var cab=d.querySelector('div'); /* linha titulo + fechar */
- var voltar=document.createElement('button');voltar.id='jCelVoltar';voltar.type='button';voltar.textContent='‹ Mensagens';
- voltar.onclick=function(){vista('jcel-lista');buscaLista();};
- if(cab)cab.prepend(voltar);
- /* esconde o textao explicativo dentro do telefone */
- d.querySelectorAll(':scope > div').forEach(function(el){
-   if(/Mensagem do THOR: bifurca/.test(el.textContent||''))el.style.display='none';
- });
- var lista=document.createElement('div');lista.id='jCelLista';
- var alvo=document.getElementById('thorInboxList');
- if(alvo&&alvo.parentElement===d)d.insertBefore(lista,alvo);else d.appendChild(lista);
- if(!d.classList.contains('jcel-aberta'))vista('jcel-lista');
- return true;
+function itemVisivel(){
+ var lista=document.getElementById('thorInboxList');if(!lista)return null;
+ var item=lista.querySelector('.thor-inbox-item');
+ if(!item||item.textContent.trim().length<10)return null;
+ return (item.offsetParent!==null&&getComputedStyle(item).display!=='none')?item:null;
 }
-function abreMensagem(r){
- /* dirige o motor existente: filtro Todos -> dia -> chip da mensagem */
- var todos=document.querySelector('[data-inbox-tipo="todos"]');if(todos)todos.click();
- var input=document.getElementById('thorInboxDate');
- if(input&&input.value!==diaDe(r)){input.value=diaDe(r);input.dispatchEvent(new Event('change',{bubbles:true}));}
- var doDia=(receipts||[]).filter(function(x){return diaDe(x)===diaDe(r);});
- var idx=doDia.indexOf(r);
- var chips=[...document.querySelectorAll('[data-inbox-msg]')];
- function confere(){return !!document.querySelector('[data-inbox-sim="'+CSS.escape(String(r.receiptId))+'"],#inboxTxt-'+CSS.escape(String(r.receiptId)));}
- if(chips[idx])chips[idx].click();
- if(!r.confirmed&&!confere()){
-   for(var i=0;i<chips.length;i++){chips[i].click();if(confere())break;}
- }
- vista('jcel-aberta');
-}
-function desenhaLista(){
- var lista=document.getElementById('jCelLista');if(!lista)return;
- if(!receipts||!receipts.length){
-   lista.innerHTML='<div id="jCelVazio">📭 Nenhuma mensagem do THOR ainda.<br><span style="color:#aaa4bc;font-size:13px">Bifurcação votada gera mensagem na hora; o resto cai na reflexão dele e a resposta volta aqui.</span></div>';
-   vista('jcel-lista');return;
- }
- var html='',diaAtual='';
- receipts.forEach(function(r,i){
-   var dia=diaDe(r);
-   if(dia!==diaAtual){diaAtual=dia;html+='<div class="jCelDia">'+esc(fmtDia(dia))+'</div>';}
-   html+='<button type="button" class="jCelItem" data-jcel="'+i+'">'
-     +'<span class="jCelAvatar">🤖</span>'
-     +'<span class="jCelMeio"><span class="jCelTopo"><span class="jCelTipo">'+esc(TIPO[r.sourceType]||r.sourceType||'THOR')+'</span>'
-     +'<span class="jCelData">'+esc(fmtDia(dia).slice(0,5))+'</span></span>'
-     +'<span class="jCelTrecho">'+esc(trecho(r))+'</span></span>'
-     +(r.confirmed?'<span class="jCelLida">✓</span>':'<span class="jCelDot" title="não lida"></span>')
-     +'<span class="jCelSeta">›</span></button>';
- });
- lista.innerHTML=html;
- lista.querySelectorAll('[data-jcel]').forEach(function(b){
-   b.onclick=function(){abreMensagem(receipts[Number(b.getAttribute('data-jcel'))]);};
+function forcaAberta(){
+ var d=dialog();if(!d||!d.classList.contains('jcel-aberta'))return;
+ var lista=document.getElementById('thorInboxList');if(!lista)return;
+ if(lista.style.display!=='block')lista.style.display='block';
+ lista.querySelectorAll('.thor-inbox-item').forEach(function(m){
+   if(m.style.display!=='block')m.style.display='block';
+   if(m.style.visibility!=='visible')m.style.visibility='visible';
+   if(m.style.opacity!=='1')m.style.opacity='1';
  });
 }
-function buscaLista(){
- if(carregando)return;carregando=true;
+function fallback(idx){
+ if(itemVisivel())return;
  fetch('/api/thor-review/inbox',{credentials:'same-origin'})
-  .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
-  .then(function(d){receipts=(d&&d.receipts)||[];desenhaLista();})
-  .catch(function(){
-    var lista=document.getElementById('jCelLista');
-    if(lista)lista.innerHTML='<div id="jCelVazio">⚠️ Não consegui carregar o inbox agora — <b>tuas mensagens NÃO foram apagadas</b>, é só a leitura que falhou.</div>';
-  })
-  .then(function(){carregando=false;});
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(itemVisivel())return;
+    var recs=(d&&d.receipts)||[];var r=recs[idx]||recs[0];if(!r)return;
+    var lista=document.getElementById('thorInboxList');if(!lista)return;
+    lista.style.display='block';
+    lista.innerHTML='<div class="thor-inbox-item" style="display:block"><div class="jCliqueCard">'
+      +'<b>'+esc((r.lance&&r.lance.label)||'Mensagem do THOR')+'</b>'
+      +'<p>'+esc(r.thorResponde||r.interpretacao||'Mensagem do THOR')+'</p>'
+      +(r.comentarioOriginal?'<p class="jCliqueOrig">Teu comentário: '+esc(r.comentarioOriginal)+'</p>':'')
+      +'</div></div>';
+  }).catch(function(){});
 }
-function fone(){return document.getElementById('j18Fone');}
-function liga(){
- var btn=document.getElementById('thorInboxBtn');
- if(btn&&!btn.dataset.jCel){
-   btn.dataset.jCel='1';
-   btn.addEventListener('click',function(){
-     var f=fone();if(f)f.hidden=false; /* conserta abertura invisivel */
-     montaEstrutura();vista('jcel-lista');buscaLista();
-   },true);
- }
- var fechar=document.getElementById('thorInboxClose');
- if(fechar&&!fechar.dataset.jCel){fechar.dataset.jCel='1';
-   fechar.addEventListener('click',function(){var f=fone();if(f)f.hidden=true;});}
- var sim=document.getElementById('thorInboxConfirmSim');
- if(sim&&!sim.dataset.jCel){sim.dataset.jCel='1';
-   sim.addEventListener('click',function(){
-     setTimeout(function(){vista('jcel-lista');buscaLista();},1600);
-   });}
-}
-function dedupeApagar(){
- var d=dialog();if(!d)return;var vistos=0;
- d.querySelectorAll('button').forEach(function(b){
-   if(/apagar esta mensagem/i.test(b.textContent||'')){vistos++;if(vistos>1)b.style.display='none';}
- });
-}
-montaEstrutura();liga();
-setInterval(function(){montaEstrutura();liga();dedupeApagar();},1200);
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('.jCelItem');if(!b)return;
+ var idx=Number(b.getAttribute('data-jcel')||0);
+ [120,450,1000].forEach(function(ms){setTimeout(function(){forcaAberta();if(ms===1000)fallback(idx);},ms);});
+},true);
+/* sem interval: j44 reagenda a cada mutacao e vira ping-pong. So no clique
+   e quando a classe do dialog muda pra aberta. */
+var d0=dialog();
+if(d0)new MutationObserver(function(){forcaAberta();}).observe(d0,{attributes:true,attributeFilter:['class']});
 }catch(e){}})();
 </script>
 </body>
 </html>
-<style>
-/* aud36 cofre: layout novo com alma — duvida FRISADA no topo, replay
-   grande a esquerda, marcacoes diferentes a direita, botoes maiores. */
-#cofreDuvidasBox{background:#17151c;border:3px solid #0b0b10;box-shadow:6px 6px 0 #000;
- padding:16px;margin:14px 0}
-#cofreDuvidasBox>h3{color:#ffe14a;font-size:22px;margin:0 0 6px}
-#cofreDuvidasList .card{background:#100e14!important;border:3px solid #0b0b10!important;
- box-shadow:5px 5px 0 #000;border-radius:0!important;padding:14px!important}
-.aud36-duvida{background:#ffe14a;color:#17151c;border:3px solid #0b0b10;box-shadow:4px 4px 0 #000;
- padding:12px 14px;font-size:18px;font-weight:800;line-height:1.35;margin:10px 0}
-.aud36-cofre-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);
- gap:14px;align-items:start}
-.aud36-cofre-grid canvas{border:4px solid #0b0b10!important;border-radius:0!important;
- box-shadow:5px 5px 0 #000}
-.aud36-cofre-lado{background:#17151c;border:3px solid #0b0b10;padding:12px}
-.aud36-cofre-lado button{min-height:52px;font-size:15px;font-weight:800;border-radius:0!important;
- border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;padding:11px 14px;cursor:pointer}
-.aud36-cofre-lado textarea{box-sizing:border-box;background:#100e14;color:#eee;
- border:2px solid #554a63;padding:10px;font-size:15px;margin:10px 0}
-.aud36-marca-0{background:#1d4ed8!important;color:#fff!important}
-.aud36-marca-1{background:#b45309!important;color:#fff!important}
-.aud36-marca-2{background:#047857!important;color:#fff!important}
-.aud36-marca-3{background:#be185d!important;color:#fff!important}
-.aud36-marca-4{background:#6d28d9!important;color:#fff!important}
-.aud36-cofre-lado button[aria-pressed="true"]{outline:3px solid #ffe14a;outline-offset:1px;
- filter:brightness(1.25)}
-@media(max-width:900px){.aud36-cofre-grid{grid-template-columns:1fr}}
-</style>
-<script>
-// aud36 cofre: reorganiza o card renderizado (sem mexer no fluxo/envio)
-(()=>{const root=document.getElementById('cofreDuvidasList');if(!root)return;
- const arruma=()=>{
-  root.querySelectorAll(':scope .card').forEach(card=>{
-   if(card.dataset.aud36)return;
-   const replay=card.querySelector('canvas')?.closest('div');
-   if(!replay)return;card.dataset.aud36='1';
-   const duvida=card.querySelector('p');
-   if(duvida){duvida.className='aud36-duvida';
-    duvida.textContent='🤔 A dúvida dele: '+duvida.textContent}
-   const grid=document.createElement('div');grid.className='aud36-cofre-grid';
-   const lado=document.createElement('div');lado.className='aud36-cofre-lado';
-   replay.before(grid);grid.append(replay,lado);
-   [...card.children].forEach(el=>{
-    if(el!==grid&&el.tagName!=='STRONG'&&el!==duvida)lado.append(el)});
-   if(duvida)grid.before(duvida);
-   lado.querySelectorAll('.players-tools button').forEach((b,i)=>{
-    if(!b.dataset.veredito&&b.textContent!=='Marcar todos')
-     b.classList.add('aud36-marca-'+(i%5))});
-  })};
- new MutationObserver(()=>setTimeout(arruma,30)).observe(root,{childList:true,subtree:true});
- arruma();
-})();
-</script>
-
-<style>
-.aud36-cofre-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.aud36-cofre-acoes button{min-height:52px;font-size:15px;font-weight:900;border-radius:0;
- border:3px solid #0b0b10;box-shadow:3px 3px 0 #000;padding:11px 16px;cursor:pointer}
-#aud36-rever{background:#ffe14a;color:#17151c}
-#aud36-popout-btn{background:#7c3aed;color:#fff}
-.aud36-pop-bg{position:fixed;inset:0;background:#000d;z-index:99999;display:flex;
- align-items:center;justify-content:center;padding:14px}
-.aud36-pop-box{background:#100e14;border:3px solid #ffe14a;box-shadow:6px 6px 0 #000;
- max-width:1240px;width:100%;max-height:94dvh;overflow:auto;padding:14px}
-.aud36-pop-box .aud36-fechar{background:#dc2626;color:#fff;float:right}
-.aud36-cofre-lado textarea:disabled{opacity:.55;cursor:not-allowed}
-</style>
-<script>
-// aud36 cofre TUDO: sem reflexão na tela, texto trancado ate marcar,
-// jogada+opcoes em popout, botao rever.
-(()=>{const box=document.getElementById('cofreDuvidasBox');if(!box)return;
- const limpaHora=()=>{
-  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);let n;
-  while((n=w.nextNode())){
-   if(/04:00|04:20/.test(n.nodeValue))
-    n.nodeValue=n.nodeValue
-     .replace(/reflexão das 04:00/g,'reflexão dele')
-     .replace(/absorção das 04:00/g,'absorção dele')
-     .replace(/depois das 04:00/g,'depois da reflexão')
-     .replace(/às 04:00/g,'na reflexão')
-     .replace(/\(timer 04:20, espera a reflexão acabar\)/g,'(depois da reflexão)')
-     .replace(/04:20/g,'depois da reflexão').replace(/04:00/g,'reflexão');}};
- const arruma2=()=>{
-  limpaHora();
-  box.querySelectorAll('.card[data-aud36]').forEach(card=>{
-   if(card.dataset.aud36b)return;card.dataset.aud36b='1';
-   const grid=card.querySelector('.aud36-cofre-grid');
-   const lado=card.querySelector('.aud36-cofre-lado');
-   const ta=lado?.querySelector('textarea');
-   // texto trancado: libera ao marcar opcao ou veredito
-   if(ta&&!ta.value){ta.disabled=true;
-    ta.placeholder='🔒 Texto trancado — marca uma opção ou Bom/Ruim/Dúvida pra liberar…';
-    const libera=()=>{if(ta.disabled){ta.disabled=false;
-     ta.placeholder='Explica pra ele o que tu achas dessa jogada… (botões marcados vão junto)'}};
-    lado.querySelectorAll('button').forEach(b=>b.addEventListener('click',libera));}
-   // rever + popout jogada/opcoes
-   const acoes=document.createElement('div');acoes.className='aud36-cofre-acoes';
-   const rever=document.createElement('button');rever.type='button';rever.id='aud36-rever';
-   rever.textContent='↻ Rever jogada';
-   rever.onclick=()=>{const seek=grid.querySelector('input[type=range]');
-    const play=[...grid.querySelectorAll('button')].find(b=>/Assistir|Continuar|Rever/.test(b.textContent));
-    if(seek){seek.value=0;seek.dispatchEvent(new Event('input',{bubbles:true}))}
-    if(play&&/Assistir|Rever|Continuar/.test(play.textContent))play.click();};
-   const pop=document.createElement('button');pop.type='button';pop.id='aud36-popout-btn';
-   pop.textContent='⛶ Jogada + opções (popout)';
-   pop.onclick=()=>{
-    const bg=document.createElement('div');bg.className='aud36-pop-bg';
-    const caixa=document.createElement('div');caixa.className='aud36-pop-box';
-    const fechar=document.createElement('button');fechar.type='button';
-    fechar.className='aud36-fechar';fechar.textContent='Fechar ✕';
-    const duvida=card.querySelector('.aud36-duvida');
-    const marca=document.createComment('aud36-grid');
-    grid.before(marca);caixa.append(fechar);
-    if(duvida)caixa.append(duvida.cloneNode(true));
-    caixa.append(grid);bg.append(caixa);document.body.append(bg);
-    const volta=()=>{marca.after(grid);marca.remove();bg.remove()};
-    fechar.onclick=volta;bg.onclick=e=>{if(e.target===bg)volta()};};
-   acoes.append(rever,pop);grid.before(acoes);
-  })};
- new MutationObserver(()=>setTimeout(arruma2,40)).observe(box,{childList:true,subtree:true});
- arruma2();
-})();
-</script>
-
-<style>
-/* aud37 skill cofre: nav so o atual aceso, botoes no tamanho, foco visivel */
-.actions a.back,.actions button.back{font-size:14px!important;padding:9px 13px!important;
- min-height:0!important}
-.actions a.back[aria-current="page"]{background:#7c3aed!important;color:#fff!important;
- border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;font-weight:900}
-:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
-.aud37-opcional-btn{background:#ffe14a!important;color:#17151c!important;font-weight:900;
- border:3px solid #0b0b10!important;box-shadow:3px 3px 0 #000;min-height:52px;
- font-size:15px;padding:11px 16px;cursor:pointer;margin:8px 0}
-#cofreCalBtn{min-height:40px;font-weight:800}
-</style>
-<script>
-// aud37 cofre RESPONDER OPCIONAL reabrivel (jojos 30/12): deixar pra
-// depois NAO perde nem envia; botao fica no card e reabre o popout com
-// tudo marcado. Guardado no navegador: F5/reabrir a pagina tambem volta
-// (botao nas feitas). Antes de enviar: deixar pra depois = nao envia
-// agora, rascunho salvo, reabre aqui.
-(()=>{
- const KEY='thor-cofre-opcional-v1:';
- const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const guarda=(id,d)=>{try{localStorage.setItem(KEY+id,JSON.stringify(d))}catch(_){}};
- const pendentes=()=>{const out=[];try{for(let i=0;i<localStorage.length;i++){
-   const k=localStorage.key(i);if(k&&k.startsWith(KEY)){
-    const d=JSON.parse(localStorage.getItem(k)||'null');
-    if(d&&!d.respondido&&(d.perguntas?.length||d.opiniao))out.push(d);}}}catch(_){}
-  return out.sort((a,b)=>(b.quando||0)-(a.quando||0))};
- // guarda opiniao+perguntas da resposta do envio (pra reabrir depois/F5)
- const fetch0=window.fetch;
- window.fetch=async(...a)=>{const r=await fetch0(...a);
-  try{const url=String(a[0]?.url||a[0]||'');
-   if(url.includes('/cofre/duvidas/feedback')&&a[1]?.body){
-    const corpo=JSON.parse(a[1].body);
-    if(['bom','ruim','duvida'].includes(corpo.veredito)){
-     const dd=await r.clone().json().catch(()=>null);
-     if(dd?.receipt?.confirmed)guarda(corpo.entryId||corpo.playId,{
-      entryId:corpo.entryId,playId:corpo.playId,
-      opiniao:dd.opiniaoThor?.texto||'',perguntas:dd.novasPerguntas||[],
-      quando:Date.now(),respondido:false});}
-    if(['continuacao','retrucada'].includes(corpo.veredito)&&r.ok){
-     const id=corpo.entryId||corpo.playId;
-     try{const d=JSON.parse(localStorage.getItem(KEY+id)||'null');
-      if(d){d.respondido=true;guarda(id,d)}}catch(_){}}}}catch(_){}
-  return r};
- // popout reconstruido (F5 / feitas): mesmas perguntas, envio opcional
- function abreOpcional(d){
-  const bg=document.createElement('div');bg.className='aud36-pop-bg';
-  const caixa=document.createElement('div');caixa.className='aud36-pop-box';
-  const fechar=document.createElement('button');fechar.type='button';
-  fechar.className='aud36-fechar';fechar.textContent='Deixar pra depois ✕';
-  const op=document.createElement('div');op.className='card';op.style.margin='10px 0';
-  op.innerHTML="<p class='stat-sub'><strong>É opcional:</strong> responder não é obrigatório e deixar pra depois não perde nada — o botão <strong>Responder (opcional)</strong> fica aqui pra reabrir quando quiser.</p>"+
-   '<strong>Opinião do THOR:</strong> '+esc(d.opiniao||'Ele lê na reflexão e te manda mensagem no inbox.');
-  const pergKey='thor-cofre-perguntas-rascunho-v1:'+(d.entryId||d.playId||'');
-  let pergDraft={};try{pergDraft=JSON.parse(localStorage.getItem(pergKey)||'{}')||{}}catch(_){}
-  const itens=[];
-  (d.perguntas||[]).forEach((pg,idx)=>{
-   const pq=document.createElement('div');pq.style.margin='10px 0';
-   pq.innerHTML='<strong>Ele quer saber mais:</strong> '+esc(pg.pergunta);
-   const pm=new Set();const prow=document.createElement('div');prow.className='players-tools';
-   prow.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';
-   (pg.botoes||[]).forEach(o=>{const bb=document.createElement('button');bb.type='button';
-    bb.textContent=o;bb.setAttribute('aria-pressed','false');
-    bb.onclick=()=>{if(pm.has(o)){pm.delete(o);bb.setAttribute('aria-pressed','false');bb.style.cssText=''}
-     else{pm.add(o);bb.setAttribute('aria-pressed','true');
-      bb.style.cssText='background:#7c3aed;color:#fff;font-weight:700'}salva()};
-    prow.append(bb)});
-   const pta=document.createElement('textarea');pta.rows=2;pta.style.width='100%';
-   pta.placeholder='Responde pra ele aqui… botão + texto vão juntos.';
-   const s=(pergDraft.respostas||[])[idx];
-   if(s){pta.value=s.texto||'';(s.marcados||[]).forEach(o=>{
-     prow.querySelectorAll('button').forEach(b=>{if(b.textContent===o)b.click()})})}
-   pta.addEventListener('input',()=>salva());
-   pq.append(prow,pta);op.append(pq);itens.push({pg,pm,pta,prow})});
-  const rta=document.createElement('textarea');rta.rows=2;rta.style.width='100%';
-  rta.placeholder='Retrucar ele aqui… (opcional)';
-  if(pergDraft.retrucada)rta.value=pergDraft.retrucada;
-  function salva(){try{localStorage.setItem(pergKey,JSON.stringify({
-   retrucada:rta.value,respostas:itens.map(x=>({texto:x.pta.value,marcados:[...x.pm]}))}))}catch(_){}}
-  rta.addEventListener('input',salva);
-  const rb=document.createElement('button');rb.type='button';
-  rb.textContent='Enviar resposta (opcional — perguntas + retrucada juntas)';
-  const rmsg=document.createElement('span');rmsg.className='stat-sub';
-  rb.onclick=async()=>{
-   const sel=itens.filter(x=>x.pm.size||x.pta.value.trim());
-   if(!sel.length&&!rta.value.trim()){
-    rmsg.textContent='Nada marcado/escrito — é opcional, pode deixar pra depois e reabrir.';return}
-   rb.disabled=true;rmsg.textContent='Enviando…';
-   try{
-    for(const x of sel){
-     const r=await fetch0('/api/thor-review/cofre/duvidas/feedback',{method:'POST',
-      credentials:'same-origin',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({entryId:d.entryId,playId:d.playId,veredito:'continuacao',
-       texto:x.pta.value,botoesMarcados:[...x.pm],
-       perguntasRespostas:[{pergunta:x.pg.pergunta,marcados:[...x.pm]}]})});
-     const dd=await r.json().catch(()=>({}));
-     if(!r.ok||!dd.receipt?.confirmed)throw new Error(dd.error||'sem recibo do servidor');
-     x.pta.disabled=true;x.prow.querySelectorAll('button').forEach(b=>b.disabled=true)}
-    if(rta.value.trim()){
-     const r=await fetch0('/api/thor-review/cofre/duvidas/feedback',{method:'POST',
-      credentials:'same-origin',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({entryId:d.entryId,playId:d.playId,veredito:'retrucada',texto:rta.value})});
-     const dd=await r.json().catch(()=>({}));
-     if(!r.ok||!dd.receipt?.confirmed)throw new Error(dd.error||'sem recibo do servidor');
-     rta.disabled=true}
-    d.respondido=true;guarda(d.entryId||d.playId,d);
-    try{localStorage.removeItem(pergKey)}catch(_){}
-    rmsg.textContent='✓ Gravado e relido — ele responde no inbox depois da reflexão.';
-    document.querySelectorAll('.aud37-opcional-btn').forEach(b=>b.remove());
-   }catch(err){rmsg.textContent='⚠ '+err.message;rb.disabled=false}};
-  op.append(rta,rb,rmsg);caixa.append(fechar,op);bg.append(caixa);
-  document.body.append(bg);
-  const fecha=()=>bg.remove();fechar.onclick=fecha;
-  bg.onclick=e=>{if(e.target===bg)fecha()};}
- // sessao atual: popout pos-envio nao some — esconde e deixa botao no card
- new MutationObserver(muts=>{muts.forEach(m=>m.addedNodes.forEach(n=>{
-  if(n.nodeType!==1||!n.classList?.contains('thor-pop-bg'))return;
-  const popBg=n;
-  const card=document.querySelector('#cofreDuvidasList .card[data-aud36]');
-  const lado=card?.querySelector('.aud36-cofre-lado');
-  let btn=null;
-  if(lado&&!lado.querySelector('.aud37-opcional-btn')){
-   btn=document.createElement('button');btn.type='button';
-   btn.className='aud37-opcional-btn';
-   btn.textContent='💬 Responder (opcional) — perguntas dele';
-   btn.onclick=()=>{popBg.style.display='flex'};
-   lado.append(btn);}
-  const nota=document.createElement('p');nota.className='stat-sub';
-  nota.innerHTML='<strong>Deixar pra depois não perde:</strong> fecha aqui e reabre no botão amarelo <strong>Responder (opcional)</strong> no card — fica tudo marcado do jeito que tu deixou.';
-  popBg.querySelector('.card')?.prepend(nota);
-  popBg.remove=()=>{popBg.style.display='none';
-   if(btn)btn.scrollIntoView({behavior:'smooth',block:'center'})};
- }))}).observe(document.body,{childList:true});
- // intro curta + calendario com rotulo + aviso deixar-pra-depois + feitas
- const box=document.getElementById('cofreDuvidasBox');
- const arruma=()=>{
-  if(!box)return;
-  const ps=box.querySelectorAll(':scope > p.stat-sub');
-  if(ps[0]&&!ps[0].dataset.aud37){ps[0].dataset.aud37='1';
-   ps[0].innerHTML='3 dúvidas reais por dia, uma jogada cada, sem A/B. Marca <strong>Bom, Ruim ou Dúvida</strong> e envia — as perguntas dele depois são <strong>opcionais</strong> e dá pra deixar pra depois e reabrir.'}
-  if(ps[1])ps[1].remove();
-  const cal=document.getElementById('cofreCalBtn');
-  if(cal&&!cal.textContent.trim())cal.textContent='📅 Hoje';
-  box.querySelectorAll('.card[data-aud36] .aud36-cofre-lado').forEach(lado=>{
-   if(lado.dataset.aud37)return;lado.dataset.aud37='1';
-   const aviso=document.createElement('p');aviso.className='stat-sub';
-   aviso.innerHTML='<strong>Deixar pra depois = não envia agora.</strong> O rascunho fica salvo neste navegador e tu reabre aqui mesmo, do jeito que deixou.';
-   lado.append(aviso);});
-  // pendentes de outra sessao/F5: botao reabre
-  const lista=document.getElementById('cofreDuvidasList');
-  const pend=pendentes();
-  if(lista&&pend.length&&!lista.querySelector('.aud37-opcional-btn')){
-   const b=document.createElement('button');b.type='button';
-   b.className='aud37-opcional-btn';
-   b.textContent='💬 Responder (opcional) — perguntas dele pendentes ('+pend.length+')';
-   b.onclick=()=>abreOpcional(pend[0]);
-   lista.prepend(b);}};
- if(box){new MutationObserver(()=>setTimeout(arruma,40))
-  .observe(box,{childList:true,subtree:true});arruma();
-  setInterval(arruma,1500);}
-})();
-</script>
-
-<script>
-// aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
-// visivel e placeholder, em qualquer pagina. Horario interno nao muda.
-(()=>{const limpa=t=>t
-  .replace(/reflexão das 04:00/g,'reflexão dele')
-  .replace(/absorção das 04:00/g,'absorção dele')
-  .replace(/transcendência das 04:00/g,'transcendência dele')
-  .replace(/depois das 04:00/g,'depois da reflexão')
-  .replace(/depois da reflexão das 04:00/g,'depois da reflexão')
-  .replace(/às 04:00/g,'na reflexão').replace(/as 04:00/g,'na reflexão')
-  .replace(/04:00 absorção/g,'absorção').replace(/04:00/g,'reflexão')
-  .replace(/04:20/g,'depois da reflexão');
- const roda=()=>{if(!document.body)return;
-  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
-  while((n=w.nextNode())){if(/04:00|04:20/.test(n.nodeValue))n.nodeValue=limpa(n.nodeValue)}
-  document.querySelectorAll('[placeholder]').forEach(el=>{
-   if(/04:00|04:20/.test(el.placeholder))el.placeholder=limpa(el.placeholder)})};
- new MutationObserver(()=>setTimeout(roda,60))
-  .observe(document.documentElement,{childList:true,subtree:true});
- roda();setInterval(roda,2000);})();
-</script>
-<style>/* aud37 nav nao estica */.actions a.back,.actions button.back{flex:0 1 auto!important;width:auto!important}</style>
-<script>
-// final cofre: duvidas sao pra TODOS os avaliadores, nao so DM/adm
-(()=>{if(document.getElementById('cofreTodos'))return;
- const h=document.querySelector('h1,h2');if(!h)return;
- const d=document.createElement('div');d.id='cofreTodos';
- d.style.cssText='border:3px solid #ffe14a;border-radius:12px;padding:12px 14px;background:#241a08;color:#ffe9a8;font-weight:800;margin:12px 0';
- d.textContent='🤔 Dúvidas do cofre são pra todos os avaliadores — cada um responde separado, sem ver a resposta do outro.';
- h.after(d);})();
-</script>
-
-
-<style>/* aud39 cofre (jojos 30/12): replay/campo MAIOR, botoes menores
- centralizados e colados (subir), duvida amarela sem comer a tela */
-.wrap{width:min(1420px,calc(100% - 24px))!important}
-#cofreDuvidasBox{padding:10px!important;margin:8px 0!important}
-#cofreDuvidasList .card{padding:10px!important}
-.aud36-duvida{font-size:15px!important;line-height:1.35!important;padding:9px 12px!important;margin:6px 0 8px!important}
-.aud36-cofre-grid{grid-template-columns:minmax(0,2.35fr) minmax(260px,.75fr)!important;gap:10px!important}
-.aud36-cofre-grid canvas{width:100%!important;height:auto!important}
-.aud36-cofre-lado{padding:8px!important;display:flex;flex-direction:column;align-items:center;gap:6px}
-.aud36-cofre-lado>*{width:100%;text-align:center}
-.aud36-cofre-lado button{min-height:38px!important;font-size:13.5px!important;padding:7px 10px!important;text-align:center!important;margin:0 auto!important}
-.aud36-cofre-lado textarea{font-size:13.5px!important;padding:8px!important;margin:4px 0!important;min-height:64px}
-.aud36-cofre-acoes{justify-content:center;margin:4px 0 6px!important}
-.aud36-cofre-acoes button{min-height:38px!important;font-size:13.5px!important;padding:7px 12px!important}
-@media(max-width:900px){.aud36-cofre-grid{grid-template-columns:1fr!important}}
-</style>
-
-<style id="aud54">
-/* aud54 jojos: inbox chamativo, metricas de baixo fora, campo maior */
-#thorInboxBtn{font-size:18px!important;padding:16px 24px!important;right:18px!important;bottom:18px!important;z-index:940!important}
-.metrics,#metrics{display:none!important}
-@media(min-width:901px){main,.wrap,.container{max-width:1680px!important;width:calc(100vw - 32px)!important;margin-left:auto!important;margin-right:auto!important}
- .branches{gap:14px!important}.branch canvas{width:100%!important;height:auto!important}
- .aud36-cofre-grid{grid-template-columns:minmax(0,3fr) minmax(280px,.7fr)!important}
- .aud36-duvida{font-size:19px!important;padding:14px 16px!important}
- h1{font-size:38px!important}}
-#aud54-feedback{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:900;font-size:18px}
-#aud54-feedback button{font-size:30px;padding:8px 22px;border-radius:12px;border:3px solid #4b4269;background:#241f3d;cursor:pointer}
-#aud54-feedback button.on{border-color:#ffe14a;background:#3d2b5c}
-</style>
-<script>
-// aud54 substituido pelo aud59 (campo proprio)
-</script>
-
-<style id="aud55">
-/* aud55: jogadores pequenos lado a lado subindo; DM apagar */
-.elencos{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
-.player{padding:6px 8px!important;margin-bottom:6px!important}
-.player-head strong{font-size:14px!important}
-.player .stars button{font-size:22px!important;padding:0 2px!important}
-.player .seg button{padding:5px 3px!important;font-size:12px!important}
-#players,#modalPlayers{margin-top:4px!important}
-.aud55-apagar{margin-top:8px;padding:8px 14px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer}
-</style>
-<script>
-// aud55: apagar DM da jogada na tela (some da lista; servidor sem endpoint)
-(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
- if(it.querySelector('.aud55-apagar'))return;
- const b=document.createElement('button');b.type='button';b.className='aud55-apagar';
- b.textContent='🗑 Apagar esta mensagem';
- b.onclick=()=>{if(confirm('Apagar esta mensagem do inbox?'))it.remove();};
- it.append(b);});};f();setInterval(f,600);})();
-</script>
-
-<style id="aud59">.aud59-apagar{margin-top:8px;padding:10px 16px;border-radius:9px;border:2px solid #e11d48;background:#2a0f18;color:#ffb3c2;font-weight:900;cursor:pointer;font-size:15px}.aud59-apagar:disabled{opacity:.5}</style>
-<script>
-// aud59: apagar DM NO SERVIDOR (tombstone): so some da tela depois do ok
-// relido; recarregar nao traz de volta. Erro = mensagem fica.
-(()=>{const f=()=>{document.querySelectorAll('.thor-inbox-item').forEach(it=>{
- const ta=it.querySelector('textarea[id^="inboxTxt-"]');
- const sim=it.querySelector('[data-inbox-sim]');
- const id=ta?ta.id.replace('inboxTxt-',''):(sim?sim.getAttribute('data-inbox-sim'):'');
- if(!id)return;
- let b=it.querySelector('.aud59-apagar');
- if(!b){const velho=it.querySelector('.aud55-apagar');
-  b=document.createElement('button');b.type='button';b.className='aud59-apagar';
-  b.textContent='🗑 Apagar esta mensagem';
-  if(velho)velho.replaceWith(b);else it.append(b);}
- if(b.dataset.aud59)return;b.dataset.aud59='1';
- b.onclick=async()=>{if(!confirm('Apagar esta mensagem do inbox?'))return;
-  b.disabled=true;b.textContent='Apagando…';
-  try{const r=await fetch('/api/thor-review/inbox/delete',{method:'POST',
-    credentials:'same-origin',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({receiptId:id})});
-   const d=await r.json().catch(()=>({}));
-   if(!r.ok||!d.apagada)throw new Error(d.error||('Erro '+r.status));
-   it.remove();
-  }catch(e){b.disabled=false;b.textContent='🗑 Apagar esta mensagem';
-   alert('Não apagou no servidor: '+e.message+' A mensagem continua aí.');}};
-});};f();setInterval(f,600);})();
-</script>
-
-<style id="aud59-feedback">.aud59-feedback{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:900;font-size:18px}.aud59-feedback button{font-size:30px;padding:8px 22px;border-radius:12px;border:3px solid #4b4269;background:#241f3d;cursor:pointer}.aud59-feedback button.on{border-color:#ffe14a;background:#3d2b5c}</style>
-<script>
-// aud59: joinha/dislike CAMPO PROPRIO (feedbackReaction no corpo),
-// nunca marca no comentario. Vale avaliacao/bifurcacao/cofre.
-(()=>{if(window.__aud59fb)return;window.__aud59fb=1;
- const fetch0=window.fetch.bind(window);
- window.fetch=(u,o={})=>{try{
-   const url=String(u&&u.url||u);
-   if(/\/api\/thor-review\/(reviews|bifurcation\/votes|cofre\/duvidas\/feedback)$/.test(url.split('?')[0])&&o.body){
-     const b=JSON.parse(o.body);
-     if(window.__feedbackReaction)b.feedbackReaction=window.__feedbackReaction;
-     if(typeof b.comment==='string')b.comment=b.comment.replace(/^\[feedback: (joinha|dislike)\] /,'');
-     if(typeof b.texto==='string')b.texto=b.texto.replace(/^\[feedback: (joinha|dislike)\] /,'');
-     o={...o,body:JSON.stringify(b)};
-   }}catch(_){}
-  return fetch0(u,o);};
- const f=()=>{const principais=document.querySelectorAll('#comment,#voteComment');
-  (principais.length?principais:document.querySelectorAll(
-   'textarea:not([id^="inboxTxt-"])')).forEach(c=>{
-  if(c.dataset.aud59fb||c.closest('#thorInboxModal'))return;
-  c.dataset.aud59fb='1';
-  const d=document.createElement('div');d.className='aud59-feedback';
-  d.innerHTML='<span>Feedback:</span><button type="button" data-v="joinha" aria-label="Joinha">👍</button><button type="button" data-v="dislike" aria-label="Dislike">👎</button>';
-  c.before(d);
-  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
-   const ja=b.classList.contains('on');
-   document.querySelectorAll('.aud59-feedback button').forEach(x=>x.classList.remove('on'));
-   window.__feedbackReaction=ja?null:b.dataset.v;
-   if(!ja)b.classList.add('on');};});};
- f();setInterval(f,600);})();
-</script>
-
-<style id="aud71-feedback-depois-resposta">
-/* aud71 jojos: feedback/joinha SO depois da resposta dele, nunca antes */
-.aud59-feedback{display:none!important}
-.aud71-fb-on .aud59-feedback,.aud59-feedback.aud71-liberado{display:flex!important;font-size:13px!important;gap:6px!important;margin:6px 0!important}
-.aud59-feedback button{font-size:19px!important;padding:3px 12px!important;border-width:2px!important;border-radius:9px!important}
-body{padding-bottom:84px!important}
-#thorInboxBtn{font-size:13.5px!important;padding:9px 14px!important;right:12px!important;bottom:12px!important}
-html,body{overflow-x:clip!important;max-width:100vw!important}
-</style>
-<script>
-/* aud71: libera joinha so com resposta dele visivel (resumo/opiniao/mente) */
-(()=>{const resp=()=>document.querySelector('#thorSummaryModal:not([hidden]) #thorSummaryBody,.thor-pop-box,.aud68-resumo,.visao');
- const roda=()=>{const r=resp();document.querySelectorAll('.aud59-feedback').forEach(d=>{
-   const dentro=r&&r.contains(d);
-   if(r&&!dentro&&!d.dataset.aud71){d.dataset.aud71='1';
-     d.querySelector('span')&&(d.querySelector('span').textContent='Feedback da resposta dele:');
-     r.appendChild(d);}
-   d.classList.toggle('aud71-liberado',!!(r&&r.contains(d)));});};
- roda();setInterval(roda,500);})();
-</script>
-
-<style id="aud71-cofre">
-/* aud71 Cofre jojos: caixa duvida menor, campo centrado cabe 100%,
-   Avalia questionamento sem corte, inbox sem sobrepor, sem vazio */
-#cofreDuvidasBox h3{font-size:30px!important;font-weight:900!important;text-align:center!important;margin:6px 0!important}
-#cofreDuvidasList .card{max-width:1180px!important;margin:8px auto!important;padding:10px 14px!important}
-#cofreDuvidasList canvas{width:min(100%,calc(46dvh*2.296))!important;height:auto!important;display:block!important;margin:6px auto!important}
-#cofreDuvidasList textarea{max-width:760px!important;min-height:52px!important}
-#cofreDuvidasList .empty{padding:10px!important;text-align:center!important}
-.thor-pop-box{max-width:min(920px,96vw)!important;max-height:92dvh!important;overflow:auto!important}
-button{max-width:100%}
-</style>
-<script>
-/* aud71: sem horario interno na tela; trancar colado do texto */
-(()=>{const roda=()=>{document.querySelectorAll('#cofreDuvidasBox *').forEach(el=>{
-  if(el.children.length===0&&/04:00|04:20/.test(el.textContent))
-    el.textContent=el.textContent.replace(/04:00|04:20/g,'reflexão dele');});};
- roda();setInterval(roda,800);})();
-</script>
-<style id="aud72-cofre">
-/* aud72 desenho jojos: sobe campinho, diminui pouquinho, blocos casados */
-#cofreDuvidasList .card{max-width:1240px!important;padding:8px 12px!important}
-.aud36-duvida{font-size:15px!important;padding:8px 12px!important;margin:4px 0 8px!important}
-.aud36-cofre-grid{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)!important;gap:12px!important;align-items:stretch!important;margin-top:2px!important}
-.aud36-cofre-grid>div:first-child{align-self:start!important;margin-top:0!important}
-#cofreDuvidasList canvas{width:min(100%,calc(40dvh*2.296))!important;margin:0 auto!important}
-.aud36-cofre-lado{height:100%!important;box-sizing:border-box!important;justify-content:flex-start!important}
-.aud36-cofre-lado textarea{min-height:48px!important}
-@media(max-width:900px){.aud36-cofre-grid{grid-template-columns:1fr!important}}
-</style>
-<script src="/thor-inbox.js" defer></script>

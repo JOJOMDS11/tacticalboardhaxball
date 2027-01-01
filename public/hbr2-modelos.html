@@ -4423,6 +4423,74 @@ montaEstrutura();liga();
 setInterval(function(){montaEstrutura();liga();dedupeApagar();},1200);
 }catch(e){}})();
 </script>
+<script id="jojosInboxClique">
+/* jojos-inbox-clique: insertBefore nunca quebra (thor-inbox.js:84) */
+(function(){try{if(window.__jCliqueGuarda)return;window.__jCliqueGuarda=true;
+var orig=Node.prototype.insertBefore;
+Node.prototype.insertBefore=function(novo,ref){
+  if(ref&&ref.parentNode!==this){
+    if(novo.parentNode===this)return novo; /* ja ta aqui: nao move, senao observer loopa */
+    return this.appendChild(novo);
+  }
+  return orig.call(this,novo,ref);
+};}catch(e){}})();
+(function(){try{
+if(window.__jCliqueInit)return;window.__jCliqueInit=true;
+var css=document.createElement('style');css.textContent=[
+/* celular jCel manda no inbox: j44 nao esconde mais a mensagem */
+'#j44Conversas,#j44Top,#j44Notch{display:none!important}',
+'#thorInboxDialog .j44corpo{display:block!important;overflow:visible!important;padding:0!important}',
+'#thorInboxDialog.jcel-aberta #thorInboxList{display:block!important}',
+'#thorInboxDialog.jcel-aberta #thorInboxList .thor-inbox-item{display:block!important;visibility:visible!important;opacity:1!important}',
+'#thorInboxDialog.jcel-lista #thorInboxList{display:none!important}',
+'.jCliqueCard{background:#1d1838;border:1px solid #9b7cff;border-radius:18px;padding:16px;margin:8px 0;color:#f6f3ff;line-height:1.55;font-size:16px}',
+'.jCliqueCard b{color:#ffd34d}.jCliqueCard .jCliqueOrig{opacity:.75;font-size:14px;margin-top:10px}'
+].join('\n');document.head.appendChild(css);
+function esc(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
+function dialog(){return document.getElementById('thorInboxDialog');}
+function itemVisivel(){
+ var lista=document.getElementById('thorInboxList');if(!lista)return null;
+ var item=lista.querySelector('.thor-inbox-item');
+ if(!item||item.textContent.trim().length<10)return null;
+ return (item.offsetParent!==null&&getComputedStyle(item).display!=='none')?item:null;
+}
+function forcaAberta(){
+ var d=dialog();if(!d||!d.classList.contains('jcel-aberta'))return;
+ var lista=document.getElementById('thorInboxList');if(!lista)return;
+ if(lista.style.display!=='block')lista.style.display='block';
+ lista.querySelectorAll('.thor-inbox-item').forEach(function(m){
+   if(m.style.display!=='block')m.style.display='block';
+   if(m.style.visibility!=='visible')m.style.visibility='visible';
+   if(m.style.opacity!=='1')m.style.opacity='1';
+ });
+}
+function fallback(idx){
+ if(itemVisivel())return;
+ fetch('/api/thor-review/inbox',{credentials:'same-origin'})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(itemVisivel())return;
+    var recs=(d&&d.receipts)||[];var r=recs[idx]||recs[0];if(!r)return;
+    var lista=document.getElementById('thorInboxList');if(!lista)return;
+    lista.style.display='block';
+    lista.innerHTML='<div class="thor-inbox-item" style="display:block"><div class="jCliqueCard">'
+      +'<b>'+esc((r.lance&&r.lance.label)||'Mensagem do THOR')+'</b>'
+      +'<p>'+esc(r.thorResponde||r.interpretacao||'Mensagem do THOR')+'</p>'
+      +(r.comentarioOriginal?'<p class="jCliqueOrig">Teu comentário: '+esc(r.comentarioOriginal)+'</p>':'')
+      +'</div></div>';
+  }).catch(function(){});
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('.jCelItem');if(!b)return;
+ var idx=Number(b.getAttribute('data-jcel')||0);
+ [120,450,1000].forEach(function(ms){setTimeout(function(){forcaAberta();if(ms===1000)fallback(idx);},ms);});
+},true);
+/* sem interval: j44 reagenda a cada mutacao e vira ping-pong. So no clique
+   e quando a classe do dialog muda pra aberta. */
+var d0=dialog();
+if(d0)new MutationObserver(function(){forcaAberta();}).observe(d0,{attributes:true,attributeFilter:['class']});
+}catch(e){}})();
+</script>
 </body>
 </html>
 <style>/*patch1705 modelos*/

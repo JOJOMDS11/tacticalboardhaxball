@@ -1,3 +1,13 @@
+/* jojos-inbox-clique: insertBefore nunca quebra (thor-inbox.js:84) */
+(function(){try{if(window.__jCliqueGuarda)return;window.__jCliqueGuarda=true;
+var orig=Node.prototype.insertBefore;
+Node.prototype.insertBefore=function(novo,ref){
+  if(ref&&ref.parentNode!==this){
+    if(novo.parentNode===this)return novo; /* ja ta aqui: nao move, senao observer loopa */
+    return this.appendChild(novo);
+  }
+  return orig.call(this,novo,ref);
+};}catch(e){}})();
 (function(){
 var btn=document.getElementById('thorInboxBtn'),modal=document.getElementById('thorInboxModal');
 if(!btn||!modal||document.getElementById('thorInboxDock'))return;
