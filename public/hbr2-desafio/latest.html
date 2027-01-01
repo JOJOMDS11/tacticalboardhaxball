@@ -513,7 +513,7 @@ function simBase(S0,o,def){
   const dest=o.c.via?.length?o.c.via[0]:o.c;return{x:dest.x,y:dest.y}};
  if(o.c&&s.own===o.c.i)alvo=alvoCarregar(s.own);
  for(let t=0;t<900&&!ev.end;t++){
-  const esperando=!!kickOrder&&kickOrder.t==='passe'&&!isTabela(o)&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
+  const esperando=!!kickOrder&&!isTabela(o) /* aud100: mover com bola antes do chute/passe */&&kicked===0&&!!o.mv[kickOrder.i]&&dist(s.a[kickOrder.i],o.mv[kickOrder.i])>8;
   s.a.forEach((p,i)=>{
    const mv=o.dep?.[i]&&!ev.rec[i]?null:o.mv[i];
    if(mv||(p.go&&dist(p,p.go)<=8))delete p.go;
@@ -599,10 +599,10 @@ function simBase(S0,o,def){
    const hit=blueContact(px,py,b,s.d);
    if(hit){
     const q=s.d[hit.i];b.x=px+(b.x-px)*hit.t;b.y=py+(b.y-py)*hit.t;
-    // aud98: chute/passe em cima do azul e defesa/interceptacao em
-    // qualquer velocidade (antes bola rapida so rebatia e parecia
-    // que nao acontecia nada).
-    ev.end='perdeu';ev.who=hit.i;ev.defesaAzul=hit.i
+    if(hit.i===0&&Math.hypot(b.vx,b.vy)>3.5){
+     collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
+     last=null;ev.rebote??={x:b.x,y:b.y};
+    }else{ev.end='perdeu';ev.who=hit.i;ev.defesaAzul=hit.i}
    }
    if(!ev.end&&resolveBallField(b))ev.end='gol';
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
@@ -611,10 +611,21 @@ function simBase(S0,o,def){
    const redHits=s.a.map((p,i)=>({team:'red',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE+8&&!(cd&&q.i===last));
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
-    if(blueHits.length&&t>graceUntil){ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;}
+    const gkHit=blueHits.find(q=>q.i===0),outroHit=blueHits.find(q=>q.i!==0);
+    if(outroHit&&t>graceUntil){ev.end='perdeu';ev.who=outroHit.i;}
+    else if(gkHit){
+     const acaoPendente=kicked===0?kickOrder:chain[kicked];
+     ev.contatoFrames=(ev.contatoFrames||0)+1;
+     if(!acaoPendente&&ev.contatoFrames>45){ev.end='perdeu';ev.who=0}
+     else ev.contatoGk=0;
+    }else ev.contatoFrames=0;
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
-    if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;ev.defesaAzul=first.i;}
+    if(first?.team==='blue'&&first.i===0&&Math.hypot(b.vx,b.vy)>3.5){
+     const q=s.d[0];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
+     last=null;ev.rebote??={x:b.x,y:b.y};
+    }
+    else if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;ev.defesaAzul=first.i;}
     else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx,b.vy)>RED_CONTROL_MAX_SPEED){
      const q=s.a[first.i];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
      ev.rebote??={x:b.x,y:b.y};ev.strongPassBounce=first.i;last=first.i;cd=8;
@@ -1151,9 +1162,18 @@ $('ord').textContent='';const tag=(t,key,details,del)=>{
  wrap.append(nome,select,gelo,remove);$('ord').append(wrap);
 };
 let c=0;o.mv.forEach((m,i)=>m&&tag((++c)+' · '+NM[i]+' corre','move-'+i,{type:'move',player:i},()=>o.mv[i]=null));
-let passN=0;chainOf(o).forEach((a,idx)=>{const rotulo=a.t==='passe'?((c+idx+1)+'º passe '+(idx>0&&a.to===chainOf(o)[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):(c+idx+1)+'º chute '+NM[a.i];
-tag(rotulo,idx===0?'primary':'secondary'+idx,{type:a.t==='passe'?'pass':'shot',slot:idx,player:a.i},()=>{if(idx===0){o.k=o.c=null;o.to=null;setSeq(o,[])}else setSeq(o,(o.seq||[]).slice(0,idx-1))})});
-if(o.c)tag((c+chainOf(o).length+1)+' · '+NM[o.c.i]+' domina e se move','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null);}
+/* aud100: domina/carrega na ordem em que acontece na simulacao
+   (leva a bola antes do chute/passe dele; se recebeu passe, logo
+   depois desse passe). Antes era sempre por ultimo: chute 2o,
+   domina 3o, mesmo ele carregando e depois chutando. */
+const aud100Chain=chainOf(o);let aud100CarryDone=false;
+const aud100Carry=()=>{if(o.c&&!aud100CarryDone){aud100CarryDone=true;tag((++c)+' · '+NM[o.c.i]+' domina e se move','carry',{type:'carry',slot:'c',player:o.c.i},()=>o.c=null)}};
+const aud100Recebe=o.c?aud100Chain.findIndex(a=>a.t==='passe'&&(a.to===o.c.i||(aud100Chain.filter(x=>x.t==='passe').length===1&&o.to===o.c.i))):-1;
+if(aud100Recebe<0)aud100Carry();
+aud100Chain.forEach((a,idx)=>{const rotulo=a.t==='passe'?((++c)+'º passe '+(idx>0&&a.to===aud100Chain[idx-1].i?'tabela ':'')+NM[a.i]+(Number.isInteger(a.to)?' → '+NM[a.to]:idx===0&&Number.isInteger(o.to)?' → '+NM[o.to]:'')+(idx===0&&(a.h||0)>0?' · espera '+(a.h/60).toFixed(1).replace('.',',')+'s':'')+(idx===0&&passForceOf(a)!==1?' · força '+Math.round(passForceOf(a)*100)+'%':'')):(++c)+'º chute '+NM[a.i];
+tag(rotulo,idx===0?'primary':'secondary'+idx,{type:a.t==='passe'?'pass':'shot',slot:idx,player:a.i},()=>{if(idx===0){o.k=o.c=null;o.to=null;setSeq(o,[])}else setSeq(o,(o.seq||[]).slice(0,idx-1))});
+if(idx===aud100Recebe)aud100Carry()});
+aud100Carry();}
 const deriveStageBudgets=orders=>(Array.isArray(orders)&&orders.length?orders:[{}]).map((order,index)=>{const actualMoves=(order.mv||[]).filter(Boolean).length+(order.c?1:0),actualPasses=chainOf(order).filter(a=>a.t==='passe').length;return{stage:index+1,movementLimit:Math.min(6,Math.max(3,actualMoves+1)),passLimit:Math.min(4,Math.max(1,actualPasses)),decidedBy:'THOR',motivo:actualPasses+' passe(s) da cena, mover pos-dominio conta 1 movimento'}});
 const stageBudget=()=>{if(!GEN)GEN={name:'Desafio',s:copia(s),sol:solve(s)};if(!Array.isArray(GEN.stageBudgets)||!GEN.stageBudgets.length)GEN.stageBudgets=deriveStageBudgets(GEN.sol);return GEN.stageBudgets[Math.min(Math.max(0,(lance||1)-1),GEN.stageBudgets.length-1)]};
 const max=()=>stageBudget().movementLimit;
@@ -2316,7 +2336,7 @@ draw();
 </script>
 <script>// mega1420 lapis ordem arrastar
 (()=>{const ord=document.getElementById('ord');if(!ord)return;let dragEl=null;
-const numera=()=>[...ord.querySelectorAll('.order-action')].forEach((e,i)=>{e.draggable=true;e.title='Segura e arrasta pra reordenar';const n=e.querySelector('.order-name');if(n)n.textContent=(i+1)+'º '+n.textContent.replace(/^\d+º\s*/,'')}); // PATCH-FINAL: rotulo sempre renumera na ordem nova
+const numera=()=>[...ord.querySelectorAll('.order-action')].forEach((e,i)=>{e.draggable=true;e.title='Segura e arrasta pra reordenar';const n=e.querySelector('.order-name');if(n)n.textContent=(i+1)+'º '+n.textContent.replace(/^\d+\s*[º·]\s*/,'')}); // PATCH-FINAL: rotulo sempre renumera na ordem nova
 ord.addEventListener('dragstart',e=>{dragEl=e.target.closest('.order-action')});
 ord.addEventListener('dragover',e=>{e.preventDefault();const t=e.target.closest('.order-action');if(t&&dragEl&&t!==dragEl){const r=t.getBoundingClientRect();ord.insertBefore(dragEl,(e.clientX-r.left)>r.width/2?t.nextSibling:t);numera()}});
 new MutationObserver(numera).observe(ord,{childList:true});numera()})();
@@ -4996,9 +5016,9 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
    if(e.target.closest?.('#ch'))armaRemexer()},true);
  document.addEventListener('pointerdown',e=>{
    const cv=$('c');if(!editShot||!cv||e.target!==cv||e.button>0)return;
+   const shots=shotObjs();if(!shots.length){editShot=false;return}
    let p;try{p=pt(e)}catch(_){return}
    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-   const shots=shotObjs();if(!shots.length){editShot=false;return}
    try{save()}catch(_){}
    shots.forEach(a=>{a.x=Math.max(-520,Math.min(520,p.x));
                      a.y=Math.max(-225,Math.min(225,p.y))});
@@ -5214,7 +5234,7 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
   if(!lang)return;
   if(document.body.classList.contains('casa')){
    if(lang.parentElement!==document.body)document.body.append(lang);
-  }else if(rail&&lang.parentElement!==rail)rail.append(lang);
+  }/* aud100: bandeiras na Etapa, nao no trilho */
  }catch(_){}};
  /* ---- sequencia sem 1/2/3 pre-definido ---- */
  const sequencia=()=>{try{
@@ -5267,6 +5287,9 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
      previa nao soltou o chute (era ai que o ghost sumia) */
   let de=s.own!=null?{x:s.b.x,y:s.b.y}:null;
   acoes.forEach(a=>{
+   /* aud100: preview sai do fim do carregar/mover de quem chuta/passa */
+   if(o.c&&a.i===o.c.i)de={x:o.c.x,y:o.c.y};
+   else if(o.mv?.[a.i]&&(a===acoes[0]||acoes[acoes.indexOf(a)-1]?.to===a.i))de={x:o.mv[a.i].x,y:o.mv[a.i].y};
    const cor=a.t==='passe'?'#35d9ff':'#ff48c4';
    const alvo=(a.t==='passe'&&pv?.ev?.aim&&a===acoes[0])?pv.ev.aim:a;
    const ini=de||s.a[a.i];
@@ -5321,7 +5344,7 @@ html body #jogadaSalvaBox{width:min(300px,82vw)!important;max-height:46dvh!impor
   border-radius:10px!important;font-size:12.5px!important;font-weight:900!important;
   text-transform:uppercase!important;box-shadow:0 0 0 2px #17111f,0 4px 14px rgba(255,225,77,.45)!important;
   margin:0!important;padding:4px 6px!important;box-sizing:border-box!important;white-space:normal!important;text-align:center!important;line-height:1.1!important}
- body.casa #aud99-posse{display:none!important}
+ body.casa html body #aud99-posse{display:none!important}
  html body .bolaStatus{display:none!important}
  /* palco: trilho esquerdo + campo todo, comandos em cima colados */
  html body #aud31-stage{--w:min(calc(100vw - 196px),calc((100dvh - 267px)*2.22))!important;display:grid!important;grid-template-columns:178px minmax(0,1fr)!important;
@@ -5428,14 +5451,14 @@ html body #jogadaSalvaBox{width:min(300px,82vw)!important;max-height:46dvh!impor
   if(rail&&!casa){
    if(how&&how.parentElement!==rail){
     if(hot&&hot.parentElement===rail)hot.after(how);else rail.append(how)}
-   if(lang&&lang.parentElement!==rail)rail.append(lang);
+   /* aud100: bandeiras na Etapa */
    if(ord&&ord.parentElement!==rail)rail.append(ord);
    /* ordem no trilho: jogadores, GIF, hotkeys, mudar, como jogar,
       bandeiras, negocinho das acoes por ultimo */
    if(rail.id==='aud41-jogadores'){const seq=[rail.querySelector('h3'),$('pick'),$('jsBarBtn'),
-     $('aud36-hotkeys'),$('aud31-dica'),hot,how,lang,ord].filter(Boolean);
+     $('aud36-hotkeys'),$('aud31-dica'),hot,how,ord].filter(Boolean);
     seq.forEach(el=>rail.append(el))}
-   else{if(how)rail.append(how);if(lang)rail.append(lang);if(ord)rail.append(ord)}
+   else{if(how)rail.append(how);if(ord)rail.append(ord)}
   }else if(casa){
    if(how&&how.parentElement===rail)document.body.append(how);
    if(lang&&lang.parentElement===rail)document.body.append(lang);
@@ -5450,5 +5473,128 @@ html body #jogadaSalvaBox{width:min(300px,82vw)!important;max-height:46dvh!impor
  }catch(_){}};
  if(typeof draw==='function'){const d99=draw;draw=function(f){d99(f);arruma()}}
  arruma();setInterval(arruma,250);
+})();
+</script>
+
+<style id="aud100">
+/* aud100 jojos 22:21-22:23: ordem real (domina antes do chute),
+   posse NO NOME do jogador no trilho, bandeiras na Etapa maiores,
+   perfil abre com dados no jogo, mapa maior centralizado. */
+html body #aud99-posse{display:none!important}
+html body #pick .bolaStatus{display:none!important}
+html body #pick button .aud100-posse{display:block;margin:3px auto 0;width:fit-content;
+ background:#ffe14d;color:#17111f;border:2px solid #fff;border-radius:999px;
+ padding:2px 8px;font-size:11px;font-weight:900;letter-spacing:.02em;line-height:1.2}
+html body #pick button.aud100-tem-bola{box-shadow:0 0 0 3px #ffe14d,0 0 16px rgba(255,225,77,.8)!important}
+@media(min-width:901px){
+ html body #aud31-stage{width:calc(100vw - 12px)!important;max-width:calc(100vw - 12px)!important;
+  margin:2px auto 0!important;justify-content:center!important}
+ html body #palco2000 #aud31-stage>canvas#c{width:min(100%,calc((100dvh - 252px)*2.2222))!important;
+  justify-self:center!important}
+ html body #aud100-etapaRow{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;
+  justify-content:center!important;gap:6px!important;width:min(1280px,98vw)!important;margin:2px auto!important}
+ html body #aud100-etapaRow #hud2255{flex:1 1 auto!important;width:auto!important;margin:0!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:6px!important}
+ html body #hud2255>*{flex:1 1 auto!important;min-width:0!important}
+ html body #aud100-etapaRow #jojoLanguageBar{position:static!important;transform:none!important;
+  flex:0 0 auto!important;display:flex!important;
+  gap:5px!important;align-items:stretch!important;margin:0!important;width:auto!important}
+ html body #aud100-etapaRow #jojoLanguageBar .jojo-language-choice{width:auto!important;min-width:58px!important;
+  padding:6px 10px!important;font-size:15px!important;font-weight:900!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+ html body #aud100-etapaRow #jojoLanguageBar .jojo-language-choice img{height:18px!important;width:auto!important}
+ html body #ord .order-name{font-size:14.5px!important;font-weight:900!important}
+}
+@media(min-width:901px) and (max-width:1500px){
+ html body #aud100-etapaRow{width:min(1180px,98vw)!important}
+ html body #hud2255>*{font-size:11px!important;padding:2px 3px!important}
+ html body #aud100-etapaRow #jojoLanguageBar .jojo-language-choice{min-width:50px!important;
+  padding:5px 7px!important;font-size:13px!important}
+ html body #palco2000 #aud31-stage>canvas#c{width:min(100%,calc((100dvh - 252px)*2.2222))!important}
+}
+/* perfil: popup abre NO JOGO com conta + historico (antes a regra
+   body:not(.casa) escondia as secoes dentro do popup) */
+html body #perfilPop:not([hidden]){display:flex!important;align-items:center!important;
+ justify-content:center!important;inset:0!important;z-index:9998!important}
+html body #perfilPop .box{max-height:92dvh!important;overflow:auto!important;
+ width:min(640px,94vw)!important}
+html body #perfilPop #challenge-account{display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;gap:10px!important}
+html body #perfilPop #challenge-player-record{display:block!important}
+html body #perfilPop #challengeStatsGrid{display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+</style>
+<script id="aud100-js">
+(()=>{const $=id=>document.getElementById(id);
+ /* C/chute: quem domina/carrega chuta; senao receptor do ultimo passe */
+ const arma100=(tecla)=>{try{if(busy)return;
+  if(o.c&&Number.isInteger(o.c.i))sel=o.c.i;
+  else{const ps=chainOf(o).filter(a=>a.t==='passe'),ult=ps.at(-1);
+   if(ult&&Number.isInteger(ult.to))sel=ult.to;
+   else if(ult&&ps.length===1&&Number.isInteger(o.to))sel=o.to;
+   else if(s.own!=null)sel=s.own}
+  /* chute depois de mover/carregar, sem passe obrigatorio: o botao
+     nascia desabilitado com outro selecionado e o C nao armava */
+  const ch=$('ch');if(ch){ch.disabled=false;ch.removeAttribute('aria-disabled')}
+  if(tecla){mode='chute';draw();say('Chute: clique no alvo.')}
+ }catch(_){}};
+ document.addEventListener('click',e=>{if(e.target.closest?.('#ch'))arma100()},true);
+ document.addEventListener('keydown',e=>{
+  if((e.key==='c'||e.key==='C')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   const t=e.target;
+   if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+   arma100(true)}},true);
+ /* perfil com dados: garante popup + historico visiveis e recarrega */
+ document.addEventListener('click',e=>{
+  if(!e.target.closest?.('#contaBtn'))return;
+  setTimeout(()=>{try{
+   const pop=$('perfilPop');if(pop)pop.hidden=false;
+   const hist=$('challenge-player-record'),conta=$('challenge-account');
+   const box=pop?.querySelector('.box');
+   if(box){if(conta&&conta.parentElement!==box)box.append(conta);
+    if(hist&&hist.parentElement!==box)box.append(hist)}
+   if(hist)hist.hidden=false;
+   if(conta)conta.hidden=false;
+   if(typeof refreshChallengeHistory==='function')void refreshChallengeHistory();
+  }catch(_){}},60);
+ },true);
+ const arruma100=()=>{try{
+  const casa=document.body.classList.contains('casa');
+  const lang=$('jojoLanguageBar'),hud=$('hud2255');
+  /* bandeiras do ladinho da Etapa: fora do hud, que se redesenha
+     (innerHTML) e apagaria as bandeiras se ficassem dentro dele */
+  if(lang&&!casa&&hud){let row=$('aud100-etapaRow');
+   if(!row){row=document.createElement('div');row.id='aud100-etapaRow';hud.before(row)}
+   if(hud.parentElement!==row)row.append(hud);
+   if(lang.parentElement!==row)row.prepend(lang)}
+  if(lang&&casa&&lang.parentElement!==document.body)document.body.append(lang);
+  const posseVelha=$('aud99-posse');if(posseVelha)posseVelha.style.display='none';
+  try{const ch=$('ch');if(ch&&(o.c||s.own!=null)){ch.disabled=false;ch.removeAttribute('aria-disabled')}}catch(_){}
+  const pop100=$('perfilPop');
+  if(pop100&&!pop100.hidden){const box=pop100.querySelector('.box');
+   const hist=$('challenge-player-record'),conta=$('challenge-account');
+   if(box){if(conta&&conta.parentElement!==box)box.append(conta);
+    if(hist&&hist.parentElement!==box)box.append(hist)}
+   if(hist)hist.hidden=false;if(conta)conta.hidden=false}
+  /* posse no nome do jogador (trilho): dono ou receptor do passe */
+  const pick=$('pick');if(!pick||casa)return;
+  let dono=null,recebe=false;
+  try{const ps=chainOf(o).filter(a=>a.t==='passe'),ult=ps.at(-1);
+   if(ult){dono=Number.isInteger(ult.to)?ult.to:(ps.length===1&&Number.isInteger(o.to)?o.to:s.own);recebe=dono!=null}
+   else dono=s.own;
+  }catch(_){}
+  const botoes=[...pick.querySelectorAll('button:not(.bolaStatus)')];
+  botoes.forEach((b,j)=>{
+   b.classList.toggle('aud100-tem-bola',j===dono);
+   let tag=b.querySelector('.aud100-posse');
+   if(j===dono){
+    if(!tag){tag=document.createElement('span');tag.className='aud100-posse';b.append(tag)}
+    const txt=recebe?'⚽ RECEBE A BOLA':'⚽ COM A BOLA';
+    if(tag.textContent!==txt)tag.textContent=txt;
+   }else if(tag)tag.remove();
+  });
+ }catch(_){}};
+ if(typeof draw==='function'){const d100=draw;draw=function(f){d100(f);arruma100()}}
+ arruma100();setInterval(arruma100,150);
 })();
 </script>
