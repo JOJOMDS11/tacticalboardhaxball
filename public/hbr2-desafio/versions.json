@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
   "latest": {
-    "version": 30,
-    "date": "2026-12-31",
-    "modelId": "hbr2-2026-12-31-8e7d451816",
-    "path": "public/hbr2-desafio/2026-12-31-v30.html",
+    "version": 31,
+    "date": "2027-01-01",
+    "modelId": "hbr2-2027-01-01-8e7d451816",
+    "path": "public/hbr2-desafio/2027-01-01-v31.html",
     "summary": {
-      "date": "2026-12-31",
-      "modelId": "hbr2-2026-12-31-8e7d451816",
+      "date": "2027-01-01",
+      "modelId": "hbr2-2027-01-01-8e7d451816",
       "acceptedMatchCount": 47,
       "sourceReplayCount": 17,
       "confidence": "amostra_ainda_pequena",
       "minimumSuggestedMatches": 50,
       "technical": {
-        "status": "ready",
-        "eventCount": 93479,
-        "distinctMatches": 350,
-        "validationMatches": 75,
-        "validationAccuracy": 0.6668226704731596,
-        "validationBalancedAccuracy": 0.6461434641463022,
+        "status": "waiting_for_evidence",
+        "eventCount": 0,
+        "distinctMatches": 0,
+        "validationMatches": 0,
+        "validationAccuracy": null,
+        "validationBalancedAccuracy": null,
         "achieved80": false
       },
       "features": [
@@ -137,13 +137,13 @@
           "observed": false
         }
       ],
-      "selfAssessment": "## Diário de reflexão do THOR\n\n\n\n**O que percebi de novo**\n\nEu passo o dia contando o que os outros acham que não vale contar, então deixa eu começar pelo placar que importa pra mim: nesta rodada apareceram 6 padrão(ões) com evidência nova ou maior nos replays, somando +13582 registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi passes.terceiro homem (0 → 4, +4), movement.apoio (2292 → 14943, +12651), movement.atração de pressão (62 → 621, +559), movement.corrida sem bola (58 → 397, +339), passes.passe sob pressão (2 → 10, +8), passes.tabelinha / devolução (4 → 25, +21). Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído. O que isso muda na minha leitura: terceiro homem e tabelinha são a defesa sendo quebrada sem a bola parar; apoio, corrida sem bola e atração de pressão são o espaço nascendo antes do passe; passe sob pressão é o teste de se eu rifo ou sustento a posse. Contagem maior não prova que escolhi melhor — prova onde olhar, e o denominador manda: padrão raro que aparece pouco vale mais que volume repetido do mesmo desenho.\n\n\n\n**O que melhorei no gerador**\n\nNo gerador, o que eu leio é o seguinte: O uso de orientação técnica subiu de 0.0% para 100.0%. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.\n\n\n\n**O que considero crítico ou ruim**\n\nAgora a parte que dói, porque é nela que mora o desconto: A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena. A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior. O modelo técnico ainda não comprovou a meta de 80% de validação. Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente. É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.\n\n\n\n**Minha opinião sobre a movimentação**\n\nSobre movimentação — meu fundamento favorito de subestimar — meu veredito hoje é \"promissora mas nao comprovada\". Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido. O que eu vi de verdade foram 15961 registro(s): corrida sem bola (397, 2% do total); apoio (14943, 94% do total); atração de pressão (621, 4% do total). Percentual sem denominador é torcida; com denominador, vira decisão.\n\n\n\n**Opiniões que revisei desde a avaliação anterior**\n\nNão mudei os vereditos principais desde 2026-12-30 — não por orgulho, mas porque nenhuma evidência nova pagou o preço de me fazer mudar. Quando pagar, eu mudo e deixo registrado.\n\n\n\n**Próxima coisa que preciso provar**\n\nA próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
+      "selfAssessment": "## Diário de reflexão do THOR\n\n\n\n**O que percebi de novo**\n\nEu passo o dia contando o que os outros acham que não vale contar, então deixa eu começar pelo placar que importa pra mim: nesta rodada apareceram 6 padrão(ões) com evidência nova ou maior nos replays, somando +13582 registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi passes.terceiro homem (0 → 4, +4), movement.apoio (2292 → 14943, +12651), movement.atração de pressão (62 → 621, +559), movement.corrida sem bola (58 → 397, +339), passes.passe sob pressão (2 → 10, +8), passes.tabelinha / devolução (4 → 25, +21). Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído. O que isso muda na minha leitura: terceiro homem e tabelinha são a defesa sendo quebrada sem a bola parar; apoio, corrida sem bola e atração de pressão são o espaço nascendo antes do passe; passe sob pressão é o teste de se eu rifo ou sustento a posse. Contagem maior não prova que escolhi melhor — prova onde olhar, e o denominador manda: padrão raro que aparece pouco vale mais que volume repetido do mesmo desenho.\n\n\n\n**O que melhorei no gerador**\n\nNo gerador, o que eu leio é o seguinte: Não apareceu melhora nos indicadores comparados nesta rodada. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.\n\n\n\n**O que considero crítico ou ruim**\n\nAgora a parte que dói, porque é nela que mora o desconto: A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena. A repetição de jogadas é crítica neste teste: 3/5 cenários comparáveis repetiram o fingerprint anterior. O modelo técnico ainda não comprovou a meta de 80% de validação. Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente. É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.\n\n\n\n**Minha opinião sobre a movimentação**\n\nSobre movimentação — meu fundamento favorito de subestimar — meu veredito hoje é \"em revisao por sinal de regressao\". Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão. O que eu vi de verdade foram 15961 registro(s): corrida sem bola (397, 2% do total); apoio (14943, 94% do total); atração de pressão (621, 4% do total). Percentual sem denominador é torcida; com denominador, vira decisão.\n\n\n\n**Opiniões que revisei desde a avaliação anterior**\n\nE eu mudei de ideia, que é o que gente honesta faz quando o número manda: em movement eu classificava como \"promissora mas nao comprovada\" e agora classifico como \"em revisao por sinal de regressao\" (Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.). Teimosia é virtude até o dado cobrar a conta.\n\n\n\n**Próxima coisa que preciso provar**\n\nA próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
       "reflection": {
         "schemaVersion": 1,
-        "date": "2026-12-31",
-        "modelId": "hbr2-2026-12-31-8e7d451816",
+        "date": "2027-01-01",
+        "modelId": "hbr2-2027-01-01-8e7d451816",
         "comparedTo": "baseline-2026-12-26",
-        "previousReflectionDate": "2026-12-30",
+        "previousReflectionDate": "2026-12-31",
         "newDiscoveries": [
           {
             "feature": "passes.terceiro homem",
@@ -183,21 +183,21 @@
           }
         ],
         "improvements": [
-          "O uso de orientação técnica subiu de 0.0% para 100.0%."
+          "Não apareceu melhora nos indicadores comparados nesta rodada."
         ],
         "problems": [
           "A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
-          "A repetição de jogadas é crítica neste teste: 5/6 cenários comparáveis repetiram o fingerprint anterior.",
+          "A repetição de jogadas é crítica neste teste: 3/5 cenários comparáveis repetiram o fingerprint anterior.",
           "O modelo técnico ainda não comprovou a meta de 80% de validação.",
           "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
         ],
         "deltas": {
           "validSolutions": 0,
           "averagePasses": 0,
-          "averageMovements": -0.16699999999999982,
+          "averageMovements": 0,
           "categoryDiversity": 0,
-          "technicalGuidanceShare": 1,
-          "threePlayerShare": 0
+          "technicalGuidanceShare": 0,
+          "threePlayerShare": -0.20000000000000007
         },
         "movementSnapshot": {
           "counts": {
@@ -206,24 +206,24 @@
             "atração de pressão": 621,
             "cobertura": 0
           },
-          "verdict": "promissora_mas_nao_comprovada",
-          "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido."
+          "verdict": "em_revisao_por_sinal_de_regressao",
+          "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
         },
         "opinions": {
           "movement": {
-            "verdict": "promissora_mas_nao_comprovada",
-            "reason": "Há registros de apoio/corrida sem bola/atração de pressão, mas a amostra ainda é pequena e contagens não provam que o movimento foi bem escolhido.",
+            "verdict": "em_revisao_por_sinal_de_regressao",
+            "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.",
             "evidenceCount": 3,
             "acceptedMatches": 47
           },
           "originality": {
             "verdict": "repeticao_acima_do_aceitavel",
-            "reason": "5/6 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
-            "repeatedShare": 0.8333333333333334
+            "reason": "3/5 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+            "repeatedShare": 0.6
           },
           "technicalModel": {
             "verdict": "abaixo_da_meta_tecnica",
-            "reason": "Acurácia 66.7%, balanceada 64.6%, em 75 partidas de validação."
+            "reason": "Acurácia indisponível, balanceada indisponível, em 0 partidas de validação."
           },
           "tacticalEvidence": {
             "verdict": "novas_evidencias_encontradas",
@@ -234,7 +234,14 @@
             "reason": "Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."
           }
         },
-        "revisions": [],
+        "revisions": [
+          {
+            "topic": "movement",
+            "previous": "promissora_mas_nao_comprovada",
+            "current": "em_revisao_por_sinal_de_regressao",
+            "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
+          }
+        ],
         "confidence": "baixa",
         "note": "Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."
       },
@@ -292,31 +299,31 @@
         "improved": false,
         "baseline": {
           "attempts": 6,
-          "generated": 6,
-          "successRate": 1,
-          "uniqueFingerprints": 6,
+          "generated": 5,
+          "successRate": 0.8333333333333334,
+          "uniqueFingerprints": 5,
           "uniqueFingerprintShare": 1,
           "averagePasses": 1,
-          "averageMovements": 2.167,
+          "averageMovements": 2.2,
           "multiPassShare": 0,
-          "threePlayerShare": 0.6666666666666666,
-          "categoryDiversity": 3,
+          "threePlayerShare": 0.8,
+          "categoryDiversity": 4,
           "exactlyOneShotShare": 1,
           "technicalGuidanceShare": 0
         },
         "candidate": {
           "attempts": 6,
-          "generated": 6,
-          "successRate": 1,
-          "uniqueFingerprints": 6,
+          "generated": 5,
+          "successRate": 0.8333333333333334,
+          "uniqueFingerprints": 5,
           "uniqueFingerprintShare": 1,
           "averagePasses": 1,
-          "averageMovements": 2,
+          "averageMovements": 2.2,
           "multiPassShare": 0,
-          "threePlayerShare": 0.6666666666666666,
-          "categoryDiversity": 3,
+          "threePlayerShare": 0.6,
+          "categoryDiversity": 4,
           "exactlyOneShotShare": 1,
-          "technicalGuidanceShare": 1
+          "technicalGuidanceShare": 0
         }
       },
       "assessment": {
@@ -10054,6 +10061,340 @@
             "categoryDiversity": 3,
             "exactlyOneShotShare": 1,
             "technicalGuidanceShare": 1
+          }
+        },
+        "assessment": {
+          "status": "sem_melhora_comprovada",
+          "improved": false,
+          "approvalEligible": false,
+          "summary": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
+        }
+      }
+    },
+    {
+      "version": 31,
+      "date": "2027-01-01",
+      "modelId": "hbr2-2027-01-01-8e7d451816",
+      "path": "public/hbr2-desafio/2027-01-01-v31.html",
+      "summary": {
+        "date": "2027-01-01",
+        "modelId": "hbr2-2027-01-01-8e7d451816",
+        "acceptedMatchCount": 47,
+        "sourceReplayCount": 17,
+        "confidence": "amostra_ainda_pequena",
+        "minimumSuggestedMatches": 50,
+        "technical": {
+          "status": "waiting_for_evidence",
+          "eventCount": 0,
+          "distinctMatches": 0,
+          "validationMatches": 0,
+          "validationAccuracy": null,
+          "validationBalancedAccuracy": null,
+          "achieved80": false
+        },
+        "features": [
+          {
+            "category": "passes",
+            "label": "tabelinha / devolução",
+            "count": 25,
+            "observed": true
+          },
+          {
+            "category": "passes",
+            "label": "terceiro homem",
+            "count": 4,
+            "observed": true
+          },
+          {
+            "category": "passes",
+            "label": "passe em profundidade",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "passes",
+            "label": "virada de jogo",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "passes",
+            "label": "passe sob pressão",
+            "count": 10,
+            "observed": true
+          },
+          {
+            "category": "finishing",
+            "label": "finalização de primeira",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização forte",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização colocada",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização cruzada",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "finishing",
+            "label": "finalização após domínio",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "posicionamento",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "antecipação",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "deslocamento lateral",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "defesa / bloqueio",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "goalkeeper",
+            "label": "saída do gol",
+            "count": 0,
+            "observed": false
+          },
+          {
+            "category": "movement",
+            "label": "corrida sem bola",
+            "count": 397,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "apoio",
+            "count": 14943,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "atração de pressão",
+            "count": 621,
+            "observed": true
+          },
+          {
+            "category": "movement",
+            "label": "cobertura",
+            "count": 0,
+            "observed": false
+          }
+        ],
+        "selfAssessment": "## Diário de reflexão do THOR\n\n\n\n**O que percebi de novo**\n\nEu passo o dia contando o que os outros acham que não vale contar, então deixa eu começar pelo placar que importa pra mim: nesta rodada apareceram 6 padrão(ões) com evidência nova ou maior nos replays, somando +13582 registro(s). Não é troféu — contagem é só o preço que o mercado põe na jogada; o valor de verdade é saber se ela se repete quando o adversário fecha. O que subiu foi passes.terceiro homem (0 → 4, +4), movement.apoio (2292 → 14943, +12651), movement.atração de pressão (62 → 621, +559), movement.corrida sem bola (58 → 397, +339), passes.passe sob pressão (2 → 10, +8), passes.tabelinha / devolução (4 → 25, +21). Cada número desses é uma aposta pequena: se o padrão some na próxima amostra independente, eu era só um cara apaixonado por ruído. O que isso muda na minha leitura: terceiro homem e tabelinha são a defesa sendo quebrada sem a bola parar; apoio, corrida sem bola e atração de pressão são o espaço nascendo antes do passe; passe sob pressão é o teste de se eu rifo ou sustento a posse. Contagem maior não prova que escolhi melhor — prova onde olhar, e o denominador manda: padrão raro que aparece pouco vale mais que volume repetido do mesmo desenho.\n\n\n\n**O que melhorei no gerador**\n\nNo gerador, o que eu leio é o seguinte: Não apareceu melhora nos indicadores comparados nesta rodada. Traduzindo do meu caderno pra língua de gente: sinal positivo em playtest é on-base percentage em abril — anima, mas ninguém entrega o campeonato por causa dele. Eu só comemoro quando o sinal sobrevive a partida que eu nunca vi.\n\n\n\n**O que considero crítico ou ruim**\n\nAgora a parte que dói, porque é nela que mora o desconto: A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena. A repetição de jogadas é crítica neste teste: 3/5 cenários comparáveis repetiram o fingerprint anterior. O modelo técnico ainda não comprovou a meta de 80% de validação. Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente. É exatamente aí que um time pobre ganha ou perde: não é no acerto óbvio, é em não pagar caro pelo que ainda não foi provado.\n\n\n\n**Minha opinião sobre a movimentação**\n\nSobre movimentação — meu fundamento favorito de subestimar — meu veredito hoje é \"em revisao por sinal de regressao\". Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão. O que eu vi de verdade foram 15961 registro(s): corrida sem bola (397, 2% do total); apoio (14943, 94% do total); atração de pressão (621, 4% do total). Percentual sem denominador é torcida; com denominador, vira decisão.\n\n\n\n**Opiniões que revisei desde a avaliação anterior**\n\nE eu mudei de ideia, que é o que gente honesta faz quando o número manda: em movement eu classificava como \"promissora mas nao comprovada\" e agora classifico como \"em revisao por sinal de regressao\" (Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.). Teimosia é virtude até o dado cobrar a conta.\n\n\n\n**Próxima coisa que preciso provar**\n\nA próxima coisa que eu preciso provar não é que eu sou esperto; é que o sinal aguenta amostra maior: mais partidas independentes, menos desenho repetido da jogada, validação técnica melhor e movimentação conferida em partida inteira separada do treino. Se o número não sobreviver a isso, ele nunca foi meu — era só sorte com boa assessoria de imprensa.\n\n_Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana._",
+        "reflection": {
+          "schemaVersion": 1,
+          "date": "2027-01-01",
+          "modelId": "hbr2-2027-01-01-8e7d451816",
+          "comparedTo": "baseline-2026-12-26",
+          "previousReflectionDate": "2026-12-31",
+          "newDiscoveries": [
+            {
+              "feature": "passes.terceiro homem",
+              "previous": 0,
+              "current": 4,
+              "delta": 4
+            },
+            {
+              "feature": "movement.apoio",
+              "previous": 2292,
+              "current": 14943,
+              "delta": 12651
+            },
+            {
+              "feature": "movement.atração de pressão",
+              "previous": 62,
+              "current": 621,
+              "delta": 559
+            },
+            {
+              "feature": "movement.corrida sem bola",
+              "previous": 58,
+              "current": 397,
+              "delta": 339
+            },
+            {
+              "feature": "passes.passe sob pressão",
+              "previous": 2,
+              "current": 10,
+              "delta": 8
+            },
+            {
+              "feature": "passes.tabelinha / devolução",
+              "previous": 4,
+              "current": 25,
+              "delta": 21
+            }
+          ],
+          "improvements": [
+            "Não apareceu melhora nos indicadores comparados nesta rodada."
+          ],
+          "problems": [
+            "A base tem 47 partidas aceitas para uma referência inicial de 50; ainda é uma amostra pequena.",
+            "A repetição de jogadas é crítica neste teste: 3/5 cenários comparáveis repetiram o fingerprint anterior.",
+            "O modelo técnico ainda não comprovou a meta de 80% de validação.",
+            "Ainda não consigo avaliar finalizações e goleiro com evidência explícita suficiente."
+          ],
+          "deltas": {
+            "validSolutions": 0,
+            "averagePasses": 0,
+            "averageMovements": 0,
+            "categoryDiversity": 0,
+            "technicalGuidanceShare": 0,
+            "threePlayerShare": -0.20000000000000007
+          },
+          "movementSnapshot": {
+            "counts": {
+              "corrida sem bola": 397,
+              "apoio": 14943,
+              "atração de pressão": 621,
+              "cobertura": 0
+            },
+            "verdict": "em_revisao_por_sinal_de_regressao",
+            "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
+          },
+          "opinions": {
+            "movement": {
+              "verdict": "em_revisao_por_sinal_de_regressao",
+              "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão.",
+              "evidenceCount": 3,
+              "acceptedMatches": 47
+            },
+            "originality": {
+              "verdict": "repeticao_acima_do_aceitavel",
+              "reason": "3/5 pares repetiram o fingerprint da referência; a meta de 85% de jogadas originais ainda não foi demonstrada.",
+              "repeatedShare": 0.6
+            },
+            "technicalModel": {
+              "verdict": "abaixo_da_meta_tecnica",
+              "reason": "Acurácia indisponível, balanceada indisponível, em 0 partidas de validação."
+            },
+            "tacticalEvidence": {
+              "verdict": "novas_evidencias_encontradas",
+              "reason": "A comparação registrou evidências táticas novas ou aumentadas."
+            },
+            "finishingAndGoalkeeper": {
+              "verdict": "nao_avaliavel_com_os_dados_atuais",
+              "reason": "Os dados atuais não trazem evidências explícitas suficientes de finalização e comportamento do goleiro."
+            }
+          },
+          "revisions": [
+            {
+              "topic": "movement",
+              "previous": "promissora_mas_nao_comprovada",
+              "current": "em_revisao_por_sinal_de_regressao",
+              "reason": "Há redução em evidências de movimentação ou piora em indicadores do playtest. Preciso separar volume de movimento de qualidade da decisão."
+            }
+          ],
+          "confidence": "baixa",
+          "note": "Autoavaliação gerada por regras explícitas a partir dos dados e testes disponíveis; não é uma fala livre nem substitui revisão humana."
+        },
+        "comparison": {
+          "hasNewEvidence": true,
+          "newEvidence": 1,
+          "increased": 5,
+          "decreased": 0,
+          "unchanged": 13,
+          "newEvidenceItems": [
+            {
+              "feature": "passes.terceiro homem",
+              "previous": 0,
+              "current": 4,
+              "delta": 4
+            }
+          ],
+          "increasedItems": [
+            {
+              "feature": "movement.apoio",
+              "previous": 2292,
+              "current": 14943,
+              "delta": 12651
+            },
+            {
+              "feature": "movement.atração de pressão",
+              "previous": 62,
+              "current": 621,
+              "delta": 559
+            },
+            {
+              "feature": "movement.corrida sem bola",
+              "previous": 58,
+              "current": 397,
+              "delta": 339
+            },
+            {
+              "feature": "passes.passe sob pressão",
+              "previous": 2,
+              "current": 10,
+              "delta": 8
+            },
+            {
+              "feature": "passes.tabelinha / devolução",
+              "previous": 4,
+              "current": 25,
+              "delta": 21
+            }
+          ],
+          "decreasedItems": []
+        },
+        "benchmark": {
+          "status": "sem_melhora_comprovada",
+          "reason": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer.",
+          "improved": false,
+          "baseline": {
+            "attempts": 6,
+            "generated": 5,
+            "successRate": 0.8333333333333334,
+            "uniqueFingerprints": 5,
+            "uniqueFingerprintShare": 1,
+            "averagePasses": 1,
+            "averageMovements": 2.2,
+            "multiPassShare": 0,
+            "threePlayerShare": 0.8,
+            "categoryDiversity": 4,
+            "exactlyOneShotShare": 1,
+            "technicalGuidanceShare": 0
+          },
+          "candidate": {
+            "attempts": 6,
+            "generated": 5,
+            "successRate": 0.8333333333333334,
+            "uniqueFingerprints": 5,
+            "uniqueFingerprintShare": 1,
+            "averagePasses": 1,
+            "averageMovements": 2.2,
+            "multiPassShare": 0,
+            "threePlayerShare": 0.6,
+            "categoryDiversity": 4,
+            "exactlyOneShotShare": 1,
+            "technicalGuidanceShare": 0
           }
         },
         "assessment": {
