@@ -579,8 +579,10 @@ function simBase(S0,o,def){
    const hit=blueContact(px,py,b,s.d);
    if(hit){
     const q=s.d[hit.i];b.x=px+(b.x-px)*hit.t;b.y=py+(b.y-py)*hit.t;
-    if(Math.hypot(b.vx,b.vy)>3.5){collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);last=null;ev.rebote??={x:b.x,y:b.y}}
-    else{ev.end='perdeu';ev.who=hit.i}
+    // aud98: chute/passe em cima do azul e defesa/interceptacao em
+    // qualquer velocidade (antes bola rapida so rebatia e parecia
+    // que nao acontecia nada).
+    ev.end='perdeu';ev.who=hit.i;ev.defesaAzul=hit.i
    }
    if(!ev.end&&resolveBallField(b))ev.end='gol';
    b.vx*=HAXBALL_PHYSICS.ball.damping;b.vy*=HAXBALL_PHYSICS.ball.damping;
@@ -590,19 +592,14 @@ function simBase(S0,o,def){
    const blueHits=s.d.map((p,i)=>({team:'blue',i,d:dist(p,b)})).filter(q=>q.d<=PLAYER_BALL_CONTACT_DISTANCE);
    if(s.own!=null){
     if(blueHits.length){
-     // aud59 defeito jojos: GK em cima do portador encerrava o lance
-     // ANTES do chute sair (preview/replay sem chute). Contato abafa,
-     // nao rouba na hora: com passe/chute planejado o chute SAI;
-     // sem acao, contato sustentado (45 frames) ai sim perde.
-     const acaoPendente=kicked===0?kickOrder:chain[kicked];
-     ev.contatoFrames=(ev.contatoFrames||0)+1;
-     if(!acaoPendente&&ev.contatoFrames>45){
-      ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;
-     }else ev.contatoGk=blueHits.sort((a,b)=>a.d-b.d)[0].i;
-    }else ev.contatoFrames=0;
+     // aud98 jojos 21:24: azul relou na bola, perdeu a posse na hora,
+     // mesmo com passe/chute planejado (aud59 segurava 45 frames e com
+     // acao pendente nunca roubava: parecia sem colisao).
+     ev.end='perdeu';ev.who=blueHits.sort((a,b)=>a.d-b.d)[0].i;
+    }
    }else{
     const first=[...redHits,...blueHits].sort((a,b)=>a.d-b.d)[0];
-    if(first?.team==='blue'&&Math.hypot(b.vx,b.vy)<=3.5){ev.end='perdeu';ev.who=first.i;}
+    if(first?.team==='blue'){ev.end='perdeu';ev.who=first.i;ev.defesaAzul=first.i;}
     else if(first?.team==='red'&&kicked>0&&Math.hypot(b.vx,b.vy)>RED_CONTROL_MAX_SPEED){
      const q=s.a[first.i];collideDiscPost(b,{x:q.x,y:q.y,radius:HAXBALL_PHYSICS.player.radius},HAXBALL_PHYSICS.ball.radius,.5);
      ev.rebote??={x:b.x,y:b.y};ev.strongPassBounce=first.i;last=first.i;cd=8;
@@ -6777,5 +6774,251 @@ body.aud97-preview-on #c{outline:5px solid #ffe14a!important;outline-offset:-5px
  }
  arrumaDom();lapisCarregar();
  setInterval(()=>{arrumaDom();lapisCarregar()},300);
+})();
+</script>
+
+<!-- aud98 auditoria 31/12/2026 21:14-21:25 jojos: sem zoom (campo todo
+     grande direto, tamanho do zoom vira padrao, sem botao e sem zoom
+     dentro do canvas); My Profile alinhado com Pix/PayPal e carrega
+     logado (token guardado nao e apagado por falha transitoria da API,
+     clique tenta de novo); bandeirinhas fora do caminho (trilho dos
+     jogadores no jogo); How to Play maior preenchendo o quadrado do
+     canto, chamativo; posse chamativa; sequencia sem 1/2/3 pre-definido
+     (chip so nasce quando a jogada e feita, freeze/excluir/lapis so
+     depois); ghost chute/passe/mover sempre desenhado; colisao: azul
+     relou na bola perdeu a posse, chute/passe em cima do azul e defesa
+     (patch na sim); chute sem gol reconhecido como finalizacao;
+     Ready/Jogar lance bem grande; GIF no canto mantido (aud97).
+     Layout aprovado do Claude (aud94) mantido. -->
+<style id="aud98">
+#aud97-zoom,.field-zoom-tools,#zoom2000{display:none!important}
+@media(min-width:901px){
+ /* campo todo grande direto: tamanho que era do zoom, sem zoom */
+ html body{--t:248px!important}
+ html body #aud31-stage{--w:min(calc(100vw - 196px),calc((100dvh - 262px)*2.22))!important;
+  width:calc(var(--w) + 164px)!important;max-width:calc(100vw - 12px)!important;
+  grid-template-columns:150px var(--w)!important;margin-left:auto!important;margin-right:auto!important}
+ html body #aud41-jogadores{width:150px!important;padding:6px!important}
+ html body #aud41-jogadores #pick button{min-height:30px!important;font-size:14px!important}
+ html body #printField canvas#c,html body #aud31-stage canvas#c{width:100%!important;height:auto!important}
+ /* How to Play preenchendo o quadrado do canto, chamativo */
+ html body #howToPlayButton{position:absolute!important;top:4px!important;left:12px!important;
+  width:330px!important;max-width:330px!important;height:108px!important;min-height:108px!important;
+  margin:0!important;padding:8px 14px!important;font-size:25px!important;line-height:1.08!important;
+  white-space:normal!important;overflow:hidden!important;z-index:40!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+ html body #howToPlayButton small{display:block!important;font-size:13px!important;font-weight:700!important;opacity:.92!important}
+ html body #howToPlayButton .how-icon{font-size:26px!important}
+ /* perfil + Pix + PayPal alinhados, mesma altura, segunda fileira direita */
+ .aud62-doar{top:46px!important;right:10px!important;align-items:stretch!important}
+ .aud62-doar #contaBtn,.aud62-doar button,.aud62-doar a{min-height:38px!important;height:38px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  font:900 13px system-ui!important;padding:8px 13px!important;box-sizing:border-box!important}
+ /* bandeirinhas no trilho dos jogadores, sem atrapalhar */
+ html body #aud41-jogadores #jojoLanguageBar{position:static!important;transform:none!important;
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important;
+  width:100%!important;margin:10px 0 2px!important}
+ html body #aud41-jogadores #jojoLanguageBar .jojo-language-choice{width:100%!important;min-width:0!important;
+  padding:5px 2px!important;font-size:12px!important}
+ body.casa #jojoLanguageBar{position:fixed!important;top:46px!important;right:10px!important;left:auto!important;
+  transform:none!important;z-index:30!important;width:auto!important}
+ /* posse chamativa */
+ html body #aud41-jogadores .jj-posse,html body #aud41-jogadores .bolaStatus{
+  background:#ffe14d!important;color:#17111f!important;border:3px solid #fff!important;
+  font-size:15px!important;font-weight:900!important;text-transform:uppercase!important;
+  box-shadow:0 0 0 2px #17111f,0 4px 14px rgba(255,225,77,.45)!important}
+ /* Ready / Jogar lance bem grande, perto dos comandos */
+ html body #aud34-cmds #go{min-height:58px!important;font-size:21px!important;font-weight:900!important;
+  letter-spacing:.02em!important}
+ /* sequencia: nada pre-definido; ord so com jogada feita */
+ html body #ord:empty{display:none!important}
+ html body #ord{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;
+  bottom:36px!important;z-index:70!important;flex-wrap:wrap!important;gap:6px!important;
+  align-items:center!important;justify-content:center!important;margin:0!important;
+  max-width:calc(100vw - 16px)!important;background:rgba(10,10,16,.92)!important;
+  border:2px solid #ffe14a!important;border-radius:12px!important;padding:5px 8px!important}
+ /* topo comprimido pra campo grande + faixa caberem em 100% */
+ html body #hud2255>*{min-height:52px!important;height:52px!important}
+ html body #passWaitRow{height:30px!important;max-height:30px!important;padding:2px 10px!important;margin:4px auto!important}
+ html body #aud34-cmds{padding:6px!important}
+ html body #aud34-cmds .jogar button{min-height:36px!important;padding:4px!important}
+ html body #aud34-cmds #go{min-height:48px!important}
+}
+@media(min-width:901px) and (max-width:1500px){
+ html body #howToPlayButton{width:240px!important;max-width:240px!important;height:92px!important;min-height:92px!important;font-size:20px!important}
+ html body #hud2255{font-size:13px!important}
+ html body #hud2255>*{min-width:0!important;flex:1 1 0!important;overflow:hidden!important;white-space:nowrap!important;padding:2px 4px!important;font-size:11px!important;letter-spacing:-.4px!important;text-overflow:ellipsis!important}
+ html body #hud2255>* *{overflow:hidden!important;white-space:nowrap!important;font-size:11.5px!important}
+ html body nav{padding-left:252px!important;box-sizing:border-box!important}
+ html body #howToPlayButton small{font-size:11.5px!important}
+ html body #hud2255{width:min(560px,calc(100vw - 806px))!important}
+ html body #hud2255>*{font-size:12px!important;padding-left:4px!important;padding-right:4px!important}
+ .aud62-doar #contaBtn,.aud62-doar button,.aud62-doar a{font-size:12px!important;padding:7px 9px!important}
+}
+@media(min-width:901px) and (max-height:840px){
+ html body #hud2255>*{min-height:40px!important;height:40px!important}
+ html body #passWaitRow{height:26px!important;max-height:26px!important;padding:1px 10px!important;margin:3px auto!important}
+ html body #aud34-cmds{padding:5px!important}
+ html body #aud34-cmds .jogar button{min-height:32px!important;font-size:12px!important;padding:4px!important}
+ html body #aud34-cmds #go{min-height:46px!important;font-size:18px!important}
+ html body #aud31-stage{--w:min(calc(100vw - 196px),calc((100dvh - 286px)*2.22))!important}
+ html body #aud47-faixa{padding:4px 8px!important}
+ html body #aud47-faixa .chip{padding:5px 4px!important;font-size:12px!important}
+}
+@media(max-width:900px){
+ html body #howToPlayButton{height:64px!important;min-height:64px!important;font-size:20px!important}
+ html body #howToPlayButton small{display:block!important;font-size:12px!important}
+ html body #go{min-height:56px!important;font-size:19px!important;font-weight:900!important}
+}
+</style>
+<script id="aud98-js">
+(()=>{const $=id=>document.getElementById(id);
+ /* ---- perfil: token guardado nao some por falha da API ---- */
+ try{
+  const ensureOriginal=ensureChallengeIdentity;
+  ensureChallengeIdentity=function(){
+   if(challengeIdentityPromise)return challengeIdentityPromise;
+   let cached=null;try{cached=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')}catch(_){}
+   if(!cached?.token)return ensureOriginal();
+   challengeIdentityPromise=(async()=>{
+    challengeIdentity={token:cached.token};
+    try{
+     const me=await challengeApi('/api/challenge/me');
+     challengeIdentity={...me.profile,token:cached.token};
+    }catch(_){
+     /* causa do "perfil nao carrega logado": /me falhava (timeout/servidor)
+        e o codigo criava visitante novo e SALVAVA por cima do token da
+        conta. Agora mantem a conta guardada e mostra o nome dela. */
+     let nick=cached.nickname||'';
+     try{nick=nick||localStorage.getItem('jojoNickV1')||''}catch(_){}
+     challengeIdentity={token:cached.token,displayName:nick||'jojos',
+      nicknameSet:!!nick,provider:'cached'};
+    }
+    showChallengeIdentity();return challengeIdentity;
+   })();
+   return challengeIdentityPromise;
+  };
+ }catch(_){}
+ let tentouPerfil=0;
+ document.addEventListener('click',e=>{
+  if(!e.target.closest?.('#contaBtn'))return;
+  /* clique no perfil sempre tenta carregar de novo se ainda nao carregou */
+  if((!challengeIdentity||challengeIdentity.provider==='cached')&&Date.now()-tentouPerfil>4000){
+   tentouPerfil=Date.now();challengeIdentityPromise=null;
+   try{void initChallengeRanking()}catch(_){}
+  }
+  setTimeout(()=>{try{void refreshChallengeHistory()}catch(_){}},350);
+ },true);
+ const pintaPerfilGuardado=()=>{try{
+  const conta=$('contaBtn');if(!conta)return;
+  let nick='';try{nick=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')?.nickname
+    ||localStorage.getItem('jojoNickV1')||''}catch(_){}
+  const logado=challengeIdentity&&(challengeIdentity.provider==='google'
+    ||challengeIdentity.provider==='cached'||challengeIdentity.nicknameSet===true);
+  if(logado||nick){
+   const txt='👤 Meu perfil'+(nick&&nick!=='jojos'?' · '+nick:'');
+   if(conta.textContent!==txt)conta.textContent=txt;
+   conta.classList.add('logado');
+  }
+ }catch(_){}};
+ /* ---- sem zoom: campo grande direto, canvas nunca amplia por dentro ---- */
+ const semZoom=()=>{try{
+  document.body.classList.remove('aud97-zoom');
+  const z=$('aud97-zoom');if(z)z.style.display='none';
+  if(typeof fieldZoom!=='undefined'&&(fieldZoom!==1||fieldPanX||fieldPanY)){
+   fieldZoom=1;fieldPanX=0;fieldPanY=0;fieldPinch=null}
+ }catch(_){}};
+ document.addEventListener('keydown',e=>{
+  if(e.key==='+'||e.key==='='||e.key==='-'){
+   const t=e.target;
+   if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+   e.preventDefault();e.stopImmediatePropagation();semZoom();
+  }},true);
+ /* ---- bandeirinhas no trilho (jogo) / topo direito (casa) ---- */
+ const bandeiras=()=>{try{
+  const lang=$('jojoLanguageBar'),rail=$('aud41-jogadores');
+  if(!lang)return;
+  if(document.body.classList.contains('casa')){
+   if(lang.parentElement!==document.body)document.body.append(lang);
+  }else if(rail&&lang.parentElement!==rail)rail.append(lang);
+ }catch(_){}};
+ /* ---- sequencia sem 1/2/3 pre-definido ---- */
+ const sequencia=()=>{try{
+  const fx=$('aud47-faixa');if(!fx)return;
+  let n=0;
+  fx.querySelectorAll('.chip').forEach(ch=>{
+   let t=ch.textContent.trim();
+   while(/^(✏️|\d+\s*·)\s*/.test(t))t=t.replace(/^(✏️|\d+\s*·)\s*/,'').trim();
+   const vazia=!t||t==='—'||/não marcado|livre/i.test(t)||/^(PASSE|FINALIZAÇÃO):/i.test(t);
+   ch.style.display=vazia?'none':'';
+   if(!vazia){n++;const novo=n+' · '+t.replace(/^✏️\s*/,'');
+    if(ch.textContent!==novo)ch.textContent=novo}
+  });
+  const ord=$('ord');
+  if(ord)ord.style.setProperty('display',
+   ord.querySelector('.order-action')?'flex':'none','important');
+ }catch(_){}};
+ /* ---- chute reconhecido + botao chute sempre disponivel ---- */
+ const chuteReconhecido=()=>{try{
+  const ch=$('ch');if(!ch)return;
+  let tem=false;try{tem=plannedShot(o)}catch(_){}
+  if(tem){ch.disabled=false;ch.removeAttribute('aria-disabled');
+   ch.classList.add('on');
+   if(!/✓/.test(ch.textContent))ch.textContent=ch.textContent.replace(/\s*✓/,'')+' ✓';
+  }else if(/✓/.test(ch.textContent))ch.textContent=ch.textContent.replace(/\s*✓/,'');
+ }catch(_){}};
+ /* ---- ghost chute/passe/mover sempre ---- */
+ const ghostAcoes=()=>{try{
+  if(busy||!o)return;
+  const acoes=chainOf(o);if(!acoes.length&&!o.mv.some(Boolean))return;
+  x.save();x.translate(600,270);x.textAlign='center';
+  const rotulo=(px,py,t,cor)=>{x.font='bold 11px Arial';
+   const w=x.measureText(t).width+12,ly=Math.max(-228,Math.min(228,py));
+   x.fillStyle=cor;x.fillRect(px-w/2,ly-10,w,18);
+   x.fillStyle='#17151c';x.fillText(t,px,ly+3)};
+  const fantasma=(px,py,cor,t)=>{
+   x.beginPath();x.arc(px,py,21,0,7);x.setLineDash([5,4]);
+   x.lineWidth=3;x.strokeStyle=cor;x.stroke();x.setLineDash([]);
+   x.beginPath();x.arc(px,py,9.25,0,7);x.fillStyle='#9b10e0';x.fill();
+   x.lineWidth=2.5;x.strokeStyle='#fff';x.stroke();
+   x.fillStyle='#fff';x.font='bold 10px Arial';x.fillText('⚽',px,py+3.5);
+   rotulo(px,py+36,t,cor)};
+  /* mover: ghost do jogador no destino */
+  (o.mv||[]).forEach((m,i)=>{if(!m)return;
+   x.beginPath();x.arc(m.x,m.y,15,0,7);x.globalAlpha=.45;
+   x.fillStyle='#e53935';x.fill();x.globalAlpha=1;
+   x.setLineDash([4,3]);x.lineWidth=2.5;x.strokeStyle=COR_J[i];x.stroke();x.setLineDash([]);
+   x.fillStyle='#fff';x.font='bold 11px Arial';x.fillText(NM[i],m.x,m.y+4)});
+  /* passe/chute: linha tracejada + ghost da bola no alvo, mesmo se a
+     previa nao soltou o chute (era ai que o ghost sumia) */
+  let de=s.own!=null?{x:s.b.x,y:s.b.y}:null;
+  acoes.forEach(a=>{
+   const cor=a.t==='passe'?'#35d9ff':'#ff48c4';
+   const alvo=(a.t==='passe'&&pv?.ev?.aim&&a===acoes[0])?pv.ev.aim:a;
+   const ini=de||s.a[a.i];
+   x.beginPath();x.moveTo(ini.x,ini.y);x.lineTo(alvo.x,alvo.y);
+   x.setLineDash([8,6]);x.lineWidth=3;x.strokeStyle=cor;x.stroke();x.setLineDash([]);
+   fantasma(alvo.x,alvo.y,cor,(a.t==='passe'?'PASSE ':'CHUTE ')+NM[a.i]);
+   de=alvo;
+  });
+  x.restore();
+ }catch(_){}};
+ if(typeof draw==='function'){
+  const drawAud98=draw;
+  draw=function(f){drawAud98(f);if(!f)ghostAcoes();
+   semZoom();bandeiras();sequencia();chuteReconhecido();pintaPerfilGuardado()};
+ }
+ /* init roda antes desta camada: se ele ja trocou a conta guardada por
+    visitante/nada, restaura a conta guardada agora */
+ setTimeout(()=>{try{
+  let cached=null;try{cached=JSON.parse(localStorage.getItem(challengeIdentityKey)||'null')}catch(_){}
+  if(cached?.token&&(!challengeIdentity||challengeIdentity.provider==='guest')){
+   challengeIdentityPromise=null;void ensureChallengeIdentity().then(()=>pintaPerfilGuardado());
+  }}catch(_){}},700);
+ const roda=()=>{semZoom();bandeiras();sequencia();chuteReconhecido();pintaPerfilGuardado();
+  if(innerWidth<=1500)document.querySelectorAll('#hud2255 .chip2255').forEach(c=>{
+   c.style.setProperty('font-size','11.5px','important');
+   c.style.setProperty('overflow','hidden','important')})};
+ roda();setInterval(roda,180);
 })();
 </script>
