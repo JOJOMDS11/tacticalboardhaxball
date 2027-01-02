@@ -31,6 +31,13 @@ EDITS.push(
   "   if(!r.ok)throw new Error('HTTP '+r.status);\n   const recP=await r.json().catch(()=>({}));\n   if(!recP.receipt?.confirmed)throw new Error('sem recibo do servidor');\n   return 'Guardado em Modelos > Meus replays salvos. Ainda não foi pro THOR.';"]
 );
 
+// fix0200 (so latest): a base puxa a pagina pro topo a cada 120ms (nao rolava)
+// e encolhia o campo quando o painel do THOR crescia. Base/v13 nao mudam.
+EDITS.push(
+ ["if(scrollX||scrollY)scrollTo(0,0);","if(scrollX)scrollTo(0,scrollY);"],
+ ["(innerHeight-top-10)*ratio","(innerHeight-360)*ratio"]
+);
+
 export const hojeSP=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
 
 export function montarLatest(base,versao,data=hojeSP()){

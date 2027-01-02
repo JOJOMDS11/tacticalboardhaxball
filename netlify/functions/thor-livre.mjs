@@ -1,8 +1,8 @@
-// thor-livre (jojos 02/01/2027 00:31): o THOR curiosó saí da página.
+// thor-livre (jojos 02/01/2027 00:31): o THOR curioso sai da página.
 // A página do latest manda cena + jogada + historico da conversa pra cá;
-// ESTE serviço le, escolhé a dúvida que ele quer fazer (a mais forte da
+// ESTE serviço le, escolhe a dúvida que ele quer fazer (a mais forte da
 // cena que ainda não foi feita), escreve a pergunta em português simples
-// sem coordenada e cria os botoes daquela dúvida. Tambem respondé a
+// sem coordenada e cria os botoes daquela dúvida. Tambem responde a
 // pergunta do jojos ("por que tu fez isso?") explicando a leitura dele.
 //
 // HONESTIDADE: isto NAO e modelo de linguagem nem mente neural ao vivo,
@@ -85,32 +85,32 @@ function candidatos(L, acoes, seed) {
       ['Fugir da pressão do azul', 'Atrair o azul e abrir o outro lado', 'Ganhar tempo e respirar', 'O GK era o único livre']);
   if (txtAcoes.includes('parede'))
     add('parede', 85, [
-      'Tu usou a parede nessa jogada. O qué a parede te deu que um passe direto não dava?',
+      'Tu usou a parede nessa jogada. O que a parede te deu que um passe direto não dava?',
       'Parede aí foi plano ou foi saída de emergência?'],
       ['Parede é o terceiro homem', 'Fugir da marcação do meio', 'Bola volta num ângulo melhor', 'Foi emergência mesmo']);
   if (txtAcoes.includes('chut'))
     add('chute', 88, [
-      'Tu chutou ' + (L.gkForaCentro ? 'com o GK azul fora do centro' : 'mesmo com o GK azul bem posto') + '. O que tu leu nelé antes de bater?',
+      'Tu chutou ' + (L.gkForaCentro ? 'com o GK azul fora do centro' : 'mesmo com o GK azul bem posto') + '. O que tu leu nele antes de bater?',
       'Esse chute: tu bateu porque a janela abriu ou porque não tinha passe melhor?'],
       ['Li o GK azul mal posto', 'A janela abriu e fechei rápido', 'Não tinha passe melhor', 'Chute pra pegar de surpresa']);
   if (L.pressao < 90)
     add('pressão', 95 - L.pressao / 4, [
-      'O azul tá colado no ' + NM[L.dono] + ' com a bola. Se ele roubar aí, quem cobré atrás? Tu pensa nisso antes dé arriscar?',
+      'O azul tá colado no ' + NM[L.dono] + ' com a bola. Se ele roubar aí, quem cobre atrás? Tu pensa nisso antes de arriscar?',
       'Com o azul colado assim no ' + NM[L.dono] + ', qual é o teu plano se o primeiro toque escapar?'],
-      ['Penso, cobertura primeiro', 'Arrisco, o lance vale', 'So arrisco com passe seguro', 'Nem penso, vou pra cima']);
+      ['Penso, cobertura primeiro', 'Arrisco, o lance vale', 'Só arrisco com passe seguro', 'Nem penso, vou pra cima']);
   if (L.livre.azulPerto > 200)
     add('livre', 70 + Math.min(25, L.livre.azulPerto / 12), [
-      'O ' + NM[L.livre.i] + ' tá bem livre ' + L.livre.lado + '. Tu saí por elé ou força outro caminho de proposito?',
+      'O ' + NM[L.livre.i] + ' tá bem livre ' + L.livre.lado + '. Tu sai por ele ou força outro caminho de proposito?',
       'Por que não usar o ' + NM[L.livre.i] + ' livre logo? Tá esperando o azul ir nele?'],
       ['Saio pelo ' + NM[L.livre.i] + ' livre', 'Espero o azul ir nele', 'Forço pelo meio mesmo assim', 'Volto e recomeço']);
   if (L.marcado.azulPerto < 80 && L.marcado.i !== L.livre.i)
     add('marcado', 72, [
-      'O ' + NM[L.marcado.i] + ' tá com azul colado nele. Elé aí é isca pra puxar marcador ou tu queria ele livre?',
+      'O ' + NM[L.marcado.i] + ' tá com azul colado nele. Ele aí é isca pra puxar marcador ou tu queria ele livre?',
       'O azul não larga o ' + NM[L.marcado.i] + '. Isso te atrapalha ou tu usa isso a teu favor?'],
       ['Ele é isca, puxa o marcador', 'Queria ele livre, atrapalha', 'Uso a favor: abre o outro lado', 'Nem reparei nele']);
   if (!L.cobertura && L.dono !== 0)
     add('cobertura', 78, [
-      'Ninguem tá atrás do ' + NM[L.dono] + ' pra cobrir. Se perder essa bola, é gol contra na certa. Valé o risco?',
+      'Ninguém tá atrás do ' + NM[L.dono] + ' pra cobrir. Se perder essa bola, é gol contra na certa. Vale o risco?',
       'Sem cobertura atrás, tu joga mais seguro ou continua forçando?'],
       ['Vale, o lance pede', 'Jogo mais seguro assim', 'Mando alguém voltar antes', 'Nem penso nisso']);
   if (L.gkForaCentro)
@@ -120,24 +120,24 @@ function candidatos(L, acoes, seed) {
       ['Chuto no canto aberto', 'Puxo ele mais pra fora', 'Passo pra alguém finalizar', 'Espero ele voltar']);
   if (L.parede)
     add('perto-parede', 66, [
-      'A bola tá perto da parede com o ' + NM[L.dono] + '. A paredé aí té ajuda ou te prende?',
+      'A bola tá perto da parede com o ' + NM[L.dono] + '. A parede aí te ajuda ou te prende?',
       'Perto da parede o azul te encurrala fácil. Qual é a tua saída daí?'],
       ['Parede me ajuda, tabelo nela', 'Me prende, saio rápido', 'Uso pra proteger a bola', 'Volto pro meio']);
   if (L.donoAtrás && L.dono === 0)
     add('saída-gk', 76, [
-      'Saída com o GK é o azul já subindo. Tu saí curto pelo companheiro ou estica logo pra frente?',
+      'Saída com o GK é o azul já subindo. Tu sai curto pelo companheiro ou estica logo pra frente?',
       'Com o GK com a bola e pressão vindo: o que te faz escolher um lado e não o outro?'],
       ['Saio curto pelo livre', 'Estico pra frente logo', 'Espero o azul se comprometer', 'Troco o lado primeiro']);
   if (L.segundoAzul < 150 && L.pressao < 150)
     add('dois-azuis', 82, [
-      'Tem dois azuis perto do ' + NM[L.dono] + '. Issó quer dizer qué alguém teu ficou livre em outro lugar. Tu viu quem?',
+      'Tem dois azuis perto do ' + NM[L.dono] + '. Isso quer dizer que alguém teu ficou livre em outro lugar. Tu viu quem?',
       'Dois azuis em cima da bola: tu força aí mesmo ou vira o jogo pro lado vazio?'],
       ['Vi, viro pro lado vazio', 'Forço aí, eles se atrapalham', 'Volto a bola e recomeço', 'Não tinha visto']);
   if (!c.length)
     add('leitura', 50, [
       'Nessa cena, o que tu tá enxergando que eu talvez não esteja? Onde tá o lance pra ti?',
-      'Se tu fossé o azul defendendo isso, o que tu mais temeria que eu fizesse?'],
-      ['O lance tá no companheiro livre', 'O lance tá em atacar o GK azul', 'O lance tá em ter paciencia', 'O lance tá na parede']);
+      'Se tu fosse o azul defendendo isso, o que tu mais temeria que eu fizesse?'],
+      ['O lance tá no companheiro livre', 'O lance tá em atacar o GK azul', 'O lance tá em ter paciência', 'O lance tá na parede']);
   return c.sort((x, y) => y.força - x.força);
 }
 
@@ -164,19 +164,19 @@ function followUp(L, historico, seed) {
     return { tipo: 'tempo-medo', pergunta: cit + 'Tu ganhou tempo aí. Esperando o que exatamente: companheiro abrir ou azul sair da frente?',
       ops: ['Companheiro abrir', 'Azul sair da frente', 'Os dois', 'Só respirar mesmo'] };
   if (cs.includes('cobertura') || cs.includes('volante'))
-    return { tipo: 'cobertura', pergunta: cit + 'Sé o azul roubar mesmo com cobertura, tu prefere faltá tática, recuar todo mundo ou confiar no GK?',
-      ops: ['Faltá tática', 'Recua todo mundo', 'Confio no GK', 'Depende dé onde roubar'] };
+    return { tipo: 'cobertura', pergunta: cit + 'Se o azul roubar mesmo com cobertura, tu prefere faltá tática, recuar todo mundo ou confiar no GK?',
+      ops: ['Falta tática', 'Recua todo mundo', 'Confio no GK', 'Depende de onde roubar'] };
   if (cs.includes('parede'))
-    return { tipo: 'parede-depois', pergunta: cit + 'E quando a bola voltá da parede, tu já sabé o próximo passó ou decide na hora que ela chega?',
-      ops: ['Ja sei, é chute', 'Ja sei, é passe', 'Decido na hora', 'Depende do azul'] };
+    return { tipo: 'parede-depois', pergunta: cit + 'E quando a bola voltar da parede, tu já sabe o próximo passo ou decide na hora que ela chega?',
+      ops: ['Já sei, é chute', 'Já sei, é passe', 'Decido na hora', 'Depende do azul'] };
   if (cs.includes('atrair') || cs.includes('abrir'))
-    return { tipo: 'atraíu', pergunta: cit + 'Sé o azul não caír na isca e ficar na dele, qual é o plano B dessa jogada?',
+    return { tipo: 'atraíu', pergunta: cit + 'Se o azul não cair na isca e ficar na dele, qual é o plano B dessa jogada?',
       ops: ['Forço mesmo assim', 'Viro o jogo', 'Volto e recomeço', 'Carrego ate ele vir'] };
   if (cs.includes('chute'))
-    return { tipo: 'chute-depois', pergunta: cit + 'Sé o GK azul espalmar essé chute, quem tu quer chegando no rebote?',
-      ops: ['O PV de frente', 'O VL de trás', 'Quem tiver livre', 'Ninguem, chuto pra matar'] };
+    return { tipo: 'chute-depois', pergunta: cit + 'Se o GK azul espalmar esse chute, quem tu quer chegando no rebote?',
+      ops: ['O PV de frente', 'O VL de trás', 'Quem tiver livre', 'Ninguém, chuto pra matar'] };
   if (cs.includes('pressão') || cs.includes('risco'))
-    return { tipo: 'pressão-depois', pergunta: cit + 'E sé o azul apertar aínda mais em vez de recuar, tu sustentá a ideia ou muda na hora?',
+    return { tipo: 'pressão-depois', pergunta: cit + 'E sé o azul apertar ainda mais em vez de recuar, tu sustenta a ideia ou muda na hora?',
       ops: ['Sustento a ideia', 'Mudo na hora', 'Solto a bola rápido', 'Protejo e espero'] };
   const cand = candidatos(L, [], seed + 7);
   const jaFeitas = new Set(historico.filter(h => h && h.tipo).map(h => h.tipo));
@@ -189,7 +189,7 @@ function followUp(L, historico, seed) {
 // o desenho atual. Nunca repetir frase nem falar de outro assunto.
 function temaPergunta(q) {
   const t = limpa(q, 300).toLowerCase();
-  if (/posicionamento|posi[cç][aã]o|vermelho|red/.test(t)) return 'posicionamento-vermelho';
+  if (/posicionamento|posi[cç][aã]o|vermelho|\bred\b/.test(t)) return 'posicionamento-vermelho';
   if (/desenho|entendeu|o que (tu )?viu|viu do meu/.test(t)) return 'desenho';
   if (/parede/.test(t)) return 'parede';
   if (/chut|finaliz/.test(t)) return 'chute';
@@ -294,6 +294,113 @@ function escolhaAvaliação(candidatos) {
   }).sort((x, y) => y.duvida - x.duvida);
 }
 
+
+// ---- fix0200: le o desenho inteiro (ordem, quem pra quem, pra onde) ----
+const AZ = ['GK azul', 'VL azul', 'PV azul'];
+function lugar(x, y) {
+  const v = y < -170 ? 'perto da parede de cima' : y > 170 ? 'perto da parede de baixo'
+    : y < -60 ? 'na parte de cima' : y > 60 ? 'na parte de baixo' : 'no meio';
+  const h = x < -150 ? ', mais pra esquerda' : x > 150 ? ', mais pra direita' : '';
+  return v + h;
+}
+function distSeg(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+  return dist(p, [a[0] + t * dx, a[1] + t * dy]);
+}
+function lerDesenho(cena, brutos) {
+  const pos = cena.a.map(p => p.slice()); let bola = cena.b.slice();
+  const ok = n => Number.isInteger(n) && n >= 0 && n < 3;
+  const passos = [], riscos = [], bons = [];
+  for (const l of (Array.isArray(brutos) ? brutos.slice(0, 12) : [])) {
+    if (!l || !ok(l.de) || !Number.isFinite(l.x) || !Number.isFinite(l.y)) continue;
+    const alvo = [l.x, l.y], quem = NM[l.de];
+    if (l.t === 'corre' || l.t === 'carrega') {
+      const carrega = l.t === 'carrega';
+      passos.push({ t: l.t, quem, texto: quem + (carrega ? ' leva a bola pra ' : ' corre sem bola pra ') + 'um ponto ' + lugar(l.x, l.y) });
+      pos[l.de] = alvo; if (carrega) bola = alvo;
+    } else if (l.t === 'passe') {
+      let para = ok(l.para) && l.para !== l.de ? l.para : null;
+      if (para === null) {
+        const c = [0, 1, 2].filter(i => i !== l.de).map(i => [i, dist(pos[i], alvo)]).sort((a, b) => a[1] - b[1]);
+        if (c[0][1] < 150) para = c[0][0];
+      }
+      const frente = l.x > bola[0] + 40 ? 'pra frente' : l.x < bola[0] - 40 ? 'pra trás' : 'de lado';
+      const nome = para === null ? 'no espaço' : 'pro ' + NM[para];
+      passos.push({ t: 'passe', quem, para: para === null ? '' : NM[para], frente,
+        texto: quem + ' passou ' + nome + ' ' + frente + ', ' + lugar(l.x, l.y) });
+      const meio = cena.d.map((q, i) => [i, distSeg(q, bola, alvo)]).sort((a, b) => a[1] - b[1])[0];
+      const chega = cena.d.map(q => dist(q, alvo)).sort((a, b) => a - b)[0];
+      if (meio[1] < 45) riscos.push({ tipo: 'linha', txt: 'o ' + AZ[meio[0]] + ' tá no caminho do passe ' + nome });
+      else if (chega < 70) riscos.push({ tipo: 'chegada', txt: 'a bola ' + nome + ' chega com azul em cima' });
+      else if (meio[1] > 90) bons.push('o passe ' + nome + ' sai com a linha limpa');
+      bola = alvo; if (para !== null) pos[para] = alvo;
+    } else if (l.t === 'chute') {
+      const gk = distSeg(cena.d[0], bola, alvo);
+      passos.push({ t: 'chute', quem, texto: quem + ' chuta ' + (l.y < -15 ? 'no canto de cima' : l.y > 15 ? 'no canto de baixo' : 'no meio do gol') });
+      if (gk < 50) riscos.push({ tipo: 'chute', txt: 'o chute passa em cima de onde o GK azul tá agora' });
+      else bons.push('o chute sai longe de onde o GK azul tá agora');
+    }
+  }
+  return { passos, riscos, bons };
+}
+function duvidasDoDesenho(D) {
+  return D.passos.map((p, i) => {
+    const tipo = 'passo-' + (i + 1) + '-' + p.t, n = 'No passo ' + (i + 1) + ', ';
+    if (p.t === 'passe') return { tipo, força: 99 - i,
+      pergunta: n + p.texto + '. Esse passe ' + p.frente + ' era pra sair da pressão ou pra preparar o próximo?',
+      ops: ['Sair da pressão', 'Preparar o próximo', 'Puxar o azul e abrir espaço', (p.para ? 'O ' + p.para + ' era o único livre' : 'Era pra alguém correr nela')] };
+    if (p.t === 'corre') return { tipo, força: 94 - i,
+      pergunta: n + p.texto + '. Essa corrida é pra receber ou só pra arrastar o marcador?',
+      ops: ['É pra receber', 'É pra arrastar o azul', 'É cobertura', 'É pro rebote'] };
+    if (p.t === 'carrega') return { tipo, força: 92 - i,
+      pergunta: n + p.texto + '. Por que levar a bola em vez de soltar logo?',
+      ops: ['Pra atrair o azul', 'Pra abrir ângulo', 'Pra esperar o companheiro', 'Não tinha passe ainda'] };
+    return { tipo, força: 96 - i, pergunta: n + p.texto + '. Por que bater aí e não tocar mais uma?',
+      ops: ['O canto tava aberto', 'Pra pegar de surpresa', 'Se tocasse o azul fechava', 'Pra buscar o rebote'] };
+  });
+}
+// reserva da "outra duvida": leitura de posicao da propria cena
+function duvidasDaCena(L, cena) {
+  const azul = i => perto(Math.min(...cena.d.map(q => dist(cena.a[i], q))));
+  const c = [0, 1, 2].filter(i => i !== L.dono).map(i => ({ tipo: 'posicao-' + NM[i], força: 40 - i,
+    pergunta: 'O ' + NM[i] + ' tá ' + lugar(cena.a[i][0], cena.a[i][1]) + ', com o azul ' + azul(i) + '. O que tu quer dele nesse lance?',
+    ops: ['Receber o passe', 'Arrastar marcador', 'Ficar de cobertura', 'Esperar o rebote'] }));
+  c.push({ tipo: 'primeiro-passo', força: 35, pergunta: 'A bola tá com o ' + NM[L.dono] + ' ' + lugar(cena.a[L.dono][0], cena.a[L.dono][1]) + '. Qual é o primeiro passo que tu faria daí?',
+    ops: ['Passar logo', 'Levar a bola', 'Mexer alguém sem bola antes', 'Chutar direto'] });
+  c.push({ tipo: 'perda', força: 30, pergunta: 'Se der errado e o azul roubar do ' + NM[L.dono] + ', quem tu quer voltando primeiro?',
+    ops: ['O GK segura', 'O VL volta', 'O PV aperta na frente', 'Depende de onde perder'] });
+  return c;
+}
+const narra = D => D.passos.map((p, i) => (i + 1) + ') ' + p.texto).join('\n');
+function opiniaoDoDesenho(L, D) {
+  if (!D.passos.length) return { resposta: 'Ainda não vejo desenho teu no campo, então não entendi jogada nenhuma. Desenha os passos e aperta de novo.', pergunta: '', ops: [], tipo: 'sem-desenho' };
+  const r = D.riscos[0];
+  const ultimo = D.passos[D.passos.length - 1];
+  const favor = D.bons[0] || (D.passos.some(p => p.t === 'corre') ? 'tem gente se mexendo sem bola pra abrir espaço'
+    : D.passos.length > 1 ? 'um passo puxa o outro' : 'é simples e rápida');
+  const cuidado = r ? r.txt : ultimo.t !== 'chute' ? 'o desenho para antes do chute'
+    : !L.cobertura && L.dono !== 0 ? 'não sobrou ninguém atrás se der errado' : 'o azul se mexe, e eu li ele parado onde tá agora';
+  const veredito = D.riscos.length >= 2 ? 'Entendi, mas acho arriscada.' : r ? 'Entendi. Boa ideia, com um risco.' : 'Entendi. Achei boa.';
+  const ops = r && r.tipo === 'linha' ? ['Concordo, ajusto esse passe', 'Discordo, o passe passa', 'Discordo, o azul sai antes', 'Muda um passo só']
+    : r && r.tipo === 'chegada' ? ['Concordo, chega apertado', 'Discordo, dá tempo de soltar', 'É isca de propósito', 'Muda um passo só']
+    : r ? ['Concordo, mudo o chute', 'Discordo, o GK azul sai dali', 'É pra pegar o rebote', 'Muda um passo só']
+    : ['Concordo', 'Discordo, tá arriscada', 'Tinha caminho melhor', 'Muda um passo só'];
+  return { resposta: 'Vi assim:\n' + narra(D) + '\n\n' + veredito + ' A favor: ' + favor + '. Cuidado: ' + cuidado + '.',
+    pergunta: 'O que tu diz?', ops, tipo: 'opiniao-jogada' };
+}
+function fecho(botao, D, L) {
+  const b = semCoordenada(botao, 80), r = D.riscos[0];
+  const cuidado = r ? r.txt : 'o azul não fica parado como eu li';
+  let t;
+  if (/discordo.*arriscad/i.test(b)) t = 'Tu acha mais arriscada do que eu vi. Vou pesar mais o que acontece se perder essa bola.';
+  else if (/discordo|errad|não concordo|isso eu n|leu errado|faltou/i.test(b)) t = 'Então tu vê diferente de mim. Minha trava era que ' + cuidado + '; guardo que pra ti isso não segura a jogada.';
+  else if (/concordo|certo|faz sentido|entendi|entendeu tudo|tá bom/i.test(b)) t = 'Fechado, batemos na mesma leitura. O ponto que eu levo: ' + cuidado + '.';
+  else if (/muda|mexeria|abrir|falta|caminho melhor/i.test(b)) t = 'Boa, é ajuste e não jogada nova. Quando tu mudar o desenho eu leio de novo.';
+  else t = '“' + b + '”. Peguei: é essa a intenção que eu vou ligar nessa cena quando aparecer parecida.';
+  return t + ' Por mim essa conversa tá fechada.';
+}
+
 export async function handler(event) {
   const json = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, body: JSON.stringify(obj) });
   if (event.httpMethod !== 'POST') return json(405, { erro: 'só POST' });
@@ -343,43 +450,17 @@ export async function handler(event) {
       pergunta:'Meu pensamento tá certo ou tu faria diferente?',
       ops:['Pensamento certo','Errado: sai pelo livre','Errado: segura mais','Errado: usa a parede'],tipo:'pensamento-criacao'});
   }
-  if (body.modo === 'opiniao-jogada') {
-    // Opiniao curta dele, sem backseat/textao: veredito + um motivo + botoes.
-    const desenhoTxt2 = acoes.length ? acoes.map(x => semCoordenada(x, 60)).join(', depois ') : '';
-    const riscos = [];
-    if (L.pressao < 90) riscos.push('azul colado no ' + NM[L.dono]);
-    if (!L.cobertura && L.dono !== 0) riscos.push('sem cobertura atrás');
-    if (L.marcado.azulPerto < 80) riscos.push(NM[L.marcado.i] + ' marcado de perto');
-    const pontos = [];
-    if (L.livre.azulPerto > 200) pontos.push(NM[L.livre.i] + ' livre ' + L.livre.lado);
-    if (L.gkForaCentro) pontos.push('GK azul fora do centro');
-    if (acoes.length >= 2) pontos.push('ordem do desenho clara');
-    const veredito = riscos.length >= 2 ? 'Entendi, mas acho arriscada.'
-      : riscos.length === 1 ? 'Entendi. Boa, com um risco.'
-      : 'Entendi. Achei boa.';
-    const motivo = (desenhoTxt2 ? 'Vi: ' + desenhoTxt2 + '. ' : 'Vi a cena parada. ')
-      + (pontos.length ? 'A favor: ' + pontos.join(', ') + '. ' : '')
-      + (riscos.length ? 'Cuidado: ' + riscos.join(', ') + '.' : 'Nada me assustou nela.');
-    return json(200, {
-      fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
-      leitura: leitura(L, acoes), resposta: veredito + ' ' + motivo,
-      pergunta: 'Tu concorda com a minha opinião?',
-      ops: ['Concordo', 'Discordo, tá segura', 'Discordo, tá arriscada', 'Muda um passo só'],
-      tipo: 'opiniao-jogada',
-    });
-  }
+  const D = lerDesenho(cena, body.lances);
+  const base = { fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api', versao: 'fix0200', leitura: leitura(L, acoes) };
+  if (body.modo === 'opiniao-jogada') return json(200, { ...base, ...opiniaoDoDesenho(L, D) });
+  if (body.modo === 'fecho') return json(200, { ...base, resposta: fecho(body.pergunta, D, L), ops: [], tipo: 'fecho' });
   if (body.modo === 'duvida-jogada') {
-    const jaFeitas3 = new Set(historico.filter(h => h.tipo).map(h => h.tipo));
-    const cand3 = candidatos(L, acoes, seed);
-    const esc3 = cand3.find(x => !jaFeitas3.has(x.tipo)) || cand3[0];
-    const desenhoTxt = acoes.length ? acoes.map(x => semCoordenada(x, 60)).join(', depois ') : 'a cena parada, ainda sem desenho marcado';
-    return json(200, {
-      fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
-      leitura: leitura(L, acoes),
-      resposta: 'Li a jogada em si: ' + desenhoTxt + '. Bola com o ' + NM[L.dono] + ', azul ' + perto(L.pressao) + ' dele, e o ' + NM[L.livre.i] + ' é o companheiro mais livre ' + L.livre.lado + '.',
-      pergunta: esc3.pergunta, ops: esc3.ops, tipo: esc3.tipo,
-      alternativas: cand3.slice(0, 4).map(x => x.tipo),
-    });
+    const feitas = new Set((Array.isArray(body.feitas) ? body.feitas : []).map(x => limpa(x, 40)));
+    const prox = [...duvidasDoDesenho(D), ...candidatos(L, acoes.length >= 2 ? [] : acoes, seed), ...duvidasDaCena(L, cena)]
+      .sort((x, y) => y.força - x.força).find(x => !feitas.has(x.tipo));
+    if (!prox) return json(200, { ...base, acabou: true, resposta: '', ops: [], tipo: '',
+      pergunta: 'Já perguntei tudo que eu vi nessa jogada. Muda o desenho ou escreve tu o que quer discutir.' });
+    return json(200, { ...base, resposta: '', pergunta: prox.pergunta, ops: prox.ops, tipo: prox.tipo });
   }
   const modo = body.modo === 'pergunta-jojos' ? 'pergunta-jojos'
     : historico.some(h => h.de === 'jojos') ? 'followup' : 'dúvida';
@@ -387,7 +468,8 @@ export async function handler(event) {
     return json(200, {
       fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
       leitura: leitura(L, acoes),
-      resposta: explica(L, acoes, body.pergunta, cena),
+      resposta: temaPergunta(body.pergunta) === 'desenho' && D.passos.length
+        ? 'Vi assim:\n' + narra(D) + '\nLi errado em algum passo?' : explica(L, acoes, body.pergunta, cena),
       pergunta: 'Tu concorda com essa leitura ou faria diferente?',
       ops: opsDaExplicacao(temaPergunta(body.pergunta)),
       tipo: 'explicação',
